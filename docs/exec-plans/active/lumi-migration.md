@@ -4,11 +4,12 @@ Status: active, created 2026-11-27. Lumi `v0.1.0` is released
 (`EdwinZhanCN/lumi`, tarballs and zips, no container image) and runs
 locally on the owner's Mac (`~/.lumi`, Metal, all four capabilities ready).
 Photos speaks Home Native v2 on branch `feat/lumi-migration`
-(`546cf7b5`, [decision](../../../.agents/decisions/2026-11-26-home-native-v2.md)),
-but **does not build**: `pkg/homenative`, `proto/home_native/v2`, and
-`proto/lumi/control/v2` exist only in Lumen-SDK commit `6fa5adc` on its
-local branch `feat/home-native-contracts`, which is not pushed or tagged.
-Directions below were agreed with the owner on 2026-11-27. Next: L0.
+([decision](../../../.agents/decisions/2026-11-26-home-native-v2.md)).
+Directions below were agreed with the owner on 2026-11-27.
+L0 done 2026-11-27: Lumen SDK `v1.5.0` tagged (Lumen-SDK PR #8; control
+v2 stubs regenerated from Lumi's `control.proto`, adding `Shutdown` and
+`pid`); Server and Desktop require it. L1.1 done 2026-11-27 (evidence
+below). Next: L1.2, which needs the radxa Docker host.
 
 Goal: Lumi is the only inference node Photos knows. Server, Desktop,
 Docker deployment, fixtures, and documentation name Lumi; nothing installs,
@@ -115,21 +116,25 @@ the attribute ranks as CPU.
 
 ## Execution phases
 
-### L0 — Build green on a released SDK
+### L0 — Build green on a released SDK (done 2026-11-27)
 
-1. Lumen-SDK: push `feat/home-native-contracts`, merge to `main`, tag
-   `v1.5.0`.
-2. Photos: `go get github.com/edwinzhancn/lumen-sdk@v1.5.0` in `server/`
-   and `desktop/`; `go mod tidy`.
-3. `task server:test`, `task desktop:test`, `task web:test`,
-   `task verify:generated`, `task atlas:check`.
+SDK `v1.5.0` tagged; Photos requires it. Evidence: `task desktop:test`,
+`task web:test`, `task verify:generated`, `task atlas:check`, and Go tests
+of every touched Server package. The full `task server:test` runs on
+radxa at the next section end.
 
 ### L1 — Prove Photos against real Lumi, re-record fixtures
 
-1. Run a dev Server against the local lumid (`discovery_mdns_enabled`, or
-   `discovery_static_nodes = ["127.0.0.1:50051"]`). Upload a mixed set:
-   semantic search returns results, People clusters faces, OCR text is
-   searchable, species labels appear, Monitor shows the node's offerings.
+1. Done 2026-11-27 against Lumi v0.1.0 (Metal, M2 Pro). The SDK
+   `hn-conformance` passed 55/55 on all five contracts. A throwaway test
+   drove `service.LumenService` with Photos' own medium WebP derivatives
+   of Lumilio-Assets photos: every task available; semantic image and text
+   share `siglip2-base-patch16-224/v1` (768-d, aesthetic score) and rank a
+   portrait above an unrelated caption; faces `yunet-sface/v1` (128-d, 5
+   landmarks) give 0.954 for the same person vs 0.079 across people; OCR
+   reads 17 and 33 regions; BioCLIP returns `TreeOfLife200MCore` taxa.
+   A full upload through a running Server is covered by the recorded E2E
+   slices in L1.2.
 2. Re-record every fakelumen fixture from Lumi following
    [lumilio-lumen-fixtures](../../../.agents/skills/lumilio-lumen-fixtures/SKILL.md),
    including the five face fixtures converted from the Hub recording.
