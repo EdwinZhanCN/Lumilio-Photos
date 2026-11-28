@@ -103,7 +103,7 @@
     "node-addon-api": "^8.9.1",
     "node-gyp": "^13.0.1",
     "openapi-typescript": "^7.13.0",
-    "playwright": "1.58.2",
+    "playwright": "1.65.1",
     "typescript": "^5.8.3",
     "vite": "catalog:",
     "vite-plus": "catalog:",
