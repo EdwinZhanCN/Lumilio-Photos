@@ -110,7 +110,7 @@ func TestEmbeddingRetrieverUsesVec1FiltersAndExactReranking(t *testing.T) {
 
 	retriever := NewEmbeddingRetriever(
 		catalog.Reader,
-		func(context.Context, string, bool) (QueryEmbedding, error) {
+		func(context.Context, string) (QueryEmbedding, error) {
 			return QueryEmbedding{Model: "fixture", Vector: queryVector}, nil
 		},
 		func(context.Context, string, int) (repo.EmbeddingSpace, error) {

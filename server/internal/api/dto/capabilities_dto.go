@@ -78,20 +78,20 @@ type LumenBackendStatusDTO struct {
 }
 
 type LumenNodeRuntimeDTO struct {
-	ID             string             `json:"id"`
-	Endpoint       string             `json:"endpoint"`
-	Sources        []string           `json:"sources"`
-	LastObservedAt *time.Time         `json:"last_observed_at,omitempty"`
-	UpdatedAt      *time.Time         `json:"updated_at,omitempty"`
-	Transport      string             `json:"transport" enums:"connecting,ready,unavailable"`
-	Compatibility  string             `json:"compatibility" enums:"pending,compatible,incompatible"`
-	Version        string             `json:"version,omitempty"`
-	Runtime        string             `json:"runtime,omitempty"`
-	ErrorCode      string             `json:"error_code,omitempty"`
-	Tasks          []LumenNodeTaskDTO `json:"tasks"`
+	ID             string     `json:"id"`
+	Endpoint       string     `json:"endpoint"`
+	Sources        []string   `json:"sources"`
+	LastObservedAt *time.Time `json:"last_observed_at,omitempty"`
+	Transport      string     `json:"transport" enums:"connecting,ready,unavailable"`
+	Compatibility  string     `json:"compatibility" enums:"pending,compatible,incompatible"`
+	// Version is the software the node reports about itself.
+	Version   string             `json:"version,omitempty"`
+	ErrorCode string             `json:"error_code,omitempty"`
+	Tasks     []LumenNodeTaskDTO `json:"tasks"`
 }
 
+// LumenNodeTaskDTO is one Photos task a node offers and the model it runs.
 type LumenNodeTaskDTO struct {
-	Service string `json:"service"`
-	Task    string `json:"task"`
+	Task  string `json:"task" enums:"semantic_image_embed,semantic_text_embed,bioclip_classify,ocr,face_recognition"`
+	Model string `json:"model"`
 }

@@ -250,8 +250,8 @@ describe("CapabilitiesMonitor", () => {
             transport: "ready",
             compatibility: "compatible",
             tasks: [
-              { service: "siglip", task: "semantic_image_embed" },
-              { service: "face", task: "face_recognition" },
+              { model: "siglip2", task: "semantic_image_embed" },
+              { model: "antelopev2", task: "face_recognition" },
             ],
           },
         ],

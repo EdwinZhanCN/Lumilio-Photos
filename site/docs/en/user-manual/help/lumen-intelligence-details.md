@@ -12,12 +12,12 @@ For normal deployment start with [Lumen Intelligence](../features/lumen-intellig
 ~~~text
 Lumen Intelligence node ready
       │
-      ├── mDNS advertises the node address and capabilities ──→ Lumilio Photos
+      ├── mDNS advertises the node address ──────→ Lumilio Photos
       │
-      └── gRPC :50051 ←────────────── Lumilio sends inference tasks directly
+      └── gRPC :50051 ←────────────── Lumilio reads the node's models and sends inference tasks directly
 ~~~
 
-mDNS only tells Photos “which nodes exist on the LAN”. The actual media-derived data and inference results travel directly between the Lumilio Server and the node over gRPC; discovery never proxies them.
+mDNS only tells Photos “which nodes exist on the LAN”. Which models a node offers, the media-derived data, and the inference results all travel directly between the Lumilio Server and the node over gRPC; discovery never proxies them.
 
 When troubleshooting, check each of these separately:
 
@@ -64,7 +64,7 @@ The Hub starts its control plane first, then downloads and loads models:
 
 1. **starting**: the gRPC process is up, but models are still downloading, loading, or warming up;
 2. **healthy**: the standard gRPC Health service reports `Serving`, and the selected services can accept tasks;
-3. **mDNS advertisement**: only after readiness does the node publish its address and actual capabilities;
+3. **mDNS advertisement**: only after readiness does the node publish its address; Photos then reads the models it actually offers over gRPC;
 4. **Photos connects**: the SDK receives the node, connects, and shows the capabilities on the status page.
 
 First-start time depends mainly on the models selected in the wizard, the download region, disk, and compute-backend initialization. `lumen-models` is a named volume; rebuilding or upgrading the container reuses already-downloaded models.

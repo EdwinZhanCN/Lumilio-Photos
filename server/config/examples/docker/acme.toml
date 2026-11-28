@@ -178,15 +178,17 @@ discovery_enabled = true
 # so Docker deployments prefer a hub URL or static nodes.
 discovery_mdns_enabled = true
 
-# Absolute http(s) URL of a Lumen hub. May be empty when mDNS or static
-# nodes already supply the node list.
+# Absolute http(s) URL of a Home Native discovery broker. May be empty
+# when mDNS or static nodes already supply the node list.
 discovery_hub_url = ""
 
-# Explicit host:port Lumen nodes, tried regardless of discovery results.
+# Explicit host:port Home Native nodes, tried regardless of discovery
+# results.
 discovery_static_nodes = []
 
-# mDNS service type to browse.
-discovery_service_type = "_lumen._tcp"
+# DNS-SD service type to browse; Home Native nodes advertise
+# _homenative._tcp.
+discovery_service_type = "_homenative._tcp"
 
 # mDNS domain to browse.
 discovery_domain = "local"
@@ -194,29 +196,14 @@ discovery_domain = "local"
 # Label identifying this deployment in Lumen logs and node affinity.
 deployment_id = "container"
 
-# Timeout for resolving a discovered node's address.
+# Timeout for one mDNS query.
 resolve_timeout = "3s"
 
-# Timeout for opening a connection to a resolved node.
+# How long startup waits for the first node to describe its offerings.
 connect_timeout = "3s"
 
-# Shortest cooldown after a node reaches the hard-failure threshold.
-failure_cooldown_min = "10s"
-
-# Longest cooldown after repeated node failures. Must be >= the minimum.
-failure_cooldown_max = "2m"
-
-# Interval between periodic node health sweeps.
+# Interval between mDNS discovery scans.
 scan_interval = "30s"
-
-# Let the client choose chunked upload automatically by payload size.
-chunk_auto = true
-
-# Payload size in bytes above which chunking kicks in.
-chunk_threshold_bytes = 1048576
-
-# Bytes per chunk. Must be <= chunk_threshold_bytes.
-chunk_max_bytes = 262144
 
 [tools]
 # exiftool binary. A bare command is looked up on PATH; anything holding a

@@ -2,23 +2,11 @@ package imaging
 
 import (
 	"fmt"
-	"image"
 	"io"
 	"strings"
 
 	"github.com/davidbyttow/govips/v2/vips"
 )
-
-// RGBImage is a row-major, interleaved RGB uint8 tensor payload.
-type RGBImage struct {
-	Data       []byte
-	Width      int
-	Height     int
-	Channels   int
-	Layout     string
-	DType      string
-	ColorSpace string
-}
 
 // ProcessOptions describes a single image-processing pass: resize/crop target
 // dimensions, encode format, and quality knobs. It is the package-local option
@@ -72,16 +60,6 @@ func ProcessImageStream(r io.Reader, opts ProcessOptions) ([]byte, error) {
 	return ProcessImageBytes(buf, opts)
 }
 
-// ProcessImageRGBStream reads an image from r, applies opts, and returns raw
-// HWC RGB uint8 bytes instead of an encoded image container.
-func ProcessImageRGBStream(r io.Reader, opts ProcessOptions) (*RGBImage, error) {
-	buf, err := io.ReadAll(r)
-	if err != nil {
-		return nil, fmt.Errorf("read image: %w", err)
-	}
-	return ProcessImageRGBBytes(buf, opts)
-}
-
 // ProcessImageBytes is the buffer-input counterpart of ProcessImageStream.
 //
 // The hot path uses libvips' "thumbnail_buffer" op (via LoadThumbnailFromBuffer)
@@ -100,17 +78,6 @@ func ProcessImageBytes(buf []byte, opts ProcessOptions) ([]byte, error) {
 	defer img.Close()
 
 	return encode(img, opts)
-}
-
-// ProcessImageRGBBytes is the buffer-input counterpart of ProcessImageRGBStream.
-func ProcessImageRGBBytes(buf []byte, opts ProcessOptions) (*RGBImage, error) {
-	img, err := processImageRefFromBytes(buf, opts)
-	if err != nil {
-		return nil, err
-	}
-	defer img.Close()
-
-	return exportRGB(img)
 }
 
 func processImageRefFromBytes(buf []byte, opts ProcessOptions) (*vips.ImageRef, error) {
@@ -377,62 +344,4 @@ func ExportImageBytes(buf []byte, p ExportParams) (data []byte, mime string, ext
 		return nil, "", "", err
 	}
 	return out, f.mime, f.ext, nil
-}
-
-func exportRGB(img *vips.ImageRef) (*RGBImage, error) {
-	goImg, err := img.ToGoImage()
-	if err != nil {
-		return nil, fmt.Errorf("export rgb image: %w", err)
-	}
-
-	bounds := goImg.Bounds()
-	width := bounds.Dx()
-	height := bounds.Dy()
-	data := make([]byte, width*height*3)
-	write := 0
-
-	switch src := goImg.(type) {
-	case *image.NRGBA:
-		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
-			row := (y - bounds.Min.Y) * src.Stride
-			for x := bounds.Min.X; x < bounds.Max.X; x++ {
-				i := row + (x-bounds.Min.X)*4
-				data[write] = src.Pix[i]
-				data[write+1] = src.Pix[i+1]
-				data[write+2] = src.Pix[i+2]
-				write += 3
-			}
-		}
-	case *image.Gray:
-		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
-			row := (y - bounds.Min.Y) * src.Stride
-			for x := bounds.Min.X; x < bounds.Max.X; x++ {
-				v := src.Pix[row+(x-bounds.Min.X)]
-				data[write] = v
-				data[write+1] = v
-				data[write+2] = v
-				write += 3
-			}
-		}
-	default:
-		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
-			for x := bounds.Min.X; x < bounds.Max.X; x++ {
-				r, g, b, _ := goImg.At(x, y).RGBA()
-				data[write] = uint8(r >> 8)
-				data[write+1] = uint8(g >> 8)
-				data[write+2] = uint8(b >> 8)
-				write += 3
-			}
-		}
-	}
-
-	return &RGBImage{
-		Data:       data,
-		Width:      width,
-		Height:     height,
-		Channels:   3,
-		Layout:     "HWC",
-		DType:      "uint8",
-		ColorSpace: "RGB",
-	}, nil
 }

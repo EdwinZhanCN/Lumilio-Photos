@@ -90,13 +90,15 @@ func (ap *AssetProcessor) ProcessVideoFramesTask(ctx context.Context, args Video
 	}
 
 	frameEmbeddings := make([]VideoFrameEmbedding, 0, len(frames))
+	// modelID is the embedding space of the first frame; later frames are
+	// pinned to it so one video never mixes spaces.
 	var modelID string
 	for _, frame := range frames {
-		mlImage, imgErr := imagesource.ProcessMLImageTensorBytes(frame.Bytes, imagesource.PurposeSemantic)
+		mlImage, imgErr := imagesource.NewMLImage(frame.Bytes)
 		if imgErr != nil {
-			return VideoFramesResult{}, fmt.Errorf("preprocess frame at %dms: %w", frame.FrameTsMs, imgErr)
+			return VideoFramesResult{}, fmt.Errorf("read frame at %dms: %w", frame.FrameTsMs, imgErr)
 		}
-		embedding, embErr := ap.lumenService.SemanticImageEmbed(ctx, mlImage)
+		embedding, embErr := ap.lumenService.SemanticImageEmbed(ctx, mlImage, modelID)
 		if embErr != nil {
 			return VideoFramesResult{}, fmt.Errorf("embed frame at %dms: %w", frame.FrameTsMs, embErr)
 		}
@@ -104,7 +106,7 @@ func (ap *AssetProcessor) ProcessVideoFramesTask(ctx context.Context, args Video
 			return VideoFramesResult{}, fmt.Errorf("empty embedding for frame at %dms", frame.FrameTsMs)
 		}
 		if modelID == "" {
-			modelID = embedding.ModelID
+			modelID = embedding.Space
 		}
 		frameEmbeddings = append(frameEmbeddings, VideoFrameEmbedding{
 			FrameTsMs: frame.FrameTsMs,

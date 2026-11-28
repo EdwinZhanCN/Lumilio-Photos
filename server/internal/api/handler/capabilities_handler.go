@@ -2,14 +2,13 @@ package handler
 
 import (
 	"sort"
-	"strings"
 	"time"
 
 	"server/internal/api"
 	"server/internal/api/dto"
 	"server/internal/service"
 
-	"github.com/edwinzhancn/lumen-sdk/pkg/discovery"
+	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
 	"github.com/gin-gonic/gin"
 )
 
@@ -51,21 +50,14 @@ func (h *capabilitiesHandler) GetCapabilities(c *gin.Context) {
 	}
 
 	runtimeSnapshot := service.NewDisabledLumenService().RuntimeSnapshot()
-	taskAvailability := map[string]bool{
-		"semantic_image_embed": false,
-		"semantic_text_embed":  false,
-		"bioclip_classify":     false,
-		"ocr":                  false,
-		"face_recognition":     false,
-	}
-
+	taskAvailability := make(map[string]bool, len(service.LumenTasks))
 	if h.lumenService != nil {
 		runtimeSnapshot = h.lumenService.RuntimeSnapshot()
-
-		for taskName := range taskAvailability {
-			taskAvailability[taskName] = h.lumenService.IsTaskAvailable(taskName)
+		for _, task := range service.LumenTasks {
+			taskAvailability[task] = h.lumenService.IsTaskAvailable(task)
 		}
 	}
+	counts := countLumenNodes(runtimeSnapshot.Nodes)
 
 	llmConfigured := systemSettings.LLM.IsConfigured()
 	llmAvailability := "ready"
@@ -78,32 +70,32 @@ func (h *capabilitiesHandler) GetCapabilities(c *gin.Context) {
 	response := dto.CapabilitiesResponseDTO{
 		ML: dto.MLCapabilitiesDTO{
 			DiscoveryState:        string(runtimeSnapshot.DiscoveryState),
-			DiscoveredNodeCount:   runtimeSnapshot.Counts.DiscoveredNodes,
-			ActiveNodeCount:       runtimeSnapshot.Counts.ActiveNodes,
-			ConnectingNodeCount:   runtimeSnapshot.Counts.ConnectingNodes,
-			UnavailableNodeCount:  runtimeSnapshot.Counts.UnavailableNodes,
-			PendingNodeCount:      runtimeSnapshot.Counts.PendingNodes,
-			IncompatibleNodeCount: runtimeSnapshot.Counts.IncompatibleNodes,
+			DiscoveredNodeCount:   counts.Discovered,
+			ActiveNodeCount:       counts.Active,
+			ConnectingNodeCount:   counts.Connecting,
+			UnavailableNodeCount:  counts.Unavailable,
+			PendingNodeCount:      counts.Pending,
+			IncompatibleNodeCount: counts.Incompatible,
 			Tasks: dto.MLTaskSetDTO{
 				SemanticImageEmbed: dto.MLTaskCapabilityDTO{
 					Enabled:   effectiveMLConfig.SemanticEnabled,
-					Available: taskAvailability["semantic_image_embed"],
+					Available: taskAvailability[service.LumenTaskSemanticImageEmbed],
 				},
 				SemanticTextEmbed: dto.MLTaskCapabilityDTO{
 					Enabled:   effectiveMLConfig.SemanticEnabled,
-					Available: taskAvailability["semantic_text_embed"],
+					Available: taskAvailability[service.LumenTaskSemanticTextEmbed],
 				},
 				BioClipClassify: dto.MLTaskCapabilityDTO{
 					Enabled:   effectiveMLConfig.BioCLIPEnabled,
-					Available: taskAvailability["bioclip_classify"],
+					Available: taskAvailability[service.LumenTaskSpeciesClassify],
 				},
 				OCR: dto.MLTaskCapabilityDTO{
 					Enabled:   effectiveMLConfig.OCREnabled,
-					Available: taskAvailability["ocr"],
+					Available: taskAvailability[service.LumenTaskOCR],
 				},
 				FaceRecognition: dto.MLTaskCapabilityDTO{
 					Enabled:   effectiveMLConfig.FaceEnabled,
-					Available: taskAvailability["face_recognition"],
+					Available: taskAvailability[service.LumenTaskFaceRecognition],
 				},
 			},
 		},
@@ -141,16 +133,9 @@ func lumenRuntimeDTO(snapshot service.LumenRuntimeSnapshot) dto.LumenRuntimeDTO 
 	result := dto.LumenRuntimeDTO{
 		CapturedAt:     snapshot.CapturedAt,
 		DiscoveryState: string(snapshot.DiscoveryState),
-		Counts: dto.LumenRuntimeCountsDTO{
-			Discovered:   snapshot.Counts.DiscoveredNodes,
-			Active:       snapshot.Counts.ActiveNodes,
-			Connecting:   snapshot.Counts.ConnectingNodes,
-			Unavailable:  snapshot.Counts.UnavailableNodes,
-			Pending:      snapshot.Counts.PendingNodes,
-			Incompatible: snapshot.Counts.IncompatibleNodes,
-		},
-		Backends: make([]dto.LumenBackendStatusDTO, 0, len(snapshot.Backends)),
-		Nodes:    make([]dto.LumenNodeRuntimeDTO, 0, len(snapshot.Nodes)),
+		Counts:         countLumenNodes(snapshot.Nodes),
+		Backends:       make([]dto.LumenBackendStatusDTO, 0, len(snapshot.Backends)),
+		Nodes:          make([]dto.LumenNodeRuntimeDTO, 0, len(snapshot.Nodes)),
 	}
 	for _, backend := range snapshot.Backends {
 		result.Backends = append(result.Backends, dto.LumenBackendStatusDTO{
@@ -168,45 +153,17 @@ func lumenRuntimeDTO(snapshot service.LumenRuntimeSnapshot) dto.LumenRuntimeDTO 
 		})
 	}
 	for _, node := range snapshot.Nodes {
-		if node == nil {
-			continue
-		}
-		tasks := make([]dto.LumenNodeTaskDTO, 0)
-		seen := make(map[string]struct{})
-		for _, capability := range node.Capabilities {
-			if capability == nil {
-				continue
-			}
-			for _, task := range capability.GetTasks() {
-				if task == nil || strings.TrimSpace(task.GetName()) == "" {
-					continue
-				}
-				key := capability.GetServiceName() + "\x00" + task.GetName()
-				if _, ok := seen[key]; ok {
-					continue
-				}
-				seen[key] = struct{}{}
-				tasks = append(tasks, dto.LumenNodeTaskDTO{Service: capability.GetServiceName(), Task: task.GetName()})
-			}
-		}
-		sort.Slice(tasks, func(i, j int) bool {
-			if tasks[i].Service == tasks[j].Service {
-				return tasks[i].Task < tasks[j].Task
-			}
-			return tasks[i].Service < tasks[j].Service
-		})
+		state := classifyLumenNode(node)
 		result.Nodes = append(result.Nodes, dto.LumenNodeRuntimeDTO{
 			ID:             node.ID,
 			Endpoint:       node.Address,
 			Sources:        append([]string(nil), node.Sources...),
 			LastObservedAt: optionalTime(node.LastObserved),
-			UpdatedAt:      optionalTime(node.UpdatedAt),
-			Transport:      publicTransportState(node.Availability),
-			Compatibility:  string(node.Compatibility),
-			Version:        node.Version,
-			Runtime:        node.Runtime,
-			ErrorCode:      publicNodeErrorCode(node),
-			Tasks:          tasks,
+			Transport:      state.transport,
+			Compatibility:  state.compatibility,
+			Version:        node.Descriptor.GetNode().GetSoftware(),
+			ErrorCode:      state.errorCode,
+			Tasks:          lumenNodeTasks(node),
 		})
 	}
 	sort.Slice(result.Backends, func(i, j int) bool { return result.Backends[i].Source < result.Backends[j].Source })
@@ -214,36 +171,78 @@ func lumenRuntimeDTO(snapshot service.LumenRuntimeSnapshot) dto.LumenRuntimeDTO 
 	return result
 }
 
-func publicTransportState(availability discovery.NodeAvailability) string {
-	switch availability {
-	case discovery.NodeAvailabilityReady:
-		return "ready"
-	case discovery.NodeAvailabilityUnavailable:
-		return "unavailable"
+type lumenNodeState struct {
+	transport, compatibility, errorCode string
+}
+
+// classifyLumenNode reports whether a node is reachable and whether it speaks
+// a supported protocol version. A node without a descriptor is still
+// connecting, or unavailable once an attempt to reach it has failed.
+func classifyLumenNode(node homenative.Node) lumenNodeState {
+	switch {
+	case node.Descriptor == nil && node.LastError != "":
+		return lumenNodeState{"unavailable", "pending", "transport_unavailable"}
+	case node.Descriptor == nil:
+		return lumenNodeState{"connecting", "pending", ""}
+	case node.Problem != "":
+		return lumenNodeState{"ready", "incompatible", "protocol_incompatible"}
 	default:
-		return "connecting"
+		return lumenNodeState{"ready", "compatible", ""}
 	}
 }
 
-func publicNodeErrorCode(node *discovery.NodeInfo) string {
-	if node == nil {
-		return ""
+// countLumenNodes counts nodes by state. An active node is compatible and
+// offers at least one Photos task.
+func countLumenNodes(nodes []homenative.Node) dto.LumenRuntimeCountsDTO {
+	counts := dto.LumenRuntimeCountsDTO{Discovered: len(nodes)}
+	for _, node := range nodes {
+		state := classifyLumenNode(node)
+		switch state.transport {
+		case "connecting":
+			counts.Connecting++
+		case "unavailable":
+			counts.Unavailable++
+		}
+		switch state.compatibility {
+		case "pending":
+			counts.Pending++
+		case "incompatible":
+			counts.Incompatible++
+		case "compatible":
+			if len(lumenNodeTasks(node)) != 0 {
+				counts.Active++
+			}
+		}
 	}
-	if node.Availability == discovery.NodeAvailabilityUnavailable {
-		return "transport_unavailable"
+	return counts
+}
+
+// lumenNodeTasks lists the Photos tasks a node offers and the model behind
+// each, ordered by task and model.
+func lumenNodeTasks(node homenative.Node) []dto.LumenNodeTaskDTO {
+	tasks := make([]dto.LumenNodeTaskDTO, 0)
+	if node.Problem != "" {
+		return tasks
 	}
-	if node.Compatibility != discovery.CompatibilityIncompatible {
-		return ""
+	seen := make(map[dto.LumenNodeTaskDTO]struct{})
+	for _, offering := range node.Descriptor.GetOfferings() {
+		task := dto.LumenNodeTaskDTO{Task: service.LumenOfferingTask(offering), Model: offering.GetModel().GetId()}
+		if task.Task == "" {
+			continue
+		}
+		if _, ok := seen[task]; ok {
+			continue
+		}
+		seen[task] = struct{}{}
+		tasks = append(tasks, task)
 	}
-	reason := strings.ToLower(node.IncompatibleReason)
-	switch {
-	case strings.Contains(reason, "not implemented"):
-		return "capability_rpc_unimplemented"
-	case strings.Contains(reason, "protocol"):
-		return "protocol_incompatible"
-	default:
-		return "incompatible"
-	}
+	sort.Slice(tasks, func(i, j int) bool {
+		if tasks[i].Task != tasks[j].Task {
+			return tasks[i].Task < tasks[j].Task
+		}
+		return tasks[i].Model < tasks[j].Model
+	})
+	return tasks
 }
 
 func optionalTime(value time.Time) *time.Time {

@@ -314,7 +314,7 @@ tasks:
         {{if .RELEASE}}--release {{.RELEASE}}{{end}}
 
   lumen:record:
-    desc: Start the E2E stack with fakelumen recording against a real Hub
+    desc: Start the E2E stack with fakelumen recording against a real Home Native node
     env:
       LUMILIO_E2E_COMPOSE_EXTRA: '{{joinPath .ROOT_DIR "web" "e2e" "compose.record.yml"}}'
     cmds:

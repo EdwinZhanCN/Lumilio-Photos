@@ -21,7 +21,6 @@ flowchart LR
         n_out_desktop_platform[/"Desktop platform"/]
     end
     n_in_desktop_host -.-> n_g_Desktop_services
-    n_desktop_internal_lumen --> n_desktop_internal_lumen_controlv1
     n_g_Desktop_services -.-> n_out_desktop_control
     n_g_Desktop_services -.-> n_out_desktop_platform
     classDef external stroke-dasharray:4 3

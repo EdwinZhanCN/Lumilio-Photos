@@ -157,7 +157,7 @@ func main() {
 		lumenFactory = lumen.CurrentFactory{
 			Root: paths.LumenDir, ConfigPath: paths.LumenConfig,
 			OwnerLock: paths.LumenOwner, Endpoint: lumen.DefaultEndpoint,
-			Prepare: func(ctx context.Context, _ string, hubBinary string) error {
+			Prepare: func(ctx context.Context, profile, hubBinary string) error {
 				currentSettings, err := runtimeconfig.LoadSettings(paths.SettingsFile)
 				if err != nil {
 					return err
@@ -170,7 +170,7 @@ func main() {
 				if err != nil {
 					return err
 				}
-				return lumen.ReconcileSetupConfig(ctx, hubBinary, intent)
+				return lumen.ReconcileSetupConfig(ctx, hubBinary, intent.WithProfile(profile))
 			},
 		}
 	}

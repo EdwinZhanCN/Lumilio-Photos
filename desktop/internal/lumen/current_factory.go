@@ -5,13 +5,15 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
 	"desktop/internal/control/dto"
-	controlv1 "desktop/internal/lumen/controlv1"
+	controlv2 "github.com/edwinzhancn/lumen-sdk/proto/lumi/control/v2"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -36,7 +38,7 @@ func (f CurrentFactory) Start(ctx context.Context, id uint64, profile string) (P
 		return Process{}, err
 	}
 	if current.Profile != profile {
-		return Process{}, fmt.Errorf("installed Lumen profile %q does not match requested profile %q", current.Profile, profile)
+		return Process{}, fmt.Errorf("installed Lumi profile %q does not match requested profile %q", current.Profile, profile)
 	}
 	hubBinary, err := safeJoin(f.Root, current.Binary)
 	if err != nil {
@@ -44,7 +46,7 @@ func (f CurrentFactory) Start(ctx context.Context, id uint64, profile string) (P
 	}
 	if f.Prepare != nil {
 		if err := f.Prepare(ctx, profile, hubBinary); err != nil {
-			return Process{}, fmt.Errorf("prepare Lumen configuration: %w", err)
+			return Process{}, fmt.Errorf("prepare Lumi configuration: %w", err)
 		}
 	}
 	supervisor := f.SupervisorBinary
@@ -58,6 +60,11 @@ func (f CurrentFactory) Start(ctx context.Context, id uint64, profile string) (P
 	if endpoint == "" {
 		endpoint = DefaultEndpoint
 	}
+	control, err := localControlEndpoint(endpoint)
+	if err != nil {
+		return Process{}, err
+	}
+	var instanceID string
 	process, err := (ExecFactory{
 		Binary:       supervisor,
 		Args:         SupervisorArgs(hubBinary, f.ConfigPath),
@@ -65,7 +72,7 @@ func (f CurrentFactory) Start(ctx context.Context, id uint64, profile string) (P
 		OwnerLock:    f.OwnerLock,
 		Profile:      profile,
 		Endpoint:     endpoint,
-		Probe:        controlReadinessProbe(endpoint, current.Version),
+		Probe:        captureControlReadiness(control, current.Version, &instanceID),
 		ProbeTimeout: ReadyBudget,
 	}).Start(ctx, id, profile)
 	if err != nil {
@@ -75,19 +82,32 @@ func (f CurrentFactory) Start(ctx context.Context, id uint64, profile string) (P
 	if lifetime == nil {
 		lifetime = ctx
 	}
-	process.Status = watchControlStatus(lifetime, endpoint, current.Version, profile)
-	go monitorControlFailure(lifetime, endpoint, current.Version, profile, process.Cancel)
+	process.Status = watchControlStatus(lifetime, control, current.Version, profile, instanceID)
+	go monitorControlFailure(lifetime, control, current.Version, profile, instanceID, process.Cancel)
 	return process, nil
 }
 
-func controlReadinessProbe(endpoint, expectedVersion string) ReadinessProbe {
+func localControlEndpoint(inferenceEndpoint string) (string, error) {
+	host, rawPort, err := net.SplitHostPort(inferenceEndpoint)
+	if err != nil {
+		return "", fmt.Errorf("invalid Lumi inference endpoint: %w", err)
+	}
+	address := net.ParseIP(host)
+	port, err := strconv.ParseUint(rawPort, 10, 16)
+	if err != nil || port < 1 || port >= 65535 || address == nil || !address.IsLoopback() {
+		return "", fmt.Errorf("invalid managed Lumi inference endpoint %q", inferenceEndpoint)
+	}
+	return net.JoinHostPort(host, strconv.FormatUint(port+1, 10)), nil
+}
+
+func captureControlReadiness(endpoint, expectedVersion string, instanceID *string) ReadinessProbe {
 	return func(ctx context.Context, profile, _ string) error {
 		connection, err := grpc.NewClient(endpoint, grpc.WithTransportCredentials(insecure.NewCredentials()))
 		if err != nil {
 			return err
 		}
 		defer connection.Close()
-		client := controlv1.NewControlClient(connection)
+		client := controlv2.NewControlClient(connection)
 		var lastErr error
 		for {
 			probeCtx, cancel := context.WithTimeout(ctx, time.Second)
@@ -97,13 +117,14 @@ func controlReadinessProbe(endpoint, expectedVersion string) ReadinessProbe {
 				if err := validateControlStatus(status, expectedVersion, profile); err != nil {
 					return err
 				}
+				*instanceID = status.GetInstanceId()
 				return nil
 			}
 			lastErr = callErr
 			select {
 			case <-ctx.Done():
 				if lastErr != nil {
-					return fmt.Errorf("Lumen control plane unavailable: %w", lastErr)
+					return fmt.Errorf("Lumi control plane unavailable: %w", lastErr)
 				}
 				return ctx.Err()
 			case <-time.After(200 * time.Millisecond):
@@ -112,50 +133,55 @@ func controlReadinessProbe(endpoint, expectedVersion string) ReadinessProbe {
 	}
 }
 
-func validateControlStatus(status *controlv1.StatusSnapshot, expectedVersion, expectedProfile string) error {
+func validateControlStatus(status *controlv2.StatusSnapshot, expectedVersion, expectedProfile string) error {
 	if err := validateControlIdentity(status, expectedVersion, expectedProfile); err != nil {
 		return err
 	}
-	if status.GetPhase() == controlv1.Phase_PHASE_FAILED {
-		return fmt.Errorf("Lumen startup failed: %s", strings.TrimSpace(status.GetError()))
+	if status.GetPhase() == controlv2.Phase_PHASE_FAILED {
+		return fmt.Errorf("Lumi startup failed: %s", strings.TrimSpace(status.GetError()))
 	}
-	if status.GetPhase() == controlv1.Phase_PHASE_UNSPECIFIED || status.GetPhase() == controlv1.Phase_PHASE_STOPPING {
-		return fmt.Errorf("Lumen control plane reported invalid startup phase %s", status.GetPhase())
+	if status.GetPhase() == controlv2.Phase_PHASE_UNSPECIFIED || status.GetPhase() == controlv2.Phase_PHASE_STOPPING {
+		return fmt.Errorf("Lumi control plane reported invalid startup phase %s", status.GetPhase())
 	}
 	return nil
 }
 
-func validateControlIdentity(status *controlv1.StatusSnapshot, expectedVersion, expectedProfile string) error {
+func validateControlIdentity(status *controlv2.StatusSnapshot, expectedVersion, expectedProfile string) error {
 	if status == nil {
-		return errors.New("Lumen control plane returned no status")
+		return errors.New("Lumi control plane returned no status")
 	}
 	actualVersion := strings.TrimPrefix(strings.TrimSpace(status.GetVersion()), "v")
 	wantVersion := strings.TrimPrefix(strings.TrimSpace(expectedVersion), "v")
 	if actualVersion == "" || actualVersion != wantVersion {
-		return fmt.Errorf("Lumen control plane version %q does not match installed version %q", status.GetVersion(), expectedVersion)
+		return fmt.Errorf("Lumi control plane version %q does not match installed version %q", status.GetVersion(), expectedVersion)
 	}
 	wantBackend := releaseProfileBackend(expectedProfile)
-	if wantBackend == "" || status.GetProfile() != wantBackend {
-		return fmt.Errorf("Lumen control plane backend %q does not match release profile %q", status.GetProfile(), expectedProfile)
+	if status.GetInstanceId() == "" {
+		return errors.New("Lumi control plane did not identify the process")
 	}
-	return nil
+	for _, model := range status.GetModels() {
+		if wantBackend != "" && model.GetBackend() == wantBackend {
+			return nil
+		}
+	}
+	return fmt.Errorf("Lumi control plane does not offer backend %q", wantBackend)
 }
 
-func watchControlStatus(ctx context.Context, endpoint, version, profile string) <-chan dto.LumenControlStatus {
+func watchControlStatus(ctx context.Context, endpoint, version, profile, instanceID string) <-chan dto.LumenControlStatus {
 	updates := make(chan dto.LumenControlStatus, 1)
 	go func() {
 		defer close(updates)
 		for ctx.Err() == nil {
 			connection, err := grpc.NewClient(endpoint, grpc.WithTransportCredentials(insecure.NewCredentials()))
 			if err == nil {
-				stream, streamErr := controlv1.NewControlClient(connection).WatchStatus(ctx, &emptypb.Empty{})
+				stream, streamErr := controlv2.NewControlClient(connection).WatchStatus(ctx, &emptypb.Empty{})
 				if streamErr == nil {
 					for {
 						status, receiveErr := stream.Recv()
 						if receiveErr != nil {
 							break
 						}
-						if validateControlIdentity(status, version, profile) != nil {
+						if status.GetInstanceId() != instanceID || validateControlIdentity(status, version, profile) != nil {
 							continue
 						}
 						publishLatestControlStatus(updates, controlStatusDTO(status))
@@ -189,63 +215,81 @@ func publishLatestControlStatus(updates chan dto.LumenControlStatus, status dto.
 	}
 }
 
-func controlStatusDTO(status *controlv1.StatusSnapshot) dto.LumenControlStatus {
+func controlStatusDTO(status *controlv2.StatusSnapshot) dto.LumenControlStatus {
 	result := dto.LumenControlStatus{
 		Connected: true, Phase: controlPhaseDTO(status.GetPhase()),
-		InferenceReady: status.GetPhase() == controlv1.Phase_PHASE_READY,
-		Version:        status.GetVersion(), Backend: status.GetProfile(),
-		StartedAtUnixMS: status.GetStartedAtUnixMs(), Sequence: status.GetSeq(),
+		InferenceReady: status.GetPhase() == controlv2.Phase_PHASE_READY,
+		Version:        status.GetVersion(), Sequence: status.GetSequence(),
 	}
 	if message := strings.TrimSpace(status.GetError()); message != "" {
 		result.Error = &dto.Error{Code: dto.ErrorRuntimeNotReady, Message: message}
 	}
-	if download := status.GetDownload(); download != nil {
-		result.Download = &dto.LumenDownloadProgress{
-			Model: download.GetModel(), File: download.GetFile(),
-			BytesDone: download.GetBytesDone(), BytesTotal: download.GetBytesTotal(),
-			FilesDone: download.GetFilesDone(), FilesTotal: download.GetFilesTotal(),
-		}
+	if started := status.GetStartedAt(); started != nil {
+		result.StartedAtUnixMS = started.AsTime().UnixMilli()
 	}
-	result.Services = make([]dto.LumenServiceStatus, 0, len(status.GetServices()))
-	for _, service := range status.GetServices() {
-		item := dto.LumenServiceStatus{Service: service.GetService(), Phase: controlPhaseDTO(service.GetPhase())}
-		if message := strings.TrimSpace(service.GetError()); message != "" {
+	result.Services = make([]dto.LumenServiceStatus, 0, len(status.GetModels()))
+	for _, model := range status.GetModels() {
+		if result.Backend == "" {
+			result.Backend = model.GetBackend()
+		}
+		item := dto.LumenServiceStatus{Service: model.GetModel().GetId(), Phase: modelPhaseDTO(model.GetPhase())}
+		if download := model.GetDownload(); download != nil && result.Download == nil {
+			result.Download = &dto.LumenDownloadProgress{Model: item.Service,
+				BytesDone: download.GetBytesDone(), BytesTotal: download.GetBytesTotal()}
+		}
+		if message := strings.TrimSpace(model.GetError()); message != "" {
 			item.Error = &dto.Error{Code: dto.ErrorRuntimeNotReady, Message: message}
 		}
 		result.Services = append(result.Services, item)
 	}
+
 	return result
 }
 
-func controlPhaseDTO(phase controlv1.Phase) dto.LumenControlPhase {
+func controlPhaseDTO(phase controlv2.Phase) dto.LumenControlPhase {
 	switch phase {
-	case controlv1.Phase_PHASE_STARTING:
+	case controlv2.Phase_PHASE_STARTING:
 		return dto.LumenControlStarting
-	case controlv1.Phase_PHASE_DOWNLOADING:
-		return dto.LumenControlDownloading
-	case controlv1.Phase_PHASE_LOADING:
-		return dto.LumenControlLoading
-	case controlv1.Phase_PHASE_WARMUP:
-		return dto.LumenControlWarmup
-	case controlv1.Phase_PHASE_READY:
+	case controlv2.Phase_PHASE_READY:
 		return dto.LumenControlReady
-	case controlv1.Phase_PHASE_FAILED:
+	case controlv2.Phase_PHASE_FAILED:
 		return dto.LumenControlFailed
-	case controlv1.Phase_PHASE_STOPPING:
+	case controlv2.Phase_PHASE_STOPPING:
 		return dto.LumenControlStopping
 	default:
 		return dto.LumenControlUnspecified
 	}
 }
 
+func modelPhaseDTO(phase controlv2.ModelPhase) dto.LumenControlPhase {
+	switch phase {
+	case controlv2.ModelPhase_MODEL_PHASE_DOWNLOADING:
+		return dto.LumenControlDownloading
+	case controlv2.ModelPhase_MODEL_PHASE_LOADING:
+		return dto.LumenControlLoading
+	case controlv2.ModelPhase_MODEL_PHASE_WARMING_UP:
+		return dto.LumenControlWarmup
+	case controlv2.ModelPhase_MODEL_PHASE_READY:
+		return dto.LumenControlReady
+	case controlv2.ModelPhase_MODEL_PHASE_FAILED:
+		return dto.LumenControlFailed
+	default:
+		return dto.LumenControlUnspecified
+	}
+}
+
 func readControlLogs(ctx context.Context, endpoint string, backlog uint32, minLevel string) ([]dto.LumenLogEntry, error) {
-	connection, err := grpc.NewClient(endpoint, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	control, err := localControlEndpoint(endpoint)
+	if err != nil {
+		return nil, err
+	}
+	connection, err := grpc.NewClient(control, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return nil, err
 	}
 	defer connection.Close()
-	stream, err := controlv1.NewControlClient(connection).TailLogs(ctx, &controlv1.TailLogsRequest{
-		BacklogLines: backlog, MinLevel: minLevel, Follow: false,
+	stream, err := controlv2.NewControlClient(connection).TailLogs(ctx, &controlv2.TailLogsRequest{
+		BacklogLines: backlog, MinSeverity: controlv2.Severity(controlv2.Severity_value["SEVERITY_"+strings.ToUpper(minLevel)]),
 	})
 	if err != nil {
 		return nil, err
@@ -260,26 +304,19 @@ func readControlLogs(ctx context.Context, endpoint string, backlog uint32, minLe
 			return nil, receiveErr
 		}
 		logs = append(logs, dto.LumenLogEntry{
-			TimeUnixMS: entry.GetTimeUnixMs(), Level: entry.GetLevel(), Target: entry.GetTarget(),
-			Message: entry.GetMessage(), Fields: entry.GetFields(),
+			TimeUnixMS: entry.GetTimestamp().AsTime().UnixMilli(), Level: strings.TrimPrefix(entry.GetSeverity().String(), "SEVERITY_"),
+			Target: entry.GetTarget(), Message: entry.GetMessage(),
 		})
 	}
 }
 
-func monitorControlFailure(ctx context.Context, endpoint, version, profile string, stop context.CancelFunc) {
-	probe := controlReadinessProbe(endpoint, version)
-	if err := probe(ctx, profile, ""); err != nil {
-		if ctx.Err() == nil && stop != nil {
-			stop()
-		}
-		return
-	}
+func monitorControlFailure(ctx context.Context, endpoint, version, profile, instanceID string, stop context.CancelFunc) {
 	connection, err := grpc.NewClient(endpoint, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return
 	}
 	defer connection.Close()
-	client := controlv1.NewControlClient(connection)
+	client := controlv2.NewControlClient(connection)
 	ticker := time.NewTicker(time.Second)
 	defer ticker.Stop()
 	for {
@@ -293,7 +330,7 @@ func monitorControlFailure(ctx context.Context, endpoint, version, profile strin
 			if callErr != nil {
 				continue
 			}
-			if err := validateControlStatus(status, version, profile); err != nil {
+			if validateControlStatus(status, version, profile) != nil || status.GetInstanceId() != instanceID {
 				if stop != nil {
 					stop()
 				}
@@ -308,7 +345,7 @@ func releaseProfileBackend(profile string) string {
 	case strings.HasSuffix(profile, "-metal"):
 		return "metal"
 	case strings.HasSuffix(profile, "-gpu"):
-		return "wgpu"
+		return "vulkan"
 	case strings.HasSuffix(profile, "-cpu"):
 		return "cpu"
 	default:

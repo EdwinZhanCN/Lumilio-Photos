@@ -15,7 +15,7 @@ flowchart LR
         n_transcode["transcode"]
         n_enrich["enrich"]
     end
-    n_lumen[/"Lumen Hub"/]
+    n_lumen[/"Home Native nodes"/]
     n_artifacts[("Derived artifacts")]
     n_coordinator["Commit coordinator"]
     subgraph n_g_Catalog["Catalog"]
@@ -58,7 +58,7 @@ flowchart LR
 | derivatives | Thumbnail ladder, video frames, audio artwork (libvips, LibRaw). | `go:server/app.pipelineRuntime.derivatives` [`server/app/pipeline_runtime.go`](../../../../server/app/pipeline_runtime.go) |
 | transcode | Browser-playable video and audio renditions (ffmpeg). | `go:server/app.pipelineRuntime.transcode` [`server/app/pipeline_runtime.go`](../../../../server/app/pipeline_runtime.go) |
 | enrich | pHash, semantic embedding, BioCLIP, OCR, faces, zero-shot tags, video frames. | `go:server/app.pipelineRuntime.enrich` [`server/app/pipeline_runtime.go`](../../../../server/app/pipeline_runtime.go) |
-| Lumen Hub |  | `go:service.LumenService` [`server/internal/service/lumen_service.go`](../../../../server/internal/service/lumen_service.go) |
+| Home Native nodes | Each stage sends the encoded medium derivative; the node decodes and preprocesses it. | `go:service.LumenService` [`server/internal/service/lumen_service.go`](../../../../server/internal/service/lumen_service.go) |
 | Derived artifacts | Immutable files under the repository's .lumilio area. | `go:artifact.Store` [`server/internal/storage/artifact/store.go`](../../../../server/internal/storage/artifact/store.go) |
 | Commit coordinator |  | `go:commit.Coordinator` [`server/internal/ingest/commit/coordinator.go`](../../../../server/internal/ingest/commit/coordinator.go) |
 | assets metadata, stacks, media items |  | `sql:media_items` [`server/migrations/000001_storage_baseline.up.sql`](../../../../server/migrations/000001_storage_baseline.up.sql) |

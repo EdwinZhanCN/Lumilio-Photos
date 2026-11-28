@@ -71,10 +71,13 @@ nodes:
     shape: store
     note: User media on disk. Originals are never rewritten.
   - id: lumen
-    label: Lumen Hub (ML)
-    anchor: ext:Lumen Hub
+    label: Home Native nodes (ML)
+    anchor: ext:Home Native node
     shape: external
-    note: Optional. Semantic, face, OCR, and BioCLIP inference over mDNS or a configured URL.
+    note: >-
+      Optional. Home Native v2 inference nodes such as Lumi, found over DNS-SD
+      (_homenative._tcp), static addresses, or a broker; Photos runs the
+      embedding, species, OCR, and face contracts on them.
   - id: llm
     label: LLM provider
     anchor: ext:LLM provider

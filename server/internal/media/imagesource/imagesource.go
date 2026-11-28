@@ -5,11 +5,11 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
-
-	"github.com/davidbyttow/govips/v2/vips"
 
 	"server/internal/media/imaging"
 	"server/internal/media/raw"
@@ -24,18 +24,34 @@ const (
 	PurposeFace     Purpose = "face"
 )
 
-// MLImage is the server-side image tensor payload handed to ML workers. Data is
-// HWC RGB uint8; EncodedSource keeps the processed source container around for
-// call sites that still need a decodable image, such as face crop persistence.
+// MLImage is an encoded image sent to Home Native inference. Coordinates in a
+// response, such as face boxes, are pixels of this image, so face crops are
+// cut from the same EncodedSource.
 type MLImage struct {
-	Data          []byte
 	EncodedSource []byte
-	Width         int
-	Height        int
-	Channels      int
-	Layout        string
-	DType         string
-	ColorSpace    string
+	ContentType   string
+}
+
+// NewMLImage wraps encoded image bytes and sniffs their media type. The node
+// decodes and preprocesses the image itself.
+func NewMLImage(source []byte) (*MLImage, error) {
+	if len(source) == 0 {
+		return nil, fmt.Errorf("ml image source is empty")
+	}
+	contentType := http.DetectContentType(source)
+	if !strings.HasPrefix(contentType, "image/") {
+		return nil, fmt.Errorf("ml image source is %s, not an image", contentType)
+	}
+	return &MLImage{EncodedSource: source, ContentType: contentType}, nil
+}
+
+// ReadMLImage reads a whole encoded image for inference.
+func ReadMLImage(reader io.Reader) (*MLImage, error) {
+	source, err := io.ReadAll(reader)
+	if err != nil {
+		return nil, fmt.Errorf("read ml image source: %w", err)
+	}
+	return NewMLImage(source)
 }
 
 func openRAWPhoto(ctx context.Context, fullPath string, originalFilename string) (io.ReadCloser, error) {
@@ -70,73 +86,6 @@ func OpenPhoto(ctx context.Context, fullPath string, originalFilename string) (i
 		return nil, fmt.Errorf("open photo: %w", err)
 	}
 	return f, nil
-}
-
-func ProcessMLImage(ctx context.Context, fullPath string, originalFilename string, purpose Purpose) (*MLImage, error) {
-	reader, err := OpenPhoto(ctx, fullPath, originalFilename)
-	if err != nil {
-		return nil, err
-	}
-	defer reader.Close()
-
-	return ProcessMLImageFromReader(reader, purpose)
-}
-
-func ProcessMLImageFromReader(reader io.Reader, purpose Purpose) (*MLImage, error) {
-	return ProcessMLImageTensorFromReader(reader, purpose)
-}
-
-func ProcessMLImageTensorFromReader(reader io.Reader, purpose Purpose) (*MLImage, error) {
-	source, err := io.ReadAll(reader)
-	if err != nil {
-		return nil, fmt.Errorf("read ml image source: %w", err)
-	}
-	return ProcessMLImageTensorBytes(source, purpose)
-}
-
-func ProcessMLImageTensorBytes(source []byte, purpose Purpose) (*MLImage, error) {
-	rgb, err := mlRGB(source, purpose)
-	if err != nil {
-		return nil, err
-	}
-
-	return &MLImage{
-		Data:          rgb.Data,
-		EncodedSource: append([]byte(nil), source...),
-		Width:         rgb.Width,
-		Height:        rgb.Height,
-		Channels:      rgb.Channels,
-		Layout:        rgb.Layout,
-		DType:         rgb.DType,
-		ColorSpace:    rgb.ColorSpace,
-	}, nil
-}
-
-// mlRGB produces the HWC RGB uint8 pixels for an ML purpose. The semantic and
-// BioCLIP variants replicate the exact resize/crop semantics and resampling
-// kernels of the model contracts (validated by the Lumen tensor conformance
-// test) so the SDK tensor fast path can consume the pixels without another
-// decode.
-func mlRGB(source []byte, purpose Purpose) (*imaging.RGBImage, error) {
-	switch purpose {
-	case PurposeSemantic:
-		// SigLIP: one direct bilinear resize to 224x224 (do_center_crop=false).
-		return imaging.DecodeRGBResizeExact(source, 224, 224, imaging.KernelBilinear)
-	case PurposeBioClip:
-		// BioCLIP follows CLIP preprocessing: bicubic shortest-edge resize,
-		// then center crop to 224x224.
-		return imaging.DecodeRGBShortestEdgeCenterCrop(source, 224, 224, imaging.KernelBicubic)
-	case PurposeOCR, PurposeFace:
-		return imaging.ProcessImageRGBBytes(source, imaging.ProcessOptions{
-			Width:     1920,
-			Height:    1920,
-			Quality:   90,
-			Format:    vips.ImageTypeWEBP,
-			NoProfile: true,
-		})
-	default:
-		return nil, fmt.Errorf("unsupported image purpose: %s", purpose)
-	}
 }
 
 // semanticThumbnailBounds is the catalog medium derivative (800px) that

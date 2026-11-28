@@ -24,6 +24,7 @@ type SetupIntent struct {
 	Preset     string
 	CacheDir   string
 	ConfigPath string
+	Backend    string
 }
 
 func NewSetupIntent(configPath, cacheDir, region, preset string) (SetupIntent, error) {
@@ -37,6 +38,12 @@ func NewSetupIntent(configPath, cacheDir, region, preset string) (SetupIntent, e
 		return SetupIntent{}, err
 	}
 	return intent, nil
+}
+
+// WithProfile selects the execution backend of the installed Lumi build.
+func (i SetupIntent) WithProfile(profile string) SetupIntent {
+	i.Backend = releaseProfileBackend(profile)
+	return i
 }
 
 func SetupPresetNames() []string {
@@ -61,7 +68,7 @@ func ValidateInstalledSetup(ctx context.Context, root, configPath, cacheDir, reg
 		return err
 	}
 	defer os.Remove(candidatePath)
-	return ReconcileSetupConfig(ctx, hubBinary, intent)
+	return ReconcileSetupConfig(ctx, hubBinary, intent.WithProfile(current.Profile))
 }
 
 // ReconcileSetupConfig regenerates the derived config before every start. A
@@ -77,7 +84,7 @@ func reconcileSetupConfig(ctx context.Context, hubBinary string, intent SetupInt
 		return err
 	}
 	if strings.TrimSpace(hubBinary) == "" {
-		return errors.New("Lumen Hub binary is required to render managed config")
+		return errors.New("Lumi binary is required to render managed config")
 	}
 	if err := platform.EnsurePrivateDirectory(filepath.Dir(intent.ConfigPath)); err != nil {
 		return err
@@ -91,7 +98,7 @@ func reconcileSetupConfig(ctx context.Context, hubBinary string, intent SetupInt
 		return err
 	}
 	if len(bytes.TrimSpace(config)) == 0 {
-		return errors.New("Lumen Hub rendered an empty configuration")
+		return errors.New("Lumi rendered an empty configuration")
 	}
 	if config[len(config)-1] != '\n' {
 		config = append(config, '\n')
@@ -109,7 +116,7 @@ func executeConfigRenderer(ctx context.Context, hubBinary string, intent SetupIn
 		if message == "" {
 			message = err.Error()
 		}
-		return nil, fmt.Errorf("render managed Lumen config with %s: %s", filepath.Base(hubBinary), message)
+		return nil, fmt.Errorf("render managed Lumi config with %s: %s", filepath.Base(hubBinary), message)
 	}
 	return output, nil
 }
@@ -121,36 +128,40 @@ func newConfigRendererCommand(ctx context.Context, hubBinary string, intent Setu
 }
 
 func configRenderArgs(intent SetupIntent) []string {
-	return []string{
+	args := []string{
 		"config", "render",
 		"--target", "desktop",
 		"--preset", intent.Preset,
 		"--region", intent.Region,
 		"--cache-dir", intent.CacheDir,
 	}
+	if intent.Backend != "" {
+		args = append(args, "--backend", intent.Backend)
+	}
+	return args
 }
 
 func validateSetupIntent(intent SetupIntent) error {
 	if intent.Region != "cn" && intent.Region != "other" {
-		return fmt.Errorf("invalid Lumen setup region %q", intent.Region)
+		return fmt.Errorf("invalid Lumi setup region %q", intent.Region)
 	}
 	if !slices.Contains(OfficialSetupPresets, intent.Preset) {
-		return fmt.Errorf("unsupported Lumen setup preset %q", intent.Preset)
+		return fmt.Errorf("unsupported Lumi setup preset %q", intent.Preset)
 	}
 	if strings.TrimSpace(intent.CacheDir) == "" || intent.CacheDir == "." {
-		return errors.New("Lumen cache directory is required")
+		return errors.New("Lumi cache directory is required")
 	}
 	if !filepath.IsAbs(intent.CacheDir) {
-		return errors.New("Lumen cache directory must be absolute")
+		return errors.New("Lumi cache directory must be absolute")
 	}
 	if filepath.Dir(intent.CacheDir) == intent.CacheDir {
-		return errors.New("Lumen cache directory must not be a filesystem root")
+		return errors.New("Lumi cache directory must not be a filesystem root")
 	}
 	if strings.TrimSpace(intent.ConfigPath) == "" || intent.ConfigPath == "." || filepath.Dir(intent.ConfigPath) == "." {
-		return errors.New("Lumen configuration path must include a private parent directory")
+		return errors.New("Lumi configuration path must include a private parent directory")
 	}
 	if !filepath.IsAbs(intent.ConfigPath) {
-		return errors.New("Lumen configuration path must be absolute")
+		return errors.New("Lumi configuration path must be absolute")
 	}
 	return nil
 }
@@ -167,7 +178,7 @@ func setupRegion(region string) string {
 // directory picker before it can be persisted or passed to Hub.
 func CanonicalCacheDirectory(path string) (string, error) {
 	if strings.TrimSpace(path) == "" {
-		return "", errors.New("Lumen cache directory is required")
+		return "", errors.New("Lumi cache directory is required")
 	}
 	abs, err := filepath.Abs(path)
 	if err != nil {
@@ -175,7 +186,7 @@ func CanonicalCacheDirectory(path string) (string, error) {
 	}
 	clean := filepath.Clean(abs)
 	if filepath.Dir(clean) == clean {
-		return "", errors.New("Lumen cache directory must not be a filesystem root")
+		return "", errors.New("Lumi cache directory must not be a filesystem root")
 	}
 	resolved, err := filepath.EvalSymlinks(clean)
 	if err != nil {
@@ -186,7 +197,7 @@ func CanonicalCacheDirectory(path string) (string, error) {
 		return "", err
 	}
 	if !info.IsDir() {
-		return "", errors.New("Lumen cache path is not a directory")
+		return "", errors.New("Lumi cache path is not a directory")
 	}
 	return filepath.Clean(resolved), nil
 }

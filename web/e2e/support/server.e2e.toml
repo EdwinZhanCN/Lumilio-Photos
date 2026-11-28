@@ -66,17 +66,12 @@ discovery_enabled = true
 discovery_mdns_enabled = false
 discovery_hub_url = ""
 discovery_static_nodes = ["lumen-fixture:50051"]
-discovery_service_type = "_lumen._tcp"
+discovery_service_type = "_homenative._tcp"
 discovery_domain = "local"
 deployment_id = "e2e"
 resolve_timeout = "1s"
 connect_timeout = "5s"
-failure_cooldown_min = "1s"
-failure_cooldown_max = "5s"
 scan_interval = "30s"
-chunk_auto = true
-chunk_threshold_bytes = 1048576
-chunk_max_bytes = 262144
 
 [tools]
 exiftool_path = "exiftool"

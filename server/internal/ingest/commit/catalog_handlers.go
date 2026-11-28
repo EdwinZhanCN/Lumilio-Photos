@@ -16,7 +16,7 @@ import (
 	storageartifact "server/internal/storage/artifact"
 	"server/internal/work/pipeline"
 
-	"github.com/edwinzhancn/lumen-sdk/pkg/types"
+	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
 	"github.com/google/uuid"
 )
 
@@ -98,7 +98,7 @@ type EnrichmentSpecies struct {
 // EnrichmentFace carries the recognition response and the crops the worker
 // already published as artifacts; the commit only records them.
 type EnrichmentFace struct {
-	Payload          *types.FaceV1
+	Payload          *homenative.Faces
 	Crops            *service.FaceCrops
 	ProcessingTimeMs int
 }
@@ -118,7 +118,7 @@ type EnrichmentApplied struct {
 	Semantic             *EnrichmentEmbedding
 	Aesthetic            *EnrichmentAesthetic
 	Species              *EnrichmentSpecies
-	OCR                  *types.OCRV1
+	OCR                  *homenative.TextRegions
 	Face                 *EnrichmentFace
 	AITags               *EnrichmentTags
 }

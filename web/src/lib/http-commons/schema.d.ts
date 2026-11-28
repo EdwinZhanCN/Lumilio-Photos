@@ -17722,17 +17722,17 @@ export interface components {
             error_code?: string;
             id?: string;
             last_observed_at?: string;
-            runtime?: string;
             sources?: string[];
             tasks?: components["schemas"]["dto.LumenNodeTaskDTO"][];
             /** @enum {string} */
             transport?: "connecting" | "ready" | "unavailable";
-            updated_at?: string;
+            /** @description Version is the software the node reports about itself. */
             version?: string;
         };
         "dto.LumenNodeTaskDTO": {
-            service?: string;
-            task?: string;
+            model?: string;
+            /** @enum {string} */
+            task?: "semantic_image_embed" | "semantic_text_embed" | "bioclip_classify" | "ocr" | "face_recognition";
         };
         "dto.LumenRuntimeCountsDTO": {
             active?: number;

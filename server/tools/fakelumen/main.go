@@ -1,23 +1,23 @@
-// Command fakelumen is the record/replay boundary for Lumen ML inference in
-// tests and the isolated browser E2E stack. It implements the public Lumen
-// gRPC contract in two modes:
+// Command fakelumen is the record/replay boundary for Home Native ML
+// inference in tests and the isolated browser E2E stack. It is a Home Native
+// v2 node (home_native.v2.HomeNative plus grpc.health.v1) in two modes:
 //
 //   - replay (default): serve recorded fixtures looked up by
-//     (task, sha256(payload)). Services without recorded fixtures advertise
-//     deterministic builtin capabilities (SigLIP, BioCLIP, OCR, Face); a
-//     recorded service advertises its recorded upstream capability instead.
-//     Misses fall back to deterministic builtin responses (one constant
-//     768-dimensional vector for semantic requests — the legacy behavior) and
-//     are counted per task in the metrics endpoint; -strict turns a miss into
-//     an error.
+//     (contract, sha256(body)). Contracts without recorded fixtures advertise
+//     deterministic builtin offerings (text and image embedding, species
+//     classification, OCR, face recognition); a recorded contract advertises
+//     its recorded upstream offerings instead. Misses fall back to
+//     deterministic builtin results (one constant 768-dimensional vector for
+//     embeddings — the legacy behavior) and are counted per contract in the
+//     metrics endpoint; -strict turns a miss into an error.
 //
-//   - record (-record -upstream <addr> -fixtures <dir>): proxy every inference
-//     to a real Lumen Hub, stream the answer back, and persist each exchange
-//     as a reviewed fixture. The upstream capability of every service with a
-//     recorded fixture is persisted so a later replay advertises exactly what
-//     the recording hub advertised for it.
+//   - record (-record -upstream <addr> -fixtures <dir>): proxy every
+//     invocation to a real Home Native node, stream the answer back, and
+//     persist each exchange as a reviewed fixture. The upstream offerings of
+//     every recorded contract are persisted so a later replay advertises
+//     exactly what the recording node advertised for it.
 //
-// Product code exercises discovery, gRPC streaming, image preprocessing,
+// Product code exercises discovery, gRPC streaming, derivative loading,
 // queues, SQLite vector storage, retrieval, and best-frame selection either
 // way; only model inference is replayed. See
 // .agents/skills/lumilio-lumen-fixtures/SKILL.md for the workflow.
@@ -38,10 +38,11 @@ import (
 	"syscall"
 	"time"
 
-	pb "github.com/edwinzhancn/lumen-sdk/proto"
+	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
+	pb "github.com/edwinzhancn/lumen-sdk/proto/home_native/v2"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/protobuf/types/known/emptypb"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 )
 
 const (
@@ -60,8 +61,14 @@ func runHealthCheck(endpoint string) error {
 		return err
 	}
 	defer conn.Close()
-	_, err = pb.NewInferenceClient(conn).Health(ctx, &emptypb.Empty{})
-	return err
+	response, err := healthpb.NewHealthClient(conn).Check(ctx, &healthpb.HealthCheckRequest{Service: homenative.HealthService})
+	if err != nil {
+		return err
+	}
+	if response.GetStatus() != healthpb.HealthCheckResponse_SERVING {
+		return fmt.Errorf("%s is %s", endpoint, response.GetStatus())
+	}
+	return nil
 }
 
 type options struct {
@@ -73,7 +80,7 @@ type options struct {
 	strict         bool
 }
 
-func buildServer(opts options) (*inferenceServer, func(), error) {
+func buildServer(opts options) (*nodeServer, func(), error) {
 	var store *fixtureStore
 	var err error
 	if opts.fixturesDir != "" {
@@ -104,7 +111,7 @@ func buildServer(opts options) (*inferenceServer, func(), error) {
 		return nil, nil, fmt.Errorf("dial upstream %s: %w", opts.upstream, err)
 	}
 	cleanup := func() { _ = conn.Close() }
-	return newRecordServer(store, pb.NewInferenceClient(conn), opts.upstream), cleanup, nil
+	return newRecordServer(store, conn, opts.upstream), cleanup, nil
 }
 
 func run(opts options) error {
@@ -126,7 +133,8 @@ func run(opts options) error {
 	defer cleanup()
 
 	server := grpc.NewServer()
-	pb.RegisterInferenceServer(server, service)
+	pb.RegisterHomeNativeServer(server, service)
+	healthpb.RegisterHealthServer(server, service)
 	metricsServer := &http.Server{
 		Handler:           metricsHandler(service),
 		ReadHeaderTimeout: 5 * time.Second,
@@ -175,7 +183,7 @@ func main() {
 	flag.StringVar(&opts.metricsAddress, "metrics-listen", defaultMetricsAddress, "HTTP metrics listen address")
 	flag.StringVar(&opts.fixturesDir, "fixtures", "", "fixture directory (defaults to the embedded fixture set; required with -record)")
 	flag.BoolVar(&opts.record, "record", false, "proxy inference to -upstream and persist fixtures")
-	flag.StringVar(&opts.upstream, "upstream", "", "real Lumen Hub address for -record")
+	flag.StringVar(&opts.upstream, "upstream", "", "real Home Native node address for -record")
 	flag.BoolVar(&opts.strict, "strict", false, "fail replay misses instead of serving the builtin fallback")
 	healthCheck := flag.String("health-check", "", "probe an existing fixture endpoint")
 	flag.Parse()

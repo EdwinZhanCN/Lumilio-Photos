@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"mime"
 	"os"
 	"path/filepath"
 	"slices"
@@ -15,24 +16,26 @@ import (
 	"time"
 	"unicode/utf8"
 
-	pb "github.com/edwinzhancn/lumen-sdk/proto"
+	pb "github.com/edwinzhancn/lumen-sdk/proto/home_native/v2"
 	"google.golang.org/protobuf/encoding/protojson"
 )
 
 // Fixture layout (committed under server/tools/fakelumen/fixtures/):
 //
-//	manifest.json                 schema version, recording provenance, and the
-//	                              upstream capability of every recorded service
-//	records/<task>/<sha256>.json  one recorded inference: request identity by
-//	                              payload hash, response bytes verbatim
+//	manifest.json                     schema version, recording provenance, and
+//	                                  the upstream offerings of every recorded
+//	                                  contract
+//	records/<contract>/<sha256>.json  one recorded invocation: request identity
+//	                                  by body hash, response items verbatim
 //
-// Replay looks a request up by (task, sha256(payload)). The payload bytes are
-// produced by the server's own preprocessing (libvips decode + SDK tensor
-// path), so fixtures recorded through the containerized E2E stack replay
+// The contract directory is the contract ID with "/" written as "@", for
+// example records/hn.face.recognize@1/. Replay looks a request up by
+// (contract, sha256(body)). The body is the encoded derivative the server
+// sends, so fixtures recorded through the containerized E2E stack replay
 // byte-identically in CI. A miss falls back to the deterministic builtin
-// response and increments the per-task miss counter; recording again is the
-// re-sync procedure when seeds, specs, or the preprocessing pipeline change.
-const fixtureSchemaVersion = 1
+// response and increments the per-contract miss counter; recording again is
+// the re-sync procedure when seeds, specs, or derivatives change.
+const fixtureSchemaVersion = 2
 
 const (
 	manifestFilename = "manifest.json"
@@ -44,64 +47,84 @@ type fixtureManifest struct {
 	RecordedFrom  string            `json:"recordedFrom,omitempty"`
 	RecordedAt    string            `json:"recordedAt,omitempty"`
 	Note          string            `json:"note,omitempty"`
-	Capabilities  []json.RawMessage `json:"capabilities,omitempty"`
+	Offerings     []json.RawMessage `json:"offerings,omitempty"`
+}
+
+type fixtureModel struct {
+	ID       string `json:"id"`
+	Revision string `json:"revision,omitempty"`
 }
 
 type fixtureRecord struct {
-	Task          string `json:"task"`
-	PayloadSHA256 string `json:"payloadSha256"`
-	PayloadBytes  int    `json:"payloadBytes"`
-	PayloadMime   string `json:"payloadMime,omitempty"`
-	// PayloadText keeps small text payloads readable in review; binary
-	// payloads (images, tensors) are identified by hash only.
-	PayloadText  string            `json:"payloadText,omitempty"`
-	RequestMeta  map[string]string `json:"requestMeta,omitempty"`
-	ResultMime   string            `json:"resultMime"`
-	ResultJSON   json.RawMessage   `json:"resultJson,omitempty"`
-	ResultBase64 string            `json:"resultBase64,omitempty"`
-	ResponseMeta map[string]string `json:"responseMeta,omitempty"`
+	Contract    string `json:"contract"`
+	BodySHA256  string `json:"bodySha256"`
+	BodyBytes   int    `json:"bodyBytes"`
+	ContentType string `json:"contentType,omitempty"`
+	// BodyText keeps small text bodies readable in review; binary bodies
+	// (images) are identified by hash only.
+	BodyText            string            `json:"bodyText,omitempty"`
+	Params              string            `json:"params,omitempty"`
+	Model               *fixtureModel     `json:"model,omitempty"`
+	ResponseContentType string            `json:"responseContentType"`
+	Items               []json.RawMessage `json:"items,omitempty"`
+	ItemsBase64         []string          `json:"itemsBase64,omitempty"`
 }
 
-func (r *fixtureRecord) resultBytes() ([]byte, error) {
-	if len(r.ResultJSON) > 0 {
-		return r.ResultJSON, nil
+func (r *fixtureRecord) responseItems() ([][]byte, error) {
+	items := make([][]byte, 0, len(r.Items)+len(r.ItemsBase64))
+	for _, item := range r.Items {
+		items = append(items, item)
 	}
-	if r.ResultBase64 != "" {
-		return base64.StdEncoding.DecodeString(r.ResultBase64)
+	for _, encoded := range r.ItemsBase64 {
+		item, err := base64.StdEncoding.DecodeString(encoded)
+		if err != nil {
+			return nil, fmt.Errorf("fixture %s/%s: %w", r.Contract, r.BodySHA256, err)
+		}
+		items = append(items, item)
 	}
-	return nil, fmt.Errorf("fixture %s/%s has neither resultJson nor resultBase64", r.Task, r.PayloadSHA256)
+	return items, nil
 }
 
-func payloadDigest(payload []byte) string {
-	sum := sha256.Sum256(payload)
+func (r *fixtureRecord) model() *pb.ModelRef {
+	if r.Model == nil {
+		return nil
+	}
+	return &pb.ModelRef{Id: r.Model.ID, Revision: r.Model.Revision}
+}
+
+func bodyDigest(body []byte) string {
+	sum := sha256.Sum256(body)
 	return hex.EncodeToString(sum[:])
 }
 
-func recordKey(task, digest string) string { return task + "\x00" + digest }
+func recordKey(contract, digest string) string { return contract + "\x00" + digest }
 
-// fixtureStore indexes recorded inferences and the recorded capability set.
-// It is read-only in replay mode; record mode writes through to dir.
+// contractDir is the records subdirectory of a contract.
+func contractDir(contract string) string { return strings.ReplaceAll(contract, "/", "@") }
+
+// fixtureStore indexes recorded invocations and the recorded offerings. It is
+// read-only in replay mode; record mode writes through to dir.
 //
-// The manifest persists an upstream capability only once at least one of its
-// tasks has a recorded fixture. Replay overrides the builtin capability of
-// exactly those services, so recording one service (say, face) never swaps
-// the model identity or tensor contract of services whose requests still
+// The manifest persists an upstream offering only once its contract has a
+// recorded fixture. Replay overrides the builtin offerings of exactly those
+// contracts, so recording one contract (say, face recognition) never swaps
+// the model identity or embedding space of contracts whose requests still
 // fall back to builtin responses.
 type fixtureStore struct {
-	mu       sync.Mutex
-	manifest fixtureManifest
-	caps     []*pb.Capability
-	records  map[string]*fixtureRecord
-	dir      string // non-empty only when opened writable for recording
-	// upstream is the latest capability set streamed by the recording hub,
-	// including services that have no recorded fixture yet.
-	upstream     []*pb.Capability
+	mu        sync.Mutex
+	manifest  fixtureManifest
+	offerings []*pb.Offering
+	records   map[string]*fixtureRecord
+	dir       string // non-empty only when opened writable for recording
+	// upstream is the latest offering set the recording node described,
+	// including contracts that have no recorded fixture yet.
+	upstream     []*pb.Offering
 	upstreamAddr string
 }
 
 // loadFixtureStore reads a fixture tree from any fs.FS (the embedded default
 // or an override directory). A missing manifest yields an empty store: replay
-// then serves only the deterministic builtin capability.
+// then serves only the deterministic builtin offerings.
 func loadFixtureStore(fsys fs.FS) (*fixtureStore, error) {
 	store := &fixtureStore{records: map[string]*fixtureRecord{}}
 
@@ -115,12 +138,12 @@ func loadFixtureStore(fsys fs.FS) (*fixtureStore, error) {
 			return nil, fmt.Errorf("%s schemaVersion %d is not the supported %d",
 				manifestFilename, store.manifest.SchemaVersion, fixtureSchemaVersion)
 		}
-		for i, raw := range store.manifest.Capabilities {
-			capability := &pb.Capability{}
-			if err := protojson.Unmarshal(raw, capability); err != nil {
-				return nil, fmt.Errorf("parse manifest capability %d: %w", i, err)
+		for i, raw := range store.manifest.Offerings {
+			offering := &pb.Offering{}
+			if err := protojson.Unmarshal(raw, offering); err != nil {
+				return nil, fmt.Errorf("parse manifest offering %d: %w", i, err)
 			}
-			store.caps = append(store.caps, capability)
+			store.offerings = append(store.offerings, offering)
 		}
 	case os.IsNotExist(err):
 		store.manifest = fixtureManifest{SchemaVersion: fixtureSchemaVersion}
@@ -143,10 +166,13 @@ func loadFixtureStore(fsys fs.FS) (*fixtureStore, error) {
 		if err := json.Unmarshal(raw, record); err != nil {
 			return fmt.Errorf("parse fixture %s: %w", path, err)
 		}
-		if record.Task == "" || record.PayloadSHA256 == "" {
-			return fmt.Errorf("fixture %s is missing task or payloadSha256", path)
+		if record.Contract == "" || record.BodySHA256 == "" {
+			return fmt.Errorf("fixture %s is missing contract or bodySha256", path)
 		}
-		store.records[recordKey(record.Task, record.PayloadSHA256)] = record
+		if want := filepath.ToSlash(filepath.Join(recordsDirname, contractDir(record.Contract), record.BodySHA256+".json")); path != want {
+			return fmt.Errorf("fixture %s belongs at %s", path, want)
+		}
+		store.records[recordKey(record.Contract, record.BodySHA256)] = record
 		return nil
 	})
 	if err != nil && !os.IsNotExist(err) {
@@ -156,7 +182,7 @@ func loadFixtureStore(fsys fs.FS) (*fixtureStore, error) {
 }
 
 // openFixtureDir loads a fixture tree from disk and keeps it writable so
-// record mode can append fixtures and persist the upstream capability set.
+// record mode can append fixtures and persist the upstream offerings.
 func openFixtureDir(dir string) (*fixtureStore, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, fmt.Errorf("create fixtures dir: %w", err)
@@ -169,10 +195,10 @@ func openFixtureDir(dir string) (*fixtureStore, error) {
 	return store, nil
 }
 
-func (s *fixtureStore) lookup(task string, digest string) (*fixtureRecord, bool) {
+func (s *fixtureStore) lookup(contract, digest string) (*fixtureRecord, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	record, ok := s.records[recordKey(task, digest)]
+	record, ok := s.records[recordKey(contract, digest)]
 	return record, ok
 }
 
@@ -182,14 +208,14 @@ func (s *fixtureStore) size() int {
 	return len(s.records)
 }
 
-func (s *fixtureStore) capabilities() []*pb.Capability {
+func (s *fixtureStore) recordedOfferings() []*pb.Offering {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return append([]*pb.Capability(nil), s.caps...)
+	return slices.Clone(s.offerings)
 }
 
 // put indexes a recorded fixture and writes it to the store directory.
-// Re-recording an identical (task, payload) pair overwrites in place, so a
+// Re-recording an identical (contract, body) pair overwrites in place, so a
 // repeated recording run converges instead of accumulating duplicates.
 func (s *fixtureStore) put(record *fixtureRecord) error {
 	s.mu.Lock()
@@ -197,73 +223,69 @@ func (s *fixtureStore) put(record *fixtureRecord) error {
 	if s.dir == "" {
 		return fmt.Errorf("fixture store is read-only; recording requires -fixtures <dir>")
 	}
-	s.records[recordKey(record.Task, record.PayloadSHA256)] = record
+	s.records[recordKey(record.Contract, record.BodySHA256)] = record
 
-	taskDir := filepath.Join(s.dir, recordsDirname, record.Task)
-	if err := os.MkdirAll(taskDir, 0o755); err != nil {
+	dir := filepath.Join(s.dir, recordsDirname, contractDir(record.Contract))
+	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("create record dir: %w", err)
 	}
 	raw, err := json.MarshalIndent(record, "", "  ")
 	if err != nil {
 		return fmt.Errorf("encode fixture: %w", err)
 	}
-	target := filepath.Join(taskDir, record.PayloadSHA256+".json")
-	if err := os.WriteFile(target, append(raw, '\n'), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, record.BodySHA256+".json"), append(raw, '\n'), 0o644); err != nil {
 		return fmt.Errorf("write fixture: %w", err)
 	}
-	// The first fixture of a service persists that service's capability.
-	if capabilityForTask(s.caps, record.Task) == nil && capabilityForTask(s.upstream, record.Task) != nil {
+	// The first fixture of a contract persists that contract's offerings.
+	if !offersContract(s.offerings, record.Contract) && offersContract(s.upstream, record.Contract) {
 		return s.writeManifestLocked()
 	}
 	return nil
 }
 
-// setCapabilities remembers the upstream capability set and persists the
-// capabilities of services that have recorded fixtures, so a later replay
-// advertises exactly what the recording hub advertised for those services.
-func (s *fixtureStore) setCapabilities(caps []*pb.Capability, upstream string) error {
+// setUpstream remembers the offerings the recording node described and
+// persists those of recorded contracts, so a later replay advertises exactly
+// what the recording node advertised for them.
+func (s *fixtureStore) setUpstream(offerings []*pb.Offering, upstream string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.dir == "" {
 		return fmt.Errorf("fixture store is read-only; recording requires -fixtures <dir>")
 	}
-	s.upstream = append([]*pb.Capability(nil), caps...)
+	s.upstream = slices.Clone(offerings)
 	s.upstreamAddr = upstream
 	return s.writeManifestLocked()
 }
 
-// writeManifestLocked recomputes the recorded capability set — the upstream
-// capability of every service with a recorded task, plus previously persisted
-// capabilities of recorded services this upstream does not advertise — and
-// writes the manifest.
+// writeManifestLocked recomputes the recorded offerings — the upstream
+// offerings of every recorded contract, plus previously persisted offerings
+// of recorded contracts this upstream does not offer — and writes the
+// manifest.
 func (s *fixtureStore) writeManifestLocked() error {
-	recorded := make([]*pb.Capability, 0, len(s.upstream))
-	for _, capability := range s.upstream {
-		if s.hasRecordLocked(capability) {
-			recorded = append(recorded, capability)
+	recorded := make([]*pb.Offering, 0, len(s.upstream))
+	for _, offering := range s.upstream {
+		if s.hasRecordLocked(offering.GetContract()) {
+			recorded = append(recorded, offering)
 		}
 	}
-	for _, capability := range s.caps {
-		upstreamHasService := slices.ContainsFunc(s.upstream, func(candidate *pb.Capability) bool {
-			return candidate.GetServiceName() == capability.GetServiceName()
-		})
-		if !upstreamHasService && s.hasRecordLocked(capability) {
-			recorded = append(recorded, capability)
+	for _, offering := range s.offerings {
+		if !offersContract(s.upstream, offering.GetContract()) && s.hasRecordLocked(offering.GetContract()) {
+			recorded = append(recorded, offering)
 		}
 	}
 
-	s.caps = recorded
+	s.offerings = recorded
 	s.manifest.SchemaVersion = fixtureSchemaVersion
 	s.manifest.RecordedFrom = s.upstreamAddr
 	s.manifest.RecordedAt = time.Now().UTC().Format(time.RFC3339)
-	s.manifest.Capabilities = s.manifest.Capabilities[:0]
+	s.manifest.Offerings = s.manifest.Offerings[:0]
 	marshal := protojson.MarshalOptions{UseProtoNames: true}
-	for _, capability := range recorded {
-		raw, err := marshal.Marshal(capability)
+	for _, offering := range recorded {
+		raw, err := marshal.Marshal(offering)
 		if err != nil {
-			return fmt.Errorf("encode capability: %w", err)
+			return fmt.Errorf("encode offering: %w", err)
 		}
-		s.manifest.Capabilities = append(s.manifest.Capabilities, json.RawMessage(raw))
+		s.manifest.Offerings = append(s.manifest.Offerings, json.RawMessage(raw))
 	}
 	raw, err := json.MarshalIndent(s.manifest, "", "  ")
 	if err != nil {
@@ -275,48 +297,55 @@ func (s *fixtureStore) writeManifestLocked() error {
 	return nil
 }
 
-func (s *fixtureStore) hasRecordLocked(capability *pb.Capability) bool {
+func (s *fixtureStore) hasRecordLocked(contract string) bool {
 	for _, record := range s.records {
-		if capabilityForTask([]*pb.Capability{capability}, record.Task) != nil {
+		if record.Contract == contract {
 			return true
 		}
 	}
 	return false
 }
 
-// capabilityForTask returns the capability in caps that serves task, if any.
-func capabilityForTask(caps []*pb.Capability, task string) *pb.Capability {
-	for _, capability := range caps {
-		for _, candidate := range capability.GetTasks() {
-			if candidate.GetName() == task {
-				return capability
-			}
-		}
-	}
-	return nil
+func offersContract(offerings []*pb.Offering, contract string) bool {
+	return slices.ContainsFunc(offerings, func(offering *pb.Offering) bool {
+		return offering.GetContract() == contract
+	})
 }
 
-// newFixtureRecord captures one completed upstream exchange. Text payloads are
+// newFixtureRecord captures one completed upstream exchange. Text bodies are
 // kept inline for review; anything non-UTF-8 or large stays hash-only.
-func newFixtureRecord(request *pb.InferRequest, resultMime string, result []byte, responseMeta map[string]string) *fixtureRecord {
+func newFixtureRecord(request *invocation, response *invocationResult) *fixtureRecord {
+	header := request.header
 	record := &fixtureRecord{
-		Task:          request.GetTask(),
-		PayloadSHA256: payloadDigest(request.GetPayload()),
-		PayloadBytes:  len(request.GetPayload()),
-		PayloadMime:   request.GetPayloadMime(),
-		RequestMeta:   request.GetMeta(),
-		ResultMime:    resultMime,
-		ResponseMeta:  responseMeta,
+		Contract:            header.GetContract(),
+		BodySHA256:          bodyDigest(request.body),
+		BodyBytes:           len(request.body),
+		ContentType:         header.GetContentType(),
+		Params:              header.GetParams(),
+		ResponseContentType: response.contentType,
 	}
-	payload := request.GetPayload()
-	if len(payload) <= 4096 && utf8.Valid(payload) &&
-		strings.HasPrefix(request.GetPayloadMime(), "text/") {
-		record.PayloadText = string(payload)
+	if model := response.model; model.GetId() != "" {
+		record.Model = &fixtureModel{ID: model.GetId(), Revision: model.GetRevision()}
 	}
-	if json.Valid(result) && strings.Contains(resultMime, "application/json") {
-		record.ResultJSON = json.RawMessage(result)
-	} else {
-		record.ResultBase64 = base64.StdEncoding.EncodeToString(result)
+	if mediaType, _, _ := mime.ParseMediaType(header.GetContentType()); strings.HasPrefix(mediaType, "text/") &&
+		len(request.body) <= 4096 && utf8.Valid(request.body) {
+		record.BodyText = string(request.body)
+	}
+	jsonItems := true
+	if mediaType, _, _ := mime.ParseMediaType(response.contentType); mediaType != "application/json" {
+		jsonItems = false
+	}
+	for _, item := range response.items {
+		if !json.Valid(item) {
+			jsonItems = false
+		}
+	}
+	for _, item := range response.items {
+		if jsonItems {
+			record.Items = append(record.Items, json.RawMessage(item))
+		} else {
+			record.ItemsBase64 = append(record.ItemsBase64, base64.StdEncoding.EncodeToString(item))
+		}
 	}
 	return record
 }

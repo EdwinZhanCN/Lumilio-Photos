@@ -28,7 +28,7 @@ flowchart LR
         n_ocr[("Bleve OCR index")]
     end
     n_repos[("Storage Locations and Repositories")]
-    n_lumen[/"Lumen Hub (ML)"/]
+    n_lumen[/"Home Native nodes (ML)"/]
     n_llm[/"LLM provider"/]
     n_icloud[/"iCloud Photos"/]
     n_user --> n_web
@@ -66,7 +66,7 @@ flowchart LR
 | QueueDB (River) | Disposable delivery state; may be recreated. | `go:catalog.QueueDB` [`server/internal/catalog/queue.go`](../../../../server/internal/catalog/queue.go) |
 | Bleve OCR index | Rebuildable sidecar fed by a catalog outbox. | `go:bleveocr.Index` [`server/internal/search/bleveocr/index.go`](../../../../server/internal/search/bleveocr/index.go) |
 | Storage Locations and Repositories | User media on disk. Originals are never rewritten. | `go:server/internal/storage.RepositoryFS` [`server/internal/storage/repository_fs.go`](../../../../server/internal/storage/repository_fs.go) |
-| Lumen Hub (ML) | Optional. Semantic, face, OCR, and BioCLIP inference over mDNS or a configured URL. | `ext:Lumen Hub` |
+| Home Native nodes (ML) | Optional. Home Native v2 inference nodes such as Lumi, found over DNS-SD (_homenative._tcp), static addresses, or a broker; Photos runs the embedding, species, OCR, and face contracts on them. | `ext:Home Native node` |
 | LLM provider | Optional. Powers the Lumilio Agent. | `ext:LLM provider` |
 | iCloud Photos | Optional cloud import source. | `ext:iCloud Photos` |
 

@@ -85,10 +85,9 @@ same `web:*` targets — there are no `ci:web:e2e:*` wrappers.
   a separate regular repository when a primary already exists.
 - Frontend upload completion means the River ingest job reached a terminal
   state, not that multipart transport returned 2xx.
-- fakelumen metrics live at `http://127.0.0.1:16658/metrics`
-  (`LUMILIO_E2E_LUMEN_METRICS_URL`). `video-semantic-regression.spec.ts`
-  waits on `semantic_image` counts; a recording miss that falls back to the
-  builtin vector still increments those counters.
+- fakelumen metrics live at `http://127.0.0.1:16658/metrics`, counted per
+  Home Native contract (`requests["hn.embed.image/1"]`); a recording miss
+  that falls back to the builtin vector still increments `requests`.
 - The shared seed configures the keyless `ollama` provider at the internal
   `http://agent-model-fixture:11434` address with model
   `lumilio-agent-e2e-v1`. Do not supply an API key. The fixture rejects provider

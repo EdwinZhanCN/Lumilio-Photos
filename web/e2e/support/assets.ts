@@ -88,7 +88,7 @@ export const VIDEO_REGRESSION_ASSETS = [
  * Portraits of two different people for the People merge regression. Only the
  * `demo` profile carries more than one of them, so the `@people` slice syncs
  * just these ids from it (`--asset`). Face recognition answers for these exact pixels are recorded
- * under `server/tools/fakelumen/fixtures/records/face_recognition/`.
+ * under `server/tools/fakelumen/fixtures/records/hn.face.recognize@1/`.
  */
 export const PEOPLE_PROFILE = "demo";
 export const PEOPLE_PERSON_A_ASSETS = [

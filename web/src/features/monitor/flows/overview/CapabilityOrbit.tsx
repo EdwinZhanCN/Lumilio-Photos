@@ -212,7 +212,6 @@ export function CapabilityOrbit({
                           stateLabel(t, selected.compatibility),
                         ],
                         [t("monitor.capabilities.version", "Version"), selected.version],
-                        [t("monitor.capabilities.runtime", "Runtime"), selected.runtime],
                         [t("monitor.capabilities.source", "Source"), selected.sources?.join(", ")],
                         [
                           t("monitor.capabilities.lastObserved", "Last observed"),
@@ -221,7 +220,7 @@ export function CapabilityOrbit({
                       ]}
                     />
                     <p className="break-all font-mono text-xs text-base-content/60">
-                      {selected.tasks?.map((task) => `${task.service} / ${task.task}`).join(" · ")}
+                      {selected.tasks?.map((task) => `${task.model} / ${task.task}`).join(" · ")}
                     </p>
                   </div>
                 </details>

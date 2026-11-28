@@ -15,10 +15,6 @@ import (
 	"go.uber.org/zap"
 )
 
-// semanticTextEmbedTask is the Lumen task name required to build prototypes and
-// run preview classification.
-const semanticTextEmbedTask = "semantic_text_embed"
-
 // classifierCacheTTL bounds how long enabled definitions (with prototypes) are
 // cached in-process, so the per-asset worker doesn't hit the DB every job.
 const classifierCacheTTL = 60 * time.Second
@@ -109,7 +105,7 @@ func NewClassifierService(reader *catalogtx.Reader, writer *catalogtx.Writer, lu
 }
 
 func (s *classifierService) textEmbedReady() bool {
-	return s.lumen != nil && s.lumen.IsTaskAvailable(semanticTextEmbedTask)
+	return s.lumen != nil && s.lumen.IsTaskAvailable(LumenTaskSemanticTextEmbed)
 }
 
 // buildPrototype embeds each prompt with semantic and ensembles them into a single
@@ -121,7 +117,7 @@ func (s *classifierService) buildPrototype(ctx context.Context, prompts []string
 	vectors := make([][]float32, 0, len(prompts))
 	model := ""
 	for _, p := range prompts {
-		emb, err := s.lumen.SemanticTextEmbed(ctx, []byte(p))
+		emb, err := s.lumen.SemanticTextEmbed(ctx, p, "")
 		if err != nil {
 			return nil, "", fmt.Errorf("embed prompt %q: %w", p, err)
 		}
@@ -129,9 +125,9 @@ func (s *classifierService) buildPrototype(ctx context.Context, prompts []string
 			return nil, "", fmt.Errorf("empty embedding for prompt %q", p)
 		}
 		if model == "" {
-			model = emb.ModelID
-		} else if model != emb.ModelID {
-			return nil, "", fmt.Errorf("prompt model mismatch: %s != %s", model, emb.ModelID)
+			model = emb.Space
+		} else if model != emb.Space {
+			return nil, "", fmt.Errorf("prompt model mismatch: %s != %s", model, emb.Space)
 		}
 		// Canonicalize each prompt vector into the same MRL-truncated, unit-length
 		// space as stored image vectors before ensembling, so the prototype is

@@ -40,7 +40,7 @@ func TestResolveQuerySpaceUsesPrecomputedEmbedding(t *testing.T) {
 
 	embedCalled := false
 	retriever := &EmbeddingRetriever{
-		embed: func(context.Context, string, bool) (QueryEmbedding, error) {
+		embed: func(context.Context, string) (QueryEmbedding, error) {
 			embedCalled = true
 			return QueryEmbedding{}, errors.New("semantic_text_embed must not run")
 		},

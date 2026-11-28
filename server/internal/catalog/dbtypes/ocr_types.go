@@ -2,6 +2,7 @@ package dbtypes
 
 import (
 	"encoding/json"
+	"math"
 	"time"
 )
 
@@ -27,27 +28,16 @@ type BoundingBox struct {
 	Points []BoundingBoxPoint `json:"points"` // 通常4个点: TL, TR, BR, BL
 }
 
-// NewBoundingBox 从 OCRItem 的 [][]int 创建 BoundingBox
-func NewBoundingBox(points [][]int) *BoundingBox {
-	bb := &BoundingBox{}
-	for _, point := range points {
-		if len(point) >= 2 {
-			bb.Points = append(bb.Points, BoundingBoxPoint{
-				X: point[0],
-				Y: point[1],
-			})
-		}
+// NewBoundingBox rounds an OCR region's polygon to whole pixels.
+func NewBoundingBox(polygon [][2]float32) *BoundingBox {
+	bb := &BoundingBox{Points: make([]BoundingBoxPoint, 0, len(polygon))}
+	for _, point := range polygon {
+		bb.Points = append(bb.Points, BoundingBoxPoint{
+			X: int(math.Round(float64(point[0]))),
+			Y: int(math.Round(float64(point[1]))),
+		})
 	}
 	return bb
-}
-
-// ToIntArray 转换为 OCRItem 需要的 [][]int 格式
-func (bb *BoundingBox) ToIntArray() [][]int {
-	result := make([][]int, len(bb.Points))
-	for i, point := range bb.Points {
-		result[i] = []int{point.X, point.Y}
-	}
-	return result
 }
 
 // CalculateArea 计算多边形面积（使用鞋带公式）

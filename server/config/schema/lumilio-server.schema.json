@@ -329,18 +329,18 @@
         },
         "discovery_hub_url": {
           "type": "string",
-          "description": "Absolute http(s) URL of a Lumen hub. May be empty when mDNS or static\nnodes already supply the node list."
+          "description": "Absolute http(s) URL of a Home Native discovery broker. May be empty\nwhen mDNS or static nodes already supply the node list."
         },
         "discovery_static_nodes": {
           "items": {
             "type": "string"
           },
           "type": "array",
-          "description": "Explicit host:port Lumen nodes, tried regardless of discovery results."
+          "description": "Explicit host:port Home Native nodes, tried regardless of discovery\nresults."
         },
         "discovery_service_type": {
           "type": "string",
-          "description": "mDNS service type to browse."
+          "description": "DNS-SD service type to browse; Home Native nodes advertise\n_homenative._tcp."
         },
         "discovery_domain": {
           "type": "string",
@@ -352,35 +352,15 @@
         },
         "resolve_timeout": {
           "type": "string",
-          "description": "Timeout for resolving a discovered node's address."
+          "description": "Timeout for one mDNS query."
         },
         "connect_timeout": {
           "type": "string",
-          "description": "Timeout for opening a connection to a resolved node."
-        },
-        "failure_cooldown_min": {
-          "type": "string",
-          "description": "Shortest cooldown after a node reaches the hard-failure threshold."
-        },
-        "failure_cooldown_max": {
-          "type": "string",
-          "description": "Longest cooldown after repeated node failures. Must be \u003e= the minimum."
+          "description": "How long startup waits for the first node to describe its offerings."
         },
         "scan_interval": {
           "type": "string",
-          "description": "Interval between periodic node health sweeps."
-        },
-        "chunk_auto": {
-          "type": "boolean",
-          "description": "Let the client choose chunked upload automatically by payload size."
-        },
-        "chunk_threshold_bytes": {
-          "type": "integer",
-          "description": "Payload size in bytes above which chunking kicks in."
-        },
-        "chunk_max_bytes": {
-          "type": "integer",
-          "description": "Bytes per chunk. Must be \u003c= chunk_threshold_bytes."
+          "description": "Interval between mDNS discovery scans."
         }
       },
       "additionalProperties": false,
@@ -395,12 +375,7 @@
         "deployment_id",
         "resolve_timeout",
         "connect_timeout",
-        "failure_cooldown_min",
-        "failure_cooldown_max",
-        "scan_interval",
-        "chunk_auto",
-        "chunk_threshold_bytes",
-        "chunk_max_bytes"
+        "scan_interval"
       ]
     },
     "tools": {
