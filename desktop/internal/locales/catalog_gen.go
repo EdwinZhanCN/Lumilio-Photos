@@ -1425,13 +1425,13 @@ func (msgs Messages) LumenServicesPending() string {
 // LumenServicesReported says "{count, plural, one {# reported} other {# reported}}"
 // in the language the app shows.
 //
-// How many AI services the Hub reports a state for.
+// How many AI services Lumi reports a state for.
 func LumenServicesReported(count int) string { return In(i18n.Locale()).LumenServicesReported(count) }
 
 // LumenServicesReported says "{count, plural, one {# reported} other {# reported}}"
 // in the language of msgs.
 //
-// How many AI services the Hub reports a state for.
+// How many AI services Lumi reports a state for.
 func (msgs Messages) LumenServicesReported(count int) string {
 	return Catalog.Format(msgs.locale, "lumenServicesReported", map[string]any{"count": count})
 }

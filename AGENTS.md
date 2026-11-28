@@ -83,7 +83,7 @@ the skill before running its workflow. Current set:
 - `e2e-spec` — Playwright locators
 - `frontend-i18n` — extract-then-fill and the canonical bilingual product terminology registry
 - `e2e-environment` — Compose stack, seeds, slices
-- `lumen-fixtures` — record/replay Hub inference
+- `lumen-fixtures` — record/replay Lumi inference
 - `z-index` — stacking tokens
 - `add-task-target` — Taskfile / CI wiring
 - `feature-doc` — `doc.ts` / `doc.md`

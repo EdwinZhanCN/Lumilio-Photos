@@ -90,7 +90,7 @@ daemon.
 | `task ci:desktop:native` | Test Server and Desktop modules, check the Settings window, then compile Desktop |
 | `task dto` | Regenerate OpenAPI, frontend API types, and API documentation |
 | `task config:examples` | Regenerate the configuration schema and TOML examples |
-| `task lumen:record` | Start the E2E stack with fakelumen recording against a real Hub |
+| `task lumen:record` | Start the E2E stack with fakelumen recording against a real Lumi node |
 | `task dev:clean` | Delete rebuildable development indexes and logs |
 | `task dev:reset` | Delete development application state while preserving media and caches |
 | `task dev:purge` | Delete the complete development instance, including media (confirms interactively) |
@@ -177,11 +177,13 @@ Assets are hash-verified and stored only in the ignored
 `assets:reconcile` workflow (one PR per trigger); `task assets:check` is the
 CI gate that validates the lock against the pinned release.
 
-The Lumen Hub release consumed by Desktop and Compose is pinned in
-`lumen.lock.json` (Renovate updates the `release` tag in a dedicated PR;
-`task lumen:sync` refreshes the derived fields and regenerates the Desktop
-catalog `desktop/internal/lumen/release_catalog.go`, and `task lumen:check`
-verifies catalog, `SHA256SUMS`, and consumer builds in CI). See
+The Lumi release consumed by Desktop and Compose is pinned in
+`lumen.lock.json`. Renovate updates the `release` tag in a dedicated PR;
+`task lumen:sync` on that branch refreshes the derived fields, regenerates
+the Desktop catalog `desktop/internal/lumen/release_catalog.go`, and
+rewrites the Lumi `image:` lines of the compose files. `task lumen:check`
+verifies the lock, catalog, and compose images offline in CI, and
+`task lumen:verify` proves them against GitHub and GHCR. See
 `docs/lumen-catalog.md`.
 
 ## Releases

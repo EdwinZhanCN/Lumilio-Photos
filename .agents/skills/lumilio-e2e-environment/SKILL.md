@@ -76,7 +76,7 @@ same `web:*` targets — there are no `ci:web:e2e:*` wrappers.
 ## Gotchas
 
 - Seeders wait for **ingestion only, not ML**. `search_embeddings` and
-  semantic search populate asynchronously and only when a Lumen Hub (or
+  semantic search populate asynchronously and only when a Lumi node (or
   fakelumen) is online — verify semantic state after ML workers drain, never
   right after a seed returns.
 - Business endpoints return `409 app_not_initialized` until the instance has

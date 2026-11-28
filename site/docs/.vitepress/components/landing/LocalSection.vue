@@ -5,7 +5,7 @@
       <h2 class="section-heading">你的媒体库，<br />不该以联网为前提。</h2>
       <p>
         使用本机 Ollama，或连接支持工具调用的 OpenAI 兼容端点；
-        Lumen Hub 可留在本机，也可以发现局域网节点。选择权一直在你手里。
+        Lumen Intelligence 的 Lumi 节点可留在本机，也可以发现局域网节点。选择权一直在你手里。
       </p>
     </div>
     <div class="local-stats">

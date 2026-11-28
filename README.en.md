@@ -78,11 +78,11 @@ in [CONTRIBUTING.md](CONTRIBUTING.md).
 Image Semantic Analysis, Person Recognition, OCR Text Recognition,
 BioCLIP Species Recognition, and
 classification are provided by a separate
-[Lumen Hub](https://github.com/EdwinZhanCN/Lumen-Hub) inference node. They are
+[Lumi](https://github.com/EdwinZhanCN/lumi) inference node. They are
 opt-in and are not required for importing, browsing, or organizing media.
 
-- On desktop, use **Enable AI on This Machine** from the tray or menu-bar app. Lumilio Photos downloads and supervises a compatible local Hub.
-- For Docker or a remote machine, run Lumen Hub separately and configure node discovery. See [AI and Lumen](site/docs/en/user-manual/introduction/installation.md#optional-ai-features) for setup details.
+- On desktop, choose the capabilities and runtime under **Settings… → Lumen Intelligence** and install. Lumilio Photos downloads, verifies, and supervises the Lumi release it was built for.
+- With Docker, `docker compose --profile ml up -d` runs Lumi beside the Server; another computer can run Lumi from its install script or `lumi.compose.yml`, and Lumilio Photos discovers it over mDNS. See [Lumen Intelligence](site/docs/en/user-manual/features/lumen-intelligence.md) for setup details.
 
 ## Documentation
 

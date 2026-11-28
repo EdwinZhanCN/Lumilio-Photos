@@ -147,7 +147,7 @@
   "lumenServicesPending": "Model states will appear after Lumi plans its models.",
   "lumenServicesReported": "{count, plural, one {# reported} other {# reported}}",
   "@lumenServicesReported": {
-    "description": "How many AI services the Hub reports a state for.",
+    "description": "How many AI services Lumi reports a state for.",
     "placeholders": {
       "count": {
         "type": "int",

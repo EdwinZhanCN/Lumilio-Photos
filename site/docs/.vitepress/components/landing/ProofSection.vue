@@ -22,7 +22,7 @@ const proofs = [
   {
     kicker: '服务监控',
     title: '实时监控服务状态，安全稳定不妥协',
-    text: '流明集可以监控后台作业队列，AI/ML处理覆盖率和 Lumen Hub 节点发现',
+    text: '流明集可以监控后台作业队列，AI/ML处理覆盖率和 Lumi 节点发现',
     image: '/images/landing/system-monitor.png',
     alt: '流明集服务监控真实截图',
   },

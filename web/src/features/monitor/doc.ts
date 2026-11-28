@@ -14,7 +14,7 @@
  * the route and is not persisted as browse or upload preference.
  * {@link QueueSummaryList} keeps only expanded rows and transient copied status;
  * {@link MLMonitor} keeps its confirmation dialog and missing-only/full choice.
- * Hub selection and capability filtering remain local to the overview; nodes
+ * Node selection and capability filtering remain local to the overview; nodes
  * are ordered by identity, four per orbit page.
  *
  * Processing, capability, Lumen runtime, and indexing results remain TanStack
@@ -63,7 +63,7 @@
  * A cell is approximately one percent, not a file; no-applicable-content is
  * separate from complete coverage. The five fields collapse to three, then two
  * columns at narrow container widths.
- * {@link CapabilityOrbit} shows actual Hub endpoints and their advertised
+ * {@link CapabilityOrbit} shows actual Lumi node endpoints and their advertised
  * capabilities; layout encodes no hardware, latency, or performance topology.
  * Advertisements filter nodes but do not override public capability composition.
  * Agent configuration, backend and full node diagnostics remain expandable.
@@ -132,5 +132,3 @@ import type {
   useRetryProcessingStage,
 } from "./api/useProcessing.ts";
 import type { useLumenRuntime } from "./api/useLumenRuntime.ts";
-
-export {};

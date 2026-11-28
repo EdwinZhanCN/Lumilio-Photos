@@ -296,19 +296,19 @@ tasks:
         {{if .RELEASE}}--release {{.RELEASE}}{{end}}
 
   lumen:check:
-    desc: Validate committed Lumen lock, catalog, and proto offline
+    desc: Check offline that the Lumi lock, Desktop catalog, and compose images agree
     cmds:
       - go -C server run ./tools/lumenlock check "{{.ROOT_DIR}}"
 
   lumen:verify:
-    desc: Verify the committed Lumen pin against the producer release
+    desc: Prove the Lumi pin against its GitHub release, image, and control proto
     cmds:
       - go -C server run ./tools/lumenlock verify "{{.ROOT_DIR}}"
 
   lumen:sync:
     desc: >-
-      Reconcile lumen.lock.json and regenerate the Desktop catalog from the
-      pinned release or an explicit RELEASE
+      Reconcile lumen.lock.json, the Desktop catalog, and the compose images
+      from the pinned Lumi release or an explicit RELEASE
     vars:
       RELEASE: '{{.RELEASE | default ""}}'
     cmds:

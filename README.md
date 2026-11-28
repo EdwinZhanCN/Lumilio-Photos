@@ -77,11 +77,11 @@ Compose 使用长语法并设置 `create_host_path: false`；因此自定义目�
 ## 可选的 Lumen Intelligence
 
 图像语义分析、人物识别、OCR文字识别和BioCLIP物种识别由独立的
-[Lumen Hub](https://github.com/EdwinZhanCN/Lumen-Hub) 推理节点提供。这些功能
+[Lumi](https://github.com/EdwinZhanCN/lumi) 推理节点提供。这些功能
 需要用户主动启用，不会影响媒体的导入、浏览和基础整理功能。
 
-- 桌面端可从系统托盘或菜单栏中选择 **在此设备上启用 AI**。流明集会下载、运行并管理与当前设备兼容的 Hub。
-- Docker 或远程设备需要单独运行 Lumen Hub 并配置节点发现。网络模式、自动发现和兼容回退边界请参阅 [AI 与 Lumen](site/docs/zh-cn/user-manual/introduction/lumen.md)。
+- 桌面端在 **设置… → Lumen Intelligence** 中选择能力和运行时后安装。流明集会下载、校验、运行并管理与当前版本配套的 Lumi。
+- Docker 部署用 `docker compose --profile ml up -d` 在 Server 旁运行 Lumi；其他电脑可用 Lumi 的安装脚本或 `lumi.compose.yml` 运行节点，流明集通过 mDNS 自动发现。详见[连接或运行 Lumen Intelligence 节点](site/docs/zh-cn/user-manual/use/lumen-node.md)。
 
 ## 文档
 

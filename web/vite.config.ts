@@ -245,7 +245,9 @@ export default defineConfig({
 
   staged: {
     "*.{js,jsx,ts,tsx}": "vp check --fix",
-    "*.{css,scss,json,md,yml,yaml}": "vp fmt --write",
+    // Generated files (feature doc.md) are fmt-ignored; staging only those
+    // must not fail the hook.
+    "*.{css,scss,json,md,yml,yaml}": "vp fmt --write --no-error-on-unmatched-pattern",
   },
 
   optimizeDeps: {
