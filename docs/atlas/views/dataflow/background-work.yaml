@@ -39,7 +39,7 @@ nodes:
   - id: wake
     label: SchedulerWake
     anchor: go:queue.SchedulerWake
-    note: The scheduler blocks on this channel between passes. Committed writes coalesce into one wake-up; the periodic tick is the recovery path.
+    note: The scheduler blocks on this channel between passes. Committed writes and River's finished jobs coalesce into one wake-up; deferred work wakes the pass when it falls due, and the periodic tick is the recovery path.
   - id: catalogjobs
     label: Macro job catalog
     anchor: mod:server/internal/work/jobs
@@ -150,6 +150,11 @@ edges:
     style: dashed
     label: notify
     via: [go:catalogtx.Writer, go:catalogtx.begin, go:catalogtx.safeObserve]
+  - from: river
+    to: wake
+    style: dashed
+    label: job finished
+    anchor: go:queue.continuationExecutor.JobSetStateIfRunningMany
 notes:
   - title: The invariant
     body: >-

@@ -57,11 +57,6 @@ LIMIT 1;
 SELECT * FROM repositories
 ORDER BY created_at DESC;
 
--- name: ListActiveRepositories :many
-SELECT * FROM repositories
-WHERE reachability = 'active'
-ORDER BY created_at DESC;
-
 -- name: CountPrimaryRepositories :one
 SELECT COUNT(*) FROM repositories
 WHERE role = 'primary';

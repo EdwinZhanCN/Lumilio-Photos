@@ -47,6 +47,7 @@ flowchart TB
     n_coordinator -->|"applied_version = desired, or stale"| n_applied
     n_coordinator -->|"terminal"| n_terminal
     n_coordinator -.->|"notify"| n_wake
+    n_river -.->|"job finished"| n_wake
     classDef external stroke-dasharray:4 3
     class n_river,n_lumen external
 ```
@@ -60,7 +61,7 @@ flowchart TB
 | catalog_operation_receipts · pending | Durable ingest, reindex, and other operation receipts the browser can follow. | `sql:catalog_operation_receipts` [`server/migrations/000001_storage_baseline.up.sql`](../../../../server/migrations/000001_storage_baseline.up.sql) |
 | repository_scans · queued | Queued scans and pending_hash entries drive repository work. | `sql:repository_scans` [`server/migrations/000001_storage_baseline.up.sql`](../../../../server/migrations/000001_storage_baseline.up.sql) |
 | Catalog scheduler | Bounded pass that derives work only from catalog state, never from River. | `go:queue.Scheduler` [`server/internal/ingest/queue/scheduler.go`](../../../../server/internal/ingest/queue/scheduler.go) |
-| SchedulerWake | The scheduler blocks on this channel between passes. Committed writes coalesce into one wake-up; the periodic tick is the recovery path. | `go:queue.SchedulerWake` [`server/internal/ingest/queue/scheduler_wake.go`](../../../../server/internal/ingest/queue/scheduler_wake.go) |
+| SchedulerWake | The scheduler blocks on this channel between passes. Committed writes and River's finished jobs coalesce into one wake-up; deferred work wakes the pass when it falls due, and the periodic tick is the recovery path. | `go:queue.SchedulerWake` [`server/internal/ingest/queue/scheduler_wake.go`](../../../../server/internal/ingest/queue/scheduler_wake.go) |
 | Macro job catalog | The closed set of job kinds; payloads carry identities and fences only. | `mod:server/internal/work/jobs` [`server/internal/work/jobs/doc.go`](../../../../server/internal/work/jobs/doc.go) |
 | River on QueueDB | Disposable delivery state with uniqueness over active deliveries. | `ext:River` |
 | Macro workers |  | `go:queue.AnalyzeAssetWorker` [`server/internal/ingest/queue/macro_asset_workers.go`](../../../../server/internal/ingest/queue/macro_asset_workers.go) |
@@ -80,6 +81,7 @@ flowchart TB
 | catalogjobs → river | InsertMany (priority from QoS) | `go:queue.Scheduler.ScheduleOnce` [`server/internal/ingest/queue/scheduler.go`](../../../../server/internal/ingest/queue/scheduler.go) |
 | workers → governor | admit step | `go:execution.Engine.Run` [`server/internal/work/execution/governor.go`](../../../../server/internal/work/execution/governor.go) |
 | processors → coordinator | immutable result + fence | `go:server/app.pipelineRuntime.analyze` [`server/app/pipeline_runtime.go`](../../../../server/app/pipeline_runtime.go) |
+| river → wake | job finished | `go:queue.continuationExecutor.JobSetStateIfRunningMany` [`server/internal/ingest/queue/continuation_wake.go`](../../../../server/internal/ingest/queue/continuation_wake.go) |
 
 ## The invariant
 

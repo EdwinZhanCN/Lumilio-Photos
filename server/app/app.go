@@ -383,7 +383,7 @@ func run(
 	// desired state remains recoverable while the domain services and commit
 	// capabilities are assembled below.
 	workers := river.NewWorkers()
-	queueClient, err := queue.New(queueDatabase.RiverDriver(), workers, logRuntime.RiverLogger(), budget.DerivedMacroWorkers())
+	queueClient, err := queue.New(queueDatabase.RiverDriver(), workers, logRuntime.RiverLogger(), budget.DerivedMacroWorkers(), catalogScheduleWake.Notify)
 	if err != nil {
 		return fmt.Errorf("initialize queue: %w", err)
 	}
@@ -780,7 +780,7 @@ func run(
 	if err := queueClient.Start(context.Background()); err != nil {
 		return fmt.Errorf("start queue client: %w", err)
 	}
-	catalogScheduler, err := queue.NewScheduler(database.Reader, database.Writer, queueClient, catalogScheduleWake.Signals(), 256, 30*time.Second)
+	catalogScheduler, err := queue.NewScheduler(database.Reader, database.Writer, database.ReaderQueries, queueClient, catalogScheduleWake.Signals(), 256, 30*time.Second)
 	if err != nil {
 		return fmt.Errorf("initialize catalog scheduler: %w", err)
 	}

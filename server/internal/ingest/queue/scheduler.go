@@ -12,6 +12,8 @@ import (
 	"github.com/riverqueue/river"
 
 	"server/internal/catalog/catalogtx"
+	"server/internal/catalog/dbtypes"
+	"server/internal/catalog/repo"
 	"server/internal/work/jobs"
 	"server/internal/work/pipeline"
 	"server/internal/work/qos"
@@ -24,21 +26,25 @@ type derivedWork struct {
 
 // Scheduler derives disposable River work directly from Catalog state. A
 // missing or rebuilt QueueDB only removes delivery rows; the next pass derives
-// the same work again from desired/applied state.
+// the same work again from desired/applied state. A pass runs after each wake,
+// when deferred work falls due, and at least once per interval.
 type Scheduler struct {
 	reader    *catalogtx.Reader
 	writer    *catalogtx.Writer
+	queries   *repo.Queries
 	client    *river.Client[*sql.Tx]
 	batchSize int
 	interval  time.Duration
 	wake      <-chan struct{}
 }
 
-func NewScheduler(reader *catalogtx.Reader, writer *catalogtx.Writer, client *river.Client[*sql.Tx], wake <-chan struct{}, batchSize int, interval time.Duration) (*Scheduler, error) {
-	if reader == nil || writer == nil || client == nil || wake == nil || batchSize < 1 || interval <= 0 {
+// NewScheduler builds the scheduler; queries are the catalog's reader-side
+// queries.
+func NewScheduler(reader *catalogtx.Reader, writer *catalogtx.Writer, queries *repo.Queries, client *river.Client[*sql.Tx], wake <-chan struct{}, batchSize int, interval time.Duration) (*Scheduler, error) {
+	if reader == nil || writer == nil || queries == nil || client == nil || wake == nil || batchSize < 1 || interval <= 0 {
 		return nil, errors.New("catalog scheduler requires catalog capabilities, River client, and positive bounds")
 	}
-	return &Scheduler{reader: reader, writer: writer, client: client, wake: wake, batchSize: batchSize, interval: interval}, nil
+	return &Scheduler{reader: reader, writer: writer, queries: queries, client: client, wake: wake, batchSize: batchSize, interval: interval}, nil
 }
 
 func (s *Scheduler) Run(ctx context.Context) error {
@@ -48,8 +54,8 @@ func (s *Scheduler) Run(ctx context.Context) error {
 	if ctx == nil {
 		return errors.New("catalog scheduler context is nil")
 	}
-	ticker := time.NewTicker(s.interval)
-	defer ticker.Stop()
+	timer := time.NewTimer(s.interval)
+	defer timer.Stop()
 	for {
 		if _, err := s.ScheduleOnce(ctx); err != nil {
 			if ctxErr := ctx.Err(); ctxErr != nil {
@@ -58,13 +64,35 @@ func (s *Scheduler) Run(ctx context.Context) error {
 			// Catalog remains authoritative after a transient QueueDB or catalog
 			// error. The next bounded pass retries derivation.
 		}
+		// A commit wakes the next pass, but nothing commits when deferred
+		// work falls due, so the pass runs at that time or after the
+		// interval, whichever comes first.
+		timer.Reset(s.nextPassDelay(ctx))
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-ticker.C:
+		case <-timer.C:
 		case <-s.wake:
 		}
 	}
+}
+
+// nextPassDelay is how long the next pass may wait: the interval, or less
+// when deferred work derive skipped (a queued scan's not_before, an asset
+// stage's retry_after) falls due sooner. A failed read keeps the interval.
+func (s *Scheduler) nextPassDelay(ctx context.Context) time.Duration {
+	now := time.Now().UTC()
+	due, err := s.queries.GetEarliestDeferredWorkDue(ctx, dbtypes.NewTimestamp(now))
+	if err != nil {
+		return s.interval
+	}
+	delay := s.interval
+	for _, at := range []int64{due.ScanDue, due.RetryDue} {
+		if at > 0 {
+			delay = min(delay, max(time.UnixMicro(at).Sub(now), 0))
+		}
+	}
+	return delay
 }
 
 func (s *Scheduler) ScheduleOnce(ctx context.Context) (int, error) {

@@ -504,3 +504,12 @@ WHERE e.state = 'trashed'
   AND (sqlc.narg(repository_id) IS NULL OR e.repository_id = sqlc.narg(repository_id))
   AND (sqlc.narg(owner_id) IS NULL OR a.owner_id = sqlc.narg(owner_id))
 ORDER BY e.entry_id LIMIT sqlc.arg(row_limit);
+
+-- name: GetEarliestDeferredWorkDue :one
+-- The earliest future times at which work the scheduler skipped falls due: a
+-- queued scan's not_before and an asset stage's retry_after; 0 when none.
+SELECT
+    CAST(COALESCE((SELECT MIN(not_before) FROM repository_scans
+        WHERE status = 'queued' AND not_before > sqlc.arg(now)), 0) AS INTEGER) AS scan_due,
+    CAST(COALESCE((SELECT MIN(retry_after) FROM asset_pipeline_failures
+        WHERE retry_after > sqlc.arg(now)), 0) AS INTEGER) AS retry_due;

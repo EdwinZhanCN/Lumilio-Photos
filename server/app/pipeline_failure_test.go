@@ -95,11 +95,11 @@ func (f failureFixture) freshQueueSchedules(t *testing.T, want int) {
 	defer q.Close(context.Background())
 	workers := river.NewWorkers()
 	river.AddWorker(workers, queue.NewAnalyzeAssetWorker(nil))
-	client, err := queue.New(q.RiverDriver(), workers, slog.New(slog.NewTextHandler(io.Discard, nil)), 2)
+	client, err := queue.New(q.RiverDriver(), workers, slog.New(slog.NewTextHandler(io.Discard, nil)), 2, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	scheduler, err := queue.NewScheduler(f.database.Reader, f.database.Writer, client, make(chan struct{}), 8, time.Second)
+	scheduler, err := queue.NewScheduler(f.database.Reader, f.database.Writer, f.database.ReaderQueries, client, make(chan struct{}), 8, time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}

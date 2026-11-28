@@ -400,51 +400,6 @@ func (q *Queries) GetRepositoryByPath(ctx context.Context, path string) (Reposit
 	return i, err
 }
 
-const listActiveRepositories = `-- name: ListActiveRepositories :many
-SELECT repo_id, name, path, config, reachability, activity, pause_reason, last_sync, created_at, updated_at, default_owner_id, role, storage_location_id, path_case, path_normalization FROM repositories
-WHERE reachability = 'active'
-ORDER BY created_at DESC
-`
-
-func (q *Queries) ListActiveRepositories(ctx context.Context) ([]Repository, error) {
-	rows, err := q.db.QueryContext(ctx, listActiveRepositories)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Repository
-	for rows.Next() {
-		var i Repository
-		if err := rows.Scan(
-			&i.RepoID,
-			&i.Name,
-			&i.Path,
-			&i.Config,
-			&i.Reachability,
-			&i.Activity,
-			&i.PauseReason,
-			&i.LastSync,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.DefaultOwnerID,
-			&i.Role,
-			&i.StorageLocationID,
-			&i.PathCase,
-			&i.PathNormalization,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listRepositories = `-- name: ListRepositories :many
 SELECT repo_id, name, path, config, reachability, activity, pause_reason, last_sync, created_at, updated_at, default_owner_id, role, storage_location_id, path_case, path_normalization FROM repositories
 ORDER BY created_at DESC

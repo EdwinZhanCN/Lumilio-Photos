@@ -19,10 +19,11 @@ import (
 type continuationDriver struct {
 	riverdriver.Driver[*sql.Tx]
 	continuation *continuationWake
+	settled      func()
 }
 
-func newContinuationDriver(driver riverdriver.Driver[*sql.Tx]) *continuationDriver {
-	return &continuationDriver{Driver: driver, continuation: newContinuationWake()}
+func newContinuationDriver(driver riverdriver.Driver[*sql.Tx], settled func()) *continuationDriver {
+	return &continuationDriver{Driver: driver, continuation: newContinuationWake(), settled: settled}
 }
 
 func (d *continuationDriver) GetListener(params *riverdriver.GetListenenerParams) riverdriver.Listener {
@@ -30,7 +31,7 @@ func (d *continuationDriver) GetListener(params *riverdriver.GetListenenerParams
 }
 
 func (d *continuationDriver) GetExecutor() riverdriver.Executor {
-	return &continuationExecutor{Executor: d.Driver.GetExecutor(), wake: d.continuation}
+	return &continuationExecutor{Executor: d.Driver.GetExecutor(), wake: d.continuation, settled: d.settled}
 }
 
 func runtimeQueueConfigs(macroWorkers int) map[string]river.QueueConfig {
@@ -82,7 +83,13 @@ func validateRuntimeQueueConfigs(queues map[string]river.QueueConfig) error {
 // New builds the River client over driver, the QueueDB's River driver
 // (catalog.QueueDB.RiverDriver), which keeps the executor on the queue writer
 // and the listener on the queue readers.
-func New(driver riverdriver.Driver[*sql.Tx], workers *river.Workers, logger *slog.Logger, macroWorkers int) (*river.Client[*sql.Tx], error) {
+//
+// jobsSettled, when not nil, runs after River commits a state change that
+// finished a job (completed, cancelled, or discarded). The Server passes the
+// catalog scheduler's wake: a pass that found a job's work already delivered
+// to a running job skips it as a unique duplicate, and only a new pass after
+// that job finishes delivers the work again.
+func New(driver riverdriver.Driver[*sql.Tx], workers *river.Workers, logger *slog.Logger, macroWorkers int, jobsSettled func()) (*river.Client[*sql.Tx], error) {
 	if driver == nil {
 		return nil, fmt.Errorf("River requires the QueueDB driver")
 	}
@@ -94,13 +101,14 @@ func New(driver riverdriver.Driver[*sql.Tx], workers *river.Workers, logger *slo
 		return nil, err
 	}
 
-	client, err := river.NewClient(newContinuationDriver(driver), &river.Config{
+	client, err := river.NewClient(newContinuationDriver(driver, jobsSettled), &river.Config{
 		Queues:  queues,
 		Workers: workers,
 		Logger:  logger,
-		// SQLite notification rows wake the producer immediately. Thirty
-		// seconds is only the crash/recovery fallback; the existing cooldown
-		// remains the throughput guard until measured evidence changes it.
+		// The continuation wake reaches the producer after every committed
+		// insert and short snooze, so thirty seconds is only the crash and
+		// recovery fallback; the fetch cooldown remains the throughput guard
+		// until measured evidence changes it.
 		FetchPollInterval: 30 * time.Second,
 	})
 	return client, err
