@@ -11,7 +11,8 @@ v2 stubs regenerated from Lumi's `control.proto`, adding `Shutdown` and
 `pid`); Server and Desktop require it. L1.1 and L1.2 done 2026-11-28
 (evidence below). L2 done 2026-11-28: Lumen SDK `v1.6.0` (PR #9) and Lumi
 `main` (PR #1) route GPU-first. L3 done 2026-11-28: Lumi `v0.1.2` ships
-`ghcr.io/edwinzhancn/lumi` (public, amd64 + arm64). Next: L4.
+`ghcr.io/edwinzhancn/lumi` (public, amd64 + arm64). L4 done 2026-11-28:
+the Docker deployment runs Lumi. Next: L5.
 
 Goal: Lumi is the only inference node Photos knows. Server, Desktop,
 Docker deployment, fixtures, and documentation name Lumi; nothing installs,
@@ -186,18 +187,36 @@ radxa at the next section end.
    unverified on real NVIDIA hardware (no such host); `auto` falls back to
    CPU without the driver, as the smoke checks. Image size 512 MB.
 
-### L4 — Photos Docker deployment
+### L4 — Photos Docker deployment (done 2026-11-28)
 
-1. `compose.yml` `lumi` service (profile `ml`, host network, `lumi-home`
-   volume, commented GPU lines); `lumi.compose.yml` for remote nodes;
-   delete `lumen-*.compose.yml`.
-2. Pin the image by digest beside the release in `lumen.lock.json`
-   ([lumilio-pin-reconcile](../../../.agents/skills/lumilio-pin-reconcile/SKILL.md));
-   update `renovate.json`.
-3. `DockerComposeConfigurator.vue`: ML on/off, capabilities, GPU kind
-   (none, NVIDIA, Intel/AMD Vulkan), remote-node snippet.
-4. `task compose:test`; on radxa: `--profile ml` comes up, the Server
-   discovers the node, and Intel iGPU runs with `LUMI_RUNTIME=vulkan`.
+1. `compose.yml` gains `lumi` (profile `ml`, host network, `lumi-home`
+   volume, `LUMI_*` from `.env` with defaults, commented GPU lines);
+   `lumi.compose.yml` runs a node on another machine; the
+   `lumen-*.compose.yml` files are deleted. The Server release bundle
+   ships `lumi.compose.yml` and its README names the `ml` profile.
+2. The image is pinned as `tag@digest` in both compose files, not in
+   `lumen.lock.json`: Renovate's docker-compose manager updates that form
+   natively (rule "lumi image", never automerged), and the lock is still
+   the Hub's until L5 rewrites it with Desktop's catalog. `compose:test`
+   asserts both files pin the same `version@sha256` image. `lumenlock`
+   no longer reads Compose presets. The site reads the image from
+   `lumi.compose.yml` at build time (`__LUMI_IMAGE__`), so it is never a
+   third copy; the site CI filter includes that file.
+3. `DockerComposeConfigurator.vue`: location (this host / another
+   machine), hardware (CPU, NVIDIA, Intel/AMD Vulkan), capabilities and
+   download source. This host gets `.env` lines plus, for a GPU, a
+   `compose.override.yml` that survives replacing `compose.yml`; another
+   machine gets a complete `lumi.compose.yml`. Checked in a browser.
+4. Evidence: `task compose:test` (a mutation without the profile fails
+   it), `lumen:check`, `site:build`, `site:checks`, `atlas:check`,
+   `terminology:check`. On radxa, a Server image built from this branch
+   with `--profile ml`, `LUMI_RUNTIME=vulkan`, and the override: both
+   containers healthy, the Server discovered `container-radxa-x4` over
+   mDNS (and the Mac's node), and SigLIP 2 and YuNet/SFace were ready on
+   the Intel iGPU.
+5. For L5: `renovate-config-validator` rejects the Hub custom manager's
+   fixed fields (`depName`, `datasource`, ... must be `*Template`). This
+   predates L4; L5 replaces that manager with the Lumi lock.
 
 ### L5 — Desktop manages Lumi
 

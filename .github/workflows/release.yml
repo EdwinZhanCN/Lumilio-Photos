@@ -450,7 +450,7 @@ jobs:
               run: |
                   bundle="Lumilio-Photos-${ARTIFACT_REF}-server"
                   mkdir -p "dist/${bundle}"
-                  cp deploy/compose/compose.yml deploy/compose/caddy.compose.yml deploy/compose/acme.compose.yml "dist/${bundle}/"
+                  cp deploy/compose/compose.yml deploy/compose/caddy.compose.yml deploy/compose/acme.compose.yml deploy/compose/lumi.compose.yml "dist/${bundle}/"
                   cat > "dist/${bundle}/.env" <<EOF
                   LUMILIO_IMAGE=${IMAGE_REF%@*}@${IMAGE_DIGEST}
                   LUMILIO_STORAGE=./lumilio/media
@@ -468,6 +468,10 @@ jobs:
                   \`\`\`
 
                   The image is \`${IMAGE_REF%@*}@${IMAGE_DIGEST}\`.
+
+                  Lumen Intelligence is optional. \`docker compose --profile ml up -d --wait\`
+                  also starts a Lumi inference node on this host; \`lumi.compose.yml\` runs
+                  one on another machine on the LAN. Lumilio finds either with mDNS.
                   EOF
                   tar -C dist -czf "dist/${bundle}.tar.gz" "${bundle}"
                   rm -rf "dist/${bundle}"

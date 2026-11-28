@@ -93,6 +93,13 @@
       "labels": ["lumen", "manual-review"]
     },
     {
+      "description": "Lumi image in deploy/compose (tag and digest): dedicated PR, never automerged; compose.yml and lumi.compose.yml move together",
+      "matchPackageNames": ["ghcr.io/edwinzhancn/lumi"],
+      "groupName": "lumi image",
+      "automerge": false,
+      "labels": ["lumen", "docker", "manual-review"]
+    },
+    {
       "description": "Major updates always need a human",
       "matchUpdateTypes": ["major"],
       "automerge": false

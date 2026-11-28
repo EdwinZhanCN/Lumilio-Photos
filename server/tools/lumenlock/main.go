@@ -44,16 +44,10 @@ var desktopProfiles = []string{
 }
 
 var (
-	releaseRe    = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$`)
-	repoRe       = regexp.MustCompile(`^https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(\.git)?$`)
-	sha256Re     = regexp.MustCompile(`^[a-f0-9]{64}$`)
-	sha40Re      = regexp.MustCompile(`^[a-f0-9]{40}$`)
-	presetEnvRe  = regexp.MustCompile(`LUMEN_PRESET:\s*([a-z][a-z0-9-]*)`)
-	composeFiles = []string{
-		"deploy/compose/lumen-cpu.compose.yml",
-		"deploy/compose/lumen-vulkan.compose.yml",
-		"deploy/compose/lumen-cuda.compose.yml",
-	}
+	releaseRe = regexp.MustCompile(`^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$`)
+	repoRe    = regexp.MustCompile(`^https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(\.git)?$`)
+	sha256Re  = regexp.MustCompile(`^[a-f0-9]{64}$`)
+	sha40Re   = regexp.MustCompile(`^[a-f0-9]{40}$`)
 )
 
 type lock struct {
@@ -216,17 +210,7 @@ func checkLocal(root string, current lock) error {
 	if got := sha256Hex(proto); got != current.ControlProtoSHA256 {
 		return fmt.Errorf("%s hash is %s, lock expects %s; re-vendor the proto and run `task lumen:sync`", controlProtoPath, got, current.ControlProtoSHA256)
 	}
-
-	composePresets, err := composePresetNames(root)
-	if err != nil {
-		return err
-	}
-	for _, preset := range composePresets {
-		if !strings.Contains(string(catalog), fmt.Sprintf("\t%q,", preset)) {
-			return fmt.Errorf("Compose references preset %q, but %s does not export it", preset, catalogPath)
-		}
-	}
-	fmt.Printf("lumen:check ok — committed lock, catalog, proto, and Compose intent are internally consistent for %s\n", current.Release)
+	fmt.Printf("lumen:check ok — committed lock, catalog, and proto are internally consistent for %s\n", current.Release)
 	return nil
 }
 
@@ -277,19 +261,6 @@ func inspectRemote(root string, current lock) (remoteState, error) {
 	presets, err := manifestPresetNames(parsed)
 	if err != nil {
 		return remoteState{}, err
-	}
-	composePresets, err := composePresetNames(root)
-	if err != nil {
-		return remoteState{}, err
-	}
-	known := make(map[string]bool, len(presets))
-	for _, preset := range presets {
-		known[preset] = true
-	}
-	for _, preset := range composePresets {
-		if !known[preset] {
-			return remoteState{}, fmt.Errorf("deploy/compose references LUMEN_PRESET=%s which release %s does not define", preset, current.Release)
-		}
 	}
 
 	revision, err := resolveTagCommit(current.Repository, current.Release)
@@ -450,23 +421,6 @@ func resolveTagCommit(repository, release string) (string, error) {
 		}
 	}
 	return "", fmt.Errorf("git ls-remote found no ref for tag %s", release)
-}
-
-func composePresetNames(root string) ([]string, error) {
-	var names []string
-	for _, relative := range composeFiles {
-		raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(relative)))
-		if err != nil {
-			if errors.Is(err, os.ErrNotExist) {
-				continue
-			}
-			return nil, fmt.Errorf("read %s: %w", relative, err)
-		}
-		for _, match := range presetEnvRe.FindAllStringSubmatch(string(raw), -1) {
-			names = append(names, match[1])
-		}
-	}
-	return names, nil
 }
 
 func verifyVendoredControlProto(root, repository, revision string) (string, error) {
