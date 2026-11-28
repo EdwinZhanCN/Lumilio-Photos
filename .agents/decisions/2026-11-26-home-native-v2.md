@@ -42,6 +42,12 @@ package `pkg/homenative` is the only client.
   `lumen.discovery_service_type`). The v1 chunk and failure-cooldown keys
   are removed from the manifest. Health is `grpc.health.v1` for the service
   `home_native.v2.HomeNative`.
+- **Mixed nodes route GPU-first** (SDK `v1.6.0`, 2026-11-28). Every node
+  that offers a contract is a candidate, so a bundled CPU node and a LAN GPU
+  node serve side by side. The common attribute `exec.device` (`gpu|cpu`)
+  ranks GPU offerings first; within a class, fewer in-flight calls, then
+  rotation; the CPU class is the fallback. Photos adds no routing of its
+  own.
 - **fakelumen is a Home Native node.** Fixtures are keyed by (contract,
   sha256(body)) under `records/<contract with / as @>/`. The manifest
   (`schemaVersion` 2) keeps recorded offerings per contract. This is the

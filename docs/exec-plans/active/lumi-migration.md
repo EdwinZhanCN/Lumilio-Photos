@@ -9,7 +9,8 @@ Directions below were agreed with the owner on 2026-11-27.
 L0 done 2026-11-27: Lumen SDK `v1.5.0` tagged (Lumen-SDK PR #8; control
 v2 stubs regenerated from Lumi's `control.proto`, adding `Shutdown` and
 `pid`); Server and Desktop require it. L1.1 and L1.2 done 2026-11-28
-(evidence below). Next: L2.
+(evidence below). L2 done 2026-11-28: Lumen SDK `v1.6.0` (PR #9) and Lumi
+`main` (PR #1, unreleased) route GPU-first. Next: L3.
 
 Goal: Lumi is the only inference node Photos knows. Server, Desktop,
 Docker deployment, fixtures, and documentation name Lumi; nothing installs,
@@ -73,12 +74,14 @@ for OCR and Face and a LAN GPU node for SigLIP at the same time. The
 catalog keys vectors by embedding space, so mixed nodes never compare
 across spaces.
 
-Gap to close: `homenative.Client.targets` orders candidates by node key, a
-fixed sequential fallback. Lumi adds an offering attribute naming its
-runtime (registered in the SDK contract registry, e.g. `node.runtime` with
-values `cpu|metal|cuda|vulkan`), and the SDK ranks GPU offerings first,
-then fewer in-flight calls, then the current stable order. A node without
-the attribute ranks as CPU.
+Before L2 the client rotated requests across every matching node, so a
+CPU node took as many calls as a GPU node. The protocol now has a common
+attribute `exec.device` (`gpu|cpu`, listed in the SDK's
+`contracts/common.json`, valid on every contract). Lumi sets it from the
+model's backend (Metal, CUDA, and Vulkan are `gpu`). The SDK tries `gpu`
+offerings first; within a class it prefers nodes with fewer of its calls in
+flight, then rotates; the other class is the fallback. An offering without
+the attribute counts as `cpu`.
 
 ### Docker deployment shapes
 
@@ -144,15 +147,21 @@ radxa at the next section end.
    (`server/config/profiles.go`, `server/tools/lumenlock`), regenerate
    config examples.
 
-### L2 — GPU-first routing (SDK + Lumi)
+### L2 — GPU-first routing (SDK + Lumi) (done 2026-11-28)
 
-1. SDK: register the runtime attribute in `docs/home-native/contracts.md`;
-   rank `targets` GPU-first, then by in-flight calls; unit tests for mixed
-   CPU/GPU nodes and for nodes without the attribute; conformance checks
-   the attribute's values. Tag `v1.6.0`.
-2. Lumi: publish the attribute on every offering; `tools/home-native-sync.py`
-   refreshes the verbatim copies and `home-native.lock`.
-3. Photos: bump the SDK; fakelumen offerings carry the attribute.
+1. SDK `v1.6.0` (Lumen-SDK PR #9): `exec.device` in `protocol.md`
+   (Selection step 6, Common attributes) and `contracts/common.json`; the
+   registry accepts it on every contract and rejects other values, so
+   `hn-conformance` checks it. Routing tests cover GPU over CPU and
+   unmarked nodes, a node's GPU offering over its CPU one, CPU fallback
+   when the GPU node is Unavailable, and busy nodes behind idle ones (a
+   mutation check fails it without the load ordering).
+2. Lumi PR #1 (merged, unreleased): every offering carries `exec.device`;
+   `home-native-sync.py` also copies `common.json`; `home-native.lock` is
+   at SDK `v1.6.0`. A Metal build passed `hn-conformance` 33/33, and beside
+   the v0.1.0 node the SDK sent it 8/8 calls.
+3. Photos requires SDK `v1.6.0`; fakelumen's builtin offerings say `cpu`.
+   Recorded offerings keep what the recording node advertised.
 
 ### L3 — Lumi container image (lumi repo)
 

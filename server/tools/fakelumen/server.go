@@ -194,25 +194,29 @@ func newRecordServer(store *fixtureStore, conn grpc.ClientConnInterface, upstrea
 }
 
 // builtinOfferings are the deterministic offerings advertised for contracts
-// without recorded fixtures. Every one is the default for its contract.
+// without recorded fixtures. Every one is the default for its contract and
+// runs on the CPU.
 func builtinOfferings() []*pb.Offering {
 	model := func() *pb.ModelRef { return &pb.ModelRef{Id: builtinModelID, Revision: "1"} }
 	images := []string{"image/jpeg", "image/png", "image/webp"}
-	embedding := func() map[string]string {
-		return map[string]string{homenative.AttrEmbeddingSpace: builtinSpace, homenative.AttrEmbeddingDim: "768"}
+	attributes := func(pairs ...string) map[string]string {
+		out := map[string]string{homenative.AttrExecDevice: homenative.ExecDeviceCPU}
+		for i := 0; i < len(pairs); i += 2 {
+			out[pairs[i]] = pairs[i+1]
+		}
+		return out
 	}
-	image := embedding()
-	image[homenative.AttrImageScores] = "aesthetic"
+	embedding := []string{homenative.AttrEmbeddingSpace, builtinSpace, homenative.AttrEmbeddingDim, "768"}
 	return []*pb.Offering{
-		{Contract: homenative.ContractEmbedText, Model: model(), IsDefault: true, Accepts: []string{"text/plain"}, Attributes: embedding()},
-		{Contract: homenative.ContractEmbedImage, Model: model(), IsDefault: true, Accepts: images, Attributes: image},
-		{Contract: homenative.ContractClassifyImage, Model: model(), IsDefault: true, Accepts: images, Attributes: map[string]string{
-			homenative.AttrClassifyDomain: "species", homenative.AttrClassifyLabelSet: builtinLabelSet,
-		}},
-		{Contract: homenative.ContractFaceRecognize, Model: model(), IsDefault: true, Accepts: images, Attributes: map[string]string{
-			homenative.AttrEmbeddingSpace: builtinFaceSpace, homenative.AttrEmbeddingDim: "512",
-		}},
-		{Contract: homenative.ContractOCR, Model: model(), IsDefault: true, Accepts: images},
+		{Contract: homenative.ContractEmbedText, Model: model(), IsDefault: true, Accepts: []string{"text/plain"}, Attributes: attributes(embedding...)},
+		{Contract: homenative.ContractEmbedImage, Model: model(), IsDefault: true, Accepts: images, Attributes: attributes(append(embedding, homenative.AttrImageScores, "aesthetic")...)},
+		{Contract: homenative.ContractClassifyImage, Model: model(), IsDefault: true, Accepts: images, Attributes: attributes(
+			homenative.AttrClassifyDomain, "species", homenative.AttrClassifyLabelSet, builtinLabelSet,
+		)},
+		{Contract: homenative.ContractFaceRecognize, Model: model(), IsDefault: true, Accepts: images, Attributes: attributes(
+			homenative.AttrEmbeddingSpace, builtinFaceSpace, homenative.AttrEmbeddingDim, "512",
+		)},
+		{Contract: homenative.ContractOCR, Model: model(), IsDefault: true, Accepts: images, Attributes: attributes()},
 	}
 }
 

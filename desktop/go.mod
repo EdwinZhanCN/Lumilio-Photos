@@ -5,7 +5,7 @@ go 1.27.3
 exclude google.golang.org/genproto v0.0.0-20200526211855-cb27e3aa2013
 
 require (
-	github.com/edwinzhancn/lumen-sdk v1.5.0
+	github.com/edwinzhancn/lumen-sdk v1.6.0
 	github.com/egoist/mygo v0.9.0
 	github.com/google/uuid v1.6.0
 	github.com/mattn/go-sqlite3 v1.14.48

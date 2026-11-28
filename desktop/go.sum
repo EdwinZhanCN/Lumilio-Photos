@@ -157,8 +157,8 @@ github.com/dustin/go-humanize v1.0.1 h1:GzkhY7T5VNhEkwH0PVJgjz+fX1rhBrR7pRT3mDkp
 github.com/dustin/go-humanize v1.0.1/go.mod h1:Mu1zIs6XwVuF/gI1OepvI0qD18qycQx+mFykh5fBlto=
 github.com/ebitengine/purego v0.11.1 h1:2zpWRSQNVKN4eKsKO9eM1ILDgWfYMY9GwqRmK6XeQ/0=
 github.com/ebitengine/purego v0.11.1/go.mod h1:DCHPP08djqhNSoTfImcnHYQRZmd0qhakvrozqaEYhGQ=
-github.com/edwinzhancn/lumen-sdk v1.5.0 h1:7ZU/P3TMB0TnIKrcRGQ1CqEbxuyNRnFHEHG5+coEWtU=
-github.com/edwinzhancn/lumen-sdk v1.5.0/go.mod h1:40/ROIMQbAkqXtV2CqfX15C3P15+nI9Q4rIG0BGcvfc=
+github.com/edwinzhancn/lumen-sdk v1.6.0 h1:xTLU0xNPGoV84vHQyNZKpRTe/sqp3W/EsV2sewcArAw=
+github.com/edwinzhancn/lumen-sdk v1.6.0/go.mod h1:40/ROIMQbAkqXtV2CqfX15C3P15+nI9Q4rIG0BGcvfc=
 github.com/egoist/mygo v0.9.0 h1:zGeZTskZ7HNTrKdkh/uEX+OOg+7YTjFMNjiTdie7XU4=
 github.com/egoist/mygo v0.9.0/go.mod h1:Hw9sxdSQ4tHuehHw5Q6alR1qTS8kgv3oSFxEejg+7qo=
 github.com/eino-contrib/jsonschema v1.0.3 h1:2Kfsm1xlMV0ssY2nuxshS4AwbLFuqmPmzIjLVJ1Fsp0=
