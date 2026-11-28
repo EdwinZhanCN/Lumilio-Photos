@@ -1,5 +1,6 @@
-// Command lumenlock owns the Lumen Hub release pin and the Desktop's generated
-// artifact/preset catalog.
+// Command lumenlock owns the Lumi release pin in lumen.lock.json and the files
+// derived from it: the Desktop's generated archive catalog and the Lumi image
+// that the Docker deployment runs.
 //
 //   - check  validates only committed local state. It is deterministic and safe
 //     for every CI run.
@@ -7,10 +8,12 @@
 //   - sync   performs the same remote proof, then atomically reconciles derived
 //     lock fields and generated files.
 //
-// Renovate owns only lock.release. All other lock fields are derived by sync.
+// Renovate owns only lock.release. All other lock fields, the catalog, and the
+// image references in deploy/compose are derived by sync.
 package main
 
 import (
+	"bufio"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -25,22 +28,33 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	controlv2 "github.com/edwinzhancn/lumen-sdk/proto/lumi/control/v2"
+	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 const (
 	lockFileName     = "lumen.lock.json"
 	catalogPath      = "desktop/internal/lumen/release_catalog.go"
-	controlProtoPath = "desktop/internal/lumen/controlv1/control.proto"
+	controlProtoPath = "proto/lumi/control/v2/control.proto"
+	imageRepository  = "ghcr.io/edwinzhancn/lumi"
 	userAgent        = "Lumilio-Photos-lumenlock"
-	legacyChecksName = "checksums.txt"
-	lockSchema       = 2
+	checksumsName    = "SHA256SUMS"
+	lockSchema       = 3
 )
 
-var desktopProfiles = []string{
-	"darwin-arm64-metal",
-	"darwin-arm64-cpu",
-	"windows-x64-cpu",
-	"windows-x64-gpu",
+// desktopPlatforms maps each GOOS/GOARCH that Desktop ships for to the Lumi
+// release archive that serves it.
+var desktopPlatforms = []struct{ platform, archive string }{
+	{"darwin/arm64", "lumi-aarch64-apple-darwin.tar.gz"},
+	{"windows/amd64", "lumi-x86_64-pc-windows-msvc.zip"},
+	{"windows/arm64", "lumi-aarch64-pc-windows-msvc.zip"},
+}
+
+// composeFiles pin the Lumi image of the Docker deployment.
+var composeFiles = []string{
+	"deploy/compose/compose.yml",
+	"deploy/compose/lumi.compose.yml",
 }
 
 var (
@@ -48,6 +62,9 @@ var (
 	repoRe    = regexp.MustCompile(`^https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(\.git)?$`)
 	sha256Re  = regexp.MustCompile(`^[a-f0-9]{64}$`)
 	sha40Re   = regexp.MustCompile(`^[a-f0-9]{40}$`)
+	imageRe   = regexp.MustCompile(`^` + regexp.QuoteMeta(imageRepository) + `:([0-9A-Za-z.-]+)@sha256:[a-f0-9]{64}$`)
+	// composeImageRe finds the Lumi image line of a compose file.
+	composeImageRe = regexp.MustCompile(`(?m)^(\s*image:\s*)` + regexp.QuoteMeta(imageRepository) + `:\S+\s*$`)
 )
 
 type lock struct {
@@ -55,36 +72,18 @@ type lock struct {
 	Repository         string `json:"repository"`
 	Release            string `json:"release"`
 	Revision           string `json:"revision"`
-	ManifestSHA256     string `json:"manifestSha256"`
+	ChecksumsSHA256    string `json:"checksumsSha256"`
+	Image              string `json:"image"`
 	CatalogSHA256      string `json:"catalogSha256"`
 	ControlProtoSHA256 string `json:"controlProtoSha256"`
 }
 
-type manifest struct {
-	SchemaVersion *int   `json:"schemaVersion"`
-	Version       string `json:"version"`
-	Hub           []struct {
-		Profile  string `json:"profile"`
-		FileName string `json:"file_name"`
-		URL      string `json:"url"`
-		SHA256   string `json:"sha256"`
-	} `json:"hub"`
-	Presets []struct {
-		ID string `json:"id"`
-	} `json:"presets"`
-}
-
-type artifact struct {
-	profile  string
-	fileName string
-	sha256   string
-}
-
 type remoteState struct {
-	revision     string
-	manifestHash string
-	catalog      []byte
-	protoHash    string
+	revision      string
+	checksumsHash string
+	image         string
+	catalog       []byte
+	protoHash     string
 }
 
 func main() {
@@ -126,7 +125,7 @@ func run(mode, root, targetRelease string) error {
 		current.Release = targetRelease
 	}
 
-	remote, err := inspectRemote(root, current)
+	remote, err := inspectRemote(current)
 	if err != nil {
 		return err
 	}
@@ -134,12 +133,12 @@ func run(mode, root, targetRelease string) error {
 		if err := compareRemote(root, current, remote); err != nil {
 			return err
 		}
-		fmt.Printf("lumen:verify ok — %s release, checksums, provenance, proto, presets, and Desktop profiles verified\n", current.Release)
+		fmt.Printf("lumen:verify ok — %s release, checksums, revision, control proto, image, and Desktop archives verified\n", current.Release)
 		return nil
 	}
 
-	catalogAbs := filepath.Join(root, filepath.FromSlash(catalogPath))
 	changed := false
+	catalogAbs := filepath.Join(root, filepath.FromSlash(catalogPath))
 	if existing, _ := os.ReadFile(catalogAbs); !bytesEqual(existing, remote.catalog) {
 		if err := writeAtomic(catalogAbs, remote.catalog, 0o644); err != nil {
 			return fmt.Errorf("write %s: %w", catalogPath, err)
@@ -147,17 +146,35 @@ func run(mode, root, targetRelease string) error {
 		changed = true
 		fmt.Printf("lumen:sync regenerated %s from %s\n", catalogPath, current.Release)
 	}
+	for _, name := range composeFiles {
+		path := filepath.Join(root, filepath.FromSlash(name))
+		existing, err := os.ReadFile(path)
+		if err != nil {
+			return fmt.Errorf("read %s: %w", name, err)
+		}
+		updated, err := pinComposeImage(existing, remote.image)
+		if err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		if !bytesEqual(existing, updated) {
+			if err := writeAtomic(path, updated, 0o644); err != nil {
+				return fmt.Errorf("write %s: %w", name, err)
+			}
+			changed = true
+			fmt.Printf("lumen:sync pinned %s to %s\n", name, remote.image)
+		}
+	}
 
 	current.Revision = remote.revision
-	current.ManifestSHA256 = remote.manifestHash
+	current.ChecksumsSHA256 = remote.checksumsHash
+	current.Image = remote.image
 	current.CatalogSHA256 = sha256Hex(remote.catalog)
 	current.ControlProtoSHA256 = remote.protoHash
 	encoded, err := encodeLock(current)
 	if err != nil {
 		return err
 	}
-	existingLock, _ := os.ReadFile(lockPath)
-	if !bytesEqual(existingLock, encoded) {
+	if existing, _ := os.ReadFile(lockPath); !bytesEqual(existing, encoded) {
 		if err := writeAtomic(lockPath, encoded, 0o644); err != nil {
 			return fmt.Errorf("write %s: %w", lockFileName, err)
 		}
@@ -165,7 +182,7 @@ func run(mode, root, targetRelease string) error {
 		fmt.Printf("lumen:sync reconciled %s (revision %s)\n", lockFileName, current.Revision[:12])
 	}
 	if !changed {
-		fmt.Printf("lumen:sync ok — %s and %s are already in sync\n", lockFileName, catalogPath)
+		fmt.Printf("lumen:sync ok — %s, %s, and the compose images are already in sync\n", lockFileName, catalogPath)
 	}
 	return checkLocal(root, current)
 }
@@ -178,7 +195,7 @@ func parseReleaseArg(args []string) (string, error) {
 		return "", errors.New("expected --release vX.Y.Z")
 	}
 	if !releaseRe.MatchString(args[1]) {
-		return "", fmt.Errorf("--release must be a semver tag like v0.2.0")
+		return "", fmt.Errorf("--release must be a semver tag like v0.1.2")
 	}
 	return args[1], nil
 }
@@ -189,112 +206,6 @@ func readLock(path string) (lock, error) {
 		return lock{}, fmt.Errorf("read %s: %w", path, err)
 	}
 	return parseLock(raw)
-}
-
-func checkLocal(root string, current lock) error {
-	catalog, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(catalogPath)))
-	if err != nil {
-		return fmt.Errorf("read %s: %w", catalogPath, err)
-	}
-	if got := sha256Hex(catalog); got != current.CatalogSHA256 {
-		return fmt.Errorf("%s hash is %s, lock expects %s; run `task lumen:sync`", catalogPath, got, current.CatalogSHA256)
-	}
-	if !strings.Contains(string(catalog), fmt.Sprintf("const OfficialReleaseVersion = %q", current.Release)) {
-		return fmt.Errorf("%s does not declare lock release %s", catalogPath, current.Release)
-	}
-
-	proto, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(controlProtoPath)))
-	if err != nil {
-		return fmt.Errorf("read %s: %w", controlProtoPath, err)
-	}
-	if got := sha256Hex(proto); got != current.ControlProtoSHA256 {
-		return fmt.Errorf("%s hash is %s, lock expects %s; re-vendor the proto and run `task lumen:sync`", controlProtoPath, got, current.ControlProtoSHA256)
-	}
-	fmt.Printf("lumen:check ok — committed lock, catalog, and proto are internally consistent for %s\n", current.Release)
-	return nil
-}
-
-func inspectRemote(root string, current lock) (remoteState, error) {
-	baseURL := strings.TrimSuffix(current.Repository, ".git")
-	manifestURL := fmt.Sprintf("%s/releases/download/%s/manifest.json", baseURL, current.Release)
-	manifestRaw, err := fetch(manifestURL)
-	if err != nil {
-		return remoteState{}, err
-	}
-	parsed, err := parseManifest(manifestRaw)
-	if err != nil {
-		return remoteState{}, err
-	}
-	if parsed.Version != current.Release {
-		return remoteState{}, fmt.Errorf("manifest version %q does not match lock release %q", parsed.Version, current.Release)
-	}
-
-	checks, err := fetchChecksums(baseURL, current.Release)
-	if err != nil {
-		return remoteState{}, err
-	}
-	manifestHash := sha256Hex(manifestRaw)
-	if err := verifyManifestChecksum(checks, manifestHash); err != nil {
-		return remoteState{}, err
-	}
-
-	byProfile := make(map[string]artifact, len(parsed.Hub))
-	for _, entry := range parsed.Hub {
-		want := checks[entry.FileName]
-		if want == "" {
-			return remoteState{}, fmt.Errorf("SHA256SUMS is missing artifact %s", entry.FileName)
-		}
-		if !strings.EqualFold(want, entry.SHA256) {
-			return remoteState{}, fmt.Errorf("artifact %s digest does not match SHA256SUMS", entry.FileName)
-		}
-		if _, duplicate := byProfile[entry.Profile]; duplicate {
-			return remoteState{}, fmt.Errorf("release manifest repeats profile %s", entry.Profile)
-		}
-		byProfile[entry.Profile] = artifact{profile: entry.Profile, fileName: entry.FileName, sha256: entry.SHA256}
-	}
-	for _, profile := range desktopProfiles {
-		if _, ok := byProfile[profile]; !ok {
-			return remoteState{}, fmt.Errorf("release %s lacks Desktop profile %s", current.Release, profile)
-		}
-	}
-
-	presets, err := manifestPresetNames(parsed)
-	if err != nil {
-		return remoteState{}, err
-	}
-
-	revision, err := resolveTagCommit(current.Repository, current.Release)
-	if err != nil {
-		return remoteState{}, err
-	}
-	protoHash, err := verifyVendoredControlProto(root, current.Repository, revision)
-	if err != nil {
-		return remoteState{}, err
-	}
-	catalog, err := generateCatalog(current.Release, desktopProfiles, byProfile, presets)
-	if err != nil {
-		return remoteState{}, err
-	}
-	return remoteState{
-		revision: revision, manifestHash: manifestHash, catalog: []byte(catalog), protoHash: protoHash,
-	}, nil
-}
-
-func compareRemote(root string, current lock, remote remoteState) error {
-	if current.Revision != remote.revision || current.ManifestSHA256 != remote.manifestHash {
-		return fmt.Errorf("%s remote provenance is stale; run `task lumen:sync`", lockFileName)
-	}
-	catalog, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(catalogPath)))
-	if err != nil {
-		return err
-	}
-	if !bytesEqual(catalog, remote.catalog) || current.CatalogSHA256 != sha256Hex(remote.catalog) {
-		return fmt.Errorf("%s is stale for %s; run `task lumen:sync`", catalogPath, current.Release)
-	}
-	if current.ControlProtoSHA256 != remote.protoHash {
-		return fmt.Errorf("%s hash in %s is stale; run `task lumen:sync`", controlProtoPath, lockFileName)
-	}
-	return checkLocal(root, current)
 }
 
 func parseLock(raw []byte) (lock, error) {
@@ -311,13 +222,16 @@ func parseLock(raw []byte) (lock, error) {
 		return parsed, fmt.Errorf("%s repository must be an HTTPS GitHub URL", lockFileName)
 	}
 	if !releaseRe.MatchString(parsed.Release) {
-		return parsed, fmt.Errorf("%s release must be a semver tag like v0.1.1", lockFileName)
+		return parsed, fmt.Errorf("%s release must be a semver tag like v0.1.2", lockFileName)
 	}
 	if !sha40Re.MatchString(parsed.Revision) {
 		return parsed, fmt.Errorf("%s revision must be a full 40-character commit SHA", lockFileName)
 	}
+	if !imageRe.MatchString(parsed.Image) {
+		return parsed, fmt.Errorf("%s image must be %s:<version>@sha256:<digest>", lockFileName, imageRepository)
+	}
 	for name, value := range map[string]string{
-		"manifestSha256":     parsed.ManifestSHA256,
+		"checksumsSha256":    parsed.ChecksumsSHA256,
 		"catalogSha256":      parsed.CatalogSHA256,
 		"controlProtoSha256": parsed.ControlProtoSHA256,
 	} {
@@ -328,217 +242,429 @@ func parseLock(raw []byte) (lock, error) {
 	return parsed, nil
 }
 
-func parseManifest(raw []byte) (manifest, error) {
-	var parsed manifest
-	if err := json.Unmarshal(raw, &parsed); err != nil {
-		return parsed, fmt.Errorf("decode release manifest: %w", err)
+func checkLocal(root string, current lock) error {
+	catalog, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(catalogPath)))
+	if err != nil {
+		return fmt.Errorf("read %s: %w", catalogPath, err)
 	}
-	if parsed.SchemaVersion == nil || *parsed.SchemaVersion < 2 {
-		return parsed, fmt.Errorf("release manifest must use schemaVersion 2 or newer; publish a Hub release with managed config support")
+	if got := sha256Hex(catalog); got != current.CatalogSHA256 {
+		return fmt.Errorf("%s hash is %s, lock expects %s; run `task lumen:sync`", catalogPath, got, current.CatalogSHA256)
 	}
-	if *parsed.SchemaVersion > 2 {
-		return parsed, fmt.Errorf("release manifest schemaVersion %d is newer than supported", *parsed.SchemaVersion)
+	if !strings.Contains(string(catalog), fmt.Sprintf("const OfficialReleaseVersion = %q", current.Release)) {
+		return fmt.Errorf("%s does not declare lock release %s", catalogPath, current.Release)
 	}
-	if !releaseRe.MatchString(parsed.Version) {
-		return parsed, fmt.Errorf("release manifest has an invalid version %q", parsed.Version)
+	if tag := imageRe.FindStringSubmatch(current.Image)[1]; tag != strings.TrimPrefix(current.Release, "v") {
+		return fmt.Errorf("%s image tag %s is not release %s; run `task lumen:sync`", lockFileName, tag, current.Release)
 	}
-	if len(parsed.Hub) == 0 {
-		return parsed, errors.New("release manifest has no hub artifacts")
-	}
-	for _, entry := range parsed.Hub {
-		if entry.Profile == "" || entry.FileName == "" || entry.URL == "" || !sha256Re.MatchString(entry.SHA256) {
-			return parsed, errors.New("release manifest has an invalid artifact entry")
+	for _, name := range composeFiles {
+		raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
+		if err != nil {
+			return fmt.Errorf("read %s: %w", name, err)
+		}
+		found := composeImageRe.FindAll(raw, -1)
+		if len(found) != 1 || strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(string(found[0])), "image:")) != current.Image {
+			return fmt.Errorf("%s must run exactly the locked image %s; run `task lumen:sync`", name, current.Image)
 		}
 	}
-	return parsed, nil
-}
-
-func manifestPresetNames(parsed manifest) ([]string, error) {
-	if len(parsed.Presets) == 0 {
-		return nil, errors.New("release manifest has no presets; Desktop managed config requires the canonical preset catalog")
-	}
-	seen := make(map[string]bool, len(parsed.Presets))
-	presets := make([]string, 0, len(parsed.Presets))
-	for _, preset := range parsed.Presets {
-		if !regexp.MustCompile(`^[a-z][a-z0-9-]*$`).MatchString(preset.ID) {
-			return nil, fmt.Errorf("release manifest has invalid preset id %q", preset.ID)
-		}
-		if seen[preset.ID] {
-			return nil, fmt.Errorf("release manifest repeats preset %q", preset.ID)
-		}
-		seen[preset.ID] = true
-		presets = append(presets, preset.ID)
-	}
-	return presets, nil
-}
-
-func verifyManifestChecksum(checks map[string]string, manifestHash string) error {
-	want, ok := checks["manifest.json"]
-	if !ok || want == "" {
-		return errors.New("SHA256SUMS is missing manifest.json")
-	}
-	if !strings.EqualFold(want, manifestHash) {
-		return errors.New("SHA256SUMS digest for manifest.json does not match the downloaded manifest")
-	}
+	fmt.Printf("lumen:check ok — lock, catalog, and compose images agree on Lumi %s\n", current.Release)
 	return nil
 }
 
-func fetchChecksums(baseURL, release string) (map[string]string, error) {
-	var lastErr error
-	for _, name := range []string{"SHA256SUMS", legacyChecksName} {
-		raw, err := fetch(fmt.Sprintf("%s/releases/download/%s/%s", baseURL, release, name))
-		if err != nil {
-			lastErr = err
+func inspectRemote(current lock) (remoteState, error) {
+	baseURL := strings.TrimSuffix(current.Repository, ".git")
+	checksumsRaw, err := fetch(fmt.Sprintf("%s/releases/download/%s/%s", baseURL, current.Release, checksumsName))
+	if err != nil {
+		return remoteState{}, err
+	}
+	checks, err := parseChecksums(checksumsRaw)
+	if err != nil {
+		return remoteState{}, err
+	}
+	archives := make(map[string]string, len(desktopPlatforms))
+	for _, item := range desktopPlatforms {
+		digest := checks[item.archive]
+		if digest == "" {
+			return remoteState{}, fmt.Errorf("%s of %s lacks %s for Desktop %s", checksumsName, current.Release, item.archive, item.platform)
+		}
+		archives[item.platform] = digest
+	}
+
+	revision, err := resolveTagCommit(current.Repository, current.Release)
+	if err != nil {
+		return remoteState{}, err
+	}
+	protoURL, err := rawURL(current.Repository, revision, controlProtoPath)
+	if err != nil {
+		return remoteState{}, err
+	}
+	proto, err := fetch(protoURL)
+	if err != nil {
+		return remoteState{}, err
+	}
+	if err := matchControlProto(proto); err != nil {
+		return remoteState{}, fmt.Errorf("Lumi %s %s: %w", current.Release, controlProtoPath, err)
+	}
+
+	tag := strings.TrimPrefix(current.Release, "v")
+	digest, err := imageDigest(tag)
+	if err != nil {
+		return remoteState{}, fmt.Errorf("resolve %s:%s: %w", imageRepository, tag, err)
+	}
+	return remoteState{
+		revision:      revision,
+		checksumsHash: sha256Hex(checksumsRaw),
+		image:         imageRepository + ":" + tag + "@" + digest,
+		catalog:       []byte(generateCatalog(current.Release, archives)),
+		protoHash:     sha256Hex(proto),
+	}, nil
+}
+
+func compareRemote(root string, current lock, remote remoteState) error {
+	if current.Revision != remote.revision || current.ChecksumsSHA256 != remote.checksumsHash {
+		return fmt.Errorf("%s remote provenance is stale; run `task lumen:sync`", lockFileName)
+	}
+	if current.Image != remote.image {
+		return fmt.Errorf("%s image %s is not the published %s; run `task lumen:sync`", lockFileName, current.Image, remote.image)
+	}
+	if current.ControlProtoSHA256 != remote.protoHash {
+		return fmt.Errorf("%s control proto hash is stale; run `task lumen:sync`", lockFileName)
+	}
+	catalog, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(catalogPath)))
+	if err != nil {
+		return err
+	}
+	if !bytesEqual(catalog, remote.catalog) || current.CatalogSHA256 != sha256Hex(remote.catalog) {
+		return fmt.Errorf("%s is stale for %s; run `task lumen:sync`", catalogPath, current.Release)
+	}
+	return checkLocal(root, current)
+}
+
+// parseChecksums reads a sha256sum listing: "<digest>  <file>" per line.
+func parseChecksums(raw []byte) (map[string]string, error) {
+	checks := map[string]string{}
+	scanner := bufio.NewScanner(strings.NewReader(string(raw)))
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" {
 			continue
 		}
-		checks := make(map[string]string)
-		for _, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
-			fields := strings.Fields(line)
-			if len(fields) != 2 || !sha256Re.MatchString(fields[0]) {
-				return nil, fmt.Errorf("%s contains an invalid line: %q", name, line)
-			}
-			checks[strings.TrimPrefix(fields[1], "*")] = fields[0]
+		fields := strings.Fields(line)
+		if len(fields) != 2 || !sha256Re.MatchString(fields[0]) {
+			return nil, fmt.Errorf("malformed %s line %q", checksumsName, line)
 		}
-		return checks, nil
+		name := strings.TrimPrefix(fields[1], "*")
+		if _, duplicate := checks[name]; duplicate {
+			return nil, fmt.Errorf("%s repeats %s", checksumsName, name)
+		}
+		checks[name] = fields[0]
 	}
-	if lastErr == nil {
-		lastErr = errors.New("no checksum file found")
-	}
-	return nil, fmt.Errorf("fetch SHA256SUMS: %w", lastErr)
+	return checks, scanner.Err()
 }
 
 func resolveTagCommit(repository, release string) (string, error) {
-	output, err := exec.Command("git", "ls-remote", "--tags", repository, "refs/tags/"+release, "refs/tags/"+release+"^{}").Output()
+	output, err := exec.Command("git", "ls-remote", repository, "refs/tags/"+release, "refs/tags/"+release+"^{}").Output()
 	if err != nil {
-		return "", fmt.Errorf("resolve tag %s: %w", release, err)
+		return "", fmt.Errorf("git ls-remote %s %s: %w", repository, release, err)
 	}
-	for _, suffix := range []string{"^{}", ""} {
-		for _, line := range strings.Split(strings.TrimSpace(string(output)), "\n") {
-			fields := strings.Fields(line)
-			if len(fields) == 2 && strings.HasSuffix(fields[1], suffix) && (suffix != "" || !strings.HasSuffix(fields[1], "^{}")) {
-				return fields[0], nil
-			}
+	refs := map[string]string{}
+	for _, line := range strings.Split(strings.TrimSpace(string(output)), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) == 2 {
+			refs[fields[1]] = fields[0]
 		}
 	}
-	return "", fmt.Errorf("git ls-remote found no ref for tag %s", release)
+	commit := refs["refs/tags/"+release+"^{}"]
+	if commit == "" {
+		commit = refs["refs/tags/"+release]
+	}
+	if !sha40Re.MatchString(commit) {
+		return "", fmt.Errorf("tag %s not found in %s", release, repository)
+	}
+	return commit, nil
 }
 
-func verifyVendoredControlProto(root, repository, revision string) (string, error) {
-	path := filepath.Join(root, filepath.FromSlash(controlProtoPath))
-	vendored, err := os.ReadFile(path)
-	if err != nil {
-		return "", fmt.Errorf("read %s: %w", controlProtoPath, err)
-	}
-	rawURL, err := controlProtoRawURL(repository, revision)
-	if err != nil {
-		return "", err
-	}
-	authoritative, err := fetch(rawURL)
-	if err != nil {
-		return "", err
-	}
-	if !bytesEqual(authoritative, vendored) {
-		return "", fmt.Errorf("%s drifted from control.proto at revision %s; re-vendor it and run `task desktop:proto:gen`", controlProtoPath, revision[:12])
-	}
-	return sha256Hex(vendored), nil
-}
-
-func controlProtoRawURL(repository, revision string) (string, error) {
+func rawURL(repository, revision, path string) (string, error) {
 	match := repoRe.FindStringSubmatch(repository)
 	if match == nil {
-		return "", fmt.Errorf("unexpected repository %q", repository)
+		return "", fmt.Errorf("unsupported repository %s", repository)
 	}
-	return fmt.Sprintf("https://raw.githubusercontent.com/%s/%s/%s/crates/lumen-hub/proto/control.proto", match[1], match[2], revision), nil
+	return fmt.Sprintf("https://raw.githubusercontent.com/%s/%s/%s/%s", match[1], match[2], revision, path), nil
 }
 
-func generateCatalog(release string, profiles []string, byProfile map[string]artifact, presets []string) (string, error) {
-	sortedProfiles := append([]string(nil), profiles...)
-	sort.Strings(sortedProfiles)
-	var builder strings.Builder
-	fmt.Fprintf(&builder, "// Code generated by `task lumen:sync` from the Lumen-Hub release catalog.\n")
-	fmt.Fprintf(&builder, "// Source: release %s. DO NOT EDIT.\n\n", release)
-	builder.WriteString("package lumen\n\n")
-	fmt.Fprintf(&builder, "// OfficialReleaseVersion is pinned into the Desktop binary.\nconst OfficialReleaseVersion = %q\n\n", release)
-	builder.WriteString("// OfficialSetupPresets is the only preset allow-list consumed by Desktop.\nvar OfficialSetupPresets = []string{\n")
-	for _, preset := range presets {
-		fmt.Fprintf(&builder, "\t%q,\n", preset)
+// imageDigest resolves a tag of the public Lumi image to its manifest digest
+// through the registry API with an anonymous pull token.
+func imageDigest(tag string) (string, error) {
+	repository := strings.TrimPrefix(imageRepository, "ghcr.io/")
+	tokenRaw, err := fetch("https://ghcr.io/token?scope=repository:" + repository + ":pull")
+	if err != nil {
+		return "", err
 	}
-	builder.WriteString("}\n\n")
-	builder.WriteString("var officialReleaseArtifacts = map[string]ReleaseArtifact{\n")
-	for _, profile := range sortedProfiles {
-		entry, ok := byProfile[profile]
-		if !ok {
-			return "", fmt.Errorf("desktop profile %s missing from release catalog", profile)
-		}
-		binary := "bin/lumen-hub"
-		if strings.Contains(profile, "windows") {
-			binary = "bin/lumen-hub.exe"
-		}
-		fmt.Fprintf(&builder, "\t%q: {\n", profile)
-		fmt.Fprintf(&builder, "\t\tVersion: OfficialReleaseVersion, Profile: %q,\n", profile)
-		fmt.Fprintf(&builder, "\t\tFileName: %q,\n", entry.fileName)
-		fmt.Fprintf(&builder, "\t\tURL:      officialReleasePrefix + OfficialReleaseVersion + \"/%s\",\n", entry.fileName)
-		fmt.Fprintf(&builder, "\t\tSHA256:   %q,\n", entry.sha256)
-		fmt.Fprintf(&builder, "\t\tBinary:   %q,\n\t},\n", binary)
+	var token struct {
+		Token string `json:"token"`
+	}
+	if err := json.Unmarshal(tokenRaw, &token); err != nil || token.Token == "" {
+		return "", errors.New("ghcr.io returned no pull token")
+	}
+	request, err := http.NewRequest(http.MethodHead, "https://ghcr.io/v2/"+repository+"/manifests/"+tag, nil)
+	if err != nil {
+		return "", err
+	}
+	request.Header.Set("Authorization", "Bearer "+token.Token)
+	request.Header.Set("User-Agent", userAgent)
+	request.Header.Set("Accept", strings.Join([]string{
+		"application/vnd.oci.image.index.v1+json",
+		"application/vnd.docker.distribution.manifest.list.v2+json",
+		"application/vnd.oci.image.manifest.v1+json",
+		"application/vnd.docker.distribution.manifest.v2+json",
+	}, ", "))
+	response, err := (&http.Client{Timeout: 30 * time.Second}).Do(request)
+	if err != nil {
+		return "", err
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("HTTP %s", response.Status)
+	}
+	digest := response.Header.Get("Docker-Content-Digest")
+	if !regexp.MustCompile(`^sha256:[a-f0-9]{64}$`).MatchString(digest) {
+		return "", fmt.Errorf("registry returned digest %q", digest)
+	}
+	return digest, nil
+}
+
+func pinComposeImage(raw []byte, image string) ([]byte, error) {
+	if found := composeImageRe.FindAll(raw, -1); len(found) != 1 {
+		return nil, fmt.Errorf("expected one %s image line, found %d", imageRepository, len(found))
+	}
+	return composeImageRe.ReplaceAll(raw, []byte("${1}"+image)), nil
+}
+
+func generateCatalog(release string, archives map[string]string) string {
+	var builder strings.Builder
+	fmt.Fprintf(&builder, "// Code generated by `task lumen:sync` from the Lumi release checksums.\n")
+	fmt.Fprintf(&builder, "// Source: release %s. DO NOT EDIT.\n\npackage lumen\n\n", release)
+	fmt.Fprintf(&builder, "// OfficialReleaseVersion is pinned into the Desktop binary.\n")
+	fmt.Fprintf(&builder, "const OfficialReleaseVersion = %q\n\n", release)
+	fmt.Fprintf(&builder, "// officialReleaseArtifacts is the Lumi archive for each GOOS/GOARCH.\n")
+	fmt.Fprintf(&builder, "var officialReleaseArtifacts = map[string]ReleaseArtifact{\n")
+	platforms := make([]string, 0, len(desktopPlatforms))
+	files := map[string]string{}
+	for _, item := range desktopPlatforms {
+		platforms = append(platforms, item.platform)
+		files[item.platform] = item.archive
+	}
+	sort.Strings(platforms)
+	for _, platform := range platforms {
+		fmt.Fprintf(&builder, "\t%q: {\n", platform)
+		fmt.Fprintf(&builder, "\t\tVersion: OfficialReleaseVersion, Platform: %q,\n", platform)
+		fmt.Fprintf(&builder, "\t\tFileName: %q,\n", files[platform])
+		fmt.Fprintf(&builder, "\t\tURL:      officialReleasePrefix + OfficialReleaseVersion + %q,\n", "/"+files[platform])
+		fmt.Fprintf(&builder, "\t\tSHA256:   %q,\n", archives[platform])
+		fmt.Fprintf(&builder, "\t},\n")
 	}
 	builder.WriteString("}\n")
-	return builder.String(), nil
+	return builder.String()
+}
+
+// matchControlProto proves that a control.proto declares the same services,
+// messages, and enums as the SDK's generated controlv2 package that Desktop
+// compiles against: names, field numbers, types, and labels.
+func matchControlProto(source []byte) error {
+	want := descriptorShape(controlv2.File_lumi_control_v2_control_proto)
+	got, err := protoShape(string(source))
+	if err != nil {
+		return err
+	}
+	var missing, extra []string
+	for line := range want {
+		if !got[line] {
+			missing = append(missing, line)
+		}
+	}
+	for line := range got {
+		if !want[line] {
+			extra = append(extra, line)
+		}
+	}
+	if len(missing) == 0 && len(extra) == 0 {
+		return nil
+	}
+	sort.Strings(missing)
+	sort.Strings(extra)
+	return fmt.Errorf("differs from the SDK's controlv2: Lumi lacks %v and adds %v; update the Lumen SDK first", missing, extra)
+}
+
+func descriptorShape(file protoreflect.FileDescriptor) map[string]bool {
+	shape := map[string]bool{}
+	for i := 0; i < file.Services().Len(); i++ {
+		service := file.Services().Get(i)
+		for j := 0; j < service.Methods().Len(); j++ {
+			method := service.Methods().Get(j)
+			output := string(method.Output().FullName())
+			if method.IsStreamingServer() {
+				output = "stream " + output
+			}
+			shape[fmt.Sprintf("rpc %s.%s(%s) %s", service.Name(), method.Name(), method.Input().FullName(), output)] = true
+		}
+	}
+	for i := 0; i < file.Enums().Len(); i++ {
+		enum := file.Enums().Get(i)
+		for j := 0; j < enum.Values().Len(); j++ {
+			value := enum.Values().Get(j)
+			shape[fmt.Sprintf("enum %s.%s = %d", enum.Name(), value.Name(), value.Number())] = true
+		}
+	}
+	for i := 0; i < file.Messages().Len(); i++ {
+		message := file.Messages().Get(i)
+		shape["message "+string(message.Name())] = true
+		for j := 0; j < message.Fields().Len(); j++ {
+			field := message.Fields().Get(j)
+			kind := field.Kind().String()
+			switch {
+			case field.Message() != nil:
+				kind = string(field.Message().FullName())
+			case field.Enum() != nil:
+				kind = string(field.Enum().FullName())
+			}
+			label := ""
+			if field.Cardinality() == protoreflect.Repeated {
+				label = "repeated "
+			} else if field.HasOptionalKeyword() {
+				label = "optional "
+			}
+			shape[fmt.Sprintf("field %s.%s: %s%s = %d", message.Name(), field.Name(), label, kind, field.Number())] = true
+		}
+	}
+	return shape
+}
+
+var (
+	protoPackageRe = regexp.MustCompile(`^package\s+([\w.]+)\s*;$`)
+	protoBlockRe   = regexp.MustCompile(`^(service|message|enum)\s+(\w+)\s*\{(\s*\})?$`)
+	protoRPCRe     = regexp.MustCompile(`^rpc\s+(\w+)\s*\(\s*([\w.]+)\s*\)\s*returns\s*\(\s*(stream\s+)?([\w.]+)\s*\)\s*;$`)
+	protoFieldRe   = regexp.MustCompile(`^(repeated\s+|optional\s+)?([\w.]+)\s+(\w+)\s*=\s*(\d+)\s*;$`)
+	protoValueRe   = regexp.MustCompile(`^(\w+)\s*=\s*(\d+)\s*;$`)
+)
+
+// protoShape reads the flat proto3 subset that the control API uses (no
+// nesting, oneofs, maps, or options inside blocks) into descriptorShape's form.
+func protoShape(source string) (map[string]bool, error) {
+	shape := map[string]bool{}
+	pkg, kind, name := "", "", ""
+	type pendingField struct{ message, label, typ, field, number string }
+	var fields []pendingField
+	for number, raw := range strings.Split(source, "\n") {
+		line := strings.TrimSpace(raw)
+		if index := strings.Index(line, "//"); index >= 0 {
+			line = strings.TrimSpace(line[:index])
+		}
+		switch {
+		case line == "":
+		case kind == "" && strings.HasPrefix(line, "syntax"), kind == "" && strings.HasPrefix(line, "import"), kind == "" && strings.HasPrefix(line, "option"):
+		case kind == "" && protoPackageRe.MatchString(line):
+			pkg = protoPackageRe.FindStringSubmatch(line)[1]
+		case kind == "" && protoBlockRe.MatchString(line):
+			match := protoBlockRe.FindStringSubmatch(line)
+			kind, name = match[1], match[2]
+			if kind == "message" {
+				shape["message "+name] = true
+			}
+			if match[3] != "" {
+				kind, name = "", ""
+			}
+		case kind != "" && line == "}":
+			kind, name = "", ""
+		case kind == "service" && protoRPCRe.MatchString(line):
+			match := protoRPCRe.FindStringSubmatch(line)
+			output := qualify(pkg, match[4])
+			if match[3] != "" {
+				output = "stream " + output
+			}
+			shape[fmt.Sprintf("rpc %s.%s(%s) %s", name, match[1], qualify(pkg, match[2]), output)] = true
+		case kind == "enum" && protoValueRe.MatchString(line):
+			match := protoValueRe.FindStringSubmatch(line)
+			shape[fmt.Sprintf("enum %s.%s = %s", name, match[1], match[2])] = true
+		case kind == "message" && protoFieldRe.MatchString(line):
+			match := protoFieldRe.FindStringSubmatch(line)
+			fields = append(fields, pendingField{name, strings.TrimSpace(match[1]), match[2], match[3], match[4]})
+		default:
+			return nil, fmt.Errorf("line %d is outside the supported proto subset: %q", number+1, line)
+		}
+	}
+	if kind != "" {
+		return nil, fmt.Errorf("%s %s is not closed", kind, name)
+	}
+	for _, field := range fields {
+		typ := field.typ
+		if !scalarKinds[typ] {
+			typ = qualify(pkg, typ)
+		}
+		label := ""
+		if field.label != "" {
+			label = field.label + " "
+		}
+		shape[fmt.Sprintf("field %s.%s: %s%s = %s", field.message, field.field, label, typ, field.number)] = true
+	}
+	return shape, nil
+}
+
+var scalarKinds = map[string]bool{
+	"double": true, "float": true, "int32": true, "int64": true, "uint32": true, "uint64": true,
+	"sint32": true, "sint64": true, "fixed32": true, "fixed64": true, "sfixed32": true,
+	"sfixed64": true, "bool": true, "string": true, "bytes": true,
+}
+
+func qualify(pkg, name string) string {
+	if strings.Contains(name, ".") {
+		return name
+	}
+	return pkg + "." + name
 }
 
 func encodeLock(value lock) ([]byte, error) {
-	data, err := json.MarshalIndent(value, "", "  ")
+	encoded, err := json.MarshalIndent(value, "", "  ")
 	if err != nil {
 		return nil, err
 	}
-	return append(data, '\n'), nil
+	return append(encoded, '\n'), nil
 }
 
 func writeAtomic(path string, data []byte, mode os.FileMode) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
-	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".lumenlock-*")
+	temp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".tmp-")
 	if err != nil {
 		return err
 	}
-	name := tmp.Name()
+	name := temp.Name()
 	defer os.Remove(name)
-	if err := tmp.Chmod(mode); err != nil {
-		tmp.Close()
+	if _, err := temp.Write(data); err != nil {
+		_ = temp.Close()
 		return err
 	}
-	if _, err := tmp.Write(data); err != nil {
-		tmp.Close()
+	if err := temp.Chmod(mode); err != nil {
+		_ = temp.Close()
 		return err
 	}
-	if err := tmp.Sync(); err != nil {
-		tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
+	if err := temp.Close(); err != nil {
 		return err
 	}
 	return os.Rename(name, path)
 }
 
 func fetch(url string) ([]byte, error) {
-	client := &http.Client{Timeout: 60 * time.Second, Transport: &http.Transport{
-		Proxy: http.ProxyFromEnvironment, ForceAttemptHTTP2: true, ResponseHeaderTimeout: 30 * time.Second,
-	}}
 	request, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
 	}
 	request.Header.Set("User-Agent", userAgent)
-	response, err := client.Do(request)
+	response, err := (&http.Client{Timeout: 60 * time.Second}).Do(request)
 	if err != nil {
-		return nil, fmt.Errorf("fetch %s: %w", url, err)
+		return nil, err
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("fetch %s: HTTP %s", url, response.Status)
+		return nil, fmt.Errorf("GET %s: HTTP %s", url, response.Status)
 	}
-	return io.ReadAll(response.Body)
+	return io.ReadAll(io.LimitReader(response.Body, 16<<20))
 }
 
 func sha256Hex(data []byte) string {
@@ -547,13 +673,5 @@ func sha256Hex(data []byte) string {
 }
 
 func bytesEqual(left, right []byte) bool {
-	if len(left) != len(right) {
-		return false
-	}
-	for i := range left {
-		if left[i] != right[i] {
-			return false
-		}
-	}
-	return true
+	return string(left) == string(right)
 }

@@ -15,7 +15,7 @@ import (
 )
 
 // lumenLogPoll is how often the Control logs are read while the Lumen page
-// shows and the Hub is connected.
+// shows and Lumi is connected.
 const lumenLogPoll = 5 * time.Second
 
 const lumenLogBacklog = 200
@@ -24,9 +24,10 @@ type lumenState struct {
 	operation  tracker
 	inputError string
 
-	profile  string
-	preset   string
-	cacheDir string
+	// setup is the edited setup; enabled holds its capabilities in the
+	// order of dto.LumenCapabilities for the switches.
+	setup   dto.LumenSetup
+	enabled []bool
 	// seen is the setup of the snapshot the selections were last taken
 	// from. They follow the snapshot when it changes, not on every frame.
 	seen string
@@ -44,13 +45,13 @@ func (p *Panel) lumenAction(action string) {
 	l.operation.begin()
 	l.inputError = ""
 	id, version := p.requestID("lumen"), p.snapshot.Lumen.Version
-	profile, preset, cacheDir := l.profile, l.preset, l.cacheDir
+	setup := l.editedSetup()
 	p.async(func() func() {
 		var receipt dto.OperationReceipt
 		var err error
 		switch action {
 		case "install":
-			receipt, err = p.services.Lumen.Install(id, version, profile, preset, cacheDir)
+			receipt, err = p.services.Lumen.Install(id, version, setup)
 		case "start":
 			receipt, err = p.services.Lumen.Start(id, version)
 		case "stop":
@@ -79,7 +80,7 @@ func (p *Panel) chooseLumenCache() {
 				return
 			}
 			if path != "" {
-				l.cacheDir, l.inputError = path, ""
+				l.setup.CacheDir, l.inputError = path, ""
 			}
 		}
 	})
@@ -106,21 +107,86 @@ func (p *Panel) loadLumenLogs() {
 	})
 }
 
-func backendLabel(profile string) string {
-	switch {
-	case strings.HasSuffix(profile, "-metal"):
+// editedSetup is the setup the switches and selections describe.
+func (l *lumenState) editedSetup() dto.LumenSetup {
+	setup := l.setup.Clone()
+	setup.Capabilities = nil
+	for i, capability := range dto.LumenCapabilities {
+		if i < len(l.enabled) && l.enabled[i] {
+			setup.Capabilities = append(setup.Capabilities, capability)
+		}
+	}
+	return setup
+}
+
+// follow takes the selections from the snapshot's setup.
+func (l *lumenState) follow(setup dto.LumenSetup) {
+	l.setup = setup.Clone()
+	l.enabled = make([]bool, len(dto.LumenCapabilities))
+	for i, capability := range dto.LumenCapabilities {
+		l.enabled[i] = setup.Enabled(capability)
+	}
+}
+
+func runtimeLabel(runtime string) string {
+	switch runtime {
+	case "metal":
 		return locales.LumenBackendMetal()
-	case strings.HasSuffix(profile, "-gpu"):
-		return locales.LumenBackendGPU()
+	case "cuda":
+		return locales.LumenBackendCUDA()
+	case "vulkan":
+		return locales.LumenBackendVulkan()
 	}
 	return locales.LumenBackendCPU()
 }
 
-func first(values []string) string {
-	if len(values) > 0 {
-		return values[0]
+// capabilityLabel names a Lumi capability with its canonical product term.
+func capabilityLabel(capability string) string {
+	switch capability {
+	case "siglip":
+		return locales.LumenCapabilitySiglip()
+	case "face":
+		return locales.LumenCapabilityFace()
+	case "ocr":
+		return locales.LumenCapabilityOCR()
+	case "bioclip":
+		return locales.LumenCapabilityBioclip()
+	}
+	return capability
+}
+
+func capabilityDescription(capability string) string {
+	switch capability {
+	case "siglip":
+		return locales.LumenCapabilitySiglipDescription()
+	case "face":
+		return locales.LumenCapabilityFaceDescription()
+	case "ocr":
+		return locales.LumenCapabilityOCRDescription()
+	case "bioclip":
+		return locales.LumenCapabilityBioclipDescription()
 	}
 	return ""
+}
+
+func siglipModelLabel(model string) string {
+	switch model {
+	case "siglip2-base-patch16-224":
+		return "SigLIP 2 Base · 224"
+	case "siglip2-so400m-patch14-384":
+		return "SigLIP 2 SO400M · 384"
+	}
+	return model
+}
+
+func bioclipDatasetLabel(dataset string) string {
+	switch dataset {
+	case "TreeOfLife200MCore":
+		return "TreeOfLife200M Core"
+	case "TreeOfLife200M":
+		return "TreeOfLife200M Full"
+	}
+	return dataset
 }
 
 func (p *Panel) lumenView(c *ui.Context) {
@@ -129,16 +195,14 @@ func (p *Panel) lumenView(c *ui.Context) {
 	releaseReady := lumen.InstallerAvailable && lumen.ProcessAvailable
 	installed := lumen.InstallPhase == dto.LumenInstalled
 
-	seen := strings.Join([]string{lumen.Profile, lumen.Preset, lumen.CacheDir,
-		strings.Join(lumen.AvailableProfiles, ","), strings.Join(lumen.AvailablePresets, ",")}, "\x00")
+	setup := lumen.Setup
+	seen := strings.Join([]string{strings.Join(setup.Capabilities, ","), setup.SigLIPModel, setup.BioCLIPDataset,
+		setup.Runtime, setup.CacheDir, strings.Join(lumen.AvailableRuntimes, ",")}, "\x00")
 	if seen != l.seen {
 		l.seen = seen
-		l.profile, l.preset, l.cacheDir = lumen.Profile, lumen.Preset, lumen.CacheDir
-		if l.profile == "" {
-			l.profile = first(lumen.AvailableProfiles)
-		}
-		if l.preset == "" {
-			l.preset = first(lumen.AvailablePresets)
+		l.follow(setup)
+		if l.setup.Runtime == "" {
+			l.setup.Runtime = first(lumen.AvailableRuntimes)
 		}
 	}
 
@@ -148,7 +212,7 @@ func (p *Panel) lumenView(c *ui.Context) {
 		if releaseReady {
 			description = locales.LumenReleaseReady()
 		}
-		settingRow(c, "Lumen Hub", description, func() {
+		settingRow(c, "Lumi", description, func() {
 			if releaseReady {
 				statusBadge(c, lumen.Presentation)
 			} else {
@@ -162,23 +226,37 @@ func (p *Panel) lumenView(c *ui.Context) {
 
 	busy := l.operation.loading()
 	section(c, locales.LumenService(), func() {
-		settingRow(c, locales.LumenPreset(), locales.LumenPresetDescription(), func() {
-			options := make([]option[string], len(lumen.AvailablePresets))
-			for i, preset := range lumen.AvailablePresets {
-				options[i] = option[string]{preset, presetLabel(preset)}
+		for i, capability := range dto.LumenCapabilities {
+			settingRow(c.Key("lumen-capability-"+capability), capabilityLabel(capability), capabilityDescription(capability), func() {
+				ui.Switch(c.Key("lumen-switch-"+capability), &l.enabled[i]).Label(capabilityLabel(capability)).Disabled(busy)
+			})
+			switch {
+			case capability == "siglip" && l.enabled[i]:
+				settingRow(c, locales.LumenSiglipModel(), locales.LumenSiglipModelDescription(), func() {
+					options := make([]option[string], len(dto.LumenSigLIPModels))
+					for i, model := range dto.LumenSigLIPModels {
+						options[i] = option[string]{model, siglipModelLabel(model)}
+					}
+					selectOf(c, "lumen-siglip-model", &l.setup.SigLIPModel, options, locales.LumenSiglipModel(), busy)
+				})
+			case capability == "bioclip" && l.enabled[i]:
+				settingRow(c, locales.LumenBioclipDataset(), locales.LumenBioclipDatasetDescription(), func() {
+					options := make([]option[string], len(dto.LumenBioCLIPDatasets))
+					for i, dataset := range dto.LumenBioCLIPDatasets {
+						options[i] = option[string]{dataset, bioclipDatasetLabel(dataset)}
+					}
+					selectOf(c, "lumen-bioclip-dataset", &l.setup.BioCLIPDataset, options, locales.LumenBioclipDataset(), busy)
+				})
 			}
-			selectOf(c, "lumen-preset", &l.preset, options, locales.LumenPreset(), busy)
-		})
+		}
 		settingRow(c, locales.LumenBackend(), locales.LumenBackendDescription(), func() {
-			options := make([]option[string], len(lumen.AvailableProfiles))
-			for i, profile := range lumen.AvailableProfiles {
-				options[i] = option[string]{profile, backendLabel(profile) + " · " + profile}
+			options := make([]option[string], len(lumen.AvailableRuntimes))
+			for i, runtime := range lumen.AvailableRuntimes {
+				options[i] = option[string]{runtime, runtimeLabel(runtime)}
 			}
-			// The backend names the package that was downloaded: it is
-			// chosen once, at installation.
-			selectOf(c, "lumen-backend", &l.profile, options, locales.LumenBackend(), busy || installed)
+			selectOf(c, "lumen-backend", &l.setup.Runtime, options, locales.LumenBackend(), busy)
 		})
-		cache := l.cacheDir
+		cache := l.setup.CacheDir
 		if cache == "" {
 			cache = locales.LumenCacheDirectoryDescription()
 		}
@@ -188,7 +266,7 @@ func (p *Panel) lumenView(c *ui.Context) {
 			}
 		})
 
-		title, description := locales.LumenInstallation(), locales.LumenNoProfile()
+		title, description := locales.LumenInstallation(), locales.LumenInstallRelease(lumen.ReleaseVersion)
 		label, loading, success := locales.LumenInstall(), locales.LumenInstalling(), locales.LumenInstalled()
 		switch {
 		case installed:
@@ -197,11 +275,13 @@ func (p *Panel) lumenView(c *ui.Context) {
 				description = locales.LumenReconfigureRunning()
 			}
 			label, loading, success = locales.LumenApplyConfiguration(), locales.LumenApplyingConfiguration(), locales.LumenConfigurationApplied()
-		case l.profile != "":
-			description = locales.LumenProfile() + ": " + l.profile
 		}
-		changed := l.preset != lumen.Preset || l.cacheDir != lumen.CacheDir
-		ready := lumen.InstallerAvailable && l.profile != "" && l.preset != "" && l.cacheDir != "" && (!installed || changed)
+		edited := l.editedSetup()
+		ready := lumen.InstallerAvailable && len(edited.Capabilities) > 0 && edited.Runtime != "" && edited.CacheDir != "" &&
+			(!installed || !edited.Equal(setup))
+		if len(edited.Capabilities) == 0 {
+			description = locales.LumenNoCapability()
+		}
 		settingRow(c, title, description, func() {
 			if trackedButton(c, &l.operation, label, loading, success, !installed, !ready).Clicked() {
 				p.lumenAction("install")
@@ -261,7 +341,7 @@ var lumenPhaseOrder = []dto.LumenControlPhase{
 	dto.LumenControlWarmup, dto.LumenControlReady,
 }
 
-// lumenControlView is the live lifecycle and model state the installed Hub
+// lumenControlView is the live lifecycle and model state the installed Lumi
 // reports through its versioned Control service.
 func (p *Panel) lumenControlView(c *ui.Context, control dto.LumenControlStatus) {
 	theme := c.Theme()
@@ -322,13 +402,9 @@ func (p *Panel) lumenControlView(c *ui.Context, control dto.LumenControlStatus) 
 
 			if download := control.Download; download != nil {
 				ui.Column(c).Padding(12, 16).Gap(8).Children(func() {
-					model := download.Model
+					model := serviceDisplayName(download.Model)
 					if model == "" {
 						model = locales.LumenModel()
-					}
-					file := download.File
-					if file == "" {
-						file = locales.LumenPreparingDownload()
 					}
 					fraction, percent := -1.0, locales.LumenDownloading()
 					if download.BytesTotal > 0 {
@@ -336,21 +412,15 @@ func (p *Panel) lumenControlView(c *ui.Context, control dto.LumenControlStatus) 
 						percent = fmt.Sprintf("%.1f%%", fraction*100)
 					}
 					ui.Row(c).Gap(12).Children(func() {
-						ui.Column(c).Grow(1).Basis(0).Gap(2).Children(func() {
-							ui.Text(c, model)
-							ui.Text(c, file).FontSize(12).TextColor(theme.TextMuted).SingleLine().TruncateMiddle()
-						})
+						ui.Text(c, model).Grow(1)
 						ui.Text(c, percent)
 					})
 					ui.Progress(c, fraction).Label(locales.LumenDownloadProgress())
-					ui.Row(c).Children(func() {
-						done := formatBytes(download.BytesDone)
-						if download.BytesTotal > 0 {
-							done += " / " + formatBytes(download.BytesTotal)
-						}
-						ui.Text(c, done).FontSize(12).TextColor(theme.TextMuted).Grow(1)
-						ui.Text(c, locales.LumenFilesProgress(int(download.FilesDone), int(download.FilesTotal))).FontSize(12).TextColor(theme.TextMuted)
-					})
+					done := formatBytes(download.BytesDone)
+					if download.BytesTotal > 0 {
+						done += " / " + formatBytes(download.BytesTotal)
+					}
+					ui.Text(c, done).FontSize(12).TextColor(theme.TextMuted)
 				})
 			}
 
@@ -385,20 +455,20 @@ func (p *Panel) lumenControlView(c *ui.Context, control dto.LumenControlStatus) 
 	})
 }
 
-// serviceDisplayName names the model family behind a Hub service. These are
-// model names, not the product's capability labels.
-func serviceDisplayName(service string) string {
-	switch service {
-	case "siglip":
-		return "SigLIP"
-	case "face", "insightface":
-		return "InsightFace"
-	case "ocr", "ppocr":
-		return "PP-OCR"
-	case "bioclip":
-		return "BioCLIP"
+// serviceDisplayName names a model that Lumi reports. These are model names,
+// not the product's capability labels.
+func serviceDisplayName(model string) string {
+	switch model {
+	case "siglip2-base-patch16-224", "siglip2-so400m-patch14-384":
+		return siglipModelLabel(model)
+	case "yunet-sface":
+		return "YuNet + SFace"
+	case "pp-ocrv6-tiny":
+		return "PP-OCRv6 tiny"
+	case "bioclip-2":
+		return "BioCLIP 2"
 	}
-	return service
+	return model
 }
 
 func (p *Panel) lumenLogsView(c *ui.Context, lumen dto.LumenSnapshot) {
@@ -406,7 +476,7 @@ func (p *Panel) lumenLogsView(c *ui.Context, lumen dto.LumenSnapshot) {
 	theme := c.Theme()
 	connected := lumen.ProcessPhase == dto.LumenRunning && lumen.Control.Connected
 	now := p.now()
-	// The logs are read anew when the Hub connects or the level changes,
+	// The logs are read anew when Lumi connects or the level changes,
 	// then on a timer while the page shows.
 	scope := fmt.Sprint(connected, l.logLevel)
 	if scope != l.logsFor {
@@ -489,4 +559,11 @@ func logLine(entry dto.LumenLogEntry) string {
 		fields[i] = key + "=" + entry.Fields[key]
 	}
 	return line + " · " + strings.Join(fields, " ")
+}
+
+func first(values []string) string {
+	if len(values) > 0 {
+		return values[0]
+	}
+	return ""
 }

@@ -10,42 +10,65 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"desktop/internal/control/dto"
+	"desktop/internal/operation"
 	controlv2 "github.com/edwinzhancn/lumen-sdk/proto/lumi/control/v2"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
+// CurrentFactory starts the lumid of the installed release. ConfigPath is
+// the lumid.toml that `lumi apply` writes; lumid writes its control token
+// beside it.
 type CurrentFactory struct {
 	Root             string
 	ConfigPath       string
 	OwnerLock        string
 	Endpoint         string
 	SupervisorBinary string
-	Prepare          func(ctx context.Context, profile, hubBinary string) error
+	// Prepare writes the configuration with the installed lumi before every
+	// start.
+	Prepare func(ctx context.Context, runtime, lumiBinary string) error
+	// StopBudget bounds a graceful Shutdown before the process tree is
+	// killed.
+	StopBudget time.Duration
 }
 
-// Start resolves current.json for every generation so a newly installed Hub
+// GracefulStopBudget is how long lumid has to finish after Shutdown.
+const GracefulStopBudget = 10 * time.Second
+
+// Start resolves current.json for every generation so a newly installed Lumi
 // can start without restarting Desktop and an old version is never selected by
 // directory scanning or PATH lookup.
-func (f CurrentFactory) Start(ctx context.Context, id uint64, profile string) (Process, error) {
+func (f CurrentFactory) Start(ctx context.Context, id uint64, runtime string) (Process, error) {
 	current, err := LoadCurrent(f.Root)
 	if err != nil {
 		return Process{}, err
 	}
-	if current.Profile != profile {
-		return Process{}, fmt.Errorf("installed Lumi profile %q does not match requested profile %q", current.Profile, profile)
-	}
-	hubBinary, err := safeJoin(f.Root, current.Binary)
+	lumiBinary, lumidBinary, err := current.Binaries(f.Root)
 	if err != nil {
 		return Process{}, err
 	}
+	endpoint := f.Endpoint
+	if endpoint == "" {
+		endpoint = DefaultEndpoint
+	}
+	control, err := localControlEndpoint(endpoint)
+	if err != nil {
+		return Process{}, err
+	}
+	if version, running := externalNode(ctx, control); running {
+		return Process{}, operation.NewError(dto.ErrorLumenExternal, fmt.Sprintf(
+			"Lumi %s already runs on this computer outside Lumilio Photos and serves %s; Lumilio Photos uses it", version, endpoint))
+	}
 	if f.Prepare != nil {
-		if err := f.Prepare(ctx, profile, hubBinary); err != nil {
+		if err := f.Prepare(ctx, runtime, lumiBinary); err != nil {
 			return Process{}, fmt.Errorf("prepare Lumi configuration: %w", err)
 		}
 	}
@@ -56,25 +79,17 @@ func (f CurrentFactory) Start(ctx context.Context, id uint64, profile string) (P
 			return Process{}, err
 		}
 	}
-	endpoint := f.Endpoint
-	if endpoint == "" {
-		endpoint = DefaultEndpoint
-	}
-	control, err := localControlEndpoint(endpoint)
-	if err != nil {
-		return Process{}, err
-	}
 	var instanceID string
 	process, err := (ExecFactory{
 		Binary:       supervisor,
-		Args:         SupervisorArgs(hubBinary, f.ConfigPath),
-		WorkDir:      filepath.Dir(hubBinary),
+		Args:         SupervisorArgs(lumidBinary, f.ConfigPath),
+		WorkDir:      filepath.Dir(lumidBinary),
 		OwnerLock:    f.OwnerLock,
-		Profile:      profile,
+		Runtime:      runtime,
 		Endpoint:     endpoint,
 		Probe:        captureControlReadiness(control, current.Version, &instanceID),
 		ProbeTimeout: ReadyBudget,
-	}).Start(ctx, id, profile)
+	}).Start(ctx, id, runtime)
 	if err != nil {
 		return Process{}, err
 	}
@@ -82,9 +97,88 @@ func (f CurrentFactory) Start(ctx context.Context, id uint64, profile string) (P
 	if lifetime == nil {
 		lifetime = ctx
 	}
-	process.Status = watchControlStatus(lifetime, control, current.Version, profile, instanceID)
-	go monitorControlFailure(lifetime, control, current.Version, profile, instanceID, process.Cancel)
+	budget := f.StopBudget
+	if budget <= 0 {
+		budget = GracefulStopBudget
+	}
+	process.Cancel = gracefulStop(lifetime, control, filepath.Join(filepath.Dir(f.ConfigPath), "lumid.token"), budget, process.Cancel)
+	// The readiness handshake learns the instance ID, so the status watch and
+	// the failure monitor start only once it has reported.
+	handshake, ready := process.Ready, make(chan ReadyInfo, 1)
+	status := make(chan dto.LumenControlStatus, 1)
+	stop := process.Cancel
+	go func() {
+		select {
+		case info := <-handshake:
+			go watchControlStatus(lifetime, control, current.Version, runtime, instanceID, status)
+			go monitorControlFailure(lifetime, control, current.Version, runtime, instanceID, stop)
+			ready <- info
+		case <-lifetime.Done():
+			close(status)
+		}
+	}()
+	process.Ready, process.Status = ready, status
 	return process, nil
+}
+
+// externalNode reports a Lumi node that already answers on the managed
+// control endpoint before Desktop starts its own: a standalone `lumi start`,
+// for example. Starting a second lumid would fail on the same ports.
+func externalNode(ctx context.Context, control string) (string, bool) {
+	connection, err := grpc.NewClient(control, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return "", false
+	}
+	defer connection.Close()
+	probeCtx, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
+	defer cancel()
+	status, err := controlv2.NewControlClient(connection).GetStatus(probeCtx, &emptypb.Empty{}, grpc.WaitForReady(false))
+	if err != nil {
+		return "", false
+	}
+	return status.GetVersion(), true
+}
+
+// gracefulStop asks lumid to stop through control Shutdown, authorized by
+// the token it wrote at startup, and runs force when lumid has not exited
+// within budget or Shutdown was refused. It returns at once; the caller waits
+// for the process to finish.
+func gracefulStop(lifetime context.Context, control, tokenPath string, budget time.Duration, force context.CancelFunc) context.CancelFunc {
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			go func() {
+				if requestShutdown(control, tokenPath) == nil {
+					timer := time.NewTimer(budget)
+					defer timer.Stop()
+					select {
+					case <-lifetime.Done():
+					case <-timer.C:
+					}
+				}
+				if force != nil {
+					force()
+				}
+			}()
+		})
+	}
+}
+
+func requestShutdown(control, tokenPath string) error {
+	token, err := os.ReadFile(tokenPath)
+	if err != nil {
+		return err
+	}
+	connection, err := grpc.NewClient(control, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return err
+	}
+	defer connection.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	ctx = metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+strings.TrimSpace(string(token)))
+	_, err = controlv2.NewControlClient(connection).Shutdown(ctx, &controlv2.ShutdownRequest{})
+	return err
 }
 
 func localControlEndpoint(inferenceEndpoint string) (string, error) {
@@ -101,7 +195,7 @@ func localControlEndpoint(inferenceEndpoint string) (string, error) {
 }
 
 func captureControlReadiness(endpoint, expectedVersion string, instanceID *string) ReadinessProbe {
-	return func(ctx context.Context, profile, _ string) error {
+	return func(ctx context.Context, runtime, _ string) error {
 		connection, err := grpc.NewClient(endpoint, grpc.WithTransportCredentials(insecure.NewCredentials()))
 		if err != nil {
 			return err
@@ -114,7 +208,7 @@ func captureControlReadiness(endpoint, expectedVersion string, instanceID *strin
 			status, callErr := client.GetStatus(probeCtx, &emptypb.Empty{})
 			cancel()
 			if callErr == nil {
-				if err := validateControlStatus(status, expectedVersion, profile); err != nil {
+				if err := validateControlStatus(status, expectedVersion, runtime); err != nil {
 					return err
 				}
 				*instanceID = status.GetInstanceId()
@@ -133,8 +227,8 @@ func captureControlReadiness(endpoint, expectedVersion string, instanceID *strin
 	}
 }
 
-func validateControlStatus(status *controlv2.StatusSnapshot, expectedVersion, expectedProfile string) error {
-	if err := validateControlIdentity(status, expectedVersion, expectedProfile); err != nil {
+func validateControlStatus(status *controlv2.StatusSnapshot, expectedVersion, runtime string) error {
+	if err := validateControlIdentity(status, expectedVersion, runtime); err != nil {
 		return err
 	}
 	if status.GetPhase() == controlv2.Phase_PHASE_FAILED {
@@ -146,7 +240,9 @@ func validateControlStatus(status *controlv2.StatusSnapshot, expectedVersion, ex
 	return nil
 }
 
-func validateControlIdentity(status *controlv2.StatusSnapshot, expectedVersion, expectedProfile string) error {
+// validateControlIdentity proves that the node on the control endpoint is the
+// pinned release running the configured runtime, not another Lumi.
+func validateControlIdentity(status *controlv2.StatusSnapshot, expectedVersion, runtime string) error {
 	if status == nil {
 		return errors.New("Lumi control plane returned no status")
 	}
@@ -155,48 +251,45 @@ func validateControlIdentity(status *controlv2.StatusSnapshot, expectedVersion, 
 	if actualVersion == "" || actualVersion != wantVersion {
 		return fmt.Errorf("Lumi control plane version %q does not match installed version %q", status.GetVersion(), expectedVersion)
 	}
-	wantBackend := releaseProfileBackend(expectedProfile)
 	if status.GetInstanceId() == "" {
 		return errors.New("Lumi control plane did not identify the process")
 	}
 	for _, model := range status.GetModels() {
-		if wantBackend != "" && model.GetBackend() == wantBackend {
+		if model.GetBackend() == runtime {
 			return nil
 		}
 	}
-	return fmt.Errorf("Lumi control plane does not offer backend %q", wantBackend)
+	return fmt.Errorf("Lumi control plane does not run runtime %q", runtime)
 }
 
-func watchControlStatus(ctx context.Context, endpoint, version, profile, instanceID string) <-chan dto.LumenControlStatus {
-	updates := make(chan dto.LumenControlStatus, 1)
-	go func() {
-		defer close(updates)
-		for ctx.Err() == nil {
-			connection, err := grpc.NewClient(endpoint, grpc.WithTransportCredentials(insecure.NewCredentials()))
-			if err == nil {
-				stream, streamErr := controlv2.NewControlClient(connection).WatchStatus(ctx, &emptypb.Empty{})
-				if streamErr == nil {
-					for {
-						status, receiveErr := stream.Recv()
-						if receiveErr != nil {
-							break
-						}
-						if status.GetInstanceId() != instanceID || validateControlIdentity(status, version, profile) != nil {
-							continue
-						}
-						publishLatestControlStatus(updates, controlStatusDTO(status))
+// watchControlStatus publishes the latest status of instance instanceID to
+// updates until ctx ends, then closes updates.
+func watchControlStatus(ctx context.Context, endpoint, version, runtime, instanceID string, updates chan dto.LumenControlStatus) {
+	defer close(updates)
+	for ctx.Err() == nil {
+		connection, err := grpc.NewClient(endpoint, grpc.WithTransportCredentials(insecure.NewCredentials()))
+		if err == nil {
+			stream, streamErr := controlv2.NewControlClient(connection).WatchStatus(ctx, &emptypb.Empty{})
+			if streamErr == nil {
+				for {
+					status, receiveErr := stream.Recv()
+					if receiveErr != nil {
+						break
 					}
+					if status.GetInstanceId() != instanceID || validateControlIdentity(status, version, runtime) != nil {
+						continue
+					}
+					publishLatestControlStatus(updates, controlStatusDTO(status))
 				}
-				_ = connection.Close()
 			}
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(300 * time.Millisecond):
-			}
+			_ = connection.Close()
 		}
-	}()
-	return updates
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(300 * time.Millisecond):
+		}
+	}
 }
 
 func publishLatestControlStatus(updates chan dto.LumenControlStatus, status dto.LumenControlStatus) {
@@ -310,7 +403,7 @@ func readControlLogs(ctx context.Context, endpoint string, backlog uint32, minLe
 	}
 }
 
-func monitorControlFailure(ctx context.Context, endpoint, version, profile, instanceID string, stop context.CancelFunc) {
+func monitorControlFailure(ctx context.Context, endpoint, version, runtime, instanceID string, stop context.CancelFunc) {
 	connection, err := grpc.NewClient(endpoint, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return
@@ -330,26 +423,13 @@ func monitorControlFailure(ctx context.Context, endpoint, version, profile, inst
 			if callErr != nil {
 				continue
 			}
-			if validateControlStatus(status, version, profile) != nil || status.GetInstanceId() != instanceID {
+			if validateControlStatus(status, version, runtime) != nil || status.GetInstanceId() != instanceID {
 				if stop != nil {
 					stop()
 				}
 				return
 			}
 		}
-	}
-}
-
-func releaseProfileBackend(profile string) string {
-	switch {
-	case strings.HasSuffix(profile, "-metal"):
-		return "metal"
-	case strings.HasSuffix(profile, "-gpu"):
-		return "vulkan"
-	case strings.HasSuffix(profile, "-cpu"):
-		return "cpu"
-	default:
-		return ""
 	}
 }
 

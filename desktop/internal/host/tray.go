@@ -135,7 +135,7 @@ func (t *Tray) label(snapshot dto.DesktopSnapshot) {
 
 	t.runtimeRoot.SetLabel(locales.TrayProcess(locales.ProductCompactName(), panel.StatusLabel(runtime.Presentation)))
 	t.runtimeRoot.SetIcon(t.dots[runtime.Presentation.Color])
-	t.lumenRoot.SetLabel(locales.TrayProcess("Lumen Hub", panel.StatusLabel(lumen.Presentation)))
+	t.lumenRoot.SetLabel(locales.TrayProcess("Lumi", panel.StatusLabel(lumen.Presentation)))
 	t.lumenRoot.SetIcon(t.dots[lumen.Presentation.Color])
 
 	stopLabel := func(retryCleanup bool) string {

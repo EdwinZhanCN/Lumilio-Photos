@@ -12,31 +12,31 @@ import (
 
 const supervisorMode = "--lumen-supervise-child"
 
-func SupervisorArgs(hubBinary, configPath string) []string {
-	return []string{supervisorMode, "--hub", hubBinary, "--config", configPath}
+func SupervisorArgs(lumidBinary, configPath string) []string {
+	return []string{supervisorMode, "--lumid", lumidBinary, "--config", configPath}
 }
 
 // RunSupervisorMode turns the Desktop executable into a tiny crash-containment
-// wrapper around Lumen Hub. ExecFactory owns this wrapper; on Unix the inherited
+// wrapper around lumid. ExecFactory owns this wrapper; on Unix the inherited
 // liveness pipe also covers abrupt parent death, while Windows' Job Object owns
 // the complete descendant tree.
 func RunSupervisorMode(args []string) (bool, error) {
 	if len(args) == 0 || args[0] != supervisorMode {
 		return false, nil
 	}
-	if len(args) != 5 || args[1] != "--hub" || args[3] != "--config" {
-		return true, errors.New("invalid Lumen supervisor arguments")
+	if len(args) != 5 || args[1] != "--lumid" || args[3] != "--config" {
+		return true, errors.New("invalid Lumi supervisor arguments")
 	}
-	hubBinary := strings.TrimSpace(args[2])
+	lumidBinary := strings.TrimSpace(args[2])
 	configPath := strings.TrimSpace(args[4])
-	if hubBinary == "" || configPath == "" {
-		return true, errors.New("Lumen supervisor requires hub and config paths")
+	if lumidBinary == "" || configPath == "" {
+		return true, errors.New("Lumi supervisor requires lumid and config paths")
 	}
 	if os.Getenv("LUMILIO_PARENT_LIVENESS") != "required" || strings.TrimSpace(os.Getenv("LUMILIO_LAUNCH_TOKEN")) == "" {
-		return true, errors.New("Lumen supervisor parent contract is missing")
+		return true, errors.New("Lumi supervisor parent contract is missing")
 	}
 
-	command := newSupervisedHubCommand(hubBinary, configPath)
+	command := newSupervisedCommand(lumidBinary, configPath)
 	command.Stdin = nil
 	command.Stdout = os.Stdout
 	command.Stderr = os.Stderr
@@ -53,7 +53,7 @@ func RunSupervisorMode(args []string) (bool, error) {
 	select {
 	case err := <-done:
 		if err != nil {
-			return true, fmt.Errorf("Lumen Hub exited: %w", err)
+			return true, fmt.Errorf("lumid exited: %w", err)
 		}
 		return true, nil
 	case <-parentGone:
@@ -73,8 +73,8 @@ func RunSupervisorMode(args []string) (bool, error) {
 	}
 }
 
-func newSupervisedHubCommand(hubBinary, configPath string) *exec.Cmd {
-	command := exec.Command(hubBinary, "--config", configPath)
+func newSupervisedCommand(lumidBinary, configPath string) *exec.Cmd {
+	command := exec.Command(lumidBinary, "--config", configPath)
 	configureHiddenProcess(command)
 	return command
 }

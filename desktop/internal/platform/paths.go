@@ -30,6 +30,7 @@ type Paths struct {
 	LumenVersions string
 	LumenCurrent  string
 	LumenInstall  string
+	LumenHome     string
 	LumenConfig   string
 	LumenModels   string
 	LumenOwner    string
@@ -105,7 +106,8 @@ func NewPaths(root string) (Paths, error) {
 		LumenVersions:      filepath.Join(lumenDir, "versions"),
 		LumenCurrent:       filepath.Join(lumenDir, "current.json"),
 		LumenInstall:       filepath.Join(lumenDir, "install.json"),
-		LumenConfig:        filepath.Join(lumenDir, "config.yaml"),
+		LumenHome:          filepath.Join(lumenDir, "home"),
+		LumenConfig:        filepath.Join(lumenDir, "home", "lumid.toml"),
 		LumenModels:        filepath.Join(lumenDir, "models"),
 		LumenOwner:         filepath.Join(lumenDir, "owner.lock"),
 		UpdatesDir:         updatesDir,

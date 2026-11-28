@@ -4,7 +4,7 @@
 
 _architecture · source: `derived: atlas.yaml group desktop-services + imports`_
 
-Optional supervised capabilities: the Lumen ML child process with signed staged artifacts, and the application update aggregate, whose transport and signature verification the host supplies.
+Optional supervised capabilities: the Lumi node (lumid) installed from a pinned, verified release, and the application update aggregate, whose transport and signature verification the host supplies.
 
 ```mermaid
 flowchart LR
@@ -13,7 +13,6 @@ flowchart LR
     end
     subgraph n_g_Desktop_services["Desktop services"]
         n_desktop_internal_lumen["lumen"]
-        n_desktop_internal_lumen_controlv1["lumen/controlv1"]
         n_desktop_internal_update["update"]
     end
     subgraph n_g_Depends_on["Depends on"]
@@ -32,8 +31,7 @@ flowchart LR
 | Element | Description | Anchor |
 | --- | --- | --- |
 | Desktop host |  | `group:desktop-host` |
-| lumen | Package lumen installs and supervises the optional Lumen Hub child process. | `mod:desktop/internal/lumen` [`desktop/internal/lumen/doc.go`](../../../../desktop/internal/lumen/doc.go) |
-| lumen/controlv1 | Package controlv1 is the generated gRPC client and server for the Lumen Hub control protocol (control.proto). | `mod:desktop/internal/lumen/controlv1` [`desktop/internal/lumen/controlv1/doc.go`](../../../../desktop/internal/lumen/controlv1/doc.go) |
+| lumen | Package lumen installs and supervises the optional Lumi node, Lumen Intelligence's local inference service. | `mod:desktop/internal/lumen` [`desktop/internal/lumen/doc.go`](../../../../desktop/internal/lumen/doc.go) |
 | update | Package update owns the Desktop update aggregate: its snapshot, its operations, and the order check, download, apply. | `mod:desktop/internal/update` [`desktop/internal/update/doc.go`](../../../../desktop/internal/update/doc.go) |
 | Desktop control plane |  | `group:desktop-control` |
 | Desktop platform |  | `group:desktop-platform` |

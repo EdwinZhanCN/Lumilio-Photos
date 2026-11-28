@@ -31,7 +31,7 @@ type fakeFactory struct {
 	startErrors map[int]error
 }
 
-func (f *fakeFactory) Start(_ context.Context, id uint64, profile string) (Process, error) {
+func (f *fakeFactory) Start(_ context.Context, id uint64, runtime string) (Process, error) {
 	f.mu.Lock()
 	f.starts++
 	attempt := f.starts
@@ -45,7 +45,7 @@ func (f *fakeFactory) Start(_ context.Context, id uint64, profile string) (Proce
 	if !f.blockReady {
 		ready <- ReadyInfo{Endpoint: "unix:///tmp/lumen-test.sock"}
 	}
-	process := &fakeProcess{Process: Process{ID: id, Done: done, Ready: ready, Status: f.statuses, Profile: profile}, done: done}
+	process := &fakeProcess{Process: Process{ID: id, Done: done, Ready: ready, Status: f.statuses, Runtime: runtime}, done: done}
 	process.Cancel = func() {
 		if f.autoStop {
 			process.finish(nil)
@@ -65,27 +65,34 @@ func (f *fakeFactory) last() *fakeProcess {
 
 type fakeInstaller struct{}
 
-func (fakeInstaller) Install(context.Context, string) (string, error) { return "lumen-test-v1", nil }
+func (fakeInstaller) Install(context.Context) (string, error) { return "lumen-test-v1", nil }
 
-type recordingSetupStore struct {
-	mu       sync.Mutex
-	preset   string
-	cacheDir string
-	calls    [][2]string
+// testSetup is a valid setup on the CPU with the given capabilities.
+func testSetup(cacheDir string, capabilities ...string) dto.LumenSetup {
+	return dto.LumenSetup{
+		Capabilities: capabilities, SigLIPModel: SigLIPModels[0], BioCLIPDataset: BioCLIPDatasets[0],
+		Runtime: "cpu", CacheDir: cacheDir,
+	}
 }
 
-func (s *recordingSetupStore) SaveSetup(_ context.Context, preset, cacheDir string) error {
+type recordingSetupStore struct {
+	mu    sync.Mutex
+	setup dto.LumenSetup
+	calls []dto.LumenSetup
+}
+
+func (s *recordingSetupStore) SaveSetup(_ context.Context, setup dto.LumenSetup) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.preset, s.cacheDir = preset, cacheDir
-	s.calls = append(s.calls, [2]string{preset, cacheDir})
+	s.setup = setup.Clone()
+	s.calls = append(s.calls, setup.Clone())
 	return nil
 }
 
-func (s *recordingSetupStore) snapshot() (string, string, [][2]string) {
+func (s *recordingSetupStore) snapshot() (dto.LumenSetup, []dto.LumenSetup) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.preset, s.cacheDir, append([][2]string(nil), s.calls...)
+	return s.setup, append([]dto.LumenSetup(nil), s.calls...)
 }
 
 type failingDesiredState struct {
@@ -103,9 +110,8 @@ func newTestController(t *testing.T, factory *fakeFactory) *Controller {
 	store := state.NewWithInstanceID("lumen-test")
 	controller := NewController(Options{
 		Store: store, Operations: operation.New(), Desired: NewMemoryDesiredState(dto.DesiredDisabled),
-		Factory: factory, Installer: fakeInstaller{}, Installed: true, InstalledVer: "lumen-test-v1", Profile: "balanced",
-		Preset: "basic", Presets: []string{"minimal", "basic", "brave"},
-		CacheDir:    t.TempDir(),
+		Factory: factory, Installer: fakeInstaller{}, Installed: true, InstalledVer: "lumen-test-v1",
+		Setup: testSetup(canonicalTempDir(t), "siglip", "face", "ocr"), Runtimes: []string{"cpu", "metal"},
 		ReadyBudget: 100 * time.Millisecond, StopBudget: 20 * time.Millisecond,
 	})
 	ctx, cancel := context.WithCancel(context.Background())
@@ -116,6 +122,17 @@ func newTestController(t *testing.T, factory *fakeFactory) *Controller {
 		store.Close()
 	})
 	return controller
+}
+
+// canonicalTempDir is a temporary directory as CanonicalCacheDirectory
+// returns it (macOS resolves /var to /private/var).
+func canonicalTempDir(t *testing.T) string {
+	t.Helper()
+	dir, err := CanonicalCacheDirectory(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dir
 }
 
 func waitFor(t *testing.T, controller *Controller, predicate func(dto.LumenSnapshot) bool) dto.LumenSnapshot {
@@ -136,12 +153,8 @@ func TestControllerStartStopAndInstall(t *testing.T) {
 	factory := &fakeFactory{autoStop: true}
 	controller := newTestController(t, factory)
 
-	cacheDir := controller.Snapshot().CacheDir
-	wantCacheDir, err := CanonicalCacheDirectory(cacheDir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	install, err := controller.Install("install", 0, "balanced", "brave", cacheDir)
+	cacheDir := canonicalTempDir(t)
+	install, err := controller.Install("install", 0, testSetup(cacheDir, "bioclip", "siglip"))
 	if err != nil {
 		t.Fatalf("install: %v", err)
 	}
@@ -152,11 +165,9 @@ func TestControllerStartStopAndInstall(t *testing.T) {
 	if got := controller.Snapshot().InstallPhase; got != dto.LumenInstalled {
 		t.Fatalf("install phase = %q, want installed", got)
 	}
-	if got := controller.Snapshot().Preset; got != "brave" {
-		t.Fatalf("preset = %q, want brave", got)
-	}
-	if got := controller.Snapshot().CacheDir; got != wantCacheDir {
-		t.Fatalf("cache dir = %q, want %q", got, wantCacheDir)
+	// The capabilities are saved in Lumi's order.
+	if got, want := controller.Snapshot().Setup, testSetup(cacheDir, "siglip", "bioclip"); !got.Equal(want) {
+		t.Fatalf("setup = %+v, want %+v", got, want)
 	}
 
 	if _, err := controller.Start("start", 0); err != nil {
@@ -181,15 +192,21 @@ func TestControllerStartStopAndInstall(t *testing.T) {
 
 func TestControllerRejectsUnavailableInstallChoices(t *testing.T) {
 	controller := newTestController(t, &fakeFactory{})
-	cacheDir := controller.Snapshot().CacheDir
-	if _, err := controller.Install("bad-profile", 0, "windows-x64-gpu", "basic", cacheDir); operation.ErrorCodeOf(err) != dto.ErrorInvalidArgument {
-		t.Fatalf("profile error = %v", err)
-	}
-	if _, err := controller.Install("bad-preset", 0, "balanced", "huge", cacheDir); operation.ErrorCodeOf(err) != dto.ErrorInvalidArgument {
-		t.Fatalf("preset error = %v", err)
-	}
-	if _, err := controller.Install("bad-cache", 0, "balanced", "basic", string(filepath.Separator)); operation.ErrorCodeOf(err) != dto.ErrorInvalidArgument {
-		t.Fatalf("cache error = %v", err)
+	cacheDir := controller.Snapshot().Setup.CacheDir
+	for name, change := range map[string]func(*dto.LumenSetup){
+		"unavailable runtime": func(s *dto.LumenSetup) { s.Runtime = "cuda" },
+		"no capability":       func(s *dto.LumenSetup) { s.Capabilities = nil },
+		"unknown capability":  func(s *dto.LumenSetup) { s.Capabilities = []string{"face", "nope"} },
+		"repeated capability": func(s *dto.LumenSetup) { s.Capabilities = []string{"face", "face"} },
+		"unknown model":       func(s *dto.LumenSetup) { s.SigLIPModel = "siglip3" },
+		"unknown dataset":     func(s *dto.LumenSetup) { s.BioCLIPDataset = "TreeOfLife10M" },
+		"root cache":          func(s *dto.LumenSetup) { s.CacheDir = string(filepath.Separator) },
+	} {
+		setup := testSetup(cacheDir, "face")
+		change(&setup)
+		if _, err := controller.Install(name, 0, setup); operation.ErrorCodeOf(err) != dto.ErrorInvalidArgument {
+			t.Errorf("%s: error = %v", name, err)
+		}
 	}
 }
 
@@ -280,7 +297,8 @@ func TestControllerDesiredStateWriteFailurePreservesStoppedLumen(t *testing.T) {
 	factory := &fakeFactory{}
 	controller := NewController(Options{
 		Store: store, Operations: operations, Desired: failingDesiredState{value: dto.DesiredDisabled},
-		Factory: factory, Installed: true, InstalledVer: "lumen-test-v1", Profile: "balanced",
+		Factory: factory, Installed: true, InstalledVer: "lumen-test-v1",
+		Setup: testSetup(canonicalTempDir(t), "face"), Runtimes: []string{"cpu"},
 		ReadyBudget: 100 * time.Millisecond, StopBudget: 20 * time.Millisecond,
 	})
 	ctx, cancel := context.WithCancel(context.Background())
@@ -312,7 +330,6 @@ func TestControllerDesiredStateWriteFailurePreservesStoppedLumen(t *testing.T) {
 func TestControllerStopTimeoutRetainsOwnership(t *testing.T) {
 	factory := &fakeFactory{}
 	controller := newTestController(t, factory)
-	controller.SetInstalled("lumen-test-v1", "balanced")
 	if _, err := controller.Start("start", 0); err != nil {
 		t.Fatalf("start: %v", err)
 	}
@@ -381,63 +398,67 @@ func TestControllerQuiescePreemptsReadinessWait(t *testing.T) {
 }
 
 func TestControllerReconfiguresStoppedLumenAfterValidation(t *testing.T) {
-	store := &recordingSetupStore{preset: "basic"}
+	store := &recordingSetupStore{}
 	validated := false
 	controller := NewController(Options{
 		Store: state.NewWithInstanceID("lumen-reconfigure-stopped"), Operations: operation.New(),
 		Desired: NewMemoryDesiredState(dto.DesiredDisabled), Factory: &fakeFactory{},
 		Installer: fakeInstaller{}, SetupStore: store,
-		ValidateSetup: func(_ context.Context, preset, cacheDir string) error {
-			validated = preset == "brave" && cacheDir != ""
+		ValidateSetup: func(_ context.Context, setup dto.LumenSetup) error {
+			validated = setup.Enabled("bioclip") && setup.CacheDir != ""
 			return nil
 		},
-		Installed: true, InstalledVer: "lumen-test-v1", Profile: "balanced", Preset: "basic",
-		CacheDir: t.TempDir(), Profiles: []string{"balanced"}, Presets: []string{"minimal", "basic", "brave"},
+		Installed: true, InstalledVer: "lumen-test-v1",
+		Setup: testSetup(canonicalTempDir(t), "ocr"), Runtimes: []string{"cpu"},
 		ReadyBudget: 100 * time.Millisecond, StopBudget: 20 * time.Millisecond,
 	})
 	ctx, cancel := context.WithCancel(context.Background())
 	controller.StartActor(ctx)
 	t.Cleanup(func() { cancel(); controller.Close(); controller.store.Close(); controller.operations.Close() })
 
-	newCache := t.TempDir()
-	receipt, err := controller.Install("configure-stopped", 0, "balanced", "brave", newCache)
+	receipt, err := controller.Install("configure-stopped", 0, testSetup(canonicalTempDir(t), "bioclip"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, controller, func(snapshot dto.LumenSnapshot) bool {
 		item, ok := controller.operations.Get(receipt.OperationID)
-		return ok && item.State == string(operation.Succeeded) && snapshot.Preset == "brave"
+		return ok && item.State == string(operation.Succeeded) && snapshot.Setup.Enabled("bioclip")
 	})
 	if !validated {
 		t.Fatal("candidate setup was not validated")
 	}
-	preset, _, calls := store.snapshot()
-	if preset != "brave" || len(calls) != 1 {
-		t.Fatalf("saved setup = %q, calls=%v", preset, calls)
+	saved, calls := store.snapshot()
+	if !saved.Enabled("bioclip") || len(calls) != 1 {
+		t.Fatalf("saved setup = %+v, calls=%v", saved, calls)
 	}
 }
 
 func TestControllerReconfiguresRunningLumenWithControlledRestart(t *testing.T) {
 	factory := &fakeFactory{autoStop: true}
-	setup := &recordingSetupStore{preset: "basic"}
+	setup := &recordingSetupStore{}
 	controller := newTestController(t, factory)
 	controller.setupStore = setup
-	controller.validateSetup = func(context.Context, string, string) error { return nil }
+	controller.validateSetup = func(context.Context, dto.LumenSetup) error { return nil }
 	if _, err := controller.Start("start-before-configure", 0); err != nil {
 		t.Fatal(err)
 	}
 	running := waitFor(t, controller, func(snapshot dto.LumenSnapshot) bool { return snapshot.ProcessPhase == dto.LumenRunning })
-	newCache := t.TempDir()
-	receipt, err := controller.Install("configure-running", running.Version, "balanced", "minimal", newCache)
+	// The runtime is configuration: changing it restarts lumid on the new one.
+	candidate := testSetup(canonicalTempDir(t), "ocr")
+	candidate.Runtime = "metal"
+	receipt, err := controller.Install("configure-running", running.Version, candidate)
 	if err != nil {
 		t.Fatal(err)
 	}
 	updated := waitFor(t, controller, func(snapshot dto.LumenSnapshot) bool {
 		item, ok := controller.operations.Get(receipt.OperationID)
-		return ok && item.State == string(operation.Succeeded) && snapshot.ProcessPhase == dto.LumenRunning && snapshot.Preset == "minimal"
+		return ok && item.State == string(operation.Succeeded) && snapshot.ProcessPhase == dto.LumenRunning && snapshot.Setup.Equal(candidate)
 	})
 	if updated.DesiredState != dto.DesiredRunning {
 		t.Fatalf("desired = %q", updated.DesiredState)
+	}
+	if runtime := factory.last().Runtime; runtime != "metal" {
+		t.Fatalf("restarted on runtime %q, want metal", runtime)
 	}
 	factory.mu.Lock()
 	starts := factory.starts
@@ -449,16 +470,16 @@ func TestControllerReconfiguresRunningLumenWithControlledRestart(t *testing.T) {
 
 func TestControllerFailedReconfigureRestoresPreviousRunningSetup(t *testing.T) {
 	factory := &fakeFactory{autoStop: true, startErrors: map[int]error{2: errors.New("candidate failed")}}
-	setup := &recordingSetupStore{preset: "basic"}
+	setup := &recordingSetupStore{}
 	controller := newTestController(t, factory)
 	controller.setupStore = setup
-	controller.validateSetup = func(context.Context, string, string) error { return nil }
+	controller.validateSetup = func(context.Context, dto.LumenSetup) error { return nil }
 	if _, err := controller.Start("start-before-rollback", 0); err != nil {
 		t.Fatal(err)
 	}
 	running := waitFor(t, controller, func(snapshot dto.LumenSnapshot) bool { return snapshot.ProcessPhase == dto.LumenRunning })
-	oldCache := running.CacheDir
-	receipt, err := controller.Install("configure-with-rollback", running.Version, "balanced", "brave", t.TempDir())
+	previous := running.Setup
+	receipt, err := controller.Install("configure-with-rollback", running.Version, testSetup(canonicalTempDir(t), "bioclip"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -466,12 +487,12 @@ func TestControllerFailedReconfigureRestoresPreviousRunningSetup(t *testing.T) {
 		item, ok := controller.operations.Get(receipt.OperationID)
 		return ok && item.State == string(operation.Failed) && snapshot.ProcessPhase == dto.LumenRunning
 	})
-	if restored.Preset != "basic" || restored.CacheDir != oldCache || restored.DesiredState != dto.DesiredRunning {
+	if !restored.Setup.Equal(previous) || restored.DesiredState != dto.DesiredRunning {
 		t.Fatalf("restored snapshot = %#v", restored)
 	}
-	preset, cacheDir, calls := setup.snapshot()
-	if preset != "basic" || cacheDir != oldCache || len(calls) != 2 {
-		t.Fatalf("rollback setup = %q %q, calls=%v", preset, cacheDir, calls)
+	saved, calls := setup.snapshot()
+	if !saved.Equal(previous) || len(calls) != 2 {
+		t.Fatalf("rollback setup = %+v, calls=%v", saved, calls)
 	}
 	factory.mu.Lock()
 	starts := factory.starts
@@ -483,15 +504,15 @@ func TestControllerFailedReconfigureRestoresPreviousRunningSetup(t *testing.T) {
 
 func TestControllerRejectedCandidateLeavesRunningGenerationUntouched(t *testing.T) {
 	factory := &fakeFactory{autoStop: true}
-	setup := &recordingSetupStore{preset: "basic"}
+	setup := &recordingSetupStore{}
 	controller := newTestController(t, factory)
 	controller.setupStore = setup
-	controller.validateSetup = func(context.Context, string, string) error { return errors.New("invalid candidate") }
+	controller.validateSetup = func(context.Context, dto.LumenSetup) error { return errors.New("invalid candidate") }
 	if _, err := controller.Start("start-before-validation", 0); err != nil {
 		t.Fatal(err)
 	}
 	running := waitFor(t, controller, func(snapshot dto.LumenSnapshot) bool { return snapshot.ProcessPhase == dto.LumenRunning })
-	receipt, err := controller.Install("invalid-configure", running.Version, "balanced", "brave", t.TempDir())
+	receipt, err := controller.Install("invalid-configure", running.Version, testSetup(canonicalTempDir(t), "bioclip"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -499,10 +520,10 @@ func TestControllerRejectedCandidateLeavesRunningGenerationUntouched(t *testing.
 		item, ok := controller.operations.Get(receipt.OperationID)
 		return ok && item.State == string(operation.Failed) && snapshot.ProcessPhase == dto.LumenRunning
 	})
-	if unchanged.Preset != "basic" {
-		t.Fatalf("preset changed: %#v", unchanged)
+	if !unchanged.Setup.Equal(running.Setup) {
+		t.Fatalf("setup changed: %#v", unchanged)
 	}
-	_, _, calls := setup.snapshot()
+	_, calls := setup.snapshot()
 	if len(calls) != 0 {
 		t.Fatalf("invalid candidate was persisted: %v", calls)
 	}

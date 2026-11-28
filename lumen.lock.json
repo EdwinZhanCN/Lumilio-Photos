@@ -1,9 +1,10 @@
 {
-  "schemaVersion": 2,
-  "repository": "https://github.com/EdwinZhanCN/Lumen-Hub.git",
-  "release": "v0.2.0",
-  "revision": "444eab5ade942496f7d3ecf35df6081da2271b58",
-  "manifestSha256": "cac1c85364d60c2f682dfed3190bfb0ff003041b01779e2c29d0b8b5a41db48f",
-  "catalogSha256": "726f1bbaae5d63abce5599a0b97ff8c262f8a1a6f85f9b0af3f38ad0126832c9",
-  "controlProtoSha256": "b0df4217273cbd6ba4ffcd221f3df8b1f83ca84ebeeb1e32fa4d4975cf6efe6a"
+  "schemaVersion": 3,
+  "repository": "https://github.com/EdwinZhanCN/lumi.git",
+  "release": "v0.1.2",
+  "revision": "52ee0661e266aa47f58f8fc11afef2a1e901893a",
+  "checksumsSha256": "faec044437a8118ecd117f42cc6e6dc3090d6a9273f08704b1e4c50a3471b29c",
+  "image": "ghcr.io/edwinzhancn/lumi:0.1.2@sha256:7aabfd44768f9d207175858e4f940ab2b88860ee635651c94de48e2a5f6b9cad",
+  "catalogSha256": "b544c4ec6411f07e82ff3d7e8b3da653cf8c3c6d0ff8f8f0966b0edac20fbb6e",
+  "controlProtoSha256": "53fc3328d734ced4497a74842592244383186356bd2ac54cce419077113934a3"
 }

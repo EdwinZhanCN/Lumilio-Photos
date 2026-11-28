@@ -12,7 +12,8 @@ v2 stubs regenerated from Lumi's `control.proto`, adding `Shutdown` and
 (evidence below). L2 done 2026-11-28: Lumen SDK `v1.6.0` (PR #9) and Lumi
 `main` (PR #1) route GPU-first. L3 done 2026-11-28: Lumi `v0.1.2` ships
 `ghcr.io/edwinzhancn/lumi` (public, amd64 + arm64). L4 done 2026-11-28:
-the Docker deployment runs Lumi. Next: L5.
+the Docker deployment runs Lumi. L5 done 2026-11-28: Desktop installs and
+supervises Lumi. Next: L6.
 
 Goal: Lumi is the only inference node Photos knows. Server, Desktop,
 Docker deployment, fixtures, and documentation name Lumi; nothing installs,
@@ -218,23 +219,51 @@ radxa at the next section end.
    fixed fields (`depName`, `datasource`, ... must be `*Template`). This
    predates L4; L5 replaces that manager with the Lumi lock.
 
-### L5 — Desktop manages Lumi
+### L5 — Desktop manages Lumi (done 2026-11-28)
 
-1. Lock sync task generates the release catalog from the pinned Lumi
-   release; installer verifies archive SHA-256 and installs `lumi` and
-   `lumid` into private app data.
-2. Replace preset/profile setup with capability/runtime setup; config via
-   `lumi apply`; supervisor runs `lumid`; `Shutdown` stop with token.
-3. Delete `controlv1`, the Hub release catalog, and the Hub renderer.
-   Rename package docs and the Atlas group description; `task atlas:check`.
-4. Desktop and Settings strings through the terminology registry
-   ([lumilio-frontend-i18n](../../../.agents/skills/lumilio-frontend-i18n/SKILL.md));
-   Lumi capability names follow Lumi's catalog (图像语义分析, 人物识别,
-   OCR文字识别, BioCLIP物种识别).
-5. `task desktop:test`; Mac run: fresh install downloads and verifies the
-   pin, models download with progress, status reaches Ready, quitting
-   Desktop stops lumid gracefully, a running standalone `~/.lumi` node is
-   detected instead of colliding.
+1. `lumen.lock.json` is schema 3 and pins the Lumi release: `release` is
+   chosen; the tag's revision, the `SHA256SUMS` hash, the image
+   `tag@digest`, the catalog hash, and the hash of Lumi's
+   `proto/lumi/control/v2/control.proto` are derived. This supersedes
+   L4 item 2: `task lumen:sync` now writes the compose `image:` lines from
+   the lock, `lumen:check` checks them offline, and Renovate bumps only
+   the lock (custom manager on `EdwinZhanCN/lumi`, group "lumi"; its
+   docker-compose updates of the image are disabled). `sync` and `verify`
+   also compare Lumi's proto structurally with the SDK's generated
+   `controlv2`, so a Lumi whose control API the SDK lacks is refused.
+2. The installer downloads the platform archive (`darwin/arm64`,
+   `windows/amd64`, `windows/arm64`), verifies its SHA-256 against the
+   generated catalog, extracts only regular files under the archive root,
+   probes `lumi` and `lumid`, and promotes them through `current.json`.
+   Ed25519 package manifests and `controlv1` are deleted.
+3. Setup is capabilities, SigLIP model, BioCLIP dataset, runtime, and
+   cache directory (`dto.LumenSetup`; Settings shows the model or dataset
+   select under its capability and the runtimes Lumi supports here, CUDA
+   first only with `nvcuda.dll`). Before every start Desktop runs the
+   installed `lumi apply --no-start` with discovery off, inference
+   `127.0.0.1:50051` and control `127.0.0.1:50052` stated explicitly
+   (Lumi otherwise defaults control to 50052 whatever the inference port).
+   A reconfiguration is applied to a disposable home first.
+4. The factory refuses to start beside a node already answering control
+   (`lumen_external`), and stops lumid with control `Shutdown` and the
+   `lumid.token` bearer, killing the tree only after 10 s. The status watch
+   and failure monitor start after the readiness handshake: started
+   before it, they had no instance ID, dropped every status, and stopped a
+   healthy lumid after a second (found on the Mac run; regression test
+   `TestCurrentFactoryFollowsTheInstanceItStarted` fails on the old order).
+5. Evidence: `task desktop:test`, `go vet` (also `GOOS=windows`, amd64 and
+   arm64, with the tests compiled), `go tool mygo i18n check` and `vet`,
+   `lumen:check`, `lumen:verify`, `atlas:check`, `terminology:check`,
+   `renovate-config-validator` (valid; its remaining migration notes are
+   unrelated `matchPackagePatterns` rules). Mac run of the production
+   factory with the real v0.1.2 release and the built Desktop binary as
+   supervisor: the archive downloaded and verified in under a second;
+   beside the owner's running `~/.lumi` node the start failed with
+   `lumen_external` and did not touch it; `lumi apply` wrote the config;
+   from a cold cache Person Recognition and OCR Text Recognition reported
+   byte progress, then Ready on Metal; `Shutdown` with the token made
+   lumid exit by itself in 11 ms with no process left. The Settings window
+   was checked through the panel tests, not by clicking through the app.
 
 ### L6 — Documentation and completion
 

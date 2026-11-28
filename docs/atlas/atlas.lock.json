@@ -84,7 +84,7 @@
       "go:service.BootstrapService.Reconcile": "0a0362960932f5d0"
     },
     "desktop-runtime": {
-      "go:desktop/internal/control/dto.InitialSnapshot": "5a457670438772ab",
+      "go:desktop/internal/control/dto.InitialSnapshot": "584cd63c3c9bac01",
       "go:desktop/internal/control/dto.RuntimeApplyingConfig": "142e7d6d48d9dd95",
       "go:desktop/internal/control/dto.RuntimeFailed": "396b4e46b69d692e",
       "go:desktop/internal/control/dto.RuntimePhase": "e5a10c5fa83f0849",

@@ -1,0 +1,84 @@
+syntax = "proto3";
+
+package lumi.control.v2;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "home_native/v2/home_native.proto";
+
+option go_package = "github.com/edwinzhancn/lumen-sdk/proto/lumi/control/v2;controlv2";
+
+service Control {
+  rpc GetStatus(google.protobuf.Empty) returns (StatusSnapshot);
+  rpc WatchStatus(google.protobuf.Empty) returns (stream StatusSnapshot);
+  rpc TailLogs(TailLogsRequest) returns (stream LogEntry);
+  // Stops the node gracefully. The caller sends the token that the node
+  // writes to `lumid.token` beside its configuration file, as the metadata
+  // `authorization: Bearer <token>`.
+  rpc Shutdown(ShutdownRequest) returns (google.protobuf.Empty);
+}
+
+enum Phase {
+  PHASE_UNSPECIFIED = 0;
+  PHASE_STARTING = 1;
+  PHASE_READY = 2;
+  PHASE_FAILED = 3;
+  PHASE_STOPPING = 4;
+}
+
+enum ModelPhase {
+  MODEL_PHASE_UNSPECIFIED = 0;
+  MODEL_PHASE_DOWNLOADING = 1;
+  MODEL_PHASE_LOADING = 2;
+  MODEL_PHASE_WARMING_UP = 3;
+  MODEL_PHASE_READY = 4;
+  MODEL_PHASE_FAILED = 5;
+}
+
+message DownloadProgress {
+  uint64 bytes_done = 1;
+  optional uint64 bytes_total = 2;
+}
+
+message ModelStatus {
+  home_native.v2.ModelRef model = 1;
+  ModelPhase phase = 2;
+  string backend = 3;
+  string error = 4;
+  DownloadProgress download = 5;
+}
+
+message StatusSnapshot {
+  string instance_id = 1;
+  uint64 sequence = 2;
+  Phase phase = 3;
+  string version = 4;
+  google.protobuf.Timestamp started_at = 5;
+  repeated ModelStatus models = 6;
+  string error = 7;
+  // The operating system process ID of the node.
+  uint32 pid = 8;
+}
+
+message ShutdownRequest {}
+
+enum Severity {
+  SEVERITY_UNSPECIFIED = 0;
+  SEVERITY_DEBUG = 1;
+  SEVERITY_INFO = 2;
+  SEVERITY_WARN = 3;
+  SEVERITY_ERROR = 4;
+}
+
+message TailLogsRequest {
+  uint32 backlog_lines = 1;
+  Severity min_severity = 2;
+  bool follow = 3;
+}
+
+message LogEntry {
+  google.protobuf.Timestamp timestamp = 1;
+  Severity severity = 2;
+  string message = 3;
+  string target = 4;
+}
