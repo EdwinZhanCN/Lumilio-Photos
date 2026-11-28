@@ -26,8 +26,7 @@ classification, OCR, face recognition). Misses fall back to builtin results
 (one constant 768-dimensional vector for embeddings, empty face and species
 results, two fixed OCR lines) and increment `fixture_misses` on
 `GET :16658/metrics`. Only face recognition for the `@people` portraits is
-recorded today, converted from a v1 Hub (antelopev2) recording; re-record it
-against Lumi when Lumi serves `hn.face.recognize/1`. `-strict` turns a miss
+recorded today, from Lumi (`yunet-sface/v1`). `-strict` turns a miss
 into an error; do not enable it in CI until the recorded set covers the
 slices that run.
 
@@ -54,14 +53,27 @@ container and runs fakelumen with `-record -upstream … -fixtures /record-out`.
 The recording container runs as root so it can write the bind mount; `chown`
 the resulting files if your umask leaves them root-owned.
 
-With a remote daemon (`DOCKER_HOST=ssh://…`) that relative bind mount
-resolves on the **remote** filesystem. Build locally
-(`--platform linux/amd64` from Apple Silicon), `docker save | ssh … docker
-load`, and start with `up --no-build` plus an untracked overlay that points
-`/record-out` at a remote directory seeded with the current fixture tree;
-copy the recorded tree back afterwards. Record only the contract the change
-needs: disable other ML settings for the recording run so they do not
-produce fixtures.
+With a remote daemon (`DOCKER_CONTEXT=radxa`) that relative bind mount
+resolves on the **remote** filesystem. What works (2026-11-28):
+
+1. Copy `server/tools/fakelumen/fixtures` to a remote directory and delete
+   the records of the contract you re-record, so no stale record survives.
+   Drop macOS `._*` files the copy carries.
+2. Write an untracked overlay equal to `compose.record.yml` but binding
+   `/record-out` to that remote directory, and pass it as
+   `LUMILIO_E2E_COMPOSE_EXTRA` (only one extra file is supported).
+3. `DOCKER_CONTEXT=radxa LUMILIO_LUMEN_RECORD_UPSTREAM=<mac-lan-ip>:50051
+   task web:e2e:up` builds on the remote daemon. Lumi must bind a LAN
+   address.
+4. Run the slice from the Mac with
+   `LUMILIO_E2E_BASE_URL=http://<remote-lan-ip>:16657`; tunnel
+   `ssh -L 16658:127.0.0.1:16658` to read metrics.
+5. `task web:e2e:down`, copy the recorded tree back.
+
+Record only the contract the change needs. General seeding enables semantic
+indexing, so a recording run also records text and image embeddings: keep
+only the target contract's records and its manifest offering, or the
+deterministic builtin offerings the other slices depend on are replaced.
 
 
 What to review in the diff:

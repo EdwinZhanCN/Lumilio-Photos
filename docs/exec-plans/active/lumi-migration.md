@@ -8,8 +8,8 @@ Photos speaks Home Native v2 on branch `feat/lumi-migration`
 Directions below were agreed with the owner on 2026-11-27.
 L0 done 2026-11-27: Lumen SDK `v1.5.0` tagged (Lumen-SDK PR #8; control
 v2 stubs regenerated from Lumi's `control.proto`, adding `Shutdown` and
-`pid`); Server and Desktop require it. L1.1 done 2026-11-27 (evidence
-below). Next: L1.2, which needs the radxa Docker host.
+`pid`); Server and Desktop require it. L1.1 and L1.2 done 2026-11-28
+(evidence below). Next: L2.
 
 Goal: Lumi is the only inference node Photos knows. Server, Desktop,
 Docker deployment, fixtures, and documentation name Lumi; nothing installs,
@@ -133,12 +133,13 @@ radxa at the next section end.
    portrait above an unrelated caption; faces `yunet-sface/v1` (128-d, 5
    landmarks) give 0.954 for the same person vs 0.079 across people; OCR
    reads 17 and 33 regions; BioCLIP returns `TreeOfLife200MCore` taxa.
-   A full upload through a running Server is covered by the recorded E2E
-   slices in L1.2.
-2. Re-record every fakelumen fixture from Lumi following
-   [lumilio-lumen-fixtures](../../../.agents/skills/lumilio-lumen-fixtures/SKILL.md),
-   including the five face fixtures converted from the Hub recording.
-   Review every fixture diff.
+2. Done 2026-11-28 on radxa with the Mac's lumid as upstream. `@people`
+   passed in record mode: upload, ingest, Lumi face recognition, clustering,
+   and merge end to end. The five face records were rewritten in place
+   (identical body hashes, so derivatives are unchanged); face embeddings
+   are now 128-d `yunet-sface/v1` instead of 512-d `antelopev2`. Only the
+   face contract was kept. Replay: 6/6 face hits and `@people` passed. The
+   tested remote-daemon recording procedure is in the fixtures skill.
 3. Remove the remaining Server-side Hub references
    (`server/config/profiles.go`, `server/tools/lumenlock`), regenerate
    config examples.

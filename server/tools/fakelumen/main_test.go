@@ -249,7 +249,7 @@ func TestEmbeddedFixturesAdvertiseTheRecordedFaceOffering(t *testing.T) {
 		t.Fatalf("offered contracts = %d, want 5", len(contracts))
 	}
 	face := contracts[homenative.ContractFaceRecognize]
-	if face.GetModel().GetId() != "antelopev2" || face.GetAttributes()[homenative.AttrEmbeddingSpace] == "" {
+	if face.GetModel().GetId() != "yunet-sface" || face.GetAttributes()[homenative.AttrEmbeddingSpace] == "" {
 		t.Fatalf("face offering = %v", face)
 	}
 	if contracts[homenative.ContractEmbedImage].GetModel().GetId() != builtinModelID {
@@ -270,7 +270,7 @@ func TestEmbeddedFixturesAdvertiseTheRecordedFaceOffering(t *testing.T) {
 			t.Fatalf("%s: space %q differs from the offering", record.BodySHA256, faces.Space)
 		}
 		for _, detected := range faces.Faces {
-			if detected.Box.Width <= 0 || detected.Box.Height <= 0 || len(detected.Embedding) != 512 || len(detected.Landmarks) != 5 {
+			if detected.Box.Width <= 0 || detected.Box.Height <= 0 || len(detected.Embedding) != 128 || len(detected.Landmarks) != 5 {
 				t.Fatalf("%s: face = box %+v, %d landmarks, %d values", record.BodySHA256, detected.Box, len(detected.Landmarks), len(detected.Embedding))
 			}
 		}
