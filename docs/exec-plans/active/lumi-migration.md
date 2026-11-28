@@ -10,7 +10,8 @@ L0 done 2026-11-27: Lumen SDK `v1.5.0` tagged (Lumen-SDK PR #8; control
 v2 stubs regenerated from Lumi's `control.proto`, adding `Shutdown` and
 `pid`); Server and Desktop require it. L1.1 and L1.2 done 2026-11-28
 (evidence below). L2 done 2026-11-28: Lumen SDK `v1.6.0` (PR #9) and Lumi
-`main` (PR #1, unreleased) route GPU-first. Next: L3.
+`main` (PR #1) route GPU-first. L3 done 2026-11-28: Lumi `v0.1.2` ships
+`ghcr.io/edwinzhancn/lumi` (public, amd64 + arm64). Next: L4.
 
 Goal: Lumi is the only inference node Photos knows. Server, Desktop,
 Docker deployment, fixtures, and documentation name Lumi; nothing installs,
@@ -50,17 +51,23 @@ commented lines in the compose file so Unraid and Portainer work unchanged.
   image carries no CUDA runtime.
 - The entrypoint uses `LUMI_HOME=/lumi` (one volume for config and
   models). It turns environment variables (`LUMI_CAPABILITIES`,
-  `LUMI_REGION`, `LUMI_SIGLIP_MODEL`, `LUMI_BIOCLIP_DATASET`,
-  `LUMI_RUNTIME`, `LUMI_NODE_NAME`) into `lumi apply --yes --no-start`,
-  then `exec lumid --config /lumi/lumid.toml` in the foreground.
+  `LUMI_RUNTIME`, `LUMI_DISCOVERY`, `LUMI_INFERENCE_ADDR`,
+  `LUMI_NODE_NAME`, `LUMI_SIGLIP_MODEL`, `LUMI_BIOCLIP_DATASET`,
+  `LUMI_REGION`) into `lumi apply --yes --no-start`, then
+  `exec lumid --config /lumi/lumid.toml` in the foreground under `tini`.
   `docker exec <c> lumi status` and `lumi logs` work as on a host.
+  `LUMI_NODE_NAME` defaults to `auto`, re-derived from the host name on
+  every start. `lumi update` refuses to install inside the image
+  (`LUMI_CONTAINER`); users pull a newer image.
 - `LUMI_RUNTIME=auto` (default) reuses the `lumi` driver probe: CUDA when
   the NVIDIA driver is visible, otherwise CPU. Vulkan is experimental and
   only runs when `LUMI_RUNTIME=vulkan`. The chosen runtime is logged and
-  shown by `lumi status`; for Vulkan, lumid logs the enumerated device so
-  a software fallback (llvmpipe) is visible.
-- Intel/AMD passthrough is `devices: [/dev/dri]` plus `group_add: [render]`.
-  The docs cover render-group GID differences between hosts.
+  shown by `lumi status`; for Vulkan, the entrypoint logs the devices
+  `vulkaninfo` finds and warns when the only one is a CPU (llvmpipe). The
+  IREE Rust bindings cannot enumerate devices, so lumid does not.
+- Intel/AMD passthrough is `devices: [/dev/dri]` only. lumid runs as root
+  in the container, so no `group_add` is needed (the image has no `render`
+  group, so `group_add: [render]` fails to start).
 
 Rejected: Immich's tag suffix plus `hwaccel.ml.yml` (two settings that must
 agree; mismatch silently falls back to CPU; breaks on single-file compose
@@ -163,15 +170,21 @@ radxa at the next section end.
 3. Photos requires SDK `v1.6.0`; fakelumen's builtin offerings say `cpu`.
    Recorded offerings keep what the recording node advertised.
 
-### L3 — Lumi container image (lumi repo)
+### L3 — Lumi container image (lumi repo) (done 2026-11-28)
 
-1. `lumi apply --runtime auto` resolves through the existing driver probe.
-2. `Dockerfile` and entrypoint as frozen above; `lumid` runs in the
-   foreground as PID 1's child with signal forwarding.
-3. `release.yml` builds and pushes the multi-arch image to GHCR on `v*`
-   tags; CI smoke-runs the CPU image with Person Recognition, like the
-   existing install smoke.
-4. Release Lumi `v0.1.2` (image plus L2's attribute).
+1. `lumi apply --runtime auto` and `--node-name auto` (Lumi PR #2).
+2. `docker/Dockerfile`, `docker/entrypoint.sh`, and `docker/README.md` as
+   frozen above; lumid runs under tini and exits 0 on `docker stop`.
+3. `release.yml`: `image-smoke` runs `docker/smoke.sh` natively on amd64
+   and arm64 before publishing; `image` pushes the multi-arch image on
+   tags. The package was public on first push.
+4. Lumi `v0.1.2` released (run 46115918908, every job green). Evidence on
+   radxa: the published image passes `smoke.sh`; a CI-built image with
+   `devices: [/dev/dri]` and `LUMI_RUNTIME=vulkan` ran SigLIP 2 and
+   YuNet/SFace on `Intel(R) Graphics (ADL-N)`, passed `hn-conformance`
+   33/33 from the Mac, and was discovered over mDNS as `radxa-x4`. CUDA is
+   unverified on real NVIDIA hardware (no such host); `auto` falls back to
+   CPU without the driver, as the smoke checks. Image size 512 MB.
 
 ### L4 — Photos Docker deployment
 
