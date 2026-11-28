@@ -1,8 +1,8 @@
 # Lumi migration
 
-Status: active, created 2026-11-27. Lumi `v0.1.0` is released
-(`EdwinZhanCN/lumi`, tarballs and zips, no container image) and runs
-locally on the owner's Mac (`~/.lumi`, Metal, all four capabilities ready).
+Status: active, created 2026-11-27. Lumi `v0.1.1` is released
+(`EdwinZhanCN/lumi`, 2026-11-28: tarballs and zips, no container image;
+adds `lumi update`) and runs locally on the owner's Mac (`~/.lumi`, Metal, all four capabilities ready).
 Photos speaks Home Native v2 on branch `feat/lumi-migration`
 ([decision](../../../.agents/decisions/2026-11-26-home-native-v2.md)).
 Directions below were agreed with the owner on 2026-11-27.
@@ -136,7 +136,7 @@ radxa at the next section end.
    portrait above an unrelated caption; faces `yunet-sface/v1` (128-d, 5
    landmarks) give 0.954 for the same person vs 0.079 across people; OCR
    reads 17 and 33 regions; BioCLIP returns `TreeOfLife200MCore` taxa.
-2. Done 2026-11-28 on radxa with the Mac's lumid as upstream. `@people`
+2. Done 2026-11-28 on radxa with the Mac's lumid (v0.1.1) as upstream. `@people`
    passed in record mode: upload, ingest, Lumi face recognition, clustering,
    and merge end to end. The five face records were rewritten in place
    (identical body hashes, so derivatives are unchanged); face embeddings
@@ -159,7 +159,7 @@ radxa at the next section end.
 2. Lumi PR #1 (merged, unreleased): every offering carries `exec.device`;
    `home-native-sync.py` also copies `common.json`; `home-native.lock` is
    at SDK `v1.6.0`. A Metal build passed `hn-conformance` 33/33, and beside
-   the v0.1.0 node the SDK sent it 8/8 calls.
+   the v0.1.1 node the SDK sent it 8/8 calls.
 3. Photos requires SDK `v1.6.0`; fakelumen's builtin offerings say `cpu`.
    Recorded offerings keep what the recording node advertised.
 
@@ -171,7 +171,7 @@ radxa at the next section end.
 3. `release.yml` builds and pushes the multi-arch image to GHCR on `v*`
    tags; CI smoke-runs the CPU image with Person Recognition, like the
    existing install smoke.
-4. Release Lumi `v0.1.1` (image plus L2's attribute).
+4. Release Lumi `v0.1.2` (image plus L2's attribute).
 
 ### L4 — Photos Docker deployment
 

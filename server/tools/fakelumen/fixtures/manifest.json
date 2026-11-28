@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "recordedFrom": "192.168.68.55:50051",
   "recordedAt": "2026-11-28T05:14:00Z",
-  "note": "Face recognition only: five portraits of the @people slice (web/e2e/specs/people-merge.spec.ts), recorded from Lumi v0.1.0 (YuNet + SFace, yunet-sface/v1). Contracts without recorded fixtures keep the deterministic builtin offerings: a constant 768-dim embedding, empty species results, and two stable OCR lines. Unrecorded face bodies get an empty result. Re-record per .agents/skills/lumilio-lumen-fixtures/SKILL.md; the manifest keeps the upstream offerings of each recorded contract only.",
+  "note": "Face recognition only: five portraits of the @people slice (web/e2e/specs/people-merge.spec.ts), recorded from Lumi v0.1.1 (YuNet + SFace, yunet-sface/v1). Contracts without recorded fixtures keep the deterministic builtin offerings: a constant 768-dim embedding, empty species results, and two stable OCR lines. Unrecorded face bodies get an empty result. Re-record per .agents/skills/lumilio-lumen-fixtures/SKILL.md; the manifest keeps the upstream offerings of each recorded contract only.",
   "offerings": [
     {
       "contract": "hn.face.recognize/1",

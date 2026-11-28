@@ -53,7 +53,7 @@ package `pkg/homenative` is the only client.
   (`schemaVersion` 2) keeps recorded offerings per contract. This is the
   same record/replay decision as
   [2026-08-14-lumen-record-replay](2026-08-14-lumen-record-replay.md), on
-  the new boundary. The five face fixtures were recorded from Lumi v0.1.0
+  the new boundary. The five face fixtures were recorded from Lumi v0.1.1
   (`yunet-sface/v1`, 128-d) on 2026-11-28.
 
 ## Alternatives considered
