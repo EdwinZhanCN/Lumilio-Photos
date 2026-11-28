@@ -1,0 +1,217 @@
+# Lumi migration
+
+Status: active, created 2026-11-27. Lumi `v0.1.0` is released
+(`EdwinZhanCN/lumi`, tarballs and zips, no container image) and runs
+locally on the owner's Mac (`~/.lumi`, Metal, all four capabilities ready).
+Photos speaks Home Native v2 on branch `feat/lumi-migration`
+(`546cf7b5`, [decision](../../../.agents/decisions/2026-11-26-home-native-v2.md)),
+but **does not build**: `pkg/homenative`, `proto/home_native/v2`, and
+`proto/lumi/control/v2` exist only in Lumen-SDK commit `6fa5adc` on its
+local branch `feat/home-native-contracts`, which is not pushed or tagged.
+Directions below were agreed with the owner on 2026-11-27. Next: L0.
+
+Goal: Lumi is the only inference node Photos knows. Server, Desktop,
+Docker deployment, fixtures, and documentation name Lumi; nothing installs,
+pins, supervises, or documents Lumen Hub. `git grep -i "lumen hub"` matches
+only decision records and postmortems.
+
+## Non-goals
+
+- New ML capabilities, models, or contracts beyond the five Photos uses.
+- Idle unload in lumid (Immich-style model TTL). It is a later lumid
+  feature; this plan keeps the bundled container opt-in instead.
+- An upgrader for Hub installs or Hub-era embeddings. Nothing is in
+  production; dev environments are rebuilt.
+- macOS GPU in Docker. Metal users run Lumi natively (Desktop or
+  `install.sh`).
+
+## Decisions (frozen 2026-11-27)
+
+### Lumen SDK is released, not replaced
+
+The SDK work is pushed and tagged, then Photos and Desktop require the
+tag. No `replace` directive and no `go.work` land in Photos. The SDK stays
+the only Home Native client and owner of the protocol and contract
+registry; Lumi keeps verbatim copies checked by `home-native.lock`.
+
+### One container image, runtime detected
+
+Linux `lumid` already links the CPU, CUDA, and Vulkan HAL drivers into one
+binary, so Lumi ships **one** image, `ghcr.io/edwinzhancn/lumi:<version>`,
+multi-arch (amd64, arm64). There are no `-cuda` or `-vulkan` tags and no
+`hwaccel`-style `extends` file: the only thing a user adds for a GPU is the
+device passthrough (`gpus: all`, or `devices: [/dev/dri]`), written as
+commented lines in the compose file so Unraid and Portainer work unchanged.
+
+- The image is debian-slim plus `libvulkan1` and `mesa-vulkan-drivers`.
+  CUDA's `libcuda` comes from nvidia-container-toolkit at run time, so the
+  image carries no CUDA runtime.
+- The entrypoint uses `LUMI_HOME=/lumi` (one volume for config and
+  models). It turns environment variables (`LUMI_CAPABILITIES`,
+  `LUMI_REGION`, `LUMI_SIGLIP_MODEL`, `LUMI_BIOCLIP_DATASET`,
+  `LUMI_RUNTIME`, `LUMI_NODE_NAME`) into `lumi apply --yes --no-start`,
+  then `exec lumid --config /lumi/lumid.toml` in the foreground.
+  `docker exec <c> lumi status` and `lumi logs` work as on a host.
+- `LUMI_RUNTIME=auto` (default) reuses the `lumi` driver probe: CUDA when
+  the NVIDIA driver is visible, otherwise CPU. Vulkan is experimental and
+  only runs when `LUMI_RUNTIME=vulkan`. The chosen runtime is logged and
+  shown by `lumi status`; for Vulkan, lumid logs the enumerated device so
+  a software fallback (llvmpipe) is visible.
+- Intel/AMD passthrough is `devices: [/dev/dri]` plus `group_add: [render]`.
+  The docs cover render-group GID differences between hosts.
+
+Rejected: Immich's tag suffix plus `hwaccel.ml.yml` (two settings that must
+agree; mismatch silently falls back to CPU; breaks on single-file compose
+platforms); per-backend images (the binary is the same).
+
+### Bundled and LAN nodes merge; routing is per contract and GPU-first
+
+The SDK client already merges mDNS, broker, and static resolvers and
+matches offerings per contract, so one Photos can use a bundled CPU node
+for OCR and Face and a LAN GPU node for SigLIP at the same time. The
+catalog keys vectors by embedding space, so mixed nodes never compare
+across spaces.
+
+Gap to close: `homenative.Client.targets` orders candidates by node key, a
+fixed sequential fallback. Lumi adds an offering attribute naming its
+runtime (registered in the SDK contract registry, e.g. `node.runtime` with
+values `cpu|metal|cuda|vulkan`), and the SDK ranks GPU offerings first,
+then fewer in-flight calls, then the current stable order. A node without
+the attribute ranks as CPU.
+
+### Docker deployment shapes
+
+- **Same host (opt-in).** `deploy/compose/compose.yml` gains a `lumi`
+  service under `profiles: ["ml"]`. The Server already uses
+  `network_mode: host` for mDNS, so `lumi` does too: it advertises
+  `_homenative._tcp` and the Server finds it with no config change. Enable
+  with `docker compose --profile ml up -d`.
+- **Remote node.** `deploy/compose/lumi.compose.yml` runs the same image
+  with host networking on another machine, or the user runs `install.sh`.
+  Photos discovers it; no URL is entered.
+- `lumen-{cpu,cuda,vulkan}.compose.yml` are deleted.
+
+### Desktop installs a pinned Lumi and supervises lumid itself
+
+- `lumen.lock.json` pins a Lumi release: tag, revision, per-platform
+  archive SHA-256 (darwin-arm64, windows-x64, windows-arm64), and the
+  control proto SHA-256. The generated release catalog comes from that
+  release, not from Lumen-Hub. One artifact per platform; the backend is
+  configuration, not a profile.
+- Desktop keeps its own `LUMI_HOME` under private app data, separate from
+  a user's `~/.lumi`.
+- Settings asks for capabilities (SigLIP model, Face, OCR, BioCLIP
+  dataset), runtime, region, and cache directory, replacing the Hub
+  `minimal|basic|brave` presets. Desktop writes config with
+  `lumi apply --yes --no-start --json`, replacing Hub's `config render`.
+- Desktop's existing supervisor runs `lumid --config <home>/lumid.toml`
+  directly, so the owner lock and parent liveness still bind lumid to the
+  Desktop session. It stops lumid through control `Shutdown` with the
+  `lumid.token` bearer (graceful mDNS goodbye), and kills only after the
+  timeout. Readiness and status stay on control v2 `WatchStatus`.
+- If a standalone Lumi already answers on the managed endpoint, Desktop
+  reports it and uses it instead of starting a second lumid on the same
+  port.
+
+## Execution phases
+
+### L0 — Build green on a released SDK
+
+1. Lumen-SDK: push `feat/home-native-contracts`, merge to `main`, tag
+   `v1.5.0`.
+2. Photos: `go get github.com/edwinzhancn/lumen-sdk@v1.5.0` in `server/`
+   and `desktop/`; `go mod tidy`.
+3. `task server:test`, `task desktop:test`, `task web:test`,
+   `task verify:generated`, `task atlas:check`.
+
+### L1 — Prove Photos against real Lumi, re-record fixtures
+
+1. Run a dev Server against the local lumid (`discovery_mdns_enabled`, or
+   `discovery_static_nodes = ["127.0.0.1:50051"]`). Upload a mixed set:
+   semantic search returns results, People clusters faces, OCR text is
+   searchable, species labels appear, Monitor shows the node's offerings.
+2. Re-record every fakelumen fixture from Lumi following
+   [lumilio-lumen-fixtures](../../../.agents/skills/lumilio-lumen-fixtures/SKILL.md),
+   including the five face fixtures converted from the Hub recording.
+   Review every fixture diff.
+3. Remove the remaining Server-side Hub references
+   (`server/config/profiles.go`, `server/tools/lumenlock`), regenerate
+   config examples.
+
+### L2 — GPU-first routing (SDK + Lumi)
+
+1. SDK: register the runtime attribute in `docs/home-native/contracts.md`;
+   rank `targets` GPU-first, then by in-flight calls; unit tests for mixed
+   CPU/GPU nodes and for nodes without the attribute; conformance checks
+   the attribute's values. Tag `v1.6.0`.
+2. Lumi: publish the attribute on every offering; `tools/home-native-sync.py`
+   refreshes the verbatim copies and `home-native.lock`.
+3. Photos: bump the SDK; fakelumen offerings carry the attribute.
+
+### L3 — Lumi container image (lumi repo)
+
+1. `lumi apply --runtime auto` resolves through the existing driver probe.
+2. `Dockerfile` and entrypoint as frozen above; `lumid` runs in the
+   foreground as PID 1's child with signal forwarding.
+3. `release.yml` builds and pushes the multi-arch image to GHCR on `v*`
+   tags; CI smoke-runs the CPU image with Person Recognition, like the
+   existing install smoke.
+4. Release Lumi `v0.1.1` (image plus L2's attribute).
+
+### L4 — Photos Docker deployment
+
+1. `compose.yml` `lumi` service (profile `ml`, host network, `lumi-home`
+   volume, commented GPU lines); `lumi.compose.yml` for remote nodes;
+   delete `lumen-*.compose.yml`.
+2. Pin the image by digest beside the release in `lumen.lock.json`
+   ([lumilio-pin-reconcile](../../../.agents/skills/lumilio-pin-reconcile/SKILL.md));
+   update `renovate.json`.
+3. `DockerComposeConfigurator.vue`: ML on/off, capabilities, GPU kind
+   (none, NVIDIA, Intel/AMD Vulkan), remote-node snippet.
+4. `task compose:test`; on radxa: `--profile ml` comes up, the Server
+   discovers the node, and Intel iGPU runs with `LUMI_RUNTIME=vulkan`.
+
+### L5 — Desktop manages Lumi
+
+1. Lock sync task generates the release catalog from the pinned Lumi
+   release; installer verifies archive SHA-256 and installs `lumi` and
+   `lumid` into private app data.
+2. Replace preset/profile setup with capability/runtime setup; config via
+   `lumi apply`; supervisor runs `lumid`; `Shutdown` stop with token.
+3. Delete `controlv1`, the Hub release catalog, and the Hub renderer.
+   Rename package docs and the Atlas group description; `task atlas:check`.
+4. Desktop and Settings strings through the terminology registry
+   ([lumilio-frontend-i18n](../../../.agents/skills/lumilio-frontend-i18n/SKILL.md));
+   Lumi capability names follow Lumi's catalog (图像语义分析, 人物识别,
+   OCR文字识别, BioCLIP物种识别).
+5. `task desktop:test`; Mac run: fresh install downloads and verifies the
+   pin, models download with progress, status reaches Ready, quitting
+   Desktop stops lumid gracefully, a running standalone `~/.lumi` node is
+   detected instead of colliding.
+
+### L6 — Documentation and completion
+
+1. Site docs (en, zh-cn): installation, Lumen Intelligence pages,
+   developer integration, landing sections. `README.md`, `README.en.md`,
+   `CONTRIBUTING.md`, `desktop/README.md`, `docs/lumen-catalog.md`,
+   `docs/test-assets.md`, skills that still name the Hub.
+2. Complete the plan: extract the frozen decisions into
+   `.agents/decisions/`, delete this file.
+
+## Validation boundaries
+
+- Photos and Desktop build against a tagged SDK; no `replace` or `go.work`.
+- Against real Lumi: semantic search, People, OCR, and species all
+  populate from a fresh upload; replayed fixtures are Lumi recordings.
+- Two nodes, one CPU and one GPU, both offering SigLIP: requests go to the
+  GPU node; with the GPU node gone, requests fall back without errors.
+  Capabilities split across nodes are all used.
+- Docker: `--profile ml` on Linux yields a discovered node with no Server
+  config change; without the profile, Photos boots with ML absent and
+  healthy; a remote `lumi.compose.yml` node is discovered.
+- Desktop on macOS: pinned install, Ready status, graceful stop, standalone
+  coexistence, as in L5.
+- `task server:test`, `task web:test`, `task desktop:test`,
+  `task compose:test`, `task verify:generated`, `task atlas:check` green.
+- `git grep -i "lumen hub\|lumen-hub"` matches only `.agents/decisions/`
+  and `.agents/postmortems/`.
