@@ -44,3 +44,25 @@ second per-asset job stream whose trailing jobs mostly drain nothing.
 **Use only process-local notifications** — rejected because a notification is
 intentionally not durable. The startup and one-minute recovery drain are the
 required complement to the SQLite outbox.
+
+## Note 2026-11-29: scheduler-derived passes replace the trigger
+
+The River periodic drain and `bleveocr.OutboxTrigger` were superseded when
+the catalog scheduler took over OCR index scheduling (#189): it wakes on
+every committed catalog write and derives an OCR delivery from
+`ocr_projection_pipeline_state`, so no OCR-specific wake exists. The
+trigger's `Notify` had no reader left; it and the `OCRIndexNotifier` seam
+are deleted.
+
+The scheduler had numbered passes with `MAX(ocr_index_outbox.revision)`.
+That revision counts per Asset, so after one pass completed, another Asset's
+first save (revision 1) started no pass and stayed out of search
+([postmortem 0006](../postmortems/0006-ocr-index-skipped-later-assets.md)).
+Now the pass number is the pipeline state's own counter.
+`Scheduler.ensureOCRState` bumps `source_revision` and `projection_version`
+to `projection_version + 1` whenever the outbox holds rows and the last pass
+has completed (`applied_revision >= projection_version`). It leaves a running
+pass alone, so a steady stream of saves cannot keep its batches stale. A
+late delivery of an older pass is stale in `Coordinator.ApplyOCRProjection`
+before it acknowledges a row, so its rows stay queued for the new pass. The
+SQLite outbox remains the durable recovery boundary.
