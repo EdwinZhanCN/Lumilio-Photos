@@ -26,6 +26,10 @@ type ScanRun = Schema["dto.RepositoryScanRunDTO"];
 type AssetList = Schema["dto.QueryAssetsResponseDTO"];
 type RecoveryInventory = Schema["dto.RepositoryRecoveryDTO"];
 type SetupStatus = Schema["dto.SetupStatusDTO"];
+type AssetTags = Schema["dto.AssetTagsResponseDTO"];
+type RatingAndLike = Schema["dto.UpdateRatingAndLikeRequestDTO"];
+type AddAssetTag = Schema["dto.AddAssetTagRequestDTO"];
+type AdoptResponse = Schema["dto.AdoptPrimaryRepositoryResponseDTO"];
 type TrashHolds = { count?: number };
 type RepositoryResponse = { id?: string; name?: string; path?: string };
 
@@ -124,6 +128,96 @@ async function heldCount(token: string, repositoryId: string): Promise<number> {
     { token },
   );
   return holds.count ?? 0;
+}
+
+/**
+ * The facts a Repository carries for each file in its asset sidecars: the
+ * rating, the like, and the tags a person added (sorted).
+ */
+type PortableFacts = { rating: number; liked: boolean; tags: string[] };
+
+async function setPortableFacts(token: string, assetId: string, facts: PortableFacts) {
+  const ratingAndLike: RatingAndLike = { rating: facts.rating, liked: facts.liked };
+  await api(`/api/v1/assets/${assetId}/rating-and-like`, {
+    method: "PUT",
+    token,
+    body: JSON.stringify(ratingAndLike),
+  });
+  for (const tag of facts.tags) {
+    const request: AddAssetTag = { tag_name: tag };
+    await api(`/api/v1/assets/${assetId}/tags`, {
+      method: "POST",
+      token,
+      body: JSON.stringify(request),
+    });
+  }
+}
+
+/** The portable facts the catalog holds for the one file with this name. */
+async function catalogFacts(
+  token: string,
+  repositoryId: string,
+  filename: string,
+  state: "active" | "trashed",
+): Promise<PortableFacts> {
+  const assets = await listAssets(token, repositoryId, filename, state);
+  expect(assets.items).toHaveLength(1);
+  const asset = assets.items?.[0]?.media_item?.primary_asset;
+  if (!asset?.asset_id) throw new Error(`no ${state} Asset for ${filename}`);
+  const { tags } = await api<AssetTags>(`/api/v1/assets/${asset.asset_id}/tags`, { token });
+  return {
+    rating: asset.rating ?? 0,
+    liked: asset.liked ?? false,
+    tags: (tags ?? [])
+      .filter((tag) => tag.source === "user")
+      .map((tag) => tag.tag_name ?? "")
+      .sort(),
+  };
+}
+
+/**
+ * The facts in the sidecar of a file at the Repository root, read through the
+ * container; undefined while the drain has not written it.
+ */
+function sidecarFacts(repositoryRoot: string, filename: string): PortableFacts | undefined {
+  let text: string;
+  try {
+    text = container("cat", `${repositoryRoot}/.lumilio/user/assets/${filename}.json`);
+  } catch {
+    return undefined;
+  }
+  const record = JSON.parse(text) as { rating?: number | null; liked?: boolean; tags?: string[] };
+  return {
+    rating: record.rating ?? 0,
+    liked: record.liked ?? false,
+    tags: [...(record.tags ?? [])].sort(),
+  };
+}
+
+/** Waits until the sidecar drain has written these facts for the file. */
+async function waitForSidecar(repositoryRoot: string, filename: string, facts: PortableFacts) {
+  await expect(() => {
+    expect(sidecarFacts(repositoryRoot, filename)).toEqual({
+      ...facts,
+      tags: [...facts.tags].sort(),
+    });
+  }).toPass({ timeout: SERVER_PROCESSING_TIMEOUT });
+}
+
+/** Waits until the catalog holds these facts for the file. */
+async function waitForCatalogFacts(
+  token: string,
+  repositoryId: string,
+  filename: string,
+  state: "active" | "trashed",
+  facts: PortableFacts,
+) {
+  await expect(async () => {
+    expect(await catalogFacts(token, repositoryId, filename, state)).toEqual({
+      ...facts,
+      tags: [...facts.tags].sort(),
+    });
+  }).toPass({ timeout: SERVER_PROCESSING_TIMEOUT });
 }
 
 function recoveryInventory(token: string, repositoryId: string) {
@@ -255,6 +349,15 @@ test("@storage-recovery a found folder is opened through the shared review, reco
   const assetId = await waitForAsset(token, repositoryId, scanFilename);
   const original = `${path}/${scanFilename}`;
   const checksum = containerChecksum(original);
+  // Its rating, like and user tags reach the Repository's sidecar before the
+  // catalog forgets the Repository.
+  const facts: PortableFacts = {
+    rating: 4,
+    liked: true,
+    tags: [`e2e-portable-${randomUUID().slice(0, 8)}`, "e2e-portable-family"],
+  };
+  await setPortableFacts(token, assetId, facts);
+  await waitForSidecar(path, scanFilename, facts);
   await api("/api/v1/assets/trash", {
     method: "POST",
     token,
@@ -295,6 +398,7 @@ test("@storage-recovery a found folder is opened through the shared review, reco
   await expect.poll(() => viewRow(token, repositoryId), { timeout: 30_000 }).toBeUndefined();
   container("test", "-f", `${path}/.lumiliorepo`);
   expect(containerFiles(`${path}/.lumilio/trash/files`)).toHaveLength(1);
+  expect(sidecarFacts(path, scanFilename)).toEqual({ ...facts, tags: [...facts.tags].sort() });
 
   // Open Existing Repository: the folder is a candidate again and is opened
   // through the Server's review of exactly that folder.
@@ -315,6 +419,8 @@ test("@storage-recovery a found folder is opened through the shared review, reco
   // is a new Asset; that identity is the one a restore must keep.
   const inheritedAssetId = await waitForAsset(token, identity, scanFilename, "trashed");
   expect(inheritedAssetId).not.toBe(assetId);
+  // The new Asset gets the facts back from the sidecar the Trash kept.
+  await waitForCatalogFacts(token, identity, scanFilename, "trashed", facts);
   await waitUntilIdle(token, identity);
 
   // A Server restart changes nothing: the hold and the receipt are durable.
@@ -419,6 +525,7 @@ test("@storage-recovery a found folder is opened through the shared review, reco
   await expect.poll(() => heldCount(token, identity)).toBe(0);
   expect(await waitForAsset(token, identity, scanFilename, "active")).toBe(inheritedAssetId);
   expect((await listAssets(token, identity, scanFilename, "trashed")).items ?? []).toHaveLength(0);
+  await waitForCatalogFacts(token, identity, scanFilename, "active", facts);
 });
 
 /**
@@ -461,8 +568,24 @@ test.describe("reinstall", () => {
     placeScanFixture(primary, smokeAsset(SMOKE_SCAN_ASSET), trashedName);
     await waitUntilIdle(token, primaryId);
     await scanUntilCompleted(token, primaryId);
-    await waitForAsset(token, primaryId, keptName);
+    const keptAssetId = await waitForAsset(token, primaryId, keptName);
     const trashedAssetId = await waitForAsset(token, primaryId, trashedName);
+    // Both files carry a rating, a like and user tags, written to the
+    // Primary Repository's sidecars before the catalog is lost.
+    const keptFacts: PortableFacts = {
+      rating: 5,
+      liked: true,
+      tags: [`e2e-reinstall-${suffix}`, "e2e-reinstall-family"],
+    };
+    const trashedFacts: PortableFacts = {
+      rating: 2,
+      liked: false,
+      tags: [`e2e-reinstall-trashed-${suffix}`],
+    };
+    await setPortableFacts(token, keptAssetId, keptFacts);
+    await setPortableFacts(token, trashedAssetId, trashedFacts);
+    await waitForSidecar(primaryPath, keptName, keptFacts);
+    await waitForSidecar(primaryPath, trashedName, trashedFacts);
     const keptChecksum = containerChecksum(`${primaryPath}/${keptName}`);
     const trashedChecksum = containerChecksum(`${primaryPath}/${trashedName}`);
     await api("/api/v1/assets/trash", {
@@ -473,6 +596,11 @@ test.describe("reinstall", () => {
     container("test", "!", "-e", `${primaryPath}/${trashedName}`);
     const markerBefore = container("cat", `${primaryPath}/.lumiliorepo`);
     await waitUntilIdle(token, primaryId);
+    // A trashed file keeps its sidecar until it is purged.
+    expect(sidecarFacts(primaryPath, trashedName)).toEqual({
+      ...trashedFacts,
+      tags: [...trashedFacts.tags].sort(),
+    });
 
     await reinstallKeepingStorage();
     const status = await api<SetupStatus>("/api/v1/setup/status");
@@ -522,8 +650,10 @@ test.describe("reinstall", () => {
       .click();
     const adoptResponse = await adoptResponsePromise;
     expect(adoptResponse.ok(), await adoptResponse.text()).toBe(true);
-    const adopted = (await adoptResponse.json()) as { repository?: { id?: string; role?: string } };
+    const adopted = (await adoptResponse.json()) as AdoptResponse;
     expect(adopted.repository).toMatchObject({ id: identity, role: "primary" });
+    // The adopt receipt counts the sidecars the tree carried.
+    expect(adopted.recovery?.asset_sidecar_files ?? 0).toBeGreaterThanOrEqual(2);
     await expect(page).toHaveURL(/\/$/);
 
     // The new catalog: same identity, untouched marker and originals, the
@@ -540,6 +670,10 @@ test.describe("reinstall", () => {
       .toBeGreaterThanOrEqual(1);
     await waitForAsset(adoptedToken, identity, trashedName, "trashed");
     await waitForAsset(adoptedToken, identity, keptName);
+    // The fresh catalog's Assets have their ratings, likes and user tags
+    // back, the trashed one included.
+    await waitForCatalogFacts(adoptedToken, identity, keptName, "active", keptFacts);
+    await waitForCatalogFacts(adoptedToken, identity, trashedName, "trashed", trashedFacts);
 
     // The Trash view shows the hold; restoring puts the file back as it was.
     const held = await heldCount(adoptedToken, identity);
@@ -562,5 +696,6 @@ test.describe("reinstall", () => {
     expect(containerChecksum(`${primaryPath}/${trashedName}`)).toBe(trashedChecksum);
     await expect.poll(() => heldCount(adoptedToken, identity)).toBe(held - 1);
     await waitForAsset(adoptedToken, identity, trashedName);
+    await waitForCatalogFacts(adoptedToken, identity, trashedName, "active", trashedFacts);
   });
 });

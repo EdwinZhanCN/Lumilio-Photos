@@ -98,6 +98,38 @@ time, so they are the hardest to rebuild by hand.
   `work/` file and listed in the Recovery inventory as the `temp` class,
   "Interrupted write", deletable and exportable; nothing reads it.
 
+## Validation
+
+- **Package tests.** `storage/scan` and `storage/trash` cover each lifecycle
+  case: move, new duplicate, missing and back, new content in place, rebind,
+  Trash and restore, a restore to a sibling path, and every purge.
+  `storage/assetsidecar` covers the drain: held paths, deferral, skips,
+  fences, and concurrent passes under `-race`. `catalog/repo` runs every
+  facts write path through the triggers.
+- **Server journeys (`server/app`).**
+  - `TestFreshCatalogOpenRestoresRatingLikedAndUserTags`: open into a fresh
+    catalog.
+  - `TestARegisteredCopyCarriesItsSidecarTree`: register-copy.
+  - `TestMovedRegularRepositoryReconnectsThroughTheNativeTask`: reconnect.
+  - `TestLeftoverPrimaryIsAdoptedDuringSetup`: setup adopt.
+  - `TestVolumeReconnectAcrossFilesystemImages`: rekey; needs the
+    filesystem-image fixtures.
+- **Browser E2E, the `storage-recovery` slice**
+  (`web/e2e/specs/storage-recovery.spec.ts`). Both journeys set a rating, a
+  like and user tags through the API and wait for the sidecar file in the
+  container before the catalog loses them.
+  - Remove from Lumilio, then Open Existing Repository: the inherited
+    trashed Asset has the same facts, and keeps them after restore.
+  - A reinstall that adopts the Primary Repository: the adopt receipt
+    counts the sidecars, and the kept and the trashed Asset both have the
+    same facts in the new catalog, also after restore.
+- **Repository removal** queues one removal row per bound entry. The rows
+  then cascade away with the Repository in the same transaction. The purge
+  runs through the shared lifecycle path before the Repository row is
+  deleted, so a trigger cannot tell this purge from any other without a
+  removal marker in the schema. The extra insert per entry is the same
+  order of work as the purge itself.
+
 ## Alternatives considered
 
 - **Standard XMP next to the original.** Rejected by the owner: it writes
