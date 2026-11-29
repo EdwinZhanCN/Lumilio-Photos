@@ -375,7 +375,6 @@ func run(
 		}
 	}()
 	ocrIndexWriter := bleveocr.NewWriter(database.Writer, queries, ocrIndex)
-	ocrIndexTrigger := bleveocr.NewOutboxTrigger()
 
 	// Execution budget, macro workers lane width, and process-global tool session
 	// derived strictly from the runtime manifest.
@@ -521,7 +520,6 @@ func run(
 		lumenService,
 		embeddingService,
 		ocrIndex,
-		ocrIndexTrigger,
 		appLogger.Named("asset_service"),
 	)
 	if err != nil {

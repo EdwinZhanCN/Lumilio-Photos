@@ -75,7 +75,7 @@
       "go:queue.assetMacroWorker.work": "ee151db46e97780a",
       "go:queue.continuationExecutor.JobSetStateIfRunningMany": "e4c9974c9dcaf914",
       "go:server/app.pipelineRuntime.analyze": "4d9d8ddb6b0ee596",
-      "go:server/app.run": "b28ce783246bf48f",
+      "go:server/app.run": "ed277d65cc713b93",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa"
     },
     "bootstrap": {
@@ -261,7 +261,7 @@
       "server/internal/api/handler": 18,
       "server/internal/event": 60,
       "server/internal/ingest/commit": 30,
-      "server/internal/ingest/queue": 11,
+      "server/internal/ingest/queue": 10,
       "server/internal/lifecycle": 9,
       "server/internal/search": 4,
       "server/internal/service": 27,
@@ -275,7 +275,7 @@
     "package-size": {
       "server/internal/api/handler": 18003,
       "server/internal/catalog/repo": 31113,
-      "server/internal/service": 19894,
+      "server/internal/service": 19868,
       "server/internal/storage": 14256
     }
   }

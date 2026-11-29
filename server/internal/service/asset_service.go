@@ -306,15 +306,14 @@ type assetService struct {
 	searchAssetsFusedSetFn func(ctx context.Context, params SearchAssetsParams) (fusedSearchSet, bool)
 	hydrateAssetsInOrderFn func(ctx context.Context, ids []uuid.UUID, lifecycleState *string) ([]repo.Asset, error)
 	pageAssetsBySortFn     func(ctx context.Context, ids []uuid.UUID, sortBy string, limit, offset int, lifecycleState *string) ([]repo.Asset, error)
-	ocrIndexNotifier       OCRIndexNotifier
 	trash                  AssetTrash
 }
 
 // NewAssetService is the runtime constructor with explicit SQLite roles:
 // mutations use the sole writer while library and search reads use the
-// bounded query-only WAL reader and its queries. ocrIndexNotifier wakes the
-// OCR index; the durable projection request is written to Catalog state in
-// the same transaction as the asset mutation.
+// bounded query-only WAL reader and its queries. An OCR index change is
+// written to the Catalog outbox in the same transaction as the asset
+// mutation, and the commit wakes the catalog scheduler.
 func NewAssetService(
 	q *repo.Queries,
 	writer *catalogtx.Writer,
@@ -323,7 +322,6 @@ func NewAssetService(
 	l LumenService,
 	e EmbeddingService,
 	ocrIndex *bleveocr.Index,
-	ocrIndexNotifier OCRIndexNotifier,
 	loggers ...*zap.Logger,
 ) (AssetService, error) {
 	logger := zap.NewNop()
@@ -337,7 +335,6 @@ func NewAssetService(
 		reader:           reader,
 		lumen:            l,
 		embeddingService: e,
-		ocrIndexNotifier: ocrIndexNotifier,
 	}
 	svc.semanticRetriever = aggregatesearch.NewEmbeddingRetriever(
 		reader,
@@ -748,11 +745,7 @@ func (s *assetService) DeleteAssets(ctx context.Context, request trash.Request) 
 	if s.trash == nil {
 		return trash.DeleteResult{}, ErrAssetTrashUnavailable
 	}
-	result, err := s.trash.Delete(ctx, request)
-	if err == nil && s.ocrIndexNotifier != nil {
-		s.ocrIndexNotifier.Notify()
-	}
-	return result, err
+	return s.trash.Delete(ctx, request)
 }
 
 // RestoreAssets moves the Assets' trashed files back and makes them active.
@@ -760,11 +753,7 @@ func (s *assetService) RestoreAssets(ctx context.Context, request trash.Request)
 	if s.trash == nil {
 		return trash.RestoreResult{}, ErrAssetTrashUnavailable
 	}
-	result, err := s.trash.Restore(ctx, request)
-	if err == nil && s.ocrIndexNotifier != nil {
-		s.ocrIndexNotifier.Notify()
-	}
-	return result, err
+	return s.trash.Restore(ctx, request)
 }
 
 // AddAssetToAlbum adds an asset to an album
