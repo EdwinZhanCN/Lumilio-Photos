@@ -1,6 +1,9 @@
 # Repository access: a maintenance barrier instead of a read/write lease
 
-Status: active, created 2026-10-28. Nothing in this plan has landed. The
+Status: active, created 2026-10-28. Phase 0 landed 2026-11-28 (RA0,
+#286): one failing test per audited path plus the stress test, all
+skipped unless `LUMILIO_ACCESS_PHASE0=1` (see Phase 0). Phases 1–5 have not
+started; next is Phase 1 (RA1). The
 mitigation for [postmortem 0004](../../../.agents/postmortems/0004-repository-lease-deadlocks.md)
 breaks the four cycles found on 2026-10-28 and bounds every lease wait to
 `RepositoryLeaseWait` (30 s). Any cycle that is still possible now fails one
@@ -167,6 +170,73 @@ time out on the current code:
 Add one stress test. It runs upload merge, a scan, face apply, and the
 reconciler tick against the same Repository, with reconnect and remove in
 parallel, and asserts that nothing ever blocks past its deadline.
+
+**Landed 2026-11-28 (RA0, #286).** Paths are read on `dev` after B1
+and RL0–RL4, not from the audit above.
+
+- *Opt-in.* Every test skips unless `LUMILIO_ACCESS_PHASE0=1`, and its skip
+  reason names the phase that makes it pass; that phase deletes the skip.
+  The harness is `testfixture.AccessPhase0`, `testfixture.Gate` (parks the
+  path at its wait, deterministically), and
+  `testfixture.RequireMutationGranted` (queues
+  `AcquireMutationsContext` with a 1 s bound,
+  `testfixture.MutationWait`). Phase 2 replaces the write lease with the
+  barrier; it retargets that one helper at the barrier entry. The `storage`
+  package's own test mirrors the skip helper, because it cannot import
+  `testfixture`.
+- *The tests, and what each showed on `dev` `ca604e12`.* Every
+  mutation-shaped test failed with "a lifecycle mutation queued while it was
+  parked waited 1s and was not granted: context deadline exceeded".
+  - Scan walk turn, `TestScanWalkTurnReleasesTheRepositoryWhileItWaitsForTheWriter`
+    (`storage/scan`). It parks the `ApplyDirectory` write, which the walk
+    makes while it holds the turn's handle. Fixed by Phase 4.
+  - Scan hash turn, `TestScanHashTurnReleasesTheRepositoryWhileItWaitsForTheWriter`.
+    It parks the `HashCommit` write. Fixed by Phase 4.
+  - Trash maintenance is `trash.Service.Expire` (`purge.go`), tested by
+    `TestTrashExpiryReleasesTheRepositoryWhileItWaitsForTheWriter`. It
+    parks the purge batch write. Fixed by Phase 4.
+  - Recovery maintenance is `recovery.Service.Reconcile`, tested by
+    `TestRecoveryReconcileReleasesTheRepositoryWhileItWaitsForTheWriter`.
+    It parks the reassociation audit write. Fixed by Phase 4.
+  - `BatchUploadAssets`, `TestBatchUploadReleasesTheRepositoryWhileItStreamsTheBody`
+    (`api/handler`). The client stops mid-part, and the staging file stays
+    open. Fixed by Phase 4.
+  - `SessionManager`, `TestSessionManagerDoesNotWaitForARepositoryUnderItsMutex`
+    (`ingest/upload`). This path has the inverse shape: it waits for a lease
+    while it holds `sm.mu`. So the test holds a mutation on one Repository,
+    parks a session open on it, and requires a progress read of a session
+    on another Repository to answer within 1 s. It waited the whole second.
+    Phase 4 fixes it; Phase 2's fail-fast open may already do so.
+  - Video frames, `TestVideoFramesReleaseTheRepositoryWhileTheyWaitForInference`
+    (`ingest/processors`). It parks `SemanticImageEmbed` on a real frame
+    that ffmpeg extracts, and it self-skips without ffmpeg. The task still
+    opens with the context-free `Open`. Fixed by Phase 4.
+  - Cloud import, `TestCloudImportReleasesTheRepositoryWhileItDownloads`
+    (`ingest/cloud`). The download lives in `CloudImportSource.ForEach`
+    (`cloud/ingest_source.go`), not in `sourcing/materializer.go`, which only
+    hashes a staged file. It parks `Download` while the staging file is
+    open. Fixed by Phase 4.
+  - Writer, `TestHandleOpenDoesNotWaitForALifecycleOperationWaitingForTheWriter`
+    (`storage`). RL3 removed the crop open inside `ApplyFaceResultsTx`, so
+    the 2026-10-28 cycle is gone. What remains is the stall: a rename holds
+    the lease and, through `testHookBeforeRenameCatalogCommit`, waits for a
+    writer another transaction holds. A handle open meanwhile waited out its
+    whole 1 s deadline. A control subtest passes today: with only the writer
+    held, the open answers, because its catalog refresh uses the read pool.
+    Fixed by Phase 2.
+- *The stress test.* `TestRepositoryAccessStressNothingWaitsPastItsDeadline`
+  (`storage`, external package). It runs two upload-merge workers, two scan
+  workers, one face publish-and-apply worker, and one `ReconcileAll` worker.
+  Meanwhile the Repository is moved and reconnected 8 times, then removed.
+  Every operation has a 2 s deadline, a goroutine dump is sampled every
+  millisecond, and every workload must succeed at least once.
+  - On `dev` no operation waited past 2 s. Every lease hold is short today.
+  - The test fails on the dump. A reader was parked in
+    `repositoryAccessLock.acquire` under `acquireReadContext` 129–165 times
+    per run, in 10 of 10 runs (about 0.5 s each). That is the "readers never
+    queue" decision failing.
+  - Phase 2 removes the lease. If any reader wait remains, Phase 2 points
+    the probe (`parkedInReadLease`) at it.
 
 ### Phase 1 — Lock order and bounded waits
 

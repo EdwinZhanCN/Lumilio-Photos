@@ -12,4 +12,8 @@
 // [Observer] records read operations and injects platform, mount, access and
 // placeholder facts through the write-incapable storage observer interface.
 // It is configured before use; no native hardware or chmod inference is needed.
+//
+// [AccessPhase0], [Gate], and [RequireMutationGranted] are the repository
+// access Phase 0 harness: a test parks a path at a [Gate] while it holds its
+// Repository handle, queues a lifecycle mutation, and requires it granted.
 package testfixture
