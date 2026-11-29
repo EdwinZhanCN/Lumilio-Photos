@@ -57,8 +57,9 @@ afterwards, because the packager signs the bundle and writes the update
 archive in one step. On macOS the libvips dylib closure and its modules are
 made relocatable (`@rpath` names, one rpath on the executable) and the build
 then checks that the packaged executable refers to nothing outside the
-bundle. On Windows the mingw64 DLL closure is staged beside the executable,
-and packaging must run in MSYS2 MINGW64.
+bundle. On Windows the MSYS2 DLL closure is staged beside the executable,
+and packaging must run in MSYS2 UCRT64 (MSYS2 no longer publishes libvips for
+MINGW64).
 
 The release identity comes from the environment: `LUMILIO_VERSION` is the
 product version the app reports and the updater compares.
