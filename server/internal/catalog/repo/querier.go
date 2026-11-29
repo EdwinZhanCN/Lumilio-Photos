@@ -405,7 +405,6 @@ type Querier interface {
 	GetFolderChildSummaries(ctx context.Context, arg GetFolderChildSummariesParams) ([]GetFolderChildSummariesRow, error)
 	// Aggregate stats for one graph-derived folder path and all descendants.
 	GetFolderSummary(ctx context.Context, arg GetFolderSummaryParams) (GetFolderSummaryRow, error)
-	GetHighConfidenceTextItems(ctx context.Context, arg GetHighConfidenceTextItemsParams) ([]OcrTextItem, error)
 	// The primary repository pins the Host Owner after bootstrap. Before the
 	// primary exists, the first account is the initial administrator and therefore
 	// the Host Owner.
@@ -451,10 +450,6 @@ type Querier interface {
 	GetNextStackPosition(ctx context.Context, stackID uuid.UUID) (int64, error)
 	GetOCRDocumentsByAssetIDs(ctx context.Context, assetIds string) ([]GetOCRDocumentsByAssetIDsRow, error)
 	GetOCRDocumentsForRebuild(ctx context.Context, arg GetOCRDocumentsForRebuildParams) ([]GetOCRDocumentsForRebuildRow, error)
-	GetOCRResultByAsset(ctx context.Context, assetID uuid.UUID) (OcrResult, error)
-	GetOCRStatsByModel(ctx context.Context) ([]GetOCRStatsByModelRow, error)
-	GetOCRTextItemsByAsset(ctx context.Context, assetID uuid.UUID) ([]OcrTextItem, error)
-	GetOCRTextItemsByAssetWithLimit(ctx context.Context, arg GetOCRTextItemsByAssetWithLimitParams) ([]OcrTextItem, error)
 	GetOldestActiveAdmin(ctx context.Context) (User, error)
 	GetOwnerContentAsset(ctx context.Context, arg GetOwnerContentAssetParams) (Asset, error)
 	// Ref-scoped variant of ListPHashEmbeddingsForRepository: pHash embeddings for

@@ -4,12 +4,14 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"server/config"
 	"server/internal/catalog"
+	"server/internal/catalog/catalogtx"
 	"server/internal/foundation/testutil"
 	"server/internal/search/bleveocr"
 
@@ -19,34 +21,43 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestOCRSaveUpdateDeleteTrashRestoreAndAtomicRollback(t *testing.T) {
+// ApplyOCRResultsTx replaces an Asset's OCR facts and queues its search
+// document in the caller's transaction: a second commit replaces the first,
+// a failing one rolls back with its transaction, and the lifecycle triggers
+// re-publish the document when the Asset's files move to Trash and back.
+func TestApplyOCRResultsReplacesQueuesAndRollsBackWithTheTransaction(t *testing.T) {
 	ctx := context.Background()
 	database, assetID := openOCRServiceTestDatabase(t)
 	index, err := bleveocr.Open(ctx, database.Path, database.Queries, false, nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, index.Close()) })
 	writer := bleveocr.NewWriter(database.Writer, database.Queries, index)
-	ocrService := NewOCRService(database.Queries, database.Writer)
+	apply := func(regions *homenative.TextRegions, processingTimeMs int) error {
+		return database.Writer.Transact(ctx, catalogtx.OperationBackgroundCommitBatch, nil, func(tx *sql.Tx) error {
+			return ApplyOCRResultsTx(ctx, tx, database.Queries.WithTx(tx), assetID, regions, processingTimeMs)
+		})
+	}
 
-	require.NoError(t, ocrService.SaveOCRResults(ctx, assetID, ocrFixture("Running invoice 2025", 0.95), 12))
+	require.NoError(t, apply(ocrFixture("Running invoice 2025", 0.95), 12))
 	require.Equal(t, int64(1), ocrRevision(t, database, assetID))
 	drainOCRWriter(t, writer)
 	require.Equal(t, []string{assetID.String()}, serviceSearchIDs(t, index, "invoice", false))
 
-	require.NoError(t, ocrService.SaveOCRResults(ctx, assetID, ocrFixture("Updated bicycle X-T5", 0.90), 8))
+	require.NoError(t, apply(ocrFixture("Updated bicycle X-T5", 0.90), 8))
 	require.Equal(t, int64(2), ocrRevision(t, database, assetID))
 	drainOCRWriter(t, writer)
 	require.Empty(t, serviceSearchIDs(t, index, "invoice", false))
 	require.Equal(t, []string{assetID.String()}, serviceSearchIDs(t, index, "bicycle", false))
 
-	err = ocrService.SaveOCRResults(ctx, assetID, ocrFixture("must roll back", 2), 1)
-	require.Error(t, err)
+	require.Error(t, apply(ocrFixture("must roll back", 2), 1))
 	require.Equal(t, int64(2), ocrRevision(t, database, assetID))
 	require.Equal(t, 0, serviceOutboxCount(t, database))
-	items, err := database.Queries.GetOCRTextItemsByAsset(ctx, assetID)
-	require.NoError(t, err)
-	require.Len(t, items, 1)
-	require.Equal(t, "Updated bicycle X-T5", items[0].TextContent)
+	require.Equal(t, []string{"Updated bicycle X-T5"}, ocrTexts(t, database, assetID))
+	var processingTimeMs int64
+	require.NoError(t, database.SQL.QueryRow(
+		"SELECT processing_time_ms FROM ocr_results WHERE asset_id = ?", assetID,
+	).Scan(&processingTimeMs))
+	require.Equal(t, int64(8), processingTimeMs)
 
 	// A lifecycle change re-publishes the OCR document from the catalog
 	// trigger, whichever path moved the Asset's files.
@@ -60,13 +71,21 @@ func TestOCRSaveUpdateDeleteTrashRestoreAndAtomicRollback(t *testing.T) {
 	require.Equal(t, int64(4), ocrRevision(t, database, assetID))
 	drainOCRWriter(t, writer)
 	require.Equal(t, []string{assetID.String()}, serviceSearchIDs(t, index, "bicycle", false))
+}
 
-	require.NoError(t, ocrService.DeleteOCRResults(ctx, assetID))
-	require.Equal(t, int64(5), ocrRevision(t, database, assetID))
-	drainOCRWriter(t, writer)
-	require.Empty(t, serviceSearchIDs(t, index, "bicycle", false))
-	_, err = database.Queries.GetOCRResultByAsset(ctx, assetID)
-	require.Error(t, err)
+func ocrTexts(t *testing.T, database *catalog.DB, assetID uuid.UUID) []string {
+	t.Helper()
+	rows, err := database.SQL.Query("SELECT text_content FROM ocr_text_items WHERE asset_id = ? ORDER BY id", assetID)
+	require.NoError(t, err)
+	defer rows.Close()
+	var texts []string
+	for rows.Next() {
+		var text string
+		require.NoError(t, rows.Scan(&text))
+		texts = append(texts, text)
+	}
+	require.NoError(t, rows.Err())
+	return texts
 }
 
 func openOCRServiceTestDatabase(t *testing.T) (*catalog.DB, uuid.UUID) {

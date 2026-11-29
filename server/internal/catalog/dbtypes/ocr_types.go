@@ -3,19 +3,7 @@ package dbtypes
 import (
 	"encoding/json"
 	"math"
-	"time"
 )
-
-// OCRResultMeta is a standalone OCR summary; it is not stored in
-// PhotoSpecificMetadata.
-type OCRResultMeta struct {
-	HasOCR         bool      `json:"has_ocr"`            // 是否有 OCR 结果
-	TotalCount     int       `json:"total_count"`        // 文字区域总数
-	FirstText      string    `json:"first_text"`         // 第一个识别的文字（预览）
-	ProcessingTime int       `json:"processing_time_ms"` // 处理耗时
-	GeneratedAt    time.Time `json:"generated_at"`       // 生成时间
-	ModelID        string    `json:"model_id"`           // 模型标识
-}
 
 // BoundingBoxPoint 表示多边形的一个顶点
 type BoundingBoxPoint struct {
@@ -127,15 +115,4 @@ type Position struct {
 	Line         int `json:"line"`          // 行号
 	Word         int `json:"word"`          // 词号
 	ReadingOrder int `json:"reading_order"` // 阅读顺序
-}
-
-// OCRStats 表示 OCR 处理的统计信息
-type OCRStats struct {
-	ModelID           string  `json:"model_id"`
-	TotalAssets       int     `json:"total_assets"`
-	TotalTextItems    int     `json:"total_text_items"`
-	AvgItemsPerAsset  float64 `json:"avg_items_per_asset"`
-	MinProcessingTime int     `json:"min_processing_time_ms"`
-	MaxProcessingTime int     `json:"max_processing_time_ms"`
-	AvgProcessingTime float64 `json:"avg_processing_time_ms"`
 }
