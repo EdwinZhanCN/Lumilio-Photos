@@ -11,6 +11,7 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/access"
 	"server/internal/storage/layout"
 	"server/internal/storage/repocfg"
 
@@ -48,28 +49,13 @@ func createStagedContent(t *testing.T, manager *DefaultStagingManager, repositor
 	return staged
 }
 
-func waitForQueuedMutation(t *testing.T, coordinator *RepositoryAccessCoordinator, id uuid.UUID) {
-	t.Helper()
-	lock := coordinator.lockFor(id)
-	deadline := time.Now().Add(time.Second)
-	for time.Now().Before(deadline) {
-		lock.mu.Lock()
-		queued := len(lock.waiters) > 0
-		lock.mu.Unlock()
-		if queued {
-			return
-		}
-		time.Sleep(time.Millisecond)
-	}
-	t.Fatal("lifecycle mutation never queued")
-}
-
-// Merging chunks holds the destination's lease while it reads every chunk. A
-// second lease per chunk waited behind a lifecycle mutation queued in between,
-// and that mutation waited for the destination: the upload deadlock.
+// Merging chunks holds the destination's handle while it reads every chunk.
+// A second handle per chunk would be refused once a lifecycle operation's
+// barrier is entered, while that barrier waits for the destination: each
+// chunk opens through the root the destination already holds.
 func TestOpenStagingSiblingDoesNotWaitBehindQueuedMutation(t *testing.T) {
 	_, repository := newStagingTestRepository(t, "flat", "rename")
-	coordinator := NewRepositoryAccessCoordinator()
+	coordinator := access.NewRepositoryAccessCoordinator()
 	manager := NewStagingManager(NewRepositoryFSFactory(coordinator, nil))
 	chunk := createStagedContent(t, manager, repository, "chunk-0", "chunk")
 	_, destination, err := manager.CreateStagingFile(context.Background(), repository, "merged.jpg")
@@ -78,13 +64,14 @@ func TestOpenStagingSiblingDoesNotWaitBehindQueuedMutation(t *testing.T) {
 	}
 	defer destination.Close()
 
-	mutated := make(chan struct{})
+	barrier := coordinator.EnterMaintenance(repository.RepoID)
+	defer barrier.Leave()
+	drained := make(chan error, 1)
 	go func() {
-		release := acquireMutationForTest(t, coordinator, repository.RepoID)
-		close(mutated)
-		release()
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		drained <- barrier.DrainContext(ctx)
 	}()
-	waitForQueuedMutation(t, coordinator, repository.RepoID)
 
 	opened := make(chan error, 1)
 	go func() {
@@ -100,15 +87,18 @@ func TestOpenStagingSiblingDoesNotWaitBehindQueuedMutation(t *testing.T) {
 			t.Fatal(err)
 		}
 	case <-time.After(time.Second):
-		t.Fatal("staging sibling waited behind the mutation its own handle blocks")
+		t.Fatal("staging sibling waited behind the barrier its own handle holds open")
 	}
 	if err := destination.Close(); err != nil {
 		t.Fatal(err)
 	}
 	select {
-	case <-mutated:
+	case err := <-drained:
+		if err != nil {
+			t.Fatalf("drain after the merge handle closed: %v", err)
+		}
 	case <-time.After(time.Second):
-		t.Fatal("lifecycle mutation did not acquire after the merge handle closed")
+		t.Fatal("maintenance barrier did not drain after the merge handle closed")
 	}
 }
 

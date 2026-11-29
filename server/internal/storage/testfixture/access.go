@@ -9,11 +9,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"server/internal/storage"
+	"server/internal/storage/access"
 )
 
 // AccessPhase0Env opts in to the repository-access Phase 0 tests. They lock
-// failures the current lease still has, so they fail until the phase their
+// failures repository access still has, so they fail until the phase their
 // skip reason names lands, and run only when this variable is set.
 const AccessPhase0Env = "LUMILIO_ACCESS_PHASE0"
 
@@ -33,21 +33,32 @@ func AccessPhase0(t testing.TB, fixedBy string) {
 // only has to absorb scheduling.
 const MutationWait = time.Second
 
-// RequireMutationGranted queues a lifecycle mutation on the Repositories, as
-// remove, reconnect, and the reconciler do, and fails the test unless it is
-// granted within [MutationWait]. The path is named in the failure.
-func RequireMutationGranted(t testing.TB, access *storage.RepositoryAccessCoordinator, path string, ids ...uuid.UUID) {
+// RequireMutationGranted runs the access half of a barrier lifecycle
+// operation on the Repositories, as remove and reconnect do: it takes their
+// lifecycle mutexes, enters the maintenance barrier, and waits for the
+// handles already open to close. It fails the test unless all of that
+// completes within [MutationWait]; the barrier then answers busy, which is
+// how a lifecycle operation reports a handle held across the wait under
+// test. The path is named in the failure. The barrier is left before it
+// returns.
+func RequireMutationGranted(t testing.TB, coordinator *access.RepositoryAccessCoordinator, path string, ids ...uuid.UUID) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), MutationWait)
 	defer cancel()
 	started := time.Now()
-	release, err := access.AcquireMutationsContext(ctx, ids)
+	release, err := coordinator.AcquireRepositoryLifecycleContext(ctx, ids)
 	if err != nil {
-		t.Errorf("%s: a lifecycle mutation queued while it was parked waited %s and was not granted: %v",
+		t.Errorf("%s: a lifecycle operation started while it was parked waited %s for the lifecycle mutex: %v",
 			path, time.Since(started).Round(time.Millisecond), err)
 		return
 	}
-	release()
+	defer release()
+	barrier := coordinator.EnterMaintenance(ids...)
+	defer barrier.Leave()
+	if err := barrier.DrainContext(ctx); err != nil {
+		t.Errorf("%s: a maintenance barrier entered while it was parked waited %s for its open handles to close and returned busy: %v",
+			path, time.Since(started).Round(time.Millisecond), err)
+	}
 }
 
 // Gate parks one goroutine at a point the test chooses (a catalog write, an

@@ -13,6 +13,7 @@ import (
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/access"
 	"server/internal/storage/repocfg"
 
 	"github.com/google/uuid"
@@ -30,9 +31,10 @@ var (
 	ErrRepositoryIDMismatch     = errors.New("repository ID at path does not match")
 	ErrRepositoryOriginalOnline = errors.New("registered repository is still online at its original path")
 
-	// ErrRepositoryBusy reports that a lifecycle operation could not acquire its
-	// root/repository barriers before the caller's context expired.
-	ErrRepositoryBusy = errors.New("repository resource is busy")
+	// ErrRepositoryBusy reports a Repository under a maintenance barrier, or a
+	// lifecycle operation that could not take its mutexes or drain its
+	// barrier before its deadline. It is the access package's sentinel.
+	ErrRepositoryBusy = access.ErrRepositoryBusy
 )
 
 // RepositoryConflictError reports that the repository being registered carries
@@ -175,7 +177,7 @@ func (rm *DefaultRepositoryManager) reconnectRepository(ctx context.Context, id 
 		return nil, err
 	}
 	// The role-aware policy on the projected row, before the destination is
-	// even looked at; the decision that counts is re-derived under the lease.
+	// even looked at; the decision that counts is re-derived under the mutex.
 	if err := rm.admitReconnect(ctx, *current); err != nil {
 		return nil, err
 	}
@@ -219,16 +221,18 @@ func (rm *DefaultRepositoryManager) reconnectRepository(ctx context.Context, id 
 	} else {
 		storageLocationID = *associatedStorageLocationID
 	}
-	releaseMutation, err := rm.files.AccessCoordinator().AcquireMutationsContext(ctx, []uuid.UUID{repoUUID})
+	// The destination Storage Location's mutex is shared with its other
+	// child operations and keeps a reconnect of that Location out.
+	releaseMutation, err := rm.acquireLifecycleLeases(ctx, storageLocationID, repoUUID)
 	if err != nil {
-		return nil, fmt.Errorf("%w: repository is busy: %v", ErrRepositoryBusy, err)
+		return nil, err
 	}
 	defer releaseMutation()
 	current, err = rm.GetRepository(id)
 	if err != nil {
 		return nil, err
 	}
-	// Under the lease the marker at the registered path decides again: an
+	// Under the mutex the marker at the registered path decides again: an
 	// original that came back online is refused, an unreadable one admits
 	// nothing, and only a positively unavailable one is reconnected.
 	if err := rm.admitReconnect(ctx, *current); err != nil {
@@ -250,36 +254,41 @@ func (rm *DefaultRepositoryManager) reconnectRepository(ctx context.Context, id 
 			return nil, fmt.Errorf("%w: repository activity is %s", ErrRepositoryBusy, current.Activity)
 		}
 	}
-	// A rule change enters maintenance first, in its own statement, so no
+	// The reconnect is a barrier operation. It enters maintenance in memory
+	// and then in its own catalog statement, so no new handle opens and no
 	// scan, upload or Trash command can write the index between the
 	// preflight and the cutover; the preflight then reads a frozen index.
-	// Until the cutover commits, any failure hands the barrier back.
-	rekeyMaintenance := false
-	if plan.needed() {
-		if _, err := rm.queries.BeginRepositoryMaintenance(ctx, repo.BeginRepositoryMaintenanceParams{
-			RepoID: repoUUID, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
-		}); err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
-				return nil, fmt.Errorf("%w: repository has active work", ErrRepositoryBusy)
-			}
-			return nil, fmt.Errorf("enter rekey maintenance: %w", err)
+	// It then waits for the handles already open to close, so none of them
+	// writes into a tree after the path moves. Until the cutover commits, any
+	// failure hands the barrier back.
+	barrier := rm.enterMaintenance(repoUUID)
+	defer barrier.Leave()
+	if _, err := rm.queries.BeginRepositoryMaintenance(ctx, repo.BeginRepositoryMaintenanceParams{
+		RepoID: repoUUID, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
+	}); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, fmt.Errorf("%w: repository has active work", ErrRepositoryBusy)
 		}
-		rekeyMaintenance = true
-		previousReachability := current.Reachability
-		defer func() {
-			if !rekeyMaintenance {
-				return
-			}
-			cleanup, cancel := catalogtx.CleanupContext(ctx)
-			defer cancel()
-			_, _ = rm.queries.EndRepositoryMaintenance(cleanup, repo.EndRepositoryMaintenanceParams{
-				RepoID: repoUUID, Reachability: previousReachability,
-				Activity: dbtypes.RepositoryActivityIdle, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
-			})
-		}()
+		return nil, fmt.Errorf("enter reconnect maintenance: %w", err)
+	}
+	maintenanceHeld := true
+	previousReachability := current.Reachability
+	defer func() {
+		if !maintenanceHeld {
+			return
+		}
+		cleanup, cancel := catalogtx.CleanupContext(ctx)
+		defer cancel()
+		_, _ = rm.queries.EndRepositoryMaintenance(cleanup, repo.EndRepositoryMaintenanceParams{
+			RepoID: repoUUID, Reachability: previousReachability,
+			Activity: dbtypes.RepositoryActivityIdle, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
+		})
+	}()
+	if err := barrier.DrainContext(ctx); err != nil {
+		return nil, err
 	}
 	// Every live key must stay distinct under the destination rule; a
-	// collision refuses the whole reconnect under the lease, with the pairs
+	// collision refuses the whole reconnect under the barrier, with the pairs
 	// named and nothing changed.
 	if err := rm.preflightRekey(ctx, repoUUID, plan); err != nil {
 		return nil, err
@@ -343,13 +352,21 @@ func (rm *DefaultRepositoryManager) reconnectRepository(ctx context.Context, id 
 			UpdatedAt:         dbtypes.NewTimestamp(now),
 		})
 	} else {
+		// The path moves still in maintenance, and the repository leaves it
+		// in the same transaction.
 		dbRepo, err = queries.UpdateRepositoryPath(ctx, repo.UpdateRepositoryPathParams{
 			RepoID:            repoUUID,
 			Path:              cleanPath,
 			StorageLocationID: storageLocationID,
-			Reachability:      dbtypes.RepositoryReachabilityActive,
+			Reachability:      dbtypes.RepositoryReachabilityMaintenance,
 			UpdatedAt:         dbtypes.NewTimestamp(now),
 		})
+		if err == nil {
+			dbRepo, err = queries.EndRepositoryMaintenance(ctx, repo.EndRepositoryMaintenanceParams{
+				RepoID: repoUUID, Reachability: dbtypes.RepositoryReachabilityActive,
+				Activity: dbtypes.RepositoryActivityIdle, UpdatedAt: dbtypes.NewTimestamp(now),
+			})
+		}
 	}
 	if err != nil {
 		// The audit log is a file in the repository: write it after the
@@ -377,12 +394,14 @@ func (rm *DefaultRepositoryManager) reconnectRepository(ctx context.Context, id 
 	if err := tx.Commit(); err != nil {
 		return failInTx(fmt.Errorf("commit repository reconnect: %w", err))
 	}
+	// The cutover is durable. Without a rekey it also ended the catalog
+	// maintenance; with one, the journal owns that barrier from here.
+	maintenanceHeld = false
 	if plan.needed() {
-		// The cutover is durable and the journal owns the barrier from here:
-		// the rekey runs in bounded batches outside the cutover transaction,
-		// and a crash or failure leaves the repository in maintenance with
-		// the operation running, which startup recovery finishes.
-		rekeyMaintenance = false
+		// The rekey runs in bounded batches outside the cutover transaction,
+		// still under the in-memory barrier, and a crash or failure leaves the
+		// repository in maintenance with the operation running, which startup
+		// recovery finishes.
 		if err := rm.updateLifecycleOperationPhase(ctx, operation.OperationID, lifecyclePhaseCatalogCommitted, nil); err != nil {
 			return nil, fmt.Errorf("%w: repository reconnected but its journal phase could not be recorded: %v", ErrLifecycleRecoveryRequired, err)
 		}
@@ -527,24 +546,38 @@ func (rm *DefaultRepositoryManager) RegisterRepositoryCopy(ctx context.Context, 
 		return nil, fmt.Errorf("invalid register-copy target: %w", err)
 	}
 	// The new identity is held with the copied one, so addRepository runs
-	// with every lease it needs already held: leases are not reentrant, and a
-	// Storage Location read of its own would wait behind a Location mutation
-	// that waits for ours.
+	// with every mutex it needs already held: the mutexes are not reentrant,
+	// and a Storage Location mutex of its own would wait behind a Location
+	// operation that waits for ours.
 	releaseLeases, err := rm.acquireLifecycleLeases(ctx, storageLocationID, previousUUID, newUUID)
 	if err != nil {
 		_ = rm.failLifecycleOperation(ctx, operation.OperationID, true, err,
 			registerRepositoryCopyRollbackData{PreviousRepositoryID: previousID})
 		return nil, err
 	}
+	// Register-copy rewrites the identity in the copied tree, so it is a
+	// barrier operation: no handle on either identity opens until it ends,
+	// and the ones already open close first. It changes no existing catalog
+	// row, and its journal settles a crash, so the barrier stays in memory.
+	barrier := rm.enterMaintenance(previousUUID, newUUID)
 	locksReleased := false
 	releaseLocks := func() {
 		if locksReleased {
 			return
 		}
 		locksReleased = true
+		barrier.Leave()
 		releaseLeases()
 	}
 	defer releaseLocks()
+	if err := barrier.DrainContext(ctx); err != nil {
+		// The drain can end with ctx; the refusal is still recorded.
+		cleanup, cancel := catalogtx.CleanupContext(ctx)
+		defer cancel()
+		_ = rm.failLifecycleOperation(cleanup, operation.OperationID, true, err,
+			registerRepositoryCopyRollbackData{PreviousRepositoryID: previousID})
+		return nil, err
+	}
 	plan, err := planPrivatePreservation(cleanPath, RecoveryEventRegisterCopy, operation.Actor, operation.RequestID, previousID, newID, time.Now())
 	if err != nil {
 		_ = rm.failLifecycleOperation(ctx, operation.OperationID, true, err,

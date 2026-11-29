@@ -18,6 +18,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	hashutil "server/internal/media/hash"
+	"server/internal/storage/access"
 	"server/internal/storage/layout"
 
 	"github.com/google/uuid"
@@ -75,39 +76,36 @@ type WalkIssue struct {
 
 type RepositoryFSFactory struct {
 	identity RepositoryIdentityDetector
-	access   *RepositoryAccessCoordinator
+	access   *access.RepositoryAccessCoordinator
 	queries  *repo.Queries
 }
 
-func NewRepositoryFSFactory(access *RepositoryAccessCoordinator, queries *repo.Queries) *RepositoryFSFactory {
-	if access == nil {
-		access = NewRepositoryAccessCoordinator()
+func NewRepositoryFSFactory(coordinator *access.RepositoryAccessCoordinator, queries *repo.Queries) *RepositoryFSFactory {
+	if coordinator == nil {
+		coordinator = access.NewRepositoryAccessCoordinator()
 	}
-	return &RepositoryFSFactory{access: access, queries: queries}
+	return &RepositoryFSFactory{access: coordinator, queries: queries}
 }
 
-func (f *RepositoryFSFactory) AccessCoordinator() *RepositoryAccessCoordinator {
+func (f *RepositoryFSFactory) AccessCoordinator() *access.RepositoryAccessCoordinator {
 	if f == nil {
 		return nil
 	}
 	return f.access
 }
 
-// RepositoryLeaseWait bounds a lease wait whose context has no deadline of
-// its own. Leases are not reentrant, and a holder may itself be waiting for
-// SQLite's writer, a governor slot, or a second lease; an unbounded wait turns
-// any such cycle into a server-wide wedge, while a bounded one fails one
-// retryable operation with ErrRepositoryBusy. Cleanup that must run after its
-// caller's context ended bounds a detached context by it.
-const RepositoryLeaseWait = 30 * time.Second
-
 // OpenContext verifies catalog reachability and the portable repository
 // marker before returning any media capability. A Storage Location is an
 // authorization scope, not an I/O health gate: the opened repository's own
 // path and marker decide access, and parent registration state never
-// participates. The wait for the in-process repository lease ends with ctx,
-// and at the latest after RepositoryLeaseWait, so lifecycle maintenance
-// cannot leave a request or job blocked.
+// participates.
+//
+// The open never waits for a Repository. While a maintenance barrier covers
+// the Repository, in memory or in its catalog row, it returns
+// ErrRepositoryBusy at once, and the caller retries: a River job snoozes, an
+// HTTP request answers with the busy Problem. Otherwise the handle is counted
+// before the row is read, so a barrier entered after this point waits for the
+// handle to close before it changes the path the handle resolved.
 func (f *RepositoryFSFactory) OpenContext(ctx context.Context, repository repo.Repository) (*RepositoryFS, error) {
 	if f == nil || f.access == nil {
 		return nil, fmt.Errorf("%w: factory is unavailable", ErrRepositoryUnavailable)
@@ -115,12 +113,17 @@ func (f *RepositoryFSFactory) OpenContext(ctx context.Context, repository repo.R
 	if ctx == nil {
 		return nil, errors.New("context is required")
 	}
-	if f.queries == nil && repository.Reachability != dbtypes.RepositoryReachabilityActive {
-		return nil, fmt.Errorf("%w: reachability=%s", ErrRepositoryUnavailable, repository.Reachability)
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
-	release, err := f.access.acquireReadContext(ctx, repository.RepoID)
+	if f.queries == nil {
+		if err := reachabilityAdmitsHandle(repository); err != nil {
+			return nil, err
+		}
+	}
+	release, err := f.access.AdmitHandle(repository.RepoID)
 	if err != nil {
-		return nil, fmt.Errorf("%w: repository is busy: %v", ErrRepositoryBusy, err)
+		return nil, err
 	}
 	if f.queries != nil {
 		current, err := f.queries.GetRepository(ctx, repository.RepoID)
@@ -129,10 +132,14 @@ func (f *RepositoryFSFactory) OpenContext(ctx context.Context, repository repo.R
 			return nil, fmt.Errorf("%w: refresh repository location: %v", ErrRepositoryUnavailable, err)
 		}
 		repository = current
-		if repository.Reachability != dbtypes.RepositoryReachabilityActive {
+		if err := reachabilityAdmitsHandle(repository); err != nil {
 			release()
-			return nil, fmt.Errorf("%w: reachability=%s", ErrRepositoryUnavailable, repository.Reachability)
+			return nil, err
 		}
+	}
+	if f.access.StorageLocationInMaintenance(repository.StorageLocationID) {
+		release()
+		return nil, fmt.Errorf("%w: the repository's Storage Location is under maintenance", ErrRepositoryBusy)
 	}
 	root, err := os.OpenRoot(repository.Path)
 	if err != nil {
@@ -163,6 +170,20 @@ func (f *RepositoryFSFactory) OpenContext(ctx context.Context, repository repo.R
 	}, nil
 }
 
+// reachabilityAdmitsHandle refuses a handle on a row that is not active. A
+// row in maintenance is a barrier persisted by a lifecycle operation, the
+// same busy answer as the in-memory one; the other states are unavailable.
+func reachabilityAdmitsHandle(repository repo.Repository) error {
+	switch repository.Reachability {
+	case dbtypes.RepositoryReachabilityActive:
+		return nil
+	case dbtypes.RepositoryReachabilityMaintenance:
+		return fmt.Errorf("%w: repository is under maintenance", ErrRepositoryBusy)
+	default:
+		return fmt.Errorf("%w: reachability=%s", ErrRepositoryUnavailable, repository.Reachability)
+	}
+}
+
 func classifyStorageLocationError(name string, err error) error {
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
@@ -181,8 +202,9 @@ func classifyRepositoryEntryError(name string, err error) error {
 	return fmt.Errorf("repository entry %s: %w", name, err)
 }
 
-// RepositoryFS owns one os.Root plus the lifecycle read lease associated with
-// it. Close is idempotent and waits for in-flight methods.
+// RepositoryFS owns one os.Root and counts as one open handle on its
+// Repository until Close, so a maintenance barrier waits for it. Close is
+// idempotent and waits for in-flight methods.
 type RepositoryFS struct {
 	identity     RepositoryIdentityDetector
 	mu           sync.RWMutex
@@ -192,7 +214,7 @@ type RepositoryFS struct {
 	closed       bool
 }
 
-// RepositoryFile keeps the rooted filesystem lease alive for the lifetime of
+// RepositoryFile keeps its rooted filesystem handle open for the lifetime of
 // a staging file descriptor. Closing it releases both resources exactly once.
 type RepositoryFile struct {
 	*os.File

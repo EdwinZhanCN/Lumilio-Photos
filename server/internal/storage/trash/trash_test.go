@@ -12,6 +12,7 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage"
 )
 
 func (f *fixture) setRating(assetID uuid.UUID, rating int) {
@@ -291,6 +292,32 @@ func TestDeleteRefusesAnOfflineRepositoryAndMovesNothing(t *testing.T) {
 	}
 	if !f.exists(online, "a.jpg") || f.lifecycleState(assetID) != "active" {
 		t.Fatal("a refused delete moved a file or changed the catalog")
+	}
+}
+
+// A Repository under a maintenance barrier, in memory or in its catalog
+// row, refuses the delete as busy: the rejection keeps the busy cause, so
+// the request is answered as retryable rather than offline.
+func TestDeleteOnARepositoryUnderMaintenanceIsBusyAndMovesNothing(t *testing.T) {
+	f := newFixture(t)
+	repository := f.addRepository("photos")
+	f.write(repository, "a.jpg", "photo")
+	f.index(repository)
+	assetID := f.assetAt(repository, "a.jpg")
+
+	barrier := f.files.AccessCoordinator().EnterMaintenance(repository.RepoID)
+	if _, err := f.trash.Delete(f.ctx, f.request(assetID)); !errors.Is(err, storage.ErrRepositoryBusy) {
+		t.Fatalf("delete under the in-memory barrier = %v, want busy", err)
+	}
+	barrier.Leave()
+	if _, err := f.database.SQL.ExecContext(f.ctx, `UPDATE repositories SET reachability = 'maintenance' WHERE repo_id = ?`, repository.RepoID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.trash.Delete(f.ctx, f.request(assetID)); !errors.Is(err, storage.ErrRepositoryBusy) {
+		t.Fatalf("delete on a maintenance row = %v, want busy", err)
+	}
+	if !f.exists(repository, "a.jpg") || f.lifecycleState(assetID) != "active" {
+		t.Fatal("a busy delete moved a file or changed the catalog")
 	}
 }
 

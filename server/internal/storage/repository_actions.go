@@ -332,8 +332,9 @@ func (rm *DefaultRepositoryManager) RepositoryActionPolicyFor(ctx context.Contex
 }
 
 // admitRepositoryAction re-derives the policy from the row the caller holds
-// under its barrier and refuses with the typed error when the action is
-// withheld. Callers pass the row they re-read after acquiring the lease.
+// under its lifecycle mutex and refuses with the typed error when the action is
+// withheld. Callers pass the row they re-read after acquiring the lifecycle
+// mutex.
 func (rm *DefaultRepositoryManager) admitRepositoryAction(ctx context.Context, repository repo.Repository, action RepositoryAction) error {
 	policy, err := rm.RepositoryActionPolicyFor(ctx, repository)
 	if err != nil {

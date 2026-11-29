@@ -124,7 +124,7 @@ func TestRepositoryEnqueueGateDoesNotWaitForOpenMediaLease(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	releaseStorageLocationMutation, err := manager.files.AccessCoordinator().AcquireStorageLocationMutationContext(ctx, storageLocation.StorageLocationID)
+	releaseStorageLocationMutation, err := manager.files.AccessCoordinator().AcquireStorageLocationLifecycleContext(ctx, storageLocation.StorageLocationID)
 	if err != nil {
 		t.Fatal(err)
 	}

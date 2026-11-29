@@ -21,6 +21,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
+	"server/internal/storage/access"
 	"server/internal/storage/layout"
 	"server/internal/storage/scan"
 	"server/internal/storage/testfixture"
@@ -63,7 +64,7 @@ func newFixture(t *testing.T) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	files := storage.NewRepositoryFSFactory(storage.NewRepositoryAccessCoordinator(), database.Queries)
+	files := storage.NewRepositoryFSFactory(access.NewRepositoryAccessCoordinator(), database.Queries)
 	manager, err := storage.NewRepositoryManager(database.Writer, database.Reader, database.Queries, database.ReaderQueries, zap.NewNop(), nil, files)
 	if err != nil {
 		t.Fatal(err)
@@ -437,6 +438,30 @@ func TestRecoveryRefusesAnUnreachableRepository(t *testing.T) {
 	}
 	if result, err := f.recovery.ReconcileAll(f.ctx); err != nil || result != (ReconcileResult{}) {
 		t.Fatalf("reconcile all with an offline repository = %+v, err=%v", result, err)
+	}
+}
+
+// A Repository under a maintenance barrier refuses the recovery actions as
+// busy, still an unreachable Repository to the recovery pass, so the
+// request answers busy rather than unavailable and nothing is written.
+func TestRecoveryAnswersBusyUnderTheMaintenanceBarrier(t *testing.T) {
+	f := newFixture(t)
+	opened, _ := f.openLeftover(nil)
+	barrier := f.files.AccessCoordinator().EnterMaintenance(opened.RepoID)
+	_, err := f.recovery.Inventory(f.ctx, opened.RepoID)
+	if !errors.Is(err, storage.ErrRepositoryBusy) || !errors.Is(err, ErrRepositoryOffline) {
+		t.Fatalf("inventory under the in-memory barrier = %v, want busy and unreachable", err)
+	}
+	barrier.Leave()
+
+	now := dbtypes.NewTimestamp(time.Now().UTC())
+	if _, err := f.database.Queries.BeginRepositoryMaintenance(f.ctx, repo.BeginRepositoryMaintenanceParams{
+		RepoID: opened.RepoID, UpdatedAt: now,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.recovery.DeleteItem(f.ctx, opened.RepoID, "any", Request{}); !errors.Is(err, storage.ErrRepositoryBusy) {
+		t.Fatalf("delete on a Repository the catalog records in maintenance = %v, want busy", err)
 	}
 }
 

@@ -13,6 +13,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
+	"server/internal/storage/access"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -32,7 +33,7 @@ func TestStartRepositoryImportRejectsOfflineDestination(t *testing.T) {
 	if err := catalog.Migrate(ctx); err != nil {
 		t.Fatal(err)
 	}
-	files := storage.NewRepositoryFSFactory(storage.NewRepositoryAccessCoordinator(), catalog.Queries)
+	files := storage.NewRepositoryFSFactory(access.NewRepositoryAccessCoordinator(), catalog.Queries)
 	manager, err := storage.NewRepositoryManager(catalog.Writer, catalog.Reader, catalog.Queries, catalog.ReaderQueries, zap.NewNop(), nil, files)
 	if err != nil {
 		t.Fatal(err)

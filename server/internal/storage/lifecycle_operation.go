@@ -580,6 +580,35 @@ func (rm *DefaultRepositoryManager) RecoverLifecycleOperations(ctx context.Conte
 			return fmt.Errorf("%w: unsupported operation kind %q", ErrLifecycleRecoveryRequired, operation.Kind)
 		}
 	}
+	return rm.releaseUnjournaledRepositoryMaintenance(ctx)
+}
+
+// releaseUnjournaledRepositoryMaintenance ends the catalog maintenance no
+// operation owns any more. At startup no barrier is held in memory, so once
+// every journal is settled a Repository row still in maintenance was left by
+// a crash before its operation's journal began (a reconnect enters
+// maintenance before its journal). Ending it lets handles open again; the
+// reconcile that follows decides reachability. While any journal is still
+// open, the rows are left to it.
+func (rm *DefaultRepositoryManager) releaseUnjournaledRepositoryMaintenance(ctx context.Context) error {
+	operations, err := rm.queries.ListIncompleteLifecycleOperations(ctx)
+	if err != nil {
+		return fmt.Errorf("list incomplete lifecycle operations: %w", err)
+	}
+	for _, operation := range operations {
+		if operation.Kind != LifecycleKindTrashAssets && operation.Kind != LifecycleKindRestoreAssets {
+			return nil
+		}
+	}
+	repositories, err := rm.queries.ListRepositories(ctx)
+	if err != nil {
+		return fmt.Errorf("list repositories: %w", err)
+	}
+	for _, repository := range repositories {
+		if err := rm.releaseOrphanedRepositoryMaintenance(ctx, repository); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -661,7 +690,8 @@ func (rm *DefaultRepositoryManager) recoverRenameRepositoryOperation(ctx context
 
 // recoverDetachRepositoryOperation: the removal commits its journal in the
 // same transaction, so a running detach at startup never reached that
-// commit; the row is still there and nothing happened.
+// commit; the row is still there and nothing happened, except perhaps the
+// maintenance barrier the removal had already committed, which is released.
 func (rm *DefaultRepositoryManager) recoverDetachRepositoryOperation(ctx context.Context, operation repo.LifecycleOperation) error {
 	var payload detachRepositoryOperationPayload
 	if err := json.Unmarshal(operation.Payload, &payload); err != nil {
@@ -671,11 +701,15 @@ func (rm *DefaultRepositoryManager) recoverDetachRepositoryOperation(ctx context
 	if err != nil {
 		return fmt.Errorf("%w: invalid detach repository ID", ErrLifecycleRecoveryRequired)
 	}
-	if _, err := rm.queries.GetRepository(ctx, repositoryID); errors.Is(err, sql.ErrNoRows) {
+	current, err := rm.queries.GetRepository(ctx, repositoryID)
+	if errors.Is(err, sql.ErrNoRows) {
 		return rm.completeRecoveredLifecycleOperation(ctx, operation.OperationID,
 			detachRepositoryOperationResult{RepositoryID: payload.RepositoryID, FilesPreserved: true})
 	} else if err != nil {
 		return fmt.Errorf("recover detach: %w", err)
+	}
+	if err := rm.releaseOrphanedRepositoryMaintenance(ctx, current); err != nil {
+		return err
 	}
 	return rm.recoverLifecycleOperationFailure(ctx, operation.OperationID, true,
 		errors.New("repository detach was interrupted before its catalog commit"), nil)
@@ -714,11 +748,33 @@ func (rm *DefaultRepositoryManager) recoverReconnectRepositoryOperation(ctx cont
 			RepositoryID: payload.RepositoryID, StorageLocationID: payload.StorageLocationID, FilesPreserved: true,
 		})
 	case payload.OldPath:
+		// The reconnect enters maintenance in its own statement before the
+		// cutover; a crash in between leaves that barrier behind.
+		if err := rm.releaseOrphanedRepositoryMaintenance(ctx, current); err != nil {
+			return err
+		}
 		return rm.recoverLifecycleOperationFailure(ctx, operation.OperationID, true,
 			errors.New("repository reconnect was interrupted before its catalog commit"), nil)
 	default:
 		return fmt.Errorf("%w: repository path changed outside the reconnect operation", ErrLifecycleRecoveryRequired)
 	}
+}
+
+// releaseOrphanedRepositoryMaintenance ends the catalog maintenance a
+// barrier operation committed before it was interrupted. The in-memory
+// barrier died with the process; the row is returned to active and idle,
+// and startup reconciliation then records the reachability it finds on disk.
+func (rm *DefaultRepositoryManager) releaseOrphanedRepositoryMaintenance(ctx context.Context, current repo.Repository) error {
+	if current.Reachability != dbtypes.RepositoryReachabilityMaintenance {
+		return nil
+	}
+	if _, err := rm.queries.EndRepositoryMaintenance(ctx, repo.EndRepositoryMaintenanceParams{
+		RepoID: current.RepoID, Reachability: dbtypes.RepositoryReachabilityActive,
+		Activity: dbtypes.RepositoryActivityIdle, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
+	}); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("release interrupted repository maintenance: %w", err)
+	}
+	return nil
 }
 
 func (rm *DefaultRepositoryManager) recoverOpenRepositoryOperation(ctx context.Context, operation repo.LifecycleOperation) error {

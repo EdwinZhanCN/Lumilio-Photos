@@ -675,7 +675,7 @@ func (rm *DefaultRepositoryManager) reconnectStorageLocation(ctx context.Context
 		return nil, errors.New("repository catalog transaction is unavailable")
 	}
 	coordinator := rm.files.AccessCoordinator()
-	releaseStorageLocation, err := coordinator.AcquireStorageLocationMutationContext(ctx, storageLocationID)
+	releaseStorageLocation, err := coordinator.AcquireStorageLocationLifecycleContext(ctx, storageLocationID)
 	if err != nil {
 		return nil, fmt.Errorf("%w: Storage Location is busy: %v", ErrRepositoryBusy, err)
 	}
@@ -737,15 +737,19 @@ func (rm *DefaultRepositoryManager) reconnectStorageLocation(ctx context.Context
 		repositoryIDs = append(repositoryIDs, repository.RepoID)
 	}
 
-	releaseRepositories, err := coordinator.AcquireMutationsContext(ctx, repositoryIDs)
+	releaseRepositories, err := coordinator.AcquireRepositoryLifecycleContext(ctx, repositoryIDs)
 	if err != nil {
 		return nil, fmt.Errorf("%w: child repository is busy: %v", ErrRepositoryBusy, err)
 	}
 	defer releaseRepositories()
 
-	// Commit the maintenance barrier before changing any paths. HTTP reads and
-	// every BeginRepositoryActivity caller can now observe/refuse this storageLocation and
-	// its children, instead of maintenance existing only inside the final tx.
+	// The barrier on the Location covers its children: from here no handle
+	// opens on any of them, in memory first and then through the committed
+	// catalog rows. HTTP reads and every BeginRepositoryActivity caller can
+	// observe or refuse this Storage Location and its children, instead of
+	// maintenance existing only inside the final transaction.
+	barrier := coordinator.EnterStorageLocationMaintenance(storageLocationID, repositoryIDs...)
+	defer barrier.Leave()
 	maintenanceTx, err := rm.writer.BeginTx(ctx, catalogtx.OperationStorageLocationRelocateMaintenance, nil)
 	if err != nil {
 		return nil, fmt.Errorf("begin Storage Location maintenance: %w", err)
@@ -791,6 +795,12 @@ func (rm *DefaultRepositoryManager) reconnectStorageLocation(ctx context.Context
 			})
 		}
 	}()
+
+	// The handles already open on the children close before any path
+	// moves, so none of them writes into a tree after the reconnect commits.
+	if err := barrier.DrainContext(ctx); err != nil {
+		return nil, err
+	}
 
 	// Under the barrier every child's live keys must stay distinct under its
 	// destination rule before any row changes; one collision refuses the
@@ -1065,11 +1075,22 @@ func (rm *DefaultRepositoryManager) DeleteStorageLocation(ctx context.Context, i
 		return ErrStorageLocationNotRemovable
 	}
 	coordinator := rm.files.AccessCoordinator()
-	releaseStorageLocation, err := coordinator.AcquireStorageLocationMutationContext(ctx, storageLocationID)
+	releaseStorageLocation, err := coordinator.AcquireStorageLocationLifecycleContext(ctx, storageLocationID)
 	if err != nil {
 		return fmt.Errorf("%w: Storage Location is busy: %v", ErrRepositoryBusy, err)
 	}
 	defer releaseStorageLocation()
+	// Delete is a barrier operation on the Location. Under the exclusive
+	// mutex it has no child Repository, so there is no handle to drain; the
+	// barrier refuses any handle whose row still names the Location until
+	// the row is gone. It commits in one transaction without a journal, so
+	// the barrier stays in memory: a catalog maintenance status would
+	// outlive a crash with nothing to settle it.
+	barrier := coordinator.EnterStorageLocationMaintenance(storageLocationID)
+	defer barrier.Leave()
+	if err := barrier.DrainContext(ctx); err != nil {
+		return err
+	}
 	impact, err := rm.PreviewStorageLocationRemoval(ctx, id)
 	if err != nil {
 		return err

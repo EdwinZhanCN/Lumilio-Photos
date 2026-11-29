@@ -42,6 +42,7 @@ import (
 	"server/internal/search/bleveocr"
 	"server/internal/service"
 	"server/internal/storage"
+	"server/internal/storage/access"
 	"server/internal/storage/artifact"
 	"server/internal/storage/layout"
 	"server/internal/storage/locations"
@@ -422,7 +423,7 @@ func run(
 	}
 
 	// Initialize new repository-based storage system
-	repositoryAccess := storage.NewRepositoryAccessCoordinator()
+	repositoryAccess := access.NewRepositoryAccessCoordinator()
 	repositoryFiles := storage.NewRepositoryFSFactory(repositoryAccess, queries)
 	repoManager, err := storage.NewRepositoryManager(database.Writer, database.Reader, queries, database.ReaderQueries, repositoryLogger, repoAuditProvider, repositoryFiles)
 	if err != nil {

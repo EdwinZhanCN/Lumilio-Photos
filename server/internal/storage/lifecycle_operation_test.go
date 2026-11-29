@@ -14,6 +14,7 @@ import (
 	"server/internal/catalog"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/access"
 	"server/internal/storage/layout"
 	"server/internal/storage/repocfg"
 
@@ -36,7 +37,7 @@ func newCatalogRepositoryManager(t *testing.T) (*catalog.DB, *DefaultRepositoryM
 	if err := catalog.Migrate(ctx); err != nil {
 		t.Fatal(err)
 	}
-	files := NewRepositoryFSFactory(NewRepositoryAccessCoordinator(), catalog.Queries)
+	files := NewRepositoryFSFactory(access.NewRepositoryAccessCoordinator(), catalog.Queries)
 	manager, err := NewRepositoryManager(catalog.Writer, catalog.Reader, catalog.Queries, catalog.ReaderQueries, zap.NewNop(), nil, files)
 	if err != nil {
 		t.Fatal(err)
@@ -818,7 +819,7 @@ func TestRemoveRepositoryHonorsContextWhileWaitingForLifecycleLeases(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	rootRelease, err := manager.files.AccessCoordinator().AcquireStorageLocationMutationContext(ctx, storageLocation.StorageLocationID)
+	rootRelease, err := manager.files.AccessCoordinator().AcquireStorageLocationLifecycleContext(ctx, storageLocation.StorageLocationID)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -44,11 +44,12 @@ func requireOpenAnswers(t *testing.T, files *RepositoryFSFactory, repository rep
 }
 
 // A lifecycle operation waits for SQLite's writer while it holds the
-// Repository's lease, here a rename about to commit its catalog row while a
-// long transaction holds the writer. A handle opened meanwhile waits for the
-// operation, and so for that unrelated transaction.
+// Repository's lifecycle mutex, here a rename about to commit its catalog row
+// while a long transaction holds the writer. A handle opened meanwhile must
+// not wait for the operation, and so for that unrelated transaction: handles
+// never take the lifecycle mutex. (Before Phase 2 the rename held an
+// exclusive lease the handle queued behind.)
 func TestHandleOpenDoesNotWaitForALifecycleOperationWaitingForTheWriter(t *testing.T) {
-	accessPhase0(t, "Phase 2 makes handles fail fast and refreshes them without the writer")
 	database, manager := newCatalogRepositoryManager(t)
 	ctx := context.Background()
 	initializeDefaultStorageForTest(t, manager, filepath.Join(t.TempDir(), "default"))

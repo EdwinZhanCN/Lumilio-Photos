@@ -188,7 +188,7 @@ func TestBeginRepositoryWorkIgnoresParentStorageLocationMutationLease(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	releaseStorageLocationMutation, err := manager.files.AccessCoordinator().AcquireStorageLocationMutationContext(ctx, defaultStorageLocation.StorageLocationID)
+	releaseStorageLocationMutation, err := manager.files.AccessCoordinator().AcquireStorageLocationLifecycleContext(ctx, defaultStorageLocation.StorageLocationID)
 	if err != nil {
 		t.Fatal(err)
 	}
