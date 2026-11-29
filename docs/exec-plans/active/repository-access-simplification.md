@@ -1,7 +1,7 @@
 # Repository access: a maintenance barrier instead of a read/write lease
 
 Status: active, created 2026-10-28. Phase 0 landed 2026-11-28 (RA0,
-#PR_NUMBER): one failing test per audited path plus the stress test, all
+#286): one failing test per audited path plus the stress test, all
 skipped unless `LUMILIO_ACCESS_PHASE0=1` (see Phase 0). Phases 1–5 have not
 started; next is Phase 1 (RA1). The
 mitigation for [postmortem 0004](../../../.agents/postmortems/0004-repository-lease-deadlocks.md)
@@ -171,7 +171,7 @@ Add one stress test. It runs upload merge, a scan, face apply, and the
 reconciler tick against the same Repository, with reconnect and remove in
 parallel, and asserts that nothing ever blocks past its deadline.
 
-**Landed 2026-11-28 (RA0, #PR_NUMBER).** Paths are read on `dev` after B1
+**Landed 2026-11-28 (RA0, #286).** Paths are read on `dev` after B1
 and RL0–RL4, not from the audit above.
 
 - *Opt-in.* Every test skips unless `LUMILIO_ACCESS_PHASE0=1`, and its skip
