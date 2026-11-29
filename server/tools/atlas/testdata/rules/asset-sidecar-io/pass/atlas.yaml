@@ -1,0 +1,10 @@
+goModules:
+  - { dir: fx, path: fx, side: server }
+groups:
+  - { id: all, title: All, side: server, summary: Every fixture package., match: ['fx/**'] }
+rules:
+  - id: asset-sidecar-io
+    why: asset sidecars are read and written only through RepositoryFS
+    calls:
+      targets: [(*fx/storage.RepositoryFS).LocalPrivatePath, os.WriteFile]
+      forbid: [fx/assetsidecar]
