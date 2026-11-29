@@ -477,6 +477,12 @@ jobs:
             - name: Install libvips and libraw
               run: brew install vips libraw
 
+            # vips names libarchive in its pkg-config file, and Homebrew keeps
+            # libarchive keg-only because macOS provides one, so its .pc is
+            # off the default search path.
+            - name: Put keg-only libarchive on the pkg-config path
+              run: echo "PKG_CONFIG_PATH=$(brew --prefix libarchive)/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" >> "$GITHUB_ENV"
+
             - name: Create and attach filesystem images
               run: |
                   set -eu
@@ -684,11 +690,17 @@ jobs:
             - name: Install libvips, libraw, and media tools
               run: brew install vips libraw ffmpeg exiftool
 
+            # vips names libarchive in its pkg-config file, and Homebrew keeps
+            # libarchive keg-only because macOS provides one, so its .pc is
+            # off the default search path.
+            - name: Put keg-only libarchive on the pkg-config path
+              run: echo "PKG_CONFIG_PATH=$(brew --prefix libarchive)/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" >> "$GITHUB_ENV"
+
             - name: Run native Desktop CI gate
               run: task ci:desktop:native
 
     # Windows uses the same test/build scope as macOS, but runs Go inside the
-    # MSYS2/mingw64 environment that supplies the release CGo toolchain.
+    # MSYS2 UCRT64 environment that supplies the release CGo toolchain.
     #
     # This job depends on an external toolchain (msys2 package availability), so
     # if it starts failing for reasons unrelated to a change, fix or pin the
@@ -708,20 +720,20 @@ jobs:
 
             - uses: msys2/setup-msys2@v2
               with:
-                  msystem: MINGW64
+                  msystem: UCRT64
                   update: false
                   # Keep tools installed by Windows actions, especially Task,
                   # visible inside the MSYS2 shell used by the native gate.
                   path-type: inherit
                   install: >-
                       git
-                      mingw-w64-x86_64-go
-                      mingw-w64-x86_64-gcc
-                      mingw-w64-x86_64-pkgconf
-                      mingw-w64-x86_64-sqlite3
-                      mingw-w64-x86_64-libvips
-                      mingw-w64-x86_64-libraw
-                      mingw-w64-x86_64-ffmpeg
+                      mingw-w64-ucrt-x86_64-go
+                      mingw-w64-ucrt-x86_64-gcc
+                      mingw-w64-ucrt-x86_64-pkgconf
+                      mingw-w64-ucrt-x86_64-sqlite3
+                      mingw-w64-ucrt-x86_64-libvips
+                      mingw-w64-ucrt-x86_64-libraw
+                      mingw-w64-ucrt-x86_64-ffmpeg
 
             # `desktop:panel:check` runs the MyGo CLI, which evaluates
             # desktop/mygo.config.ts with Node. `path-type: inherit` makes this

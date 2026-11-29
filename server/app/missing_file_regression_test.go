@@ -17,6 +17,8 @@ func TestLifecycleRegressionMissingFileLeavesLibraryBrowse(t *testing.T) {
 		t.Fatalf("scanned file never appeared in library browse: %+v", server.listByFilename(filename))
 	}
 
+	// Windows refuses to remove a file a processor still holds open.
+	server.waitProcessingSettled()
 	if err := os.Remove(target); err != nil {
 		t.Fatal(err)
 	}

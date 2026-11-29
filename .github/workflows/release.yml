@@ -241,6 +241,12 @@ jobs:
             - name: Install build dependencies
               run: brew install vips libraw dylibbundler
 
+            # vips names libarchive in its pkg-config file, and Homebrew keeps
+            # libarchive keg-only because macOS provides one, so its .pc is
+            # off the default search path.
+            - name: Put keg-only libarchive on the pkg-config path
+              run: echo "PKG_CONFIG_PATH=$(brew --prefix libarchive)/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" >> "$GITHUB_ENV"
+
             - name: Record native dependency versions
               run: |
                   brew list --versions vips libraw $(brew deps vips libraw) \
@@ -323,19 +329,19 @@ jobs:
 
             - uses: msys2/setup-msys2@v2
               with:
-                  msystem: MINGW64
+                  msystem: UCRT64
                   update: false
                   path-type: inherit
                   install: >-
                       git
                       zip
-                      mingw-w64-x86_64-go
-                      mingw-w64-x86_64-gcc
-                      mingw-w64-x86_64-pkgconf
-                      mingw-w64-x86_64-sqlite3
-                      mingw-w64-x86_64-libvips
-                      mingw-w64-x86_64-libraw
-                      mingw-w64-x86_64-ntldd
+                      mingw-w64-ucrt-x86_64-go
+                      mingw-w64-ucrt-x86_64-gcc
+                      mingw-w64-ucrt-x86_64-pkgconf
+                      mingw-w64-ucrt-x86_64-sqlite3
+                      mingw-w64-ucrt-x86_64-libvips
+                      mingw-w64-ucrt-x86_64-libraw
+                      mingw-w64-ucrt-x86_64-ntldd
 
             - uses: actions/download-artifact@v8
               with:

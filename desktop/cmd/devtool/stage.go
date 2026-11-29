@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -347,12 +348,20 @@ func dylibRefs(ctx context.Context, file string) ([]string, error) {
 	return refs, scanner.Err()
 }
 
-// stageWindowsLibraries collects the mingw64 DLL closure of the app and of
+// stageWindowsLibraries collects the MSYS2 DLL closure of the app and of
 // the libvips modules into resources/windows-<arch>, which the packager
-// installs beside the executable, where Windows looks for DLLs first.
+// installs beside the executable, where Windows looks for DLLs first. The
+// closure is every DLL under the shell's MSYSTEM_PREFIX (/ucrt64 in UCRT64);
+// system DLLs stay out.
 func stageWindowsLibraries(ctx context.Context, desktop, arch string) error {
-	if err := requireCommand("ntldd"); err != nil {
-		return fmt.Errorf("packaging on Windows must run in MSYS2 MINGW64: %w", err)
+	prefix := os.Getenv("MSYSTEM_PREFIX")
+	if err := requireCommand("ntldd"); err != nil || prefix == "" {
+		return fmt.Errorf("packaging on Windows must run in an MSYS2 UCRT64 shell with ntldd (MSYSTEM_PREFIX=%q): %v", prefix, err)
+	}
+	// Go here is a native Windows program, so the MSYS path is converted.
+	windowsPrefix, err := outputCmd(ctx, "", nil, "cygpath", "-w", prefix)
+	if err != nil {
+		return err
 	}
 	platformDir := filepath.Join(desktop, "resources", "windows-"+arch)
 	work := filepath.Join(desktop, "bin", "native")
@@ -368,11 +377,12 @@ func stageWindowsLibraries(ctx context.Context, desktop, arch string) error {
 	if err := probeBuild(ctx, desktop, arch, probe); err != nil {
 		return err
 	}
-	fmt.Println("==> Collecting the mingw64 DLL closure")
-	if err := collectWindowsDLLs(ctx, probe, platformDir); err != nil {
+	environment := strings.ToLower(path.Base(prefix))
+	fmt.Printf("==> Collecting the %s DLL closure\n", environment)
+	if err := collectWindowsDLLs(ctx, probe, platformDir, environment); err != nil {
 		return err
 	}
-	modules, _ := filepath.Glob("/mingw64/lib/vips-modules-*")
+	modules, _ := filepath.Glob(filepath.Join(strings.TrimSpace(string(windowsPrefix)), "lib", "vips-modules-*"))
 	if len(modules) == 0 {
 		fmt.Fprintln(os.Stderr, "    WARNING: libvips modules not found; HEIF and ImageMagick formats would be unavailable")
 		return nil
@@ -384,14 +394,14 @@ func stageWindowsLibraries(ctx context.Context, desktop, arch string) error {
 	}
 	dlls, _ := filepath.Glob(filepath.Join(module, "*.dll"))
 	for _, dll := range dlls {
-		if err := collectWindowsDLLs(ctx, dll, platformDir); err != nil {
+		if err := collectWindowsDLLs(ctx, dll, platformDir, environment); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func collectWindowsDLLs(ctx context.Context, binary, dest string) error {
+func collectWindowsDLLs(ctx context.Context, binary, dest, environment string) error {
 	out, err := outputCmd(ctx, "", nil, "ntldd", "-R", binary)
 	if err != nil {
 		return err
@@ -400,7 +410,7 @@ func collectWindowsDLLs(ctx context.Context, binary, dest string) error {
 	seen := map[string]bool{}
 	for scanner.Scan() {
 		line := scanner.Text()
-		if !strings.Contains(strings.ToLower(line), "mingw64") {
+		if !strings.Contains(strings.ToLower(line), environment) {
 			continue
 		}
 		fields := strings.Fields(line)
