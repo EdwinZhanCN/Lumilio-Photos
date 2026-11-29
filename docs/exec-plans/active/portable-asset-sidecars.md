@@ -5,7 +5,7 @@ fresh-catalog loss test and the sidecar name-limit rule landed, and the
 classification check found one gap for SC1 (see the Phase 0 results). Phase 1
 (SC1) is done (2026-11-29, #293): the `storage/assetsidecar` package, the inverse
 path parser, the typed skips, and the mirror as a private-state class summary
-(see the Phase 1 results). Phase 2 (SC2) is done (2026-11-29): the outbox
+(see the Phase 1 results). Phase 2 (SC2) is done (2026-11-29, #294): the outbox
 and its triggers in the baseline, and the commit-woken drain (see the Phase 2
 results). Next step: SC3. The owner decided the
 format, the location, and the first-phase scope on 2026-10-28 (see
