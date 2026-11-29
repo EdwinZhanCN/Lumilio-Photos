@@ -554,6 +554,15 @@ func TestRemoveRepositoryClearsCatalogAndPreservesFiles(t *testing.T) {
 	if assets != 0 {
 		t.Fatalf("remaining catalog assets = %d, want 0", assets)
 	}
+	// The purged entries queue no sidecar removal: the tree keeps its asset
+	// sidecars for the catalog that opens it next.
+	var sidecarRemovals int
+	if err := catalog.SQL.QueryRowContext(ctx, "SELECT count(*) FROM asset_sidecar_removals").Scan(&sidecarRemovals); err != nil {
+		t.Fatal(err)
+	}
+	if sidecarRemovals != 0 {
+		t.Fatalf("a Repository removal queued %d sidecar removals, want none", sidecarRemovals)
+	}
 	var removalAudit int
 	if err := catalog.SQL.QueryRowContext(ctx, `
 		SELECT count(*) FROM lifecycle_audit_events

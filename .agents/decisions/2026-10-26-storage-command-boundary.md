@@ -78,7 +78,7 @@ is now final.
 | Question | Settled answer |
 | --- | --- |
 | Pre-release compatibility | No catalog or configuration migration; portable marker `"1.0"` is accepted whichever prerelease wrote it |
-| Lost catalog metadata | Albums, People, ratings, Event names and share links return only from a compatible backup; adoption and open disclose this and promise nothing portable |
+| Lost catalog metadata | **Superseded 2026-11-29** by [portable asset sidecars](2026-11-29-portable-asset-sidecars.md): rating, liked and user tags come back from the Repository's sidecars. Was: Albums, People, ratings, Event names and share links return only from a compatible backup; adoption and open disclose this and promise nothing portable |
 | Primary/default movement | The primary is the fixed `<default>/primary` child; the whole default moves only through configuration Apply; no individual primary reconnect |
 | Fresh default during setup | Allowed only before the primary exists, with no child registrations and no pending mutation; the old tree is left untouched |
 | Path-selection ownership | Web owns the journey, Desktop supplies selection, approval and Apply, Server owns policy and commands; host paths and nonces never enter HTTP DTOs |
@@ -90,11 +90,12 @@ is now final.
 | Inherited Trash retention | Held until restore, export, delete or explicit acceptance of normal retention; new deletes follow the configured retention |
 | Unsupported volume semantics | The affected transition is refused; support grows only with CI filesystem-image evidence |
 
-The owner is revising "Lost catalog metadata" (2026-10-28). Rating, liked, and
-user tags become portable through per-entry sidecars in the Repository; see
-[portable asset sidecars](../../docs/exec-plans/active/portable-asset-sidecars.md).
-Until that plan completes and its record supersedes the row, the row
-describes shipped behavior.
+The owner revised "Lost catalog metadata" on 2026-10-28, and the
+[portable asset sidecars](2026-11-29-portable-asset-sidecars.md) record
+supersedes the row (2026-11-29): rating, liked, and user tags travel with the
+Repository in per-entry sidecars, while Albums, People, Event names, and
+share links still return only from a compatible backup, and adoption and
+open say both.
 
 ## Alternatives considered
 

@@ -9,10 +9,6 @@ VALUES (
 )
 RETURNING *;
 
--- name: GetOCRResultByAsset :one
-SELECT * FROM ocr_results
-WHERE asset_id = ?1;
-
 -- name: DeleteOCRResultByAsset :exec
 DELETE FROM ocr_results WHERE asset_id = ?1;
 
@@ -22,17 +18,6 @@ INSERT INTO ocr_text_items (
 )
 VALUES (?1, ?2, ?3, ?4, ?5, ?6, CAST(unixepoch('subsec') * 1000000 AS INTEGER))
 RETURNING *;
-
--- name: GetOCRTextItemsByAsset :many
-SELECT * FROM ocr_text_items
-WHERE asset_id = ?1
-ORDER BY confidence DESC, text_length DESC;
-
--- name: GetOCRTextItemsByAssetWithLimit :many
-SELECT * FROM ocr_text_items
-WHERE asset_id = ?1
-ORDER BY confidence DESC, text_length DESC
-LIMIT ?2;
 
 -- name: BumpOCRIndexRevision :one
 INSERT INTO ocr_index_metadata (
@@ -123,22 +108,3 @@ LEFT JOIN (
 JOIN ocr_index_metadata m ON m.asset_id = r.asset_id
 LEFT JOIN ocr_text_items ti ON ti.asset_id = r.asset_id
 ORDER BY a.asset_id, ti.id;
-
--- name: GetOCRStatsByModel :many
-SELECT
-    model_id,
-    COUNT(*) as total_assets,
-    SUM(total_count) as total_text_items,
-    AVG(total_count) as avg_items_per_asset,
-    MIN(processing_time_ms) as min_processing_time,
-    MAX(processing_time_ms) as max_processing_time,
-    AVG(processing_time_ms) as avg_processing_time
-FROM ocr_results
-GROUP BY model_id
-ORDER BY total_assets DESC;
-
--- name: GetHighConfidenceTextItems :many
-SELECT * FROM ocr_text_items
-WHERE confidence >= ?1
-ORDER BY confidence DESC, text_length DESC
-LIMIT ?2;

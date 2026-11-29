@@ -94,6 +94,10 @@ describe("RepositoryCandidateModal shared review", () => {
     await expect
       .element(screen.getByText(t("manage.repositories.risks.mountChanged"), { exact: true }))
       .toBeVisible();
+    // The open review says what the folder brings back and what it cannot.
+    await expect
+      .element(screen.getByText(t("manage.repositories.portableFacts"), { exact: true }))
+      .toBeVisible();
     const confirm = screen.getByRole("button", { name: t("common.open"), exact: true });
     await expect.element(confirm).toBeDisabled();
     await screen
@@ -136,6 +140,10 @@ describe("RepositoryCandidateModal shared review", () => {
     await screen.getByRole("button", { name: t(actionKey), exact: true }).click();
     const confirm = screen.getByRole("button", { name: t(confirmKey), exact: true });
     await expect.element(confirm).toBeDisabled();
+    // Only an open restores from the folder; a resolution keeps this catalog.
+    await expect
+      .element(screen.getByText(t("manage.repositories.portableFacts"), { exact: true }))
+      .not.toBeInTheDocument();
     await screen
       .getByText(t("manage.repositories.createRiskConfirmationTitle"), { exact: true })
       .click();

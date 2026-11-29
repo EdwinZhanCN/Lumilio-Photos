@@ -5,6 +5,7 @@ export type RecoveryItemClass =
   | "studio"
   | "asset_sidecars"
   | "staging"
+  | "temp"
   | "logs"
   | "derived"
   | "unknown";
@@ -26,6 +27,7 @@ const CLASS_LABELS: Record<RecoveryItemClass, (t: TFunction) => string> = {
   studio: (t) => t("storagePanel.recovery.class.studio", "Studio edit"),
   asset_sidecars: (t) => t("storagePanel.recovery.class.assetSidecars", "Ratings, likes and tags"),
   staging: (t) => t("storagePanel.recovery.class.staging", "Unfinished upload"),
+  temp: (t) => t("storagePanel.recovery.class.temp", "Interrupted write"),
   logs: (t) => t("storagePanel.recovery.class.logs", "Logs"),
   derived: (t) => t("storagePanel.recovery.class.derived", "Derived files"),
   unknown: (t) => t("storagePanel.recovery.class.unknown", "Unknown file"),

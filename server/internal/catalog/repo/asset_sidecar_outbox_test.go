@@ -122,9 +122,9 @@ func ids(assets ...uuid.UUID) *string { return dbtypes.UUIDsJSONParam(assets) }
 func rating(value int64) *int64 { return &value }
 
 // Every query that writes rating, liked, or a user tag queues the Asset it
-// changed, in its own statement, through the catalog triggers. The plan's
-// list of write paths (portable-asset-sidecars.md, Decisions) is one subtest
-// each; a path that bypassed the triggers would leave the revision at 0.
+// changed, in its own statement, through the catalog triggers. Each write
+// path (the portable asset sidecars decision record) is one subtest; a path
+// that bypassed the triggers would leave the revision at 0.
 func TestAssetSidecarTriggersQueueEveryFactsWritePath(t *testing.T) {
 	ctx := context.Background()
 	cases := []struct {

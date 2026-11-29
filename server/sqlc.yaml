@@ -49,6 +49,8 @@ sql:
                     go_type: { import: "server/internal/catalog/dbtypes", type: "Timestamp" }
                   - column: "asset_sidecar_entries.entry_id"
                     go_type: { import: "github.com/google/uuid", type: "UUID" }
+                  - column: "asset_sidecar_removals.entry_id"
+                    go_type: { import: "github.com/google/uuid", type: "NullUUID" }
                   - column: "repository_staging_commits.entry_id"
                     go_type: { import: "github.com/google/uuid", type: "NullUUID" }
                   - column: "repository_staging_commits.asset_id"

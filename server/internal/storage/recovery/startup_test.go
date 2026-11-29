@@ -90,10 +90,13 @@ func TestPrepareRepositoryRepairsTheLayoutAndQuarantinesDeadWork(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []layout.Path{tempFile, deadChunk} {
+	// An interrupted private write is labeled as one, never as an upload;
+	// both are exported or deleted the same way.
+	for path, class := range map[layout.Path]storage.PrivateStateClass{tempFile: storage.PrivateClassTemp, deadChunk: storage.PrivateClassStaging} {
 		item, ok := itemAt(inventory, path.String())
-		if !ok || item.ReceiptID != result.ReceiptID || item.Disposition != storage.DispositionMoved || !item.Present {
-			t.Errorf("%s: item %+v, listed %t; want moved and present under the startup receipt", path, item, ok)
+		if !ok || item.ReceiptID != result.ReceiptID || item.Class != class || item.Disposition != storage.DispositionMoved || !item.Present ||
+			strings.Join(item.Actions, ",") != "export,delete" {
+			t.Errorf("%s: item %+v, listed %t; want %s, moved, present, and deletable under the startup receipt", path, item, ok, class)
 		}
 		if _, err := os.Stat(onDisk(t, repository, path)); !os.IsNotExist(err) {
 			t.Errorf("%s is still in work/: %v", path, err)
@@ -131,7 +134,7 @@ func TestPrepareRepositoryFinishesAnInterruptedStartup(t *testing.T) {
 		Format: storage.RecoveryReceiptFormat, ReceiptID: receiptID.String(), Event: storage.RecoveryEventStartup,
 		RecordedAt: f.recovery.now(), SourceRepositoryID: repository.RepoID.String(), RepositoryID: repository.RepoID.String(),
 		Items: []storage.RecoveryItem{{
-			ItemID: storage.RecoveryItemID(receiptID.String(), leftover.String()), Class: storage.PrivateClassStaging,
+			ItemID: storage.RecoveryItemID(receiptID.String(), leftover.String()), Class: storage.PrivateClassTemp,
 			Path: leftover.String(), Size: 5, Disposition: storage.DispositionMoved, MovedTo: destination.String(),
 		}},
 	})

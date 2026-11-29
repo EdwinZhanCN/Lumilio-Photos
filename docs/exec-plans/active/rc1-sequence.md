@@ -22,7 +22,11 @@ all 9 Docker E2E slices with no flaky result, and Desktop tests). SC0 done
 the catalog baseline, so the owner rebuilds `.local/dev` before using it.
 SC3 done 2026-11-29 (#295); it also fixed OCR index scheduling and changed the
 catalog baseline again, so `.local/dev` needs another rebuild.
-Next step: **SC4**.
+SC4 done 2026-11-29 (#296) and completed the portable asset sidecars plan
+([decision record](../../../.agents/decisions/2026-11-29-portable-asset-sidecars.md));
+it changed the catalog baseline again, so `.local/dev` needs another rebuild.
+Next step: the **section-SC4 full run** on the Radxa (Server gate, Docker E2E
+slices, and Desktop tests), then **B3**.
 Update the row of each step in the PR that lands it.
 
 Goal: every open plan lands on `dev` in the order below, then the
@@ -110,11 +114,11 @@ the plan it names.
 | RA2 | **Done 2026-11-28 (#288).** Access Phase 2: busy maps to retry; fail-fast handles; maintenance barrier | [decision record](../../../.agents/decisions/2026-11-29-repository-access-barrier.md) | RA1 | SC's drain is written against fail-fast handles |
 | RA3 | **Done 2026-11-29 (#289).** Access Phase 3: nothing waits inside the catalog transaction; `tx-purity` clean for face apply | [decision record](../../../.agents/decisions/2026-11-29-repository-access-barrier.md) | RA2, RL3 | Face code is fixed before B6 moves it |
 | RA4 | **Done 2026-11-29 (#290).** Access Phases 4–5: short handle lifetimes; startup requeue of orphaned River jobs | [decision record](../../../.agents/decisions/2026-11-29-repository-access-barrier.md) | RA3 | |
-| SC0 | **Done 2026-11-29 (#292).** Sidecars Phase 0: fresh-catalog loss test; path-limit rule | [portable-asset-sidecars.md](portable-asset-sidecars.md) | RA4 | |
-| SC1 | **Done 2026-11-29 (#293).** Sidecars Phase 1: format, writer, reader | [portable-asset-sidecars.md](portable-asset-sidecars.md) | SC0 | |
-| SC2 | **Done 2026-11-29 (#294).** Sidecars Phase 2: outbox triggers in the baseline, commit-woken drain under `work/` | [portable-asset-sidecars.md](portable-asset-sidecars.md) | SC1 | Rebuild `.local/dev` (baseline changed) |
-| SC3 | **Done 2026-11-29 (#295).** Sidecars Phase 3: read when an asset is created; the Phase 0 test is inverted. Also fixed OCR index scheduling: later Assets' text was not indexed after the first pass (postmortem 0006) | [portable-asset-sidecars.md](portable-asset-sidecars.md) | SC2 | Rebuild `.local/dev` (baseline changed); release note: OCR fix under Fixed |
-| SC4 | Sidecars Phases 4–5: lifecycle integration; copy, docs, and the superseding decision | [portable-asset-sidecars.md](portable-asset-sidecars.md) | SC3 | User-visible: release notes and adopt/open disclosures |
+| SC0 | **Done 2026-11-29 (#292).** Sidecars Phase 0: fresh-catalog loss test; path-limit rule | [decision](../../../.agents/decisions/2026-11-29-portable-asset-sidecars.md) | RA4 | |
+| SC1 | **Done 2026-11-29 (#293).** Sidecars Phase 1: format, writer, reader | [decision](../../../.agents/decisions/2026-11-29-portable-asset-sidecars.md) | SC0 | |
+| SC2 | **Done 2026-11-29 (#294).** Sidecars Phase 2: outbox triggers in the baseline, commit-woken drain under `work/` | [decision](../../../.agents/decisions/2026-11-29-portable-asset-sidecars.md) | SC1 | Rebuild `.local/dev` (baseline changed) |
+| SC3 | **Done 2026-11-29 (#295).** Sidecars Phase 3: read when an asset is created; the Phase 0 test is inverted. Also fixed OCR index scheduling: later Assets' text was not indexed after the first pass (postmortem 0006) | [decision](../../../.agents/decisions/2026-11-29-portable-asset-sidecars.md) | SC2 | Rebuild `.local/dev` (baseline changed); release note: OCR fix under Fixed |
+| SC4 | **Done 2026-11-29 (#296).** Sidecars Phases 4–5: lifecycle integration; copy, docs, and the superseding decision | [decision](../../../.agents/decisions/2026-11-29-portable-asset-sidecars.md) | SC3 | User-visible: release notes and adopt/open disclosures |
 | B3 | `music`, `species` | [server-structure.md](server-structure.md) | SC4 | Capability moves start once the storage code is settled |
 | B4 | `auth` | [server-structure.md](server-structure.md) | B3 | |
 | B5 | `system`, `lumen` | [server-structure.md](server-structure.md) | B4 | |

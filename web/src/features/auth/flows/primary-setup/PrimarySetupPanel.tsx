@@ -176,7 +176,7 @@ export default function PrimarySetupPanel({ variant, onCompleted }: Props) {
         <p className="text-sm text-base-content/70">
           {t(
             "auth.primarySetup.adopt.disclosure",
-            "Albums, People, ratings, Event names and share links live in the catalog, not in the folder. To get them back, restore a compatible database backup of the earlier installation instead of adopting. Adoption rebuilds only what the folder carries: trashed files stay held until you decide, and Studio edits reattach once their photos are proven.",
+            "Ratings, likes and tags come back from the folder, counted above, once their photos are proven. Albums, People, Events and share links live only in the catalog; to get them back, restore a compatible database backup of the earlier installation instead of adopting. Adoption rebuilds only what the folder carries: trashed files stay held until you decide, and Studio edits reattach once their photos are proven.",
           )}
         </p>
         <StorageRiskConfirmation

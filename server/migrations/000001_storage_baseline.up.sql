@@ -10,7 +10,7 @@
 -- shadow/internal tables, which the modules create and this file therefore
 -- does not declare. This schema never stores or modifies original media.
 
--- ===== TABLES (98) =====
+-- ===== TABLES (99) =====
 
 CREATE TABLE "assets" (
     asset_id TEXT PRIMARY KEY
@@ -279,6 +279,23 @@ CREATE TABLE asset_sidecar_outbox (
     retry_after INTEGER,
     restored_revision INTEGER
         CHECK (restored_revision IS NULL OR (restored_revision > 0 AND restored_revision <= revision))
+) STRICT;
+
+-- Portable asset sidecars to remove: a path whose sidecar no entry owns any
+-- more. The asset_sidecar_entry_* triggers record it when the catalog deletes
+-- a bound file entry (a purge, a move, Remove missing items), at the entry's
+-- path and at the path the drain last published it to, and when an entry is
+-- rebound to an Asset this catalog never queued (entry_id names it). The
+-- drain removes the sidecar unless another live or trashed entry now holds
+-- the path, or the named entry has been published to again. A Repository
+-- removal deletes its rows with it, so the tree keeps its sidecars.
+CREATE TABLE asset_sidecar_removals (
+    repository_id TEXT NOT NULL REFERENCES repositories(repo_id) ON DELETE CASCADE,
+    path TEXT NOT NULL CHECK (length(path) > 0),
+    entry_id TEXT,
+    updated_at INTEGER NOT NULL,
+    retry_after INTEGER,
+    PRIMARY KEY (repository_id, path)
 ) STRICT;
 
 CREATE TABLE asset_stack_members (
@@ -1971,7 +1988,7 @@ CREATE UNIQUE INDEX search_embeddings_asset_frame_uniq
 CREATE UNIQUE INDEX search_embeddings_asset_primary_uniq
     ON search_embeddings (asset_id) WHERE frame_ts_ms IS NULL;
 
--- ===== TRIGGERS (50) =====
+-- ===== TRIGGERS (53) =====
 
 -- An Asset's lifecycle state is derived from its entries; a comparison with
 -- no entry left is NULL, so an Asset keeps its last state only until
@@ -2213,6 +2230,81 @@ BEGIN
     WHERE EXISTS (SELECT 1 FROM assets WHERE asset_id = changed.asset_id)
     ON CONFLICT (asset_id) DO UPDATE SET
         revision = asset_sidecar_outbox.revision + 1,
+        updated_at = excluded.updated_at,
+        retry_after = NULL;
+END;
+
+-- A file entry that starts to carry its Asset's facts, or to stop carrying
+-- them: a new path bound to an Asset (a duplicate, a move's new path, a
+-- missing file that returns, a restore from Trash), a rename, a file that
+-- goes missing, or new content in place. The Asset's existing outbox row is
+-- bumped so the drain rewrites, moves, or removes the entry's sidecar. The
+-- facts did not change, so updated_at stays, and a restore's mark follows
+-- the revision, as RequeueAssetSidecar does: a move does not end the
+-- duplicate window. An Asset never queued has no facts to publish.
+CREATE TRIGGER asset_sidecar_entry_insert
+AFTER INSERT ON repository_entries
+WHEN new.kind = 'file' AND new.asset_id IS NOT NULL AND new.state IN ('present', 'missing')
+BEGIN
+    UPDATE asset_sidecar_outbox
+    SET revision = revision + 1,
+        restored_revision = CASE
+            WHEN restored_revision = revision THEN revision + 1
+            ELSE restored_revision
+        END
+    WHERE asset_id = new.asset_id;
+END;
+
+-- The same for an entry that changes. An entry rebound to an Asset this
+-- catalog never queued gives up the sidecar it was published for its
+-- previous Asset: the record goes, and the drain removes the file.
+CREATE TRIGGER asset_sidecar_entry_update
+AFTER UPDATE OF path, state, asset_id, content_id ON repository_entries
+WHEN new.kind = 'file' AND new.asset_id IS NOT NULL AND new.state IN ('present', 'missing')
+ AND (old.state IS NOT new.state OR old.path IS NOT new.path
+      OR old.asset_id IS NOT new.asset_id OR old.content_id IS NOT new.content_id)
+BEGIN
+    INSERT INTO asset_sidecar_removals (repository_id, path, entry_id, updated_at)
+    SELECT new.repository_id, published.path, new.entry_id, CAST(unixepoch('subsec') * 1000000 AS INTEGER)
+    FROM asset_sidecar_entries published
+    WHERE published.entry_id = new.entry_id
+      AND published.asset_id IS NOT new.asset_id
+      AND NOT EXISTS (SELECT 1 FROM asset_sidecar_outbox WHERE asset_id = new.asset_id)
+    ON CONFLICT (repository_id, path) DO UPDATE SET
+        entry_id = excluded.entry_id,
+        updated_at = excluded.updated_at,
+        retry_after = NULL;
+    DELETE FROM asset_sidecar_entries
+    WHERE entry_id = new.entry_id
+      AND asset_id IS NOT new.asset_id
+      AND NOT EXISTS (SELECT 1 FROM asset_sidecar_outbox WHERE asset_id = new.asset_id);
+    UPDATE asset_sidecar_outbox
+    SET revision = revision + 1,
+        restored_revision = CASE
+            WHEN restored_revision = revision THEN revision + 1
+            ELSE restored_revision
+        END
+    WHERE asset_id = new.asset_id;
+END;
+
+-- A bound file entry the catalog deletes (a purge, a move whose new path is
+-- bound, Remove missing items) takes its drain record with it, so its
+-- sidecar is queued for removal first: at the entry's path, and at the path
+-- the drain last published it to when that differs.
+CREATE TRIGGER asset_sidecar_entry_delete
+BEFORE DELETE ON repository_entries
+WHEN old.kind = 'file' AND old.asset_id IS NOT NULL
+BEGIN
+    INSERT INTO asset_sidecar_removals (repository_id, path, entry_id, updated_at)
+    SELECT old.repository_id, gone.path, NULL, CAST(unixepoch('subsec') * 1000000 AS INTEGER)
+    FROM (
+        SELECT old.path AS path
+        UNION
+        SELECT published.path FROM asset_sidecar_entries published WHERE published.entry_id = old.entry_id
+    ) AS gone
+    WHERE true
+    ON CONFLICT (repository_id, path) DO UPDATE SET
+        entry_id = NULL,
         updated_at = excluded.updated_at,
         retry_after = NULL;
 END;

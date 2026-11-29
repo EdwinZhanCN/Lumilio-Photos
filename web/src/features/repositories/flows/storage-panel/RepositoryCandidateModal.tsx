@@ -14,6 +14,7 @@ import {
   useResolveRepositoryCandidate,
 } from "../../api/useRepositoryCandidates";
 import { useStorageAssessment } from "../../api/useStorageAssessment";
+import { PortableFactsNote } from "../../components/PortableFactsNote";
 import { StorageRiskConfirmation } from "../../components/StorageRiskConfirmation";
 import { ProblemRecoveryLink } from "@/components/problem/ProblemRecoveryLink";
 
@@ -303,6 +304,7 @@ export default function RepositoryCandidateModal({
                           </span>
                         </div>
                       ) : null}
+                      {pending.action === "open" ? <PortableFactsNote /> : null}
                       {reviewQuery.isPending ? (
                         <div className="flex items-center gap-2 text-xs text-base-content/60">
                           <span className="loading loading-spinner loading-xs" />

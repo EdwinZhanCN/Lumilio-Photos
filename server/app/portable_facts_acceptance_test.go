@@ -10,8 +10,8 @@ import (
 	"time"
 )
 
-// portableFacts are the user facts the portable-asset-sidecars plan carries
-// in the Repository: rating, liked, and the tags a person added.
+// portableFacts are the user facts the portable asset sidecars carry in the
+// Repository: rating, liked, and the tags a person added.
 type portableFacts struct {
 	Rating   int32
 	Liked    bool

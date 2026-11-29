@@ -123,7 +123,7 @@ func (s *Service) PrepareRepository(ctx context.Context, repository repo.Reposit
 		}
 		moves[file.Path] = to
 		receipt.Items = append(receipt.Items, storage.RecoveryItem{
-			ItemID: storage.RecoveryItemID(receipt.ReceiptID, file.Path.String()), Class: storage.PrivateClassStaging,
+			ItemID: storage.RecoveryItemID(receipt.ReceiptID, file.Path.String()), Class: storage.WorkFileClass(file.Path),
 			Path: file.Path.String(), Size: file.Size, MtimeNs: file.ModTime.UnixNano(),
 			Disposition: storage.DispositionMoved, MovedTo: to.String(),
 		})

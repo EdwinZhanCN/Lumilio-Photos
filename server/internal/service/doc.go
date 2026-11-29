@@ -7,7 +7,7 @@
 // [StackService], [DuplicateService], [ShareLinkService]); people, places, and
 // species ([FaceService], [LocationService], [SpeciesService]); Music
 // ([MusicService]); runtime settings ([SettingsService]); indexing and ML
-// adapters ([AssetIndexingService], [EmbeddingService], [OCRService],
+// adapters ([AssetIndexingService], [EmbeddingService],
 // [LumenService], [ClassifierService]); and catalog backups ([BackupService]).
 //
 // Music is a first-class owner-scoped projection over Assets: it reuses Asset

@@ -131,7 +131,7 @@ func TestLeftoverPrimaryIsAdoptedDuringSetup(t *testing.T) {
 		review.Existing.RepositoryID != leftover.Config.ID || review.Existing.Name != leftover.Config.Name || review.Assessment.Token == "" {
 		t.Fatalf("review = %+v existing=%+v", review, review.Existing)
 	}
-	if r := review.Recovery; r == nil || r.TrashFiles != 2 || r.StudioRecords != 1 || r.StagingFiles != 2 || r.UnknownFiles != 1 {
+	if r := review.Recovery; r == nil || r.TrashFiles != 2 || r.StudioRecords != 1 || r.AssetSidecarFiles != 1 || r.StagingFiles != 2 || r.UnknownFiles != 1 {
 		t.Fatalf("recovery preview = %+v", review.Recovery)
 	}
 	if encoded, _ := json.Marshal(target); strings.Contains(string(encoded), filepath.Join(server.storageDir, "primary")) {
@@ -232,6 +232,11 @@ func TestLeftoverPrimaryIsAdoptedDuringSetup(t *testing.T) {
 	}
 	if len(inventory.Receipts) != 1 || inventory.Receipts[0].Event != "adopt" || inventory.Receipts[0].ID != adopted.RecoveryReceiptID {
 		t.Fatalf("receipts = %+v", inventory.Receipts)
+	}
+	// The rating, like, and tags the review counted came back with the
+	// proven original.
+	if got, want := server.portableFacts(original[0].AssetID), (portableFacts{Rating: 4, Liked: true, UserTags: "family,sunset"}); got != want {
+		t.Fatalf("facts of the adopted original = %+v, want the sidecar's %+v", got, want)
 	}
 	var sidecar dto.AssetSidecarResponseDTO
 	server.mustJSON(http.MethodGet, "/api/v1/assets/"+original[0].AssetID+"/sidecar", nil, &sidecar)

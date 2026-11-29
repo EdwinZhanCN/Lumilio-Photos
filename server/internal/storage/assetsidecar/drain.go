@@ -53,11 +53,26 @@ func NewDrainer(queries *repo.Queries, files *storage.RepositoryFSFactory, logge
 	return &Drainer{queries: queries, files: files, logger: logger}
 }
 
-// Batch is one drain pass: the Assets it published, and whether more were
-// due than it took.
+// Batch is one drain pass: the sidecars it removed, the Assets it
+// published, and whether more were due than it took.
 type Batch struct {
-	Assets []Published
-	More   bool
+	Removals []Removal
+	Assets   []Published
+	More     bool
+}
+
+// Empty reports a pass that did nothing to acknowledge.
+func (b Batch) Empty() bool { return len(b.Removals) == 0 && len(b.Assets) == 0 }
+
+// Removal is what one pass did with one queued removal: the sidecar at Path
+// is gone, or another entry owns it now, unless RetryAfter defers it.
+// UpdatedAt fences the acknowledgement: a removal queued again for the path
+// during the pass stays.
+type Removal struct {
+	RepositoryID uuid.UUID
+	Path         string
+	UpdatedAt    dbtypes.Timestamp
+	RetryAfter   time.Duration
 }
 
 // Published is what one pass did for one Asset at one outbox revision. Each
@@ -86,7 +101,11 @@ type EntryOutcome struct {
 // retry, is not due.
 func Due(ctx context.Context, queries *repo.Queries, now time.Time) (bool, error) {
 	rows, err := queries.ListDueAssetSidecarFacts(ctx, repo.ListDueAssetSidecarFactsParams{Now: now.UnixMicro(), RowLimit: 1})
-	return len(rows) > 0, err
+	if err != nil || len(rows) > 0 {
+		return len(rows) > 0, err
+	}
+	removals, err := queries.ListDueAssetSidecarRemovals(ctx, repo.ListDueAssetSidecarRemovalsParams{Now: now.UnixMicro(), RowLimit: 1})
+	return len(removals) > 0, err
 }
 
 // Publish runs one bounded pass over at most limit due Assets. It returns an
@@ -104,17 +123,23 @@ func (d *Drainer) Publish(ctx context.Context, limit int) (Batch, error) {
 	}
 	defer d.running.Unlock()
 
+	repositories := map[uuid.UUID]repo.Repository{}
+	// Removals go first: a path one of them frees may be written again by
+	// an Asset later in the same pass, never the other way round.
+	removals, more, err := d.removeSidecars(ctx, limit, repositories)
+	if err != nil {
+		return Batch{}, err
+	}
 	// The revision and the facts come from one statement, so the facts are
 	// at least as new as the revision acknowledged for them.
 	rows, err := d.queries.ListDueAssetSidecarFacts(ctx, repo.ListDueAssetSidecarFactsParams{Now: time.Now().UnixMicro(), RowLimit: int64(limit) + 1})
 	if err != nil {
 		return Batch{}, fmt.Errorf("list queued asset sidecars: %w", err)
 	}
-	batch := Batch{More: len(rows) > limit}
-	if batch.More {
+	batch := Batch{Removals: removals, More: more || len(rows) > limit}
+	if len(rows) > limit {
 		rows = rows[:limit]
 	}
-	repositories := map[uuid.UUID]repo.Repository{}
 	for _, row := range rows {
 		published, err := d.publishAsset(ctx, row, repositories)
 		if err != nil {
@@ -147,13 +172,9 @@ func (d *Drainer) publishAsset(ctx context.Context, row repo.ListDueAssetSidecar
 		pending[entry.RepositoryID] = append(pending[entry.RepositoryID], entry)
 	}
 	for _, repositoryID := range order {
-		repository, ok := repositories[repositoryID]
-		if !ok {
-			repository, err = d.queries.GetRepository(ctx, repositoryID)
-			if err != nil {
-				return Published{}, fmt.Errorf("read repository %s: %w", repositoryID, err)
-			}
-			repositories[repositoryID] = repository
+		repository, err := d.repository(ctx, repositoryID, repositories)
+		if err != nil {
+			return Published{}, err
 		}
 		if repository.Reachability != dbtypes.RepositoryReachabilityActive {
 			continue
@@ -174,6 +195,26 @@ func (d *Drainer) publishAsset(ctx context.Context, row repo.ListDueAssetSidecar
 // of one Asset's entries there and closes it before returning, so no handle
 // outlives the pass's next wait.
 func (d *Drainer) publishInRepository(ctx context.Context, repository repo.Repository, row repo.ListDueAssetSidecarFactsRow, facts Facts, entries []repo.ListAssetSidecarEntriesRow) ([]EntryOutcome, time.Duration, error) {
+	// Which paths other entries hold is read before the handle opens.
+	plans := make([]entryPlan, 0, len(entries))
+	for _, entry := range entries {
+		plan := entryPlan{entry: entry}
+		if entry.PublishedPath != "" && entry.PublishedPath != entry.Path && entry.PublishedSkip != string(SkipNameTooLong) {
+			holders, err := d.holders(ctx, repository, entry.PublishedPath, entry.EntryID)
+			if err != nil {
+				return nil, 0, err
+			}
+			plan.releaseOld = holders.Held == 0
+		}
+		if entry.State != "present" {
+			holders, err := d.holders(ctx, repository, entry.Path, entry.EntryID)
+			if err != nil {
+				return nil, 0, err
+			}
+			plan.pathHeld = holders.Occupied != 0
+		}
+		plans = append(plans, plan)
+	}
 	files, err := d.files.OpenContext(ctx, repository)
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
@@ -191,8 +232,9 @@ func (d *Drainer) publishInRepository(ctx context.Context, repository repo.Repos
 	defer files.Close()
 	var outcomes []EntryOutcome
 	var retry time.Duration
-	for _, entry := range entries {
-		skip, err := publishEntry(files, row, facts, entry)
+	for _, plan := range plans {
+		entry := plan.entry
+		skip, err := publishEntry(files, row, facts, plan)
 		if err != nil {
 			d.logger.Warn("asset sidecar not written",
 				zap.String("asset_id", row.AssetID.String()), zap.String("entry_id", entry.EntryID.String()), zap.Error(err))
@@ -204,24 +246,41 @@ func (d *Drainer) publishInRepository(ctx context.Context, repository repo.Repos
 	return outcomes, retry, nil
 }
 
+// entryPlan is one entry's disk work, decided before the handle opens.
+// releaseOld: the sidecar a rename left at the entry's old path is no other
+// entry's, so it goes. pathHeld: another live or trashed entry is at a
+// missing entry's path, so the missing one leaves it alone.
+type entryPlan struct {
+	entry      repo.ListAssetSidecarEntriesRow
+	releaseOld bool
+	pathHeld   bool
+}
+
 // publishEntry brings one entry's sidecar to the Asset's facts: it removes
 // the sidecar a rename left at the entry's old path, then writes the current
-// facts, or removes the sidecar of a missing entry or of facts that are now
-// empty. A name over the portable limit is decided by the path alone, so it
-// is not tried again until the path changes.
-func publishEntry(files *storage.RepositoryFS, row repo.ListDueAssetSidecarFactsRow, facts Facts, entry repo.ListAssetSidecarEntriesRow) (Skip, error) {
+// facts, or removes the sidecar of facts that are now empty. A missing entry
+// may come back, so it keeps a sidecar like a present one; only the deletion
+// of the entry removes it. A present entry owns its path; a missing one
+// leaves a path another entry holds alone. A name over the portable limit
+// is decided by the path alone, so it is not tried again until the path
+// changes.
+func publishEntry(files *storage.RepositoryFS, row repo.ListDueAssetSidecarFactsRow, facts Facts, plan entryPlan) (Skip, error) {
+	entry := plan.entry
 	target, err := layout.ParseMedia(entry.Path)
 	if err != nil {
 		return "", err
 	}
-	if entry.PublishedPath != "" && entry.PublishedPath != entry.Path && entry.PublishedSkip != string(SkipNameTooLong) {
+	if plan.releaseOld {
 		if old, err := layout.ParseMedia(entry.PublishedPath); err == nil {
 			if _, err := Delete(files, old); err != nil {
 				return "", err
 			}
 		}
 	}
-	if entry.State != "present" || facts.Empty() {
+	if plan.pathHeld {
+		return "", nil
+	}
+	if facts.Empty() {
 		return Delete(files, target)
 	}
 	if entry.PublishedSkip == string(SkipNameTooLong) && entry.PublishedPath == entry.Path {
@@ -262,8 +321,11 @@ func factsOf(row repo.ListDueAssetSidecarFactsRow) (Facts, error) {
 // every entry holds that revision and the outbox still names it: a fact that
 // changed during the pass bumped the revision, so the newer revision stays
 // queued. An Asset that met a busy or failing Repository is deferred
-// instead.
+// instead. The pass's removals are forgotten or deferred the same way.
 func AcknowledgeTx(ctx context.Context, queries *repo.Queries, batch Batch, now time.Time) error {
+	if err := acknowledgeRemovalsTx(ctx, queries, batch.Removals, now); err != nil {
+		return err
+	}
 	for _, asset := range batch.Assets {
 		for _, entry := range asset.Entries {
 			var skip *string

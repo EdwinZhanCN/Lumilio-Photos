@@ -237,6 +237,14 @@ type AssetSidecarOutbox struct {
 	RestoredRevision *int64            `db:"restored_revision" json:"restored_revision"`
 }
 
+type AssetSidecarRemoval struct {
+	RepositoryID uuid.UUID         `db:"repository_id" json:"repository_id"`
+	Path         string            `db:"path" json:"path"`
+	EntryID      uuid.NullUUID     `db:"entry_id" json:"entry_id"`
+	UpdatedAt    dbtypes.Timestamp `db:"updated_at" json:"updated_at"`
+	RetryAfter   *int64            `db:"retry_after" json:"retry_after"`
+}
+
 type AssetStack struct {
 	StackID          uuid.UUID         `db:"stack_id" json:"stack_id"`
 	OwnerID          *int32            `db:"owner_id" json:"owner_id"`

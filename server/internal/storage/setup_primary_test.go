@@ -91,7 +91,8 @@ func TestAdoptPrimaryRepositoryKeepsIdentityAndPreservesPrivateState(t *testing.
 		t.Fatalf("actions = %v", got)
 	}
 	if p := review.Recovery; p == nil || p.Receipt.Trash.Files != 2 || itemClasses(p.Receipt)[PrivateClassStudio] != 2 ||
-		itemClasses(p.Receipt)[PrivateClassStaging] != 3 || itemClasses(p.Receipt)[PrivateClassUnknown] < 1 || p.Receipt.Logs.Files < 1 ||
+		itemClasses(p.Receipt)[PrivateClassStaging] != 2 || itemClasses(p.Receipt)[PrivateClassTemp] != 1 ||
+		itemClasses(p.Receipt)[PrivateClassUnknown] < 1 || p.Receipt.Logs.Files < 1 ||
 		p.Receipt.AssetSidecars.Files != 2 {
 		t.Fatalf("recovery preview = %+v", review.Recovery)
 	}

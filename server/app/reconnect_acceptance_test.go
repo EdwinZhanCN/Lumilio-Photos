@@ -364,6 +364,8 @@ func TestMovedRegularRepositoryReconnectsThroughTheNativeTask(t *testing.T) {
 	asset := assets[0]
 	album := h.createAlbum("Trips")
 	h.addToAlbum(album, asset.AssetID)
+	h.setRatingAndLike(asset.AssetID, 4, true)
+	waitSidecarRating(t, travel.Path, "beach.jpg", 4)
 	before := originalHashes(t, travel.Path)
 	if len(before) == 0 {
 		t.Fatal("no originals were written")
@@ -409,6 +411,11 @@ func TestMovedRegularRepositoryReconnectsThroughTheNativeTask(t *testing.T) {
 	if after := originalHashes(t, canonicalMoved); !sameHashes(before, after) {
 		t.Fatalf("reconnect changed original bytes: before=%v after=%v", before, after)
 	}
+	// The sidecar tree moved with the disk, and the drain keeps writing to
+	// the reconnected path.
+	waitSidecarRating(t, canonicalMoved, "beach.jpg", 4)
+	h.setRatingAndLike(asset.AssetID, 2, true)
+	waitSidecarRating(t, canonicalMoved, "beach.jpg", 2)
 
 	// A same-identity copy while the original is online is never a move.
 	copyPath := filepath.Join(diskA.Path, "travel-copy")

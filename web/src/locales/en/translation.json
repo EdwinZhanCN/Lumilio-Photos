@@ -770,7 +770,7 @@
       "adopt": {
         "assetSidecars": "Ratings, likes and tags",
         "body": "{{name}} was found in the primary/ folder of the Default Storage Location. Adopt it to keep its identity and every file, or start fresh elsewhere. Nothing changes until you choose.",
-        "disclosure": "Albums, People, ratings, Event names and share links live in the catalog, not in the folder. To get them back, restore a compatible database backup of the earlier installation instead of adopting. Adoption rebuilds only what the folder carries: trashed files stay held until you decide, and Studio edits reattach once their photos are proven.",
+        "disclosure": "Ratings, likes and tags come back from the folder, counted above, once their photos are proven. Albums, People, Events and share links live only in the catalog; to get them back, restore a compatible database backup of the earlier installation instead of adopting. Adoption rebuilds only what the folder carries: trashed files stay held until you decide, and Studio edits reattach once their photos are proven.",
         "heldTrash": "Held in Trash",
         "heldTrashValue_one": "{{count}} files ({{size}})",
         "heldTrashValue_other": "{{count}} files ({{size}})",
@@ -1620,6 +1620,7 @@
       "offlineBadge": "Offline",
       "openExisting": "Open existing Repository",
       "pausedBadge": "Paused",
+      "portableFacts": "Ratings, likes and tags come back from the folder once each file is proven. Albums, People, Events and share links live only in the catalog; to get them back, restore a compatible database backup instead.",
       "readOnlyBadge": "Read only",
       "rebuildEvents": "Rebuild events",
       "rebuildPeople": "Rebuild people",
@@ -1632,7 +1633,7 @@
       "removeConfirmationLabel": "Type \"{{name}}\" to confirm",
       "removeFailed": "Could not remove this Repository.",
       "removeImpactFailed": "Could not load removal impact.",
-      "removeSafetyWarning": "Files on disk will be preserved; some metadata in the Lumilio catalog may not be recoverable after reopening this Repository.",
+      "removeSafetyWarning": "Files on disk will be preserved, with their ratings, likes and tags, which come back if you reopen this Repository. Albums, People, Events and share links live only in the Lumilio catalog and do not come back.",
       "removeSuccess": "Removed \"{{name}}\" from Lumilio. Files on disk were preserved.",
       "removeTaskCount": "Queued or active tasks",
       "removeTitle": "Remove from Lumilio",
@@ -2897,6 +2898,7 @@
         "logs": "Logs",
         "staging": "Unfinished upload",
         "studio": "Studio edit",
+        "temp": "Interrupted write",
         "trash": "Trash",
         "unknown": "Unknown file"
       },

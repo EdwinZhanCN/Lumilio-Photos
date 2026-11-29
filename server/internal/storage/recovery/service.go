@@ -179,11 +179,12 @@ func (s *Service) describe(files *storage.RepositoryFS, receiptID string, item s
 	return described
 }
 
-// deletable: staging, unknown, and undecided or unreadable Studio records
-// may be removed explicitly; a reassociated record is live Studio state.
+// deletable: staging, interrupted temporaries, unknown, and undecided or
+// unreadable Studio records may be removed explicitly; a reassociated record
+// is live Studio state.
 func deletable(item storage.RecoveryItem) bool {
 	switch item.Class {
-	case storage.PrivateClassStaging, storage.PrivateClassUnknown:
+	case storage.PrivateClassStaging, storage.PrivateClassTemp, storage.PrivateClassUnknown:
 		return true
 	case storage.PrivateClassStudio:
 		return item.Disposition != storage.DispositionReassociated

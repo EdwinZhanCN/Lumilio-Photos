@@ -36,7 +36,7 @@ flowchart TB
     n_state -->|"desired > applied"| n_scheduler
     n_receipts -->|"pending ingest"| n_scheduler
     n_scans -->|"due scans, pending hashes"| n_scheduler
-    n_sidecars -->|"revision > applied"| n_scheduler
+    n_sidecars -->|"revision > applied, removals due"| n_scheduler
     n_scheduler -.->|"waits on"| n_wake
     n_scheduler -->|"typed args"| n_catalogjobs
     n_catalogjobs -->|"InsertMany (priority from QoS)"| n_river
@@ -62,7 +62,7 @@ flowchart TB
 | asset_pipeline_state · desired_version | One row per Asset and stage (analyze, derivatives, transcode, enrich); work exists while desired_version > applied_version. | `sql:asset_pipeline_state` [`server/migrations/000001_storage_baseline.up.sql`](../../../../server/migrations/000001_storage_baseline.up.sql) |
 | catalog_operation_receipts · pending | Durable ingest, reindex, and other operation receipts the browser can follow. | `sql:catalog_operation_receipts` [`server/migrations/000001_storage_baseline.up.sql`](../../../../server/migrations/000001_storage_baseline.up.sql) |
 | repository_scans · queued | Queued scans and pending_hash entries drive repository work. | `sql:repository_scans` [`server/migrations/000001_storage_baseline.up.sql`](../../../../server/migrations/000001_storage_baseline.up.sql) |
-| asset_sidecar_outbox · revision | Triggers queue an Asset in the transaction that changes its rating, liked flag, or user tags; the drain writes its Repository sidecars, then the coordinator acknowledges the revision. | `sql:asset_sidecar_outbox` [`server/migrations/000001_storage_baseline.up.sql`](../../../../server/migrations/000001_storage_baseline.up.sql) |
+| asset_sidecar_outbox · revision | Triggers queue an Asset in the transaction that changes its rating, liked flag, or user tags, or the entries that carry them, and queue the sidecar of a deleted entry in asset_sidecar_removals; the drain removes, then writes, its Repository sidecars, and the coordinator acknowledges the pass. | `sql:asset_sidecar_outbox` [`server/migrations/000001_storage_baseline.up.sql`](../../../../server/migrations/000001_storage_baseline.up.sql) |
 | Catalog scheduler | Bounded pass that derives work only from catalog state, never from River. | `go:queue.Scheduler` [`server/internal/ingest/queue/scheduler.go`](../../../../server/internal/ingest/queue/scheduler.go) |
 | SchedulerWake | The scheduler blocks on this channel between passes. Committed writes and River's finished jobs coalesce into one wake-up; deferred work wakes the pass when it falls due, and the periodic tick is the recovery path. | `go:queue.SchedulerWake` [`server/internal/ingest/queue/scheduler_wake.go`](../../../../server/internal/ingest/queue/scheduler_wake.go) |
 | Macro job catalog | The closed set of job kinds; payloads carry identities and fences only. | `mod:server/internal/work/jobs` [`server/internal/work/jobs/doc.go`](../../../../server/internal/work/jobs/doc.go) |
@@ -80,7 +80,7 @@ flowchart TB
 
 | From → To | Label | Anchor |
 | --- | --- | --- |
-| sidecars → scheduler | revision > applied | `go:assetsidecar.Due` [`server/internal/storage/assetsidecar/drain.go`](../../../../server/internal/storage/assetsidecar/drain.go) |
+| sidecars → scheduler | revision > applied, removals due | `go:assetsidecar.Due` [`server/internal/storage/assetsidecar/drain.go`](../../../../server/internal/storage/assetsidecar/drain.go) |
 | scheduler → wake | waits on | `go:server/app.run` [`server/app/app.go`](../../../../server/app/app.go) |
 | catalogjobs → river | InsertMany (priority from QoS) | `go:queue.Scheduler.ScheduleOnce` [`server/internal/ingest/queue/scheduler.go`](../../../../server/internal/ingest/queue/scheduler.go) |
 | workers → governor | admit step | `go:execution.Engine.Run` [`server/internal/work/execution/governor.go`](../../../../server/internal/work/execution/governor.go) |

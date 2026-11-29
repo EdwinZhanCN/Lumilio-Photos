@@ -174,7 +174,7 @@ func (f *ocrSchedulingFixture) save(t *testing.T, assetID uuid.UUID, text string
 	regions := &homenative.TextRegions{Regions: []homenative.TextRegion{{
 		Text: text, Confidence: 0.9, Polygon: [][2]float32{{0, 0}, {1, 0}, {1, 1}, {0, 1}},
 	}}}
-	if err := f.database.Writer.Transact(ctx, catalogtx.OperationOCRSave, nil, func(tx *sql.Tx) error {
+	if err := f.database.Writer.Transact(ctx, catalogtx.OperationBackgroundCommitBatch, nil, func(tx *sql.Tx) error {
 		return service.ApplyOCRResultsTx(ctx, tx, f.database.Queries.WithTx(tx), assetID, regions, 1)
 	}); err != nil {
 		t.Fatal(err)

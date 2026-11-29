@@ -100,6 +100,9 @@ type Querier interface {
 	// the earlier of the two start times wins (NULL means now).
 	CoalesceQueuedRepositoryScan(ctx context.Context, arg CoalesceQueuedRepositoryScanParams) (RepositoryScan, error)
 	CompareAndAdvanceEventRevision(ctx context.Context, arg CompareAndAdvanceEventRevisionParams) (int64, error)
+	// Forgets a removal the drain finished or found owned by another entry. A
+	// removal queued again for the path since the drain read it stays.
+	CompleteAssetSidecarRemoval(ctx context.Context, arg CompleteAssetSidecarRemovalParams) error
 	CompleteLifecycleOperation(ctx context.Context, arg CompleteLifecycleOperationParams) (LifecycleOperation, error)
 	CompleteRepositoryStagingCommit(ctx context.Context, arg CompleteRepositoryStagingCommitParams) (RepositoryStagingCommit, error)
 	CompleteRequiredPasswordChange(ctx context.Context, arg CompleteRequiredPasswordChangeParams) (User, error)
@@ -195,6 +198,7 @@ type Querier interface {
 	// Defers an Asset whose Repository was busy or failed. A change written
 	// since the drain read the Asset is due at once and is not deferred.
 	DeferAssetSidecarOutbox(ctx context.Context, arg DeferAssetSidecarOutboxParams) error
+	DeferAssetSidecarRemoval(ctx context.Context, arg DeferAssetSidecarRemovalParams) error
 	DeleteAgentPin(ctx context.Context, arg DeleteAgentPinParams) error
 	DeleteAgentThreadRefs(ctx context.Context, arg DeleteAgentThreadRefsParams) error
 	DeleteAlbum(ctx context.Context, albumID int32) error
@@ -315,6 +319,13 @@ type Querier interface {
 	// (union semantics; the agent intersects refs for "both people" requests).
 	GetAssetIDsByPersonIDs(ctx context.Context, arg GetAssetIDsByPersonIDsParams) ([]uuid.UUID, error)
 	GetAssetQualityScore(ctx context.Context, assetID uuid.UUID) (AssetQualityScore, error)
+	// Which file entries other than the given one ('' for none) hold a path, by
+	// its comparison keys. occupied: a live or trashed entry is there, so a
+	// missing entry leaves the path alone. held: the sidecar there is another
+	// entry's, so the drain never removes it: a trashed entry's until purge, an
+	// unproven entry's, and a present entry's whose Asset the drain publishes.
+	// A present entry of an Asset never queued has no sidecar of its own.
+	GetAssetSidecarPathHolders(ctx context.Context, arg GetAssetSidecarPathHoldersParams) (GetAssetSidecarPathHoldersRow, error)
 	// What a scan needs, inside the transaction that binds an entry to an Asset,
 	// to decide whether the entry's sidecar may restore the Asset's facts:
 	// whether the catalog holds any, and, once the Asset has been queued, the
@@ -367,7 +378,7 @@ type Querier interface {
 	GetDuplicateSummary(ctx context.Context, arg GetDuplicateSummaryParams) (GetDuplicateSummaryRow, error)
 	// The earliest future times at which work the scheduler skipped falls due: a
 	// queued scan's not_before, an asset stage's retry_after, and a deferred
-	// asset sidecar's retry_after; 0 when none.
+	// asset sidecar's or a sidecar removal's retry_after; 0 when none.
 	GetEarliestDeferredWorkDue(ctx context.Context, now dbtypes.Timestamp) (GetEarliestDeferredWorkDueRow, error)
 	GetEmbedding(ctx context.Context, arg GetEmbeddingParams) (GetEmbeddingRow, error)
 	GetEmbeddingByType(ctx context.Context, arg GetEmbeddingByTypeParams) (GetEmbeddingByTypeRow, error)
@@ -405,7 +416,6 @@ type Querier interface {
 	GetFolderChildSummaries(ctx context.Context, arg GetFolderChildSummariesParams) ([]GetFolderChildSummariesRow, error)
 	// Aggregate stats for one graph-derived folder path and all descendants.
 	GetFolderSummary(ctx context.Context, arg GetFolderSummaryParams) (GetFolderSummaryRow, error)
-	GetHighConfidenceTextItems(ctx context.Context, arg GetHighConfidenceTextItemsParams) ([]OcrTextItem, error)
 	// The primary repository pins the Host Owner after bootstrap. Before the
 	// primary exists, the first account is the initial administrator and therefore
 	// the Host Owner.
@@ -451,10 +461,6 @@ type Querier interface {
 	GetNextStackPosition(ctx context.Context, stackID uuid.UUID) (int64, error)
 	GetOCRDocumentsByAssetIDs(ctx context.Context, assetIds string) ([]GetOCRDocumentsByAssetIDsRow, error)
 	GetOCRDocumentsForRebuild(ctx context.Context, arg GetOCRDocumentsForRebuildParams) ([]GetOCRDocumentsForRebuildRow, error)
-	GetOCRResultByAsset(ctx context.Context, assetID uuid.UUID) (OcrResult, error)
-	GetOCRStatsByModel(ctx context.Context) ([]GetOCRStatsByModelRow, error)
-	GetOCRTextItemsByAsset(ctx context.Context, assetID uuid.UUID) ([]OcrTextItem, error)
-	GetOCRTextItemsByAssetWithLimit(ctx context.Context, arg GetOCRTextItemsByAssetWithLimitParams) ([]OcrTextItem, error)
 	GetOldestActiveAdmin(ctx context.Context) (User, error)
 	GetOwnerContentAsset(ctx context.Context, arg GetOwnerContentAssetParams) (Asset, error)
 	// Ref-scoped variant of ListPHashEmbeddingsForRepository: pHash embeddings for
@@ -573,9 +579,9 @@ type Querier interface {
 	ListAssetFullHashPrecheckMatches(ctx context.Context, arg ListAssetFullHashPrecheckMatchesParams) ([]ListAssetFullHashPrecheckMatchesRow, error)
 	ListAssetQuickFingerprintPrecheckMatches(ctx context.Context, arg ListAssetQuickFingerprintPrecheckMatchesParams) ([]ListAssetQuickFingerprintPrecheckMatchesRow, error)
 	// The file entries an Asset's facts are published to, with the drain's
-	// record of each: a present entry carries the sidecar and a missing one
-	// loses it. A trashed entry keeps its sidecar until purge, and an entry
-	// waiting for a rehash is left alone until its content is proven.
+	// record of each: a present or missing entry carries the sidecar. A trashed
+	// entry keeps its sidecar until purge, and an entry waiting for a rehash is
+	// left alone until its content is proven.
 	ListAssetSidecarEntries(ctx context.Context, assetID uuid.NullUUID) ([]ListAssetSidecarEntriesRow, error)
 	ListBioAlbumAssetsMissingSpeciesPredictions(ctx context.Context, albumID int32) ([]Asset, error)
 	ListClaimedEventDirtyRanges(ctx context.Context, arg ListClaimedEventDirtyRangesParams) ([]EventDirtyRange, error)
@@ -593,6 +599,10 @@ type Querier interface {
 	// entry to publish to at all. An Asset whose remaining entries all sit in
 	// Repositories that are not active waits, without a pass, until one is.
 	ListDueAssetSidecarFacts(ctx context.Context, arg ListDueAssetSidecarFactsParams) ([]ListDueAssetSidecarFactsRow, error)
+	// Sidecars the drain may remove now: in an active Repository, past any
+	// retry. superseded marks a removal whose entry has been published to
+	// again since it gave the sidecar up, which leaves the file alone.
+	ListDueAssetSidecarRemovals(ctx context.Context, arg ListDueAssetSidecarRemovalsParams) ([]ListDueAssetSidecarRemovalsRow, error)
 	// Paginated list of duplicate groups for the given repository, owner, and
 	// status. owner_id NULL means no owner scope (admin); non-admin callers pass
 	// their own ID and never see NULL-owner or foreign groups.

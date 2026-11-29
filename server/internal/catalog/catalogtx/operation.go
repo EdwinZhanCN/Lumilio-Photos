@@ -127,8 +127,6 @@ const (
 	OperationStackRemoveMember
 	OperationStackDelete
 	OperationStackLivePhotoMatch
-	OperationOCRSave
-	OperationOCRDelete
 	OperationOCRIndexBatch
 	OperationUserMutation
 	OperationAuthMutation
@@ -569,16 +567,6 @@ var operationCatalog = [operationCount]OperationDescriptor{
 	OperationStackLivePhotoMatch: {
 		Operation: OperationStackLivePhotoMatch,
 		Name:      "stack.live_photo.match",
-		Role:      RoleWriter,
-	},
-	OperationOCRSave: {
-		Operation: OperationOCRSave,
-		Name:      "ocr.save",
-		Role:      RoleWriter,
-	},
-	OperationOCRDelete: {
-		Operation: OperationOCRDelete,
-		Name:      "ocr.delete",
 		Role:      RoleWriter,
 	},
 	OperationOCRIndexBatch: {

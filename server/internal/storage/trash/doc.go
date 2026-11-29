@@ -28,6 +28,13 @@
 // Assets and metadata survive while any entry remains. Offline repositories
 // retain their Trash until available for expiry.
 //
+// A trashed file keeps its asset sidecar at its original path, and Restore
+// keeps the facts; a restore to another path moves the sidecar there. A
+// purge removes the purged entries' sidecars after its transaction: the
+// transaction queues them in asset_sidecar_removals, and the sidecar drain
+// ([server/internal/storage/assetsidecar.Drainer]) removes each on its own
+// short fail-fast handle, retrying a busy Repository.
+//
 // Every action touches the disk only inside short Repository handle windows
 // and waits for the catalog writer with no handle open, so a maintenance
 // barrier never waits behind one. Actions exclude each other through
