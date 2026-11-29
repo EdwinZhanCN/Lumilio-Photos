@@ -25,8 +25,9 @@ catalog baseline again, so `.local/dev` needs another rebuild.
 SC4 done 2026-11-29 (#296) and completed the portable asset sidecars plan
 ([decision record](../../../.agents/decisions/2026-11-29-portable-asset-sidecars.md));
 it changed the catalog baseline again, so `.local/dev` needs another rebuild.
-Next step: the **section-SC4 full run** on the Radxa (Server gate, Docker E2E
-slices, and Desktop tests), then **B3**.
+Section-SC4 full run done 2026-11-29 on the Radxa at `e292aec1` (Server gate,
+all 9 Docker E2E slices including the extended `storage-recovery` slice with
+no flaky result, and Desktop tests). Next step: **B3**.
 Update the row of each step in the PR that lands it.
 
 Goal: every open plan lands on `dev` in the order below, then the
