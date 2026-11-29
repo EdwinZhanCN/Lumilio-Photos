@@ -68,12 +68,13 @@
       "go:pipeline.RequestAssetStagesTx": "4a2870c3e65d189e",
       "go:processors.AssetProcessor": "d8a7f1d86c89a811",
       "go:queue.AnalyzeAssetWorker": "63fd281911468776",
-      "go:queue.Scheduler": "b54a23a181b4b496",
+      "go:queue.Scheduler": "e7fba68eb1abd728",
       "go:queue.Scheduler.ScheduleOnce": "bc9575d57e2e4f6d",
       "go:queue.SchedulerWake": "94316fdd1837e84d",
       "go:queue.assetMacroWorker.work": "ee151db46e97780a",
+      "go:queue.continuationExecutor.JobSetStateIfRunningMany": "e4c9974c9dcaf914",
       "go:server/app.pipelineRuntime.analyze": "4d9d8ddb6b0ee596",
-      "go:server/app.run": "ab5d44f9a4e66e8a",
+      "go:server/app.run": "34b60fb052736304",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa"
     },
     "bootstrap": {
@@ -125,7 +126,7 @@
       "go:handler.RepositoryScanHandler": "66d39b6666843e94",
       "go:jobs.ScanRepositoryBatchArgs": "6f570109e078bbe8",
       "go:queue.ScanRepositoryBatchWorker": "637988bf09ed3738",
-      "go:queue.Scheduler": "b54a23a181b4b496",
+      "go:queue.Scheduler": "e7fba68eb1abd728",
       "go:scan.Scanner": "bf3828fdb03e6c19",
       "go:scan.Scanner.HashTurn": "d5a77a5b3be0f941",
       "go:scan.Scanner.RequestAllPeriodic": "89bdcd927348038d",
@@ -168,7 +169,7 @@
       "go:desktop/internal/runtime.Controller.Start": "8f4537601c195372",
       "go:icloud.NewClient": "5a08f9382d93904c",
       "go:llm.NewChatModel": "e806e80b2393e8f2",
-      "go:queue.Scheduler": "b54a23a181b4b496",
+      "go:queue.Scheduler": "e7fba68eb1abd728",
       "go:server/app.Run": "246da21c04e13564",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa",
       "go:service.LumenService": "d27d50ffc8c59e69"
@@ -194,7 +195,7 @@
       "go:jobs.IngestAssetArgs": "491d88364145899a",
       "go:processors.AssetProcessor.IngestAsset": "5695cc6e6dc3299b",
       "go:queue.IngestMacroWorker": "fd7aa8838bdfb0a0",
-      "go:queue.Scheduler": "b54a23a181b4b496",
+      "go:queue.Scheduler": "e7fba68eb1abd728",
       "go:queue.Scheduler.ScheduleOnce": "bc9575d57e2e4f6d",
       "go:scan.Scanner": "bf3828fdb03e6c19",
       "go:scan.Scanner.BindKnownContent": "ee15207b27d5f6d6",
@@ -271,7 +272,7 @@
     },
     "package-size": {
       "server/internal/api/handler": 18028,
-      "server/internal/catalog/repo": 31342,
+      "server/internal/catalog/repo": 31321,
       "server/internal/service": 19912,
       "server/internal/storage": 14369
     }
