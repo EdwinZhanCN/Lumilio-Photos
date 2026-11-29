@@ -51,7 +51,7 @@ func TestCatalogReceiptSurvivesQueueDBReplacementAndCompletesAfterRedelivery(t *
 
 	queueDatabase := openRecoveryQueue(t, ctx, configuration)
 	client := newRecoveryQueueClient(t, queueDatabase)
-	scheduler, err := queue.NewScheduler(catalog.Reader, catalog.Writer, client, make(chan struct{}), 8, time.Millisecond)
+	scheduler, err := queue.NewScheduler(catalog.Reader, catalog.Writer, catalog.ReaderQueries, client, make(chan struct{}), 8, time.Millisecond)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestCatalogReceiptSurvivesQueueDBReplacementAndCompletesAfterRedelivery(t *
 	replacement := openRecoveryQueue(t, ctx, configuration)
 	t.Cleanup(func() { _ = replacement.Close(context.Background()) })
 	replacementClient := newRecoveryQueueClient(t, replacement)
-	replacementScheduler, err := queue.NewScheduler(catalog.Reader, catalog.Writer, replacementClient, make(chan struct{}), 8, time.Millisecond)
+	replacementScheduler, err := queue.NewScheduler(catalog.Reader, catalog.Writer, catalog.ReaderQueries, replacementClient, make(chan struct{}), 8, time.Millisecond)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,6 +125,7 @@ func newRecoveryQueueClient(t *testing.T, queueDatabase *catalog.QueueDB) *river
 		workers,
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
 		8,
+		nil,
 	)
 	if err != nil {
 		t.Fatal(err)

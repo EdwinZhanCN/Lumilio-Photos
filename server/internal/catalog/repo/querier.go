@@ -372,6 +372,9 @@ type Querier interface {
 	GetDuplicateGroupEdges(ctx context.Context, groupID uuid.UUID) ([]DuplicateGroupEdge, error)
 	// Top-level metrics for the Utilities rail card.
 	GetDuplicateSummary(ctx context.Context, arg GetDuplicateSummaryParams) (GetDuplicateSummaryRow, error)
+	// The earliest future times at which work the scheduler skipped falls due: a
+	// queued scan's not_before and an asset stage's retry_after; 0 when none.
+	GetEarliestDeferredWorkDue(ctx context.Context, now dbtypes.Timestamp) (GetEarliestDeferredWorkDueRow, error)
 	GetEmbedding(ctx context.Context, arg GetEmbeddingParams) (GetEmbeddingRow, error)
 	GetEmbeddingByType(ctx context.Context, arg GetEmbeddingByTypeParams) (GetEmbeddingByTypeRow, error)
 	GetEmbeddingModels(ctx context.Context, embeddingType string) ([]GetEmbeddingModelsRow, error)
@@ -573,7 +576,6 @@ type Querier interface {
 	// The trashed file's entry was dropped by a scan before the trash commit (a
 	// move that found another copy); the trash keeps a row for it.
 	InsertTrashedRepositoryEntry(ctx context.Context, arg InsertTrashedRepositoryEntryParams) error
-	ListActiveRepositories(ctx context.Context) ([]Repository, error)
 	ListAgentPins(ctx context.Context, userID int32) ([]AgentPin, error)
 	ListAgentRefs(ctx context.Context, arg ListAgentRefsParams) ([]AgentRef, error)
 	ListAssetEmbeddings(ctx context.Context, assetIds []uuid.UUID) ([]ListAssetEmbeddingsRow, error)

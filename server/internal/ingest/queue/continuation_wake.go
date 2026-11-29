@@ -10,9 +10,14 @@ import (
 	"github.com/riverqueue/river/rivertype"
 )
 
-// continuationWake carries committed short-snooze hints to the local listener.
-// A timer per Wait call covers all pending jobs; no detached timer goroutines
-// or QueueDB writes are needed. Durable jobs and fallback polling own recovery.
+// continuationWake carries committed wake hints to the local listener: jobs a
+// worker snoozed briefly, and jobs this process inserted. River sends at most
+// one insert notification per queue per fetch cooldown, so the second insert
+// of a burst would otherwise wait for the fetch poll; a local hint per
+// committed insert reaches the producer, whose own debounce still bounds the
+// fetch rate. A timer per Wait call covers all pending jobs; no detached
+// timer goroutines or QueueDB writes are needed. Durable jobs and fallback
+// polling own recovery.
 type continuationWake struct {
 	mu      sync.Mutex
 	due     map[int64]continuationDeadline
@@ -72,14 +77,76 @@ func (w *continuationWake) next(now time.Time) (*riverdriver.Notification, time.
 type continuationExecutor struct {
 	riverdriver.Executor
 	wake *continuationWake
+	// settled, when set, runs after a committed state change has finished at
+	// least one job; see New.
+	settled func()
 }
 
 func (e *continuationExecutor) JobSetStateIfRunningMany(ctx context.Context, params *riverdriver.JobSetStateIfRunningManyParams) ([]*rivertype.JobRow, error) {
 	rows, err := e.Executor.JobSetStateIfRunningMany(ctx, params)
-	if err == nil {
+	if err == nil { // upstream commits before returning
 		e.wake.add(rows)
-	} // upstream commits before returning
+		if e.settled != nil && anyFinished(rows) {
+			e.settled()
+		}
+	}
 	return rows, err
+}
+
+// Begin wraps River's own transactions (InsertMany, the periodic enqueuer) so
+// the jobs they insert reach the wake once the transaction commits.
+func (e *continuationExecutor) Begin(ctx context.Context) (riverdriver.ExecutorTx, error) {
+	tx, err := e.Executor.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &continuationTx{ExecutorTx: tx, wake: e.wake}, nil
+}
+
+// continuationTx records the rows a transaction inserts and hands them to the
+// wake after Commit, never before: a hint for an uncommitted job would send
+// the producer to fetch nothing. Rows skipped as unique duplicates are not
+// new work and are left out. JobInsertFastManyNoReturning returns no rows, so
+// InsertManyFast inserts keep relying on River's notification and the poll.
+type continuationTx struct {
+	riverdriver.ExecutorTx
+	wake     *continuationWake
+	inserted []*rivertype.JobRow
+}
+
+func (t *continuationTx) JobInsertFastMany(ctx context.Context, params *riverdriver.JobInsertFastManyParams) ([]*riverdriver.JobInsertFastResult, error) {
+	results, err := t.ExecutorTx.JobInsertFastMany(ctx, params)
+	if err == nil {
+		for _, result := range results {
+			if result != nil && result.Job != nil && !result.UniqueSkippedAsDuplicate {
+				t.inserted = append(t.inserted, result.Job)
+			}
+		}
+	}
+	return results, err
+}
+
+func (t *continuationTx) Commit(ctx context.Context) error {
+	if err := t.ExecutorTx.Commit(ctx); err != nil {
+		return err
+	}
+	if len(t.inserted) > 0 {
+		t.wake.add(t.inserted)
+		t.inserted = nil
+	}
+	return nil
+}
+
+// anyFinished reports whether a state change left at least one job in a state
+// that no longer holds its unique slot (see jobs.activeUniqueStates).
+func anyFinished(rows []*rivertype.JobRow) bool {
+	for _, row := range rows {
+		switch row.State {
+		case rivertype.JobStateCompleted, rivertype.JobStateCancelled, rivertype.JobStateDiscarded:
+			return true
+		}
+	}
+	return false
 }
 
 type continuationListener struct {

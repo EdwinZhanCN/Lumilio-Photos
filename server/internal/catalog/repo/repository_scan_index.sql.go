@@ -420,6 +420,28 @@ func (q *Queries) FinishRepositoryScan(ctx context.Context, arg FinishRepository
 	return result.RowsAffected()
 }
 
+const getEarliestDeferredWorkDue = `-- name: GetEarliestDeferredWorkDue :one
+SELECT
+    CAST(COALESCE((SELECT MIN(not_before) FROM repository_scans
+        WHERE status = 'queued' AND not_before > ?1), 0) AS INTEGER) AS scan_due,
+    CAST(COALESCE((SELECT MIN(retry_after) FROM asset_pipeline_failures
+        WHERE retry_after > ?1), 0) AS INTEGER) AS retry_due
+`
+
+type GetEarliestDeferredWorkDueRow struct {
+	ScanDue  int64 `db:"scan_due" json:"scan_due"`
+	RetryDue int64 `db:"retry_due" json:"retry_due"`
+}
+
+// The earliest future times at which work the scheduler skipped falls due: a
+// queued scan's not_before and an asset stage's retry_after; 0 when none.
+func (q *Queries) GetEarliestDeferredWorkDue(ctx context.Context, now dbtypes.Timestamp) (GetEarliestDeferredWorkDueRow, error) {
+	row := q.db.QueryRowContext(ctx, getEarliestDeferredWorkDue, now)
+	var i GetEarliestDeferredWorkDueRow
+	err := row.Scan(&i.ScanDue, &i.RetryDue)
+	return i, err
+}
+
 const getLatestRepositoryScan = `-- name: GetLatestRepositoryScan :one
 SELECT scan_id, repository_id, "trigger", scope_path, status, resume_after_path, not_before, requested_by, seen, new_entries, changed, hashed, bytes_hashed, missing, restored, moved, "deferred", errors, error_code, cancellation_requested, created_at, started_at, finished_at, updated_at FROM repository_scans
 WHERE repository_id = ?1
