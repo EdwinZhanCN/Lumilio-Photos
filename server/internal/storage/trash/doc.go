@@ -18,8 +18,8 @@
 // [Service.Recover] reconciles interrupted journals. [Service.RebuildAll] adopts
 // sidecar-only files through [server/internal/storage/scan.Scanner.AdoptTrash],
 // binding to the repository owner's existing content Asset or a new trashed
-// Asset. Rebuild waits for open trash/restore journals; unreadable or newer
-// sidecar formats are reported and left alone.
+// Asset. Rebuild does nothing while a trash/restore journal is open; unreadable
+// or newer sidecar formats are reported and left alone.
 //
 // [Service.Expire], [Service.DeletePermanently], and [Service.Empty] unlink
 // trashed files before purging entries; an already absent file is safe to retry.
@@ -27,4 +27,12 @@
 // are audited in batches of 256 through [server/internal/lifecycle.PurgeEntriesTx];
 // Assets and metadata survive while any entry remains. Offline repositories
 // retain their Trash until available for expiry.
+//
+// Every action touches the disk only inside short Repository handle windows
+// and waits for the catalog writer with no handle open, so a maintenance
+// barrier never waits behind one. Actions exclude each other through
+// in-process claims on the Assets, entries, trash records, and restore
+// targets they touch, never through a mutex: a user action that needs a
+// claimed key answers busy at once, and expiry, recovery, and rebuild skip
+// what another action holds and leave it for their next pass.
 package trash

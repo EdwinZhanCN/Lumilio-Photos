@@ -20,11 +20,10 @@ import (
 	"server/internal/storage/testfixture"
 )
 
-// BatchUploadAssets copies each part of the request body into its staging
-// file while that file holds a Repository handle, so a slow client keeps a
-// lifecycle mutation of the Repository waiting for as long as it streams.
+// BatchUploadAssets buffers each part of the request body in memory and
+// opens its staging file only to append a full segment, so a slow client
+// never keeps a lifecycle mutation of the Repository waiting.
 func TestBatchUploadReleasesTheRepositoryWhileItStreamsTheBody(t *testing.T) {
-	testfixture.AccessPhase0(t, "Phase 4 closes the staging handle while the request body streams")
 	gin.SetMode(gin.TestMode)
 	fixture := testfixture.NewCatalogRepository(t, "uploads")
 	database, repository := fixture.DB, fixture.Repository

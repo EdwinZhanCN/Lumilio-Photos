@@ -55,15 +55,6 @@ func (s *Scanner) HashTurn(ctx context.Context, repositoryID uuid.UUID, limit in
 		return result, fmt.Errorf("repository %s has no owner for scanned files", repositoryID)
 	}
 	owner := *repository.DefaultOwnerID
-	fsys, err := s.files.OpenContext(ctx, repository)
-	if err != nil {
-		if isOffline(err) {
-			// Pending rows wait for the repository to come back.
-			return HashResult{}, nil
-		}
-		return result, err
-	}
-	defer fsys.Close()
 	for _, row := range rows {
 		if err := ctx.Err(); err != nil {
 			return result, err
@@ -74,8 +65,13 @@ func (s *Scanner) HashTurn(ctx context.Context, repositoryID uuid.UUID, limit in
 			continue
 		}
 		checked := s.config.Now()
-		observation, err := fsys.InspectMedia(ctx, repositoryPath, storage.HashQuickAndFull)
+		observation, err := s.inspect(ctx, repository, repositoryPath)
 		switch {
+		case isOffline(err):
+			// Pending rows wait for the repository to come back.
+			return result, nil
+		case errors.Is(err, storage.ErrRepositoryBusy):
+			return result, err
 		case errors.Is(err, storage.ErrRepositoryFileUnstable):
 			// Changed while hashing: the row stays pending for the next pass.
 			result.Deferred++
@@ -121,6 +117,17 @@ func (s *Scanner) HashTurn(ctx context.Context, repositoryID uuid.UUID, limit in
 		}
 	}
 	return result, nil
+}
+
+// inspect hashes one file through a Repository handle opened for it alone,
+// so the handle is closed before the hash commits through the writer.
+func (s *Scanner) inspect(ctx context.Context, repository repo.Repository, repositoryPath layout.Path) (storage.FileObservation, error) {
+	fsys, err := s.files.OpenContext(ctx, repository)
+	if err != nil {
+		return storage.FileObservation{}, err
+	}
+	defer fsys.Close()
+	return fsys.InspectMedia(ctx, repositoryPath, storage.HashQuickAndFull)
 }
 
 func (s *Scanner) markUnsupported(ctx context.Context, row repo.RepositoryEntry, checked time.Time) error {

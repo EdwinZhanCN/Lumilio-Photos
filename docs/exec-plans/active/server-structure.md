@@ -103,7 +103,7 @@ they are.
   tagged, under the fix-before-release rule in [rc-release.md](rc-release.md).
   The order of Phase B relative to the open storage plans
   ([repository layout decision](../../../.agents/decisions/2026-10-28-repository-private-layout.md),
-  [repository-access-simplification.md](repository-access-simplification.md),
+  repository access (completed; [decision](../../../.agents/decisions/2026-11-29-repository-access-barrier.md)),
   [portable-asset-sidecars.md](portable-asset-sidecars.md)) is fixed in
   [rc1-sequence.md](rc1-sequence.md), because import-path churn conflicts
   with every open storage branch: sessions run strictly one after another,

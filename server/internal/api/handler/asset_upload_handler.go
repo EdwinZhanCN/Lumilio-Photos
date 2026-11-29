@@ -302,7 +302,7 @@ func (h *AssetHandler) BatchUploadAssets(c *gin.Context) {
 	}
 
 	sessions := make(map[string]*sessionState)
-	buf := make([]byte, 1<<20) // 1MiB shared buffer for streaming copy
+	buf := make([]byte, 1<<20) // the 1 MiB segment each part streams through
 
 	for {
 		part, perr := mr.NextPart()
@@ -384,28 +384,9 @@ func (h *AssetHandler) BatchUploadAssets(c *gin.Context) {
 
 		h.sessionManager.UpdateSessionStatus(ctx, fileInfo.SessionID, "uploading")
 
-		var stagingFile *storage.StagingFile
-		var dst *storage.RepositoryFile
-		if fileInfo.Type == "chunk" {
-			stagingFile, dst, err = h.stagingManager.CreateSessionChunk(ctx, repository, fileInfo.Session, fileInfo.ChunkIndex)
-		} else {
-			stagingFile, dst, err = h.stagingManager.CreateSessionFile(ctx, repository, fileInfo.Session, filename)
-		}
-		if err != nil {
-			part.Close()
-			api.WriteProblem(c, api.Internal(err))
-			return
-		}
-
-		written, err := io.CopyBuffer(dst, part, buf)
-		closeErr := dst.Close()
-		err = errors.Join(err, closeErr)
+		written, err := upload.StagePart(ctx, h.stagingManager, repository, fileInfo, filename, part, buf)
 		part.Close()
 		if err != nil {
-			// A partial part is dropped; the client may resend it.
-			cleanup, cancel := catalogtx.CleanupContext(ctx)
-			_ = h.stagingManager.RemoveStagingFile(cleanup, repository, stagingFile)
-			cancel()
 			api.WriteProblem(c, api.Internal(err))
 			return
 		}

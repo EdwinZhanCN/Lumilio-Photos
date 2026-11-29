@@ -27,9 +27,10 @@ var errSimulatedCrash = errors.New("simulated crash")
 // and unlink, and keeps the destination name. A file is never lost and never
 // left under two names. An operation whose repository is offline stays
 // journaled for the next startup.
+//
+// An operation whose Assets or entries another action holds is still running
+// in this process; it is skipped, not recovered.
 func (s *Service) Recover(ctx context.Context) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	operations, err := s.reader.ListIncompleteLifecycleOperations(ctx)
 	if err != nil {
 		return fmt.Errorf("list interrupted trash operations: %w", err)
@@ -43,6 +44,9 @@ func (s *Service) Recover(ctx context.Context) error {
 		case storage.LifecycleKindRestoreAssets:
 			err = s.recoverRestore(ctx, operation)
 		default:
+			continue
+		}
+		if errors.Is(err, errInFlight) {
 			continue
 		}
 		if err != nil {
@@ -67,23 +71,40 @@ func recoveredJournal(operation repo.LifecycleOperation) journal {
 	return journal{operationID: operation.OperationID, requestID: operation.RequestID, kind: operation.Kind, targetID: target, request: request}
 }
 
-// openForRecovery opens the repositories an operation touched. A repository
-// that no longer exists has no files to reconcile; one that is offline makes
-// the operation wait.
-func (s *Service) openForRecovery(ctx context.Context, ids []uuid.UUID) (repositories, error) {
-	opened := repositories{}
+// errInFlight marks a journal whose operation is still running here.
+var errInFlight = errors.New("the lifecycle operation is still running")
+
+// claimJournal claims what a journaled operation touched. A claim another
+// action holds means that action is the operation itself, still running.
+func (s *Service) claimJournal(assetIDs []uuid.UUID, entries map[uuid.UUID]uuid.UUID) (func(), error) {
+	releaseAssets, err := s.claimAssets(uniqueIDs(assetIDs))
+	if err != nil {
+		return nil, errInFlight
+	}
+	keys := make([]string, 0, 2*len(entries))
+	for entryID, trashID := range entries {
+		keys = append(keys, entryKey(entryID), trashKey(trashID))
+	}
+	releaseEntries, err := s.claims.claim(keys...)
+	if err != nil {
+		releaseAssets()
+		return nil, errInFlight
+	}
+	return func() { releaseEntries(); releaseAssets() }, nil
+}
+
+// withRecoveryRepositories opens the repositories an operation touched for
+// one window. A repository that no longer exists has no files to reconcile
+// and is left out; one that is offline makes the operation wait.
+func (s *Service) withRecoveryRepositories(ctx context.Context, ids []uuid.UUID, files func(repositories) error) error {
+	present := make([]uuid.UUID, 0, len(ids))
 	for _, id := range uniqueIDs(ids) {
 		if _, err := s.reader.GetRepository(ctx, id); errors.Is(err, sql.ErrNoRows) {
 			continue
 		}
-		files, err := s.openRepositories(ctx, []uuid.UUID{id})
-		if err != nil {
-			opened.close()
-			return nil, err
-		}
-		opened[id] = files[id]
+		present = append(present, id)
 	}
-	return opened, nil
+	return s.withRepositories(ctx, present, files)
 }
 
 // locate reports whether a move from source to destination happened.
@@ -120,37 +141,44 @@ func (s *Service) recoverTrash(ctx context.Context, operation repo.LifecycleOper
 		return fmt.Errorf("read trash journal: %w", err)
 	}
 	ids := make([]uuid.UUID, 0, len(payload.Moves))
+	claimed := make(map[uuid.UUID]uuid.UUID, len(payload.Moves))
 	for _, move := range payload.Moves {
 		ids = append(ids, move.RepositoryID)
+		claimed[move.EntryID] = move.TrashID
 	}
-	opened, err := s.openForRecovery(ctx, ids)
+	release, err := s.claimJournal(payload.AssetIDs, claimed)
 	if err != nil {
 		return err
 	}
-	defer opened.close()
+	defer release()
 	var moved []trashMove
-	for _, move := range payload.Moves {
-		files := opened[move.RepositoryID]
-		if files == nil {
-			continue
+	if err := s.withRecoveryRepositories(ctx, ids, func(opened repositories) error {
+		for _, move := range payload.Moves {
+			files := opened[move.RepositoryID]
+			if files == nil {
+				continue
+			}
+			source, err := move.source()
+			if err != nil {
+				continue
+			}
+			destination, err := move.destination()
+			if err != nil {
+				continue
+			}
+			done, err := locate(files, source, destination)
+			if err != nil {
+				return err
+			}
+			if done {
+				moved = append(moved, move)
+			} else {
+				removeTrashRecord(files, move.TrashID)
+			}
 		}
-		source, err := move.source()
-		if err != nil {
-			continue
-		}
-		destination, err := move.destination()
-		if err != nil {
-			continue
-		}
-		done, err := locate(files, source, destination)
-		if err != nil {
-			return err
-		}
-		if done {
-			moved = append(moved, move)
-		} else {
-			removeTrashRecord(files, move.TrashID)
-		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	entry := recoveredJournal(operation)
 	files := make([]scan.TrashedFile, 0, len(moved))
@@ -177,55 +205,71 @@ func (s *Service) recoverRestore(ctx context.Context, operation repo.LifecycleOp
 		return fmt.Errorf("read restore journal: %w", err)
 	}
 	ids := make([]uuid.UUID, 0, len(payload.Moves))
+	claimed := make(map[uuid.UUID]uuid.UUID, len(payload.Moves))
 	for _, move := range payload.Moves {
 		ids = append(ids, move.RepositoryID)
+		claimed[move.EntryID] = move.TrashID
 	}
-	opened, err := s.openForRecovery(ctx, ids)
+	release, err := s.claimJournal(payload.AssetIDs, claimed)
 	if err != nil {
 		return err
 	}
-	defer opened.close()
+	defer release()
 	entry := recoveredJournal(operation)
 	if operation.Phase == "catalog_committed" {
-		s.finishRestore(ctx, entry, opened, payload.Moves)
+		s.finishRestore(ctx, entry, payload.Moves)
 		return nil
 	}
 	var restored []scan.RestoredFile
 	var moved []restoreMove
-	for _, move := range payload.Moves {
-		files := opened[move.RepositoryID]
-		if files == nil {
-			continue
+	if err := s.withRecoveryRepositories(ctx, ids, func(opened repositories) error {
+		for _, move := range payload.Moves {
+			files := opened[move.RepositoryID]
+			if files == nil {
+				continue
+			}
+			source, err := move.source()
+			if err != nil {
+				continue
+			}
+			destination, err := move.destination()
+			if err != nil {
+				continue
+			}
+			done, err := locate(files, source, destination)
+			if err != nil {
+				return err
+			}
+			if !done {
+				continue
+			}
+			observation, err := files.InspectMedia(ctx, destination, storage.HashNone)
+			if err != nil {
+				return err
+			}
+			restored = append(restored, scan.RestoredFile{
+				EntryID: move.EntryID, RepositoryID: move.RepositoryID, Path: move.RestoredPath, Observation: observation,
+			})
+			moved = append(moved, move)
 		}
-		source, err := move.source()
-		if err != nil {
-			continue
-		}
-		destination, err := move.destination()
-		if err != nil {
-			continue
-		}
-		done, err := locate(files, source, destination)
-		if err != nil {
-			return err
-		}
-		if !done {
-			continue
-		}
-		observation, err := files.InspectMedia(ctx, destination, storage.HashNone)
-		if err != nil {
-			return err
-		}
-		restored = append(restored, scan.RestoredFile{
-			EntryID: move.EntryID, RepositoryID: move.RepositoryID, Path: move.RestoredPath, Observation: observation,
-		})
-		moved = append(moved, move)
+		return nil
+	}); err != nil {
+		return err
 	}
 	if err := s.commitRestore(ctx, entry, restored, payload.AssetIDs); err != nil {
 		return err
 	}
-	for _, move := range moved {
-		removeTrashRecord(opened[move.RepositoryID], move.TrashID)
+	// The journal is catalog_committed now: if the records cannot be removed
+	// here, the next recovery finishes them.
+	if err := s.withRecoveryRepositories(ctx, ids, func(opened repositories) error {
+		for _, move := range moved {
+			if files := opened[move.RepositoryID]; files != nil {
+				removeTrashRecord(files, move.TrashID)
+			}
+		}
+		return nil
+	}); err != nil {
+		return err
 	}
 	return s.writer.WithTx(ctx, operationFor(entry.kind), func(_ *sql.Tx, queries *repo.Queries) error {
 		return completeJournalTx(ctx, queries, entry, storage.AuditResultRecovered,

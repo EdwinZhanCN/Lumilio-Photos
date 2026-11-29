@@ -63,8 +63,8 @@
 // [LifecycleReceipt] a retry with the same request receives again; a withheld
 // action is a [RepositoryActionUnavailableError] with stable blocker codes.
 //
-// Access (decision in docs/exec-plans/active/repository-access-simplification.md,
-// Phase 2): a Repository handle ([RepositoryFSFactory.OpenContext]) never
+// Access (decision in .agents/decisions/2026-11-29-repository-access-barrier.md):
+// a Repository handle ([RepositoryFSFactory.OpenContext]) never
 // waits. It is admitted by [server/internal/storage/access], or refused with
 // [ErrRepositoryBusy] while a maintenance barrier covers the Repository or its
 // Storage Location, or while the catalog row says maintenance. Lifecycle

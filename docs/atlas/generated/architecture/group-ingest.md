@@ -37,6 +37,7 @@ flowchart LR
     n_server_internal_ingest_queue --> n_server_internal_ingest_commit
     n_server_internal_ingest_queue --> n_server_internal_ingest_processors
     n_server_internal_ingest_sourcing --> n_server_internal_ingest_commit
+    n_server_internal_ingest_upload --> n_server_internal_ingest_sourcing
     n_g_Ingest_and_execution -.-> n_out_catalog
     n_g_Ingest_and_execution -.-> n_out_domain
     n_g_Ingest_and_execution -.-> n_out_foundation

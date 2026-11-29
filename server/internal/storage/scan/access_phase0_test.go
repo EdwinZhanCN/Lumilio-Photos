@@ -29,11 +29,10 @@ func (w parkingWriter) WithTx(ctx context.Context, operation catalogtx.Operation
 	return w.inner.WithTx(ctx, operation, fn)
 }
 
-// A walk turn applies each directory through the catalog writer while it
-// still holds the Repository handle it opened for the turn, so a lifecycle
-// mutation queued during that wait waits for the writer too.
+// A walk turn applies each directory through the catalog writer after it
+// closed the Repository handle it listed the directory through, so a
+// lifecycle mutation queued during that wait does not wait for the writer.
 func TestScanWalkTurnReleasesTheRepositoryWhileItWaitsForTheWriter(t *testing.T) {
-	testfixture.AccessPhase0(t, "Phase 4 closes the walk's handle before it waits for the commit coordinator")
 	f := newFixture(t, 0)
 	f.write(f.primary, "a.jpg", "walk")
 	if _, _, err := f.scanner.Request(f.ctx, f.primary.RepoID, TriggerManual, "", "test", time.Time{}); err != nil {
@@ -55,10 +54,9 @@ func TestScanWalkTurnReleasesTheRepositoryWhileItWaitsForTheWriter(t *testing.T)
 	}
 }
 
-// A hash turn commits each hashed file through the catalog writer while it
-// holds the Repository handle it hashed through.
+// A hash turn commits each hashed file through the catalog writer after it
+// closed the Repository handle it hashed through.
 func TestScanHashTurnReleasesTheRepositoryWhileItWaitsForTheWriter(t *testing.T) {
-	testfixture.AccessPhase0(t, "Phase 4 closes the hash turn's handle before it waits for the commit coordinator")
 	f := newFixture(t, 0)
 	f.write(f.primary, "a.jpg", "hash")
 	f.scan(f.primary)

@@ -58,24 +58,30 @@ func (m restoreMove) destination() (layout.Path, error) {
 // original path and makes the Assets active again with their metadata. It
 // never overwrites: a taken path gets a free sibling name, which the result
 // reports. It refuses the whole request, moving nothing, when a repository is
-// not reachable or a trashed file is gone.
+// not reachable or a trashed file is gone. Like Delete, it touches the disk
+// only inside short handle windows and waits for the writer outside them.
 func (s *Service) Restore(ctx context.Context, request Request) (RestoreResult, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	var result RestoreResult
 	assetIDs := uniqueIDs(request.AssetIDs)
 	if len(assetIDs) == 0 {
 		return result, nil
 	}
+	releaseAssets, err := s.claimAssets(assetIDs)
+	if err != nil {
+		return result, err
+	}
+	defer releaseAssets()
 	entries, err := s.reader.ListTrashedRepositoryEntriesForAssets(ctx, nullIDs(assetIDs))
 	if err != nil {
 		return result, fmt.Errorf("resolve the selected Assets' trashed files: %w", err)
 	}
 	trashed := map[uuid.UUID]bool{}
 	var repositoryIDs []uuid.UUID
+	var keys []string
 	for _, entry := range entries {
 		trashed[entry.AssetID.UUID] = true
 		repositoryIDs = append(repositoryIDs, entry.RepositoryID)
+		keys = append(keys, entryKey(entry.EntryID), trashKey(entry.TrashID.UUID))
 	}
 	for _, assetID := range assetIDs {
 		if !trashed[assetID] {
@@ -83,39 +89,53 @@ func (s *Service) Restore(ctx context.Context, request Request) (RestoreResult, 
 				Cause: errors.New("the Asset has no file in the trash")}
 		}
 	}
-	opened, err := s.openRepositories(ctx, uniqueIDs(repositoryIDs))
+	releaseEntries, err := s.claims.claim(keys...)
 	if err != nil {
 		return result, err
 	}
-	defer opened.close()
+	defer releaseEntries()
+	repositoryIDs = uniqueIDs(repositoryIDs)
 
+	// Each chosen target path is claimed too, so two Restores never pick the
+	// same free name.
+	var targets releases
+	defer func() { targets.release() }()
+	reserve := func(repositoryID uuid.UUID, candidate string) bool {
+		release, err := s.claims.claim(targetKey(repositoryID, candidate))
+		if err != nil {
+			return false
+		}
+		targets = append(targets, release)
+		return true
+	}
 	payload := restorePayload{AssetIDs: assetIDs}
-	reserved := map[uuid.UUID]map[string]bool{}
-	for _, entry := range entries {
-		move := restoreMove{
-			EntryID: entry.EntryID, RepositoryID: entry.RepositoryID, AssetID: entry.AssetID.UUID,
-			TrashID: entry.TrashID.UUID, OriginalPath: entry.Path,
-		}
-		files := opened[entry.RepositoryID]
-		source, err := move.source()
-		if err != nil {
-			return result, &Rejection{Reason: ReasonTrashFileMissing, AssetID: move.AssetID, RepositoryID: move.RepositoryID, Path: entry.Path, Cause: err}
-		}
-		if exists, err := files.Exists(source); err != nil || !exists {
-			if err == nil {
-				err = errors.New("the trashed file is no longer in the repository trash")
+	if err := s.withRepositories(ctx, repositoryIDs, func(opened repositories) error {
+		for _, entry := range entries {
+			move := restoreMove{
+				EntryID: entry.EntryID, RepositoryID: entry.RepositoryID, AssetID: entry.AssetID.UUID,
+				TrashID: entry.TrashID.UUID, OriginalPath: entry.Path,
 			}
-			return result, &Rejection{Reason: ReasonTrashFileMissing, AssetID: move.AssetID, RepositoryID: move.RepositoryID, Path: entry.Path, Cause: err}
+			files := opened[entry.RepositoryID]
+			source, err := move.source()
+			if err != nil {
+				return &Rejection{Reason: ReasonTrashFileMissing, AssetID: move.AssetID, RepositoryID: move.RepositoryID, Path: entry.Path, Cause: err}
+			}
+			if exists, err := files.Exists(source); err != nil || !exists {
+				if err == nil {
+					err = errors.New("the trashed file is no longer in the repository trash")
+				}
+				return &Rejection{Reason: ReasonTrashFileMissing, AssetID: move.AssetID, RepositoryID: move.RepositoryID, Path: entry.Path, Cause: err}
+			}
+			restored, err := freePath(files, entry.Path, func(candidate string) bool { return reserve(entry.RepositoryID, candidate) })
+			if err != nil {
+				return &Rejection{Reason: ReasonMoveFailed, AssetID: move.AssetID, RepositoryID: move.RepositoryID, Path: entry.Path, Cause: err}
+			}
+			move.RestoredPath = restored
+			payload.Moves = append(payload.Moves, move)
 		}
-		if reserved[entry.RepositoryID] == nil {
-			reserved[entry.RepositoryID] = map[string]bool{}
-		}
-		restored, err := freePath(files, entry.Path, reserved[entry.RepositoryID])
-		if err != nil {
-			return result, &Rejection{Reason: ReasonMoveFailed, AssetID: move.AssetID, RepositoryID: move.RepositoryID, Path: entry.Path, Cause: err}
-		}
-		move.RestoredPath = restored
-		payload.Moves = append(payload.Moves, move)
+		return nil
+	}); err != nil {
+		return result, err
 	}
 
 	entry, err := s.beginJournal(ctx, storage.LifecycleKindRestoreAssets, request, assetIDs[0], payload)
@@ -123,20 +143,36 @@ func (s *Service) Restore(ctx context.Context, request Request) (RestoreResult, 
 		return result, err
 	}
 	restored := make([]scan.RestoredFile, 0, len(payload.Moves))
-	for moved, move := range payload.Moves {
-		file, err := s.moveOutOfTrash(ctx, opened[move.RepositoryID], move)
-		if err == nil && s.afterMove != nil {
-			err = s.afterMove(moved + 1)
-			if errors.Is(err, errSimulatedCrash) {
-				return result, err
+	var failed error
+	var failedMove restoreMove
+	err = s.withRepositories(ctx, repositoryIDs, func(opened repositories) error {
+		for moved, move := range payload.Moves {
+			file, err := s.moveOutOfTrash(ctx, opened[move.RepositoryID], move)
+			if err == nil && s.afterMove != nil {
+				err = s.afterMove(moved + 1)
+				if errors.Is(err, errSimulatedCrash) {
+					return err
+				}
 			}
+			if err != nil {
+				s.rollbackRestore(opened, payload.Moves[:moved+1])
+				failed, failedMove = err, move
+				return nil
+			}
+			restored = append(restored, file)
 		}
-		if err != nil {
-			s.rollbackRestore(opened, payload.Moves[:moved+1])
-			s.failJournal(ctx, entry, "filesystem", err)
-			return result, &Rejection{Reason: ReasonMoveFailed, AssetID: move.AssetID, RepositoryID: move.RepositoryID, Path: move.OriginalPath, Cause: err}
-		}
-		restored = append(restored, file)
+		return nil
+	})
+	if errors.Is(err, errSimulatedCrash) {
+		return result, err
+	}
+	if err != nil {
+		s.failJournal(ctx, entry, "filesystem", err)
+		return result, err
+	}
+	if failed != nil {
+		s.failJournal(ctx, entry, "filesystem", failed)
+		return result, &Rejection{Reason: ReasonMoveFailed, AssetID: failedMove.AssetID, RepositoryID: failedMove.RepositoryID, Path: failedMove.OriginalPath, Cause: failed}
 	}
 	if err := s.advanceJournal(ctx, entry, "filesystem_applied"); err != nil {
 		return result, err
@@ -144,7 +180,7 @@ func (s *Service) Restore(ctx context.Context, request Request) (RestoreResult, 
 	if err := s.commitRestore(ctx, entry, restored, assetIDs); err != nil {
 		return result, err
 	}
-	s.finishRestore(ctx, entry, opened, payload.Moves)
+	s.finishRestore(ctx, entry, payload.Moves)
 
 	result.OperationID = entry.operationID
 	result.Files = len(payload.Moves)
@@ -159,8 +195,10 @@ func (s *Service) Restore(ctx context.Context, request Request) (RestoreResult, 
 }
 
 // freePath is the original path when it is free, or else the first free
-// "name (restored).ext", "name (restored 2).ext", ... beside it.
-func freePath(files *storage.RepositoryFS, original string, reserved map[string]bool) (string, error) {
+// "name (restored).ext", "name (restored 2).ext", ... beside it. reserve
+// claims a free candidate; a candidate it refuses is taken by another
+// restore.
+func freePath(files *storage.RepositoryFS, original string, reserve func(candidate string) bool) (string, error) {
 	directory, name := path.Split(original)
 	extension := path.Ext(name)
 	stem := strings.TrimSuffix(name, extension)
@@ -177,15 +215,11 @@ func freePath(files *storage.RepositoryFS, original string, reserved map[string]
 		if err != nil {
 			return "", err
 		}
-		if reserved[strings.ToLower(parsed.String())] {
-			continue
-		}
 		exists, err := files.Exists(parsed)
 		if err != nil {
 			return "", err
 		}
-		if !exists {
-			reserved[strings.ToLower(parsed.String())] = true
+		if !exists && reserve(parsed.String()) {
 			return parsed.String(), nil
 		}
 	}
@@ -254,12 +288,23 @@ func (s *Service) commitRestore(ctx context.Context, entry journal, files []scan
 }
 
 // finishRestore removes the emptied trash directories and sidecars, then
-// closes the journal. Recovery repeats it after a crash.
-func (s *Service) finishRestore(ctx context.Context, entry journal, opened repositories, moves []restoreMove) {
+// closes the journal. Recovery repeats it after a crash, and a Repository
+// that cannot be opened now leaves the journal for that recovery.
+func (s *Service) finishRestore(ctx context.Context, entry journal, moves []restoreMove) {
+	ids := make([]uuid.UUID, 0, len(moves))
 	for _, move := range moves {
-		if files := opened[move.RepositoryID]; files != nil {
-			removeTrashRecord(files, move.TrashID)
+		ids = append(ids, move.RepositoryID)
+	}
+	if err := s.withRecoveryRepositories(ctx, ids, func(opened repositories) error {
+		for _, move := range moves {
+			if files := opened[move.RepositoryID]; files != nil {
+				removeTrashRecord(files, move.TrashID)
+			}
 		}
+		return nil
+	}); err != nil {
+		s.logger.Warn("restore journal left for recovery", zap.String("operation_id", entry.operationID), zap.Error(err))
+		return
 	}
 	err := s.writer.WithTx(ctx, operationFor(entry.kind), func(_ *sql.Tx, queries *repo.Queries) error {
 		return completeJournalTx(ctx, queries, entry, storage.AuditResultSucceeded,

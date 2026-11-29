@@ -30,9 +30,9 @@ func (w parkingWriter) WithTx(ctx context.Context, operation catalogtx.Operation
 }
 
 // Recovery maintenance audits each Studio reassociation through the catalog
-// writer while it holds the Repository handle it rewrote the record through.
+// writer after it released the Repository handle it rewrote the record
+// through, and the receipt mutex with it.
 func TestRecoveryReconcileReleasesTheRepositoryWhileItWaitsForTheWriter(t *testing.T) {
-	testfixture.AccessPhase0(t, "Phase 4 closes the reconcile pass's handle before it waits for the catalog writer")
 	f := newFixture(t)
 	opened, _ := f.openLeftover(nil)
 	f.index(opened)

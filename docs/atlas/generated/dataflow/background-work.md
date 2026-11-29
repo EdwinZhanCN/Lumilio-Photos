@@ -85,7 +85,7 @@ flowchart TB
 
 ## The invariant
 
-River never decides whether product work exists. If QueueDB is deleted, the next scheduler pass derives the same jobs from the catalog. If a delivery is retried, the coordinator's fence turns the second result into a stale or duplicate outcome.
+River never decides whether product work exists. If QueueDB is deleted, the next scheduler pass derives the same jobs from the catalog. If a delivery is retried, the coordinator's fence turns the second result into a stale or duplicate outcome. If the Server stops while jobs run, the next start, holding the QueueDB ownership lock, returns them to available before River starts.
 
 ## No work inside write transactions
 

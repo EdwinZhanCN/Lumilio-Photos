@@ -3,6 +3,9 @@
 Status: implemented and qualified on 2026-08-30. Its control-plane mechanics
 were superseded on 2026-08-31 by
 [2026-08-31-catalog-derived-execution-control-plane.md](2026-08-31-catalog-derived-execution-control-plane.md).
+How a startup returns the jobs a forced stop left running is recorded beside
+it in
+[2026-11-29-queue-startup-requeue.md](2026-11-29-queue-startup-requeue.md).
 
 ## Problem
 

@@ -13,8 +13,10 @@ then wedged every later media handle on that Repository without a timeout. On
 2026-10-28, demo preparation on `dev` hit two different cycles within hours.
 An audit found two more. The fix is a mitigation: the four cycles are broken,
 and every lease wait now has a bound, so any cycle that remains becomes a
-retryable `ErrRepositoryBusy` instead of a wedge. Removing the lease is the
-[repository access plan](../../docs/exec-plans/active/repository-access-simplification.md).
+retryable `ErrRepositoryBusy` instead of a wedge. The lease was then removed
+by the repository access plan (rc.1 steps RA0–RA4, completed 2026-11-29); its
+outcome is the
+[repository access barrier](../decisions/2026-11-29-repository-access-barrier.md) decision.
 
 ## What broke
 
@@ -102,7 +104,12 @@ retryable `ErrRepositoryBusy` instead of a wedge. Removing the lease is the
 - Seven long-hold paths found by the audit are bounded by
   `RepositoryLeaseWait` but not fixed: scan turns, trash and recovery
   maintenance, batch upload streaming, the upload `SessionManager`, HTTP media
-  handlers, video frame inference, and cloud import. They remain open work in
-  the [repository access plan](../../docs/exec-plans/active/repository-access-simplification.md),
-  together with the documented lock order, readers that never wait, and
-  startup requeue of orphaned `running` jobs.
+  handlers, video frame inference, and cloud import. They were open work in
+  the repository access plan, together with the documented lock order,
+  readers that never wait, and startup requeue of orphaned `running` jobs.
+  RA4 (2026-11-29) closed the last of them: each path now closes its handle
+  before it waits, except an HTTP media stream, whose handle is the read
+  itself and is bounded by the barrier's drain deadline; startup requeues
+  orphaned jobs under a QueueDB ownership lock
+  ([repository access barrier](../decisions/2026-11-29-repository-access-barrier.md),
+  [startup requeue](../decisions/2026-11-29-queue-startup-requeue.md)).

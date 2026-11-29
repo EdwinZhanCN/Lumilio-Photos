@@ -87,7 +87,7 @@ RepositoryFS keeps reads rooted and delegates portable-marker verification and n
 
 ## Bounded writer holds
 
-No filesystem I/O, hashing, or sleeping happens inside a catalog transaction. Write batches are at most 256 rows and are sized to stay inside the 25 ms writer-hold budget, so scanning a 40k-file repository never starves foreground requests.
+No filesystem I/O, hashing, or sleeping happens inside a catalog transaction. Write batches are at most 256 rows and are sized to stay inside the 25 ms writer-hold budget, so scanning a 40k-file repository never starves foreground requests. A turn reads the disk through short Repository handles and closes each before it waits for the writer, so a Repository removal or reconnect never waits behind a scan.
 
 ## Related views
 

@@ -59,15 +59,20 @@ func (m trashMove) destination() (layout.Path, error) {
 // repository's trash; each Asset becomes trashed with its metadata intact.
 // It refuses the whole request, moving nothing, when a repository is not
 // reachable, a file's stat tuple differs from the catalog, or an Asset has no
-// file to move. A move that fails part-way is rolled back.
+// file to move. A move that fails part-way is rolled back. The files are
+// checked, and then moved, inside two short handle windows; the journal and
+// the commit wait for the writer with no handle open.
 func (s *Service) Delete(ctx context.Context, request Request) (DeleteResult, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	var result DeleteResult
 	assetIDs := uniqueIDs(request.AssetIDs)
 	if len(assetIDs) == 0 {
 		return result, nil
 	}
+	releaseAssets, err := s.claimAssets(assetIDs)
+	if err != nil {
+		return result, err
+	}
+	defer releaseAssets()
 	entries, err := s.reader.ListRepositoryEntriesForAssets(ctx, nullIDs(assetIDs))
 	if err != nil {
 		return result, fmt.Errorf("resolve the selected Assets' files: %w", err)
@@ -79,6 +84,7 @@ func (s *Service) Delete(ctx context.Context, request Request) (DeleteResult, er
 	now := s.now()
 	payload := trashPayload{DeletedAt: now}
 	var repositoryIDs []uuid.UUID
+	var keys []string
 	for _, assetID := range assetIDs {
 		present, trashed := 0, 0
 		for _, entry := range byAsset[assetID] {
@@ -88,12 +94,14 @@ func (s *Service) Delete(ctx context.Context, request Request) (DeleteResult, er
 					Cause: errors.New("the file changed since the last scan")}
 			case scan.StatePresent:
 				present++
-				payload.Moves = append(payload.Moves, trashMove{
+				move := trashMove{
 					EntryID: entry.EntryID, RepositoryID: entry.RepositoryID, AssetID: assetID,
 					ContentID: entry.ContentID.UUID, Path: entry.Path, Size: entry.Size, MtimeNs: entry.MtimeNs,
 					TrashID: uuid.New(),
-				})
+				}
+				payload.Moves = append(payload.Moves, move)
 				repositoryIDs = append(repositoryIDs, entry.RepositoryID)
+				keys = append(keys, entryKey(move.EntryID), trashKey(move.TrashID))
 			case scan.StateTrashed:
 				trashed++
 			}
@@ -111,62 +119,87 @@ func (s *Service) Delete(ctx context.Context, request Request) (DeleteResult, er
 	if len(payload.Moves) == 0 {
 		return result, nil
 	}
-
-	opened, err := s.openRepositories(ctx, uniqueIDs(repositoryIDs))
+	// The entries and the new trash records are claimed before the first
+	// sidecar is written, so recovery and the trash rebuild leave them alone.
+	releaseEntries, err := s.claims.claim(keys...)
 	if err != nil {
 		return result, err
 	}
-	defer opened.close()
+	defer releaseEntries()
+	repositoryIDs = uniqueIDs(repositoryIDs)
 	byEntry := map[uuid.UUID]repo.RepositoryEntry{}
 	for _, entry := range entries {
 		byEntry[entry.EntryID] = entry
 	}
-	for index, move := range payload.Moves {
-		source, err := move.source()
-		if err != nil {
-			return result, &Rejection{Reason: ReasonMoveFailed, AssetID: move.AssetID, RepositoryID: move.RepositoryID, Path: move.Path, Cause: err}
-		}
-		if _, err := move.destination(); err != nil {
-			return result, &Rejection{Reason: ReasonMoveFailed, AssetID: move.AssetID, RepositoryID: move.RepositoryID, Path: move.Path, Cause: err}
-		}
-		observation, err := opened[move.RepositoryID].InspectMedia(ctx, source, storage.HashNone)
-		if err != nil || observation.EntryKind != storage.EntryKindRegular || !scan.SameTuple(byEntry[move.EntryID], observation) {
-			if err == nil {
-				err = errors.New("the file's size or modification time differs from the last scan")
+	if err := s.withRepositories(ctx, repositoryIDs, func(opened repositories) error {
+		for index, move := range payload.Moves {
+			source, err := move.source()
+			if err != nil {
+				return &Rejection{Reason: ReasonMoveFailed, AssetID: move.AssetID, RepositoryID: move.RepositoryID, Path: move.Path, Cause: err}
 			}
-			return result, &Rejection{Reason: ReasonFileChanged, AssetID: move.AssetID, RepositoryID: move.RepositoryID, Path: move.Path, Cause: err}
+			if _, err := move.destination(); err != nil {
+				return &Rejection{Reason: ReasonMoveFailed, AssetID: move.AssetID, RepositoryID: move.RepositoryID, Path: move.Path, Cause: err}
+			}
+			observation, err := opened[move.RepositoryID].InspectMedia(ctx, source, storage.HashNone)
+			if err != nil || observation.EntryKind != storage.EntryKindRegular || !scan.SameTuple(byEntry[move.EntryID], observation) {
+				if err == nil {
+					err = errors.New("the file's size or modification time differs from the last scan")
+				}
+				return &Rejection{Reason: ReasonFileChanged, AssetID: move.AssetID, RepositoryID: move.RepositoryID, Path: move.Path, Cause: err}
+			}
+			content, err := s.reader.GetContentObjectByID(ctx, move.ContentID)
+			if err != nil {
+				return fmt.Errorf("read content identity of %s: %w", move.Path, err)
+			}
+			payload.Moves[index].HashAlgorithm = content.HashAlgorithm
+			payload.Moves[index].ContentHash = content.FullHash
 		}
-		content, err := s.reader.GetContentObjectByID(ctx, move.ContentID)
-		if err != nil {
-			return result, fmt.Errorf("read content identity of %s: %w", move.Path, err)
-		}
-		payload.Moves[index].HashAlgorithm = content.HashAlgorithm
-		payload.Moves[index].ContentHash = content.FullHash
+		return nil
+	}); err != nil {
+		return result, err
 	}
 
 	entry, err := s.beginJournal(ctx, storage.LifecycleKindTrashAssets, request, payload.AssetIDs[0], payload)
 	if err != nil {
 		return result, err
 	}
-	for moved, move := range payload.Moves {
-		err := s.moveToTrash(opened[move.RepositoryID], move, payload.DeletedAt, entry.request.Actor)
-		if err == nil && s.afterMove != nil {
-			err = s.afterMove(moved + 1)
-			if errors.Is(err, errSimulatedCrash) {
-				return result, err
-			}
-		}
-		if err != nil {
-			kept := s.rollbackTrash(opened, payload.Moves[:moved+1])
-			s.failJournal(ctx, entry, "filesystem", err)
-			if len(kept) > 0 {
-				// A file that could not be put back is in the trash for real.
-				if commitErr := s.commitTrash(ctx, entry, kept, now, false); commitErr != nil {
-					return result, errors.Join(err, commitErr)
+	var failed error
+	var failedMove trashMove
+	var kept []trashMove
+	err = s.withRepositories(ctx, repositoryIDs, func(opened repositories) error {
+		for moved, move := range payload.Moves {
+			err := s.moveToTrash(opened[move.RepositoryID], move, payload.DeletedAt, entry.request.Actor)
+			if err == nil && s.afterMove != nil {
+				err = s.afterMove(moved + 1)
+				if errors.Is(err, errSimulatedCrash) {
+					return err
 				}
 			}
-			return result, &Rejection{Reason: ReasonMoveFailed, AssetID: move.AssetID, RepositoryID: move.RepositoryID, Path: move.Path, Cause: err}
+			if err != nil {
+				kept = s.rollbackTrash(opened, payload.Moves[:moved+1])
+				failed, failedMove = err, move
+				return nil
+			}
 		}
+		return nil
+	})
+	if errors.Is(err, errSimulatedCrash) {
+		return result, err
+	}
+	if err != nil {
+		// No file moved: the Repository went away after the check.
+		s.failJournal(ctx, entry, "filesystem", err)
+		return result, err
+	}
+	if failed != nil {
+		s.failJournal(ctx, entry, "filesystem", failed)
+		if len(kept) > 0 {
+			// A file that could not be put back is in the trash for real.
+			if commitErr := s.commitTrash(ctx, entry, kept, now, false); commitErr != nil {
+				return result, errors.Join(failed, commitErr)
+			}
+		}
+		return result, &Rejection{Reason: ReasonMoveFailed, AssetID: failedMove.AssetID, RepositoryID: failedMove.RepositoryID, Path: failedMove.Path, Cause: failed}
 	}
 	if err := s.advanceJournal(ctx, entry, "filesystem_applied"); err != nil {
 		return result, err
@@ -178,7 +211,7 @@ func (s *Service) Delete(ctx context.Context, request Request) (DeleteResult, er
 	result.OperationID = entry.operationID
 	result.Assets = len(payload.AssetIDs)
 	result.Files = len(payload.Moves)
-	result.Repositories = uniqueIDs(repositoryIDs)
+	result.Repositories = repositoryIDs
 	for _, move := range payload.Moves {
 		result.Bytes += move.Size
 	}

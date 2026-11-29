@@ -43,10 +43,15 @@ func (s *Service) RebuildAll(ctx context.Context) (int, error) {
 // a new catalog, lists the same Trash. Every adopted file is held: it never
 // expires automatically until the user acts on it (AcceptRetention, Restore,
 // or DeletePermanently). A sidecar in a format this build does not read is
-// reported and left alone; a sidecar whose file is gone is ignored.
+// reported and left alone; a sidecar whose file is gone is ignored. The
+// sidecars are read in one handle window; the adoption commits after it.
+// A rebuild of the same repository already running makes this one a no-op.
 func (s *Service) Rebuild(ctx context.Context, repositoryID uuid.UUID) (int, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	release, err := s.claims.claim(rebuildKey(repositoryID))
+	if err != nil {
+		return 0, nil
+	}
+	defer release()
 	// A move a crash interrupted has a sidecar before its catalog commit;
 	// recovery owns it, so the rebuild waits until no journal is open.
 	operations, err := s.reader.ListIncompleteLifecycleOperations(ctx)
@@ -65,37 +70,44 @@ func (s *Service) Rebuild(ctx context.Context, repositoryID uuid.UUID) (int, err
 	if repository.DefaultOwnerID == nil || *repository.DefaultOwnerID <= 0 {
 		return 0, fmt.Errorf("repository %s has no owner for trashed files", repositoryID)
 	}
-	opened, err := s.openRepositories(ctx, []uuid.UUID{repositoryID})
-	if err != nil {
+	var records []scan.TrashRecord
+	if err := s.withRepositories(ctx, []uuid.UUID{repositoryID}, func(opened repositories) error {
+		records, err = s.readSidecars(ctx, opened[repositoryID], repositoryID)
+		return err
+	}); err != nil {
 		return 0, err
 	}
-	defer opened.close()
-	files := opened[repositoryID]
+	adopted := 0
+	for start := 0; start < len(records); start += purgeBatch {
+		count, err := s.scanner.AdoptTrash(ctx, repositoryID, *repository.DefaultOwnerID, records[start:min(start+purgeBatch, len(records))])
+		adopted += count
+		if err != nil {
+			return adopted, err
+		}
+	}
+	return adopted, nil
+}
+
+// readSidecars lists the trash records a repository's sidecars describe. A
+// record whose trash ID an in-flight Delete or Restore holds is that action's
+// own, and is left to it; the claim is checked before the file, because the
+// action removes a rolled-back file before it releases the claim.
+func (s *Service) readSidecars(ctx context.Context, files *storage.RepositoryFS, repositoryID uuid.UUID) ([]scan.TrashRecord, error) {
 	if exists, err := files.Exists(storage.TrashInfoDirectory()); err != nil || !exists {
-		return 0, err
+		return nil, err
 	}
 	sidecars, err := files.ListPrivateFiles(ctx, storage.TrashInfoDirectory())
 	if err != nil {
-		return 0, fmt.Errorf("list trash sidecars: %w", err)
+		return nil, fmt.Errorf("list trash sidecars: %w", err)
 	}
 	var records []scan.TrashRecord
-	adopted := 0
-	flush := func() error {
-		if len(records) == 0 {
-			return nil
-		}
-		count, err := s.scanner.AdoptTrash(ctx, repositoryID, *repository.DefaultOwnerID, records)
-		adopted += count
-		records = records[:0]
-		return err
-	}
 	for _, file := range sidecars {
 		if path.Dir(file.Path.String()) != storage.TrashInfoDirectory().String() || !strings.HasSuffix(file.Path.String(), ".json") {
 			continue
 		}
 		data, err := files.ReadPrivateFile(file.Path)
 		if err != nil {
-			return adopted, err
+			return nil, err
 		}
 		sidecar, err := ParseSidecar(data)
 		if err != nil {
@@ -104,6 +116,9 @@ func (s *Service) Rebuild(ctx context.Context, repositoryID uuid.UUID) (int, err
 			continue
 		}
 		trashID := uuid.MustParse(sidecar.TrashID)
+		if s.claims.holds(trashKey(trashID)) {
+			continue
+		}
 		trashed, err := storage.TrashFilePath(trashID, sidecar.Name())
 		if err != nil {
 			continue
@@ -121,11 +136,6 @@ func (s *Service) Rebuild(ctx context.Context, repositoryID uuid.UUID) (int, err
 			ContentHash: sidecar.ContentHash, Size: sidecar.Size, MtimeNs: sidecar.MtimeNs, DeletedAt: sidecar.DeletedAt,
 			Held: true,
 		})
-		if len(records) == purgeBatch {
-			if err := flush(); err != nil {
-				return adopted, err
-			}
-		}
 	}
-	return adopted, flush()
+	return records, nil
 }

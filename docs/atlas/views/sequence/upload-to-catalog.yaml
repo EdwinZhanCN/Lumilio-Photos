@@ -67,8 +67,9 @@ steps:
             anchor: api:POST /api/v1/assets/batch/sessions
   - from: api
     to: staging
-    label: write each part into its upload session's directory under .lumilio/work/uploads/
+    label: stream each part into its upload session's directory under .lumilio/work/uploads/, one segment per short handle
     anchor: go:server/internal/storage.StagingManager.CreateSessionFile
+    via: [go:upload.StagePart]
   - from: api
     to: api
     label: re-hash staged bytes and validate the media type

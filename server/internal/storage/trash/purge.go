@@ -40,26 +40,24 @@ func (r *PurgeResult) add(other lifecycle.PurgeResult) {
 // each file is unlinked from its repository trash, then its entry is purged,
 // taking its Asset with it when no other entry is left. A repository that is
 // offline keeps its trash until it is back. It is idempotent: a file already
-// gone is purged all the same.
+// gone is purged all the same. An entry another action holds (a Restore of
+// it, say) is left for the next pass.
 func (s *Service) Expire(ctx context.Context, retention time.Duration) (PurgeResult, error) {
 	var result PurgeResult
 	if retention <= 0 {
 		return result, errors.New("trash retention must be positive")
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	cutoff := dbtypes.NewTimestamp(s.now().Add(-retention))
-	repositories, err := s.reader.ListRepositories(ctx)
+	listed, err := s.reader.ListRepositories(ctx)
 	if err != nil {
 		return result, fmt.Errorf("list repositories for trash expiry: %w", err)
 	}
 	var failures []error
-	for _, repository := range repositories {
+	for _, repository := range listed {
 		if repository.Reachability != dbtypes.RepositoryReachabilityActive {
 			continue
 		}
-		opened, err := s.openRepositories(ctx, []uuid.UUID{repository.RepoID})
-		if err != nil {
+		if err := s.withRepositories(ctx, []uuid.UUID{repository.RepoID}, func(repositories) error { return nil }); err != nil {
 			s.logger.Info("trash expiry waits for an unavailable repository",
 				zap.String("repository_id", repository.RepoID.String()), zap.Error(err))
 			continue
@@ -72,10 +70,17 @@ func (s *Service) Expire(ctx context.Context, retention time.Duration) (PurgeRes
 				failures = append(failures, err)
 				break
 			}
-			if len(entries) == 0 {
+			claimed, release, err := s.claimEntries(ctx, entries, true)
+			if err != nil {
+				failures = append(failures, err)
 				break
 			}
-			batch, err := s.unlinkAndPurge(ctx, opened, entries, "trash_expired", Request{Actor: "server"})
+			if len(claimed) == 0 {
+				release()
+				break
+			}
+			batch, err := s.unlinkAndPurge(ctx, claimed, "trash_expired", Request{Actor: "server"})
+			release()
 			result.Files += batch.Files
 			result.Bytes += batch.Bytes
 			result.Entries += batch.Entries
@@ -85,7 +90,6 @@ func (s *Service) Expire(ctx context.Context, retention time.Duration) (PurgeRes
 				break
 			}
 		}
-		opened.close()
 	}
 	return result, errors.Join(failures...)
 }
@@ -99,8 +103,11 @@ func (s *Service) DeletePermanently(ctx context.Context, request Request) (Purge
 	if len(assetIDs) == 0 {
 		return result, nil
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	releaseAssets, err := s.claimAssets(assetIDs)
+	if err != nil {
+		return result, err
+	}
+	defer releaseAssets()
 	entries, err := s.reader.ListTrashedRepositoryEntriesForAssets(ctx, nullIDs(assetIDs))
 	if err != nil {
 		return result, fmt.Errorf("resolve the selected Assets' trashed files: %w", err)
@@ -117,14 +124,18 @@ func (s *Service) DeletePermanently(ctx context.Context, request Request) (Purge
 				Cause: errors.New("the Asset has no file in the trash")}
 		}
 	}
-	opened, err := s.openRepositories(ctx, uniqueIDs(repositoryIDs))
+	claimed, release, err := s.claimEntries(ctx, entries, false)
 	if err != nil {
 		return result, err
 	}
-	defer opened.close()
-	for start := 0; start < len(entries); start += purgeBatch {
-		end := min(start+purgeBatch, len(entries))
-		batch, err := s.unlinkAndPurge(ctx, opened, entries[start:end], "delete_permanently", request)
+	defer release()
+	// Every Repository must be reachable before the first file is unlinked.
+	if err := s.withRepositories(ctx, uniqueIDs(repositoryIDs), func(repositories) error { return nil }); err != nil {
+		return result, err
+	}
+	for start := 0; start < len(claimed); start += purgeBatch {
+		end := min(start+purgeBatch, len(claimed))
+		batch, err := s.unlinkAndPurge(ctx, claimed[start:end], "delete_permanently", request)
 		result.Files += batch.Files
 		result.Bytes += batch.Bytes
 		result.Entries += batch.Entries
@@ -145,11 +156,10 @@ type RemoveMissingRequest struct {
 
 // RemoveMissing purges missing entries. The files are already gone, so no
 // file is touched; an Asset left without an entry is deleted with its
-// metadata. A file that comes back later is imported as new.
+// metadata. A file that comes back later is imported as new. It moves no
+// file, so it claims nothing: no Trash action moves a missing entry.
 func (s *Service) RemoveMissing(ctx context.Context, request RemoveMissingRequest) (PurgeResult, error) {
 	var result PurgeResult
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	if request.RepositoryID != uuid.Nil {
 		for {
 			entries, err := s.reader.ListMissingRepositoryEntries(ctx, repo.ListMissingRepositoryEntriesParams{
@@ -183,26 +193,34 @@ func (s *Service) RemoveMissing(ctx context.Context, request RemoveMissingReques
 	return result, nil
 }
 
-// unlinkAndPurge removes trashed files from disk, then purges their entries.
-// A crash between the two leaves trashed entries whose files are gone; the
-// next expiry or delete purges them, since a file already gone counts as
-// unlinked.
-func (s *Service) unlinkAndPurge(ctx context.Context, opened repositories, entries []repo.RepositoryEntry, action string, request Request) (PurgeResult, error) {
+// unlinkAndPurge removes claimed trashed files from disk inside one handle
+// window, then purges their entries with the handles closed. A crash between
+// the two leaves trashed entries whose files are gone; the next expiry or
+// delete purges them, since a file already gone counts as unlinked.
+func (s *Service) unlinkAndPurge(ctx context.Context, entries []repo.RepositoryEntry, action string, request Request) (PurgeResult, error) {
 	var result PurgeResult
 	var files int
 	var bytes int64
+	ids := make([]uuid.UUID, 0, len(entries))
 	for _, entry := range entries {
-		repositoryFS := opened[entry.RepositoryID]
-		if repositoryFS == nil {
-			return result, &Rejection{Reason: ReasonRepositoryOffline, RepositoryID: entry.RepositoryID}
-		}
-		if err := unlinkTrashed(repositoryFS, entry); err != nil {
-			return result, fmt.Errorf("unlink trashed %s: %w", entry.Path, err)
-		}
-		files++
-		bytes += entry.Size
+		ids = append(ids, entry.RepositoryID)
 	}
-	err := s.purgeTx(ctx, entries, action, request, files, bytes, &result)
+	err := s.withRepositories(ctx, uniqueIDs(ids), func(opened repositories) error {
+		for _, entry := range entries {
+			if err := unlinkTrashed(opened[entry.RepositoryID], entry); err != nil {
+				return fmt.Errorf("unlink trashed %s: %w", entry.Path, err)
+			}
+			files++
+			bytes += entry.Size
+		}
+		return nil
+	})
+	if err != nil {
+		// The files unlinked so far are purged by the next pass.
+		result.Files, result.Bytes = files, bytes
+		return result, err
+	}
+	err = s.purgeTx(ctx, entries, action, request, files, bytes, &result)
 	result.Files, result.Bytes = files, bytes
 	return result, err
 }
@@ -264,15 +282,14 @@ func (s *Service) purgeTx(ctx context.Context, entries []repo.RepositoryEntry, a
 // in other Repositories. The caller supplies owner scope for ordinary users.
 func (s *Service) Empty(ctx context.Context, request Request, repositoryID uuid.NullUUID, ownerID *int32) (PurgeResult, error) {
 	var result PurgeResult
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	// Open every affected Repository before unlinking the first file.
-	repositories, err := s.reader.ListRepositories(ctx)
+	// Every affected Repository must be reachable before the first file is
+	// unlinked.
+	listed, err := s.reader.ListRepositories(ctx)
 	if err != nil {
 		return result, err
 	}
 	var ids []uuid.UUID
-	for _, repository := range repositories {
+	for _, repository := range listed {
 		if repositoryID.Valid && repositoryID.UUID != repository.RepoID {
 			continue
 		}
@@ -284,11 +301,9 @@ func (s *Service) Empty(ctx context.Context, request Request, repositoryID uuid.
 			ids = append(ids, repository.RepoID)
 		}
 	}
-	opened, err := s.openRepositories(ctx, ids)
-	if err != nil {
+	if err := s.withRepositories(ctx, ids, func(repositories) error { return nil }); err != nil {
 		return result, err
 	}
-	defer opened.close()
 	for {
 		entries, err := s.reader.ListScopedTrashedRepositoryEntries(ctx, repo.ListScopedTrashedRepositoryEntriesParams{RepositoryID: repositoryID, OwnerID: ownerID, RowLimit: purgeBatch})
 		if err != nil {
@@ -297,7 +312,12 @@ func (s *Service) Empty(ctx context.Context, request Request, repositoryID uuid.
 		if len(entries) == 0 {
 			return result, nil
 		}
-		batch, err := s.unlinkAndPurge(ctx, opened, entries, "empty_trash", request)
+		claimed, release, err := s.claimEntries(ctx, entries, false)
+		if err != nil {
+			return result, err
+		}
+		batch, err := s.unlinkAndPurge(ctx, claimed, "empty_trash", request)
+		release()
 		result.Files += batch.Files
 		result.Bytes += batch.Bytes
 		result.Entries += batch.Entries

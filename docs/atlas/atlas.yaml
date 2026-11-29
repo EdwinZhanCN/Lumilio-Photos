@@ -513,7 +513,8 @@ rules:
       # projection it reports is the background reconciler's.
       forbid: [server/internal/storage/runtime_status.go]
 
-  # Repository access plan, Phase 1: every wait has a deadline. The order of
+  # Repository access (.agents/decisions/2026-11-29-repository-access-barrier.md):
+  # every wait has a deadline. The order of
   # the blocking resources, and the rule never to wait while holding one
   # another waiter needs, are in docs/architecture.md ("Lock order").
   - id: bounded-waits

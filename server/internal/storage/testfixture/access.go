@@ -2,7 +2,6 @@ package testfixture
 
 import (
 	"context"
-	"os"
 	"sync"
 	"testing"
 	"time"
@@ -11,21 +10,6 @@ import (
 
 	"server/internal/storage/access"
 )
-
-// AccessPhase0Env opts in to the repository-access Phase 0 tests. They lock
-// failures repository access still has, so they fail until the phase their
-// skip reason names lands, and run only when this variable is set.
-const AccessPhase0Env = "LUMILIO_ACCESS_PHASE0"
-
-// AccessPhase0 skips a repository-access Phase 0 test unless
-// [AccessPhase0Env] is set. fixedBy names the phase of the plan that makes it
-// pass, which removes the call.
-func AccessPhase0(t testing.TB, fixedBy string) {
-	t.Helper()
-	if os.Getenv(AccessPhase0Env) == "" {
-		t.Skipf("repository-access Phase 0: fails until %s; set %s=1 to run it", fixedBy, AccessPhase0Env)
-	}
-}
 
 // MutationWait is how long a lifecycle mutation may wait for the
 // Repositories it changes while a path under test is parked. A handle that
