@@ -13,7 +13,10 @@ the Radxa (2026-11-16), and the owner set it aside for now; RL0 went ahead
 of it. RL0 done 2026-11-16 (#278). RL1 done 2026-11-16 (#279). RL2 done 2026-11-16 (#280). RL3 done 2026-11-16 (#281). RL4 done 2026-11-16 (#282) and completed the
 repository layout plan. Section-RL4 full run done 2026-11-16 on the Radxa
 (Server gate, Docker E2E slices, and Desktop tests). RA0 done 2026-11-28
-(#286). RA1 done 2026-11-28 (#287). RA2 done 2026-11-28 (#288). RA3 done 2026-11-29 (#289). Next step: **RA4**.
+(#286). RA1 done 2026-11-28 (#287). RA2 done 2026-11-28 (#288). RA3 done 2026-11-29 (#289). RA4 done 2026-11-29 (#290) and completed the
+repository-access plan
+([decision record](../../../.agents/decisions/2026-11-29-repository-access-barrier.md)).
+Next step: the section-RA4 full run on the Radxa, then **SC0**.
 Update the row of each step in the PR that lands it.
 
 Goal: every open plan lands on `dev` in the order below, then the
@@ -100,7 +103,7 @@ the plan it names.
 | RA1 | **Done 2026-11-28 (#287).** Access Phase 1: lock order in `architecture.md`; context-free acquisition removed; Atlas rule against unbounded waits | [decision record](../../../.agents/decisions/2026-11-29-repository-access-barrier.md) | RA0 | |
 | RA2 | **Done 2026-11-28 (#288).** Access Phase 2: busy maps to retry; fail-fast handles; maintenance barrier | [decision record](../../../.agents/decisions/2026-11-29-repository-access-barrier.md) | RA1 | SC's drain is written against fail-fast handles |
 | RA3 | **Done 2026-11-29 (#289).** Access Phase 3: nothing waits inside the catalog transaction; `tx-purity` clean for face apply | [decision record](../../../.agents/decisions/2026-11-29-repository-access-barrier.md) | RA2, RL3 | Face code is fixed before B6 moves it |
-| RA4 | Access Phases 4–5: short handle lifetimes; startup requeue of orphaned River jobs | [decision record](../../../.agents/decisions/2026-11-29-repository-access-barrier.md) | RA3 | |
+| RA4 | **Done 2026-11-29 (#290).** Access Phases 4–5: short handle lifetimes; startup requeue of orphaned River jobs | [decision record](../../../.agents/decisions/2026-11-29-repository-access-barrier.md) | RA3 | |
 | SC0 | Sidecars Phase 0: fresh-catalog loss test; path-limit rule | [portable-asset-sidecars.md](portable-asset-sidecars.md) | RA4 | |
 | SC1 | Sidecars Phase 1: format, writer, reader | [portable-asset-sidecars.md](portable-asset-sidecars.md) | SC0 | |
 | SC2 | Sidecars Phase 2: outbox triggers in the baseline, commit-woken drain under `work/` | [portable-asset-sidecars.md](portable-asset-sidecars.md) | SC1 | Rebuild `.local/dev` (baseline changed) |
