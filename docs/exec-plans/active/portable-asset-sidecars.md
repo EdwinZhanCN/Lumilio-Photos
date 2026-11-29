@@ -5,7 +5,9 @@ fresh-catalog loss test and the sidecar name-limit rule landed, and the
 classification check found one gap for SC1 (see the Phase 0 results). Phase 1
 (SC1) is done (2026-11-29, #293): the `storage/assetsidecar` package, the inverse
 path parser, the typed skips, and the mirror as a private-state class summary
-(see the Phase 1 results). Next step: SC2. The owner decided the
+(see the Phase 1 results). Phase 2 (SC2) is done (2026-11-29): the outbox
+and its triggers in the baseline, and the commit-woken drain (see the Phase 2
+results). Next step: SC3. The owner decided the
 format, the location, and the first-phase scope on 2026-10-28 (see
 Decisions). It runs as steps SC0–SC4 of
 [rc1-sequence.md](rc1-sequence.md). These come after the
@@ -351,6 +353,131 @@ not a second source of truth.
 - Add tests: each of the eight query paths enqueues the asset, and an offline
   Repository keeps its rows.
 
+#### Phase 2 results (SC2, 2026-11-29)
+
+- **Schema (baseline, edited in place).**
+  - `asset_sidecar_outbox(asset_id, revision, applied_revision, updated_at,
+    retry_after)`. The row stays after it is published, with
+    `applied_revision = revision`. `updated_at` is when the facts last changed.
+  - `asset_sidecar_entries(entry_id, asset_id, path, revision, skip,
+    updated_at)`: the drain's per-entry record, meaning "this entry holds
+    `revision` at `path`", plus the typed skip. It cascades with the entry and
+    the Asset.
+- **Triggers.** Five triggers upsert the outbox in the writing transaction.
+  Each upsert sets `revision + 1`, a fresh `updated_at`, and clears
+  `retry_after`.
+  - `UPDATE OF rating, liked` on `assets`, only when a value changes.
+  - `INSERT` and `DELETE` on `asset_tags` where `source = 'user'`.
+  - An `UPDATE` of `asset_tags` that moves a row into or out of `user`.
+  - A rename of a tag that Assets carry as a user tag.
+
+  A tag's delete reaches the `DELETE` trigger through the cascade. A purged
+  Asset is never queued: its row is gone before the cascade, and the `EXISTS`
+  guard keeps it out.
+  `TestAssetSidecarTriggersQueueEveryFactsWritePath` runs each write path:
+  - `UpdateAssetRating`, `MutateAssetRating`, `UpdateAssetLike`,
+    `MutateAssetRatingAndLike`, and `BulkUpdateAssetRating`;
+  - `BulkUpdateAssetLiked`, the bulk path the Agent's effect uses, and
+    `BulkToggleAssetLiked`;
+  - the scan-index carry-overs `CopyAssetUserMetadata` and
+    `CopyAssetUserTags`;
+  - `AddTagToAsset` (user, over a derived tag, and replaced by a derived
+    tag), `AddTagToAssetIfMissing`, `RemoveTagFromAsset`, and
+    `RemoveAssetTagsBySources`;
+  - the duplicate merges `MergeAssetTagsForDuplicate` and
+    `ApplyMergedKeeperPreferences`;
+  - `UpdateTag` (rename) and `DeleteTag`.
+
+  `TestAssetSidecarTriggersIgnoreWritesThatKeepTheFacts` covers the no-op
+  writes, and `TestAssetSidecarTriggersLeaveNoRowForAPurgedAsset` the purge.
+- **Where the drain lives.** The Atlas `work` group may use only `catalog`,
+  so the drain is `assetsidecar.Drainer` in the storage group, not under
+  `work/`. The catalog scheduler (`ingest/queue`) derives one
+  `RebuildProjectionBatch` delivery, with kind `asset_sidecar`, scope `all`,
+  fixed revisions, and background QoS, whenever `assetsidecar.Due` reports
+  work. Those fixed arguments make River's uniqueness single-flight. The
+  pipeline runtime runs it like the other projections: inside `Engine.Run`
+  with the new `StepRebuildProjectionAssetSidecar` demand (1 CPU, 1 disk
+  I/O, 16 MiB), then it commits through
+  `Coordinator.ApplyAssetSidecarProjection`.
+- **Ordering and lock order.**
+  - `Publish` reads the facts and the revision in one statement
+    (`ListDueAssetSidecarFacts`), then each Asset's entries, with no handle
+    open.
+  - For each active Repository it opens one fail-fast handle with the job's
+    context, writes or removes, and closes the handle before the next
+    Repository.
+  - The handles are opened inside the governor's admitted step and closed
+    before the step returns, so no handle is held across admission or across
+    the commit wait.
+  - `AcknowledgeTx` runs in the coordinator's writer transaction. It does no
+    file I/O and takes no lock.
+- **What one pass does per entry.**
+  - It writes the current facts to every present file entry not yet at the
+    revision.
+  - It removes the sidecar of a `missing` entry, the one left at the old path
+    when the entry's path changed, and every sidecar of an Asset whose facts
+    are empty.
+  - It leaves `trashed` and `pending_hash` entries alone.
+  - The content identity comes from the entry's `content_objects` row.
+- **`updated_at` decision.** The sidecar's `updated_at` is the outbox
+  `updated_at` that the trigger stamps at each real facts change
+  (microseconds). A write that keeps the same value does not move it. So a
+  repeated pass rewrites the same bytes
+  (`TestDrainRepeatedPassRewritesTheSameBytes`), and "newer `updated_at` wins"
+  compares the times people changed the facts.
+- **Acknowledgement is fenced twice.** Each reached entry is recorded at the
+  pass's revision. The Asset becomes published only when the outbox
+  `revision` still equals the pass's revision and every present or missing
+  entry in an active Repository holds that revision at its current path. A
+  change during the pass bumps the revision, so the Asset stays queued
+  (`TestDrainDoesNotAcknowledgeARevisionWrittenDuringThePass`, which turns
+  red only when both fences are removed).
+- **Unavailable Repositories.**
+  - A busy Repository (barrier or maintenance) defers the Asset by 5 s, the
+    same as `queue.RepositoryBusySnooze`.
+  - An open or write failure, such as an unwritable volume, defers it by
+    1 min. The scheduler's `nextPassDelay` wakes at the earliest
+    `retry_after`.
+  - An offline Repository is never opened. Its entries stay unreached, and
+    `Due` does not count them, so the Asset stays queued, the scheduler runs
+    no empty passes, and online copies are written at once. When the
+    Repository comes back, the Asset is due without a retry wait.
+  - A new facts change clears any deferral.
+- **Skips.** Skips are stored per entry in `asset_sidecar_entries.skip`, and
+  the Asset is still published. `sidecar_name_too_long` is not tried again
+  while the entry's path is unchanged. `sidecar_path_obstructed` is tried on
+  the Asset's next drain and clears once the path is free
+  (`TestDrainRecordsEachSkipInTheCatalog`).
+- **Prune race decision: serialize.** Passes never overlap: River
+  uniqueness, plus a `TryLock` in `Publish` (an overlapping pass returns an
+  empty batch, `TestPublishBacksOffWhileAnotherPassRuns`). A pass handles
+  one Asset at a time, so `Delete`'s pruning never races the drain's own
+  `Write` (the same-directory case is in
+  `TestDrainRemovesTheSidecarsOfGoneEntriesAndOfEmptyFacts`). Nothing else
+  writes sidecars yet. A future writer that races a prune fails plainly and
+  is retried by the next drain. `TestConcurrentPassesConvergeOnTheLastFacts`
+  runs passes in parallel with fact changes under `-race`.
+- **End to end.** `server/app.TestUserFactsReachTheRepositorySidecar`: a
+  rating, a like, and a user tag set through the API reach the sidecar on
+  disk, bound to the Asset's hash. Clearing them removes it. The SC0 loss
+  test still passes unchanged.
+- **Package size.** `catalog/repo` grew with the generated queries. Nine
+  dead rating and liked reads in `assets_00.sql`, with no caller anywhere,
+  were deleted, and the ceiling fell from 31295 to 31113. No ceiling was
+  raised.
+- **For SC3.**
+  - Restoring facts is an `UPDATE` of `rating`, `liked`, and `asset_tags`, so
+    the triggers queue the Asset with `updated_at = now`. Carry the winning
+    sidecar's `updated_at` into the outbox row in the same transaction.
+    Otherwise every restore re-stamps the facts and the drain rewrites each
+    sidecar with a new time.
+  - `asset_sidecar_entries` is empty in a fresh catalog, so the first drain
+    after a restore rewrites every entry. That is correct and, once
+    `updated_at` is carried, byte-identical.
+  - The Phase 0 test must flip with no other change. Nothing in SC2 reads a
+    sidecar.
+
 ### Phase 3 — Read when an asset is created
 
 - Scan and discovery apply a proven sidecar when they create an asset for an
@@ -367,6 +494,18 @@ not a second source of truth.
   facts.
 - Reconnect, rekey, register-copy, and adopt carry the sidecar tree through
   the private class from Phase 0.
+- Entry changes do not queue the Asset yet; only facts changes do (SC2,
+  2026-11-29). The drain already handles a changed path and a missing entry
+  once the Asset is queued, so SC4 needs a `repository_entries` trigger on
+  `path`, `state`, and `asset_id` changes, and on inserts bound to an Asset.
+  The trigger bumps `revision` of an existing outbox row and leaves
+  `updated_at` alone. It covers these cases:
+  - a move or rename;
+  - a new duplicate path for an Asset that has facts;
+  - a missing entry that comes back: its sidecar was removed while it was
+    missing, and its record already holds the revision.
+- Purge: entry records cascade with the entry, so a purge must remove the
+  entry's sidecar itself.
 
 ### Phase 5 — Product copy, docs, decision
 
@@ -381,6 +520,15 @@ not a second source of truth.
   SC1, 2026-11-29).
 - Extract the decisions into a record that supersedes the 10-26 row, and
   cross-link the two.
+- Release notes (`docs/releases/v26.1.0-rc.1.md` and `.zh-cn.md`, registry
+  terms). SC2 added none, because the feature is not complete until SC3 reads
+  the sidecars. Announce these:
+  - ratings, likes, and user tags are written into each Repository under
+    `.lumilio/user/assets/`;
+  - they come back after catalog loss, open, adopt, and register-copy;
+  - albums, People, Events, and share links still need a backup;
+  - a file whose sidecar name would exceed 255 bytes, or whose sidecar path
+    is obstructed, keeps its facts only in the catalog.
 
 ## Validation boundaries
 

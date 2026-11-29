@@ -18,7 +18,9 @@ repository-access plan
 ([decision record](../../../.agents/decisions/2026-11-29-repository-access-barrier.md)).
 Section-RA4 full run done 2026-11-29 on the Radxa at `bcdae5b4` (Server gate,
 all 9 Docker E2E slices with no flaky result, and Desktop tests). SC0 done
-2026-11-29 (#292). SC1 done 2026-11-29 (#293). Next step: **SC2**.
+2026-11-29 (#292). SC1 done 2026-11-29 (#293). SC2 done 2026-11-29; it changed
+the catalog baseline, so the owner rebuilds `.local/dev` before using it.
+Next step: **SC3**.
 Update the row of each step in the PR that lands it.
 
 Goal: every open plan lands on `dev` in the order below, then the
