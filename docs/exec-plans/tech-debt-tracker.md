@@ -63,10 +63,6 @@ Last aligned with the codebase: 2026-09-23.
   Promise<PersonCorrectionResponse>`). A cast around an API response usually
   means a stale DTO or `@Success` annotation; check the merge handler's
   OpenAPI annotation and regenerate instead.
-- **Pre-commit fails on a commit whose only Markdown file is a generated
-  `doc.md`.** Owner: `web/` lint-staged/`vp staged` config. `vp fmt` ignores
-  `doc.md`, so the Markdown task errors with "Expected at least one target
-  file"; the only workaround today is `--no-verify`.
 - **Repository removal purges in one writer transaction.** Owner:
   `server/internal/storage/repo_manager.go` (`RemoveRepository`) and
   `lifecycle.PurgeRepositoryEntriesTx`. Removing a repository deletes all of
