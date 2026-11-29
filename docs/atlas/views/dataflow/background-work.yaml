@@ -161,7 +161,9 @@ notes:
       River never decides whether product work exists. If QueueDB is deleted,
       the next scheduler pass derives the same jobs from the catalog. If a
       delivery is retried, the coordinator's fence turns the second result
-      into a stale or duplicate outcome.
+      into a stale or duplicate outcome. If the Server stops while jobs run,
+      the next start, holding the QueueDB ownership lock, returns them to
+      available before River starts.
   - title: No work inside write transactions
     body: >-
       Filesystem, media, network, and unbounded CPU work happen before the

@@ -29,4 +29,9 @@
 // starts a fresh bounded delivery. asset_pipeline_failures is catalog product
 // state fenced by source content, pipeline version, and desired version: River
 // delivery attempts never decide retry or terminal outcomes.
+//
+// [RequeueOrphanedJobs] runs at startup, before the River client starts and
+// only once the Server holds the QueueDB ownership lock: it returns the jobs a
+// forcibly stopped Server left running to available, so they run again at
+// once instead of waiting out River's hour-long stuck-job rescue.
 package queue

@@ -326,10 +326,15 @@ func run(
 		appLogger.Warn("rebuilt corrupt SQLite queue database", zap.String("quarantined_path", quarantinedQueuePath))
 	}
 	queueDatabaseCloseAllowed := true
+	// The ownership lock is released only after the queue closes: while a
+	// River drain failed and workers may still run, it stays held, so a
+	// restart in this process cannot requeue their jobs.
+	releaseQueueOwnership := func() {}
 	defer func() {
 		if !queueDatabaseCloseAllowed {
 			return
 		}
+		defer releaseQueueOwnership()
 		closeCtx, closeCancel := context.WithTimeout(context.Background(), shutdownTimeout)
 		defer closeCancel()
 		if err := queueDatabase.Close(closeCtx); err != nil {
@@ -337,8 +342,20 @@ func run(
 			runErr = errors.Join(runErr, fmt.Errorf("close SQLite queue database: %w", err))
 		}
 	}()
+	// The ownership lock makes the startup requeue safe: no other process
+	// can be running the jobs it finds running.
+	release, queueOwned, err := claimQueueOwnership(ctx, queueDatabase, appLogger)
+	if err != nil {
+		return err
+	}
+	releaseQueueOwnership = release
 	if err := queueDatabase.Migrate(ctx); err != nil {
 		return fmt.Errorf("run SQLite queue migrations: %w", err)
+	}
+	if queueOwned {
+		if err := requeueOrphanedJobs(ctx, queueDatabase, appLogger); err != nil {
+			return fmt.Errorf("requeue orphaned River jobs: %w", err)
+		}
 	}
 	queries := database.Queries
 	ocrIndex, err := bleveocr.Open(

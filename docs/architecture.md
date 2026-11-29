@@ -121,8 +121,10 @@ wait while holding something another waiter needs.** Holding a resource,
 never wait for one above it in this list.
 
 1. **Runtime ownership.** The OS lock on a Repository or Storage Location
-   tree, claimed under the manager's ownership mutex. A claim whose context
-   has no deadline waits at most 5 s.
+   tree, claimed under the manager's ownership mutex, and the Server's lock
+   on its QueueDB, which proves that the jobs a forced stop left running are
+   orphans and lets startup requeue them before River starts. A claim whose
+   context has no deadline waits at most 5 s.
 2. **Lifecycle mutex.** Lifecycle operations exclude one another through
    it (`storage/access`); handles never touch it. A lifecycle operation
    takes the Storage Location's mutex shared (exclusive for an operation on
