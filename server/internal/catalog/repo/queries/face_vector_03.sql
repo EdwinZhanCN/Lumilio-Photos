@@ -1,6 +1,7 @@
 -- name: GetNearestAssignedFaceCluster :one
 -- Cluster attachment is owner-scoped only: a face may join a cluster whose
--- members live in a different repository, same owner.
+-- members live in a different repository, same owner. The asset whose faces
+-- a recognition transaction replaces is excluded.
 SELECT
     fcm.cluster_id,
     fi.id AS face_id,
@@ -9,6 +10,7 @@ FROM face_items fi
 JOIN assets a ON a.asset_id = fi.asset_id
 JOIN face_cluster_members fcm ON fcm.face_id = fi.id
 WHERE fi.id != sqlc.arg('id')
+  AND fi.asset_id != sqlc.arg('asset_id')
   AND COALESCE(a.lifecycle_state, 'active') = 'active'
   AND COALESCE(a.owner_id, -1) = COALESCE(sqlc.narg('owner_id'), -1)
   AND COALESCE(fi.embedding_model, '') = COALESCE(sqlc.narg('embedding_model'), '')

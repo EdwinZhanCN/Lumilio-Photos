@@ -11,7 +11,6 @@ import (
 	"math"
 	"sort"
 	"strings"
-	"sync"
 	"time"
 
 	"server/internal/catalog/catalogtx"
@@ -35,7 +34,8 @@ const (
 
 // FaceService defines face detection and recognition related operations interface.
 type FaceService interface {
-	ApplyFaceResultsTx(ctx context.Context, tx *sql.Tx, assetID uuid.UUID, faces *homenative.Faces, crops *FaceCrops, processingTimeMs int) error
+	PlanFaceRecognition(ctx context.Context, assetID uuid.UUID, faces *homenative.Faces) (*FaceRecognitionPlan, error)
+	ApplyFaceResultsTx(ctx context.Context, tx *sql.Tx, assetID uuid.UUID, faces *homenative.Faces, crops *FaceCrops, plan *FaceRecognitionPlan, processingTimeMs int) error
 	GetFaceResults(ctx context.Context, assetID uuid.UUID) (*FaceResultWithItems, error)
 	SearchAssetsByFaceID(ctx context.Context, faceID string, limit, offset int) ([]repo.Asset, error)
 	SearchAssetsByFaceCluster(ctx context.Context, clusterID int32, limit, offset int) ([]repo.Asset, error)
@@ -65,10 +65,6 @@ type FaceService interface {
 // whose members belong to different owners (violates the whole-entity
 // ownership rule), e.g. an admin merging two users' people.
 var ErrPeopleCrossOwner = errors.New("people belong to different owners")
-
-// ErrFaceClusterRebuildInProgress is returned when face results cannot be
-// applied inside a catalog transaction while a cluster rebuild runs.
-var ErrFaceClusterRebuildInProgress = errors.New("face clusters are being rebuilt")
 
 // FaceResultWithItems contains face results and detailed face items.
 type FaceResultWithItems struct {
@@ -133,12 +129,17 @@ type FaceClusterRebuildResult struct {
 	DurationMs      int64
 }
 
+// faceService takes no lock. Face apply, a cluster rebuild, and a person
+// correction are each ordered by SQLite's single writer, and every
+// recognition write re-checks its plan inside its own transaction.
 type faceService struct {
-	queries           *repo.Queries
-	writer            *catalogtx.Writer
-	files             *storage.RepositoryFSFactory
-	clusterRebuildMu  sync.RWMutex
-	afterRebuildReset func()
+	queries *repo.Queries
+	writer  *catalogtx.Writer
+	files   *storage.RepositoryFSFactory
+	// Test hooks: after a rebuild's reset, and between a rebuild step's plan
+	// and its transaction.
+	afterRebuildReset    func()
+	beforeRebuildPublish func()
 }
 
 // NewFaceService creates face service instance. Clustering mutations run in
@@ -172,21 +173,17 @@ func (s *faceService) withTx(ctx context.Context, fn func(*repo.Queries) error) 
 }
 
 // ApplyFaceResultsTx persists face facts in a caller-owned catalog
-// transaction. The crops were published before it opened. The coordinator
-// supplies the transaction so the face result and its fenced stage
-// acknowledgement share one commit boundary.
-func (s *faceService) ApplyFaceResultsTx(ctx context.Context, tx *sql.Tx, assetID uuid.UUID, faces *homenative.Faces, crops *FaceCrops, processingTimeMs int) error {
+// transaction. The crops were published, and the recognition plan read,
+// before it opened. The coordinator supplies the transaction so the face
+// result and its fenced stage acknowledgement share one commit boundary.
+func (s *faceService) ApplyFaceResultsTx(ctx context.Context, tx *sql.Tx, assetID uuid.UUID, faces *homenative.Faces, crops *FaceCrops, plan *FaceRecognitionPlan, processingTimeMs int) error {
 	if tx == nil {
 		return errors.New("face result transaction is required")
 	}
-	// The caller already holds SQLite's only writer, and a cluster rebuild
-	// holds this lock while it waits for that writer. Waiting here would
-	// deadlock; refuse instead so the enrichment publication is retried.
-	if !s.clusterRebuildMu.TryRLock() {
-		return ErrFaceClusterRebuildInProgress
+	if plan == nil || plan.replaced != assetID {
+		return errors.New("face result has no recognition plan for its asset")
 	}
-	defer s.clusterRebuildMu.RUnlock()
-	return s.applyFaceResultsTx(ctx, s.queries.WithTx(tx), assetID, faces, crops, processingTimeMs)
+	return s.applyFaceResultsTx(ctx, s.queries.WithTx(tx), assetID, faces, crops, plan, processingTimeMs)
 }
 
 // FaceCrops are the published crops of one face result, one per detected
@@ -252,15 +249,14 @@ func PublishFaceCrops(ctx context.Context, files *storage.RepositoryFSFactory, r
 // changes so earlier crops are not adopted.
 const faceCropVersion = "1"
 
-func (s *faceService) applyFaceResultsTx(ctx context.Context, queries *repo.Queries, assetID uuid.UUID, faces *homenative.Faces, crops *FaceCrops, processingTimeMs int) error {
+func (s *faceService) applyFaceResultsTx(ctx context.Context, queries *repo.Queries, assetID uuid.UUID, faces *homenative.Faces, crops *FaceCrops, plan *FaceRecognitionPlan, processingTimeMs int) error {
 	if faces == nil {
 		return fmt.Errorf("face result payload is required")
 	}
 	if crops == nil || len(crops.Artifacts) != len(faces.Faces) {
 		return fmt.Errorf("face result has no published crop for every face")
 	}
-	_, asset, err := s.resolveAssetRepositoryWithQueries(ctx, queries, assetID)
-	if err != nil {
+	if _, _, err := s.resolveAssetRepositoryWithQueries(ctx, queries, assetID); err != nil {
 		return err
 	}
 
@@ -345,14 +341,18 @@ func (s *faceService) applyFaceResultsTx(ctx context.Context, queries *repo.Quer
 		createdItems = append(createdItems, createdItem)
 	}
 
-	if err := s.recognizePendingFacesForAssetWithQueries(ctx, queries, *asset, createdItems); err != nil {
-		return fmt.Errorf("recognize pending faces: %w", err)
-	}
+	// Carried-over corrections land first, so recognition sees them as
+	// clusters to join, never as faces to decide.
 	reapplied, err := reapplyManualFaceAssignments(ctx, queries, manualAssignments, createdItems)
 	if err != nil {
 		return err
 	}
-	return s.cleanupAffectedClustersWithQueries(ctx, queries, uniqueClusterIDs(append(affectedClusters, reapplied...)))
+	recognized, err := s.recognizePlannedTx(ctx, queries, plan, createdItems, recognizeAll)
+	if err != nil {
+		return fmt.Errorf("recognize faces: %w", err)
+	}
+	touched := append(append(affectedClusters, reapplied...), append(recognized.created, recognized.joined...)...)
+	return s.cleanupAffectedClustersWithQueries(ctx, queries, uniqueClusterIDs(touched))
 }
 
 func uniqueClusterIDs(ids []int32) []int32 {
@@ -479,10 +479,6 @@ func (s *faceService) cleanupExistingFaceStateWithQueries(ctx context.Context, q
 	return affectedClusterIDs, nil
 }
 
-func (s *faceService) collectAffectedClusterIDs(ctx context.Context, items []repo.FaceItem) ([]int32, error) {
-	return s.collectAffectedClusterIDsWithQueries(ctx, s.queries, items)
-}
-
 func (s *faceService) collectAffectedClusterIDsWithQueries(ctx context.Context, queries *repo.Queries, items []repo.FaceItem) ([]int32, error) {
 	clusterIDs := make(map[int32]struct{})
 	for _, item := range items {
@@ -515,43 +511,6 @@ func (s *faceService) cleanupAffectedClustersWithQueries(ctx context.Context, qu
 		}
 	}
 	return nil
-}
-
-func (s *faceService) createClusterForFaceWithQueries(ctx context.Context, q *repo.Queries, item repo.FaceItem, ownerID *int32, name *string, confirmed bool) (*repo.FaceCluster, error) {
-	cluster, err := q.CreateFaceCluster(ctx, repo.CreateFaceClusterParams{
-		OwnerID:              cloneInt32Ptr(ownerID),
-		ClusterName:          normalizedName(name),
-		RepresentativeFaceID: int64Ptr(int64(item.ID)),
-		ConfidenceScore:      item.Confidence,
-		IsConfirmed:          confirmed,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("create face cluster: %w", err)
-	}
-
-	if _, err := q.AssignFaceClusterMemberExclusive(ctx, repo.AssignFaceClusterMemberExclusiveParams{
-		ClusterID:       cluster.ClusterID,
-		FaceID:          item.ID,
-		SimilarityScore: 1.0,
-		Confidence:      1.0,
-		IsManual:        false,
-	}); err != nil {
-		return nil, fmt.Errorf("create initial face cluster member: %w", err)
-	}
-
-	if err := s.refreshClusterRepresentativeWithQueries(ctx, q, cluster.ClusterID); err != nil {
-		return nil, err
-	}
-
-	refreshed, err := q.GetFaceClusterByID(ctx, cluster.ClusterID)
-	if err != nil {
-		return nil, fmt.Errorf("reload face cluster: %w", err)
-	}
-	return &refreshed, nil
-}
-
-func (s *faceService) refreshClusterRepresentative(ctx context.Context, clusterID int32) error {
-	return s.refreshClusterRepresentativeWithQueries(ctx, s.queries, clusterID)
 }
 
 func (s *faceService) refreshClusterRepresentativeWithQueries(ctx context.Context, q *repo.Queries, clusterID int32) error {
@@ -712,9 +671,6 @@ func (s *faceService) GetFaceResults(ctx context.Context, assetID uuid.UUID) (*F
 // memberships. The crops are artifacts: the artifact cleaner reclaims them
 // once no face item references them.
 func (s *faceService) DeleteFaceResults(ctx context.Context, assetID uuid.UUID) error {
-	s.clusterRebuildMu.RLock()
-	defer s.clusterRebuildMu.RUnlock()
-
 	if _, _, err := s.resolveAssetRepository(ctx, assetID); err != nil {
 		return err
 	}
@@ -862,9 +818,6 @@ func (s *faceService) FindSimilarFaces(ctx context.Context, embeddingVector []fl
 }
 
 func (s *faceService) UpdateFaceEmbedding(ctx context.Context, faceID int32, embedding []float32, modelID string) (*repo.FaceItem, error) {
-	s.clusterRebuildMu.RLock()
-	defer s.clusterRebuildMu.RUnlock()
-
 	var embeddingVector dbtypes.Vector
 	if len(embedding) > 0 {
 		embeddingVector = dbtypes.NewVector(embedding)
@@ -925,9 +878,6 @@ func (s *faceService) GetPerson(ctx context.Context, clusterID int32, repository
 }
 
 func (s *faceService) RenamePerson(ctx context.Context, clusterID int32, name string) (*repo.FaceCluster, error) {
-	s.clusterRebuildMu.RLock()
-	defer s.clusterRebuildMu.RUnlock()
-
 	trimmedName := strings.TrimSpace(name)
 	if trimmedName == "" {
 		return nil, fmt.Errorf("person name cannot be empty")
@@ -1038,9 +988,6 @@ func (s *faceService) GetPersonFaceCrop(ctx context.Context, clusterID, faceID i
 // recognition, and empty source clusters are deleted. The target name,
 // confirmation and hidden state are preserved.
 func (s *faceService) MergePeople(ctx context.Context, targetClusterID int32, sourceClusterIDs []int32, ownerID *int32) error {
-	s.clusterRebuildMu.RLock()
-	defer s.clusterRebuildMu.RUnlock()
-
 	target, err := s.authorizePerson(ctx, targetClusterID, ownerID)
 	if err != nil {
 		return err
@@ -1086,9 +1033,6 @@ func (s *faceService) MergePeople(ctx context.Context, targetClusterID int32, so
 
 // MoveFace reassigns a single face to another person as a manual correction.
 func (s *faceService) MoveFace(ctx context.Context, faceID, targetClusterID int32, ownerID *int32) error {
-	s.clusterRebuildMu.RLock()
-	defer s.clusterRebuildMu.RUnlock()
-
 	target, err := s.authorizePerson(ctx, targetClusterID, ownerID)
 	if err != nil {
 		return err
@@ -1139,9 +1083,6 @@ func (s *faceService) MoveFace(ctx context.Context, faceID, targetClusterID int3
 // RemoveFaceFromPerson detaches a face from a person, leaving it unclustered so
 // it can be recovered by a later rebuild or correction. The asset is unchanged.
 func (s *faceService) RemoveFaceFromPerson(ctx context.Context, faceID, clusterID int32, ownerID *int32) error {
-	s.clusterRebuildMu.RLock()
-	defer s.clusterRebuildMu.RUnlock()
-
 	if _, err := s.authorizePerson(ctx, clusterID, ownerID); err != nil {
 		return err
 	}
@@ -1167,9 +1108,6 @@ func (s *faceService) RemoveFaceFromPerson(ctx context.Context, faceID, clusterI
 // SetPersonCover marks a face as the representative cover. The face must belong
 // to the person.
 func (s *faceService) SetPersonCover(ctx context.Context, clusterID, faceID int32, ownerID *int32) error {
-	s.clusterRebuildMu.RLock()
-	defer s.clusterRebuildMu.RUnlock()
-
 	if _, err := s.authorizePerson(ctx, clusterID, ownerID); err != nil {
 		return err
 	}
@@ -1197,9 +1135,6 @@ func (s *faceService) SetPersonCover(ctx context.Context, clusterID, faceID int3
 // SetPersonHidden hides or unhides a person from default people views without
 // touching face assignments, names or assets.
 func (s *faceService) SetPersonHidden(ctx context.Context, clusterID int32, hidden bool, ownerID *int32) (*Person, error) {
-	s.clusterRebuildMu.RLock()
-	defer s.clusterRebuildMu.RUnlock()
-
 	if _, err := s.authorizePerson(ctx, clusterID, ownerID); err != nil {
 		return nil, err
 	}

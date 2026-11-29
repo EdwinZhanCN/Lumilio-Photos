@@ -97,10 +97,12 @@ type EnrichmentSpecies struct {
 
 // EnrichmentFace carries the recognition response and the crops the worker
 // already published as artifacts; the commit only records them.
+// [Coordinator.ApplyEnrichment] reads the recognition plan before it submits.
 type EnrichmentFace struct {
 	Payload          *homenative.Faces
 	Crops            *service.FaceCrops
 	ProcessingTimeMs int
+	plan             *service.FaceRecognitionPlan
 }
 
 type EnrichmentTags struct {
@@ -280,7 +282,7 @@ func applyEnrichment(ctx context.Context, tx *sql.Tx, payload EnrichmentApplied,
 		if face == nil {
 			return 0, errors.New("face enrichment commit is not configured")
 		}
-		if err := face.ApplyFaceResultsTx(ctx, tx, payload.AssetID, payload.Face.Payload, payload.Face.Crops, payload.Face.ProcessingTimeMs); err != nil {
+		if err := face.ApplyFaceResultsTx(ctx, tx, payload.AssetID, payload.Face.Payload, payload.Face.Crops, payload.Face.plan, payload.Face.ProcessingTimeMs); err != nil {
 			return 0, err
 		}
 	}

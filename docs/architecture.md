@@ -141,11 +141,12 @@ never wait for one above it in this list.
    snooze, and HTTP answers the `repository/busy` Problem.
 4. **Governor admission.** `execution.Governor` admits background work.
 5. **Upload session mutex.** It guards `SessionManager`'s session map.
-6. **`clusterRebuildMu`.** A face cluster rebuild holds it while it waits
-   for the writer.
-7. **SQLite's writer.** Every write runs through `catalogtx.Writer`.
+6. **SQLite's writer.** Every write runs through `catalogtx.Writer`.
    Background results apply through the commit coordinator, which gives
-   each batch its own deadline.
+   each batch its own deadline. A catalog transaction does no file I/O and
+   takes no application lock. Work that needs an ordering with other writers, such as
+   face recognition against a cluster rebuild, reads its plan before the
+   transaction and re-checks it inside, so the writer itself orders it.
 
 Today's code still breaks this order in places, and later phases of the
 [repository-access plan](exec-plans/active/repository-access-simplification.md)
@@ -155,9 +156,10 @@ remove them:
   inference, or SQLite's writer, so a barrier drain can answer busy where it
   could have proceeded. Phase 4 closes those handles before the wait and
   moves the session manager's opens out of its mutex.
-- Face apply opens a Repository handle inside the writer transaction. Phase 3
-  removes that open and replaces `clusterRebuildMu`. Apply only tries the
-  mutex (`TryRLock`), so it never waits for it while holding the writer.
+- Trash and recovery serialize their user actions and maintenance with a
+  service mutex that they hold while they wait for the commit coordinator.
+  A second action waits for that mutex with no deadline. Phase 4 shortens
+  these holds.
 
 ## Contracts
 

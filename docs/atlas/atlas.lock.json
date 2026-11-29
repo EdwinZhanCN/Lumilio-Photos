@@ -35,7 +35,7 @@
       "go:commit.Coordinator": "ee857ece1bceae17",
       "go:commit.Coordinator.ApplyAssetDerivatives": "10a52b2c3476d308",
       "go:commit.Coordinator.ApplyAssetMetadata": "f1a8def9fcbb366a",
-      "go:commit.Coordinator.ApplyEnrichment": "a7438ca2c95fdac5",
+      "go:commit.Coordinator.ApplyEnrichment": "d76978d324912a12",
       "go:processors.AssetProcessor.ComputeMetadataTask": "d3e609333ec21eb2",
       "go:processors.AssetProcessor.ComputeThumbnailCodec": "7f1c37ec68764c79",
       "go:processors.AssetProcessor.LoadTranscodeTask": "a832f04cda110002",
@@ -249,9 +249,7 @@
       "server/internal/lifecycle.collectAssetsTx executes non-constant SQL"
     ],
     "storage-reconciliation": [],
-    "tx-purity": [
-      "(*server/internal/service.faceService).isCoreFaceDBSCAN calls (*server/internal/catalog/repo.Queries).CountIncrementalFaceNeighbors"
-    ]
+    "tx-purity": []
   },
   "ceilings": {
     "catalog-sql-sites": {
@@ -263,7 +261,7 @@
       "server/internal/ingest/queue": 11,
       "server/internal/lifecycle": 9,
       "server/internal/search": 4,
-      "server/internal/service": 28,
+      "server/internal/service": 27,
       "server/internal/storage": 27,
       "server/internal/storage/artifact": 2,
       "server/internal/storage/trash": 1,
@@ -273,8 +271,8 @@
     },
     "package-size": {
       "server/internal/api/handler": 18022,
-      "server/internal/catalog/repo": 31321,
-      "server/internal/service": 19912,
+      "server/internal/catalog/repo": 31295,
+      "server/internal/service": 19894,
       "server/internal/storage": 14262
     }
   }

@@ -41,9 +41,12 @@ DO UPDATE SET
     is_manual = COALESCE(face_cluster_members.is_manual, false) OR COALESCE(EXCLUDED.is_manual, false)
 RETURNING *;
 
--- name: DeleteFaceClusterMembersForScope :exec
+-- name: DeleteAutomaticFaceClusterMembersForScope :exec
+-- A rebuild resets only derived memberships. A user's correction stays in
+-- place, so a correction committed while the rebuild runs is never lost.
 DELETE FROM face_cluster_members
-WHERE face_id IN (
+WHERE COALESCE(is_manual, 0) = 0
+  AND face_id IN (
     SELECT fi.id
     FROM face_items fi
     JOIN assets a ON a.asset_id = fi.asset_id
@@ -54,15 +57,6 @@ WHERE face_id IN (
     ))
       AND (sqlc.narg('owner_id') IS NULL OR a.owner_id = sqlc.narg('owner_id'))
 );
-
--- name: CopyFaceClusterMembersToCluster :exec
-UPDATE face_cluster_members
-SET cluster_id = sqlc.arg('target_cluster_id')
-WHERE cluster_id = sqlc.arg('source_cluster_id');
-
--- name: DeleteFaceClusterMembersByCluster :exec
-DELETE FROM face_cluster_members
-WHERE cluster_id = ?1;
 
 -- name: DeleteEmptyUnconfirmedFaceClusters :exec
 DELETE FROM face_clusters
@@ -80,8 +74,3 @@ WHERE NOT EXISTS (
     FROM face_cluster_members fcm
     WHERE fcm.cluster_id = face_clusters.cluster_id
 );
-
--- name: MergeFaceClusters :exec
-UPDATE face_cluster_members
-SET cluster_id = ?1
-WHERE cluster_id = ?2;

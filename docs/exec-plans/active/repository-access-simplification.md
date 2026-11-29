@@ -8,8 +8,10 @@ context-free acquisition APIs are gone, and the Atlas `bounded-waits` rule
 rejects an unbounded wait (see Phase 1). Phase 2 landed 2026-11-28 (RA2):
 handles fail fast, lifecycle operations exclude one another through the
 lifecycle mutex, the barrier operations drain under a deadline, and busy
-maps to a retry (see Phase 2). Phases 3–5 have not started; next is Phase 3
-(RA3). The
+maps to a retry (see Phase 2). Phase 3 landed 2026-11-29 (RA3): face
+recognition is planned before the catalog transaction and re-checked inside
+it, `clusterRebuildMu` is gone, and the `tx-purity` baseline is empty (see
+Phase 3). Phases 4–5 have not started; next is Phase 4 (RA4). The
 mitigation for [postmortem 0004](../../../.agents/postmortems/0004-repository-lease-deadlocks.md)
 breaks the four cycles found on 2026-10-28 and bounds every lease wait to
 `RepositoryLeaseWait` (30 s). Any cycle that is still possible now fails one
@@ -348,12 +350,79 @@ and RL0–RL4, not from the audit above.
   A2 baseline for face apply reaches zero in this phase.
 - Audit every `commit.Coordinator` `Apply` callback for file I/O and for any
   wait.
+- Landed 2026-11-29 (RA3):
+  - *Crops.* RL3 (#281) had already removed the crop `RepositoryFS` open:
+    `PublishFaceCrops` publishes `faces` artifacts before the commit, and
+    `ApplyFaceResultsTx` records only their identities. Nothing was left.
+  - *Planned recognition.* `Coordinator.ApplyEnrichment` calls
+    `FaceService.PlanFaceRecognition` before it submits. On the query-only
+    pool the plan reads the face high-water id, then each detected face's
+    16 nearest neighbours within the recognition distance
+    (`ListFaceNeighbors`, excluding the asset whose faces are replaced), its
+    nearest clustered neighbour when none of them is clustered, and the same
+    for every unclustered face among those neighbours. Inside the
+    transaction, `recognizePlannedTx` reads only keyed or bounded rows: each
+    planned face (`GetFaceItemByID`), the current cluster of every face the
+    plan names (`GetFaceClusterMembershipsByFaceIDs`), and at most 128 faces
+    inserted after the high-water id (`ListFaceItemsAfter`, a rowid range).
+    Edges to faces the plan could not see are cosine similarities over that
+    bounded set. It then runs the old two passes: a core face joins the
+    cluster of its nearest clustered neighbour or founds one, and the rest
+    join their nearest clustered neighbour.
+  - *DBSCAN decision.* The core check left the transaction, and so did the
+    nearest-cluster scan and the re-recognition of every unclustered face in
+    the asset's Repository. That last one ran two owner-wide vector scans
+    per noise face on every face apply. Staleness is bounded, not accepted.
+    A face deleted since the plan is skipped. A neighbour whose cluster
+    changed is joined where it is now, and the plan never stores a cluster
+    id. A face inserted since the plan is in the id range, because
+    `face_items.id` is now `AUTOINCREMENT` and never reused: this is the one
+    baseline change. A face inserted since the plan that is still
+    unclustered is decided too, with a neighbour count that is a lower
+    bound. What is left: a planned neighbour deleted since the plan still
+    counts toward the core count; more than 128 inserts between a plan and
+    its transaction are not seen; and an apply re-decides only the
+    unclustered faces near its own faces, not every unclustered face in the
+    Repository. Such faces converge on the next apply near them, or at a
+    rebuild.
+  - *Rebuild ordering.* No lock. The reset deletes only automatic
+    memberships (`DeleteAutomaticFaceClusterMembersForScope`), so a manual
+    correction is never snapshotted and restored, and one made during the
+    rebuild stands. Each rebuild step plans one face on the query-only pool
+    and decides it in its own writer transaction with the same
+    `recognizePlannedTx`. A face that an apply or a correction clustered
+    meanwhile is skipped, a face an apply inserted meanwhile is a neighbour,
+    and an apply during the rebuild needs no generation check: its own
+    transaction decides against the same current state. Two rebuilds may
+    overlap; every step still writes a valid assignment, so the second only
+    repeats work. Person corrections no longer wait for a rebuild.
+    `TestClusterRebuildAndFaceApplyInterleaveWithoutLostOrDuplicateAssignments`
+    parks the rebuild after its reset and between a step's plan and its
+    transaction. `TestConcurrentlyPlannedFacesOfOneNewPersonFormOneCluster`
+    and `TestFaceApplyJoinsTheClusterItsNeighboursAreInWhenItCommits` cover
+    applies. Each fails when its re-check is removed.
+  - *Apply audit.* No `Apply` callback does file I/O (`tx-purity` checks it
+    statically) or takes a lock or waits. Face apply was the only offender.
+    The scan, trash, recovery, and staging callbacks are clean, but trash
+    and recovery hold their service mutex across the coordinator wait,
+    outside the transaction; Phase 4 owns that (see below).
+  - *Baselines.* The `tx-purity` baseline entry for `isCoreFaceDBSCAN` is
+    deleted and the baseline is empty. `package-size` for `service` and
+    `catalog/repo`, and `catalog-sql-sites` for `service`, fell. Unused
+    cluster queries (`MergeFaceClusters`, `CopyFaceClusterMembersToCluster`,
+    `DeleteFaceClusterMembersByCluster`, `GetClusterMergeCandidates`,
+    `GetManualFaceClusterMembershipsForScope`, `CountIncrementalFaceNeighbors`)
+    were deleted to stay under the `repo` ceiling.
 
 ### Phase 4 — Short handle lifetimes
 
 - Close handles before any wait on the commit coordinator, the governor, the
   network, inference, or an HTTP body. This covers each path in Phase 0.
 - Make `SessionManager` open handles outside `sm.mu`.
+- Found by RA3: `trash.Service` and `recovery.Service` hold their service
+  mutex while they wait for the commit coordinator, so a second user action
+  waits for that mutex with no deadline. Shorten the hold, or bound the
+  wait, and name what remains in the lock order.
 
 ### Phase 5 — Queue recovery after a forced stop
 

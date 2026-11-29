@@ -89,6 +89,10 @@ A thumbnail row and a face item store the artifact's source fence, pipeline vers
 
 Every result carries the source content it was computed from and the desired version it answers. If the file changed or a newer request arrived meanwhile, the coordinator records the result as stale and the scheduler derives the work again.
 
+## Face recognition is planned before the transaction
+
+ApplyEnrichment reads each detected face's neighbours on the query-only pool before it submits. The commit transaction only re-reads what changed since, by key or by a bounded id range, so no owner-wide vector scan or COUNT holds the writer.
+
 ## Related views
 
 - [Background work — desired state to applied state](../dataflow/background-work.md)
