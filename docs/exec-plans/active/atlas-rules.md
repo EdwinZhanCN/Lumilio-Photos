@@ -204,7 +204,8 @@ Found in A2 (2026-11-14), binding on A3–A4:
     writes, and fsyncs face crops, removes old crops, and runs the
     owner-wide `CountIncrementalFaceNeighbors` DBSCAN core check per face,
     all inside the writer transaction. Owned by sequence step RA3
-    ([repository access](repository-access-simplification.md) Phase 3):
+    (repository access Phase 3, now the
+    [repository access barrier](../../../.agents/decisions/2026-11-29-repository-access-barrier.md) decision):
     crops become `faces` artifacts published before the transaction (RL3),
     the `RepositoryFS` open leaves it, and the DBSCAN COUNT moves out or is
     bounded. Its gate, "`tx-purity` clean for face apply", empties this

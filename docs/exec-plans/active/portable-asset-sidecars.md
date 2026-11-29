@@ -6,7 +6,8 @@ Decisions). It runs as steps SC0–SC4 of
 [rc1-sequence.md](rc1-sequence.md). These come after the
 [repository layout](../../../.agents/decisions/2026-10-28-repository-private-layout.md) plan, which creates the
 `user/assets/` class and the only path constructors, and after the
-[repository access](repository-access-simplification.md) plan, whose
+repository access plan (completed 2026-11-29; see the
+[repository access barrier](../../../.agents/decisions/2026-11-29-repository-access-barrier.md) decision), whose
 fail-fast handles the drain uses. It lands before the
 rc.1 tag ([rc-release.md](rc-release.md)). This plan revises one row of the
 [storage command boundary](../../../.agents/decisions/2026-10-26-storage-command-boundary.md)
@@ -61,7 +62,7 @@ not a second source of truth.
   whichever asset the catalog creates for the entry.
 - **No write inside a catalog transaction, and no handle held across a
   wait.** These rules come from the
-  [repository access plan](repository-access-simplification.md). Each write
+  [repository access barrier](../../../.agents/decisions/2026-11-29-repository-access-barrier.md) decision. Each write
   is a temp file plus an atomic rename inside the Repository.
 - **Readers accept added fields.** Format 1 readers tolerate new fields, the
   same rule as the Trash sidecar (`trash.ParseSidecar`). A new format number
