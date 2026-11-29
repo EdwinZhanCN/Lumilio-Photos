@@ -53,15 +53,6 @@ func (c *RepositoryAccessCoordinator) lockFor(id uuid.UUID) *repositoryAccessLoc
 	return lock
 }
 
-func (c *RepositoryAccessCoordinator) acquireRead(id uuid.UUID) func() {
-	lock := c.lockFor(id)
-	if lock == nil {
-		return func() {}
-	}
-	release, _ := lock.acquire(context.Background(), repositoryAccessRead)
-	return release
-}
-
 func (c *RepositoryAccessCoordinator) acquireReadContext(ctx context.Context, id uuid.UUID) (func(), error) {
 	lock := c.lockFor(id)
 	if lock == nil {
@@ -73,27 +64,17 @@ func (c *RepositoryAccessCoordinator) acquireReadContext(ctx context.Context, id
 	return lock.acquire(ctx, repositoryAccessRead)
 }
 
-// AcquireMutation blocks until every open RepositoryFS for id has closed. The
-// returned release function must be called exactly once.
-func (c *RepositoryAccessCoordinator) AcquireMutation(id uuid.UUID) func() {
-	lock := c.lockFor(id)
-	if lock == nil {
-		return func() {}
-	}
-	release, _ := lock.acquire(context.Background(), repositoryAccessWrite)
-	return release
-}
-
-// AcquireRootRead keeps ordinary child operations behind a concurrent
-// Storage Location mutation. Callers acquire the root lease before any child
-// repository write lock.
-func (c *RepositoryAccessCoordinator) AcquireRootRead(id uuid.UUID) func() {
+// AcquireStorageLocationReadContext keeps a child Repository's lifecycle
+// operation behind a concurrent Storage Location mutation. Callers take the
+// Location's read lease before any child Repository write lease (the lock
+// order in docs/architecture.md), and it never waits past the caller's
+// deadline.
+func (c *RepositoryAccessCoordinator) AcquireStorageLocationReadContext(ctx context.Context, id uuid.UUID) (func(), error) {
 	lock := c.storageLocationLockFor(id)
 	if lock == nil {
-		return func() {}
+		return func() {}, nil
 	}
-	release, _ := lock.acquire(context.Background(), repositoryAccessRead)
-	return release
+	return lock.acquire(ctx, repositoryAccessRead)
 }
 
 // AcquireStorageLocationMutationContext takes the root barrier without waiting past the
@@ -160,6 +141,10 @@ type repositoryAccessLock struct {
 	waiters []*repositoryAccessWaiter
 }
 
+// acquire waits for the lease until ctx ends. A context without a deadline
+// waits at most RepositoryLeaseWait: every lease wait has a deadline, so a
+// cycle through a lease fails one operation instead of wedging the
+// Repository.
 func (lock *repositoryAccessLock) acquire(ctx context.Context, mode repositoryAccessMode) (func(), error) {
 	if ctx == nil {
 		return nil, errors.New("context is required")
@@ -178,6 +163,11 @@ func (lock *repositoryAccessLock) acquire(ctx context.Context, mode repositoryAc
 	lock.grantLocked()
 	lock.mu.Unlock()
 
+	if _, ok := ctx.Deadline(); !ok {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, RepositoryLeaseWait)
+		defer cancel()
+	}
 	select {
 	case <-waiter.ready:
 		return lock.releaseFunc(mode), nil

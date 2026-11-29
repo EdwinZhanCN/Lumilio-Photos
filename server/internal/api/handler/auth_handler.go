@@ -168,7 +168,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
-	authResponse, err := h.authService.Login(service.LoginRequest{
+	authResponse, err := h.authService.Login(c.Request.Context(), service.LoginRequest{
 		Username: req.Username,
 		Password: req.Password,
 	})
@@ -245,7 +245,7 @@ func (h *AuthHandler) RefreshToken(c *gin.Context) {
 		return
 	}
 
-	authResponse, err := h.authService.RefreshToken(refreshToken)
+	authResponse, err := h.authService.RefreshToken(c.Request.Context(), refreshToken)
 	if err != nil {
 		if errors.Is(err, service.ErrTokenNotFound) ||
 			errors.Is(err, service.ErrInvalidToken) ||
@@ -287,7 +287,7 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 		return
 	}
 
-	err = h.authService.RevokeRefreshToken(refreshToken)
+	err = h.authService.RevokeRefreshToken(c.Request.Context(), refreshToken)
 	if err != nil {
 		if !errors.Is(err, service.ErrTokenNotFound) {
 			api.WriteProblem(c, api.Internal(err))

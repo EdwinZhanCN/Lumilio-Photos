@@ -221,7 +221,7 @@ func TestSidecarWriteHonorsContextWhileRepositoryLeaseIsBusy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	releaseMutation := manager.files.AccessCoordinator().AcquireMutation(repository.RepoID)
+	releaseMutation := acquireMutationForTest(t, manager.files.AccessCoordinator(), repository.RepoID)
 	defer releaseMutation()
 
 	requestCtx, cancel := context.WithTimeout(ctx, 30*time.Millisecond)

@@ -160,7 +160,7 @@ func TestReconcileRepositorySteadyStateTakesNoLifecycleLease(t *testing.T) {
 	_, config, _ := manager.inspectRepositoryOnDisk(row)
 	row.Name, row.Config = config.Name, *config
 
-	releaseRead := coordinator.acquireRead(id)
+	releaseRead := acquireReadForTest(t, coordinator, id)
 	defer releaseRead()
 	ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
 	defer cancel()
@@ -179,7 +179,7 @@ func TestReconcileRepositoryGivesUpOnABusyRepository(t *testing.T) {
 	row := writeRepositoryAt(t, filepath.Join(canonicalTempDir(t), "library"), id)
 	row.Reachability = dbtypes.RepositoryReachabilityOffline
 
-	releaseRead := coordinator.acquireRead(id)
+	releaseRead := acquireReadForTest(t, coordinator, id)
 	defer releaseRead()
 	ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
 	defer cancel()

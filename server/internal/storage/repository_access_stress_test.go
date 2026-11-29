@@ -78,7 +78,7 @@ func TestRepositoryAccessStressNothingWaitsPastItsDeadline(t *testing.T) {
 		session := uuid.New()
 		var chunks []upload.ChunkInfo
 		for index := 0; index < 2; index++ {
-			_, destination, err := staging.CreateSessionChunk(repository, session, index)
+			_, destination, err := staging.CreateSessionChunk(context.Background(), repository, session, index)
 			if err != nil {
 				return err
 			}
@@ -90,11 +90,11 @@ func TestRepositoryAccessStressNothingWaitsPastItsDeadline(t *testing.T) {
 		}
 		merger.AddChunks(session.String(), chunks)
 		defer merger.ClearSession(session.String())
-		merged, err := merger.MergeChunks(repository, session.String(), len(chunks), "upload.jpg")
+		merged, err := merger.MergeChunks(context.Background(), repository, session.String(), len(chunks), "upload.jpg")
 		if err != nil {
 			return err
 		}
-		return staging.RemoveStagingFile(repository, merged.StagingFile)
+		return staging.RemoveStagingFile(context.Background(), repository, merged.StagingFile)
 	})
 	s.workload("scan", 2, func(ctx context.Context) error {
 		if _, _, err := s.scanner.Request(ctx, s.id, scan.TriggerManual, "", "stress", time.Time{}); err != nil {
@@ -402,6 +402,6 @@ func parkedInReadLease(goroutine string) bool {
 	if !strings.Contains(goroutine, "[select") || !strings.Contains(goroutine, "storage.(*repositoryAccessLock).acquire") {
 		return false
 	}
-	return strings.Contains(goroutine, "storage.(*RepositoryAccessCoordinator).acquireRead") ||
-		strings.Contains(goroutine, "storage.(*RepositoryAccessCoordinator).AcquireRootRead")
+	return strings.Contains(goroutine, "storage.(*RepositoryAccessCoordinator).acquireReadContext") ||
+		strings.Contains(goroutine, "storage.(*RepositoryAccessCoordinator).AcquireStorageLocationReadContext")
 }

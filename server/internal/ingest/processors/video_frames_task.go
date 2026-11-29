@@ -52,7 +52,7 @@ func (ap *AssetProcessor) ProcessVideoFramesTask(ctx context.Context, args Video
 	if dbtypes.AssetType(asset.Type) != dbtypes.AssetTypeVideo {
 		return VideoFramesResult{}, fmt.Errorf("asset %s is not a video: %s", asset.AssetID.String(), asset.Type)
 	}
-	repositoryFS, err := ap.files.Open(repository)
+	repositoryFS, err := ap.files.OpenContext(ctx, repository)
 	if err != nil {
 		return VideoFramesResult{}, err
 	}

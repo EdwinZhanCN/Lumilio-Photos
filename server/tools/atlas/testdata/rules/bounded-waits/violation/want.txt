@@ -1,0 +1,8 @@
+fx/service.Caller -> (*fx/lease.Lock).Acquire
+fx/service.Detached -> (*fx/lease.Lock).Acquire
+fx/service.Direct -> (*fx/lease.Lock).Acquire
+fx/service.Interface -> (*fx/lease.Lock).Acquire
+fx/service.Local -> (*fx/lease.Lock).Acquire
+fx/service.Todo -> (*fx/lease.Lock).Acquire
+fx/service.Valued -> (*fx/lease.Lock).Acquire
+fx/service.Write -> (*fx/repo.Queries).DeleteAsset

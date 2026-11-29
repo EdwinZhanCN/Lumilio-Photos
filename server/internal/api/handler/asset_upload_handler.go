@@ -176,7 +176,7 @@ func (h *AssetHandler) UploadAsset(c *gin.Context) {
 	}
 
 	// Create staging file in repository
-	stagingFile, stagingWriter, err := h.stagingManager.CreateStagingFile(repository, header.Filename)
+	stagingFile, stagingWriter, err := h.stagingManager.CreateStagingFile(ctx, repository, header.Filename)
 	if err != nil {
 		log.Printf("Failed to create staging file: %v", err)
 		api.WriteProblem(c, api.Internal(err))
@@ -187,21 +187,21 @@ func (h *AssetHandler) UploadAsset(c *gin.Context) {
 	if err != nil {
 		_ = stagingWriter.Close()
 		log.Printf("Failed to copy file to staging: %v", err)
-		h.handleUploadFailureFile(repository, stagingFile, "copy upload data to staging")
+		h.handleUploadFailureFile(ctx, repository, stagingFile, "copy upload data to staging")
 		api.WriteProblem(c, api.Internal(err))
 		return
 	}
 
 	if err := stagingWriter.Sync(); err != nil {
 		_ = stagingWriter.Close()
-		h.handleUploadFailureFile(repository, stagingFile, "sync upload staging file")
+		h.handleUploadFailureFile(ctx, repository, stagingFile, "sync upload staging file")
 		api.WriteProblem(c, api.Internal(err))
 		return
 	}
 	stagingInfo, err := stagingWriter.Stat()
 	if err != nil {
 		_ = stagingWriter.Close()
-		h.handleUploadFailureFile(repository, stagingFile, "stat upload staging file")
+		h.handleUploadFailureFile(ctx, repository, stagingFile, "stat upload staging file")
 		api.WriteProblem(c, api.Internal(err))
 		return
 	}
@@ -210,13 +210,13 @@ func (h *AssetHandler) UploadAsset(c *gin.Context) {
 	err = errors.Join(err, closeErr)
 	if err != nil {
 		log.Printf("Failed to calculate authoritative hash: %v", err)
-		h.handleUploadFailureFile(repository, stagingFile, "calculate upload hash")
+		h.handleUploadFailureFile(ctx, repository, stagingFile, "calculate upload hash")
 		api.WriteProblem(c, api.Internal(err))
 		return
 	}
 	ownerID, err := currentUserIDFromContext(c)
 	if err != nil || ownerID == nil {
-		h.handleUploadFailureFile(repository, stagingFile, "resolve upload owner")
+		h.handleUploadFailureFile(ctx, repository, stagingFile, "resolve upload owner")
 		api.WriteProblem(c, api.Unauthorized(err))
 		return
 	}
@@ -224,7 +224,7 @@ func (h *AssetHandler) UploadAsset(c *gin.Context) {
 		header.Filename, validationResult.MimeType, hashResult)
 	if err != nil {
 		log.Printf("Failed to enqueue task: %v", err)
-		h.handleUploadFailureFile(repository, stagingFile, "enqueue ingest task")
+		h.handleUploadFailureFile(ctx, repository, stagingFile, "enqueue ingest task")
 		api.WriteProblem(c, api.Internal(err))
 		return
 	}
@@ -356,7 +356,7 @@ func (h *AssetHandler) BatchUploadAssets(c *gin.Context) {
 				api.WriteProblem(c, api.BadRequest(errors.New("upload session must be created first")))
 				return
 			}
-			h.sessionManager.CreateSession(fileInfo.SessionID, filename, 0, fileInfo.TotalChunks, contentType, repository.RepoID.String(), userID)
+			h.sessionManager.CreateSession(ctx, fileInfo.SessionID, filename, 0, fileInfo.TotalChunks, contentType, repository.RepoID.String(), userID)
 		}
 		session, _ := h.sessionManager.GetSession(fileInfo.SessionID)
 		if session.UserID != userID || session.RepositoryID != repository.RepoID.String() || session.TotalChunks != fileInfo.TotalChunks || session.Filename != path.Base(strings.ReplaceAll(filename, `\`, "/")) {
@@ -379,17 +379,17 @@ func (h *AssetHandler) BatchUploadAssets(c *gin.Context) {
 
 		// Update session hash if provided
 		if clientFingerprint != "" {
-			h.sessionManager.SetSessionFingerprint(fileInfo.SessionID, clientFingerprint)
+			h.sessionManager.SetSessionFingerprint(ctx, fileInfo.SessionID, clientFingerprint)
 		}
 
-		h.sessionManager.UpdateSessionStatus(fileInfo.SessionID, "uploading")
+		h.sessionManager.UpdateSessionStatus(ctx, fileInfo.SessionID, "uploading")
 
 		var stagingFile *storage.StagingFile
 		var dst *storage.RepositoryFile
 		if fileInfo.Type == "chunk" {
-			stagingFile, dst, err = h.stagingManager.CreateSessionChunk(repository, fileInfo.Session, fileInfo.ChunkIndex)
+			stagingFile, dst, err = h.stagingManager.CreateSessionChunk(ctx, repository, fileInfo.Session, fileInfo.ChunkIndex)
 		} else {
-			stagingFile, dst, err = h.stagingManager.CreateSessionFile(repository, fileInfo.Session, filename)
+			stagingFile, dst, err = h.stagingManager.CreateSessionFile(ctx, repository, fileInfo.Session, filename)
 		}
 		if err != nil {
 			part.Close()
@@ -403,12 +403,14 @@ func (h *AssetHandler) BatchUploadAssets(c *gin.Context) {
 		part.Close()
 		if err != nil {
 			// A partial part is dropped; the client may resend it.
-			_ = h.stagingManager.RemoveStagingFile(repository, stagingFile)
+			cleanup, cancel := catalogtx.CleanupContext(ctx)
+			_ = h.stagingManager.RemoveStagingFile(cleanup, repository, stagingFile)
+			cancel()
 			api.WriteProblem(c, api.Internal(err))
 			return
 		}
 
-		if !h.sessionManager.UpdateSessionChunk(fileInfo.SessionID, fileInfo.ChunkIndex, written) {
+		if !h.sessionManager.UpdateSessionChunk(ctx, fileInfo.SessionID, fileInfo.ChunkIndex, written) {
 			api.WriteProblem(c, api.Internal(errors.New("failed to persist upload session")))
 			return
 		}
@@ -446,7 +448,7 @@ func (h *AssetHandler) BatchUploadAssets(c *gin.Context) {
 			result, err := h.processCompletedUpload(ctx, header, session, repository, &storage.StagingFile{
 				ID: sessionID, RepositoryID: repository.RepoID, PrivatePath: staged.String(), Filename: state.filename,
 			})
-			h.sessionManager.EndSession(sessionID)
+			h.sessionManager.EndSession(ctx, sessionID)
 			if err != nil {
 				results = append(results, dto.BatchUploadResultDTO{
 					Success:   false,
@@ -478,15 +480,15 @@ func (h *AssetHandler) BatchUploadAssets(c *gin.Context) {
 			continue
 		}
 
-		h.sessionManager.UpdateSessionStatus(sessionID, "merging")
-		mergeResult, err := h.chunkMerger.MergeChunks(repository, sessionID, state.info.TotalChunks, state.filename)
+		h.sessionManager.UpdateSessionStatus(ctx, sessionID, "merging")
+		mergeResult, err := h.chunkMerger.MergeChunks(ctx, repository, sessionID, state.info.TotalChunks, state.filename)
 		if err != nil {
 			// A session that cannot be assembled moves whole to quarantine.
-			if quarantineErr := h.stagingManager.QuarantineSession(repository, state.info.Session); quarantineErr != nil {
+			if quarantineErr := h.stagingManager.QuarantineSession(ctx, repository, state.info.Session); quarantineErr != nil {
 				log.Printf("Failed to quarantine upload session %s: %v", sessionID, quarantineErr)
 			}
 			h.chunkMerger.ClearSession(sessionID)
-			h.sessionManager.EndSession(sessionID)
+			h.sessionManager.EndSession(ctx, sessionID)
 			results = append(results, dto.BatchUploadResultDTO{
 				Success:   false,
 				SessionID: sessionID,
@@ -504,10 +506,12 @@ func (h *AssetHandler) BatchUploadAssets(c *gin.Context) {
 		header.Header.Set("Content-Type", state.contentType)
 
 		result, err := h.processCompletedUpload(ctx, header, session, repository, mergeResult.StagingFile)
-		h.chunkMerger.CleanupChunks(repository, sessionID)
-		h.sessionManager.EndSession(sessionID)
+		h.chunkMerger.CleanupChunks(ctx, repository, sessionID)
+		h.sessionManager.EndSession(ctx, sessionID)
 		if err != nil {
-			_ = h.stagingManager.RemoveStagingFile(repository, mergeResult.StagingFile)
+			cleanup, cancel := catalogtx.CleanupContext(ctx)
+			_ = h.stagingManager.RemoveStagingFile(cleanup, repository, mergeResult.StagingFile)
+			cancel()
 			results = append(results, dto.BatchUploadResultDTO{
 				Success:   false,
 				SessionID: sessionID,
@@ -522,7 +526,7 @@ func (h *AssetHandler) BatchUploadAssets(c *gin.Context) {
 	}
 
 	if len(sessions) > 0 {
-		go h.cleanupExpiredSessions()
+		go h.cleanupExpiredSessions(ctx)
 	}
 
 	api.JSONOK(c, dto.BatchUploadResponseDTO{Results: results})
@@ -694,7 +698,8 @@ func (h *AssetHandler) CreateUploadSession(c *gin.Context) {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
 	}
-	repository, err := h.resolveUploadRepository(c.Request.Context(), req.RepositoryID)
+	ctx := c.Request.Context()
+	repository, err := h.resolveUploadRepository(ctx, req.RepositoryID)
 	if err != nil {
 		h.respondRepositoryError(c, err)
 		return
@@ -706,9 +711,9 @@ func (h *AssetHandler) CreateUploadSession(c *gin.Context) {
 	if id, ok := c.Get("user_id"); ok {
 		userID = fmt.Sprintf("%d", id)
 	}
-	session := h.sessionManager.CreateSession(req.SessionID, filepath.Base(req.Filename), req.TotalSize, req.TotalChunks, req.ContentType, repository.RepoID.String(), userID)
+	session := h.sessionManager.CreateSession(ctx, req.SessionID, filepath.Base(req.Filename), req.TotalSize, req.TotalChunks, req.ContentType, repository.RepoID.String(), userID)
 	if req.ClientFingerprint != "" {
-		h.sessionManager.SetSessionFingerprint(session.SessionID, req.ClientFingerprint)
+		h.sessionManager.SetSessionFingerprint(ctx, session.SessionID, req.ClientFingerprint)
 	}
 	h.chunkMerger.AddChunks(session.SessionID, upload.SessionChunks(session))
 	api.JSONOK(c, dto.UploadSessionResponseDTO{SessionID: session.SessionID, Status: session.Status, TotalChunks: session.TotalChunks, ReceivedChunks: session.ReceivedChunks, BytesReceived: session.BytesReceived, ReceiptID: session.ReceiptID})
@@ -959,8 +964,8 @@ func newUploadProblem(retryable bool) *problem.Reference {
 // Helper methods for unified chunk upload
 
 // cleanupExpiredSessions periodically cleans up expired upload sessions
-func (h *AssetHandler) cleanupExpiredSessions() {
-	expiredCount := h.sessionManager.CleanupExpiredSessions()
+func (h *AssetHandler) cleanupExpiredSessions(ctx context.Context) {
+	expiredCount := h.sessionManager.CleanupExpiredSessions(ctx)
 	if expiredCount > 0 {
 		log.Printf("Cleaned up %d expired upload sessions", expiredCount)
 	}
@@ -969,7 +974,7 @@ func (h *AssetHandler) cleanupExpiredSessions() {
 // StartCleanupTasks starts background cleanup goroutines that respect ctx
 // cancellation for graceful shutdown. Call from app.go after construction.
 func (h *AssetHandler) StartCleanupTasks(ctx context.Context) {
-	h.cleanupExpiredSessions()
+	h.cleanupExpiredSessions(ctx)
 	h.cleanupOrphanedChunks(ctx)
 
 	go func() {
@@ -983,7 +988,7 @@ func (h *AssetHandler) StartCleanupTasks(ctx context.Context) {
 			case <-ctx.Done():
 				return
 			case <-sessionTicker.C:
-				h.cleanupExpiredSessions()
+				h.cleanupExpiredSessions(ctx)
 			case <-orphanedChunkTicker.C:
 				h.cleanupOrphanedChunks(ctx)
 			}
@@ -1010,11 +1015,14 @@ func (h *AssetHandler) cleanupOrphanedChunks(ctx context.Context) {
 	}
 }
 
-func (h *AssetHandler) handleUploadFailureFile(repository repo.Repository, stagingFile *storage.StagingFile, reason string) {
+// handleUploadFailureFile quarantines a staged file, also after the client went away.
+func (h *AssetHandler) handleUploadFailureFile(ctx context.Context, repository repo.Repository, stagingFile *storage.StagingFile, reason string) {
 	if stagingFile == nil || strings.TrimSpace(stagingFile.PrivatePath) == "" {
 		return
 	}
-	if err := h.stagingManager.MoveStagingToFailed(repository, stagingFile); err != nil {
+	cleanup, cancel := catalogtx.CleanupContext(ctx)
+	defer cancel()
+	if err := h.stagingManager.MoveStagingToFailed(cleanup, repository, stagingFile); err != nil {
 		log.Printf("Failed to quarantine upload file %s (%s): %v", stagingFile.PrivatePath, reason, err)
 	}
 }
@@ -1033,7 +1041,7 @@ func (h *AssetHandler) processCompletedUpload(ctx context.Context, header *multi
 	if stagingFile == nil {
 		return nil, errors.New("completed upload has no staging file")
 	}
-	opened, err := h.stagingManager.OpenStagingFile(repository, stagingFile)
+	opened, err := h.stagingManager.OpenStagingFile(ctx, repository, stagingFile)
 	if err != nil {
 		return nil, err
 	}
@@ -1045,27 +1053,27 @@ func (h *AssetHandler) processCompletedUpload(ctx context.Context, header *multi
 	hashResult, err := hash.CalculateLayeredBLAKE3Reader(opened, info.Size())
 	err = errors.Join(err, opened.Close())
 	if err != nil {
-		h.handleUploadFailureFile(repository, stagingFile, "calculate completed upload hash")
+		h.handleUploadFailureFile(ctx, repository, stagingFile, "calculate completed upload hash")
 		return nil, fmt.Errorf("failed to calculate file hash: %w", err)
 	}
 	finalHash := hashResult.ContentHash
 
 	validationResult := filevalidator.ValidateFile(header.Filename, session.ContentType)
 	if !validationResult.Valid {
-		h.handleUploadFailureFile(repository, stagingFile, "validate completed upload")
+		h.handleUploadFailureFile(ctx, repository, stagingFile, "validate completed upload")
 		return nil, fmt.Errorf("unsupported file type: %s", validationResult.ErrorReason)
 	}
 	finalContentType := validationResult.MimeType
 
 	ownerID, err := h.resolveUploadOwnerID(ctx, session.UserID)
 	if err != nil {
-		h.handleUploadFailureFile(repository, stagingFile, "resolve completed upload owner")
+		h.handleUploadFailureFile(ctx, repository, stagingFile, "resolve completed upload owner")
 		return nil, err
 	}
 	receiptID, err := h.enqueueStagingCommit(ctx, repository, ownerID, stagingFile,
 		session.Filename, finalContentType, hashResult)
 	if err != nil {
-		h.handleUploadFailureFile(repository, stagingFile, "enqueue ingest task")
+		h.handleUploadFailureFile(ctx, repository, stagingFile, "enqueue ingest task")
 		return nil, fmt.Errorf("failed to enqueue task: %w", err)
 	}
 

@@ -77,6 +77,26 @@ type Rule struct {
 	Budgets *BudgetsRule `yaml:"budgets" json:"budgets,omitempty"`
 	// Literals keeps code in scope from spelling the target strings.
 	Literals *LiteralsRule `yaml:"literals" json:"literals,omitempty"`
+	// BoundedWaits keeps a context that never ends from reaching a wait.
+	BoundedWaits *BoundedWaitsRule `yaml:"bounded_waits" json:"boundedWaits,omitempty"`
+}
+
+// BoundedWaitsRule: a context made by one of Unbounded (directly, through
+// an Inherit derivation, a local variable, or the parameters of the module
+// functions it is passed through) that reaches the context argument of a
+// wait is a finding at the function that made it. Waits are functions and
+// methods that block until their context ends; with SQLWrites, every sqlc
+// query method whose statement writes is a wait too, because outside a
+// transaction it waits for SQLite's writer. A context that arrives through
+// a function value, a closure parameter, a field, or a call the module
+// does not declare counts as bounded. In and Except scope the origin.
+type BoundedWaitsRule struct {
+	Waits     []string `yaml:"waits" json:"waits"`
+	SQLWrites bool     `yaml:"sql_writes" json:"sqlWrites,omitempty"`
+	Unbounded []string `yaml:"unbounded" json:"unbounded"`
+	Inherit   []string `yaml:"inherit" json:"inherit,omitempty"`
+	In        []string `yaml:"in" json:"in"`
+	Except    []string `yaml:"except" json:"except,omitempty"`
 }
 
 // LiteralsRule: a string literal in a production file in In, and not in

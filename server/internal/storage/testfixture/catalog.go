@@ -31,7 +31,7 @@ type CatalogRepository struct {
 // Location, and Repository live in t's temporary directories.
 func NewCatalogRepository(t testing.TB, name string) CatalogRepository {
 	t.Helper()
-	ctx := context.Background()
+	ctx := t.Context()
 	catalogDirectory := t.TempDir()
 	if err := os.Chmod(catalogDirectory, 0o700); err != nil {
 		t.Fatal(err)
@@ -40,7 +40,11 @@ func NewCatalogRepository(t testing.TB, name string) CatalogRepository {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = database.Close(context.Background()) })
+	t.Cleanup(func() {
+		closeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = database.Close(closeCtx)
+	})
 	if err := database.Migrate(ctx); err != nil {
 		t.Fatal(err)
 	}

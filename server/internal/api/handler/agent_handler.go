@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -20,6 +19,7 @@ import (
 	"server/internal/api"
 	"server/internal/api/dto"
 	"server/internal/api/problem"
+	"server/internal/catalog/catalogtx"
 	"server/internal/service"
 
 	"github.com/cloudwego/eino/adk"
@@ -155,7 +155,9 @@ func (h *AgentHandler) Chat(c *gin.Context) {
 	}
 	flusher, err := h.prepareSSE(c)
 	if err != nil {
-		_, _ = h.agentService.CancelRun(context.WithoutCancel(c.Request.Context()), int32(user.UserID), threadID, run.RunID)
+		cleanup, cancel := catalogtx.CleanupContext(c.Request.Context())
+		_, _ = h.agentService.CancelRun(cleanup, int32(user.UserID), threadID, run.RunID)
+		cancel()
 		api.WriteProblem(c, api.Internal(err))
 		return
 	}
@@ -215,7 +217,9 @@ func (h *AgentHandler) ResumeChat(c *gin.Context) {
 	}
 	flusher, err := h.prepareSSE(c)
 	if err != nil {
-		_, _ = h.agentService.CancelRun(context.WithoutCancel(c.Request.Context()), int32(user.UserID), req.ThreadID, run.RunID)
+		cleanup, cancel := catalogtx.CleanupContext(c.Request.Context())
+		_, _ = h.agentService.CancelRun(cleanup, int32(user.UserID), req.ThreadID, run.RunID)
+		cancel()
 		api.WriteProblem(c, api.Internal(err))
 		return
 	}
@@ -455,8 +459,11 @@ func (h *AgentHandler) streamAgentEvents(c *gin.Context, flusher http.Flusher, r
 	defer ticker.Stop()
 	awaitingConfirmation := false
 	finish := func(status string) string {
+		// The run finishes even after the client went away.
+		cleanup, cancel := catalogtx.CleanupContext(c.Request.Context())
+		defer cancel()
 		resolved, err := h.agentService.FinishRun(
-			context.WithoutCancel(c.Request.Context()),
+			cleanup,
 			userID,
 			run.ThreadID,
 			run.RunID,
@@ -471,7 +478,9 @@ func (h *AgentHandler) streamAgentEvents(c *gin.Context, flusher http.Flusher, r
 	for {
 		select {
 		case <-c.Request.Context().Done():
-			_, _ = h.agentService.CancelRun(context.Background(), userID, run.ThreadID, run.RunID)
+			cleanup, cancel := catalogtx.CleanupContext(c.Request.Context())
+			_, _ = h.agentService.CancelRun(cleanup, userID, run.ThreadID, run.RunID)
+			cancel()
 			go func() {
 				for res := range eventChan {
 					if !res.ok {

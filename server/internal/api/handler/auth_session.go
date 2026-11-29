@@ -45,16 +45,16 @@ func (h *AuthHandler) installBrowserSession(c *gin.Context, response *service.Au
 
 	sameSite, secure, err := sessionCookiePolicy(c)
 	if err != nil {
-		_ = h.authService.RevokeRefreshToken(response.RefreshToken)
+		_ = h.authService.RevokeRefreshToken(c.Request.Context(), response.RefreshToken)
 		api.WriteProblem(c, api.BadRequest(err))
 		return "", false
 	}
 	if previousRefreshToken, cookieErr := c.Cookie(refreshCookieName); cookieErr == nil &&
 		previousRefreshToken != "" &&
 		previousRefreshToken != response.RefreshToken {
-		if revokeErr := h.authService.RevokeRefreshToken(previousRefreshToken); revokeErr != nil &&
+		if revokeErr := h.authService.RevokeRefreshToken(c.Request.Context(), previousRefreshToken); revokeErr != nil &&
 			!errors.Is(revokeErr, service.ErrTokenNotFound) {
-			_ = h.authService.RevokeRefreshToken(response.RefreshToken)
+			_ = h.authService.RevokeRefreshToken(c.Request.Context(), response.RefreshToken)
 			api.WriteProblem(c, api.Internal(revokeErr))
 			return "", false
 		}

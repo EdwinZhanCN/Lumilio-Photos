@@ -392,16 +392,17 @@ func (rm *DefaultRepositoryManager) AdoptPrimaryRepository(ctx context.Context, 
 		return failPrepared(err)
 	}
 
-	releaseStorageLocation := rm.acquireStorageLocationRead(location.StorageLocationID)
-	releaseMutation := rm.acquireRepositoryMutation(repositoryID)
+	releaseLeases, err := rm.acquireLifecycleLeases(ctx, location.StorageLocationID, repositoryID)
+	if err != nil {
+		return failPrepared(err)
+	}
 	locksReleased := false
 	releaseLocks := func() {
 		if locksReleased {
 			return
 		}
 		locksReleased = true
-		releaseMutation()
-		releaseStorageLocation()
+		releaseLeases()
 	}
 	defer releaseLocks()
 
@@ -432,7 +433,7 @@ func (rm *DefaultRepositoryManager) AdoptPrimaryRepository(ctx context.Context, 
 	if err := rm.updateLifecycleOperationPhase(ctx, operation.OperationID, lifecyclePhaseFilesystemApplied, rollbackData); err != nil {
 		return nil, rollback(fmt.Errorf("persist adoption filesystem phase: %w", err))
 	}
-	adopted, err := rm.addRepository(ctx, repoPath, spec.OwnerID, dbtypes.RepoRolePrimary, true, location.StorageLocationID)
+	adopted, err := rm.addRepository(ctx, repoPath, spec.OwnerID, dbtypes.RepoRolePrimary, location.StorageLocationID)
 	if err != nil {
 		return nil, rollback(err)
 	}

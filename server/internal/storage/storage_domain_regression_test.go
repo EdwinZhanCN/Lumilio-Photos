@@ -117,7 +117,7 @@ func TestStorageDomainLockConflictIsIsolatedToRepository(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if files, err := manager.files.Open(blocked); err == nil {
+	if files, err := manager.files.OpenContext(context.Background(), blocked); err == nil {
 		_ = files.Close()
 		t.Fatal("Repository held by another process admitted I/O")
 	}
@@ -132,7 +132,7 @@ func TestStorageDomainLockConflictIsIsolatedToRepository(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	files, err = manager.files.Open(recovered)
+	files, err = manager.files.OpenContext(context.Background(), recovered)
 	if err != nil {
 		t.Fatalf("released Repository ownership did not recover: %v", err)
 	}

@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"context"
 	"os"
 	"path"
 	"path/filepath"
@@ -34,7 +35,7 @@ func newStagingTestRepository(t *testing.T, strategy, duplicateMode string) (*De
 
 func createStagedContent(t *testing.T, manager *DefaultStagingManager, repository repo.Repository, filename, content string) *StagingFile {
 	t.Helper()
-	staged, opened, err := manager.CreateStagingFile(repository, filename)
+	staged, opened, err := manager.CreateStagingFile(context.Background(), repository, filename)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +72,7 @@ func TestOpenStagingSiblingDoesNotWaitBehindQueuedMutation(t *testing.T) {
 	coordinator := NewRepositoryAccessCoordinator()
 	manager := NewStagingManager(NewRepositoryFSFactory(coordinator, nil))
 	chunk := createStagedContent(t, manager, repository, "chunk-0", "chunk")
-	_, destination, err := manager.CreateStagingFile(repository, "merged.jpg")
+	_, destination, err := manager.CreateStagingFile(context.Background(), repository, "merged.jpg")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +80,7 @@ func TestOpenStagingSiblingDoesNotWaitBehindQueuedMutation(t *testing.T) {
 
 	mutated := make(chan struct{})
 	go func() {
-		release := coordinator.AcquireMutation(repository.RepoID)
+		release := acquireMutationForTest(t, coordinator, repository.RepoID)
 		close(mutated)
 		release()
 	}()
@@ -117,7 +118,7 @@ func TestStagingCommitUsesRelativeHandleAndNeverReplaces(t *testing.T) {
 	if staged.RepositoryID != repository.RepoID || !strings.HasPrefix(staged.PrivatePath, layout.UploadsDir().String()+"/") {
 		t.Fatalf("unexpected staging handle: %+v", staged)
 	}
-	if err := manager.CommitStagingFile(repository, staged, "Trips/photo.jpg"); err != nil {
+	if err := manager.CommitStagingFile(context.Background(), repository, staged, "Trips/photo.jpg"); err != nil {
 		t.Fatal(err)
 	}
 	content, err := os.ReadFile(filepath.Join(repository.Path, "Trips", "photo.jpg"))
@@ -129,7 +130,7 @@ func TestStagingCommitUsesRelativeHandleAndNeverReplaces(t *testing.T) {
 	}
 
 	conflict := createStagedContent(t, manager, repository, "photo.jpg", "second")
-	if err := manager.CommitStagingFile(repository, conflict, "Trips/photo.jpg"); err == nil {
+	if err := manager.CommitStagingFile(context.Background(), repository, conflict, "Trips/photo.jpg"); err == nil {
 		t.Fatal("existing original was replaced")
 	}
 	content, _ = os.ReadFile(filepath.Join(repository.Path, "Trips", "photo.jpg"))
@@ -154,7 +155,7 @@ func TestStagingInboxStrategies(t *testing.T) {
 		t.Run(test.strategy, func(t *testing.T) {
 			manager, repository := newStagingTestRepository(t, test.strategy, "rename")
 			staged := createStagedContent(t, manager, repository, "photo.jpg", test.strategy)
-			target, err := manager.CommitStagingFileToInbox(repository, staged, test.hash)
+			target, err := manager.CommitStagingFileToInbox(context.Background(), repository, staged, test.hash)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -168,11 +169,11 @@ func TestStagingInboxStrategies(t *testing.T) {
 func TestStagingDuplicateNameAndQuarantine(t *testing.T) {
 	manager, repository := newStagingTestRepository(t, "flat", "rename")
 	first := createStagedContent(t, manager, repository, "duplicate.jpg", "first")
-	if _, err := manager.CommitStagingFileToInbox(repository, first, ""); err != nil {
+	if _, err := manager.CommitStagingFileToInbox(context.Background(), repository, first, ""); err != nil {
 		t.Fatal(err)
 	}
 	second := createStagedContent(t, manager, repository, "duplicate.jpg", "second")
-	target, err := manager.CommitStagingFileToInbox(repository, second, "")
+	target, err := manager.CommitStagingFileToInbox(context.Background(), repository, second, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,7 +182,7 @@ func TestStagingDuplicateNameAndQuarantine(t *testing.T) {
 	}
 
 	failed := createStagedContent(t, manager, repository, "failed.jpg", "evidence")
-	if err := manager.MoveStagingToFailed(repository, failed); err != nil {
+	if err := manager.MoveStagingToFailed(context.Background(), repository, failed); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.HasPrefix(failed.PrivatePath, layout.QuarantineUploadsDir().String()+"/") {
@@ -197,7 +198,7 @@ func TestStagingHandleRejectsWrongRepository(t *testing.T) {
 	staged := createStagedContent(t, manager, repository, "photo.jpg", "bytes")
 	other := repository
 	other.RepoID = uuid.New()
-	if _, err := manager.OpenStagingFile(other, staged); err == nil {
+	if _, err := manager.OpenStagingFile(context.Background(), other, staged); err == nil {
 		t.Fatal("cross-repository staging handle accepted")
 	}
 }
@@ -205,7 +206,7 @@ func TestStagingHandleRejectsWrongRepository(t *testing.T) {
 // writeSessionFile stages content as one file of an upload session.
 func writeSessionFile(t *testing.T, manager *DefaultStagingManager, repository repo.Repository, sessionID uuid.UUID, index int, content string) *StagingFile {
 	t.Helper()
-	staged, opened, err := manager.CreateSessionChunk(repository, sessionID, index)
+	staged, opened, err := manager.CreateSessionChunk(context.Background(), repository, sessionID, index)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,7 +225,7 @@ func TestQuarantineSessionKeepsTheWholeSession(t *testing.T) {
 	writeSessionFile(t, manager, repository, sessionID, 0, "first-bytes")
 	writeSessionFile(t, manager, repository, sessionID, 1, "second-bytes")
 
-	if err := manager.QuarantineSession(repository, sessionID); err != nil {
+	if err := manager.QuarantineSession(context.Background(), repository, sessionID); err != nil {
 		t.Fatal(err)
 	}
 	for index, want := range []string{"first-bytes", "second-bytes"} {
@@ -238,7 +239,7 @@ func TestQuarantineSessionKeepsTheWholeSession(t *testing.T) {
 		t.Fatalf("work session remains after quarantine: %v", err)
 	}
 	// Quarantining a session that holds nothing is a no-op.
-	if err := manager.QuarantineSession(repository, uuid.New()); err != nil {
+	if err := manager.QuarantineSession(context.Background(), repository, uuid.New()); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -257,12 +258,12 @@ func TestCleanupStagingRemovesOnlyIdleUnclaimedWorkSessions(t *testing.T) {
 	age(writeSessionFile(t, manager, repository, claimed, 0, "claimed"))
 	writeSessionFile(t, manager, repository, fresh, 0, "fresh")
 	failedFile := writeSessionFile(t, manager, repository, failed, 0, "failed")
-	if err := manager.MoveStagingToFailed(repository, failedFile); err != nil {
+	if err := manager.MoveStagingToFailed(context.Background(), repository, failedFile); err != nil {
 		t.Fatal(err)
 	}
 	age(failedFile)
 
-	if err := manager.CleanupStaging(repository, time.Hour, func(id uuid.UUID) bool { return id == claimed }); err != nil {
+	if err := manager.CleanupStaging(context.Background(), repository, time.Hour, func(id uuid.UUID) bool { return id == claimed }); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Lstat(onDisk(t, repository.Path, mustPath(layout.UploadSession(idle)))); !os.IsNotExist(err) {

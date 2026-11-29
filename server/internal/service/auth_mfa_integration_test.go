@@ -48,7 +48,7 @@ func newMFAIntegrationService(t *testing.T) (context.Context, *catalog.DB, *Auth
 
 func TestTOTPEnrollmentAuthoritativelyEnablesLoginMFA(t *testing.T) {
 	ctx, catalogDB, auth, user, password, _ := newMFAIntegrationService(t)
-	oldSession, err := auth.generateAuthResponse(user)
+	oldSession, err := auth.generateAuthResponse(ctx, user)
 	require.NoError(t, err)
 	oldMediaToken, _, err := auth.GenerateMediaToken(ctx, int(user.UserID))
 	require.NoError(t, err)
@@ -80,7 +80,7 @@ func TestTOTPEnrollmentAuthoritativelyEnablesLoginMFA(t *testing.T) {
 	require.ErrorIs(t, err, ErrInvalidToken)
 	_, err = auth.ValidateMediaToken(ctx, oldMediaToken)
 	require.ErrorIs(t, err, ErrInvalidToken)
-	_, err = auth.RefreshToken(oldSession.RefreshToken)
+	_, err = auth.RefreshToken(ctx, oldSession.RefreshToken)
 	require.ErrorIs(t, err, ErrInvalidToken)
 	_, err = auth.EnableTOTP(ctx, int(user.UserID), EnableTOTPInput{
 		SetupToken: setup.SetupToken,
@@ -94,7 +94,7 @@ func TestTOTPEnrollmentAuthoritativelyEnablesLoginMFA(t *testing.T) {
 	require.Equal(t, recoveryCodeCount, status.RecoveryCodesRemaining)
 	require.NotNil(t, status.RecoveryCodesGeneratedAt)
 
-	login, err := auth.Login(LoginRequest{Username: user.Username, Password: password})
+	login, err := auth.Login(ctx, LoginRequest{Username: user.Username, Password: password})
 	require.NoError(t, err)
 	require.True(t, login.RequiresMFA)
 	require.NotEmpty(t, login.MFAToken)
@@ -146,7 +146,7 @@ func TestDisableTOTPInvalidatesEveryPriorSession(t *testing.T) {
 
 	currentUser, err := auth.queries.GetUserByID(ctx, user.UserID)
 	require.NoError(t, err)
-	oldSession, err := auth.generateAuthResponseWithAssurance(currentUser, "mfa")
+	oldSession, err := auth.generateAuthResponseWithAssurance(ctx, currentUser, "mfa")
 	require.NoError(t, err)
 	oldMediaToken, _, err := auth.GenerateMediaToken(ctx, int(user.UserID))
 	require.NoError(t, err)
@@ -167,10 +167,10 @@ func TestDisableTOTPInvalidatesEveryPriorSession(t *testing.T) {
 	require.ErrorIs(t, err, ErrInvalidToken)
 	_, err = auth.ValidateMediaToken(ctx, oldMediaToken)
 	require.ErrorIs(t, err, ErrInvalidToken)
-	_, err = auth.RefreshToken(oldSession.RefreshToken)
+	_, err = auth.RefreshToken(ctx, oldSession.RefreshToken)
 	require.ErrorIs(t, err, ErrInvalidToken)
 
-	passwordLogin, err := auth.Login(LoginRequest{Username: user.Username, Password: password})
+	passwordLogin, err := auth.Login(ctx, LoginRequest{Username: user.Username, Password: password})
 	require.NoError(t, err)
 	require.False(t, passwordLogin.RequiresMFA)
 }
@@ -181,7 +181,7 @@ func TestRecoveryRegenerationInvalidatesEveryPriorSession(t *testing.T) {
 
 	currentUser, err := auth.queries.GetUserByID(ctx, user.UserID)
 	require.NoError(t, err)
-	oldSession, err := auth.generateAuthResponseWithAssurance(currentUser, "mfa")
+	oldSession, err := auth.generateAuthResponseWithAssurance(ctx, currentUser, "mfa")
 	require.NoError(t, err)
 	oldMediaToken, _, err := auth.GenerateMediaToken(ctx, int(user.UserID))
 	require.NoError(t, err)
@@ -203,7 +203,7 @@ func TestRecoveryRegenerationInvalidatesEveryPriorSession(t *testing.T) {
 	require.ErrorIs(t, err, ErrInvalidToken)
 	_, err = auth.ValidateMediaToken(ctx, oldMediaToken)
 	require.ErrorIs(t, err, ErrInvalidToken)
-	_, err = auth.RefreshToken(oldSession.RefreshToken)
+	_, err = auth.RefreshToken(ctx, oldSession.RefreshToken)
 	require.ErrorIs(t, err, ErrInvalidToken)
 }
 
@@ -323,7 +323,7 @@ func TestSecurityVersionInvalidatesPendingSetupSecurityAndLoginChallenges(t *tes
 	})
 	require.NoError(t, err)
 
-	loginChallenge, err := auth.Login(LoginRequest{Username: user.Username, Password: password})
+	loginChallenge, err := auth.Login(ctx, LoginRequest{Username: user.Username, Password: password})
 	require.NoError(t, err)
 	require.True(t, loginChallenge.RequiresMFA)
 
@@ -351,7 +351,7 @@ func TestSecurityVersionInvalidatesPendingSetupSecurityAndLoginChallenges(t *tes
 	})
 	require.ErrorIs(t, err, ErrInvalidMFAToken)
 
-	passwordLogin, err := auth.Login(LoginRequest{Username: user.Username, Password: password})
+	passwordLogin, err := auth.Login(ctx, LoginRequest{Username: user.Username, Password: password})
 	require.NoError(t, err)
 	require.False(t, passwordLogin.RequiresMFA)
 	require.NotEmpty(t, passwordLogin.AccessToken)

@@ -2,8 +2,11 @@
 
 Status: active, created 2026-10-28. Phase 0 landed 2026-11-28 (RA0,
 #286): one failing test per audited path plus the stress test, all
-skipped unless `LUMILIO_ACCESS_PHASE0=1` (see Phase 0). Phases 1–5 have not
-started; next is Phase 1 (RA1). The
+skipped unless `LUMILIO_ACCESS_PHASE0=1` (see Phase 0). Phase 1 landed
+2026-11-28 (RA1): the lock order is in `docs/architecture.md`, the
+context-free acquisition APIs are gone, and the Atlas `bounded-waits` rule
+rejects an unbounded wait (see Phase 1). Phases 2–5 have not started; next
+is Phase 2 (RA2). The
 mitigation for [postmortem 0004](../../../.agents/postmortems/0004-repository-lease-deadlocks.md)
 breaks the four cycles found on 2026-10-28 and bounds every lease wait to
 `RepositoryLeaseWait` (30 s). Any cycle that is still possible now fails one
@@ -209,8 +212,9 @@ and RL0–RL4, not from the audit above.
     Phase 4 fixes it; Phase 2's fail-fast open may already do so.
   - Video frames, `TestVideoFramesReleaseTheRepositoryWhileTheyWaitForInference`
     (`ingest/processors`). It parks `SemanticImageEmbed` on a real frame
-    that ffmpeg extracts, and it self-skips without ffmpeg. The task still
-    opens with the context-free `Open`. Fixed by Phase 4.
+    that ffmpeg extracts, and it self-skips without ffmpeg. The task holds
+    its handle across inference (RA1 gave its open the job context). Fixed
+    by Phase 4.
   - Cloud import, `TestCloudImportReleasesTheRepositoryWhileItDownloads`
     (`ingest/cloud`). The download lives in `CloudImportSource.ForEach`
     (`cloud/ingest_source.go`), not in `sourcing/materializer.go`, which only
@@ -250,6 +254,27 @@ and RL0–RL4, not from the audit above.
 - Add a registered architecture behavior test that rejects
   `context.Background()` passed to a lease, barrier, or writer wait in
   non-test code.
+- Landed 2026-11-28 (RA1):
+  - The order is in [Lock order](../../architecture.md#lock-order). The
+    places today's code still breaks it are listed there, each with the
+    phase that removes it.
+  - `AcquireMutation`, `AcquireRootRead`, `acquireRead`, and the
+    context-free `RepositoryFSFactory.Open` are deleted, with the unused
+    `AddRepository` and `InitializeRepository`. Staging, upload sessions, and
+    the auth token paths take their caller's context. A lease wait whose
+    context has no deadline ends after `RepositoryLeaseWait`.
+  - Cleanup that must land after its caller's context ended uses
+    `catalogtx.CleanupContext` (30 s). A commit coordinator batch has its own
+    one-minute deadline.
+  - The Atlas rule `bounded-waits` (fixtures in
+    `server/tools/atlas/testdata/rules/bounded-waits/`) follows each wait's
+    context back to where it was made. A `context.Background`,
+    `context.TODO`, or `context.WithoutCancel` context that reaches a lease,
+    runtime ownership, governor admission, the commit coordinator, or a
+    SQLite write is a finding. There is no baseline.
+  - The rule does not cover `sync` mutexes. `SessionManager.mu` and
+    `clusterRebuildMu` stay on Phases 4 and 3. Phase 0 is unchanged: every
+    test still fails with the opt-in.
 
 ### Phase 2 — Handles that never wait, and the maintenance barrier
 

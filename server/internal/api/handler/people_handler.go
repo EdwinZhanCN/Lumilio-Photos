@@ -458,7 +458,7 @@ func (h *PeopleHandler) serveFaceCrop(c *gin.Context, personID int32, crop *serv
 		return
 	}
 
-	repositoryFS, file, err := openRepositoryArtifact(h.files, *repository, crop.Artifact)
+	repositoryFS, file, err := openRepositoryArtifact(c.Request.Context(), h.files, *repository, crop.Artifact)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			api.WriteProblem(c, api.NotFound(err))

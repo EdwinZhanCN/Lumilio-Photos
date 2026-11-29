@@ -1,0 +1,19 @@
+goModules:
+  - { dir: fx, path: fx, side: server }
+groups:
+  - { id: all, title: All, side: server, summary: Every fixture package., match: ['fx/**'] }
+sql:
+  queries:
+    - files: [fx/repo/queries/*.sql]
+      type: "*fx/repo.Queries"
+  executors: ["*database/sql.DB", "*database/sql.Tx"]
+  triggers: [migrations/*.up.sql]
+rules:
+  - id: bounded-waits
+    why: every wait can end
+    bounded_waits:
+      waits: [(*fx/lease.Lock).Acquire]
+      sql_writes: true
+      unbounded: [context.Background, context.TODO, context.WithoutCancel]
+      inherit: [context.WithValue]
+      in: [fx/**]

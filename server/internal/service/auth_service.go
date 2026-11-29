@@ -254,9 +254,9 @@ func (s *AuthService) GetLoginOptions(ctx context.Context, username string) (Log
 }
 
 // Login authenticates a user and returns tokens
-func (s *AuthService) Login(req LoginRequest) (*AuthResponse, error) {
+func (s *AuthService) Login(ctx context.Context, req LoginRequest) (*AuthResponse, error) {
 	// Get user by username
-	user, err := s.readQueries.GetUserByUsername(context.Background(), strings.ToLower(strings.TrimSpace(req.Username)))
+	user, err := s.readQueries.GetUserByUsername(ctx, strings.ToLower(strings.TrimSpace(req.Username)))
 	if err != nil {
 		return nil, ErrUserNotFound
 	}
@@ -274,7 +274,7 @@ func (s *AuthService) Login(req LoginRequest) (*AuthResponse, error) {
 		return s.issueRequiredPasswordChange(user)
 	}
 
-	status, err := s.getMFAStatusByUserID(context.Background(), user.UserID)
+	status, err := s.getMFAStatusByUserID(ctx, user.UserID)
 	if err != nil {
 		return nil, fmt.Errorf("error loading mfa status: %w", err)
 	}
@@ -287,7 +287,7 @@ func (s *AuthService) Login(req LoginRequest) (*AuthResponse, error) {
 		return challenge, nil
 	}
 
-	lastLogin, err := s.updateUserLastLogin(context.Background(), user.UserID)
+	lastLogin, err := s.updateUserLastLogin(ctx, user.UserID)
 	if err != nil {
 		// Log error but don't fail login
 		s.logger.Warn("failed to update last login",
@@ -297,25 +297,23 @@ func (s *AuthService) Login(req LoginRequest) (*AuthResponse, error) {
 	}
 
 	// Generate tokens
-	return s.generateAuthResponse(user)
+	return s.generateAuthResponse(ctx, user)
 }
 
 // RefreshToken generates a new access token using a refresh token
-func (s *AuthService) RefreshToken(refreshTokenString string) (*AuthResponse, error) {
-	// Get refresh token from database
-	refreshToken, err := s.readQueries.GetRefreshTokenRecordByToken(context.Background(), refreshTokenString)
+func (s *AuthService) RefreshToken(ctx context.Context, refreshTokenString string) (*AuthResponse, error) {
+	refreshToken, err := s.readQueries.GetRefreshTokenRecordByToken(ctx, refreshTokenString)
 	if err != nil {
 		return nil, ErrTokenNotFound
 	}
 
-	// Check if token is revoked. Presenting an already-revoked (but not yet
-	// expired) refresh token is a strong signal of token theft/replay: the
-	// legitimate client rotates to a fresh token, so the only party still
-	// holding the old one is an attacker (or vice versa). Treat reuse as a
-	// breach and revoke the user's entire token family to force every device
-	// to re-authenticate.
+	// Presenting a revoked, unexpired refresh token signals theft or replay:
+	// the legitimate client has rotated away from it. Revoke the user's whole
+	// token family, even if this client goes away; every device signs in again.
 	if refreshToken.IsRevoked {
-		if err := s.queries.RevokeUserRefreshTokens(context.Background(), refreshToken.UserID); err != nil {
+		revokeCtx, cancel := catalogtx.CleanupContext(ctx)
+		defer cancel()
+		if err := s.queries.RevokeUserRefreshTokens(revokeCtx, refreshToken.UserID); err != nil {
 			s.logger.Error("failed to revoke refresh token family after reuse",
 				zap.Int32("user_id", refreshToken.UserID), zap.Error(err))
 			s.securityLogger.Error("refresh token reuse response failed",
@@ -337,12 +335,12 @@ func (s *AuthService) RefreshToken(refreshTokenString string) (*AuthResponse, er
 	// Check if token is expired
 	if time.Now().After(refreshToken.ExpiresAt.Time) {
 		// Revoke expired token
-		s.queries.RevokeRefreshToken(context.Background(), refreshToken.TokenID)
+		s.queries.RevokeRefreshToken(ctx, refreshToken.TokenID)
 		return nil, ErrExpiredToken
 	}
 
 	// Get user
-	user, err := s.readQueries.GetUserByID(context.Background(), refreshToken.UserID)
+	user, err := s.readQueries.GetUserByID(ctx, refreshToken.UserID)
 	if err != nil {
 		return nil, fmt.Errorf("error getting user: %w", err)
 	}
@@ -350,27 +348,27 @@ func (s *AuthService) RefreshToken(refreshTokenString string) (*AuthResponse, er
 	// Check if user is still active
 	if !user.IsActive {
 		// Revoke token for inactive user
-		s.queries.RevokeRefreshToken(context.Background(), refreshToken.TokenID)
+		s.queries.RevokeRefreshToken(ctx, refreshToken.TokenID)
 		return nil, ErrUserNotFound
 	}
 	if user.PasswordChangeRequired {
-		_ = s.queries.RevokeRefreshToken(context.Background(), refreshToken.TokenID)
+		_ = s.queries.RevokeRefreshToken(ctx, refreshToken.TokenID)
 		return nil, ErrPasswordChangeRequired
 	}
 	if refreshToken.AuthVersion != user.AuthVersion {
-		_ = s.queries.RevokeRefreshToken(context.Background(), refreshToken.TokenID)
+		_ = s.queries.RevokeRefreshToken(ctx, refreshToken.TokenID)
 		return nil, ErrInvalidToken
 	}
 
 	// Rotate fail-closed: revoke the presented refresh token *before* issuing a
 	// new one. If revocation fails we abort instead of leaving two valid tokens
 	// in circulation; the user simply re-authenticates.
-	if err := s.queries.RevokeRefreshToken(context.Background(), refreshToken.TokenID); err != nil {
+	if err := s.queries.RevokeRefreshToken(ctx, refreshToken.TokenID); err != nil {
 		return nil, fmt.Errorf("revoke refresh token during rotation: %w", err)
 	}
 
 	// Generate new tokens
-	authResponse, err := s.generateAuthResponseWithAssurance(user, refreshToken.Assurance)
+	authResponse, err := s.generateAuthResponseWithAssurance(ctx, user, refreshToken.Assurance)
 	if err != nil {
 		return nil, err
 	}
@@ -473,14 +471,16 @@ func (s *AuthService) ValidateMediaToken(ctx context.Context, tokenString string
 	return claims, nil
 }
 
-// RevokeRefreshToken revokes a refresh token
-func (s *AuthService) RevokeRefreshToken(refreshTokenString string) error {
-	refreshToken, err := s.readQueries.GetRefreshTokenByToken(context.Background(), refreshTokenString)
+// RevokeRefreshToken revokes a refresh session, even if its client went away.
+func (s *AuthService) RevokeRefreshToken(ctx context.Context, refreshTokenString string) error {
+	ctx, cancel := catalogtx.CleanupContext(ctx)
+	defer cancel()
+	refreshToken, err := s.readQueries.GetRefreshTokenByToken(ctx, refreshTokenString)
 	if err != nil {
 		return ErrTokenNotFound
 	}
 
-	return s.queries.RevokeRefreshToken(context.Background(), refreshToken.TokenID)
+	return s.queries.RevokeRefreshToken(ctx, refreshToken.TokenID)
 }
 
 func (s *AuthService) GetCurrentUser(userID int) (*UserResponse, error) {
@@ -501,11 +501,11 @@ func (s *AuthService) GetCurrentUser(userID int) (*UserResponse, error) {
 }
 
 // generateAuthResponse creates an authentication response with tokens
-func (s *AuthService) generateAuthResponse(user repo.User) (*AuthResponse, error) {
-	return s.generateAuthResponseWithAssurance(user, "password")
+func (s *AuthService) generateAuthResponse(ctx context.Context, user repo.User) (*AuthResponse, error) {
+	return s.generateAuthResponseWithAssurance(ctx, user, "password")
 }
 
-func (s *AuthService) generateAuthResponseWithAssurance(user repo.User, assurance string) (*AuthResponse, error) {
+func (s *AuthService) generateAuthResponseWithAssurance(ctx context.Context, user repo.User, assurance string) (*AuthResponse, error) {
 	// Generate access token
 	accessToken, expiresAt, err := s.generateAccessToken(user)
 	if err != nil {
@@ -513,7 +513,7 @@ func (s *AuthService) generateAuthResponseWithAssurance(user repo.User, assuranc
 	}
 
 	// Generate refresh token
-	refreshTokenString, err := s.generateRefreshToken(int(user.UserID), user.AuthVersion, assurance)
+	refreshTokenString, err := s.generateRefreshToken(ctx, int(user.UserID), user.AuthVersion, assurance)
 	if err != nil {
 		return nil, fmt.Errorf("error generating refresh token: %w", err)
 	}
@@ -554,7 +554,7 @@ func (s *AuthService) generateAccessToken(user repo.User) (string, time.Time, er
 }
 
 // generateRefreshToken creates a new refresh token
-func (s *AuthService) generateRefreshToken(userID int, authVersion int64, assurance string) (string, error) {
+func (s *AuthService) generateRefreshToken(ctx context.Context, userID int, authVersion int64, assurance string) (string, error) {
 	// Generate random token
 	tokenBytes := make([]byte, 32)
 	if _, err := rand.Read(tokenBytes); err != nil {
@@ -573,7 +573,7 @@ func (s *AuthService) generateRefreshToken(userID int, authVersion int64, assura
 		Assurance:   assurance,
 	}
 
-	if _, err := s.queries.CreateRefreshToken(context.Background(), params); err != nil {
+	if _, err := s.queries.CreateRefreshToken(ctx, params); err != nil {
 		return "", fmt.Errorf("error saving refresh token: %w", err)
 	}
 

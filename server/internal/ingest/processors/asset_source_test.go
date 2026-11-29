@@ -99,7 +99,7 @@ func TestQueuedAssetSourceFallsThroughToCurrentExactLocation(t *testing.T) {
 	files := storage.NewRepositoryFSFactory(access, catalog.Queries)
 	inspect := func(relative string) storage.FileObservation {
 		t.Helper()
-		repositoryFS, err := files.Open(repository)
+		repositoryFS, err := files.OpenContext(context.Background(), repository)
 		if err != nil {
 			t.Fatal(err)
 		}

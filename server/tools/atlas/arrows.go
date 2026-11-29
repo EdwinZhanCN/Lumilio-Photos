@@ -475,24 +475,8 @@ func (index *typedIndex) argumentsFor(fn *types.Func, variable *types.Var) []fie
 // argumentValues returns the function values passed as argument position
 // at every call of fn.
 func (index *typedIndex) argumentValues(fn *types.Func, position int) []fieldValue {
-	if index.callSites == nil {
-		index.callSites = map[*types.Func][]callSite{}
-		for _, body := range index.funcs {
-			info := body.pkg.typed.info
-			ast.Inspect(body.body, func(node ast.Node) bool {
-				if call, ok := node.(*ast.CallExpr); ok {
-					if ident := calleeIdent(call.Fun); ident != nil {
-						if callee, ok := info.Uses[ident].(*types.Func); ok {
-							index.callSites[callee.Origin()] = append(index.callSites[callee.Origin()], callSite{call: call, owner: body})
-						}
-					}
-				}
-				return true
-			})
-		}
-	}
 	var values []fieldValue
-	for _, site := range index.callSites[fn] {
+	for _, site := range index.sitesOf(fn) {
 		if position < len(site.call.Args) {
 			if value, ok := index.funcValue(site.owner, site.call.Args[position]); ok {
 				values = append(values, value)

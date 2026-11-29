@@ -33,19 +33,19 @@ func TestRepositoryFSOpenFailsClosedOnStatusAndIdentity(t *testing.T) {
 
 	offline := repository
 	offline.Reachability = dbtypes.RepositoryReachabilityOffline
-	if _, err := factory.Open(offline); !errors.Is(err, ErrRepositoryUnavailable) {
+	if _, err := factory.OpenContext(context.Background(), offline); !errors.Is(err, ErrRepositoryUnavailable) {
 		t.Fatalf("offline error = %v", err)
 	}
 
 	mismatch := repository
 	mismatch.RepoID = uuid.New()
-	if _, err := factory.Open(mismatch); !errors.Is(err, ErrRepositoryIDMismatch) {
+	if _, err := factory.OpenContext(context.Background(), mismatch); !errors.Is(err, ErrRepositoryIDMismatch) {
 		t.Fatalf("identity error = %v", err)
 	}
 
 	missing := repository
 	missing.Path = filepath.Join(t.TempDir(), "missing")
-	if _, err := factory.Open(missing); !errors.Is(err, ErrRepositoryOffline) {
+	if _, err := factory.OpenContext(context.Background(), missing); !errors.Is(err, ErrRepositoryOffline) {
 		t.Fatalf("missing error = %v", err)
 	}
 }
@@ -217,7 +217,7 @@ func TestRepositoryFSHoldsTheLifecycleLeaseUntilClose(t *testing.T) {
 	writeRepositoryFSTestFile(t, repository.Path, "inbox/recent.jpg", []byte("recent"))
 	coordinator := NewRepositoryAccessCoordinator()
 	factory := NewRepositoryFSFactory(coordinator, nil)
-	repositoryFS, err := factory.Open(repository)
+	repositoryFS, err := factory.OpenContext(context.Background(), repository)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -225,7 +225,7 @@ func TestRepositoryFSHoldsTheLifecycleLeaseUntilClose(t *testing.T) {
 	acquired := make(chan struct{})
 	released := make(chan struct{})
 	go func() {
-		release := coordinator.AcquireMutation(repository.RepoID)
+		release := acquireMutationForTest(t, coordinator, repository.RepoID)
 		close(acquired)
 		<-released
 		release()
@@ -299,7 +299,7 @@ func TestRepositoryFSRefreshesCatalogPathAfterLifecycleMutation(t *testing.T) {
 	writeRepositoryFSTestFile(t, newPath, "Trips/current.jpg", []byte("current"))
 
 	coordinator := NewRepositoryAccessCoordinator()
-	release := coordinator.AcquireMutation(stale.RepoID)
+	release := acquireMutationForTest(t, coordinator, stale.RepoID)
 	if _, err := catalog.Queries.UpdateRepositoryPath(ctx, repo.UpdateRepositoryPathParams{
 		RepoID: stale.RepoID, Path: newPath, StorageLocationID: storageLocationID,
 		Reachability: dbtypes.RepositoryReachabilityActive, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
@@ -309,7 +309,7 @@ func TestRepositoryFSRefreshesCatalogPathAfterLifecycleMutation(t *testing.T) {
 	}
 	release()
 
-	repositoryFS, err := NewRepositoryFSFactory(coordinator, catalog.Queries).Open(stale)
+	repositoryFS, err := NewRepositoryFSFactory(coordinator, catalog.Queries).OpenContext(context.Background(), stale)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -376,7 +376,7 @@ func createRepositoryFSTestRoot(t *testing.T) repo.Repository {
 
 func openRepositoryFSTestFS(t *testing.T, repository repo.Repository) *RepositoryFS {
 	t.Helper()
-	repositoryFS, err := NewRepositoryFSFactory(nil, nil).Open(repository)
+	repositoryFS, err := NewRepositoryFSFactory(nil, nil).OpenContext(context.Background(), repository)
 	if err != nil {
 		t.Fatal(err)
 	}
