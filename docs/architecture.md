@@ -140,7 +140,9 @@ never wait for one above it in this list.
    `access.RepositoryLeaseWait`. A busy refusal is a retry: River jobs
    snooze, and HTTP answers the `repository/busy` Problem.
 4. **Governor admission.** `execution.Governor` admits background work.
-5. **Upload session mutex.** It guards `SessionManager`'s session map.
+5. **Upload session mutex.** It guards `SessionManager`'s session maps and
+   nothing else: a session's manifest is written after the mutex is
+   released, ordered by that session's own manifest writer.
 6. **SQLite's writer.** Every write runs through `catalogtx.Writer`.
    Background results apply through the commit coordinator, which gives
    each batch its own deadline. A catalog transaction does no file I/O and
@@ -148,18 +150,20 @@ never wait for one above it in this list.
    face recognition against a cluster rebuild, reads its plan before the
    transaction and re-checks it inside, so the writer itself orders it.
 
-Today's code still breaks this order in places, and later phases of the
-[repository-access plan](exec-plans/active/repository-access-simplification.md)
-remove them:
+A Repository handle is closed before its holder waits for governor
+admission, the network, inference, or SQLite's writer: a path reads or writes
+the disk inside a short handle window and waits outside it. A slow source (an
+upload body, a cloud download) streams into memory one segment at a time and
+opens its staging file only to append each segment
+(`sourcing.StagingWriter`). The only handle that outlives a wait is one that
+streams its own file's bytes to an HTTP client (media, downloads, recovery
+export): there the handle is the read, and the barrier's drain deadline
+bounds it.
 
-- A handle stays open across a wait for governor admission, the network,
-  inference, or SQLite's writer, so a barrier drain can answer busy where it
-  could have proceeded. Phase 4 closes those handles before the wait and
-  moves the session manager's opens out of its mutex.
-- Trash and recovery serialize their user actions and maintenance with a
-  service mutex that they hold while they wait for the commit coordinator.
-  A second action waits for that mutex with no deadline. Phase 4 shortens
-  these holds.
+Trash actions exclude one another through claims on the Assets, entries,
+trash records, and restore targets they touch, not through a lock: an action
+that needs a claimed key is refused busy at once, and maintenance skips it,
+so nothing waits for a claim.
 
 ## Contracts
 

@@ -54,7 +54,9 @@ type Service struct {
 	logger  *zap.Logger
 	now     func() time.Time
 	// mu serializes reconciliation and item actions over receipts: each
-	// rewrites the receipt it changes.
+	// rewrites the receipt it changes. It is held only while the receipts
+	// are read and written, never across a wait for the catalog writer: the
+	// audit records commit after it and the Repository handle are released.
 	mu sync.Mutex
 	// afterStudioWrite runs after a reassociated record is written and
 	// before the old name is removed; tests inject a crash with it.
@@ -242,16 +244,49 @@ func (s *Service) Reconcile(ctx context.Context, repositoryID uuid.UUID) (Reconc
 	if err != nil {
 		return result, fmt.Errorf("rebuild inherited trash: %w", err)
 	}
+	var audits []audit
+	err = s.withReceipts(ctx, repositoryID, func(files *storage.RepositoryFS) error {
+		var err error
+		audits, err = s.reconcileReceipts(ctx, files, repositoryID, &result)
+		return err
+	})
+	return result, errors.Join(err, s.record(ctx, audits))
+}
+
+// audit is one lifecycle audit record a receipt action owes the catalog.
+type audit struct {
+	request                    Request
+	action, targetType, target string
+	details                    map[string]any
+}
+
+// withReceipts runs files with the receipt mutex and a Repository handle,
+// both released before it returns.
+func (s *Service) withReceipts(ctx context.Context, repositoryID uuid.UUID, files func(*storage.RepositoryFS) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	files, err := s.open(ctx, repositoryID)
+	opened, err := s.open(ctx, repositoryID)
 	if err != nil {
-		return result, err
+		return err
 	}
-	defer files.Close()
+	defer opened.Close()
+	return files(opened)
+}
+
+// record commits the audits a receipt action collected.
+func (s *Service) record(ctx context.Context, audits []audit) error {
+	var failures []error
+	for _, entry := range audits {
+		failures = append(failures, s.audit(ctx, entry.request, entry.action, entry.targetType, entry.target, entry.details))
+	}
+	return errors.Join(failures...)
+}
+
+func (s *Service) reconcileReceipts(ctx context.Context, files *storage.RepositoryFS, repositoryID uuid.UUID, result *ReconcileResult) ([]audit, error) {
+	var audits []audit
 	receipts, _, err := storage.ListRecoveryReceipts(ctx, files)
 	if err != nil {
-		return result, fmt.Errorf("read recovery receipts: %w", err)
+		return nil, fmt.Errorf("read recovery receipts: %w", err)
 	}
 	proven := map[string]bool{}
 	for index := range receipts {
@@ -273,7 +308,7 @@ func (s *Service) Reconcile(ctx context.Context, repositoryID uuid.UUID) (Reconc
 				// A crash between the receipt and the removal of the old name
 				// leaves the superseded record behind; finish that here.
 				if err := s.removeSupersededRecord(files, *item); err != nil {
-					return result, err
+					return audits, err
 				}
 				continue
 			}
@@ -284,16 +319,17 @@ func (s *Service) Reconcile(ctx context.Context, repositoryID uuid.UUID) (Reconc
 			if !known {
 				ready, err = s.contentProven(ctx, repositoryID, receipt.RecordedAt)
 				if err != nil {
-					return result, err
+					return audits, err
 				}
 				proven[receipt.ReceiptID] = ready
 			}
 			if !ready {
 				break
 			}
-			outcome, err := s.reassociate(ctx, files, repositoryID, item, persist)
+			outcome, owed, err := s.reassociate(ctx, files, repositoryID, item, persist)
+			audits = append(audits, owed...)
 			if err != nil {
-				return result, err
+				return audits, err
 			}
 			switch outcome {
 			case storage.DispositionReassociated:
@@ -306,11 +342,11 @@ func (s *Service) Reconcile(ctx context.Context, repositoryID uuid.UUID) (Reconc
 		}
 		if changed {
 			if err := persist(); err != nil {
-				return result, err
+				return audits, err
 			}
 		}
 	}
-	return result, nil
+	return audits, nil
 }
 
 // contentProven reports whether the repository's content is known well
@@ -377,32 +413,32 @@ type studioRecord struct {
 // proven match is written under the Asset's name, recorded in the receipt
 // through persist, and only then removed under its old name, so a crash at
 // any point is finished by the next pass without a second move.
-func (s *Service) reassociate(ctx context.Context, files *storage.RepositoryFS, repositoryID uuid.UUID, item *storage.RecoveryItem, persist func() error) (storage.RecoveryDisposition, error) {
+func (s *Service) reassociate(ctx context.Context, files *storage.RepositoryFS, repositoryID uuid.UUID, item *storage.RecoveryItem, persist func() error) (storage.RecoveryDisposition, []audit, error) {
 	source, err := layout.Parse(item.Path)
 	if err != nil {
-		return s.settle(item, storage.DispositionAmbiguous, "", "record path is not portable"), nil
+		return s.settle(item, storage.DispositionAmbiguous, "", "record path is not portable"), nil, nil
 	}
 	data, err := files.ReadPrivateFile(source)
 	if errors.Is(err, fs.ErrNotExist) {
 		// A record that vanished stays undecided; nothing is guessed.
-		return storage.DispositionPreserved, nil
+		return storage.DispositionPreserved, nil, nil
 	}
 	if err != nil {
-		return storage.DispositionPreserved, fmt.Errorf("read Studio record %s: %w", item.Path, err)
+		return storage.DispositionPreserved, nil, fmt.Errorf("read Studio record %s: %w", item.Path, err)
 	}
 	var record studioRecord
 	if err := json.Unmarshal(data, &record); err != nil || record.Version != storage.StudioSidecarVersion {
-		return s.settle(item, storage.DispositionUnreadable, "", "not a Studio record this build reads"), nil
+		return s.settle(item, storage.DispositionUnreadable, "", "not a Studio record this build reads"), nil, nil
 	}
 	if record.Source.Hash == nil || len(*record.Source.Hash) != 64 || record.Source.FileSize < 0 {
-		return s.settle(item, storage.DispositionAmbiguous, "", "the record names no content hash"), nil
+		return s.settle(item, storage.DispositionAmbiguous, "", "the record names no content hash"), nil, nil
 	}
 	hash := strings.ToLower(*record.Source.Hash)
 	entries, err := s.reader.ListPresentRepositoryEntriesByContent(ctx, repo.ListPresentRepositoryEntriesByContentParams{
 		RepositoryID: repositoryID, HashAlgorithm: studioHashAlgorithm, FullHash: hash, FileSize: record.Source.FileSize,
 	})
 	if err != nil {
-		return storage.DispositionPreserved, err
+		return storage.DispositionPreserved, nil, err
 	}
 	assets := map[uuid.UUID]string{}
 	for _, entry := range entries {
@@ -413,10 +449,10 @@ func (s *Service) reassociate(ctx context.Context, files *storage.RepositoryFS, 
 		}
 	}
 	if len(assets) == 0 {
-		return s.settle(item, storage.DispositionAmbiguous, "", "no present file in the Repository has the record's content"), nil
+		return s.settle(item, storage.DispositionAmbiguous, "", "no present file in the Repository has the record's content"), nil, nil
 	}
 	if len(assets) > 1 {
-		return s.settle(item, storage.DispositionAmbiguous, "", "the record's content is bound to more than one Asset"), nil
+		return s.settle(item, storage.DispositionAmbiguous, "", "the record's content is bound to more than one Asset"), nil, nil
 	}
 	var assetID uuid.UUID
 	var matchedPath string
@@ -429,51 +465,48 @@ func (s *Service) reassociate(ctx context.Context, files *storage.RepositoryFS, 
 		if key, keyErr := s.scanner.PathKey(ctx, repositoryID, record.Source.StoragePath); keyErr == nil {
 			if live, err := s.reader.GetLiveRepositoryEntryByKey(ctx, repo.GetLiveRepositoryEntryByKeyParams{RepositoryID: repositoryID, PathKey: key}); err == nil {
 				if live.Kind == scan.KindFile && live.AssetID.Valid && live.AssetID.UUID != assetID {
-					return s.settle(item, storage.DispositionAmbiguous, "", "the file at the record's source path has different content"), nil
+					return s.settle(item, storage.DispositionAmbiguous, "", "the file at the record's source path has different content"), nil, nil
 				}
 			} else if !errors.Is(err, sql.ErrNoRows) {
-				return storage.DispositionPreserved, err
+				return storage.DispositionPreserved, nil, err
 			}
 		}
 	}
 	target, err := layout.Studio(assetID)
 	if err != nil {
-		return storage.DispositionPreserved, err
+		return storage.DispositionPreserved, nil, err
 	}
 	if target.String() == source.String() {
-		return s.settle(item, storage.DispositionReassociated, assetID.String(), ""), nil
+		return s.settle(item, storage.DispositionReassociated, assetID.String(), ""), nil, nil
 	}
 	rewritten, err := rewriteStudioRecord(data, assetID.String(), matchedPath)
 	if err != nil {
-		return s.settle(item, storage.DispositionUnreadable, "", err.Error()), nil
+		return s.settle(item, storage.DispositionUnreadable, "", err.Error()), nil, nil
 	}
 	if _, err := files.WritePrivateFileImmutable(target, bytes.NewReader(rewritten), 0o644); err != nil {
 		if errors.Is(err, storage.ErrRepositoryDestinationExists) || errors.Is(err, fs.ErrExist) {
-			return s.settle(item, storage.DispositionAmbiguous, "", "the Asset already has a different Studio record"), nil
+			return s.settle(item, storage.DispositionAmbiguous, "", "the Asset already has a different Studio record"), nil, nil
 		}
-		return storage.DispositionPreserved, fmt.Errorf("write reassociated Studio record: %w", err)
+		return storage.DispositionPreserved, nil, fmt.Errorf("write reassociated Studio record: %w", err)
 	}
 	// The receipt names the new record before the old name goes, so a crash
 	// here is finished by the next pass (the target is written, the source
 	// is removed by removeSupersededRecord).
 	s.settle(item, storage.DispositionReassociated, assetID.String(), "")
 	if err := persist(); err != nil {
-		return storage.DispositionPreserved, err
+		return storage.DispositionPreserved, nil, err
 	}
 	if s.afterStudioWrite != nil {
 		if err := s.afterStudioWrite(); err != nil {
-			return storage.DispositionPreserved, err
+			return storage.DispositionPreserved, nil, err
 		}
 	}
 	if err := files.RemovePrivate(source); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return storage.DispositionPreserved, fmt.Errorf("remove superseded Studio record: %w", err)
+		return storage.DispositionPreserved, nil, fmt.Errorf("remove superseded Studio record: %w", err)
 	}
-	if err := s.audit(ctx, Request{Actor: "server"}, "studio_reassociated", "asset", assetID.String(), map[string]any{
+	return storage.DispositionReassociated, []audit{{request: Request{Actor: "server"}, action: "studio_reassociated", targetType: "asset", target: assetID.String(), details: map[string]any{
 		"repository_id": repositoryID.String(), "record": item.Path, "previous_asset_id": record.AssetID, "source_path": matchedPath,
-	}); err != nil {
-		return storage.DispositionPreserved, err
-	}
-	return storage.DispositionReassociated, nil
+	}}}, nil
 }
 
 func (s *Service) settle(item *storage.RecoveryItem, disposition storage.RecoveryDisposition, assetID, detail string) storage.RecoveryDisposition {
@@ -549,47 +582,47 @@ func (f *leasedFile) Close() error {
 // receipt and the audit log. Only staging, unknown, and undecided Studio
 // items can be deleted; a reassociated record is live Studio state.
 func (s *Service) DeleteItem(ctx context.Context, repositoryID uuid.UUID, itemID string, request Request) (Item, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	files, err := s.open(ctx, repositoryID)
-	if err != nil {
-		return Item{}, err
-	}
-	defer files.Close()
-	receipt, item, err := s.find(ctx, files, itemID)
-	if err != nil {
-		return Item{}, err
-	}
-	if item.Disposition == storage.DispositionDeleted {
-		return item, nil
-	}
-	if !deletable(item.RecoveryItem) {
-		return item, fmt.Errorf("%w: %s is %s", ErrItemNotDeletable, item.Class, item.Disposition)
-	}
-	target, err := layout.Parse(item.CurrentPath())
-	if err != nil {
-		return item, err
-	}
-	if err := files.RemovePrivate(target); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return item, fmt.Errorf("delete recovery item: %w", err)
-	}
-	for index := range receipt.Items {
-		if receipt.Items[index].ItemID == itemID {
-			s.settle(&receipt.Items[index], storage.DispositionDeleted, "", "")
-			item.RecoveryItem = receipt.Items[index]
+	var item Item
+	var owed []audit
+	err := s.withReceipts(ctx, repositoryID, func(files *storage.RepositoryFS) error {
+		receipt, found, err := s.find(ctx, files, itemID)
+		item = found
+		if err != nil {
+			return err
 		}
-	}
-	if err := storage.WriteRecoveryReceipt(files, receipt); err != nil {
-		return item, fmt.Errorf("record recovery item deletion: %w", err)
-	}
-	item.Present = false
-	item.Actions = []string{}
-	if err := s.audit(ctx, request, "recovery_item_deleted", "repository", repositoryID.String(), map[string]any{
-		"receipt_id": receipt.ReceiptID, "item_id": itemID, "class": string(item.Class), "path": item.Path, "size": item.Size,
-	}); err != nil {
+		if item.Disposition == storage.DispositionDeleted {
+			return nil
+		}
+		if !deletable(item.RecoveryItem) {
+			return fmt.Errorf("%w: %s is %s", ErrItemNotDeletable, item.Class, item.Disposition)
+		}
+		target, err := layout.Parse(item.CurrentPath())
+		if err != nil {
+			return err
+		}
+		if err := files.RemovePrivate(target); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("delete recovery item: %w", err)
+		}
+		for index := range receipt.Items {
+			if receipt.Items[index].ItemID == itemID {
+				s.settle(&receipt.Items[index], storage.DispositionDeleted, "", "")
+				item.RecoveryItem = receipt.Items[index]
+			}
+		}
+		if err := storage.WriteRecoveryReceipt(files, receipt); err != nil {
+			return fmt.Errorf("record recovery item deletion: %w", err)
+		}
+		item.Present = false
+		item.Actions = []string{}
+		owed = append(owed, audit{request: request, action: "recovery_item_deleted", targetType: "repository", target: repositoryID.String(), details: map[string]any{
+			"receipt_id": receipt.ReceiptID, "item_id": itemID, "class": string(item.Class), "path": item.Path, "size": item.Size,
+		}})
+		return nil
+	})
+	if err != nil {
 		return item, err
 	}
-	return item, nil
+	return item, s.record(ctx, owed)
 }
 
 func (s *Service) find(ctx context.Context, files *storage.RepositoryFS, itemID string) (storage.RecoveryReceipt, Item, error) {

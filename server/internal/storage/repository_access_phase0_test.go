@@ -3,7 +3,6 @@ package storage
 import (
 	"context"
 	"database/sql"
-	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -11,16 +10,6 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 )
-
-// accessPhase0 mirrors testfixture.AccessPhase0, which this package's own
-// tests cannot import: the test fails until fixedBy lands and runs only with
-// LUMILIO_ACCESS_PHASE0 set.
-func accessPhase0(t *testing.T, fixedBy string) {
-	t.Helper()
-	if os.Getenv("LUMILIO_ACCESS_PHASE0") == "" {
-		t.Skipf("repository-access Phase 0: fails until %s; set LUMILIO_ACCESS_PHASE0=1 to run it", fixedBy)
-	}
-}
 
 // handleOpenWait bounds how long a handle open may take while the path under
 // test is parked; an open that has nothing to wait for answers at once.

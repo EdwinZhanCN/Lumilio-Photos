@@ -54,6 +54,7 @@ func (w *capacitySamplingWriter) Write(data []byte) (int, error) {
 // need before handing a candidate to the materializer.
 type ImportStaging interface {
 	CreateStagingFile(ctx context.Context, repository repo.Repository, filename string) (*storage.StagingFile, *storage.RepositoryFile, error)
+	sourcing.StagingOpener
 	RemoveStagingFile(ctx context.Context, repository repo.Repository, stagingFile *storage.StagingFile) error
 	MoveStagingToFailed(ctx context.Context, repository repo.Repository, stagingFile *storage.StagingFile) error
 }
@@ -155,11 +156,17 @@ func (s *CloudImportSource) ForEach(ctx context.Context, consume func(sourcing.I
 				continue
 			}
 
-			staged, destination, err := s.staging.CreateStagingFile(ctx, s.repository, remote.Filename)
+			staged, created, err := s.staging.CreateStagingFile(ctx, s.repository, remote.Filename)
+			if err == nil {
+				err = created.Close()
+			}
 			if err != nil {
 				s.progress(ImportProgressDelta{Failed: 1})
 				return fmt.Errorf("create cloud staging file for %s: %w", remote.RemoteKey, err)
 			}
+			// The download streams into memory; the staging file is open only
+			// while a segment is appended, never while the network is waited on.
+			destination := sourcing.NewStagingWriter(ctx, s.staging, s.repository, staged, nil)
 			downloadWriter := io.Writer(destination)
 			if s.capacityGuard != nil {
 				downloadWriter = &capacitySamplingWriter{
@@ -171,10 +178,9 @@ func (s *CloudImportSource) ForEach(ctx context.Context, consume func(sourcing.I
 				downloadErr = errors.New("cloud download size mismatch")
 			}
 			if downloadErr == nil {
-				downloadErr = destination.Sync()
+				downloadErr = destination.Close()
 			}
-			closeErr := destination.Close()
-			if err := errors.Join(downloadErr, closeErr); err != nil {
+			if err := downloadErr; err != nil {
 				cleanup, cancel := catalogtx.CleanupContext(ctx)
 				_ = s.staging.MoveStagingToFailed(cleanup, s.repository, staged)
 				cancel()

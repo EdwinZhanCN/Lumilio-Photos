@@ -99,23 +99,17 @@ func (s *Scanner) RunTurn(ctx context.Context, repositoryID uuid.UUID) (TurnResu
 	if err != nil {
 		return result, err
 	}
-	fsys, err := s.files.OpenContext(ctx, repository)
-	if err != nil {
-		if isOffline(err) {
-			code := "repository_offline"
-			return s.finish(ctx, scan, StatusOffline, &code, counters{}, nil)
-		}
-		return result, err
-	}
-	defer fsys.Close()
-
-	turn := &walkTurn{scanner: s, scan: scan, fsys: fsys, started: s.config.Now(), semantics: SemanticsOf(repository)}
+	turn := &walkTurn{scanner: s, scan: scan, repository: repository, started: s.config.Now(), semantics: SemanticsOf(repository)}
 	scope, err := s.resolveScope(ctx, turn.semantics, repositoryID, scan.ScopePath)
 	if err != nil {
 		return result, err
 	}
 	turn.scope = scope
 	if err := turn.rebuild(ctx); err != nil {
+		if isOffline(err) {
+			code := "repository_offline"
+			return s.finish(ctx, scan, StatusOffline, &code, counters{}, nil)
+		}
 		return result, err
 	}
 	for {
@@ -203,10 +197,14 @@ type frame struct {
 	index     int
 }
 
+// walkTurn holds no Repository handle between its reads of the disk: each
+// read opens one through [walkTurn.observe] and closes it before the turn
+// waits for the catalog writer, so a maintenance barrier never waits for a
+// turn that is itself waiting.
 type walkTurn struct {
-	scanner *Scanner
-	scan    repo.RepositoryScan
-	fsys    *storage.RepositoryFS
+	scanner    *Scanner
+	scan       repo.RepositoryScan
+	repository repo.Repository
 	// semantics is the repository's persisted volume rule; every key this
 	// turn derives uses it.
 	semantics pathsemantics.Semantics
@@ -221,6 +219,35 @@ type walkTurn struct {
 	pending      counters
 	deferredDirs []string
 	latestSettle time.Time
+}
+
+// observe runs read with a Repository handle opened for it alone. A
+// Repository that is offline, or whose marker no longer matches, stops the
+// turn as errOffline; a busy one stops it as busy, and the job snoozes.
+func (t *walkTurn) observe(ctx context.Context, read func(*storage.RepositoryFS) error) error {
+	fsys, err := t.scanner.files.OpenContext(ctx, t.repository)
+	if err != nil {
+		if isOffline(err) {
+			return errOffline
+		}
+		return err
+	}
+	defer fsys.Close()
+	return read(fsys)
+}
+
+// verifyOnline re-checks the marker right before a commit that marks
+// entries missing (invariant 3): opening a handle reads and verifies it.
+func (t *walkTurn) verifyOnline(ctx context.Context) error {
+	if testHookBeforeRemovalCommit != nil {
+		testHookBeforeRemovalCommit()
+	}
+	return t.observe(ctx, func(fsys *storage.RepositoryFS) error {
+		if fsys.VerifyIdentity() != nil {
+			return errOffline
+		}
+		return nil
+	})
 }
 
 func join(directory, name string) string {
@@ -249,24 +276,26 @@ func (t *walkTurn) rebuild(ctx context.Context) error {
 		current = parentOf(current)
 		chain = append(chain, current)
 	}
-	for index := len(chain) - 1; index >= 0; index-- {
-		directory := chain[index]
-		children, err := t.fsys.ListUserMediaSubdirectories(ctx, directory)
-		if err != nil {
-			children = nil
-		}
-		position := 0
-		if index > 0 {
-			next := chain[index-1]
-			name := next[strings.LastIndexByte(next, '/')+1:]
-			position = sort.SearchStrings(children, name)
-			if position < len(children) && children[position] == name {
-				position++
+	return t.observe(ctx, func(fsys *storage.RepositoryFS) error {
+		for index := len(chain) - 1; index >= 0; index-- {
+			directory := chain[index]
+			children, err := fsys.ListUserMediaSubdirectories(ctx, directory)
+			if err != nil {
+				children = nil
 			}
+			position := 0
+			if index > 0 {
+				next := chain[index-1]
+				name := next[strings.LastIndexByte(next, '/')+1:]
+				position = sort.SearchStrings(children, name)
+				if position < len(children) && children[position] == name {
+					position++
+				}
+			}
+			t.stack = append(t.stack, frame{directory: directory, children: children, index: position})
 		}
-		t.stack = append(t.stack, frame{directory: directory, children: children, index: position})
-	}
-	return nil
+		return nil
+	})
 }
 
 func (t *walkTurn) next() (string, bool) {
@@ -340,10 +369,9 @@ func entryKind(observation storage.FileObservation) string {
 }
 
 // processDirectory diffs one directory against its catalog rows and commits
-// the difference.
+// the difference. The disk is read through a handle that is closed before
+// the commit waits for the writer.
 func (t *walkTurn) processDirectory(ctx context.Context, directory string) error {
-	s := t.scanner
-	now := s.config.Now()
 	// Only a directory whose own row is live is walked, so every indexed
 	// entry has an indexed parent. A directory that appeared behind the
 	// parent's diff (for example renamed mid-scan) waits for the next scan.
@@ -356,32 +384,64 @@ func (t *walkTurn) processDirectory(ctx context.Context, directory string) error
 			return t.markCursor(directory)
 		}
 	}
-	listing, err := t.fsys.ListUserMediaDirectory(ctx, directory)
-	if err != nil {
-		if ctx.Err() != nil {
-			return ctx.Err()
+	var writes []write
+	var subdirectories []string
+	listed, gone := false, false
+	var vanished *repo.RepositoryEntry
+	err := t.observe(ctx, func(fsys *storage.RepositoryFS) error {
+		listing, err := fsys.ListUserMediaDirectory(ctx, directory)
+		if err != nil {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			// An unreadable directory proves nothing about its children. Only
+			// a directory that is positively gone takes its subtree with it.
+			if directory != "" {
+				gone, vanished, err = t.vanishedDirectory(ctx, fsys, directory)
+				return err
+			}
+			return nil
 		}
-		// An unreadable directory proves nothing about its children. Only a
-		// directory that is positively gone takes its subtree with it.
-		if directory != "" {
-			if gone, probeErr := t.vanishedDirectory(ctx, directory); probeErr != nil {
-				return probeErr
-			} else if gone {
-				return t.markCursor(directory)
+		listed = true
+		writes, subdirectories, err = t.diff(ctx, fsys, directory, listing)
+		return err
+	})
+	switch {
+	case err != nil:
+		return err
+	case gone:
+		if vanished != nil {
+			if err := t.sweep(ctx, *vanished); err != nil {
+				return err
 			}
 		}
+		return t.markCursor(directory)
+	case !listed:
 		t.pending.errors++
 		return t.markCursor(directory)
 	}
+	if err := t.apply(ctx, directory, writes); err != nil {
+		return err
+	}
+	sort.Strings(subdirectories)
+	t.stack = append(t.stack, frame{directory: directory, children: subdirectories})
+	return nil
+}
+
+// diff plans one listed directory's writes against its catalog rows, probing
+// the disk through fsys for every catalog row the listing lacks.
+func (t *walkTurn) diff(ctx context.Context, fsys *storage.RepositoryFS, directory string, listing storage.DirectoryListing) ([]write, []string, error) {
+	s := t.scanner
+	now := s.config.Now()
 	directoryKey, err := pathKey(t.semantics, directory)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	rows, err := s.reader.ListRepositoryEntryChildren(ctx, repo.ListRepositoryEntryChildrenParams{
 		RepositoryID: t.scan.RepositoryID, ParentKey: directoryKey,
 	})
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	live := make(map[string]repo.RepositoryEntry, len(rows))
 	missing := make(map[string]repo.RepositoryEntry)
@@ -507,10 +567,10 @@ func (t *walkTurn) processDirectory(ctx context.Context, directory string) error
 			c.errors++
 			continue
 		}
-		gone, probeErr := t.fsys.ProbeUserMediaAbsence(ctx, repositoryPath, kind)
+		gone, probeErr := fsys.ProbeUserMediaAbsence(ctx, repositoryPath, kind)
 		if probeErr != nil {
 			if isOffline(probeErr) {
-				return errOffline
+				return nil, nil, errOffline
 			}
 			c.errors++
 			continue
@@ -522,12 +582,7 @@ func (t *walkTurn) processDirectory(ctx context.Context, directory string) error
 	}
 
 	t.pending.add(c)
-	if err := t.apply(ctx, directory, writes); err != nil {
-		return err
-	}
-	sort.Strings(subdirectories)
-	t.stack = append(t.stack, frame{directory: directory, children: subdirectories})
-	return nil
+	return writes, subdirectories, nil
 }
 
 func (t *walkTurn) knownDirectory(ctx context.Context, directory string) (bool, error) {
@@ -560,37 +615,38 @@ func (t *walkTurn) markCursor(directory string) error {
 	return nil
 }
 
-// vanishedDirectory handles a directory that could not be listed: when it is
-// positively gone, its subtree is swept.
-func (t *walkTurn) vanishedDirectory(ctx context.Context, directory string) (bool, error) {
+// vanishedDirectory probes a directory that could not be listed. When it is
+// positively gone it returns its live row, whose subtree the caller sweeps
+// once the handle is closed.
+func (t *walkTurn) vanishedDirectory(ctx context.Context, fsys *storage.RepositoryFS, directory string) (bool, *repo.RepositoryEntry, error) {
 	repositoryPath, err := layout.ParseMedia(directory)
 	if err != nil {
-		return false, nil
+		return false, nil, nil
 	}
-	gone, err := t.fsys.ProbeUserMediaAbsence(ctx, repositoryPath, storage.EntryKindDirectory)
+	gone, err := fsys.ProbeUserMediaAbsence(ctx, repositoryPath, storage.EntryKindDirectory)
 	if err != nil {
 		if isOffline(err) {
-			return false, errOffline
+			return false, nil, errOffline
 		}
-		return false, nil
+		return false, nil, nil
 	}
 	if !gone {
-		return false, nil
+		return false, nil, nil
 	}
 	key, err := pathKey(t.semantics, directory)
 	if err != nil {
-		return false, err
+		return false, nil, err
 	}
 	row, err := t.scanner.reader.GetLiveRepositoryEntryByKey(ctx, repo.GetLiveRepositoryEntryByKeyParams{
 		RepositoryID: t.scan.RepositoryID, PathKey: key,
 	})
 	if errors.Is(err, sql.ErrNoRows) {
-		return true, nil
+		return true, nil, nil
 	}
 	if err != nil {
-		return false, err
+		return false, nil, err
 	}
-	return true, t.sweep(ctx, row)
+	return true, &row, nil
 }
 
 // apply commits a directory's writes in batches of at most MaxBatchRows,
@@ -622,11 +678,8 @@ func (t *walkTurn) apply(ctx context.Context, directory string, writes []write) 
 		// Invariant 3: nothing is marked missing unless the repository is
 		// online, re-checked right before the commit.
 		if removes {
-			if testHookBeforeRemovalCommit != nil {
-				testHookBeforeRemovalCommit()
-			}
-			if err := t.fsys.VerifyIdentity(); err != nil {
-				return errOffline
+			if err := t.verifyOnline(ctx); err != nil {
+				return err
 			}
 		}
 		last := start+len(batch) == len(rest)
@@ -703,11 +756,8 @@ func (t *walkTurn) sweep(ctx context.Context, directory repo.RepositoryEntry) er
 		if len(page) == 0 {
 			return nil
 		}
-		if testHookBeforeRemovalCommit != nil {
-			testHookBeforeRemovalCommit()
-		}
-		if err := t.fsys.VerifyIdentity(); err != nil {
-			return errOffline
+		if err := t.verifyOnline(ctx); err != nil {
+			return err
 		}
 		now := s.config.Now()
 		started := time.Now()

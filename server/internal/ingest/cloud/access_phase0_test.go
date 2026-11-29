@@ -34,10 +34,10 @@ func (p parkingDownloadProvider) Download(ctx context.Context, _ uuid.UUID, _ st
 	return int64(written), err
 }
 
-// A cloud import downloads each remote file straight into its staging file,
-// which holds a Repository handle for the whole transfer.
+// A cloud import buffers each download in memory and opens its staging file
+// only to append a segment, so no Repository handle is open while it waits
+// for the network.
 func TestCloudImportReleasesTheRepositoryWhileItDownloads(t *testing.T) {
-	testfixture.AccessPhase0(t, "Phase 4 closes the staging handle while the download waits on the network")
 	fixture := testfixture.NewCatalogRepository(t, "cloud")
 	files := storage.NewRepositoryFSFactory(nil, fixture.DB.Queries)
 	gate := testfixture.NewGate(t)

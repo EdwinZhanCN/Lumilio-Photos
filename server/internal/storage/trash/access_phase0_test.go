@@ -31,9 +31,8 @@ func (w parkingWriter) WithTx(ctx context.Context, operation catalogtx.Operation
 }
 
 // Trash expiry, the scheduled maintenance pass, purges each batch through the
-// catalog writer while it holds the Repository handle it unlinked through.
+// catalog writer after it closed the Repository handle it unlinked through.
 func TestTrashExpiryReleasesTheRepositoryWhileItWaitsForTheWriter(t *testing.T) {
-	testfixture.AccessPhase0(t, "Phase 4 closes the expiry pass's handle before it waits for the catalog writer")
 	f := newFixture(t)
 	repository := f.addRepository("photos")
 	f.write(repository, "old.jpg", "an old photo")

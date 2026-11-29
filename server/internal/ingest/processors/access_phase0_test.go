@@ -39,11 +39,10 @@ func (e parkingEmbedder) SemanticImageEmbed(ctx context.Context, _ *imagesource.
 	return &homenative.Embedding{Vector: []float32{1, 0}, Space: "test-space"}, nil
 }
 
-// Video frame extraction keeps the Repository handle it found the web video
-// through until every extracted frame has been embedded, so a lifecycle
-// mutation waits for inference on a remote node.
+// Video frame extraction closes the Repository handle it found the web video
+// through once the frames are in memory, so a lifecycle mutation never waits
+// for inference on a remote node.
 func TestVideoFramesReleaseTheRepositoryWhileTheyWaitForInference(t *testing.T) {
-	testfixture.AccessPhase0(t, "Phase 4 closes the video frames handle before inference")
 	ffmpeg, ffmpegErr := exec.LookPath("ffmpeg")
 	ffprobe, ffprobeErr := exec.LookPath("ffprobe")
 	if ffmpegErr != nil || ffprobeErr != nil {

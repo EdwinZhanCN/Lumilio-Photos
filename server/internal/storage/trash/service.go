@@ -11,7 +11,6 @@ import (
 	"io/fs"
 	"sort"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -95,9 +94,9 @@ type Service struct {
 	scanner *scan.Scanner
 	logger  *zap.Logger
 	now     func() time.Time
-	// mu serializes Delete, Restore, and recovery: they are user actions,
-	// and one at a time keeps two of them from racing over the same files.
-	mu sync.Mutex
+	// claims keeps two actions from racing over the same Assets, entries,
+	// trash records, or restore targets: the second is refused busy at once.
+	claims claims
 	// afterMove runs after each file move; tests inject a crash with it.
 	afterMove func(moved int) error
 }
@@ -162,6 +161,59 @@ func (s *Service) openRepositories(ctx context.Context, ids []uuid.UUID) (reposi
 		opened[id] = files
 	}
 	return opened, nil
+}
+
+// withRepositories runs files with every listed Repository open and closes
+// them before it returns. An action touches the disk only inside such a
+// window, so no handle is open while it waits for the catalog writer.
+func (s *Service) withRepositories(ctx context.Context, ids []uuid.UUID, files func(repositories) error) error {
+	opened, err := s.openRepositories(ctx, ids)
+	if err != nil {
+		return err
+	}
+	defer opened.close()
+	return files(opened)
+}
+
+// claimAssets claims the selected Assets before their entries are read, so
+// a concurrent action on any of them is refused busy instead of reading the
+// same rows.
+func (s *Service) claimAssets(assetIDs []uuid.UUID) (func(), error) {
+	keys := make([]string, 0, len(assetIDs))
+	for _, id := range assetIDs {
+		keys = append(keys, "asset:"+id.String())
+	}
+	return s.claims.claim(keys...)
+}
+
+// claimEntries claims entries and their trash records. With skipHeld, an
+// entry another action holds is left out instead of refusing the batch.
+// Every claimed entry is read again and kept only while it is still the
+// trashed row that was listed: the listing ran before the claim.
+func (s *Service) claimEntries(ctx context.Context, entries []repo.RepositoryEntry, skipHeld bool) ([]repo.RepositoryEntry, func(), error) {
+	var held releases
+	claimed := make([]repo.RepositoryEntry, 0, len(entries))
+	for _, entry := range entries {
+		release, err := s.claims.claim(entryKey(entry.EntryID), trashKey(entry.TrashID.UUID))
+		if err != nil {
+			if skipHeld {
+				continue
+			}
+			held.release()
+			return nil, func() {}, err
+		}
+		held = append(held, release)
+		current, err := s.reader.GetRepositoryEntry(ctx, entry.EntryID)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && (current.State != scan.StateTrashed || current.Revision != entry.Revision)) {
+			continue
+		}
+		if err != nil {
+			held.release()
+			return nil, func() {}, err
+		}
+		claimed = append(claimed, current)
+	}
+	return claimed, held.release, nil
 }
 
 // journal is one running lifecycle operation.

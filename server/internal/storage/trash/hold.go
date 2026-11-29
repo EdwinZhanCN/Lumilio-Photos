@@ -47,8 +47,7 @@ func (s *Service) AcceptRetention(ctx context.Context, request Request, reposito
 	if len(assetIDs) == 0 && !repositoryID.Valid {
 		return result, errors.New("retention acceptance needs a selection or a repository")
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	// One catalog transaction that moves no file: it claims nothing.
 	now := dbtypes.NewTimestamp(s.now())
 	err := s.writer.WithTx(ctx, catalogtx.OperationRepositoryRecovery, func(_ *sql.Tx, queries *repo.Queries) error {
 		var released int64

@@ -7,6 +7,8 @@ import (
 	"os"
 
 	"server/internal/catalog/dbtypes"
+	"server/internal/catalog/repo"
+	"server/internal/foundation/settings"
 	"server/internal/media/imagesource"
 	"server/internal/storage/artifact"
 	"server/internal/work/pipeline"
@@ -52,41 +54,9 @@ func (ap *AssetProcessor) ProcessVideoFramesTask(ctx context.Context, args Video
 	if dbtypes.AssetType(asset.Type) != dbtypes.AssetTypeVideo {
 		return VideoFramesResult{}, fmt.Errorf("asset %s is not a video: %s", asset.AssetID.String(), asset.Type)
 	}
-	repositoryFS, err := ap.files.OpenContext(ctx, repository)
+	frames, err := ap.readSemanticFrames(ctx, repository, asset, mlConfig)
 	if err != nil {
 		return VideoFramesResult{}, err
-	}
-	defer repositoryFS.Close()
-	privatePath, err := (artifact.Identity{SourceFence: asset.ContentID.String(), Stage: "transcode", PipelineVersion: pipeline.AssetPipelineVersion, Name: "web.mp4"}).Path()
-	if err != nil {
-		return VideoFramesResult{}, err
-	}
-	webPath, err := repositoryFS.LocalPrivatePath(privatePath)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			// Transcode may still be in flight on a retry race; retry later.
-			return VideoFramesResult{}, ErrVideoFramesNotReady
-		}
-		return VideoFramesResult{}, fmt.Errorf("open web video: %w", err)
-	}
-
-	durationSec := 0.0
-	if asset.Duration != nil && *asset.Duration > 0 {
-		durationSec = *asset.Duration
-	} else {
-		info, probeErr := ap.getVideoInfo(webPath)
-		if probeErr != nil {
-			return VideoFramesResult{}, fmt.Errorf("probe web video duration: %w", probeErr)
-		}
-		durationSec = info.Duration
-	}
-
-	frames, err := ap.extractSemanticFrames(ctx, webPath, durationSec, mlConfig)
-	if err != nil {
-		return VideoFramesResult{}, fmt.Errorf("extract semantic frames: %w", err)
-	}
-	if len(frames) == 0 {
-		return VideoFramesResult{}, fmt.Errorf("no semantic frames extracted")
 	}
 
 	frameEmbeddings := make([]VideoFrameEmbedding, 0, len(frames))
@@ -128,4 +98,45 @@ func (ap *AssetProcessor) ProcessVideoFramesTask(ctx context.Context, args Video
 		)
 	}
 	return VideoFramesResult{AssetID: asset.AssetID, SourceContentID: asset.ContentID, ModelID: modelID, Frames: frameEmbeddings}, nil
+}
+
+// readSemanticFrames decodes the frames to embed from the transcoded
+// web.mp4. The Repository handle is closed when the frames are in memory,
+// before the first frame waits for inference.
+func (ap *AssetProcessor) readSemanticFrames(ctx context.Context, repository repo.Repository, asset *repo.Asset, mlConfig settings.ML) ([]semanticFrame, error) {
+	repositoryFS, err := ap.files.OpenContext(ctx, repository)
+	if err != nil {
+		return nil, err
+	}
+	defer repositoryFS.Close()
+	privatePath, err := (artifact.Identity{SourceFence: asset.ContentID.String(), Stage: "transcode", PipelineVersion: pipeline.AssetPipelineVersion, Name: "web.mp4"}).Path()
+	if err != nil {
+		return nil, err
+	}
+	webPath, err := repositoryFS.LocalPrivatePath(privatePath)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			// Transcode may still be in flight on a retry race; retry later.
+			return nil, ErrVideoFramesNotReady
+		}
+		return nil, fmt.Errorf("open web video: %w", err)
+	}
+	durationSec := 0.0
+	if asset.Duration != nil && *asset.Duration > 0 {
+		durationSec = *asset.Duration
+	} else {
+		info, probeErr := ap.getVideoInfo(webPath)
+		if probeErr != nil {
+			return nil, fmt.Errorf("probe web video duration: %w", probeErr)
+		}
+		durationSec = info.Duration
+	}
+	frames, err := ap.extractSemanticFrames(ctx, webPath, durationSec, mlConfig)
+	if err != nil {
+		return nil, fmt.Errorf("extract semantic frames: %w", err)
+	}
+	if len(frames) == 0 {
+		return nil, fmt.Errorf("no semantic frames extracted")
+	}
+	return frames, nil
 }

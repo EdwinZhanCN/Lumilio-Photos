@@ -11,11 +11,10 @@ import (
 )
 
 // SessionManager persists a session through a Repository handle it opens
-// while it holds sm.mu, the one mutex of every session on every Repository.
+// after releasing sm.mu, the one mutex of every session on every Repository.
 // While a lifecycle operation holds one Repository's maintenance barrier, the
-// open answers busy at once, so the mutex is not held across a wait and a
-// progress read of a session on another Repository answers. Phase 4 moves
-// the open out of sm.mu altogether.
+// open answers busy at once, and a progress read of a session on another
+// Repository answers.
 func TestSessionManagerDoesNotWaitForARepositoryUnderItsMutex(t *testing.T) {
 	catalog, repository, files, _ := newPersistentSessionFixture(t)
 	manager := NewSessionManager(time.Hour, catalog.Queries, files)

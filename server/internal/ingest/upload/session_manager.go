@@ -44,28 +44,92 @@ type UploadSession struct {
 // work/uploads/<session_id>/; layout derives every name, so the manifest
 // stores no path.
 
+// SessionManager keeps the live upload sessions. mu guards only the session
+// maps: a mutation changes the session in memory under it, then persists a
+// snapshot of the session after releasing it, so no Repository handle is
+// opened while mu is held.
 type SessionManager struct {
 	sessions map[string]*UploadSession
+	writers  map[string]*manifestWriter
 	mu       sync.RWMutex
 	timeout  time.Duration
 	queries  *repo.Queries
 	files    *storage.RepositoryFSFactory
 }
 
+// manifestWriter orders one session's manifest writes. Each snapshot takes
+// the next revision under the manager's mu; the writer writes a snapshot
+// only when it is newer than the last one written, and nothing once the
+// session ended, so a late write never resurrects or rolls back a manifest.
+// Its mutex is held across one manifest write, never across a wait.
+type manifestWriter struct {
+	mu       sync.Mutex
+	revision uint64 // guarded by SessionManager.mu
+	written  uint64
+	ended    bool
+}
+
 func NewSessionManager(timeout time.Duration, queries *repo.Queries, files *storage.RepositoryFSFactory) *SessionManager {
-	return &SessionManager{sessions: make(map[string]*UploadSession), timeout: timeout, queries: queries, files: files}
+	return &SessionManager{sessions: make(map[string]*UploadSession), writers: make(map[string]*manifestWriter), timeout: timeout, queries: queries, files: files}
+}
+
+// snapshotLocked takes the session's next manifest revision; mu is held.
+func (sm *SessionManager) snapshotLocked(session *UploadSession) (*manifestWriter, uint64, *UploadSession) {
+	writer, ok := sm.writers[session.SessionID]
+	if !ok {
+		writer = &manifestWriter{}
+		sm.writers[session.SessionID] = writer
+	}
+	writer.revision++
+	return writer, writer.revision, cloneSession(session)
+}
+
+// write persists a snapshot unless a newer one was written or the session
+// ended. It runs with mu released.
+func (sm *SessionManager) write(ctx context.Context, writer *manifestWriter, revision uint64, snapshot *UploadSession) error {
+	writer.mu.Lock()
+	defer writer.mu.Unlock()
+	if writer.ended || revision <= writer.written {
+		return nil
+	}
+	if err := sm.persistSession(ctx, snapshot); err != nil {
+		return err
+	}
+	writer.written = revision
+	return nil
+}
+
+// end detaches a session's writer; mu is held. The caller removes the files
+// through finish once mu is released.
+func (sm *SessionManager) endLocked(sessionID string) *manifestWriter {
+	writer, ok := sm.writers[sessionID]
+	if !ok {
+		writer = &manifestWriter{}
+	}
+	delete(sm.writers, sessionID)
+	delete(sm.sessions, sessionID)
+	return writer
+}
+
+// finish removes an ended session's files after every write it ordered.
+func (writer *manifestWriter) finish(remove func() error) {
+	writer.mu.Lock()
+	defer writer.mu.Unlock()
+	writer.ended = true
+	_ = remove()
 }
 
 func (sm *SessionManager) CreateSession(ctx context.Context, sessionID, filename string, totalSize int64, totalChunks int, contentType, repositoryID, userID string) *UploadSession {
-	sm.mu.Lock()
-	defer sm.mu.Unlock()
 	if sessionID == "" {
 		sessionID = uuid.NewString()
 	}
-	if restored, err := sm.loadSession(ctx, repositoryID, sessionID); err == nil && restored != nil &&
+	restored, err := sm.loadSession(ctx, repositoryID, sessionID)
+	sm.mu.Lock()
+	if err == nil && restored != nil &&
 		restored.Filename == portableFilename(filename) && restored.TotalSize == totalSize &&
 		restored.TotalChunks == totalChunks && restored.UserID == userID {
 		sm.sessions[sessionID] = restored
+		sm.mu.Unlock()
 		return cloneSession(restored)
 	}
 	now := time.Now().UTC()
@@ -76,8 +140,10 @@ func (sm *SessionManager) CreateSession(ctx context.Context, sessionID, filename
 		ChunkSizes: make(map[int]int64),
 	}
 	sm.sessions[sessionID] = session
-	_ = sm.persistSession(ctx, session)
-	return cloneSession(session)
+	writer, revision, snapshot := sm.snapshotLocked(session)
+	sm.mu.Unlock()
+	_ = sm.write(ctx, writer, revision, snapshot)
+	return cloneSession(snapshot)
 }
 
 func (sm *SessionManager) GetSession(sessionID string) (*UploadSession, bool) {
@@ -88,38 +154,34 @@ func (sm *SessionManager) GetSession(sessionID string) (*UploadSession, bool) {
 }
 
 func (sm *SessionManager) UpdateSessionChunk(ctx context.Context, sessionID string, chunkIndex int, chunkSize int64) bool {
-	sm.mu.Lock()
-	defer sm.mu.Unlock()
-	session, ok := sm.sessions[sessionID]
-	if !ok {
-		return false
-	}
-	for _, received := range session.ReceivedChunks {
-		if received == chunkIndex {
-			return true
+	return sm.mutate(ctx, sessionID, func(session *UploadSession) {
+		for _, received := range session.ReceivedChunks {
+			if received == chunkIndex {
+				return
+			}
 		}
-	}
-	session.ReceivedChunks = append(session.ReceivedChunks, chunkIndex)
-	sort.Ints(session.ReceivedChunks)
-	session.BytesReceived += chunkSize
-	session.ChunkSizes[chunkIndex] = chunkSize
-	session.LastActivity = time.Now().UTC()
-	if session.Status == "pending" {
-		session.Status = "uploading"
-	}
-	return sm.persistSession(ctx, session) == nil
+		session.ReceivedChunks = append(session.ReceivedChunks, chunkIndex)
+		sort.Ints(session.ReceivedChunks)
+		session.BytesReceived += chunkSize
+		session.ChunkSizes[chunkIndex] = chunkSize
+		if session.Status == "pending" {
+			session.Status = "uploading"
+		}
+	})
 }
 
 func (sm *SessionManager) mutate(ctx context.Context, sessionID string, apply func(*UploadSession)) bool {
 	sm.mu.Lock()
-	defer sm.mu.Unlock()
 	session, ok := sm.sessions[sessionID]
 	if !ok {
+		sm.mu.Unlock()
 		return false
 	}
 	apply(session)
 	session.LastActivity = time.Now().UTC()
-	return sm.persistSession(ctx, session) == nil
+	writer, revision, snapshot := sm.snapshotLocked(session)
+	sm.mu.Unlock()
+	return sm.write(ctx, writer, revision, snapshot) == nil
 }
 
 func (sm *SessionManager) UpdateSessionStatus(ctx context.Context, sessionID, status string) bool {
@@ -144,13 +206,14 @@ func (sm *SessionManager) SetSessionReceiptID(ctx context.Context, sessionID, re
 // commit moves it out; a failed session was already moved to quarantine.
 func (sm *SessionManager) EndSession(ctx context.Context, sessionID string) bool {
 	sm.mu.Lock()
-	defer sm.mu.Unlock()
 	session, ok := sm.sessions[sessionID]
 	if !ok {
+		sm.mu.Unlock()
 		return false
 	}
-	_ = sm.removeManifest(ctx, session.RepositoryID, sessionID)
-	delete(sm.sessions, sessionID)
+	writer := sm.endLocked(sessionID)
+	sm.mu.Unlock()
+	writer.finish(func() error { return sm.removeManifest(ctx, session.RepositoryID, sessionID) })
 	return true
 }
 
@@ -194,18 +257,23 @@ func (sm *SessionManager) GetSessionsByUser(userID string) []*UploadSession {
 }
 
 func (sm *SessionManager) CleanupExpiredSessions(ctx context.Context) int {
+	type expired struct {
+		id, repositoryID string
+		writer           *manifestWriter
+	}
 	sm.mu.Lock()
-	defer sm.mu.Unlock()
 	now := time.Now().UTC()
-	removed := 0
+	var ended []expired
 	for id, session := range sm.sessions {
 		if now.Sub(session.LastActivity) > sm.timeout {
-			_ = sm.removeSessionDirectory(ctx, session.RepositoryID, id)
-			delete(sm.sessions, id)
-			removed++
+			ended = append(ended, expired{id: id, repositoryID: session.RepositoryID, writer: sm.endLocked(id)})
 		}
 	}
-	return removed
+	sm.mu.Unlock()
+	for _, session := range ended {
+		session.writer.finish(func() error { return sm.removeSessionDirectory(ctx, session.repositoryID, session.id) })
+	}
+	return len(ended)
 }
 
 // SweepStaging removes the repository's upload sessions idle for longer

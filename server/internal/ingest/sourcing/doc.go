@@ -16,4 +16,9 @@
 // verification before staging is removed; conflicts keep both files with a
 // recoverable ingest phase. HTTP and cloud callers must not add their own
 // error cleanup around this boundary.
+//
+// [StagingWriter] fills a staging file from a slow source (an HTTP body, a
+// cloud download) one in-memory segment at a time, opening the file only to
+// append each segment, so no Repository handle is open while the source is
+// waited on.
 package sourcing

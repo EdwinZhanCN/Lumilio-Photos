@@ -152,6 +152,14 @@ func (staging *recoveryTestStaging) CreateStagingFile(_ context.Context, reposit
 	}, &storage.RepositoryFile{File: opened}, nil
 }
 
+func (staging *recoveryTestStaging) OpenStagingFile(_ context.Context, _ repo.Repository, staged *storage.StagingFile) (*storage.RepositoryFile, error) {
+	opened, err := os.OpenFile(staged.PrivatePath, os.O_RDWR, 0)
+	if err != nil {
+		return nil, err
+	}
+	return &storage.RepositoryFile{File: opened}, nil
+}
+
 func (staging *recoveryTestStaging) MoveStagingToFailed(_ context.Context, _ repo.Repository, staged *storage.StagingFile) error {
 	staging.failed++
 	return os.Rename(staged.PrivatePath, staged.PrivatePath+".failed")
@@ -258,6 +266,14 @@ func TestUnknownSizeCapacityPausePreservesRetryIntegrity(t *testing.T) {
 	if consumed != 1 || len(state.saved) != 1 || state.saved[0] != "unknown-complete" {
 		t.Fatalf("retried unknown-size import consumed=%d cursor=%v", consumed, state.saved)
 	}
+}
+
+func (staging cursorTestStaging) OpenStagingFile(_ context.Context, _ repo.Repository, staged *storage.StagingFile) (*storage.RepositoryFile, error) {
+	opened, err := os.OpenFile(filepath.Join(staging.directory, filepath.Base(staged.PrivatePath)), os.O_RDWR, 0)
+	if err != nil {
+		return nil, err
+	}
+	return &storage.RepositoryFile{File: opened}, nil
 }
 
 func (cursorTestStaging) MoveStagingToFailed(context.Context, repo.Repository, *storage.StagingFile) error {
