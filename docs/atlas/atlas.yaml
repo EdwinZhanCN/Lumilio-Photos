@@ -570,7 +570,7 @@ rules:
         - server/internal/storage/repository_fs.go
         - server/internal/storage/recovery
 
-  # Portable asset sidecars (docs/exec-plans/active/portable-asset-sidecars.md):
+  # Portable asset sidecars (.agents/decisions/2026-11-29-portable-asset-sidecars.md):
   # the sidecar package reads and writes only through a RepositoryFS, so every
   # access stays inside the Repository's os.Root, counts as a handle the
   # maintenance barrier drains, and opens one name at a time.

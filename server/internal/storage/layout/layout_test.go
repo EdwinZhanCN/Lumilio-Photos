@@ -128,7 +128,7 @@ func TestConstructorsRejectArgumentsThatLeaveTheirKind(t *testing.T) {
 	}
 }
 
-// The sidecar path-limit rule (portable-asset-sidecars Phase 0): every name in
+// The sidecar path-limit rule (portable asset sidecars decision): every name in
 // user/assets/<entry path>.json fits in MaxNameBytes UTF-8 bytes, or the entry
 // has no sidecar. It counts bytes, not characters, and never truncates.
 func TestAssetSidecarRefusesNamesOverThePortableLimit(t *testing.T) {
