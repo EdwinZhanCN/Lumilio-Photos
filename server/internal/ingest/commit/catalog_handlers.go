@@ -14,6 +14,7 @@ import (
 	"server/internal/event"
 	"server/internal/service"
 	storageartifact "server/internal/storage/artifact"
+	"server/internal/storage/assetsidecar"
 	"server/internal/work/pipeline"
 
 	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
@@ -172,6 +173,14 @@ type OCRProjectionApplied struct {
 	SourceRevision    uint64
 	ProjectionVersion uint64
 	Complete          bool
+}
+
+// AssetSidecarProjectionApplied records one asset sidecar drain pass, whose
+// sidecars were written before submission. Each Asset's acknowledgement is
+// fenced by its outbox revision, so replaying a pass is harmless and a fact
+// that changed during the pass stays queued.
+type AssetSidecarProjectionApplied struct {
+	Batch assetsidecar.Batch
 }
 
 // ReindexProjectionApplied carries a bounded reindex page. Candidate stage
@@ -434,6 +443,7 @@ type projectionCommit struct {
 	OCR                *OCRProjectionApplied
 	Reindex            *ReindexProjectionApplied
 	Event              *EventProjectionApplied
+	AssetSidecar       *AssetSidecarProjectionApplied
 }
 
 func applyProjections(ctx context.Context, tx *sql.Tx, payload projectionCommit, eventService *event.Service, locationService service.LocationService, indexingService service.AssetIndexingService) (Outcome, error) {
@@ -531,6 +541,13 @@ func applyProjections(ctx context.Context, tx *sql.Tx, payload projectionCommit,
 			if _, err := tx.ExecContext(ctx, `UPDATE ocr_projection_pipeline_state SET applied_revision=projection_version,terminal_error=NULL,updated_at=? WHERE scope='all' AND source_revision=? AND projection_version=? AND applied_revision<projection_version`, now, source, version); err != nil {
 				return 0, err
 			}
+		}
+		return OutcomeApplied, nil
+	}
+
+	if payload.AssetSidecar != nil {
+		if err := assetsidecar.AcknowledgeTx(ctx, repo.New(tx), payload.AssetSidecar.Batch, time.UnixMicro(now)); err != nil {
+			return 0, err
 		}
 		return OutcomeApplied, nil
 	}

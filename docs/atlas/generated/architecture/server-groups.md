@@ -79,7 +79,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `ingest` → `foundation`: 12 package import(s), declared
 - `ingest` → `media`: 8 package import(s), declared
 - `ingest` → `service`: 2 package import(s), declared
-- `ingest` → `storage`: 14 package import(s), declared
+- `ingest` → `storage`: 16 package import(s), declared
 - `ingest` → `work`: 7 package import(s), declared
 - `media` → `foundation`: 3 package import(s), declared
 - `runtime` → `agent`: 5 package import(s), declared
@@ -90,7 +90,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `runtime` → `ingest`: 5 package import(s), declared
 - `runtime` → `media`: 1 package import(s), declared
 - `runtime` → `service`: 1 package import(s), declared
-- `runtime` → `storage`: 11 package import(s), declared
+- `runtime` → `storage`: 12 package import(s), declared
 - `runtime` → `work`: 4 package import(s), declared
 - `service` → `agent`: 1 package import(s), declared
 - `service` → `catalog`: 4 package import(s), declared
@@ -99,8 +99,8 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `service` → `media`: 3 package import(s), declared
 - `service` → `storage`: 3 package import(s), declared
 - `service` → `work`: 2 package import(s), declared
-- `storage` → `catalog`: 14 package import(s), declared
+- `storage` → `catalog`: 15 package import(s), declared
 - `storage` → `domain`: 3 package import(s), declared
-- `storage` → `foundation`: 10 package import(s), declared
+- `storage` → `foundation`: 11 package import(s), declared
 - `storage` → `media`: 3 package import(s), declared
 - `work` → `catalog`: 2 package import(s), declared

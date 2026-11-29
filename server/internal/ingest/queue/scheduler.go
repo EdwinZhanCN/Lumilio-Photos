@@ -14,6 +14,7 @@ import (
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/assetsidecar"
 	"server/internal/work/jobs"
 	"server/internal/work/pipeline"
 	"server/internal/work/qos"
@@ -79,7 +80,8 @@ func (s *Scheduler) Run(ctx context.Context) error {
 
 // nextPassDelay is how long the next pass may wait: the interval, or less
 // when deferred work derive skipped (a queued scan's not_before, an asset
-// stage's retry_after) falls due sooner. A failed read keeps the interval.
+// stage's or an asset sidecar's retry_after) falls due sooner. A failed read
+// keeps the interval.
 func (s *Scheduler) nextPassDelay(ctx context.Context) time.Duration {
 	now := time.Now().UTC()
 	due, err := s.queries.GetEarliestDeferredWorkDue(ctx, dbtypes.NewTimestamp(now))
@@ -87,7 +89,7 @@ func (s *Scheduler) nextPassDelay(ctx context.Context) time.Duration {
 		return s.interval
 	}
 	delay := s.interval
-	for _, at := range []int64{due.ScanDue, due.RetryDue} {
+	for _, at := range []int64{due.ScanDue, due.RetryDue, due.SidecarDue} {
 		if at > 0 {
 			delay = min(delay, max(time.UnixMicro(at).Sub(now), 0))
 		}
@@ -364,6 +366,19 @@ func (s *Scheduler) derive(ctx context.Context) ([]derivedWork, error) {
 		work = append(work, derivedWork{args: jobs.RebuildProjectionBatchArgs{ProjectionKind: "ocr", Scope: "all", SourceRevision: ocrSource, ProjectionVersion: ocrVersion}, qos: qos.Background})
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return nil, err
+	}
+	if len(work) >= s.batchSize {
+		return work, nil
+	}
+
+	// One delivery drains every due asset sidecar; the per-Asset outbox
+	// revisions are the fences, so the arguments only name the drain.
+	sidecarsDue, err := assetsidecar.Due(ctx, s.queries, time.Now().UTC())
+	if err != nil {
+		return nil, err
+	}
+	if sidecarsDue {
+		work = append(work, derivedWork{args: jobs.RebuildProjectionBatchArgs{ProjectionKind: "asset_sidecar", Scope: "all", SourceRevision: 1, ProjectionVersion: 1}, qos: qos.Background})
 	}
 	if len(work) >= s.batchSize {
 		return work, nil

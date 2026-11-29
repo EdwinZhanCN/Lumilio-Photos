@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -112,5 +113,74 @@ func TestSchedulerRunsADeferredScanWhenItFallsDue(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("a deferred scan did not start when it fell due: it is waiting for the periodic pass")
+	}
+}
+
+// A changed fact derives one asset sidecar drain delivery, at background QoS
+// and with the fixed arguments that keep it single-flight in River. A drain
+// deferred by retry_after derives nothing until it falls due, and the next
+// pass is timed for that moment.
+func TestSchedulerDerivesTheAssetSidecarDrain(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Chmod(root, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	database, err := catalog.Open(ctx, config.DatabaseConfig{Path: filepath.Join(root, "catalog.sqlite3")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = database.Close(context.Background()) })
+	if err := database.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	location, repositoryID, contentID, assetID := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	if _, err := database.SQL.ExecContext(ctx, `
+ INSERT INTO users(username,password,display_name,role,webauthn_user_handle,created_at,updated_at) VALUES('owner','x','Owner','admin',x'01',1,1);
+ INSERT INTO storage_locations(storage_location_id,name,path,kind,created_at,updated_at) VALUES(?,'location','/media','external',1,1);
+ INSERT INTO repositories(repo_id,name,path,created_at,updated_at,storage_location_id,path_case,path_normalization) VALUES(?,'sidecars','/sidecars',1,1,?,'sensitive','none');
+ INSERT INTO content_objects(content_id,hash_algorithm,full_hash,file_size,created_at) VALUES(?,'blake3-v1',?,1,1);
+ INSERT INTO assets(asset_id,owner_id,content_id,type,original_filename,mime_type,upload_time,updated_at) VALUES(?,1,?,'PHOTO','a.jpg','image/jpeg',1,1);
+ INSERT INTO repository_entries(entry_id,repository_id,path,path_key,parent_key,kind,size,mtime_ns,stat_checked_ns,state,content_id,asset_id,revision,updated_at) VALUES(?,?,'a.jpg','a.jpg','','file',1,1,1,'present',?,?,1,1);`,
+		location, repositoryID, location, contentID, strings.Repeat("ab", 32), assetID, contentID, uuid.New(), repositoryID, contentID, assetID); err != nil {
+		t.Fatal(err)
+	}
+	scheduler := &Scheduler{reader: database.Reader, writer: database.Writer, queries: database.ReaderQueries, batchSize: 8, interval: time.Minute}
+	drains := func() []derivedWork {
+		t.Helper()
+		work, err := scheduler.derive(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var found []derivedWork
+		for _, item := range work {
+			if args, ok := item.args.(jobs.RebuildProjectionBatchArgs); ok && args.ProjectionKind == "asset_sidecar" {
+				found = append(found, item)
+			}
+		}
+		return found
+	}
+	if got := drains(); len(got) != 0 {
+		t.Fatalf("an Asset with no facts change derived %d drains", len(got))
+	}
+
+	if _, err := database.SQL.ExecContext(ctx, `UPDATE assets SET liked = 1 WHERE asset_id = ?`, assetID); err != nil {
+		t.Fatal(err)
+	}
+	got := drains()
+	want := jobs.RebuildProjectionBatchArgs{ProjectionKind: "asset_sidecar", Scope: "all", SourceRevision: 1, ProjectionVersion: 1}
+	if len(got) != 1 || got[0].args != want || got[0].qos != qos.Background {
+		t.Fatalf("derived %+v, want one %+v at background QoS", got, want)
+	}
+
+	retryAt := time.Now().Add(20 * time.Second)
+	if _, err := database.SQL.ExecContext(ctx, `UPDATE asset_sidecar_outbox SET retry_after = ? WHERE asset_id = ?`, retryAt.UnixMicro(), assetID); err != nil {
+		t.Fatal(err)
+	}
+	if got := drains(); len(got) != 0 {
+		t.Fatalf("a deferred drain derived %d deliveries before its retry", len(got))
+	}
+	if delay := scheduler.nextPassDelay(ctx); delay > 20*time.Second || delay < 15*time.Second {
+		t.Fatalf("next pass in %s, want it timed for the retry 20s out, not the %s interval", delay, scheduler.interval)
 	}
 }
