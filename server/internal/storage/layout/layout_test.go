@@ -128,6 +128,70 @@ func TestConstructorsRejectArgumentsThatLeaveTheirKind(t *testing.T) {
 	}
 }
 
+// The sidecar path-limit rule (portable-asset-sidecars Phase 0): every name in
+// user/assets/<entry path>.json fits in MaxNameBytes UTF-8 bytes, or the entry
+// has no sidecar. It counts bytes, not characters, and never truncates.
+func TestAssetSidecarRefusesNamesOverThePortableLimit(t *testing.T) {
+	t.Parallel()
+	name := func(prefix string, bytes int) string {
+		return prefix + strings.Repeat("a", bytes-len(prefix)-len(".jpg")) + ".jpg"
+	}
+	for _, testCase := range []struct {
+		label string
+		entry string
+		fits  bool
+	}{
+		{"250-byte name: its sidecar name is exactly 255 bytes", name("", 250), true},
+		{"251-byte name: the .json suffix pushes it to 256", name("", 251), false},
+		{"255-byte name: legal for the entry, not for its sidecar", name("", 255), false},
+		{"125 two-byte runes: 250 bytes", strings.Repeat("é", 125), true},
+		{"126 runes but 251 bytes", strings.Repeat("é", 125) + "x", false},
+		{"84 three-byte runes: 252 bytes in 84 characters", strings.Repeat("写", 84), false},
+		{"255-byte directory is mirrored unchanged", strings.Repeat("d", 255) + "/photo.jpg", true},
+		{"256-byte directory cannot exist on every volume", strings.Repeat("d", 256) + "/photo.jpg", false},
+		{"long name deep in the tree", "Trips/2026/" + name("", 251), false},
+	} {
+		entry, err := ParseMedia(testCase.entry)
+		if err != nil {
+			t.Fatalf("%s: ParseMedia: %v", testCase.label, err)
+		}
+		got, err := AssetSidecar(entry)
+		if testCase.fits {
+			if want := ".lumilio/user/assets/" + testCase.entry + ".json"; err != nil || got.String() != want {
+				t.Errorf("%s: AssetSidecar = %q, %v; want %q", testCase.label, got, err, want)
+			}
+			continue
+		}
+		if !errors.Is(err, ErrAssetSidecarUnrepresentable) || !errors.Is(err, ErrPathInvalid) || !got.IsZero() {
+			t.Errorf("%s: AssetSidecar = %q, %v; want ErrAssetSidecarUnrepresentable and no path", testCase.label, got, err)
+		}
+	}
+}
+
+// The rule matches the host: the longest sidecar name the rule allows can be
+// created through os.Root, the way Repository I/O writes it, and one byte more
+// cannot. Every supported host refuses a 256-byte ASCII name.
+func TestAssetSidecarLimitMatchesTheHostFilesystem(t *testing.T) {
+	t.Parallel()
+	root, err := os.OpenRoot(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	longest := strings.Repeat("a", MaxNameBytes)
+	file, err := root.Create(longest)
+	if err != nil {
+		t.Fatalf("a %d-byte name could not be created: %v", MaxNameBytes, err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if file, err := root.Create(longest + "a"); err == nil {
+		file.Close()
+		t.Fatalf("a %d-byte name was created; MaxNameBytes is below this host's limit", MaxNameBytes+1)
+	}
+}
+
 func TestParseStagedAcceptsOnlyStagedFiles(t *testing.T) {
 	t.Parallel()
 	session := "1b4e28ba-2fa1-11d2-883f-0016d3cca427"

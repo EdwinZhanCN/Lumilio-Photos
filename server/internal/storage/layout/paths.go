@@ -85,13 +85,38 @@ func IsStudioRecord(p Path) bool {
 		strings.HasSuffix(p.value, studioSuffix) && path.Base(p.value) != studioSuffix
 }
 
+// MaxNameBytes is the longest single name, in UTF-8 bytes, that every
+// supported volume holds. ext4 and the other Linux filesystems count 255
+// bytes. NTFS, exFAT, FAT32, and HFS+ count 255 UTF-16 code units, and a
+// name of 255 bytes never has more units than bytes. APFS is no stricter.
+const MaxNameBytes = 255
+
+// ErrAssetSidecarUnrepresentable reports a media entry whose sidecar path
+// cannot exist on every supported volume: a name in
+// user/assets/<entry path>.json, usually the one the .json suffix lengthens,
+// is longer than [MaxNameBytes]. The sidecar writer skips such an entry and
+// records the reason. It never truncates the name, because a shortened name
+// would mirror a different entry.
+var ErrAssetSidecarUnrepresentable = fmt.Errorf("%w: asset sidecar path cannot exist on every supported volume", ErrPathInvalid)
+
 // AssetSidecar is the portable sidecar of one media entry:
-// user/assets/<entry path>.json.
+// user/assets/<entry path>.json. An entry whose sidecar path would hold a
+// name longer than [MaxNameBytes] has none ([ErrAssetSidecarUnrepresentable]).
+// Only names bind: Repository I/O opens one name at a time below the
+// Repository root (os.Root), so no total path limit applies, including
+// Windows' MAX_PATH.
 func AssetSidecar(entry Path) (Path, error) {
 	if !entry.IsMedia() {
 		return Path{}, fmt.Errorf("%w: an asset sidecar names a media path, not %q", ErrPathNamespace, entry.value)
 	}
-	return join(assetSidecarDir, entry.value+assetSidecarExt)
+	mirrored := entry.value + assetSidecarExt
+	for _, name := range strings.Split(mirrored, "/") {
+		if len(name) > MaxNameBytes {
+			return Path{}, fmt.Errorf("%w: the sidecar of %q needs a %d-byte name, over the %d-byte limit",
+				ErrAssetSidecarUnrepresentable, entry.value, len(name), MaxNameBytes)
+		}
+	}
+	return join(assetSidecarDir, mirrored)
 }
 
 // AssetSidecarDir holds every asset sidecar.

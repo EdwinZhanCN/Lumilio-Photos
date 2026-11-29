@@ -1,6 +1,9 @@
 # Portable asset sidecars: rating, liked, and user tags travel with the Repository
 
-Status: active, created 2026-10-28. Nothing has landed. The owner decided the
+Status: active, created 2026-10-28. Phase 0 (SC0) is done (2026-11-29, #292): the
+fresh-catalog loss test and the sidecar name-limit rule landed, and the
+classification check found one gap for SC1 (see the Phase 0 results). Next
+step: SC1. The owner decided the
 format, the location, and the first-phase scope on 2026-10-28 (see
 Decisions). It runs as steps SC0–SC4 of
 [rc1-sequence.md](rc1-sequence.md). These come after the
@@ -128,6 +131,98 @@ not a second source of truth.
   the 255-byte name limit and Windows path length. Decide the behavior when a
   mirror path cannot exist: skip the entry with a recorded reason, never
   truncate.
+
+**Phase 0 results (SC0, 2026-11-29, #292).**
+
+- **The loss test** is
+  `server/app.TestFreshCatalogOpenLosesRatingLikedAndUserTags`
+  (`server/app/portable_facts_acceptance_test.go`). It is a black-box test,
+  because the journey crosses storage open, the initial scan, ingest, and
+  the asset reads, and no package below `server/app` owns all of them.
+  - Steps: upload one file into a regular Repository, set rating 4, liked,
+    and two user tags, and stop the Server. Move the folder into a fresh
+    install's Default Storage Location and open it the way the Storage page
+    does (`POST /api/v1/storage/assessments`, then
+    `POST /api/v1/storage/candidates/open`). Wait until the scan has created
+    the Asset with the same content hash.
+  - Today it asserts that the facts are empty, so it passes.
+  - SC3 inverts it: rename it
+    `TestFreshCatalogOpenRestoresRatingLikedAndUserTags` and change
+    `want := portableFacts{}` to `want := set`.
+- **Classification holds, with one gap in the recovery receipt.**
+  - What already exists:
+    - `layout.Policies` gives `user` the policies `KeepInPlace`,
+      `NeverAutomatic`, and `BackupInclude`.
+    - `layout.AssetSidecar` and `layout.AssetSidecarDir` exist (RL1).
+    - `layout.Init` creates `user/assets/`, and `layout.Validate` checks it.
+  - What each journey does with `.lumilio/`:
+    - Open, setup adopt, and register-copy run `planPrivatePreservation`,
+      which moves only `work/` files.
+    - Reconnect and rekey do not touch `.lumilio/`. `layout.Init` keeps
+      existing contents.
+    - Startup recovery, the artifact cleaner, log rotation, and Trash each
+      remove files only in their own class.
+
+    So the mirror's bytes survive every journey without a rule of their own.
+  - The gap: `planPrivatePreservation` lists every `user/` file that is not
+    a Studio record as one `unknown` receipt item. The list stops at 2000
+    items and counts the rest in `items_truncated`. The recovery service
+    then offers `delete` for each of these items, and the setup review
+    counts them as unknown files. SC1 fixes this (see below).
+- **Path limits: decision.**
+  - *Only names bind.* All Repository I/O goes through `RepositoryFS`. Its
+    `os.Root` opens the root with an extended-length path, then opens one
+    name at a time relative to a directory handle (`openat`; on Windows,
+    `NtCreateFile` relative to the parent). So no total path limit applies
+    to Lumilio: not Windows `MAX_PATH` (260) and not Linux `PATH_MAX`, and
+    the Server adds no `\\?\` prefix of its own. A total-length check would
+    skip sidecars that Lumilio can write. Tools outside Lumilio that still
+    apply `MAX_PATH` see the mirror 26 characters longer than its entry
+    (`.lumilio\user\assets\` plus `.json`). That is not checked.
+  - *The name rule.* Every name in the sidecar path is at most
+    `layout.MaxNameBytes`, 255 UTF-8 bytes, which every supported volume
+    holds. ext4 counts bytes. NTFS, exFAT, FAT32, and HFS+ count UTF-16
+    code units, and a name never has more units than bytes. The rule covers
+    every name, not only the one that `.json` lengthens, so the mirror can
+    be copied to any supported volume.
+  - *Where it lives.* The check is in `layout.AssetSidecar`, the only
+    constructor of the path. It returns
+    `layout.ErrAssetSidecarUnrepresentable`, which wraps `ErrPathInvalid`,
+    and it never truncates. The Atlas rules `private-path-spelling` and
+    `private-path-construction` already make that constructor the only way
+    to build the path, so no writer can skip the check. Tests:
+    `TestAssetSidecarRefusesNamesOverThePortableLimit` is a table of byte
+    and rune boundaries, and `TestAssetSidecarLimitMatchesTheHostFilesystem`
+    proves the limit on the host's filesystem. No Atlas rule was added: a
+    name's length is a runtime value, and the constructor is already the
+    only way in.
+  - *Behavior.* The writer skips the entry and records the reason code
+    `sidecar_name_too_long`, and the facts stay in the catalog. The answer
+    depends only on the path, so the entry is evaluated again only when its
+    path changes (move or rename, Phase 4).
+  - *A second case: an obstructed path.* Entry `a.jpg` mirrors to the file
+    `user/assets/a.jpg.json`. A media folder named `a.jpg.json/` mirrors to
+    a directory with the same name, and on a case-insensitive volume any
+    spelling of that name collides. The writer skips the entry with
+    `sidecar_path_obstructed`. It never removes or renames whatever holds
+    the path, and it tries again on the asset's next drain.
+- **SC1 must add:**
+  1. A parser that inverts `layout.AssetSidecar`.
+  2. A change to private preservation. The mirror becomes a class summary,
+     like Trash, logs, and derivatives. It is not listed item by item, not
+     deletable from the inventory, and not counted as unknown in the setup
+     review. The receipt summary and the recovery and setup DTOs change
+     with it.
+  3. Writer outcomes:
+     - `ErrAssetSidecarUnrepresentable` becomes a typed skip,
+       `sidecar_name_too_long`.
+     - An obstructed write becomes a typed skip, `sidecar_path_obstructed`.
+       This covers a directory at the sidecar path and a file where a parent
+       directory belongs.
+     - SC2's drain records each skip per entry in the catalog, not only in
+       a log.
+  4. All reads and writes go through `RepositoryFS` and never through
+     `LocalPrivatePath`.
 
 ### Phase 1 — Format, writer, reader
 
