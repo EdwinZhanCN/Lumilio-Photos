@@ -32,6 +32,12 @@ nodes:
     shape: store
     group: Desired state
     note: Queued scans and pending_hash entries drive repository work.
+  - id: sidecars
+    label: asset_sidecar_outbox · revision
+    anchor: sql:asset_sidecar_outbox
+    shape: store
+    group: Desired state
+    note: Triggers queue an Asset in the transaction that changes its rating, liked flag, or user tags; the drain writes its Repository sidecars, then the coordinator acknowledges the revision.
   - id: scheduler
     label: Catalog scheduler
     anchor: go:queue.Scheduler
@@ -104,6 +110,10 @@ edges:
   - from: scans
     to: scheduler
     label: due scans, pending hashes
+  - from: sidecars
+    to: scheduler
+    label: revision > applied
+    anchor: go:assetsidecar.Due
   - from: scheduler
     to: wake
     style: dashed

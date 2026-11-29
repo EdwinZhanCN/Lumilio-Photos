@@ -32,6 +32,7 @@ func TestProductionWorkersAreTheMacroCatalog(t *testing.T) {
 		eventProjection:    struct{ eventProjectionPreparer }{},
 		locationProjection: struct{ locationProjectionPreparer }{},
 		ocrProjection:      struct{ ocrProjectionPreparer }{},
+		sidecarProjection:  struct{ assetSidecarPublisher }{},
 		reindexProjection:  struct{ reindexProjectionPreparer }{},
 		enrichmentReader:   struct{ queue.EnrichmentReader }{},
 	}

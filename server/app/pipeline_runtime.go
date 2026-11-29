@@ -25,6 +25,7 @@ import (
 	"server/internal/search/bleveocr"
 	"server/internal/service"
 	"server/internal/storage"
+	"server/internal/storage/assetsidecar"
 	"server/internal/storage/recovery"
 	"server/internal/storage/scan"
 	"server/internal/work/execution"
@@ -165,6 +166,12 @@ type ocrProjectionPreparer interface {
 	ApplyPreparedBatch(bleveocr.PreparedBatch) error
 }
 
+// assetSidecarPublisher writes queued Assets' sidecars with short handle
+// windows and returns the pass the coordinator then records.
+type assetSidecarPublisher interface {
+	Publish(context.Context, int) (assetsidecar.Batch, error)
+}
+
 // pipelineRuntime owns the closed macro algorithms. app.go constructs this
 // object and manages lifecycle only; River workers validate delivery payloads
 // while every bounded compute/commit step declares its own resource vector.
@@ -180,6 +187,7 @@ type pipelineRuntime struct {
 	eventProjection    eventProjectionPreparer
 	locationProjection locationProjectionPreparer
 	ocrProjection      ocrProjectionPreparer
+	sidecarProjection  assetSidecarPublisher
 	reindexProjection  reindexProjectionPreparer
 	enrichmentReader   queue.EnrichmentReader
 	settings           queue.MLConfigProvider
@@ -191,7 +199,7 @@ type pipelineRuntime struct {
 func (runtime *pipelineRuntime) register(workers *river.Workers) error {
 	if runtime == nil || workers == nil || runtime.engine == nil || runtime.commits == nil || runtime.processor == nil ||
 		runtime.scanner == nil ||
-		runtime.eventProjection == nil || runtime.locationProjection == nil || runtime.ocrProjection == nil ||
+		runtime.eventProjection == nil || runtime.locationProjection == nil || runtime.ocrProjection == nil || runtime.sidecarProjection == nil ||
 		runtime.pipelineReader == nil || runtime.reindexProjection == nil || runtime.enrichmentReader == nil || runtime.files == nil {
 		return errors.New("pipeline runtime is not configured")
 	}
@@ -546,6 +554,20 @@ func (runtime *pipelineRuntime) prepareProjection(ctx context.Context, args jobs
 				ProjectionVersion: args.ProjectionVersion, Complete: !prepared.More,
 			})
 		}, prepared.More, 0, false, nil
+	case "asset_sidecar":
+		// Publish opens each Repository's handle, writes, and closes it
+		// before returning, so the commit below waits for the writer with
+		// no handle open.
+		batch, err := runtime.sidecarProjection.Publish(ctx, assetsidecar.DefaultBatchSize)
+		if err != nil {
+			return nil, false, 0, false, err
+		}
+		if len(batch.Assets) == 0 {
+			return nil, false, 0, true, nil
+		}
+		return func(ctx context.Context) (commit.Result, error) {
+			return runtime.commits.ApplyAssetSidecarProjection(ctx, commit.AssetSidecarProjectionApplied{Batch: batch})
+		}, batch.More, 0, false, nil
 	case "asset_reindex":
 		receiptID, err := uuid.Parse(args.Scope)
 		if err != nil {

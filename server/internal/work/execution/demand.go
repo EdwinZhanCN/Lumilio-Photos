@@ -32,6 +32,7 @@ const (
 	StepRebuildProjectionOCR
 	StepRebuildProjectionLocation
 	StepRebuildProjectionReindex
+	StepRebuildProjectionAssetSidecar
 	StepBackupCatalog
 )
 
@@ -138,6 +139,10 @@ func (c DemandCatalog) Demand(step Step, mediaType MediaType) Resources {
 	case StepRebuildProjectionReindex:
 		return Resources{CPU: 1, DiskIO: 1, MemoryBytes: 128 << 20}
 
+	case StepRebuildProjectionAssetSidecar:
+		// Small JSON files written one at a time into Repositories.
+		return Resources{CPU: 1, DiskIO: 1, MemoryBytes: 16 << 20}
+
 	case StepBackupCatalog:
 		return Resources{CPU: 1, DiskIO: 1, MemoryBytes: 64 << 20}
 
@@ -178,6 +183,8 @@ func (c DemandCatalog) DemandForProjection(kind string) Resources {
 		return c.Demand(StepRebuildProjectionLocation, MediaUnknown)
 	case "asset_reindex":
 		return c.Demand(StepRebuildProjectionReindex, MediaUnknown)
+	case "asset_sidecar":
+		return c.Demand(StepRebuildProjectionAssetSidecar, MediaUnknown)
 	default:
 		return c.Demand(StepRebuildProjection, MediaUnknown)
 	}

@@ -219,6 +219,23 @@ type AssetSearchFt struct {
 	OriginalFilename string `db:"original_filename" json:"original_filename"`
 }
 
+type AssetSidecarEntry struct {
+	EntryID   uuid.UUID         `db:"entry_id" json:"entry_id"`
+	AssetID   uuid.UUID         `db:"asset_id" json:"asset_id"`
+	Path      string            `db:"path" json:"path"`
+	Revision  int64             `db:"revision" json:"revision"`
+	Skip      *string           `db:"skip" json:"skip"`
+	UpdatedAt dbtypes.Timestamp `db:"updated_at" json:"updated_at"`
+}
+
+type AssetSidecarOutbox struct {
+	AssetID         uuid.UUID         `db:"asset_id" json:"asset_id"`
+	Revision        int64             `db:"revision" json:"revision"`
+	AppliedRevision int64             `db:"applied_revision" json:"applied_revision"`
+	UpdatedAt       dbtypes.Timestamp `db:"updated_at" json:"updated_at"`
+	RetryAfter      *int64            `db:"retry_after" json:"retry_after"`
+}
+
 type AssetStack struct {
 	StackID          uuid.UUID         `db:"stack_id" json:"stack_id"`
 	OwnerID          *int32            `db:"owner_id" json:"owner_id"`

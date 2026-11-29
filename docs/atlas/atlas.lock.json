@@ -58,6 +58,7 @@
       "go:service.PublishFaceCrops": "d7782a05874d2d35"
     },
     "background-work": {
+      "go:assetsidecar.Due": "17e1cac74a6418ea",
       "go:catalogtx.Writer": "1961aa3eaa1e8fe0",
       "go:catalogtx.begin": "f8d3706e9692c35e",
       "go:catalogtx.safeObserve": "17e7d5aac95e97a9",
@@ -74,7 +75,7 @@
       "go:queue.assetMacroWorker.work": "ee151db46e97780a",
       "go:queue.continuationExecutor.JobSetStateIfRunningMany": "e4c9974c9dcaf914",
       "go:server/app.pipelineRuntime.analyze": "4d9d8ddb6b0ee596",
-      "go:server/app.run": "743beb66df9f6278",
+      "go:server/app.run": "b28ce783246bf48f",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa"
     },
     "bootstrap": {
@@ -273,7 +274,7 @@
     },
     "package-size": {
       "server/internal/api/handler": 18003,
-      "server/internal/catalog/repo": 31295,
+      "server/internal/catalog/repo": 31113,
       "server/internal/service": 19894,
       "server/internal/storage": 14256
     }

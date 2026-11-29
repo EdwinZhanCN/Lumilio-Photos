@@ -44,6 +44,7 @@ import (
 	"server/internal/storage"
 	"server/internal/storage/access"
 	"server/internal/storage/artifact"
+	"server/internal/storage/assetsidecar"
 	"server/internal/storage/layout"
 	"server/internal/storage/locations"
 	"server/internal/storage/recovery"
@@ -733,7 +734,8 @@ func run(
 		recovery:        privateRecovery,
 		eventProjection: eventService, locationProjection: locationService,
 		ocrProjection: ocrIndexWriter, reindexProjection: indexingService,
-		enrichmentReader: database.ReaderQueries, settings: settingsService,
+		sidecarProjection: assetsidecar.NewDrainer(database.ReaderQueries, repositoryFiles, appLogger.Named("asset_sidecars")),
+		enrichmentReader:  database.ReaderQueries, settings: settingsService,
 		lumen: lumenService, classifier: classifierService, files: repositoryFiles,
 	}
 	if err := macroRuntime.register(workers); err != nil {

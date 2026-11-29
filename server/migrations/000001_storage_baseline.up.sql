@@ -10,7 +10,7 @@
 -- shadow/internal tables, which the modules create and this file therefore
 -- does not declare. This schema never stores or modifies original media.
 
--- ===== TABLES (96) =====
+-- ===== TABLES (98) =====
 
 CREATE TABLE "assets" (
     asset_id TEXT PRIMARY KEY
@@ -241,6 +241,38 @@ CREATE TABLE asset_reindex_requests (
     requested_revision INTEGER NOT NULL DEFAULT 1 CHECK (requested_revision > 0),
     applied_revision INTEGER NOT NULL DEFAULT 0 CHECK (applied_revision BETWEEN 0 AND requested_revision),
     updated_at INTEGER NOT NULL
+) STRICT;
+
+-- Portable asset sidecars: the drain's record of each file entry it
+-- published an Asset's facts to. An entry is up to date while its row names
+-- the entry's current Asset and path and the Asset's outbox revision; a row
+-- whose path differs names the sidecar a rename left behind. skip is the
+-- typed reason the sidecar was left alone: a name over the portable limit
+-- holds until the path changes, an obstruction is tried again on the Asset's
+-- next drain.
+CREATE TABLE asset_sidecar_entries (
+    entry_id TEXT PRIMARY KEY REFERENCES repository_entries(entry_id) ON DELETE CASCADE,
+    asset_id TEXT NOT NULL REFERENCES assets(asset_id) ON DELETE CASCADE,
+    path TEXT NOT NULL CHECK (length(path) > 0),
+    revision INTEGER NOT NULL CHECK (revision > 0),
+    skip TEXT CHECK (skip IS NULL OR skip IN ('sidecar_name_too_long', 'sidecar_path_obstructed')),
+    updated_at INTEGER NOT NULL
+) STRICT;
+
+-- Portable asset sidecars: an Asset whose rating, liked flag, or user tags
+-- changed. The asset_sidecar_* triggers bump revision and stamp updated_at,
+-- the time the facts changed and the sidecar's updated_at, in the
+-- transaction of the change; the drain sets applied_revision once every
+-- entry holds that revision. The row outlives the drain, so a later pass
+-- rewrites the same bytes. retry_after defers an Asset whose Repository was
+-- busy or failed; a new change clears it.
+CREATE TABLE asset_sidecar_outbox (
+    asset_id TEXT PRIMARY KEY REFERENCES assets(asset_id) ON DELETE CASCADE,
+    revision INTEGER NOT NULL CHECK (revision > 0),
+    applied_revision INTEGER NOT NULL DEFAULT 0
+        CHECK (applied_revision >= 0 AND applied_revision <= revision),
+    updated_at INTEGER NOT NULL,
+    retry_after INTEGER
 ) STRICT;
 
 CREATE TABLE asset_stack_members (
@@ -1574,7 +1606,7 @@ GROUP BY
     asm.position,
     s.stack_kind;
 
--- ===== INDEXES (156) =====
+-- ===== INDEXES (157) =====
 
 CREATE INDEX embeddings_asset_type_idx ON embeddings (asset_id, embedding_type);
 
@@ -1649,6 +1681,9 @@ CREATE INDEX idx_albums_user_id ON albums (user_id);
 CREATE INDEX idx_asset_pipeline_pending
     ON asset_pipeline_state (stage, updated_at, asset_id)
     WHERE desired_version > applied_version;
+
+CREATE INDEX asset_sidecar_outbox_pending_idx
+    ON asset_sidecar_outbox (asset_id) WHERE applied_revision < revision;
 
 CREATE INDEX idx_asset_stack_members_stack ON asset_stack_members (stack_id);
 
@@ -1930,7 +1965,7 @@ CREATE UNIQUE INDEX search_embeddings_asset_frame_uniq
 CREATE UNIQUE INDEX search_embeddings_asset_primary_uniq
     ON search_embeddings (asset_id) WHERE frame_ts_ms IS NULL;
 
--- ===== TRIGGERS (45) =====
+-- ===== TRIGGERS (50) =====
 
 -- An Asset's lifecycle state is derived from its entries; a comparison with
 -- no entry left is NULL, so an Asset keeps its last state only until
@@ -2091,6 +2126,89 @@ CREATE TRIGGER asset_search_fts_update AFTER UPDATE OF original_filename ON asse
     VALUES ('delete', old.rowid, old.original_filename);
     INSERT INTO asset_search_fts (rowid, original_filename)
     VALUES (new.rowid, new.original_filename);
+END;
+
+-- Portable asset sidecars. A change to an Asset's rating, liked flag, or
+-- user tags queues the Asset in asset_sidecar_outbox in the transaction of
+-- the change, so every write path (single and bulk updates, the liked
+-- toggle, the scan's carry-over, duplicate merges, the Agent, tag renames and
+-- deletes) is captured without enqueueing by hand. AI, system, BioCLIP, and
+-- zero-shot tags are derived data and queue nothing.
+CREATE TRIGGER asset_sidecar_facts_update
+AFTER UPDATE OF rating, liked ON assets
+WHEN old.rating IS NOT new.rating OR old.liked IS NOT new.liked
+BEGIN
+    INSERT INTO asset_sidecar_outbox (asset_id, revision, updated_at)
+    VALUES (new.asset_id, 1, CAST(unixepoch('subsec') * 1000000 AS INTEGER))
+    ON CONFLICT (asset_id) DO UPDATE SET
+        revision = asset_sidecar_outbox.revision + 1,
+        updated_at = excluded.updated_at,
+        retry_after = NULL;
+END;
+
+-- Renaming a tag changes the name every user-tagged Asset carries.
+CREATE TRIGGER asset_sidecar_tag_rename
+AFTER UPDATE OF tag_name ON tags
+WHEN old.tag_name IS NOT new.tag_name
+BEGIN
+    INSERT INTO asset_sidecar_outbox (asset_id, revision, updated_at)
+    SELECT asset_id, 1, CAST(unixepoch('subsec') * 1000000 AS INTEGER)
+    FROM asset_tags
+    WHERE tag_id = new.tag_id AND source = 'user'
+    ON CONFLICT (asset_id) DO UPDATE SET
+        revision = asset_sidecar_outbox.revision + 1,
+        updated_at = excluded.updated_at,
+        retry_after = NULL;
+END;
+
+-- A user tag removed directly, by its tag's delete (the cascade fires this
+-- trigger), or by the Asset's purge. The purge deletes the Asset row before
+-- the cascade reaches its tags; the EXISTS keeps a purged Asset unqueued.
+CREATE TRIGGER asset_sidecar_user_tag_delete
+AFTER DELETE ON asset_tags
+WHEN old.source = 'user'
+BEGIN
+    INSERT INTO asset_sidecar_outbox (asset_id, revision, updated_at)
+    SELECT old.asset_id, 1, CAST(unixepoch('subsec') * 1000000 AS INTEGER)
+    WHERE EXISTS (SELECT 1 FROM assets WHERE asset_id = old.asset_id)
+    ON CONFLICT (asset_id) DO UPDATE SET
+        revision = asset_sidecar_outbox.revision + 1,
+        updated_at = excluded.updated_at,
+        retry_after = NULL;
+END;
+
+CREATE TRIGGER asset_sidecar_user_tag_insert
+AFTER INSERT ON asset_tags
+WHEN new.source = 'user'
+BEGIN
+    INSERT INTO asset_sidecar_outbox (asset_id, revision, updated_at)
+    VALUES (new.asset_id, 1, CAST(unixepoch('subsec') * 1000000 AS INTEGER))
+    ON CONFLICT (asset_id) DO UPDATE SET
+        revision = asset_sidecar_outbox.revision + 1,
+        updated_at = excluded.updated_at,
+        retry_after = NULL;
+END;
+
+-- An upsert that turns a tag into a user tag or out of one, such as a
+-- duplicate merge that prefers the user's tag, queues each Asset whose user
+-- tags changed.
+CREATE TRIGGER asset_sidecar_user_tag_update
+AFTER UPDATE ON asset_tags
+WHEN (old.source = 'user' OR new.source = 'user')
+ AND (old.source IS NOT new.source OR old.tag_id IS NOT new.tag_id OR old.asset_id IS NOT new.asset_id)
+BEGIN
+    INSERT INTO asset_sidecar_outbox (asset_id, revision, updated_at)
+    SELECT changed.asset_id, 1, CAST(unixepoch('subsec') * 1000000 AS INTEGER)
+    FROM (
+        SELECT old.asset_id AS asset_id WHERE old.source = 'user'
+        UNION
+        SELECT new.asset_id WHERE new.source = 'user'
+    ) AS changed
+    WHERE EXISTS (SELECT 1 FROM assets WHERE asset_id = changed.asset_id)
+    ON CONFLICT (asset_id) DO UPDATE SET
+        revision = asset_sidecar_outbox.revision + 1,
+        updated_at = excluded.updated_at,
+        retry_after = NULL;
 END;
 
 CREATE TRIGGER event_cover_membership_insert

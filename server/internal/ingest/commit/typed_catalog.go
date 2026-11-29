@@ -156,6 +156,15 @@ func (c *Coordinator) ApplyOCRProjection(ctx context.Context, payload OCRProject
 	return c.submitProjection(ctx, projectionCommit{OCR: &payload})
 }
 
+func (c *Coordinator) ApplyAssetSidecarProjection(ctx context.Context, payload AssetSidecarProjectionApplied) (Result, error) {
+	for _, asset := range payload.Batch.Assets {
+		if asset.AssetID == uuid.Nil || asset.Revision <= 0 {
+			return Result{}, errors.New("invalid asset sidecar projection entry")
+		}
+	}
+	return c.submitProjection(ctx, projectionCommit{AssetSidecar: &payload})
+}
+
 func (c *Coordinator) ApplyReindexProjection(ctx context.Context, payload ReindexProjectionApplied) (Result, error) {
 	if err := validateReindexProjection(payload); err != nil {
 		return Result{}, err

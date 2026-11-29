@@ -36,4 +36,21 @@
 // and otherwise [ErrContentMismatch]; an entry without a sidecar file is
 // [ErrNoSidecar]. Choosing between entries of one Asset that disagree (the
 // newer UpdatedAt wins) is the caller's.
+//
+// The catalog queues an Asset in asset_sidecar_outbox, by trigger, in the
+// transaction of any change to its rating, liked flag, or user tags, and
+// stamps the time of that change; it is the sidecar's UpdatedAt. A
+// [Drainer] publishes the queue at least once. [Due] tells the catalog
+// scheduler whether a pass has work; [Drainer.Publish] runs one bounded
+// pass: it reads each Asset's facts, outbox revision, and entries with no
+// handle open, then for each active Repository opens one fail-fast handle,
+// writes the facts to every present entry not yet at that revision (removing
+// the sidecar of a missing entry, the one a rename left behind, and every
+// sidecar of an Asset whose facts are empty), and closes the handle. Passes
+// never overlap. [AcknowledgeTx] then records the pass in the commit
+// coordinator's writer transaction: each reached entry, with its typed
+// [Skip], in asset_sidecar_entries, and the Asset as published only when
+// every entry holds the revision that is still current. A busy or failing
+// Repository defers the Asset by [BusyRetry] or [FailureRetry]; one that is
+// not active leaves it queued, not due, until it is.
 package assetsidecar
