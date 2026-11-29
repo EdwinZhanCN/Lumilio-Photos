@@ -3,7 +3,7 @@
 Status: active, created 2026-10-28. Phase 0 (SC0) is done (2026-11-29, #292): the
 fresh-catalog loss test and the sidecar name-limit rule landed, and the
 classification check found one gap for SC1 (see the Phase 0 results). Phase 1
-(SC1) is done (2026-11-29): the `storage/assetsidecar` package, the inverse
+(SC1) is done (2026-11-29, #293): the `storage/assetsidecar` package, the inverse
 path parser, the typed skips, and the mirror as a private-state class summary
 (see the Phase 1 results). Next step: SC2. The owner decided the
 format, the location, and the first-phase scope on 2026-10-28 (see
@@ -235,7 +235,7 @@ not a second source of truth.
 - Cover the round trip, tolerance of added fields, a mismatched
   `content_id`, and a torn temp file left behind by a crash.
 
-**Phase 1 results (SC1, 2026-11-29).**
+**Phase 1 results (SC1, 2026-11-29, #293).**
 
 - **The package** is `server/internal/storage/assetsidecar` (storage group).
   It imports `storage` for `RepositoryFS`, so `storage` itself never imports
