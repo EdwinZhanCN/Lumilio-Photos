@@ -105,7 +105,10 @@ func TestCompletedChunkedUploadLeavesNoSession(t *testing.T) {
 		t.Errorf("the completed session is still held in memory: %+v", progress.Sessions)
 	}
 
-	// Open and adopt move whatever work/ holds under a recovery receipt.
+	// Open and adopt move whatever work/ holds under a recovery receipt. The
+	// receipt completes at ingest, while later stages are still writing
+	// artifacts through work/tmp, so only a settled pipeline has none.
+	s.waitProcessingSettled()
 	work, err := layout.ClassDir(layout.Work)
 	if err != nil {
 		t.Fatal(err)

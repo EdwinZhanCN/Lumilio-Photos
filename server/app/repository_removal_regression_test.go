@@ -21,6 +21,8 @@ func TestLifecycleRegressionRepositoryRemovalPurgesMissingOnlyAssets(t *testing.
 	}
 	assetID := listed[0].AssetID
 
+	// Windows refuses to remove a file a processor still holds open.
+	server.waitProcessingSettled()
 	if err := os.Remove(target); err != nil {
 		t.Fatal(err)
 	}
