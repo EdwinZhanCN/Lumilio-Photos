@@ -26,7 +26,9 @@
 // for a private path that was stored as text, from [Parse]. A media Path
 // comes from [ParseMedia], which rejects the names [IsReserved] reports.
 // No other package spells .lumilio; the Atlas rules private-path-spelling
-// and private-path-construction enforce that.
+// and private-path-construction enforce that. [AssetSidecar] refuses an
+// entry whose sidecar path cannot exist on every supported volume
+// ([ErrAssetSidecarUnrepresentable]); no constructor truncates a name.
 //
 // # Root names
 //
