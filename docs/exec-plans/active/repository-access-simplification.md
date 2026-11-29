@@ -5,8 +5,11 @@ Status: active, created 2026-10-28. Phase 0 landed 2026-11-28 (RA0,
 skipped unless `LUMILIO_ACCESS_PHASE0=1` (see Phase 0). Phase 1 landed
 2026-11-28 (RA1): the lock order is in `docs/architecture.md`, the
 context-free acquisition APIs are gone, and the Atlas `bounded-waits` rule
-rejects an unbounded wait (see Phase 1). Phases 2–5 have not started; next
-is Phase 2 (RA2). The
+rejects an unbounded wait (see Phase 1). Phase 2 landed 2026-11-28 (RA2):
+handles fail fast, lifecycle operations exclude one another through the
+lifecycle mutex, the barrier operations drain under a deadline, and busy
+maps to a retry (see Phase 2). Phases 3–5 have not started; next is Phase 3
+(RA3). The
 mitigation for [postmortem 0004](../../../.agents/postmortems/0004-repository-lease-deadlocks.md)
 breaks the four cycles found on 2026-10-28 and bounds every lease wait to
 `RepositoryLeaseWait` (30 s). Any cycle that is still possible now fails one
@@ -290,6 +293,45 @@ and RL0–RL4, not from the audit above.
   lifecycle mutex alone.
 - Keep the catalog `maintenance` row in step with the in-memory flag, so
   that startup recovery still finds interrupted operations.
+- Landed 2026-11-28 (RA2):
+  - The gate moved out of `storage` into `server/internal/storage/access`:
+    per Repository a maintenance count and an in-flight handle count, and a
+    FIFO shared/exclusive lifecycle mutex with a bounded wait
+    (`RepositoryLeaseWait`) that handles never take. `MaintenanceBarrier`
+    enters, drains under a deadline (busy at the deadline), and leaves; a
+    Storage Location's barrier covers its children.
+  - `OpenContext` counts the handle before it re-reads the catalog row, then
+    refuses busy under a barrier, a Location barrier, or a `maintenance` row.
+    A barrier entered after the count waits for the handle; a handle that
+    arrives after the barrier is refused before it reads the row. So no
+    handle writes into a tree after a barrier operation commits.
+  - Busy is a retry: scan batch and ingest macro jobs and the guarded asset
+    stages snooze (`queue.RepositoryBusySnooze`, 5 s, no failure budget
+    spent); `api.WriteProblem` answers every busy cause with the 503
+    `repository/busy` Problem and `Retry-After: 5`, except the storage
+    commands' own `storage/busy`. A busy merge keeps its upload session
+    (`SessionManager.SettleFailedMerge`).
+  - Catalog row: remove, Storage Location reconnect, and now every
+    Repository reconnect record maintenance in the row. Two barriers stay in
+    memory, because a row would be wrong there. Register-copy's new identity
+    has no row until the copy commits, and the copied identity's row (if
+    any) describes another tree that the copy does not touch. Storage
+    Location delete has no child Repository and no journal: a `maintenance`
+    status would outlive a crash with nothing to clear it.
+  - Startup recovery ends the catalog maintenance an interrupted remove or
+    reconnect left, and, once every journal is settled, any row still in
+    maintenance that no journal owns (a reconnect enters maintenance before
+    its journal begins). The reconciler skips `maintenance` rows and never
+    clears them. A row stuck in maintenance makes that Repository's jobs
+    snooze every 5 s and its requests answer busy; the operator's way out
+    is a Server restart, which runs that recovery.
+  - Phase 0: the writer test, the stress test (its probe now matches a
+    goroutine parked under `OpenContext` in the access package), and the
+    session-manager test pass without the opt-in. The Phase 4 tests still
+    fail with it: the barrier drain answers busy after 1 s.
+  - Limit: `DownloadAssets` writes its zip headers before it opens the
+    first original, so a busy Repository there ends the stream, not a
+    Problem.
 
 ### Phase 3 — Nothing waits inside the catalog transaction
 

@@ -79,8 +79,9 @@ invariant with no enforcement.
 - **Background results have one writer.** Workers compute; the commit
   coordinator alone applies their results and checks each result's fence.
 - **Every wait has a deadline.** A wait on a Repository or Storage Location
-  lease, runtime ownership, governor admission, or SQLite's writer ends when
-  its context does. Requests pass their request context and jobs their job
+  lifecycle mutex or maintenance barrier, runtime ownership, governor
+  admission, or SQLite's writer ends when its context does; a Repository
+  handle open never waits. Requests pass their request context and jobs their job
   context. Cleanup that must land after its caller's context ended bounds a
   detached context with `catalogtx.CleanupContext`. The Atlas
   `bounded-waits` rule rejects a `context.Background`, `context.TODO`, or
@@ -122,16 +123,22 @@ never wait for one above it in this list.
 1. **Runtime ownership.** The OS lock on a Repository or Storage Location
    tree, claimed under the manager's ownership mutex. A claim whose context
    has no deadline waits at most 5 s.
-2. **Lifecycle mutex.** It lands in RA2 (repository-access Phase 2):
-   lifecycle operations exclude one another through it, and handles never
-   touch it. Until then, the lease's write mode plays this part. A lifecycle
-   operation takes the Storage Location's read lease, then its
-   Repositories' write leases in UUID order.
-3. **Maintenance barrier.** It also lands in RA2, replacing today's
-   Repository lease. Today a handle (`RepositoryFSFactory.OpenContext`)
-   holds a read lease and a lifecycle operation waits for the write lease. A
-   lease wait whose context has no deadline ends after
-   `RepositoryLeaseWait`.
+2. **Lifecycle mutex.** Lifecycle operations exclude one another through
+   it (`storage/access`); handles never touch it. A lifecycle operation
+   takes the Storage Location's mutex shared (exclusive for an operation on
+   the Location itself), then its Repositories' mutexes in UUID order. Rename,
+   add, initialize, open, adopt-primary, and the reconciler take only this
+   mutex.
+3. **Maintenance barrier.** Remove, Repository reconnect, register-copy,
+   Storage Location reconnect, and Storage Location delete enter it under
+   their lifecycle mutex: in memory, and in the catalog row where one
+   records it. From then on a handle (`RepositoryFSFactory.OpenContext`) is
+   refused at once with `ErrRepositoryBusy`; the operation waits, with a
+   deadline, for the handles already open to close, does its work, commits,
+   and leaves. A Storage Location's barrier covers its child Repositories. A
+   lifecycle wait whose context has no deadline ends after
+   `access.RepositoryLeaseWait`. A busy refusal is a retry: River jobs
+   snooze, and HTTP answers the `repository/busy` Problem.
 4. **Governor admission.** `execution.Governor` admits background work.
 5. **Upload session mutex.** It guards `SessionManager`'s session map.
 6. **`clusterRebuildMu`.** A face cluster rebuild holds it while it waits
@@ -144,9 +151,10 @@ Today's code still breaks this order in places, and later phases of the
 [repository-access plan](exec-plans/active/repository-access-simplification.md)
 remove them:
 
-- A handle open waits for the read lease while its caller holds governor
-  admission or the upload session mutex. RA2 makes opens fail fast instead
-  of waiting. Phase 4 moves the session manager's opens out of its mutex.
+- A handle stays open across a wait for governor admission, the network,
+  inference, or SQLite's writer, so a barrier drain can answer busy where it
+  could have proceeded. Phase 4 closes those handles before the wait and
+  moves the session manager's opens out of its mutex.
 - Face apply opens a Repository handle inside the writer transaction. Phase 3
   removes that open and replaces `clusterRebuildMu`. Apply only tries the
   mutex (`TryRLock`), so it never waits for it while holding the writer.
