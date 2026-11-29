@@ -7,7 +7,7 @@ classification check found one gap for SC1 (see the Phase 0 results). Phase 1
 path parser, the typed skips, and the mirror as a private-state class summary
 (see the Phase 1 results). Phase 2 (SC2) is done (2026-11-29, #294): the outbox
 and its triggers in the baseline, and the commit-woken drain (see the Phase 2
-results). Phase 3 (SC3) is done (2026-11-29): every path that creates an
+results). Phase 3 (SC3) is done (2026-11-29, #295): every path that creates an
 Asset for an entry restores a proven sidecar, and the Phase 0 test is
 inverted into the acceptance test (see the Phase 3 results). Next step: SC4.
 The owner decided the
