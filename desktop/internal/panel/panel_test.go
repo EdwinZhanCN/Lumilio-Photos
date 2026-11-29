@@ -553,8 +553,16 @@ func TestEveryPageBuildsInEveryLanguage(t *testing.T) {
 					snapshot.Host.SettingsNavigation.Route = route
 					snapshot.Lumen.InstallerAvailable, snapshot.Lumen.ProcessAvailable = true, true
 					snapshot.Lumen.InstallPhase = dto.LumenInstalled
-					snapshot.Lumen.AvailablePresets = []string{"minimal", "basic"}
-					snapshot.Lumen.AvailableProfiles = []string{"macos-arm64-metal"}
+					snapshot.Lumen.AvailableRuntimes = []string{"metal", "cpu"}
+					snapshot.Lumen.Setup = dto.LumenSetup{
+						Capabilities: []string{"siglip", "bioclip"}, SigLIPModel: "siglip2-base-patch16-224",
+						BioCLIPDataset: "TreeOfLife200MCore", Runtime: "metal", CacheDir: "/models",
+					}
+					snapshot.Lumen.Control = dto.LumenControlStatus{
+						Connected: true, Phase: dto.LumenControlStarting,
+						Download: &dto.LumenDownloadProgress{Model: "bioclip-2", BytesDone: 1 << 20, BytesTotal: 4 << 30},
+						Services: []dto.LumenServiceStatus{{Service: "bioclip-2", Phase: dto.LumenControlDownloading}},
+					}
 					snapshot.Update.ProviderAvailable = true
 					snapshot.Update.AvailableVersion = "26.2.0"
 				})

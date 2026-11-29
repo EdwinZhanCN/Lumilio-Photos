@@ -16,30 +16,12 @@ type FaceResultMeta struct {
 	ModelID        string    `json:"model_id"`           // 模型标识
 }
 
-// FaceBoundingBox 表示人脸边界框（兼容 lumen-sdk 格式）
+// FaceBoundingBox is a face rectangle by its top-left and bottom-right corners.
 type FaceBoundingBox struct {
 	X1 float32 `json:"x1"` // 左上角 X 坐标
 	Y1 float32 `json:"y1"` // 左上角 Y 坐标
 	X2 float32 `json:"x2"` // 右下角 X 坐标
 	Y2 float32 `json:"y2"` // 右下角 Y 坐标
-}
-
-// NewFaceBoundingBoxFromLumen 从 lumen-sdk 的 []float32 创建 FaceBoundingBox
-func NewFaceBoundingBoxFromLumen(bbox []float32) *FaceBoundingBox {
-	if len(bbox) < 4 {
-		return nil
-	}
-	return &FaceBoundingBox{
-		X1: bbox[0],
-		Y1: bbox[1],
-		X2: bbox[2],
-		Y2: bbox[3],
-	}
-}
-
-// ToLumenFormat 转换为 lumen-sdk 格式的 []float32
-func (fb *FaceBoundingBox) ToLumenFormat() []float32 {
-	return []float32{fb.X1, fb.Y1, fb.X2, fb.Y2}
 }
 
 // GetWidth 获取边界框宽度
@@ -75,16 +57,6 @@ func (fb *FaceBoundingBox) SerializeToJSON() ([]byte, error) {
 // FaceLandmarks 表示面部关键点
 type FaceLandmarks struct {
 	Points []float32 `json:"points"` // 关键点坐标数组 [x1,y1,x2,y2,...]
-}
-
-// NewFaceLandmarksFromLumen 从 lumen-sdk 的 []float32 创建 FaceLandmarks
-func NewFaceLandmarksFromLumen(landmarks []float32) *FaceLandmarks {
-	if len(landmarks) == 0 {
-		return nil
-	}
-	return &FaceLandmarks{
-		Points: landmarks,
-	}
 }
 
 // GetPointCount 获取关键点数量

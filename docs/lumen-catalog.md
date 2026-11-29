@@ -1,73 +1,66 @@
-# Pinned Lumen Hub release (`lumen.lock.json`)
+# Pinned Lumi release (`lumen.lock.json`)
 
-Photos embeds one immutable Lumen Hub release for its managed Desktop path.
-`lumen.lock.json` is the dependency boundary; it does not attempt to mirror the
-complete Hub product model.
+Photos embeds one immutable [Lumi](https://github.com/EdwinZhanCN/lumi)
+release. Desktop installs and supervises it, and the Docker deployment runs
+the same release's container image. Lumi owns its product model: the
+capability catalog, model revisions, and the derived `lumid.toml`.
 
 ## Owned files
 
-- `lumen.lock.json` — schema version 2. `release` is the selected Hub tag;
-  `revision`, manifest hash, generated catalog hash, and vendored control-proto
-  hash are derived by reconciliation.
-- `desktop/internal/lumen/release_catalog.go` — generated Desktop artifact
-  records and the small official preset ID list published by that release.
-- `desktop/internal/lumen/controlv1/control.proto` — vendored byte-for-byte from
-  the pinned Hub revision.
+- `lumen.lock.json` — schema version 3. `release` is the selected Lumi tag;
+  every other field is derived: the tag's commit (`revision`), the hash of the
+  release's `SHA256SUMS`, the image `ghcr.io/edwinzhancn/lumi:<version>@sha256:…`,
+  the hash of the generated catalog, and the hash of Lumi's
+  `proto/lumi/control/v2/control.proto` at the revision.
+- `desktop/internal/lumen/release_catalog.go` — generated; the archive name,
+  URL, and SHA-256 for each Desktop platform (`darwin/arm64`,
+  `windows/amd64`, `windows/arm64`).
+- The `image:` lines of `deploy/compose/compose.yml` and
+  `deploy/compose/lumi.compose.yml` — rewritten to the locked image.
 
-The generated catalog contains only facts required to install and launch the
-pinned binary. Models, datasets, service graphs, backend runtime strings, and
-Hub YAML semantics remain owned by Hub.
+Desktop speaks Lumi's control API through the Lumen SDK's generated
+`proto/lumi/control/v2` package; Photos vendors no proto.
 
 ## Deterministic and remote commands
 
-Pin, reconcile, and verify:
-[lumilio-pin-reconcile](../.agents/skills/lumilio-pin-reconcile/SKILL.md).
-
-```text
-task lumen:check                  # committed local state only; no network
+```sh
+task lumen:check                  # offline, every PR
 task lumen:verify                 # prove the current pin against GitHub
-task lumen:sync                   # remotely verify and reconcile current tag
-task lumen:sync RELEASE=vX.Y.Z    # select and reconcile a new Hub release
+task lumen:sync                   # reconcile derived fields for the current release
+task lumen:sync RELEASE=vX.Y.Z    # select and reconcile a new Lumi release
 ```
 
-`lumen:check` verifies the generated catalog hash and release, the vendored
-proto hash, and the Compose preset references. It is safe for every CI run and
-cannot fail because GitHub or its release CDN is unavailable.
+`lumen:check` validates the lock, the catalog hash and its release, and that
+both compose files run exactly the locked image whose tag is the release. It
+needs no network.
 
-`lumen:verify` and `lumen:sync` additionally require:
+`lumen:verify` and `lumen:sync` prove against GitHub and GHCR:
 
-1. a schema-version-2 `manifest.json` whose version matches the tag;
-2. a checksum file that explicitly covers `manifest.json` and every referenced
-   artifact;
-3. all Desktop profiles and all Compose preset IDs;
-4. a tag revision matching the lock; and
-5. a control proto matching the pinned Hub revision.
+1. `SHA256SUMS` of the release lists an archive for every Desktop platform;
+2. the tag resolves to a commit;
+3. Lumi's `control.proto` at that commit declares the same services,
+   messages, fields, and enums as the SDK's generated `controlv2` that Desktop
+   compiles against;
+4. the image tag resolves to a manifest digest.
 
-`sync` writes the lock and generated catalog atomically after all remote checks
-succeed. Renovate may propose a release tag, but a maintainer performs this
-reconciliation and reviews the complete generated diff.
+`sync` writes the lock, the catalog, and the compose images only after every
+check passes.
 
 ## Runtime ownership
 
-Desktop persists only setup intent: preset, download region, and model-cache
-directory. Before a managed start it invokes the exact installed binary:
-
-```text
-lumen-hub config render --target desktop ...
-```
-
-That binary uses `lumen-schema`, validates the result, and writes the derived
-configuration. Desktop never reconstructs or validates Hub YAML itself.
-
-Site documentation is explanatory content, not a machine consumer of this
-catalog. Descriptive copy may evolve independently so long as it does not
-become a second runtime configuration implementation.
+Desktop persists its setup: capabilities, SigLIP model, BioCLIP dataset,
+runtime, and model-cache directory. Before every start it applies the setup
+with the installed `lumi apply --no-start`, so Lumi alone derives
+`lumid.toml`; the managed node serves `127.0.0.1:50051` with discovery off.
+Desktop's supervisor runs `lumid`, reads readiness and status from
+`WatchStatus`, and stops it with `Shutdown` and the `lumid.token` bearer
+before it kills.
 
 ## Upgrade order
 
-1. Apply and publish the Hub change under a new immutable tag.
-2. In Photos, run `task lumen:sync RELEASE=<new-tag>`.
-3. Review and commit `lumen.lock.json`, the generated release catalog, and any
-   vendored proto change together.
-4. Run `task lumen:check` on every normal change and `task lumen:verify` at the
-   dependency/release boundary.
+1. Publish the Lumi release (archives, `SHA256SUMS`, and the image).
+2. If its control API changed, release the Lumen SDK with the regenerated
+   `controlv2` and bump it in Photos first; `sync` refuses a proto the SDK
+   does not match.
+3. `task lumen:sync RELEASE=<tag>`, then commit the lock, the catalog, and the
+   compose files together.

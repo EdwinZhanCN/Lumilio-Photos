@@ -8,63 +8,51 @@ import (
 	"server/internal/catalog/repo"
 	"server/internal/media/imagesource"
 
-	"github.com/edwinzhancn/lumen-sdk/pkg/discovery"
-	"github.com/edwinzhancn/lumen-sdk/pkg/types"
+	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
 	"github.com/google/uuid"
 )
 
 type semanticTestLumenStub struct {
-	fastCalls           int
-	normalCalls         int
+	textCalls           int
 	imageCalls          int
 	lastImage           *imagesource.MLImage
+	lastSpace           string
 	available           bool
 	imageEmbedAvailable bool
 	modelID             string
 	vector              []float32
 }
 
-func (s *semanticTestLumenStub) SemanticTextEmbed(context.Context, []byte) (*types.EmbeddingV1, error) {
-	s.normalCalls++
-	return &types.EmbeddingV1{ModelID: s.modelID, Vector: append([]float32(nil), s.vector...)}, nil
+func (s *semanticTestLumenStub) SemanticTextEmbed(_ context.Context, _, space string) (*homenative.Embedding, error) {
+	s.textCalls++
+	s.lastSpace = space
+	return &homenative.Embedding{Space: s.modelID, Vector: append([]float32(nil), s.vector...)}, nil
 }
 
-func (s *semanticTestLumenStub) SemanticTextEmbedFast(context.Context, []byte) (*types.EmbeddingV1, error) {
-	s.fastCalls++
-	return &types.EmbeddingV1{ModelID: s.modelID, Vector: append([]float32(nil), s.vector...)}, nil
-}
-
-func (s *semanticTestLumenStub) SemanticImageEmbed(_ context.Context, imageData *imagesource.MLImage) (*types.EmbeddingV1, error) {
+func (s *semanticTestLumenStub) SemanticImageEmbed(_ context.Context, imageData *imagesource.MLImage, space string) (*homenative.Embedding, error) {
 	s.imageCalls++
 	s.lastImage = imageData
-	return &types.EmbeddingV1{ModelID: s.modelID, Vector: append([]float32(nil), s.vector...)}, nil
+	s.lastSpace = space
+	return &homenative.Embedding{Space: s.modelID, Vector: append([]float32(nil), s.vector...)}, nil
 }
 
-func (s *semanticTestLumenStub) BioClipClassify(context.Context, *imagesource.MLImage, int) ([]types.Label, error) {
+func (s *semanticTestLumenStub) SpeciesClassify(context.Context, *imagesource.MLImage, int) (*homenative.Classification, error) {
 	panic("not implemented")
 }
 
-func (s *semanticTestLumenStub) FaceRecognition(context.Context, *imagesource.MLImage) (*types.FaceV1, error) {
+func (s *semanticTestLumenStub) FaceRecognition(context.Context, *imagesource.MLImage) (*homenative.Faces, error) {
 	panic("not implemented")
 }
 
-func (s *semanticTestLumenStub) OCR(context.Context, *imagesource.MLImage) (*types.OCRV1, error) {
-	panic("not implemented")
-}
-
-func (s *semanticTestLumenStub) GetAvailableModels(context.Context) ([]*discovery.NodeInfo, error) {
-	panic("not implemented")
-}
-
-func (s *semanticTestLumenStub) WarmupTasks(context.Context, []string) map[string]bool {
+func (s *semanticTestLumenStub) OCR(context.Context, *imagesource.MLImage) (*homenative.TextRegions, error) {
 	panic("not implemented")
 }
 
 func (s *semanticTestLumenStub) IsTaskAvailable(taskName string) bool {
 	switch taskName {
-	case types.TaskSemanticImageEmbed:
+	case LumenTaskSemanticImageEmbed:
 		return s.imageEmbedAvailable
-	case types.TaskSemanticTextEmbed:
+	case LumenTaskSemanticTextEmbed:
 		return s.available
 	default:
 		return false
@@ -77,14 +65,6 @@ func (s *semanticTestLumenStub) Start(context.Context) error {
 
 func (s *semanticTestLumenStub) Close() error {
 	panic("not implemented")
-}
-
-func (s *semanticTestLumenStub) PoolStats() PoolStats {
-	return PoolStats{}
-}
-
-func (s *semanticTestLumenStub) GetNodes() []*discovery.NodeInfo {
-	return nil
 }
 
 func (s *semanticTestLumenStub) RuntimeSnapshot() LumenRuntimeSnapshot {
@@ -131,12 +111,12 @@ func (s *semanticTestEmbeddingStub) GetSearchQueryEmbedding(context.Context, uui
 	return PrimaryEmbedding{}, nil
 }
 
-func TestResolveSemanticQueryEmbeddingUsesRequestedPath(t *testing.T) {
+func TestResolveSemanticQueryEmbeddingReturnsTheEmbeddingSpace(t *testing.T) {
 	t.Parallel()
 
 	lumen := &semanticTestLumenStub{
 		available: true,
-		modelID:   "CN-CLIP_ViT-L-14_onnx",
+		modelID:   "siglip2-base-patch16-224/v1",
 		vector:    []float32{0.1, 0.2, 0.3},
 	}
 	svc := &assetService{
@@ -144,26 +124,15 @@ func TestResolveSemanticQueryEmbeddingUsesRequestedPath(t *testing.T) {
 		embeddingService: &semanticTestEmbeddingStub{},
 	}
 
-	fastEmbedding, err := svc.resolveSemanticQueryEmbedding(context.Background(), "forest", true)
+	embedding, err := svc.resolveSemanticQueryEmbedding(context.Background(), "forest")
 	if err != nil {
-		t.Fatalf("resolveSemanticQueryEmbedding fast returned error: %v", err)
+		t.Fatalf("resolveSemanticQueryEmbedding returned error: %v", err)
 	}
-	if lumen.fastCalls != 1 || lumen.normalCalls != 0 {
-		t.Fatalf("expected fast path only, got fast=%d normal=%d", lumen.fastCalls, lumen.normalCalls)
+	if lumen.textCalls != 1 || lumen.lastSpace != "" {
+		t.Fatalf("text embed calls = %d with space %q, want one unpinned call", lumen.textCalls, lumen.lastSpace)
 	}
-	if len(fastEmbedding.Vector) != 3 {
-		t.Fatalf("expected fast embedding dimensions to be preserved, got %d", len(fastEmbedding.Vector))
-	}
-
-	normalEmbedding, err := svc.resolveSemanticQueryEmbedding(context.Background(), "forest", false)
-	if err != nil {
-		t.Fatalf("resolveSemanticQueryEmbedding normal returned error: %v", err)
-	}
-	if lumen.fastCalls != 1 || lumen.normalCalls != 1 {
-		t.Fatalf("expected one fast and one normal call, got fast=%d normal=%d", lumen.fastCalls, lumen.normalCalls)
-	}
-	if normalEmbedding.ModelID != "CN-CLIP_ViT-L-14_onnx" {
-		t.Fatalf("unexpected model id: %s", normalEmbedding.ModelID)
+	if len(embedding.Vector) != 3 || embedding.Space != "siglip2-base-patch16-224/v1" {
+		t.Fatalf("embedding = %d values in space %q", len(embedding.Vector), embedding.Space)
 	}
 }
 

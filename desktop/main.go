@@ -4,6 +4,7 @@ import (
 	"context"
 	"embed"
 	"errors"
+	"fmt"
 	"io/fs"
 	"log"
 	"os"
@@ -76,9 +77,14 @@ func main() {
 		// write it back or treat a corrupt settings file as onboarding success.
 		settings = runtimeconfig.DefaultSettings()
 	}
-	lumenCacheDir := settings.LumenCacheDir
-	if lumenCacheDir == "" {
-		lumenCacheDir = paths.LumenModels
+	// The default model cache must exist before Settings can offer it.
+	if err := platform.EnsurePrivateDirectory(paths.LumenModels); err != nil {
+		log.Printf("Desktop Lumi model cache is unavailable: %v", err)
+	}
+	lumenRuntimes := lumen.CurrentRuntimes()
+	lumenSetup := lumen.DefaultSetup(lumenRuntimes, paths.LumenModels)
+	if settings.LumenSetup != nil {
+		lumenSetup = settings.LumenSetup.Clone()
 	}
 	configStore := runtimeconfig.NewStore(paths)
 	configured := false
@@ -114,10 +120,6 @@ func main() {
 	configured = configured && resourceErr == nil && !configRecovery
 	lumenInstalled := false
 	lumenVersion := ""
-	lumenProfile := ""
-	if profile, available := lumen.CurrentReleaseProfile(); available {
-		lumenProfile = profile
-	}
 	lumenRecovery := false
 	if reconcileErr := lumen.ReconcileOfficialReleaseInstall(paths.LumenDir); reconcileErr != nil {
 		log.Printf("Desktop Lumen installation journal requires recovery: %v", reconcileErr)
@@ -126,7 +128,6 @@ func main() {
 	if current, currentErr := lumen.LoadCurrent(paths.LumenDir); currentErr == nil {
 		lumenInstalled = true
 		lumenVersion = current.Version
-		lumenProfile = current.Profile
 	} else if !errors.Is(currentErr, os.ErrNotExist) {
 		log.Printf("Desktop Lumen installation requires recovery: %v", currentErr)
 		lumenRecovery = true
@@ -152,25 +153,29 @@ func main() {
 	configController := runtimeconfig.NewTransactionController(configStore, store, operations, runtimeController)
 	var lumenInstaller lumen.Installer
 	var lumenFactory lumen.Factory
-	if _, available := lumen.CurrentReleaseProfile(); available {
+	if lumen.ReleaseAvailable(lumen.CurrentPlatform()) {
 		lumenInstaller = lumen.NewOfficialReleaseInstaller(paths.LumenDir)
 		lumenFactory = lumen.CurrentFactory{
 			Root: paths.LumenDir, ConfigPath: paths.LumenConfig,
 			OwnerLock: paths.LumenOwner, Endpoint: lumen.DefaultEndpoint,
-			Prepare: func(ctx context.Context, _ string, hubBinary string) error {
+			// Every start applies the saved setup with the installed lumi,
+			// so lumid.toml is always derived from it.
+			Prepare: func(ctx context.Context, runtime, lumiBinary string) error {
 				currentSettings, err := runtimeconfig.LoadSettings(paths.SettingsFile)
 				if err != nil {
 					return err
 				}
-				cacheDir := currentSettings.LumenCacheDir
-				if cacheDir == "" {
-					cacheDir = paths.LumenModels
+				if currentSettings.LumenSetup == nil {
+					return errors.New("Lumi has no saved setup")
 				}
-				intent, err := lumen.NewSetupIntent(paths.LumenConfig, cacheDir, currentSettings.Region, currentSettings.LumenPreset)
+				setup, err := lumen.CanonicalSetup(*currentSettings.LumenSetup)
 				if err != nil {
 					return err
 				}
-				return lumen.ReconcileSetupConfig(ctx, hubBinary, intent)
+				if setup.Runtime != runtime {
+					return fmt.Errorf("the saved Lumi runtime %q is not the requested %q", setup.Runtime, runtime)
+				}
+				return lumen.ApplySetup(ctx, lumiBinary, paths.LumenHome, currentSettings.Region, setup)
 			},
 		}
 	}
@@ -178,17 +183,16 @@ func main() {
 		Store: store, Operations: operations,
 		Desired:    runtimeconfig.NewLumenDesiredStateStore(paths.SettingsFile),
 		SetupStore: runtimeconfig.NewLumenSetupStore(paths.SettingsFile),
-		ValidateSetup: func(ctx context.Context, preset, cacheDir string) error {
+		ValidateSetup: func(ctx context.Context, setup dto.LumenSetup) error {
 			currentSettings, err := runtimeconfig.LoadSettings(paths.SettingsFile)
 			if err != nil {
 				return err
 			}
-			return lumen.ValidateInstalledSetup(ctx, paths.LumenDir, paths.LumenConfig, cacheDir, currentSettings.Region, preset)
+			return lumen.ValidateInstalledSetup(ctx, paths.LumenDir, currentSettings.Region, setup)
 		},
 		Installer: lumenInstaller, Factory: lumenFactory,
-		Installed: lumenInstalled, InstalledVer: lumenVersion, Profile: lumenProfile,
-		Preset: settings.LumenPreset, CacheDir: lumenCacheDir,
-		Profiles: lumen.CurrentReleaseProfiles(), Presets: lumen.SetupPresetNames(),
+		Installed: lumenInstalled, InstalledVer: lumenVersion,
+		Setup: lumenSetup, Runtimes: lumenRuntimes,
 		Endpoint: lumen.DefaultEndpoint,
 	})
 	storageController := storage.NewController(storage.Options{

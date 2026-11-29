@@ -15,18 +15,6 @@ func rotatedJPEG(t *testing.T) []byte {
 	return append(append(append([]byte{}, src[:2]...), segment...), src[2:]...)
 }
 
-func TestMLDecodeUsesDisplayOrientation(t *testing.T) {
-	StartVips()
-	img, err := decodeForML(rotatedJPEG(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer img.Close()
-	if img.Width() != 40 || img.Height() != 80 {
-		t.Fatalf("dimensions %dx%d, want 40x80", img.Width(), img.Height())
-	}
-}
-
 func TestImagingRejectsInvalidBounds(t *testing.T) {
 	StartVips()
 	src := synthJPEG(t, 80, 40)
@@ -35,9 +23,6 @@ func TestImagingRejectsInvalidBounds(t *testing.T) {
 	}
 	if _, err := runStreamThumbnails(src, map[string][2]int{"bad": {0, 40}}); err == nil {
 		t.Error("zero thumbnail width accepted")
-	}
-	if _, err := DecodeRGBResizeExact(src, 0, 40, KernelBilinear); err == nil {
-		t.Error("zero ML width accepted")
 	}
 }
 
@@ -64,19 +49,6 @@ func TestThumbnailAndExportOrientation(t *testing.T) {
 	}
 	if bytes.Equal(src, exported) {
 		t.Fatal("source returned without encoding")
-	}
-}
-
-func TestMLRectangularCenterCrop(t *testing.T) {
-	StartVips()
-	for _, dim := range [][2]int{{40, 80}, {80, 40}, {40, 40}} {
-		rgb, err := DecodeRGBShortestEdgeCenterCrop(synthJPEG(t, 80, 40), dim[0], dim[1], KernelBicubic)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if rgb.Width != dim[0] || rgb.Height != dim[1] || len(rgb.Data) != dim[0]*dim[1]*3 {
-			t.Fatalf("invalid crop: %+v", rgb)
-		}
 	}
 }
 

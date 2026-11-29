@@ -13,26 +13,26 @@ import (
 	"desktop/internal/operation"
 )
 
-// ReadinessProbe performs the Hub's protocol-level version/profile handshake.
+// ReadinessProbe performs lumid's protocol-level version and runtime handshake.
 // A TCP listener alone is not sufficient evidence of ownership or readiness.
 type ReadinessProbe func(context.Context, string, string) error
 
 // ExecFactory is the production process boundary. The installed artifact is
 // selected by the signed/current pointer supplied by the host; PATH lookup is
-// deliberately impossible. The Hub must implement the parent-liveness and
-// launch-token contract described by the Desktop plan.
+// deliberately impossible. The supervisor wrapper implements the
+// parent-liveness and launch-token contract.
 type ExecFactory struct {
 	Binary       string
 	Args         []string
 	WorkDir      string
 	OwnerLock    string
-	Profile      string
+	Runtime      string
 	Endpoint     string
 	Probe        ReadinessProbe
 	ProbeTimeout time.Duration
 }
 
-func (f ExecFactory) Start(parent context.Context, id uint64, profile string) (Process, error) {
+func (f ExecFactory) Start(parent context.Context, id uint64, runtime string) (Process, error) {
 	if strings.TrimSpace(f.Binary) == "" {
 		return Process{}, operationError(dto.ErrorLumenNotInstalled, "Lumen executable is not installed")
 	}
@@ -53,12 +53,7 @@ func (f ExecFactory) Start(parent context.Context, id uint64, profile string) (P
 	cmd.Dir = f.WorkDir
 	cmd.Env = append(os.Environ(),
 		"LUMILIO_LAUNCH_TOKEN="+owner.Token(),
-		"LUMILIO_PROFILE="+profile,
 		"LUMILIO_PARENT_LIVENESS=required",
-		// The Desktop Hub binds loopback. Advertising that same address keeps
-		// existing Desktop manifests (which predate the static node) working
-		// through mDNS without exposing inference on a LAN interface.
-		"ADVERTISE_IP=127.0.0.1",
 	)
 	configureProcessGroup(cmd)
 	closeChildLiveness, closeParentLiveness, err := attachParentLiveness(cmd)
@@ -118,7 +113,7 @@ func (f ExecFactory) Start(parent context.Context, id uint64, profile string) (P
 			probeCtx, probeCancel = context.WithTimeout(ctx, f.ProbeTimeout)
 			defer probeCancel()
 		}
-		if err := f.Probe(probeCtx, profile, owner.Token()); err != nil {
+		if err := f.Probe(probeCtx, runtime, owner.Token()); err != nil {
 			cancel()
 			terminateProcessTree(cmd)
 			return
@@ -129,7 +124,7 @@ func (f ExecFactory) Start(parent context.Context, id uint64, profile string) (P
 		}
 	}()
 	_ = id // the process identity is tracked by Controller's Process.ID.
-	return Process{ID: id, Cancel: stop, Lifetime: ctx, Done: done, Ready: ready, Profile: profile}, nil
+	return Process{ID: id, Cancel: stop, Lifetime: ctx, Done: done, Ready: ready, Runtime: runtime}, nil
 }
 
 func operationError(code dto.ErrorCode, message string) error {

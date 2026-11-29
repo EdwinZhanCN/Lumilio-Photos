@@ -13,19 +13,18 @@ import (
 	"server/internal/media/imaging"
 )
 
-func TestProcessMLImageTensorFromReaderSemanticReturns224RGB(t *testing.T) {
-	imaging.StartVips()
-
-	out, err := ProcessMLImageTensorFromReader(bytes.NewReader(synthJPEG(t, 1200, 800)), PurposeSemantic)
+func TestNewMLImageSniffsEncodedImages(t *testing.T) {
+	image, err := ReadMLImage(bytes.NewReader(synthJPEG(t, 120, 80)))
 	if err != nil {
-		t.Fatalf("ProcessMLImageTensorFromReader: %v", err)
+		t.Fatalf("ReadMLImage: %v", err)
 	}
-
-	if out.Width != 224 || out.Height != 224 || out.Channels != 3 {
-		t.Fatalf("semantic tensor shape = %dx%dx%d, want 224x224x3", out.Width, out.Height, out.Channels)
+	if image.ContentType != "image/jpeg" || len(image.EncodedSource) == 0 {
+		t.Fatalf("ml image = %q with %d bytes", image.ContentType, len(image.EncodedSource))
 	}
-	if len(out.Data) != 224*224*3 {
-		t.Fatalf("semantic tensor len = %d, want %d", len(out.Data), 224*224*3)
+	for name, source := range map[string][]byte{"empty": nil, "text": []byte("not an image")} {
+		if _, err := NewMLImage(source); err == nil {
+			t.Errorf("%s source was accepted", name)
+		}
 	}
 }
 

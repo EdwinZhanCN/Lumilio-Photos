@@ -20,7 +20,7 @@ import (
 	"server/internal/search/bleveocr"
 	"server/internal/storage/trash"
 
-	"github.com/edwinzhancn/lumen-sdk/pkg/types"
+	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -341,13 +341,13 @@ func NewAssetService(
 	}
 	svc.semanticRetriever = aggregatesearch.NewEmbeddingRetriever(
 		reader,
-		func(ctx context.Context, query string, fast bool) (aggregatesearch.QueryEmbedding, error) {
-			embedding, err := svc.resolveSemanticQueryEmbedding(ctx, query, fast)
+		func(ctx context.Context, query string) (aggregatesearch.QueryEmbedding, error) {
+			embedding, err := svc.resolveSemanticQueryEmbedding(ctx, query)
 			if err != nil {
 				return aggregatesearch.QueryEmbedding{}, err
 			}
 			return aggregatesearch.QueryEmbedding{
-				Model:  embedding.ModelID,
+				Model:  embedding.Space,
 				Vector: embedding.Vector,
 			}, nil
 		},
@@ -1609,23 +1609,18 @@ func (s *assetService) queryAssetsVector(ctx context.Context, params QueryAssets
 	return assets, total, err
 }
 
-func (s *assetService) resolveSemanticQueryEmbedding(ctx context.Context, query string, fast bool) (*types.EmbeddingV1, error) {
+func (s *assetService) resolveSemanticQueryEmbedding(ctx context.Context, query string) (*homenative.Embedding, error) {
 	if s.lumen == nil {
 		return nil, fmt.Errorf("%w: lumen service not available", ErrSemanticSearchUnavailable)
 	}
 	if s.embeddingService == nil {
 		return nil, fmt.Errorf("%w: embedding service not available", ErrSemanticSearchUnavailable)
 	}
-
-	var (
-		embeddingResult *types.EmbeddingV1
-		err             error
-	)
-	if fast {
-		embeddingResult, err = s.lumen.SemanticTextEmbedFast(ctx, []byte(query))
-	} else {
-		embeddingResult, err = s.lumen.SemanticTextEmbed(ctx, []byte(query))
+	space, err := s.defaultSemanticSpace(ctx)
+	if err != nil {
+		return nil, err
 	}
+	embeddingResult, err := s.lumen.SemanticTextEmbed(ctx, query, space)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get query embedding: %w", err)
 	}
@@ -1637,6 +1632,24 @@ func (s *assetService) resolveSemanticQueryEmbedding(ctx context.Context, query 
 	// unit-length space.
 	embeddingResult.Vector = canonicalizeSemanticVector(embeddingResult.Vector)
 	return embeddingResult, nil
+}
+
+// defaultSemanticSpace names the embedding space of the default semantic
+// index, so a query is embedded in the space it is compared with. It is
+// empty before anything is indexed, which lets any default embedder answer.
+func (s *assetService) defaultSemanticSpace(ctx context.Context) (string, error) {
+	if s.readQueries == nil {
+		return "", nil
+	}
+	space, err := s.readQueries.GetDefaultEmbeddingSpaceByType(ctx, string(EmbeddingTypeSemantic))
+	switch {
+	case err == nil:
+		return space.ModelID, nil
+	case errors.Is(err, sql.ErrNoRows):
+		return "", nil
+	default:
+		return "", fmt.Errorf("read the semantic search space: %w", err)
+	}
 }
 
 func (s *assetService) searchAssetsInResolvedSpace(ctx context.Context, params QueryAssetsParams, model string, vector []float32, limit, offset int, includeCount bool) ([]repo.Asset, int64, error) {

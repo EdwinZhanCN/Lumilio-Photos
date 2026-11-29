@@ -170,7 +170,7 @@ func (r *EmbeddingRetriever) resolveQuerySpace(ctx context.Context, req Request)
 		embedding = *req.QueryEmbedding
 	} else {
 		var err error
-		embedding, err = r.embed(ctx, req.Query, true)
+		embedding, err = r.embed(ctx, req.Query)
 		if err != nil {
 			return QueryEmbedding{}, repo.EmbeddingSpace{}, err
 		}

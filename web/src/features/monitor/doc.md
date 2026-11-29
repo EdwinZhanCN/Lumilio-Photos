@@ -13,7 +13,7 @@ in `stage` beside it. The ML view's optional repository scope is local to
 the route and is not persisted as browse or upload preference.
 [QueueSummaryList](./flows/overview/QueueSummaryList.tsx) keeps only expanded rows and transient copied status;
 [MLMonitor](./flows/overview/MLMonitor.tsx) keeps its confirmation dialog and missing-only/full choice.
-Hub selection and capability filtering remain local to the overview; nodes
+Node selection and capability filtering remain local to the overview; nodes
 are ordered by identity, four per orbit page.
 
 Processing, capability, Lumen runtime, and indexing results remain TanStack
@@ -62,7 +62,7 @@ ML uses equal hundred-cell coverage fields with one shared detail region.
 A cell is approximately one percent, not a file; no-applicable-content is
 separate from complete coverage. The five fields collapse to three, then two
 columns at narrow container widths.
-[CapabilityOrbit](./flows/overview/CapabilityOrbit.tsx) shows actual Hub endpoints and their advertised
+[CapabilityOrbit](./flows/overview/CapabilityOrbit.tsx) shows actual Lumi node endpoints and their advertised
 capabilities; layout encodes no hardware, latency, or performance topology.
 Advertisements filter nodes but do not override public capability composition.
 Agent configuration, backend and full node diagnostics remain expandable.

@@ -156,8 +156,8 @@ const searchClips = [
         <Network :size="34" :stroke-width="1.35" />
         <h2>局域网里的空闲算力，<br />组成你的本地推理池。</h2>
         <p>
-          mDNS 零配置发现，按任务能力选择节点，并在可用节点间轮询。
-          受支持的 Desktop 平台可以一键安装本机 Hub；不用 AI，流明集也照常工作。
+          mDNS 零配置发现，按任务能力选择节点，优先使用 GPU 节点，节点离开时自动回退。
+          受支持的 Desktop 平台可以一键安装本机 Lumi；不用 AI，流明集也照常工作。
         </p>
         <a class="card-link" href="/zh-cn/user-manual/introduction/lumen">
           认识 Lumen

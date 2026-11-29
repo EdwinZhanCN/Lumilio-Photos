@@ -24,6 +24,21 @@ import (
 	"github.com/google/uuid"
 )
 
+func TestSemanticTextQueryIsPinnedToTheDefaultIndexSpace(t *testing.T) {
+	catalog := openVisualSearchCatalog(t)
+	lumen := &semanticTestLumenStub{available: true, modelID: "fixture", vector: unitVector768(0)}
+	svc, err := NewAssetService(catalog.Queries, catalog.Writer, catalog.Queries, catalog.Reader, lumen, NewEmbeddingService(catalog.Queries, catalog.Writer, catalog.Reader), nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.(*assetService).resolveSemanticQueryEmbedding(context.Background(), "forest"); err != nil {
+		t.Fatalf("resolveSemanticQueryEmbedding: %v", err)
+	}
+	if lumen.textCalls != 1 || lumen.lastSpace != "fixture" {
+		t.Fatalf("text embed calls = %d with space %q, want one call pinned to fixture", lumen.textCalls, lumen.lastSpace)
+	}
+}
+
 func TestSearchVisualSimilar_RanksExcludesAndSkipsLumen(t *testing.T) {
 	ctx := context.Background()
 	catalog := openVisualSearchCatalog(t)
@@ -54,8 +69,8 @@ func TestSearchVisualSimilar_RanksExcludesAndSkipsLumen(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SearchBrowseItems: %v", err)
 	}
-	if lumen.fastCalls != 0 || lumen.normalCalls != 0 {
-		t.Fatalf("catalog similar search called lumen text embed: fast=%d normal=%d", lumen.fastCalls, lumen.normalCalls)
+	if lumen.textCalls != 0 {
+		t.Fatalf("catalog similar search called lumen text embed %d times", lumen.textCalls)
 	}
 	if !result.TopResultsMeta.Enabled || len(result.TopResultsMeta.SourceTypes) != 1 || result.TopResultsMeta.SourceTypes[0] != aggregatesearch.SourceEmbedding {
 		t.Fatalf("meta = %+v, want embedding-only enabled", result.TopResultsMeta)
@@ -126,6 +141,9 @@ func TestSearchByImage_ThumbnailsBeforeLumen(t *testing.T) {
 	if lumen.imageCalls != 1 {
 		t.Fatalf("image embed calls = %d, want 1", lumen.imageCalls)
 	}
+	if lumen.lastSpace != "fixture" {
+		t.Fatalf("image query space = %q, want the default index space", lumen.lastSpace)
+	}
 	assertSemanticQueryWasThumbnailed(t, lumen.lastImage)
 	got := browsePrimaryIDs(result)
 	if len(got) != 2 {
@@ -169,8 +187,8 @@ func assertSemanticQueryWasThumbnailed(t *testing.T, image *imagesource.MLImage)
 	if image == nil {
 		t.Fatal("lumen received no image")
 	}
-	if image.Width != 224 || image.Height != 224 {
-		t.Fatalf("tensor shape = %dx%d, want 224x224", image.Width, image.Height)
+	if image.ContentType != "image/webp" {
+		t.Fatalf("Lumen content type = %q, want image/webp", image.ContentType)
 	}
 	src := image.EncodedSource
 	if len(src) < 12 || string(src[:4]) != "RIFF" || string(src[8:12]) != "WEBP" {

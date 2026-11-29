@@ -13,7 +13,7 @@ sequenceDiagram
     participant n_handler as AssetHandler
     participant n_service as AssetService
     participant n_semantic as Embedding retriever
-    participant n_lumen as Lumen Hub
+    participant n_lumen as Home Native node
     participant n_vec as Vec1 vector index
     participant n_ocr as Bleve OCR retriever
     participant n_place as Place retriever (FTS5)
@@ -22,7 +22,7 @@ sequenceDiagram
     n_handler->>n_service: SearchBrowseItems
     par every channel is self-thresholded
         n_service->>n_semantic: RetrieveSet (calibrated cutoff)
-        n_semantic->>n_lumen: embed query text
+        n_semantic->>n_lumen: embed query text in the default index's embedding space
         n_semantic->>n_vec: KNN in the active embedding space, cosine floor
     and OCR
         n_service->>n_ocr: strict-then-relaxed Bleve match
@@ -44,7 +44,7 @@ sequenceDiagram
 | AssetHandler | `go:handler.AssetHandler.SearchAssets` [`server/internal/api/handler/asset_query_handler.go`](../../../../server/internal/api/handler/asset_query_handler.go) |
 | AssetService | `go:service.AssetService` [`server/internal/service/asset_service.go`](../../../../server/internal/service/asset_service.go) |
 | Embedding retriever | `go:search.EmbeddingRetriever` [`server/internal/search/retrievers.go`](../../../../server/internal/search/retrievers.go) |
-| Lumen Hub | `go:service.LumenService` [`server/internal/service/lumen_service.go`](../../../../server/internal/service/lumen_service.go) |
+| Home Native node | `go:service.LumenService` [`server/internal/service/lumen_service.go`](../../../../server/internal/service/lumen_service.go) |
 | Vec1 vector index | `sql:search_embeddings_vec` [`server/migrations/000001_storage_baseline.up.sql`](../../../../server/migrations/000001_storage_baseline.up.sql) |
 | Bleve OCR retriever | `go:search.BleveOCRRetriever` [`server/internal/search/retrievers.go`](../../../../server/internal/search/retrievers.go) |
 | Place retriever (FTS5) | `sql:location_search_fts` [`server/migrations/000001_storage_baseline.up.sql`](../../../../server/migrations/000001_storage_baseline.up.sql) |
@@ -57,7 +57,7 @@ sequenceDiagram
 | 1 | web → handler | POST /assets/search {query, filter} | `api:POST /api/v1/assets/search` [`server/docs/swagger.yaml`](../../../../server/docs/swagger.yaml) |
 | 2 | handler → service | SearchBrowseItems | `go:service.AssetService.SearchBrowseItems` [`server/internal/service/asset_service.go`](../../../../server/internal/service/asset_service.go) |
 | 3 | service → semantic | _par every channel is self-thresholded_ — RetrieveSet (calibrated cutoff) | `go:search.EmbeddingRetriever.RetrieveSet` [`server/internal/search/setretrieve.go`](../../../../server/internal/search/setretrieve.go) |
-| 4 | semantic → lumen | _par every channel is self-thresholded_ — embed query text | `go:service.LumenService.SemanticTextEmbed` [`server/internal/service/lumen_service.go`](../../../../server/internal/service/lumen_service.go) |
+| 4 | semantic → lumen | _par every channel is self-thresholded_ — embed query text in the default index's embedding space | `go:service.LumenService.SemanticTextEmbed` [`server/internal/service/lumen_service.go`](../../../../server/internal/service/lumen_service.go) |
 | 5 | semantic → vec | _par every channel is self-thresholded_ — KNN in the active embedding space, cosine floor |  |
 | 6 | service → ocr | _else OCR_ — strict-then-relaxed Bleve match | `go:search.BleveOCRRetriever.Retrieve` [`server/internal/search/retrievers.go`](../../../../server/internal/search/retrievers.go) |
 | 7 | service → place | _else place_ — FTS match on place names | `go:search.NewPlaceRetriever` [`server/internal/search/retrievers.go`](../../../../server/internal/search/retrievers.go) |

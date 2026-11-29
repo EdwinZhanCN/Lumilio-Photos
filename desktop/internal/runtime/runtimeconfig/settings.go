@@ -26,8 +26,9 @@ type Settings struct {
 	OpenProductOnLaunch bool             `json:"openProductOnLaunch"`
 	RuntimeDesiredState dto.DesiredState `json:"runtimeDesiredState"`
 	LumenDesiredState   dto.DesiredState `json:"lumenDesiredState"`
-	LumenPreset         string           `json:"lumenPreset"`
-	LumenCacheDir       string           `json:"lumenCacheDir,omitempty"`
+	// LumenSetup is the managed Lumi's setup, absent until Lumi is first
+	// installed.
+	LumenSetup *dto.LumenSetup `json:"lumenSetup,omitempty"`
 }
 
 func DefaultSettings() Settings {
@@ -39,7 +40,6 @@ func DefaultSettings() Settings {
 		Theme:               "system",
 		RuntimeDesiredState: dto.DesiredStopped,
 		LumenDesiredState:   dto.DesiredDisabled,
-		LumenPreset:         "basic",
 	}
 }
 
@@ -64,9 +64,6 @@ func LoadSettings(path string) (Settings, error) {
 	if settings.LumenDesiredState == "" {
 		settings.LumenDesiredState = dto.DesiredDisabled
 	}
-	if settings.LumenPreset == "" {
-		settings.LumenPreset = "basic"
-	}
 	if settings.Locale == "" {
 		settings.Locale = "en"
 	}
@@ -85,11 +82,8 @@ func LoadSettings(path string) (Settings, error) {
 	if settings.LumenDesiredState != dto.DesiredDisabled && settings.LumenDesiredState != dto.DesiredRunning {
 		return Settings{}, fmt.Errorf("unsupported Lumen desired state %q", settings.LumenDesiredState)
 	}
-	if !validPresetIdentifier(settings.LumenPreset) {
-		return Settings{}, fmt.Errorf("invalid Lumen preset identifier %q", settings.LumenPreset)
-	}
-	if !validLumenCacheDir(settings.LumenCacheDir) {
-		return Settings{}, fmt.Errorf("invalid Lumen cache directory %q", settings.LumenCacheDir)
+	if err := validLumenSetup(settings.LumenSetup); err != nil {
+		return Settings{}, err
 	}
 	if settings.UpdateChannel != "" && settings.UpdateChannel != "stable" && settings.UpdateChannel != "beta" {
 		return Settings{}, fmt.Errorf("unsupported update channel %q", settings.UpdateChannel)
@@ -113,11 +107,8 @@ func SaveSettings(path string, settings Settings) error {
 	if settings.LumenDesiredState != dto.DesiredDisabled && settings.LumenDesiredState != dto.DesiredRunning {
 		return fmt.Errorf("unsupported Lumen desired state %q", settings.LumenDesiredState)
 	}
-	if !validPresetIdentifier(settings.LumenPreset) {
-		return fmt.Errorf("invalid Lumen preset identifier %q", settings.LumenPreset)
-	}
-	if !validLumenCacheDir(settings.LumenCacheDir) {
-		return fmt.Errorf("invalid Lumen cache directory %q", settings.LumenCacheDir)
+	if err := validLumenSetup(settings.LumenSetup); err != nil {
+		return err
 	}
 	if settings.UpdateChannel != "stable" && settings.UpdateChannel != "beta" {
 		return fmt.Errorf("unsupported update channel %q", settings.UpdateChannel)
@@ -138,12 +129,32 @@ func SaveSettings(path string, settings Settings) error {
 	return platform.WriteAtomic(path, append(data, '\n'), 0o600)
 }
 
-func validPresetIdentifier(preset string) bool {
-	if preset == "" || strings.TrimSpace(preset) != preset || len(preset) > 64 {
+// validLumenSetup checks the shape of a persisted setup. The lumen package
+// checks its values against Lumi's catalog when the setup is used.
+func validLumenSetup(setup *dto.LumenSetup) error {
+	if setup == nil {
+		return nil
+	}
+	if len(setup.Capabilities) == 0 {
+		return errors.New("the Lumen setup enables no capability")
+	}
+	for _, value := range append([]string{setup.SigLIPModel, setup.BioCLIPDataset, setup.Runtime}, setup.Capabilities...) {
+		if !validSetupToken(value) {
+			return fmt.Errorf("invalid Lumen setup value %q", value)
+		}
+	}
+	if strings.TrimSpace(setup.CacheDir) == "" || !validLumenCacheDir(setup.CacheDir) {
+		return fmt.Errorf("invalid Lumen cache directory %q", setup.CacheDir)
+	}
+	return nil
+}
+
+func validSetupToken(value string) bool {
+	if value == "" || len(value) > 64 {
 		return false
 	}
-	for _, char := range preset {
-		if (char >= 'a' && char <= 'z') || (char >= '0' && char <= '9') || char == '-' {
+	for _, char := range value {
+		if (char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z') || (char >= '0' && char <= '9') || char == '-' || char == '.' || char == '_' {
 			continue
 		}
 		return false

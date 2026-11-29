@@ -1,140 +1,101 @@
 package main
 
 import (
+	"os"
 	"strings"
 	"testing"
 )
 
-func schema2Manifest() []byte {
-	return []byte(`{
-		"schemaVersion": 2,
-		"version": "v0.1.2",
-		"presets": [
-			{"id": "minimal"},
-			{"id": "basic"},
-			{"id": "brave"}
-		],
-		"hub": [{
-			"profile": "darwin-arm64-metal",
-			"file_name": "lumen-hub-darwin-arm64-metal.zip",
-			"url": "https://example.com/v0.1.2/lumen-hub-darwin-arm64-metal.zip",
-			"sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
-		}]
-	}`)
-}
-
-func TestParseManifestRequiresManagedConfigSchema(t *testing.T) {
-	parsed, err := parseManifest(schema2Manifest())
-	if err != nil {
-		t.Fatalf("parseManifest(schemaVersion 2): %v", err)
-	}
-	if parsed.SchemaVersion == nil || *parsed.SchemaVersion != 2 || len(parsed.Presets) != 3 {
-		t.Fatalf("parsed fields incomplete: %+v", parsed)
-	}
-
-	legacy := []byte(`{"version":"v0.1.1","hub":[{"profile":"darwin-arm64-metal","file_name":"x.zip","url":"https://example.com/x.zip","sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}]}`)
-	if _, err := parseManifest(legacy); err == nil || !strings.Contains(err.Error(), "managed config") {
-		t.Fatalf("legacy manifest was not rejected with a migration error: %v", err)
-	}
-}
-
-func TestParseManifestRejectsNewerSchema(t *testing.T) {
-	raw := []byte(`{"schemaVersion": 3, "version": "v0.2.0", "hub": []}`)
-	if _, err := parseManifest(raw); err == nil {
-		t.Fatal("schemaVersion 3 was accepted")
-	}
-}
-
-func TestParseLockRejectsInvalidRelease(t *testing.T) {
-	_, err := parseLock([]byte(`{
-		"schemaVersion": 2,
-		"repository": "https://github.com/EdwinZhanCN/Lumen-Hub.git",
-		"release": "v0.1",
-		"revision": "cd67719660056244c405835d07786110fc7c1223",
-		"manifestSha256": "4b8a42ca5137bc631b6d60cdca13ea08d0e2b62a035e74c5202d79d6e2842c56",
-		"catalogSha256": "4b8a42ca5137bc631b6d60cdca13ea08d0e2b62a035e74c5202d79d6e2842c56",
-		"controlProtoSha256": "4b8a42ca5137bc631b6d60cdca13ea08d0e2b62a035e74c5202d79d6e2842c56"
-	}`))
-	if err == nil {
-		t.Fatal("invalid release was accepted")
-	}
-}
-
-func TestManifestChecksumMustBePresentAndMatch(t *testing.T) {
-	hash := strings.Repeat("a", 64)
-	if err := verifyManifestChecksum(map[string]string{}, hash); err == nil || !strings.Contains(err.Error(), "missing manifest.json") {
-		t.Fatalf("missing manifest entry was accepted: %v", err)
-	}
-	if err := verifyManifestChecksum(map[string]string{"manifest.json": strings.Repeat("b", 64)}, hash); err == nil || !strings.Contains(err.Error(), "does not match") {
-		t.Fatalf("mismatched manifest entry was accepted: %v", err)
-	}
-	if err := verifyManifestChecksum(map[string]string{"manifest.json": hash}, hash); err != nil {
-		t.Fatalf("matching manifest entry was rejected: %v", err)
-	}
-}
-
-func TestManifestPresetNamesRejectsMissingAndDuplicates(t *testing.T) {
-	parsed, err := parseManifest(schema2Manifest())
+// testdata/control.proto is Lumi v0.1.2's proto/lumi/control/v2/control.proto.
+func readControlProto(t *testing.T) string {
+	t.Helper()
+	raw, err := os.ReadFile("testdata/control.proto")
 	if err != nil {
 		t.Fatal(err)
 	}
-	presets, err := manifestPresetNames(parsed)
-	if err != nil || strings.Join(presets, ",") != "minimal,basic,brave" {
-		t.Fatalf("presets = %v, err = %v", presets, err)
-	}
-	parsed.Presets = append(parsed.Presets, parsed.Presets[0])
-	if _, err := manifestPresetNames(parsed); err == nil {
-		t.Fatal("duplicate preset was accepted")
+	return string(raw)
+}
+
+func TestLumiControlProtoMatchesTheSDK(t *testing.T) {
+	if err := matchControlProto([]byte(readControlProto(t))); err != nil {
+		t.Fatal(err)
 	}
 }
 
-func TestControlProtoRawURL(t *testing.T) {
-	url, err := controlProtoRawURL("https://github.com/EdwinZhanCN/Lumen-Hub.git", "cd67719660056244c405835d07786110fc7c1223")
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := "https://raw.githubusercontent.com/EdwinZhanCN/Lumen-Hub/cd67719660056244c405835d07786110fc7c1223/crates/lumen-hub/proto/control.proto"
-	if url != want {
-		t.Fatalf("controlProtoRawURL() = %q, want %q", url, want)
-	}
-	if _, err := controlProtoRawURL("not-a-repo", "abc"); err == nil {
-		t.Fatal("invalid repository was accepted")
-	}
-}
-
-func TestGenerateCatalogIncludesCanonicalPresetAllowList(t *testing.T) {
-	artifacts := map[string]artifact{}
-	for _, profile := range desktopProfiles {
-		artifacts[profile] = artifact{profile: profile, fileName: profile + ".zip", sha256: strings.Repeat("a", 64)}
-	}
-	catalog, err := generateCatalog("v0.2.0", desktopProfiles, artifacts, []string{"minimal", "basic", "brave"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, expected := range []string{`const OfficialReleaseVersion = "v0.2.0"`, `var OfficialSetupPresets`, "\t\"basic\","} {
-		if !strings.Contains(catalog, expected) {
-			t.Fatalf("catalog missing %q:\n%s", expected, catalog)
+func TestControlProtoDriftIsReported(t *testing.T) {
+	source := readControlProto(t)
+	for name, mutated := range map[string]string{
+		"renumbered field": strings.Replace(source, "uint32 pid = 8;", "uint32 pid = 9;", 1),
+		"added field":      strings.Replace(source, "uint32 pid = 8;", "uint32 pid = 8;\n  string host = 9;", 1),
+		"streaming change": strings.Replace(source, "returns (stream StatusSnapshot)", "returns (StatusSnapshot)", 1),
+		"new enum value":   strings.Replace(source, "PHASE_STOPPING = 4;", "PHASE_STOPPING = 4;\n  PHASE_PAUSED = 5;", 1),
+	} {
+		if mutated == source {
+			t.Fatalf("%s: the mutation did not apply", name)
+		}
+		if err := matchControlProto([]byte(mutated)); err == nil {
+			t.Errorf("%s was not reported", name)
 		}
 	}
-}
-
-func TestBytesEqual(t *testing.T) {
-	if !bytesEqual([]byte("same"), []byte("same")) {
-		t.Fatal("identical bytes reported different")
-	}
-	if bytesEqual([]byte("same"), []byte("drift")) {
-		t.Fatal("different bytes reported identical")
+	if err := matchControlProto([]byte(source + "\nmessage Extra {\n  map<string, string> labels = 1;\n}\n")); err == nil || !strings.Contains(err.Error(), "supported proto subset") {
+		t.Errorf("an unsupported construct was not refused: %v", err)
 	}
 }
 
-func TestParseReleaseArg(t *testing.T) {
-	got, err := parseReleaseArg([]string{"--release", "v0.2.0"})
-	if err != nil || got != "v0.2.0" {
-		t.Fatalf("parseReleaseArg = %q, %v", got, err)
+func TestParseChecksums(t *testing.T) {
+	digest := strings.Repeat("a", 64)
+	checks, err := parseChecksums([]byte(digest + "  lumi-aarch64-apple-darwin.tar.gz\n" + digest + " *lumi-x86_64-pc-windows-msvc.zip\n"))
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, args := range [][]string{{"--release"}, {"--release", "0.2.0"}, {"--future", "v0.2.0"}} {
-		if _, err := parseReleaseArg(args); err == nil {
-			t.Fatalf("parseReleaseArg(%q) succeeded", args)
+	if checks["lumi-aarch64-apple-darwin.tar.gz"] != digest || checks["lumi-x86_64-pc-windows-msvc.zip"] != digest {
+		t.Fatalf("checks = %v", checks)
+	}
+	if _, err := parseChecksums([]byte(digest + "  a\n" + digest + "  a\n")); err == nil {
+		t.Fatal("a repeated file was accepted")
+	}
+	if _, err := parseChecksums([]byte("nothex  a\n")); err == nil {
+		t.Fatal("a malformed line was accepted")
+	}
+}
+
+func TestPinComposeImage(t *testing.T) {
+	image := imageRepository + ":0.2.0@sha256:" + strings.Repeat("b", 64)
+	compose := "services:\n    lumi:\n        image: " + imageRepository + ":0.1.2@sha256:" + strings.Repeat("a", 64) + "\n        restart: unless-stopped\n"
+	pinned, err := pinComposeImage([]byte(compose), image)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "        image: " + image + "\n        restart"; !strings.Contains(string(pinned), want) {
+		t.Fatalf("pinned compose:\n%s", pinned)
+	}
+	if _, err := pinComposeImage([]byte(compose+compose), image); err == nil {
+		t.Fatal("two image lines were accepted")
+	}
+}
+
+func TestParseLockIsStrict(t *testing.T) {
+	valid := `{
+  "schemaVersion": 3,
+  "repository": "https://github.com/EdwinZhanCN/lumi.git",
+  "release": "v0.1.2",
+  "revision": "` + strings.Repeat("c", 40) + `",
+  "checksumsSha256": "` + strings.Repeat("d", 64) + `",
+  "image": "` + imageRepository + `:0.1.2@sha256:` + strings.Repeat("e", 64) + `",
+  "catalogSha256": "` + strings.Repeat("f", 64) + `",
+  "controlProtoSha256": "` + strings.Repeat("0", 64) + `"
+}`
+	if _, err := parseLock([]byte(valid)); err != nil {
+		t.Fatal(err)
+	}
+	for name, raw := range map[string]string{
+		"unknown field": strings.Replace(valid, `"release"`, `"manifestSha256": "x", "release"`, 1),
+		"old schema":    strings.Replace(valid, `"schemaVersion": 3`, `"schemaVersion": 2`, 1),
+		"foreign image": strings.Replace(valid, imageRepository, "docker.io/someone/lumi", 1),
+		"floating tag":  strings.Replace(valid, `:0.1.2@sha256:`+strings.Repeat("e", 64), `:latest`, 1),
+	} {
+		if _, err := parseLock([]byte(raw)); err == nil {
+			t.Errorf("%s was accepted", name)
 		}
 	}
 }

@@ -175,12 +175,7 @@ type LumenConfig struct {
 	DeploymentID         string
 	ResolveTimeout       time.Duration
 	ConnectTimeout       time.Duration
-	FailureCooldownMin   time.Duration
-	FailureCooldownMax   time.Duration
 	ScanInterval         time.Duration
-	ChunkAuto            bool
-	ChunkThresholdBytes  int
-	ChunkMaxBytes        int
 }
 
 func (c LumenConfig) StaticNodes() []string {
@@ -333,33 +328,25 @@ type lumenManifest struct {
 	// Discover nodes over mDNS on the local link. Containers usually cannot,
 	// so Docker deployments prefer a hub URL or static nodes.
 	DiscoveryMDNSEnabled *bool `toml:"discovery_mdns_enabled" json:"discovery_mdns_enabled"`
-	// Absolute http(s) URL of a Lumen hub. May be empty when mDNS or static
-	// nodes already supply the node list.
+	// Absolute http(s) URL of a Home Native discovery broker. May be empty
+	// when mDNS or static nodes already supply the node list.
 	DiscoveryHubURL *string `toml:"discovery_hub_url" json:"discovery_hub_url"`
-	// Explicit host:port Lumen nodes, tried regardless of discovery results.
+	// Explicit host:port Home Native nodes, tried regardless of discovery
+	// results.
 	DiscoveryStaticNodes *[]string `toml:"discovery_static_nodes" json:"discovery_static_nodes"`
-	// mDNS service type to browse.
+	// DNS-SD service type to browse; Home Native nodes advertise
+	// _homenative._tcp.
 	DiscoveryServiceType *string `toml:"discovery_service_type" json:"discovery_service_type"`
 	// mDNS domain to browse.
 	DiscoveryDomain *string `toml:"discovery_domain" json:"discovery_domain"`
 	// Label identifying this deployment in Lumen logs and node affinity.
 	DeploymentID *string `toml:"deployment_id" json:"deployment_id"`
-	// Timeout for resolving a discovered node's address.
+	// Timeout for one mDNS query.
 	ResolveTimeout *string `toml:"resolve_timeout" json:"resolve_timeout"`
-	// Timeout for opening a connection to a resolved node.
+	// How long startup waits for the first node to describe its offerings.
 	ConnectTimeout *string `toml:"connect_timeout" json:"connect_timeout"`
-	// Shortest cooldown after a node reaches the hard-failure threshold.
-	FailureCooldownMin *string `toml:"failure_cooldown_min" json:"failure_cooldown_min"`
-	// Longest cooldown after repeated node failures. Must be >= the minimum.
-	FailureCooldownMax *string `toml:"failure_cooldown_max" json:"failure_cooldown_max"`
-	// Interval between periodic node health sweeps.
+	// Interval between mDNS discovery scans.
 	ScanInterval *string `toml:"scan_interval" json:"scan_interval"`
-	// Let the client choose chunked upload automatically by payload size.
-	ChunkAuto *bool `toml:"chunk_auto" json:"chunk_auto"`
-	// Payload size in bytes above which chunking kicks in.
-	ChunkThresholdBytes *int `toml:"chunk_threshold_bytes" json:"chunk_threshold_bytes"`
-	// Bytes per chunk. Must be <= chunk_threshold_bytes.
-	ChunkMaxBytes *int `toml:"chunk_max_bytes" json:"chunk_max_bytes"`
 }
 type toolsManifest struct {
 	// exiftool binary. A bare command is looked up on PATH; anything holding a
@@ -536,12 +523,7 @@ func validateManifestPresence(m manifest) []string {
 		required(&p, "lumen.deployment_id", m.Lumen.DeploymentID)
 		required(&p, "lumen.resolve_timeout", m.Lumen.ResolveTimeout)
 		required(&p, "lumen.connect_timeout", m.Lumen.ConnectTimeout)
-		required(&p, "lumen.failure_cooldown_min", m.Lumen.FailureCooldownMin)
-		required(&p, "lumen.failure_cooldown_max", m.Lumen.FailureCooldownMax)
 		required(&p, "lumen.scan_interval", m.Lumen.ScanInterval)
-		required(&p, "lumen.chunk_auto", m.Lumen.ChunkAuto)
-		required(&p, "lumen.chunk_threshold_bytes", m.Lumen.ChunkThresholdBytes)
-		required(&p, "lumen.chunk_max_bytes", m.Lumen.ChunkMaxBytes)
 	}
 	if m.Tools != nil {
 		required(&p, "tools.exiftool_path", m.Tools.ExifToolPath)
@@ -675,7 +657,7 @@ func resolveManifest(m manifest, base string) (AppConfig, []string) {
 	transcode := TranscodeConfig{HardwareAccel: strings.ToLower(strings.TrimSpace(*m.Transcode.HardwareAccel))}
 	requireOneOf(&p, "transcode.hardware_accel", transcode.HardwareAccel, hardwareAccelValues...)
 
-	lumen := LumenConfig{DiscoveryEnabled: *m.Lumen.DiscoveryEnabled, DiscoveryMDNSEnabled: *m.Lumen.DiscoveryMDNSEnabled, DiscoveryHubURL: strings.TrimSpace(*m.Lumen.DiscoveryHubURL), DiscoveryStaticNodes: cleanStrings(*m.Lumen.DiscoveryStaticNodes), DiscoveryServiceType: strings.TrimSpace(*m.Lumen.DiscoveryServiceType), DiscoveryDomain: strings.TrimSpace(*m.Lumen.DiscoveryDomain), DeploymentID: strings.TrimSpace(*m.Lumen.DeploymentID), ChunkAuto: *m.Lumen.ChunkAuto, ChunkThresholdBytes: *m.Lumen.ChunkThresholdBytes, ChunkMaxBytes: *m.Lumen.ChunkMaxBytes}
+	lumen := LumenConfig{DiscoveryEnabled: *m.Lumen.DiscoveryEnabled, DiscoveryMDNSEnabled: *m.Lumen.DiscoveryMDNSEnabled, DiscoveryHubURL: strings.TrimSpace(*m.Lumen.DiscoveryHubURL), DiscoveryStaticNodes: cleanStrings(*m.Lumen.DiscoveryStaticNodes), DiscoveryServiceType: strings.TrimSpace(*m.Lumen.DiscoveryServiceType), DiscoveryDomain: strings.TrimSpace(*m.Lumen.DiscoveryDomain), DeploymentID: strings.TrimSpace(*m.Lumen.DeploymentID)}
 	requireNonEmpty(&p, "lumen.discovery_service_type", lumen.DiscoveryServiceType)
 	requireNonEmpty(&p, "lumen.discovery_domain", lumen.DiscoveryDomain)
 	requireNonEmpty(&p, "lumen.deployment_id", lumen.DeploymentID)
@@ -687,12 +669,7 @@ func resolveManifest(m manifest, base string) (AppConfig, []string) {
 	}
 	lumen.ResolveTimeout = parsePositiveDuration(&p, "lumen.resolve_timeout", *m.Lumen.ResolveTimeout)
 	lumen.ConnectTimeout = parsePositiveDuration(&p, "lumen.connect_timeout", *m.Lumen.ConnectTimeout)
-	lumen.FailureCooldownMin = parsePositiveDuration(&p, "lumen.failure_cooldown_min", *m.Lumen.FailureCooldownMin)
-	lumen.FailureCooldownMax = parsePositiveDuration(&p, "lumen.failure_cooldown_max", *m.Lumen.FailureCooldownMax)
 	lumen.ScanInterval = parsePositiveDuration(&p, "lumen.scan_interval", *m.Lumen.ScanInterval)
-	if lumen.FailureCooldownMax < lumen.FailureCooldownMin {
-		p = append(p, "lumen.failure_cooldown_max must be greater than or equal to failure_cooldown_min")
-	}
 	if lumen.DiscoveryHubURL != "" {
 		requireHTTPURL(&p, "lumen.discovery_hub_url", lumen.DiscoveryHubURL)
 	}
@@ -703,11 +680,6 @@ func resolveManifest(m manifest, base string) (AppConfig, []string) {
 	}
 	if lumen.DiscoveryEnabled && !lumen.DiscoveryMDNSEnabled && lumen.DiscoveryHubURL == "" && len(lumen.DiscoveryStaticNodes) == 0 {
 		p = append(p, "lumen discovery_enabled requires at least one backend")
-	}
-	requirePositive(&p, "lumen.chunk_threshold_bytes", lumen.ChunkThresholdBytes)
-	requirePositive(&p, "lumen.chunk_max_bytes", lumen.ChunkMaxBytes)
-	if lumen.ChunkMaxBytes > lumen.ChunkThresholdBytes {
-		p = append(p, "lumen.chunk_max_bytes must be less than or equal to chunk_threshold_bytes")
 	}
 
 	tools := ToolsConfig{ExifToolPath: resolveCommand(base, *m.Tools.ExifToolPath), FFmpegPath: resolveCommand(base, *m.Tools.FFmpegPath), FFprobePath: resolveCommand(base, *m.Tools.FFprobePath)}

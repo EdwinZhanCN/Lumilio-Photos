@@ -80,7 +80,7 @@ Only administrators see the **AI** tab. It manages two independent capabilities:
 
 These switches never delete existing media or catalog data. After you disable a task, new tasks that depend on it stop queueing, but existing results may remain; after re-enabling, an administrator can rebuild indexes on demand from the [Server Monitor](./monitor) page.
 
-Installing and reconfiguring Lumen Intelligence nodes themselves happens in the Desktop Control Panel, with `lumen-cli configure`, or in Docker — see [Lumen Intelligence](./lumen-intelligence).
+Installing and reconfiguring Lumen Intelligence nodes themselves happens in Desktop **Settings… → Lumen Intelligence**, with `lumi` on the node's computer, or in Docker — see [Lumen Intelligence](./lumen-intelligence).
 
 ## User management: changing access of existing accounts
 

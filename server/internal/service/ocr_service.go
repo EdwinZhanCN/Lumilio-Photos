@@ -10,13 +10,13 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 
-	"github.com/edwinzhancn/lumen-sdk/pkg/types"
+	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
 	"github.com/google/uuid"
 )
 
 // OCRService defines OCR related operations interface
 type OCRService interface {
-	SaveOCRResults(ctx context.Context, assetID uuid.UUID, ocrResult *types.OCRV1, processingTimeMs int) error
+	SaveOCRResults(ctx context.Context, assetID uuid.UUID, ocrResult *homenative.TextRegions, processingTimeMs int) error
 	GetOCRResults(ctx context.Context, assetID uuid.UUID) (*OCRResultWithItems, error)
 	DeleteOCRResults(ctx context.Context, assetID uuid.UUID) error
 	GetOCRStats(ctx context.Context) (*dbtypes.OCRStats, error)
@@ -37,7 +37,7 @@ type OCRIndexNotifier interface {
 
 // ApplyOCRResultsTx replaces OCR facts and queues the derived search-index
 // projection inside a caller-owned catalog transaction.
-func ApplyOCRResultsTx(ctx context.Context, tx *sql.Tx, queries *repo.Queries, assetID uuid.UUID, ocrResult *types.OCRV1, processingTimeMs int) error {
+func ApplyOCRResultsTx(ctx context.Context, tx *sql.Tx, queries *repo.Queries, assetID uuid.UUID, ocrResult *homenative.TextRegions, processingTimeMs int) error {
 	if tx == nil || queries == nil || assetID == uuid.Nil || ocrResult == nil {
 		return fmt.Errorf("OCR result commit is incomplete")
 	}
@@ -48,9 +48,9 @@ func ApplyOCRResultsTx(ctx context.Context, tx *sql.Tx, queries *repo.Queries, a
 		TextLength  int             `json:"text_length"`
 		AreaPixels  float64         `json:"area_pixels"`
 	}
-	items := make([]persistedOCRItem, 0, len(ocrResult.Items))
-	for index, item := range ocrResult.Items {
-		boundingBox := dbtypes.NewBoundingBox(item.Box)
+	items := make([]persistedOCRItem, 0, len(ocrResult.Regions))
+	for index, item := range ocrResult.Regions {
+		boundingBox := dbtypes.NewBoundingBox(item.Polygon)
 		boundingBoxJSON, err := boundingBox.SerializeToJSON()
 		if err != nil {
 			return fmt.Errorf("failed to serialize bounding box for item %d: %w", index, err)
@@ -65,7 +65,7 @@ func ApplyOCRResultsTx(ctx context.Context, tx *sql.Tx, queries *repo.Queries, a
 		return fmt.Errorf("failed to delete existing OCR results: %w", err)
 	}
 	processingTimePtr := int64(processingTimeMs)
-	if _, err := queries.CreateOCRResult(ctx, repo.CreateOCRResultParams{AssetID: assetID, ModelID: ocrResult.ModelID, TotalCount: int64(len(ocrResult.Items)), ProcessingTimeMs: &processingTimePtr}); err != nil {
+	if _, err := queries.CreateOCRResult(ctx, repo.CreateOCRResultParams{AssetID: assetID, ModelID: ocrResult.Model.GetId(), TotalCount: int64(len(ocrResult.Regions)), ProcessingTimeMs: &processingTimePtr}); err != nil {
 		return fmt.Errorf("failed to create OCR result: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx, `
@@ -101,7 +101,7 @@ func NewOCRService(queries *repo.Queries, writer *catalogtx.Writer, notifier OCR
 }
 
 // SaveOCRResults saves OCR results to database
-func (s *ocrService) SaveOCRResults(ctx context.Context, assetID uuid.UUID, ocrResult *types.OCRV1, processingTimeMs int) error {
+func (s *ocrService) SaveOCRResults(ctx context.Context, assetID uuid.UUID, ocrResult *homenative.TextRegions, processingTimeMs int) error {
 	tx, err := s.writer.BeginTx(ctx, catalogtx.OperationOCRSave, nil)
 	if err != nil {
 		return fmt.Errorf("begin OCR result transaction: %w", err)

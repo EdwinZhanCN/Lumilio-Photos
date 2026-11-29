@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"errors"
 
-	"github.com/edwinzhancn/lumen-sdk/pkg/types"
+	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
 	"github.com/google/uuid"
 
 	"server/config"
@@ -60,7 +60,7 @@ type MLSettingsReader interface {
 }
 
 type ImageEmbedder interface {
-	SemanticImageEmbed(context.Context, *imagesource.MLImage) (*types.EmbeddingV1, error)
+	SemanticImageEmbed(context.Context, *imagesource.MLImage, string) (*homenative.Embedding, error)
 }
 
 func (ap *AssetProcessor) SetLocationResolver(resolver AssetLocationResolver) {

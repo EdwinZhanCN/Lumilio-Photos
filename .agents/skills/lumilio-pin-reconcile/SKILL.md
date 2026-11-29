@@ -35,26 +35,25 @@ sha256+bytes into `.cache/lumilio-assets/`. Never commit media files here.
 
 ## Lumen
 
-`lumen.lock.json` is schema version 2. `release` is the selected Hub tag;
-`revision`, manifest hash, generated catalog hash, and vendored control-proto
-hash are derived. `task lumen:sync` writes the lock and
-`desktop/internal/lumen/release_catalog.go` atomically after remote checks
-succeed. If `control.proto` changed, regenerate Go bindings:
+`lumen.lock.json` is schema version 3 and pins a Lumi release. `release` is
+the only chosen field; `revision`, the `SHA256SUMS` hash, the image
+`ghcr.io/edwinzhancn/lumi:<version>@sha256:…`, the generated catalog hash,
+and the control-proto hash are derived. `task lumen:sync` writes the lock,
+`desktop/internal/lumen/release_catalog.go`, and the `image:` lines of
+`deploy/compose/compose.yml` and `deploy/compose/lumi.compose.yml` after the
+remote checks pass. It refuses a Lumi whose `control.proto` differs from the
+Lumen SDK's generated `controlv2`: release and bump the SDK first.
 
-```sh
-task desktop:proto:gen
-```
+`lumen:check` verifies the catalog hash and that both compose files run the
+locked image, with no network. It is the every-PR gate.
 
-`lumen:check` verifies catalog hash, vendored proto hash, and Compose preset
-references with no network. It is the every-PR gate.
-
-Upgrade order: publish the Hub tag, then `task lumen:sync RELEASE=<new-tag>`,
-then commit lock + catalog + proto together.
+Renovate proposes `release` bumps (group "lumi", never automerged); the PR
+author runs `task lumen:sync` on that branch.
 
 ## Verify
 
 - Lock-only change: `task assets:check` and/or `task lumen:check`.
 - After reconcile: `task assets:verify` / `task lumen:verify`, and include
   every generated file the tool rewrote in the same PR.
-- Do not hand-edit `desktop/internal/lumen/release_catalog.go` or
-  `desktop/internal/lumen/controlv1/control.proto`.
+- Do not hand-edit `desktop/internal/lumen/release_catalog.go` or the Lumi
+  `image:` lines of the compose files.

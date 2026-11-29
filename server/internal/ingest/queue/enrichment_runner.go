@@ -8,7 +8,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/edwinzhancn/lumen-sdk/pkg/types"
+	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
 	"github.com/google/uuid"
 
 	"server/internal/catalog/dbtypes"
@@ -52,7 +52,7 @@ type EnrichmentResult struct {
 	Semantic    *EmbeddingResult
 	Aesthetic   *AestheticResult
 	Species     *SpeciesResult
-	OCR         *types.OCRV1
+	OCR         *homenative.TextRegions
 	Face        *FaceResult
 	AITags      *TagsResult
 	VideoFrames *processors.VideoFramesResult
@@ -77,10 +77,10 @@ type EnrichmentReader interface {
 }
 
 type EnrichmentInference interface {
-	SemanticImageEmbed(context.Context, *imagesource.MLImage) (*types.EmbeddingV1, error)
-	BioClipClassify(context.Context, *imagesource.MLImage, int) ([]types.Label, error)
-	OCR(context.Context, *imagesource.MLImage) (*types.OCRV1, error)
-	FaceRecognition(context.Context, *imagesource.MLImage) (*types.FaceV1, error)
+	SemanticImageEmbed(context.Context, *imagesource.MLImage, string) (*homenative.Embedding, error)
+	SpeciesClassify(context.Context, *imagesource.MLImage, int) (*homenative.Classification, error)
+	OCR(context.Context, *imagesource.MLImage) (*homenative.TextRegions, error)
+	FaceRecognition(context.Context, *imagesource.MLImage) (*homenative.Faces, error)
 }
 
 type EnrichmentClassifier interface {
@@ -164,7 +164,7 @@ func (r *EnrichmentRunner) Run(ctx context.Context, args jobs.EnrichAssetArgs) (
 			output.Species = &SpeciesResult{Predictions: species}
 		}
 		if cfg.OCREnabled {
-			var ocr *types.OCRV1
+			var ocr *homenative.TextRegions
 			ocrErr := r.executeStep(ctx, EnrichmentStepOCR, func(stepCtx context.Context) error {
 				var stepErr error
 				ocr, stepErr = r.runOCR(stepCtx, loader, args)
@@ -305,7 +305,7 @@ func (r *EnrichmentRunner) runSemantic(ctx context.Context, loader MLImageLoader
 	if err != nil {
 		return nil, enrichmentDependencyError(err)
 	}
-	embedding, err := r.Lumen.SemanticImageEmbed(ctx, imageData)
+	embedding, err := r.Lumen.SemanticImageEmbed(ctx, imageData, "")
 	if err != nil {
 		return nil, fmt.Errorf("generate semantic embedding: %w", err)
 	}
@@ -318,9 +318,9 @@ func (r *EnrichmentRunner) runSemantic(ctx context.Context, loader MLImageLoader
 	if embedding == nil || len(embedding.Vector) == 0 {
 		return nil, errors.New("semantic embedding is empty")
 	}
-	result := &semanticResult{Embedding: &EmbeddingResult{Type: service.EmbeddingTypeSemantic, Model: embedding.ModelID, Vector: embedding.Vector, IsPrimary: true}}
-	if score, ok := embedding.AestheticScoreValue(); ok {
-		result.Aesthetic = &AestheticResult{Score: score, Model: embedding.ModelID}
+	result := &semanticResult{Embedding: &EmbeddingResult{Type: service.EmbeddingTypeSemantic, Model: embedding.Space, Vector: embedding.Vector, IsPrimary: true}}
+	if score, ok := service.AestheticScore(embedding); ok {
+		result.Aesthetic = &AestheticResult{Score: score, Model: embedding.Model.GetId()}
 	}
 	return result, nil
 }
@@ -337,9 +337,9 @@ func (r *EnrichmentRunner) runBioClip(ctx context.Context, loader MLImageLoader,
 	if err != nil {
 		return nil, enrichmentDependencyError(err)
 	}
-	labels, err := r.Lumen.BioClipClassify(ctx, imageData, 3)
+	classification, err := r.Lumen.SpeciesClassify(ctx, imageData, 3)
 	if err != nil {
-		return nil, fmt.Errorf("classify BioCLIP: %w", err)
+		return nil, fmt.Errorf("classify species: %w", err)
 	}
 	if err := r.ensureCurrent(ctx, args.AssetID, args.SourceFence); err != nil {
 		if errors.Is(err, ErrAssetWorkStale) {
@@ -347,10 +347,10 @@ func (r *EnrichmentRunner) runBioClip(ctx context.Context, loader MLImageLoader,
 		}
 		return nil, err
 	}
-	return labelsToSpeciesPredictions(labels), nil
+	return labelsToSpeciesPredictions(classification.Labels), nil
 }
 
-func (r *EnrichmentRunner) runOCR(ctx context.Context, loader MLImageLoader, args jobs.EnrichAssetArgs) (*types.OCRV1, error) {
+func (r *EnrichmentRunner) runOCR(ctx context.Context, loader MLImageLoader, args jobs.EnrichAssetArgs) (*homenative.TextRegions, error) {
 	if r.Lumen == nil {
 		return nil, ErrEnrichmentNotReady
 	}
@@ -407,7 +407,7 @@ func (r *EnrichmentRunner) runFace(ctx context.Context, loader MLImageLoader, ar
 
 // publishFaceCrops publishes the crops in the repository of the asset's
 // preferred active occurrence, outside any catalog transaction.
-func (r *EnrichmentRunner) publishFaceCrops(ctx context.Context, args jobs.EnrichAssetArgs, result *types.FaceV1, imageData []byte) (*service.FaceCrops, error) {
+func (r *EnrichmentRunner) publishFaceCrops(ctx context.Context, args jobs.EnrichAssetArgs, result *homenative.Faces, imageData []byte) (*service.FaceCrops, error) {
 	occurrence, err := r.Reader.GetPreferredActiveAssetOccurrence(ctx, args.AssetID)
 	if err != nil {
 		return nil, fmt.Errorf("resolve face crop repository: %w", err)
@@ -455,7 +455,7 @@ func enrichmentDependencyError(err error) error {
 	return err
 }
 
-func labelsToSpeciesPredictions(labels []types.Label) []dbtypes.SpeciesPredictionMeta {
+func labelsToSpeciesPredictions(labels []homenative.Label) []dbtypes.SpeciesPredictionMeta {
 	predictions := make([]dbtypes.SpeciesPredictionMeta, 0, len(labels))
 	for _, label := range labels {
 		predictions = append(predictions, dbtypes.SpeciesPredictionMeta{Label: label.Label, Score: label.Score})

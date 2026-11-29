@@ -21,7 +21,7 @@ import (
 	"server/internal/storage/artifact"
 
 	"github.com/davidbyttow/govips/v2/vips"
-	"github.com/edwinzhancn/lumen-sdk/pkg/types"
+	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
 	"github.com/google/uuid"
 )
 
@@ -35,7 +35,7 @@ const (
 
 // FaceService defines face detection and recognition related operations interface.
 type FaceService interface {
-	ApplyFaceResultsTx(ctx context.Context, tx *sql.Tx, assetID uuid.UUID, faceV1 *types.FaceV1, crops *FaceCrops, processingTimeMs int) error
+	ApplyFaceResultsTx(ctx context.Context, tx *sql.Tx, assetID uuid.UUID, faces *homenative.Faces, crops *FaceCrops, processingTimeMs int) error
 	GetFaceResults(ctx context.Context, assetID uuid.UUID) (*FaceResultWithItems, error)
 	SearchAssetsByFaceID(ctx context.Context, faceID string, limit, offset int) ([]repo.Asset, error)
 	SearchAssetsByFaceCluster(ctx context.Context, clusterID int32, limit, offset int) ([]repo.Asset, error)
@@ -175,7 +175,7 @@ func (s *faceService) withTx(ctx context.Context, fn func(*repo.Queries) error) 
 // transaction. The crops were published before it opened. The coordinator
 // supplies the transaction so the face result and its fenced stage
 // acknowledgement share one commit boundary.
-func (s *faceService) ApplyFaceResultsTx(ctx context.Context, tx *sql.Tx, assetID uuid.UUID, faceV1 *types.FaceV1, crops *FaceCrops, processingTimeMs int) error {
+func (s *faceService) ApplyFaceResultsTx(ctx context.Context, tx *sql.Tx, assetID uuid.UUID, faces *homenative.Faces, crops *FaceCrops, processingTimeMs int) error {
 	if tx == nil {
 		return errors.New("face result transaction is required")
 	}
@@ -186,7 +186,7 @@ func (s *faceService) ApplyFaceResultsTx(ctx context.Context, tx *sql.Tx, assetI
 		return ErrFaceClusterRebuildInProgress
 	}
 	defer s.clusterRebuildMu.RUnlock()
-	return s.applyFaceResultsTx(ctx, s.queries.WithTx(tx), assetID, faceV1, crops, processingTimeMs)
+	return s.applyFaceResultsTx(ctx, s.queries.WithTx(tx), assetID, faces, crops, processingTimeMs)
 }
 
 // FaceCrops are the published crops of one face result, one per detected
@@ -200,15 +200,15 @@ type FaceCrops struct {
 // publishes it as an immutable faces artifact of the asset's content. It runs
 // before the catalog transaction: a crop whose result never commits is an
 // unreferenced artifact the artifact cleaner reclaims.
-func PublishFaceCrops(ctx context.Context, files *storage.RepositoryFSFactory, repository repo.Repository, contentID uuid.UUID, faceV1 *types.FaceV1, imageData []byte) (*FaceCrops, error) {
-	if faceV1 == nil {
+func PublishFaceCrops(ctx context.Context, files *storage.RepositoryFSFactory, repository repo.Repository, contentID uuid.UUID, faces *homenative.Faces, imageData []byte) (*FaceCrops, error) {
+	if faces == nil {
 		return nil, fmt.Errorf("face result payload is required")
 	}
 	if files == nil {
 		return nil, fmt.Errorf("face repository filesystem is unavailable")
 	}
-	crops := &FaceCrops{RepositoryID: repository.RepoID, Artifacts: make([]artifact.Identity, 0, len(faceV1.Faces))}
-	if len(faceV1.Faces) == 0 {
+	crops := &FaceCrops{RepositoryID: repository.RepoID, Artifacts: make([]artifact.Identity, 0, len(faces.Faces))}
+	if len(faces.Faces) == 0 {
 		return crops, nil
 	}
 	repositoryFS, err := files.OpenContext(ctx, repository)
@@ -220,10 +220,10 @@ func PublishFaceCrops(ctx context.Context, files *storage.RepositoryFSFactory, r
 	if err != nil {
 		return nil, err
 	}
-	for i, face := range faceV1.Faces {
-		bbox := dbtypes.NewFaceBoundingBoxFromLumen(face.BBox)
-		if bbox == nil {
-			return nil, fmt.Errorf("face %d: invalid bounding box", i)
+	for i, face := range faces.Faces {
+		bbox, err := faceBoundingBox(face.Box)
+		if err != nil {
+			return nil, fmt.Errorf("face %d: %w", i, err)
 		}
 		bboxJSON, err := bbox.SerializeToJSON()
 		if err != nil {
@@ -252,11 +252,11 @@ func PublishFaceCrops(ctx context.Context, files *storage.RepositoryFSFactory, r
 // changes so earlier crops are not adopted.
 const faceCropVersion = "1"
 
-func (s *faceService) applyFaceResultsTx(ctx context.Context, queries *repo.Queries, assetID uuid.UUID, faceV1 *types.FaceV1, crops *FaceCrops, processingTimeMs int) error {
-	if faceV1 == nil {
+func (s *faceService) applyFaceResultsTx(ctx context.Context, queries *repo.Queries, assetID uuid.UUID, faces *homenative.Faces, crops *FaceCrops, processingTimeMs int) error {
+	if faces == nil {
 		return fmt.Errorf("face result payload is required")
 	}
-	if crops == nil || len(crops.Artifacts) != len(faceV1.Faces) {
+	if crops == nil || len(crops.Artifacts) != len(faces.Faces) {
 		return fmt.Errorf("face result has no published crop for every face")
 	}
 	_, asset, err := s.resolveAssetRepositoryWithQueries(ctx, queries, assetID)
@@ -280,17 +280,17 @@ func (s *faceService) applyFaceResultsTx(ctx context.Context, queries *repo.Quer
 	processingTimePtr := int64(processingTimeMs)
 	if _, err := queries.CreateFaceResult(ctx, repo.CreateFaceResultParams{
 		AssetID:          assetID,
-		ModelID:          faceV1.ModelID,
-		TotalFaces:       int64(faceV1.Count),
+		ModelID:          faces.Model.GetId(),
+		TotalFaces:       int64(len(faces.Faces)),
 		ProcessingTimeMs: &processingTimePtr,
 	}); err != nil {
 		return fmt.Errorf("failed to create face result: %w", err)
 	}
 
-	primaryFaceIndex := largestFaceIndex(faceV1.Faces)
-	createdItems := make([]repo.FaceItem, 0, len(faceV1.Faces))
+	primaryFaceIndex := largestFaceIndex(faces.Faces)
+	createdItems := make([]repo.FaceItem, 0, len(faces.Faces))
 
-	for i, face := range faceV1.Faces {
+	for i, face := range faces.Faces {
 		faceItemMeta, err := s.convertLumenFaceToDBFace(face, i)
 		if err != nil {
 			return fmt.Errorf("failed to convert face %d: %w", i, err)
@@ -332,7 +332,7 @@ func (s *faceService) applyFaceResultsTx(ctx context.Context, queries *repo.Quer
 			CropVersion:    &crop.PipelineVersion,
 			CropName:       &crop.Name,
 			Embedding:      embeddingVector,
-			EmbeddingModel: &faceV1.ModelID,
+			EmbeddingModel: &faces.Space,
 			IsPrimary:      isPrimary,
 			QualityScore:   nil,
 			BlurScore:      nil,
@@ -368,7 +368,7 @@ func uniqueClusterIDs(ids []int32) []int32 {
 	return out
 }
 
-func largestFaceIndex(faces []types.Face) int {
+func largestFaceIndex(faces []homenative.Face) int {
 	if len(faces) == 0 {
 		return 0
 	}
@@ -376,8 +376,8 @@ func largestFaceIndex(faces []types.Face) int {
 	bestIndex := 0
 	bestArea := float32(-1)
 	for i, face := range faces {
-		bbox := dbtypes.NewFaceBoundingBoxFromLumen(face.BBox)
-		if bbox == nil {
+		bbox, err := faceBoundingBox(face.Box)
+		if err != nil {
 			continue
 		}
 		area := bbox.GetArea()
@@ -390,15 +390,18 @@ func largestFaceIndex(faces []types.Face) int {
 	return bestIndex
 }
 
-func (s *faceService) convertLumenFaceToDBFace(lumenFace types.Face, index int) (*dbtypes.FaceItemMeta, error) {
-	boundingBox := dbtypes.NewFaceBoundingBoxFromLumen(lumenFace.BBox)
-	if boundingBox == nil {
-		return nil, fmt.Errorf("invalid bounding box")
+func (s *faceService) convertLumenFaceToDBFace(lumenFace homenative.Face, index int) (*dbtypes.FaceItemMeta, error) {
+	boundingBox, err := faceBoundingBox(lumenFace.Box)
+	if err != nil {
+		return nil, err
 	}
 
 	var landmarks *dbtypes.FaceLandmarks
 	if len(lumenFace.Landmarks) > 0 {
-		landmarks = dbtypes.NewFaceLandmarksFromLumen(lumenFace.Landmarks)
+		landmarks = &dbtypes.FaceLandmarks{Points: make([]float32, 0, 2*len(lumenFace.Landmarks))}
+		for _, point := range lumenFace.Landmarks {
+			landmarks.Points = append(landmarks.Points, point[0], point[1])
+		}
 	}
 
 	faceSize := int32(boundingBox.GetArea())
@@ -412,6 +415,15 @@ func (s *faceService) convertLumenFaceToDBFace(lumenFace types.Face, index int) 
 		FaceSize:    faceSize,
 		CreatedAt:   time.Now(),
 	}, nil
+}
+
+// faceBoundingBox converts a detected face's origin-and-size box into the
+// corner form the catalog stores.
+func faceBoundingBox(box homenative.Box) (*dbtypes.FaceBoundingBox, error) {
+	if box.Width <= 0 || box.Height <= 0 {
+		return nil, fmt.Errorf("invalid bounding box %+v", box)
+	}
+	return &dbtypes.FaceBoundingBox{X1: box.X, Y1: box.Y, X2: box.X + box.Width, Y2: box.Y + box.Height}, nil
 }
 
 func (s *faceService) resolveAssetRepository(ctx context.Context, assetID uuid.UUID) (repo.Repository, *repo.Asset, error) {

@@ -132,7 +132,7 @@ doc. Web features follow [docts.md](../docts.md).
 | `mod:<module id>` | a whole package or Web module | `mod:server/internal/service` |
 | `group:<id>` | an `atlas.yaml` group | `group:storage` |
 | `file:<path>` | a checked-in file | `file:deploy/compose/compose.yml` |
-| `ext:<name>` | something outside the repository (drawn dashed) | `ext:Lumen Hub` |
+| `ext:<name>` | something outside the repository (drawn dashed) | `ext:Home Native node` |
 
 `go:` and `ts:` anchors are hashed (the declaration's source text); the others
 only have to exist. Generated pages link an anchor's file without its line, so

@@ -318,21 +318,31 @@ func (msgs Messages) ErrorsInvalidArgument() string {
 	return Catalog.Format(msgs.locale, "errorsInvalidArgument", nil)
 }
 
-// ErrorsLumenNotInstalled says "Install Lumen Hub before starting it."
+// ErrorsLumenExternal says "Lumi already runs on this computer outside Lumilio Photos, and Lumilio Photos uses that node. Stop it to let Lumilio …"
+// in the language the app shows.
+func ErrorsLumenExternal() string { return In(i18n.Locale()).ErrorsLumenExternal() }
+
+// ErrorsLumenExternal says "Lumi already runs on this computer outside Lumilio Photos, and Lumilio Photos uses that node. Stop it to let Lumilio …"
+// in the language of msgs.
+func (msgs Messages) ErrorsLumenExternal() string {
+	return Catalog.Format(msgs.locale, "errorsLumenExternal", nil)
+}
+
+// ErrorsLumenNotInstalled says "Install Lumi before starting it."
 // in the language the app shows.
 func ErrorsLumenNotInstalled() string { return In(i18n.Locale()).ErrorsLumenNotInstalled() }
 
-// ErrorsLumenNotInstalled says "Install Lumen Hub before starting it."
+// ErrorsLumenNotInstalled says "Install Lumi before starting it."
 // in the language of msgs.
 func (msgs Messages) ErrorsLumenNotInstalled() string {
 	return Catalog.Format(msgs.locale, "errorsLumenNotInstalled", nil)
 }
 
-// ErrorsLumenOwnerBusy says "Another Desktop instance owns Lumen Hub."
+// ErrorsLumenOwnerBusy says "Another Desktop instance owns Lumi."
 // in the language the app shows.
 func ErrorsLumenOwnerBusy() string { return In(i18n.Locale()).ErrorsLumenOwnerBusy() }
 
-// ErrorsLumenOwnerBusy says "Another Desktop instance owns Lumen Hub."
+// ErrorsLumenOwnerBusy says "Another Desktop instance owns Lumi."
 // in the language of msgs.
 func (msgs Messages) ErrorsLumenOwnerBusy() string {
 	return Catalog.Format(msgs.locale, "errorsLumenOwnerBusy", nil)
@@ -724,11 +734,11 @@ func (msgs Messages) LumenAvailability() string {
 	return Catalog.Format(msgs.locale, "lumenAvailability", nil)
 }
 
-// LumenBackend says "Backend"
+// LumenBackend says "Runtime"
 // in the language the app shows.
 func LumenBackend() string { return In(i18n.Locale()).LumenBackend() }
 
-// LumenBackend says "Backend"
+// LumenBackend says "Runtime"
 // in the language of msgs.
 func (msgs Messages) LumenBackend() string {
 	return Catalog.Format(msgs.locale, "lumenBackend", nil)
@@ -744,24 +754,24 @@ func (msgs Messages) LumenBackendCPU() string {
 	return Catalog.Format(msgs.locale, "lumenBackendCPU", nil)
 }
 
-// LumenBackendDescription says "Backend determines which platform-specific Lumen Hub package is downloaded."
+// LumenBackendCUDA says "CUDA (NVIDIA)"
+// in the language the app shows.
+func LumenBackendCUDA() string { return In(i18n.Locale()).LumenBackendCUDA() }
+
+// LumenBackendCUDA says "CUDA (NVIDIA)"
+// in the language of msgs.
+func (msgs Messages) LumenBackendCUDA() string {
+	return Catalog.Format(msgs.locale, "lumenBackendCUDA", nil)
+}
+
+// LumenBackendDescription says "The hardware Lumi runs its models on. Changing it restarts Lumi."
 // in the language the app shows.
 func LumenBackendDescription() string { return In(i18n.Locale()).LumenBackendDescription() }
 
-// LumenBackendDescription says "Backend determines which platform-specific Lumen Hub package is downloaded."
+// LumenBackendDescription says "The hardware Lumi runs its models on. Changing it restarts Lumi."
 // in the language of msgs.
 func (msgs Messages) LumenBackendDescription() string {
 	return Catalog.Format(msgs.locale, "lumenBackendDescription", nil)
-}
-
-// LumenBackendGPU says "GPU (WGPU)"
-// in the language the app shows.
-func LumenBackendGPU() string { return In(i18n.Locale()).LumenBackendGPU() }
-
-// LumenBackendGPU says "GPU (WGPU)"
-// in the language of msgs.
-func (msgs Messages) LumenBackendGPU() string {
-	return Catalog.Format(msgs.locale, "lumenBackendGPU", nil)
 }
 
 // LumenBackendMetal says "Metal"
@@ -774,6 +784,38 @@ func (msgs Messages) LumenBackendMetal() string {
 	return Catalog.Format(msgs.locale, "lumenBackendMetal", nil)
 }
 
+// LumenBackendVulkan says "Vulkan (experimental)"
+// in the language the app shows.
+func LumenBackendVulkan() string { return In(i18n.Locale()).LumenBackendVulkan() }
+
+// LumenBackendVulkan says "Vulkan (experimental)"
+// in the language of msgs.
+func (msgs Messages) LumenBackendVulkan() string {
+	return Catalog.Format(msgs.locale, "lumenBackendVulkan", nil)
+}
+
+// LumenBioclipDataset says "Species catalog"
+// in the language the app shows.
+func LumenBioclipDataset() string { return In(i18n.Locale()).LumenBioclipDataset() }
+
+// LumenBioclipDataset says "Species catalog"
+// in the language of msgs.
+func (msgs Messages) LumenBioclipDataset() string {
+	return Catalog.Format(msgs.locale, "lumenBioclipDataset", nil)
+}
+
+// LumenBioclipDatasetDescription says "Full covers more species and needs about 5.5 GB of memory."
+// in the language the app shows.
+func LumenBioclipDatasetDescription() string {
+	return In(i18n.Locale()).LumenBioclipDatasetDescription()
+}
+
+// LumenBioclipDatasetDescription says "Full covers more species and needs about 5.5 GB of memory."
+// in the language of msgs.
+func (msgs Messages) LumenBioclipDatasetDescription() string {
+	return Catalog.Format(msgs.locale, "lumenBioclipDatasetDescription", nil)
+}
+
 // LumenCacheDirectory says "Model cache"
 // in the language the app shows.
 func LumenCacheDirectory() string { return In(i18n.Locale()).LumenCacheDirectory() }
@@ -784,13 +826,13 @@ func (msgs Messages) LumenCacheDirectory() string {
 	return Catalog.Format(msgs.locale, "lumenCacheDirectory", nil)
 }
 
-// LumenCacheDirectoryDescription says "Choose where Lumen stores downloaded models."
+// LumenCacheDirectoryDescription says "Choose where Lumi stores downloaded models."
 // in the language the app shows.
 func LumenCacheDirectoryDescription() string {
 	return In(i18n.Locale()).LumenCacheDirectoryDescription()
 }
 
-// LumenCacheDirectoryDescription says "Choose where Lumen stores downloaded models."
+// LumenCacheDirectoryDescription says "Choose where Lumi stores downloaded models."
 // in the language of msgs.
 func (msgs Messages) LumenCacheDirectoryDescription() string {
 	return Catalog.Format(msgs.locale, "lumenCacheDirectoryDescription", nil)
@@ -806,11 +848,97 @@ func (msgs Messages) LumenCachePickFailed() string {
 	return Catalog.Format(msgs.locale, "lumenCachePickFailed", nil)
 }
 
-// LumenChooseCacheDirectory says "Choose the Lumen model cache directory"
+// LumenCapabilityBioclip says "BioCLIP Species Recognition"
+// in the language the app shows.
+func LumenCapabilityBioclip() string { return In(i18n.Locale()).LumenCapabilityBioclip() }
+
+// LumenCapabilityBioclip says "BioCLIP Species Recognition"
+// in the language of msgs.
+func (msgs Messages) LumenCapabilityBioclip() string {
+	return Catalog.Format(msgs.locale, "lumenCapabilityBioclip", nil)
+}
+
+// LumenCapabilityBioclipDescription says "Classify plants, animals, and nature observations. Needs about 4.5 GB of memory."
+// in the language the app shows.
+func LumenCapabilityBioclipDescription() string {
+	return In(i18n.Locale()).LumenCapabilityBioclipDescription()
+}
+
+// LumenCapabilityBioclipDescription says "Classify plants, animals, and nature observations. Needs about 4.5 GB of memory."
+// in the language of msgs.
+func (msgs Messages) LumenCapabilityBioclipDescription() string {
+	return Catalog.Format(msgs.locale, "lumenCapabilityBioclipDescription", nil)
+}
+
+// LumenCapabilityFace says "Person Recognition"
+// in the language the app shows.
+func LumenCapabilityFace() string { return In(i18n.Locale()).LumenCapabilityFace() }
+
+// LumenCapabilityFace says "Person Recognition"
+// in the language of msgs.
+func (msgs Messages) LumenCapabilityFace() string {
+	return Catalog.Format(msgs.locale, "lumenCapabilityFace", nil)
+}
+
+// LumenCapabilityFaceDescription says "Face detection, embeddings, and clustering into people."
+// in the language the app shows.
+func LumenCapabilityFaceDescription() string {
+	return In(i18n.Locale()).LumenCapabilityFaceDescription()
+}
+
+// LumenCapabilityFaceDescription says "Face detection, embeddings, and clustering into people."
+// in the language of msgs.
+func (msgs Messages) LumenCapabilityFaceDescription() string {
+	return Catalog.Format(msgs.locale, "lumenCapabilityFaceDescription", nil)
+}
+
+// LumenCapabilityOCR says "OCR Text Recognition"
+// in the language the app shows.
+func LumenCapabilityOCR() string { return In(i18n.Locale()).LumenCapabilityOCR() }
+
+// LumenCapabilityOCR says "OCR Text Recognition"
+// in the language of msgs.
+func (msgs Messages) LumenCapabilityOCR() string {
+	return Catalog.Format(msgs.locale, "lumenCapabilityOCR", nil)
+}
+
+// LumenCapabilityOCRDescription says "Recognize text in images, screenshots, and documents."
+// in the language the app shows.
+func LumenCapabilityOCRDescription() string { return In(i18n.Locale()).LumenCapabilityOCRDescription() }
+
+// LumenCapabilityOCRDescription says "Recognize text in images, screenshots, and documents."
+// in the language of msgs.
+func (msgs Messages) LumenCapabilityOCRDescription() string {
+	return Catalog.Format(msgs.locale, "lumenCapabilityOCRDescription", nil)
+}
+
+// LumenCapabilitySiglip says "Image Semantic Analysis"
+// in the language the app shows.
+func LumenCapabilitySiglip() string { return In(i18n.Locale()).LumenCapabilitySiglip() }
+
+// LumenCapabilitySiglip says "Image Semantic Analysis"
+// in the language of msgs.
+func (msgs Messages) LumenCapabilitySiglip() string {
+	return Catalog.Format(msgs.locale, "lumenCapabilitySiglip", nil)
+}
+
+// LumenCapabilitySiglipDescription says "Natural-language search and similar-media analysis."
+// in the language the app shows.
+func LumenCapabilitySiglipDescription() string {
+	return In(i18n.Locale()).LumenCapabilitySiglipDescription()
+}
+
+// LumenCapabilitySiglipDescription says "Natural-language search and similar-media analysis."
+// in the language of msgs.
+func (msgs Messages) LumenCapabilitySiglipDescription() string {
+	return Catalog.Format(msgs.locale, "lumenCapabilitySiglipDescription", nil)
+}
+
+// LumenChooseCacheDirectory says "Choose the Lumi model cache directory"
 // in the language the app shows.
 func LumenChooseCacheDirectory() string { return In(i18n.Locale()).LumenChooseCacheDirectory() }
 
-// LumenChooseCacheDirectory says "Choose the Lumen model cache directory"
+// LumenChooseCacheDirectory says "Choose the Lumi model cache directory"
 // in the language of msgs.
 func (msgs Messages) LumenChooseCacheDirectory() string {
 	return Catalog.Format(msgs.locale, "lumenChooseCacheDirectory", nil)
@@ -826,21 +954,21 @@ func (msgs Messages) LumenConfigurationApplied() string {
 	return Catalog.Format(msgs.locale, "lumenConfigurationApplied", nil)
 }
 
-// LumenControlDescription says "Live lifecycle and model state reported by lumen.control.v1."
+// LumenControlDescription says "Live lifecycle and model state reported by lumi.control.v2."
 // in the language the app shows.
 func LumenControlDescription() string { return In(i18n.Locale()).LumenControlDescription() }
 
-// LumenControlDescription says "Live lifecycle and model state reported by lumen.control.v1."
+// LumenControlDescription says "Live lifecycle and model state reported by lumi.control.v2."
 // in the language of msgs.
 func (msgs Messages) LumenControlDescription() string {
 	return Catalog.Format(msgs.locale, "lumenControlDescription", nil)
 }
 
-// LumenControlFailed says "Lumen startup failed"
+// LumenControlFailed says "Lumi startup failed"
 // in the language the app shows.
 func LumenControlFailed() string { return In(i18n.Locale()).LumenControlFailed() }
 
-// LumenControlFailed says "Lumen startup failed"
+// LumenControlFailed says "Lumi startup failed"
 // in the language of msgs.
 func (msgs Messages) LumenControlFailed() string {
 	return Catalog.Format(msgs.locale, "lumenControlFailed", nil)
@@ -866,23 +994,23 @@ func (msgs Messages) LumenControlWaiting() string {
 	return Catalog.Format(msgs.locale, "lumenControlWaiting", nil)
 }
 
-// LumenControlWaitingDescription says "Start Lumen Hub to connect to its local control plane."
+// LumenControlWaitingDescription says "Start Lumi to connect to its local control plane."
 // in the language the app shows.
 func LumenControlWaitingDescription() string {
 	return In(i18n.Locale()).LumenControlWaitingDescription()
 }
 
-// LumenControlWaitingDescription says "Start Lumen Hub to connect to its local control plane."
+// LumenControlWaitingDescription says "Start Lumi to connect to its local control plane."
 // in the language of msgs.
 func (msgs Messages) LumenControlWaitingDescription() string {
 	return Catalog.Format(msgs.locale, "lumenControlWaitingDescription", nil)
 }
 
-// LumenDescription says "Manage the optional local Lumen Intelligence runtime powered by Lumen Hub."
+// LumenDescription says "Manage the optional local Lumen Intelligence runtime powered by Lumi."
 // in the language the app shows.
 func LumenDescription() string { return In(i18n.Locale()).LumenDescription() }
 
-// LumenDescription says "Manage the optional local Lumen Intelligence runtime powered by Lumen Hub."
+// LumenDescription says "Manage the optional local Lumen Intelligence runtime powered by Lumi."
 // in the language of msgs.
 func (msgs Messages) LumenDescription() string {
 	return Catalog.Format(msgs.locale, "lumenDescription", nil)
@@ -928,22 +1056,6 @@ func (msgs Messages) LumenDownloading() string {
 	return Catalog.Format(msgs.locale, "lumenDownloading", nil)
 }
 
-// LumenFilesProgress says "Files {done} / {total}"
-// in the language the app shows.
-//
-// How many model files of a download are done.
-func LumenFilesProgress(done int, total int) string {
-	return In(i18n.Locale()).LumenFilesProgress(done, total)
-}
-
-// LumenFilesProgress says "Files {done} / {total}"
-// in the language of msgs.
-//
-// How many model files of a download are done.
-func (msgs Messages) LumenFilesProgress(done int, total int) string {
-	return Catalog.Format(msgs.locale, "lumenFilesProgress", map[string]any{"done": done, "total": total})
-}
-
 // LumenInference says "Inference"
 // in the language the app shows.
 func LumenInference() string { return In(i18n.Locale()).LumenInference() }
@@ -962,6 +1074,22 @@ func LumenInstall() string { return In(i18n.Locale()).LumenInstall() }
 // in the language of msgs.
 func (msgs Messages) LumenInstall() string {
 	return Catalog.Format(msgs.locale, "lumenInstall", nil)
+}
+
+// LumenInstallRelease says "Downloads and verifies Lumi {version}."
+// in the language the app shows.
+//
+// The installation row: the pinned Lumi release it installs.
+func LumenInstallRelease(version string) string {
+	return In(i18n.Locale()).LumenInstallRelease(version)
+}
+
+// LumenInstallRelease says "Downloads and verifies Lumi {version}."
+// in the language of msgs.
+//
+// The installation row: the pinned Lumi release it installs.
+func (msgs Messages) LumenInstallRelease(version string) string {
+	return Catalog.Format(msgs.locale, "lumenInstallRelease", map[string]any{"version": version})
 }
 
 // LumenInstallation says "Installation"
@@ -994,11 +1122,11 @@ func (msgs Messages) LumenInstalling() string {
 	return Catalog.Format(msgs.locale, "lumenInstalling", nil)
 }
 
-// LumenLifecycle says "Lumen startup lifecycle"
+// LumenLifecycle says "Lumi startup lifecycle"
 // in the language the app shows.
 func LumenLifecycle() string { return In(i18n.Locale()).LumenLifecycle() }
 
-// LumenLifecycle says "Lumen startup lifecycle"
+// LumenLifecycle says "Lumi startup lifecycle"
 // in the language of msgs.
 func (msgs Messages) LumenLifecycle() string {
 	return Catalog.Format(msgs.locale, "lumenLifecycle", nil)
@@ -1014,11 +1142,11 @@ func (msgs Messages) LumenLogs() string {
 	return Catalog.Format(msgs.locale, "lumenLogs", nil)
 }
 
-// LumenLogsDescription says "Structured logs from Lumen Control. The view refreshes every five seconds while Hub is running."
+// LumenLogsDescription says "Structured logs from Lumi Control. The view refreshes every five seconds while Lumi is running."
 // in the language the app shows.
 func LumenLogsDescription() string { return In(i18n.Locale()).LumenLogsDescription() }
 
-// LumenLogsDescription says "Structured logs from Lumen Control. The view refreshes every five seconds while Hub is running."
+// LumenLogsDescription says "Structured logs from Lumi Control. The view refreshes every five seconds while Lumi is running."
 // in the language of msgs.
 func (msgs Messages) LumenLogsDescription() string {
 	return Catalog.Format(msgs.locale, "lumenLogsDescription", nil)
@@ -1044,11 +1172,11 @@ func (msgs Messages) LumenLogsLoading() string {
 	return Catalog.Format(msgs.locale, "lumenLogsLoading", nil)
 }
 
-// LumenLogsOffline says "Start Lumen Hub to read Control logs."
+// LumenLogsOffline says "Start Lumi to read Control logs."
 // in the language the app shows.
 func LumenLogsOffline() string { return In(i18n.Locale()).LumenLogsOffline() }
 
-// LumenLogsOffline says "Start Lumen Hub to read Control logs."
+// LumenLogsOffline says "Start Lumi to read Control logs."
 // in the language of msgs.
 func (msgs Messages) LumenLogsOffline() string {
 	return Catalog.Format(msgs.locale, "lumenLogsOffline", nil)
@@ -1074,21 +1202,21 @@ func (msgs Messages) LumenModel() string {
 	return Catalog.Format(msgs.locale, "lumenModel", nil)
 }
 
-// LumenNoProfile says "No signed installation profile is available."
+// LumenNoCapability says "Turn on at least one capability."
 // in the language the app shows.
-func LumenNoProfile() string { return In(i18n.Locale()).LumenNoProfile() }
+func LumenNoCapability() string { return In(i18n.Locale()).LumenNoCapability() }
 
-// LumenNoProfile says "No signed installation profile is available."
+// LumenNoCapability says "Turn on at least one capability."
 // in the language of msgs.
-func (msgs Messages) LumenNoProfile() string {
-	return Catalog.Format(msgs.locale, "lumenNoProfile", nil)
+func (msgs Messages) LumenNoCapability() string {
+	return Catalog.Format(msgs.locale, "lumenNoCapability", nil)
 }
 
-// LumenNotIncluded says "The signed installer and process runtime are not included in this build."
+// LumenNotIncluded says "The pinned Lumi release has no build for this computer."
 // in the language the app shows.
 func LumenNotIncluded() string { return In(i18n.Locale()).LumenNotIncluded() }
 
-// LumenNotIncluded says "The signed installer and process runtime are not included in this build."
+// LumenNotIncluded says "The pinned Lumi release has no build for this computer."
 // in the language of msgs.
 func (msgs Messages) LumenNotIncluded() string {
 	return Catalog.Format(msgs.locale, "lumenNotIncluded", nil)
@@ -1184,66 +1312,6 @@ func (msgs Messages) LumenPreparing() string {
 	return Catalog.Format(msgs.locale, "lumenPreparing", nil)
 }
 
-// LumenPreparingDownload says "Preparing download"
-// in the language the app shows.
-func LumenPreparingDownload() string { return In(i18n.Locale()).LumenPreparingDownload() }
-
-// LumenPreparingDownload says "Preparing download"
-// in the language of msgs.
-func (msgs Messages) LumenPreparingDownload() string {
-	return Catalog.Format(msgs.locale, "lumenPreparingDownload", nil)
-}
-
-// LumenPreset says "Preset"
-// in the language the app shows.
-func LumenPreset() string { return In(i18n.Locale()).LumenPreset() }
-
-// LumenPreset says "Preset"
-// in the language of msgs.
-func (msgs Messages) LumenPreset() string {
-	return Catalog.Format(msgs.locale, "lumenPreset", nil)
-}
-
-// LumenPresetDescription says "Choose a runtime preset exposed by the pinned Lumen Hub release."
-// in the language the app shows.
-func LumenPresetDescription() string { return In(i18n.Locale()).LumenPresetDescription() }
-
-// LumenPresetDescription says "Choose a runtime preset exposed by the pinned Lumen Hub release."
-// in the language of msgs.
-func (msgs Messages) LumenPresetDescription() string {
-	return Catalog.Format(msgs.locale, "lumenPresetDescription", nil)
-}
-
-// LumenPresetNameBasic says "Basic"
-// in the language the app shows.
-func LumenPresetNameBasic() string { return In(i18n.Locale()).LumenPresetNameBasic() }
-
-// LumenPresetNameBasic says "Basic"
-// in the language of msgs.
-func (msgs Messages) LumenPresetNameBasic() string {
-	return Catalog.Format(msgs.locale, "lumenPresetNameBasic", nil)
-}
-
-// LumenPresetNameBrave says "Brave"
-// in the language the app shows.
-func LumenPresetNameBrave() string { return In(i18n.Locale()).LumenPresetNameBrave() }
-
-// LumenPresetNameBrave says "Brave"
-// in the language of msgs.
-func (msgs Messages) LumenPresetNameBrave() string {
-	return Catalog.Format(msgs.locale, "lumenPresetNameBrave", nil)
-}
-
-// LumenPresetNameMinimal says "Minimal"
-// in the language the app shows.
-func LumenPresetNameMinimal() string { return In(i18n.Locale()).LumenPresetNameMinimal() }
-
-// LumenPresetNameMinimal says "Minimal"
-// in the language of msgs.
-func (msgs Messages) LumenPresetNameMinimal() string {
-	return Catalog.Format(msgs.locale, "lumenPresetNameMinimal", nil)
-}
-
 // LumenProcessStatus says "Process status"
 // in the language the app shows.
 func LumenProcessStatus() string { return In(i18n.Locale()).LumenProcessStatus() }
@@ -1252,16 +1320,6 @@ func LumenProcessStatus() string { return In(i18n.Locale()).LumenProcessStatus()
 // in the language of msgs.
 func (msgs Messages) LumenProcessStatus() string {
 	return Catalog.Format(msgs.locale, "lumenProcessStatus", nil)
-}
-
-// LumenProfile says "Profile"
-// in the language the app shows.
-func LumenProfile() string { return In(i18n.Locale()).LumenProfile() }
-
-// LumenProfile says "Profile"
-// in the language of msgs.
-func (msgs Messages) LumenProfile() string {
-	return Catalog.Format(msgs.locale, "lumenProfile", nil)
 }
 
 // LumenReady says "Ready"
@@ -1304,11 +1362,11 @@ func (msgs Messages) LumenReconfigureStopped() string {
 	return Catalog.Format(msgs.locale, "lumenReconfigureStopped", nil)
 }
 
-// LumenReleaseReady says "The signed installer and supervised process runtime are available."
+// LumenReleaseReady says "The pinned Lumi release can be installed and supervised on this computer."
 // in the language the app shows.
 func LumenReleaseReady() string { return In(i18n.Locale()).LumenReleaseReady() }
 
-// LumenReleaseReady says "The signed installer and supervised process runtime are available."
+// LumenReleaseReady says "The pinned Lumi release can be installed and supervised on this computer."
 // in the language of msgs.
 func (msgs Messages) LumenReleaseReady() string {
 	return Catalog.Format(msgs.locale, "lumenReleaseReady", nil)
@@ -1334,31 +1392,31 @@ func (msgs Messages) LumenService() string {
 	return Catalog.Format(msgs.locale, "lumenService", nil)
 }
 
-// LumenServices says "AI services"
+// LumenServices says "Models"
 // in the language the app shows.
 func LumenServices() string { return In(i18n.Locale()).LumenServices() }
 
-// LumenServices says "AI services"
+// LumenServices says "Models"
 // in the language of msgs.
 func (msgs Messages) LumenServices() string {
 	return Catalog.Format(msgs.locale, "lumenServices", nil)
 }
 
-// LumenServicesOffline says "No service state is available while Hub is stopped."
+// LumenServicesOffline says "No model state is available while Lumi is stopped."
 // in the language the app shows.
 func LumenServicesOffline() string { return In(i18n.Locale()).LumenServicesOffline() }
 
-// LumenServicesOffline says "No service state is available while Hub is stopped."
+// LumenServicesOffline says "No model state is available while Lumi is stopped."
 // in the language of msgs.
 func (msgs Messages) LumenServicesOffline() string {
 	return Catalog.Format(msgs.locale, "lumenServicesOffline", nil)
 }
 
-// LumenServicesPending says "Service states will appear after model construction."
+// LumenServicesPending says "Model states will appear after Lumi plans its models."
 // in the language the app shows.
 func LumenServicesPending() string { return In(i18n.Locale()).LumenServicesPending() }
 
-// LumenServicesPending says "Service states will appear after model construction."
+// LumenServicesPending says "Model states will appear after Lumi plans its models."
 // in the language of msgs.
 func (msgs Messages) LumenServicesPending() string {
 	return Catalog.Format(msgs.locale, "lumenServicesPending", nil)
@@ -1367,15 +1425,35 @@ func (msgs Messages) LumenServicesPending() string {
 // LumenServicesReported says "{count, plural, one {# reported} other {# reported}}"
 // in the language the app shows.
 //
-// How many AI services the Hub reports a state for.
+// How many AI services Lumi reports a state for.
 func LumenServicesReported(count int) string { return In(i18n.Locale()).LumenServicesReported(count) }
 
 // LumenServicesReported says "{count, plural, one {# reported} other {# reported}}"
 // in the language of msgs.
 //
-// How many AI services the Hub reports a state for.
+// How many AI services Lumi reports a state for.
 func (msgs Messages) LumenServicesReported(count int) string {
 	return Catalog.Format(msgs.locale, "lumenServicesReported", map[string]any{"count": count})
+}
+
+// LumenSiglipModel says "Semantic model"
+// in the language the app shows.
+func LumenSiglipModel() string { return In(i18n.Locale()).LumenSiglipModel() }
+
+// LumenSiglipModel says "Semantic model"
+// in the language of msgs.
+func (msgs Messages) LumenSiglipModel() string {
+	return Catalog.Format(msgs.locale, "lumenSiglipModel", nil)
+}
+
+// LumenSiglipModelDescription says "SO400M is more accurate and needs about 3.5 GB of memory. Changing the model rebuilds the semantic index."
+// in the language the app shows.
+func LumenSiglipModelDescription() string { return In(i18n.Locale()).LumenSiglipModelDescription() }
+
+// LumenSiglipModelDescription says "SO400M is more accurate and needs about 3.5 GB of memory. Changing the model rebuilds the semantic index."
+// in the language of msgs.
+func (msgs Messages) LumenSiglipModelDescription() string {
+	return Catalog.Format(msgs.locale, "lumenSiglipModelDescription", nil)
 }
 
 // LumenVersion says "Version"

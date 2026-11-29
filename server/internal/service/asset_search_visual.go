@@ -9,7 +9,6 @@ import (
 	"server/internal/media/imagesource"
 	aggregatesearch "server/internal/search"
 
-	"github.com/edwinzhancn/lumen-sdk/pkg/types"
 	"github.com/google/uuid"
 )
 
@@ -174,7 +173,7 @@ func (s *assetService) resolveVisualQuery(ctx context.Context, params SearchAsse
 }
 
 func (s *assetService) embedQueryImage(ctx context.Context, params SearchAssetsParams) (aggregatesearch.QueryEmbedding, error) {
-	if s.lumen == nil || !s.lumen.IsTaskAvailable(types.TaskSemanticImageEmbed) {
+	if s.lumen == nil || !s.lumen.IsTaskAvailable(LumenTaskSemanticImageEmbed) {
 		return aggregatesearch.QueryEmbedding{}, ErrSemanticSearchUnavailable
 	}
 
@@ -183,12 +182,16 @@ func (s *assetService) embedQueryImage(ctx context.Context, params SearchAssetsP
 		return aggregatesearch.QueryEmbedding{}, fmt.Errorf("%w: %v", ErrInvalidImageQuery, err)
 	}
 
-	mlImage, err := imagesource.ProcessMLImageTensorBytes(thumbnail, imagesource.PurposeSemantic)
+	mlImage, err := imagesource.NewMLImage(thumbnail)
 	if err != nil {
 		return aggregatesearch.QueryEmbedding{}, fmt.Errorf("%w: %v", ErrInvalidImageQuery, err)
 	}
+	space, err := s.defaultSemanticSpace(ctx)
+	if err != nil {
+		return aggregatesearch.QueryEmbedding{}, err
+	}
 
-	result, err := s.lumen.SemanticImageEmbed(ctx, mlImage)
+	result, err := s.lumen.SemanticImageEmbed(ctx, mlImage, space)
 	if err != nil {
 		return aggregatesearch.QueryEmbedding{}, fmt.Errorf("%w: %v", ErrSemanticSearchUnavailable, err)
 	}
@@ -197,7 +200,7 @@ func (s *assetService) embedQueryImage(ctx context.Context, params SearchAssetsP
 	}
 
 	return aggregatesearch.QueryEmbedding{
-		Model:  result.ModelID,
+		Model:  result.Space,
 		Vector: canonicalizeSemanticVector(result.Vector),
 	}, nil
 }

@@ -63,10 +63,6 @@ Last aligned with the codebase: 2026-09-23.
   Promise<PersonCorrectionResponse>`). A cast around an API response usually
   means a stale DTO or `@Success` annotation; check the merge handler's
   OpenAPI annotation and regenerate instead.
-- **Pre-commit fails on a commit whose only Markdown file is a generated
-  `doc.md`.** Owner: `web/` lint-staged/`vp staged` config. `vp fmt` ignores
-  `doc.md`, so the Markdown task errors with "Expected at least one target
-  file"; the only workaround today is `--no-verify`.
 - **Repository removal purges in one writer transaction.** Owner:
   `server/internal/storage/repo_manager.go` (`RemoveRepository`) and
   `lifecycle.PurgeRepositoryEntriesTx`. Removing a repository deletes all of
@@ -136,3 +132,18 @@ requests, and the Settings window has view tests
   from the accessibility tree and the window's text input was driven through
   it; a real click on the tray icon and composing Chinese with an input
   method were not.
+
+## Found during the Lumi migration (2026-11-28)
+
+- **Lumi's CUDA path is unverified on NVIDIA hardware.** Owner:
+  `deploy/compose/compose.yml` (`lumi`, `gpus: all`) and Desktop's
+  `lumen.Runtimes` on `windows/amd64`. Vulkan (Intel N100), Metal, and CPU
+  ran against real Lumi; no NVIDIA host was available, so the container's
+  `LUMI_RUNTIME=auto` → CUDA choice and Desktop's CUDA runtime are proven
+  only up to the CPU fallback. A driver or toolkit mismatch would surface as
+  a node that runs on the CPU or fails to start.
+- **The bundled Lumi node holds its models while idle.** Owner: Lumi
+  (`lumid`), consumed by `deploy/compose/compose.yml` (`ml` profile) and
+  Desktop. SigLIP, faces, and OCR keep about 2.5 GB resident with no tasks
+  queued, which is why the bundled container is opt-in. Idle unload in
+  lumid would let it default on for small hosts.

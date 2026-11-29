@@ -251,25 +251,28 @@ tasks:
         LUMILIO_STORAGE=/srv/lumilio/media
         LUMILIO_STATE=/srv/lumilio/state
         docker compose -f deploy/compose/acme.compose.yml config --quiet
-      - docker compose -f deploy/compose/lumen-cpu.compose.yml config --quiet
-      - docker compose -f deploy/compose/lumen-vulkan.compose.yml config --quiet
-      - docker compose -f deploy/compose/lumen-cuda.compose.yml config --quiet
+      - docker compose -f deploy/compose/compose.yml --profile ml config --quiet
+      - docker compose -f deploy/compose/lumi.compose.yml config --quiet
       - docker compose -f web/e2e/compose.yml -f web/e2e/compose.ci.yml config --quiet
       - docker compose -f web/e2e/compose.yml -f web/e2e/compose.record.yml config --quiet
-      # Official Lumen Compose files are host-network only: mDNS discovery needs
-      # the host LAN, so bridge mode, port mapping, and Host Broker are not
-      # supported deployment paths. Assertions run on `docker compose config`
-      # output, so they also catch future render-time drift.
-      - cmd: "docker compose -f deploy/compose/lumen-cpu.compose.yml config | grep -q 'network_mode: host'"
-        msg: lumen-cpu.compose.yml must use host networking
-      - cmd: "docker compose -f deploy/compose/lumen-vulkan.compose.yml config | grep -q 'network_mode: host'"
-        msg: lumen-vulkan.compose.yml must use host networking
-      - cmd: "docker compose -f deploy/compose/lumen-vulkan.compose.yml config | grep -q 'source: /dev/dri'"
-        msg: lumen-vulkan.compose.yml must map /dev/dri
-      - cmd: "docker compose -f deploy/compose/lumen-cuda.compose.yml config | grep -q 'network_mode: host'"
-        msg: lumen-cuda.compose.yml must use host networking
-      - cmd: "docker compose -f deploy/compose/lumen-cuda.compose.yml config | grep -q 'count: -1'"
-        msg: "lumen-cuda.compose.yml must declare gpus: all"
+      # Lumi nodes are host-network only: mDNS discovery needs the host LAN.
+      # The local node is opt-in, so the default project runs Lumilio alone.
+      # Assertions run on `docker compose config` output, so they also catch
+      # render-time drift.
+      - cmd: "test \"$(docker compose -f deploy/compose/compose.yml config --services)\" = lumilio"
+        msg: compose.yml must start only Lumilio without the ml profile
+      - cmd: "docker compose -f deploy/compose/compose.yml --profile ml config --services | grep -qx lumi"
+        msg: compose.yml must add the lumi service with the ml profile
+      - cmd: "docker compose -f deploy/compose/compose.yml --profile ml config --format json | jq -e '.services.lumi.network_mode == \"host\"' >/dev/null"
+        msg: the compose.yml lumi service must use host networking
+      - cmd: "docker compose -f deploy/compose/lumi.compose.yml config --format json | jq -e '.services.lumi.network_mode == \"host\"' >/dev/null"
+        msg: lumi.compose.yml must use host networking
+      - cmd: >-
+          test "$(docker compose -f deploy/compose/compose.yml --profile ml config --format json | jq -r .services.lumi.image)"
+          = "$(docker compose -f deploy/compose/lumi.compose.yml config --format json | jq -r .services.lumi.image)"
+        msg: compose.yml and lumi.compose.yml must pin the same Lumi image
+      - cmd: "docker compose -f deploy/compose/lumi.compose.yml config --format json | jq -e '.services.lumi.image | test(\"^ghcr.io/edwinzhancn/lumi:[0-9.]+@sha256:[0-9a-f]{64}$\")' >/dev/null"
+        msg: the Lumi image must be pinned by version and digest
 
   assets:check:
     desc: Validate the committed assets.lock.json without network access
@@ -293,19 +296,19 @@ tasks:
         {{if .RELEASE}}--release {{.RELEASE}}{{end}}
 
   lumen:check:
-    desc: Validate committed Lumen lock, catalog, proto, and Compose intent offline
+    desc: Check offline that the Lumi lock, Desktop catalog, and compose images agree
     cmds:
       - go -C server run ./tools/lumenlock check "{{.ROOT_DIR}}"
 
   lumen:verify:
-    desc: Verify the committed Lumen pin against the producer release
+    desc: Prove the Lumi pin against its GitHub release, image, and control proto
     cmds:
       - go -C server run ./tools/lumenlock verify "{{.ROOT_DIR}}"
 
   lumen:sync:
     desc: >-
-      Reconcile lumen.lock.json and regenerate the Desktop catalog from the
-      pinned release or an explicit RELEASE
+      Reconcile lumen.lock.json, the Desktop catalog, and the compose images
+      from the pinned Lumi release or an explicit RELEASE
     vars:
       RELEASE: '{{.RELEASE | default ""}}'
     cmds:
@@ -314,7 +317,7 @@ tasks:
         {{if .RELEASE}}--release {{.RELEASE}}{{end}}
 
   lumen:record:
-    desc: Start the E2E stack with fakelumen recording against a real Hub
+    desc: Start the E2E stack with fakelumen recording against a real Home Native node
     env:
       LUMILIO_E2E_COMPOSE_EXTRA: '{{joinPath .ROOT_DIR "web" "e2e" "compose.record.yml"}}'
     cmds:

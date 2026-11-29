@@ -206,14 +206,13 @@ Uses: `desktop-platform`, `desktop-control`, `foundation`, `runtime`
 
 ### Desktop services (`desktop-services`)
 
-Optional supervised capabilities: the Lumen ML child process with signed staged artifacts, and the application update aggregate, whose transport and signature verification the host supplies.
+Optional supervised capabilities: the Lumi node (lumid) installed from a pinned, verified release, and the application update aggregate, whose transport and signature verification the host supplies.
 
 Uses: `desktop-platform`, `desktop-control`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
-| `desktop/internal/lumen` | Package lumen installs and supervises the optional Lumen Hub child process. | [`desktop/internal/lumen/doc.go`](../../../desktop/internal/lumen/doc.go) |
-| `desktop/internal/lumen/controlv1` | Package controlv1 is the generated gRPC client and server for the Lumen Hub control protocol (control.proto). | [`desktop/internal/lumen/controlv1/doc.go`](../../../desktop/internal/lumen/controlv1/doc.go) |
+| `desktop/internal/lumen` | Package lumen installs and supervises the optional Lumi node, Lumen Intelligence's local inference service. | [`desktop/internal/lumen/doc.go`](../../../desktop/internal/lumen/doc.go) |
 | `desktop/internal/update` | Package update owns the Desktop update aggregate: its snapshot, its operations, and the order check, download, apply. | [`desktop/internal/update/doc.go`](../../../desktop/internal/update/doc.go) |
 
 ### Desktop panel (`desktop-panel`)

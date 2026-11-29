@@ -64,6 +64,8 @@ func codeText(code dto.ErrorCode) string {
 		return locales.ErrorsShutdownInProgress()
 	case dto.ErrorLumenNotInstalled:
 		return locales.ErrorsLumenNotInstalled()
+	case dto.ErrorLumenExternal:
+		return locales.ErrorsLumenExternal()
 	case dto.ErrorLumenOwnerBusy:
 		return locales.ErrorsLumenOwnerBusy()
 	case dto.ErrorRecoveryRequired:
@@ -204,18 +206,6 @@ func controlPhaseColor(phase dto.LumenControlPhase) dto.DotColor {
 		return dto.DotGray
 	}
 	return dto.DotYellow
-}
-
-func presetLabel(preset string) string {
-	switch preset {
-	case "minimal":
-		return locales.LumenPresetNameMinimal()
-	case "brave":
-		return locales.LumenPresetNameBrave()
-	case "basic":
-		return locales.LumenPresetNameBasic()
-	}
-	return preset
 }
 
 func firstIssue(validation *dto.ConfigValidation) string {

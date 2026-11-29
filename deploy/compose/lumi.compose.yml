@@ -1,0 +1,28 @@
+# A Lumi inference node on another Linux machine, for Lumen Intelligence in a
+# Lumilio Photos on the same LAN. Lumilio finds it with mDNS, so it needs no
+# address. Start it with `docker compose -f lumi.compose.yml up -d` and follow
+# the first model download with `docker exec lumi lumi status --watch`.
+# docker/README.md in github.com/EdwinZhanCN/lumi lists every variable.
+name: lumi
+
+services:
+    lumi:
+        image: ghcr.io/edwinzhancn/lumi:0.1.2@sha256:7aabfd44768f9d207175858e4f940ab2b88860ee635651c94de48e2a5f6b9cad
+        container_name: lumi
+        restart: unless-stopped
+        network_mode: host
+        environment:
+            LUMI_CAPABILITIES: ${LUMI_CAPABILITIES:-siglip,face,ocr}
+            LUMI_RUNTIME: ${LUMI_RUNTIME:-auto}
+            LUMI_REGION: ${LUMI_REGION:-}
+            LUMI_SIGLIP_MODEL: ${LUMI_SIGLIP_MODEL:-}
+            LUMI_BIOCLIP_DATASET: ${LUMI_BIOCLIP_DATASET:-}
+        volumes:
+            - lumi-home:/lumi
+        # NVIDIA (needs the NVIDIA Container Toolkit):
+        # gpus: all
+        # Intel or AMD GPU with LUMI_RUNTIME=vulkan (experimental):
+        # devices: [/dev/dri]
+
+volumes:
+    lumi-home:

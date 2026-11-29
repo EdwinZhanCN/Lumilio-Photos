@@ -7050,9 +7050,6 @@ const docTemplate = `{
                     "last_observed_at": {
                         "type": "string"
                     },
-                    "runtime": {
-                        "type": "string"
-                    },
                     "sources": {
                         "items": {
                             "type": "string"
@@ -7075,10 +7072,8 @@ const docTemplate = `{
                         ],
                         "type": "string"
                     },
-                    "updated_at": {
-                        "type": "string"
-                    },
                     "version": {
+                        "description": "Version is the software the node reports about itself.",
                         "type": "string"
                     }
                 },
@@ -7086,10 +7081,17 @@ const docTemplate = `{
             },
             "dto.LumenNodeTaskDTO": {
                 "properties": {
-                    "service": {
+                    "model": {
                         "type": "string"
                     },
                     "task": {
+                        "enum": [
+                            "semantic_image_embed",
+                            "semantic_text_embed",
+                            "bioclip_classify",
+                            "ocr",
+                            "face_recognition"
+                        ],
                         "type": "string"
                     }
                 },

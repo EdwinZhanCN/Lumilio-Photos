@@ -9,6 +9,18 @@ import { atlasData } from '../atlas/plugin'
 
 const atlasEnabled = process.env.LUMILIO_ATLAS === '1'
 import mediaManifest from '../media-manifest.json'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+// The Lumi image the deployment files pin (tag and digest). The Docker
+// configurator emits it, so the docs never name another release than
+// deploy/compose does.
+const lumiImage = (() => {
+    const compose = readFileSync(fileURLToPath(new URL('../../../../deploy/compose/lumi.compose.yml', import.meta.url)), 'utf8')
+    const image = compose.match(/^\s*image:\s*(ghcr\.io\/edwinzhancn\/lumi:\S+)\s*$/m)?.[1]
+    if (!image) throw new Error('deploy/compose/lumi.compose.yml has no Lumi image')
+    return image
+})()
 
 
 const mode = process.env.NODE_ENV || 'development'
@@ -47,6 +59,7 @@ export const sharedConfig = withMermaid(defineConfig({
         // Compile-time switch: the public build tree-shakes the Atlas away.
         define: {
             __LUMILIO_ATLAS__: JSON.stringify(atlasEnabled),
+            __LUMI_IMAGE__: JSON.stringify(lumiImage),
         },
         build: {
             chunkSizeWarningLimit: 1600

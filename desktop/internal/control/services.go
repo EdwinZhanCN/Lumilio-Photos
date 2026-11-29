@@ -246,7 +246,7 @@ type LumenAdapter interface {
 	Snapshot() dto.LumenSnapshot
 	Logs(uint32, string) ([]dto.LumenLogEntry, error)
 	PickCacheDirectory(string) (string, error)
-	Install(string, uint64, string, string, string) (dto.OperationReceipt, error)
+	Install(string, uint64, dto.LumenSetup) (dto.OperationReceipt, error)
 	Start(string, uint64) (dto.OperationReceipt, error)
 	Stop(string, uint64) (dto.OperationReceipt, error)
 	Restart(string, uint64) (dto.OperationReceipt, error)
@@ -276,11 +276,11 @@ func (s *LumenService) PickCacheDirectory(title string) (string, error) {
 	return s.Controller.PickCacheDirectory(title)
 }
 
-func (s *LumenService) Install(requestID string, version uint64, profile, preset, cacheDir string) (dto.OperationReceipt, error) {
+func (s *LumenService) Install(requestID string, version uint64, setup dto.LumenSetup) (dto.OperationReceipt, error) {
 	if s == nil || s.Controller == nil {
 		return dto.OperationReceipt{}, operation.NewError(dto.ErrorRuntimeNotReady, "Lumen controller is unavailable")
 	}
-	return s.Controller.Install(requestID, version, profile, preset, cacheDir)
+	return s.Controller.Install(requestID, version, setup)
 }
 
 func (s *LumenService) Start(requestID string, version uint64) (dto.OperationReceipt, error) {

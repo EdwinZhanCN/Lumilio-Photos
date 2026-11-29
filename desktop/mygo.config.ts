@@ -70,7 +70,7 @@ export default {
         "Lumilio Photos needs ongoing access to network folders you select as Storage Locations for your photo repositories.",
       NSFileProviderDomainUsageDescription:
         "Lumilio Photos needs access to folders you select in iCloud Drive or other file provider storage to manage your photo repositories.",
-      NSBonjourServices: ["_lumen._tcp"],
+      NSBonjourServices: ["_homenative._tcp"],
     },
   },
 };

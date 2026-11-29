@@ -21,6 +21,7 @@ const (
 	ErrorShutdownInProgress           ErrorCode = "shutdown_in_progress"
 	ErrorLumenNotInstalled            ErrorCode = "lumen_not_installed"
 	ErrorLumenOwnerBusy               ErrorCode = "lumen_owner_busy"
+	ErrorLumenExternal                ErrorCode = "lumen_external"
 	ErrorRecoveryRequired             ErrorCode = "recovery_required"
 	// ErrorSelectionCancelled is the normal outcome of a native directory
 	// picker the person dismissed; the request it was answering stays pending.

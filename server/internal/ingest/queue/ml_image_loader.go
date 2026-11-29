@@ -110,7 +110,7 @@ func (l *DBMLImageLoader) LoadMLImage(ctx context.Context, assetID uuid.UUID, pu
 	}
 	defer file.Close()
 
-	imageData, err := imagesource.ProcessMLImageTensorFromReader(file, purpose)
+	imageData, err := imagesource.ReadMLImage(file)
 	if err != nil {
 		return nil, fmt.Errorf("process %s thumbnail for ml: %w", thumbnailSize, err)
 	}

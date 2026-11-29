@@ -10,10 +10,10 @@ import (
 )
 
 func TestLumenChildCommandsHideWindowsConsole(t *testing.T) {
-	intent := SetupIntent{Preset: "basic", Region: "other", CacheDir: `C:\models`}
+	setup := testSetup(`C:\models`, "face")
 	commands := map[string]*exec.Cmd{
-		"config renderer": newConfigRendererCommand(context.Background(), "lumen-hub.exe", intent),
-		"supervised Hub":  newSupervisedHubCommand("lumen-hub.exe", `C:\config.yaml`),
+		"lumi apply":       newApplyCommand(context.Background(), "lumi.exe", `C:\lumi`, "other", setup),
+		"supervised lumid": newSupervisedCommand("lumid.exe", `C:\lumi\lumid.toml`),
 	}
 	for name, command := range commands {
 		t.Run(name, func(t *testing.T) {

@@ -1,10 +1,10 @@
 package service
 
 var indexingTaskRuntimeRequirements = map[AssetIndexingTask][]string{
-	AssetIndexingTaskSemanticImage:   {"semantic_image_embed"},
-	AssetIndexingTaskBioCLIP:         {"bioclip_classify"},
-	AssetIndexingTaskOCR:             {"ocr"},
-	AssetIndexingTaskFaceRecognition: {"face_recognition"},
+	AssetIndexingTaskSemanticImage:   {LumenTaskSemanticImageEmbed},
+	AssetIndexingTaskBioCLIP:         {LumenTaskSpeciesClassify},
+	AssetIndexingTaskOCR:             {LumenTaskOCR},
+	AssetIndexingTaskFaceRecognition: {LumenTaskFaceRecognition},
 }
 
 // IsIndexingTaskRuntimeAvailable returns true if at least one healthy node

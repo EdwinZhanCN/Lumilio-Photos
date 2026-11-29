@@ -64,8 +64,8 @@ nodes:
     group: Execution
     note: Read/compute only; publish derived files, never catalog rows.
   - id: lumen
-    label: Lumen Hub (optional ML)
-    anchor: ext:Lumen Hub
+    label: Home Native nodes (optional ML)
+    anchor: ext:Home Native node
     shape: external
     group: Execution
   - id: files

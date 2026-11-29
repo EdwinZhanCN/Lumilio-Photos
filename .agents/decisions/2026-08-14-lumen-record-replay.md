@@ -2,6 +2,10 @@
 
 Status: implemented
 
+The boundary is now Home Native v2: fixtures are keyed by contract instead
+of task, and offerings replace capabilities. See
+[2026-11-26-home-native-v2](2026-11-26-home-native-v2.md).
+
 ## Problem
 
 The isolated E2E stack already replaced the Hub with `fakelumen`, but the

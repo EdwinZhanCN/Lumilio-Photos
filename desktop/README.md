@@ -1,7 +1,7 @@
 # Lumilio Photos Desktop
 
 This is the MyGo desktop host for Lumilio Photos. Server and SQLite run
-in-process; the optional Lumen Hub is a separately supervised child process.
+in-process; the optional Lumi node is a separately supervised child process.
 The tray and the Settings window render the same typed control-plane snapshot.
 
 The Settings window is native UI, written in Go and drawn by MyGo: there is no
@@ -90,42 +90,38 @@ Runtime intent, journals, shortcut cache, resources, Lumen versions, and
 update staging are stored under the OS application-data directory. The host
 does not search the working directory or silently apply environment defaults.
 
-Lumen Hub is installed on demand from the immutable GitHub release pinned by
-`../lumen.lock.json`. The Desktop binary embeds the generated artifact URL and
-SHA-256 catalog in `internal/lumen/release_catalog.go`; it never follows a
-mutable `latest` endpoint. Downloads are streamed into a private staging
-directory, verified, probed, and promoted through `lumen/current.json`. A
-hidden Desktop mode owns the Hub process tree so abrupt parent exit cannot
-leave an unmanaged child.
+Lumi, the Lumen Intelligence node, is installed on demand from the immutable
+GitHub release pinned by `../lumen.lock.json`. The Desktop binary embeds the
+generated archive URL and SHA-256 catalog in
+`internal/lumen/release_catalog.go`; it never follows a mutable `latest`
+endpoint. The archive is streamed into a private staging directory,
+verified, probed, and promoted through `lumen/current.json`, which names both
+`lumi` and `lumid`. A hidden Desktop mode owns the `lumid` process tree so an
+abrupt parent exit cannot leave an unmanaged child.
 
-Desktop owns only managed-Hub intent: release profile, preset, download region,
-and model-cache directory. Immediately before every start it resolves the
-exact installed Hub binary and invokes `lumen-hub config render --target
-desktop`. The Hub's own `lumen-schema` implementation validates and renders the
-complete configuration, which Desktop then promotes atomically. Desktop does
-not duplicate model IDs, service graphs, backend runtime strings, batching
-defaults, or YAML validation. Re-rendering on each start also prevents an old
-derived file from silently becoming a second configuration authority.
+Desktop owns only its setup: capabilities, SigLIP model, BioCLIP dataset,
+runtime, model-cache directory, and the download region from preferences.
+Before every start it runs the installed `lumi apply --no-start` against its
+private Lumi home (`lumen/home`), so Lumi alone validates the choices and
+derives `lumid.toml`. The managed node serves `127.0.0.1:50051` with LAN
+discovery off; a node that already answers there, such as a standalone
+`lumi start`, is reported instead of colliding with it. Desktop stops `lumid`
+with the control API's `Shutdown`, authorized by the `lumid.token` it writes,
+and kills the tree only after a timeout.
 
-The available preset IDs and platform artifacts are generated from the pinned
-release by `task lumen:sync`. To upgrade, publish Hub first, then run
+The platform archives are generated from the pinned release by
+`task lumen:sync`. To upgrade, publish Lumi first, then run
 `task lumen:sync RELEASE=<tag>` at the Photos repository root and commit the
-lock, generated catalog, and any vendored control-proto change together.
+lock, generated catalog, and compose files together
+([lumen-catalog.md](../docs/lumen-catalog.md)).
 
-The installed Hub's versioned Control service is also the source of truth for
-the Lumen panel. Desktop subscribes to `WatchStatus` and presents the startup
-phase, inference readiness, model download bytes/files, per-service phases,
-backend, version, and structured failure details. It reads a bounded snapshot
-of structured logs through `TailLogs` on demand and every five seconds while
-the local Hub is connected. These protocol updates do not advance the Desktop
+Lumi's versioned control API is also the source of truth for the Lumen
+panel. Desktop subscribes to `WatchStatus` and presents the startup phase,
+inference readiness, model download bytes, per-model phases, runtime,
+version, and structured failure details. It reads a bounded snapshot of
+structured logs through `TailLogs` on demand and every five seconds while
+the node is connected. These protocol updates do not advance the Desktop
 lifecycle version used to guard start/stop commands.
-
-```sh
-protoc -I internal/lumen/controlv1 -I /opt/homebrew/include \
-  --go_out=paths=source_relative:internal/lumen/controlv1 \
-  --go-grpc_out=paths=source_relative:internal/lumen/controlv1 \
-  internal/lumen/controlv1/control.proto
-```
 
 The Settings window is a guided control surface, not a TOML prerequisite. On
 first run, Go materialises a complete Desktop-local candidate and validates it

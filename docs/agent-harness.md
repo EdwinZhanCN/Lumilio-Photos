@@ -76,7 +76,7 @@ known failure modes.
 | [lumilio-frontend-i18n](../.agents/skills/lumilio-frontend-i18n/SKILL.md) | extract-then-fill workflow and canonical bilingual product terminology registry |
 | [lumilio-e2e-environment](../.agents/skills/lumilio-e2e-environment/SKILL.md) | E2E stack lifecycle, seed variants, slice selection, readiness |
 | [lumilio-remote-qualification](../.agents/skills/lumilio-remote-qualification/SKILL.md) | optional reference-hardware benchmarks (Radxa X4), execution budgets, and destructive resilience |
-| [lumilio-lumen-fixtures](../.agents/skills/lumilio-lumen-fixtures/SKILL.md) | record real Hub responses, replay them keyless in CI |
+| [lumilio-lumen-fixtures](../.agents/skills/lumilio-lumen-fixtures/SKILL.md) | record real Lumi responses, replay them keyless in CI |
 | [lumilio-z-index](../.agents/skills/lumilio-z-index/SKILL.md) | three-rule stacking strategy and token scale |
 | [lumilio-add-task-target](../.agents/skills/lumilio-add-task-target/SKILL.md) | Taskfile placement, naming, when a `ci:*` orchestrator is earned |
 | [lumilio-feature-doc](../.agents/skills/lumilio-feature-doc/SKILL.md) | `doc.ts` authoring, `{@link}`/import pairing, `doc.md` regeneration |
@@ -177,7 +177,7 @@ Linked from `AGENTS.md`; this section is the home.
   the PR when practical. This is guidance; missing red-run materials do not
   block merges.
 - **Record/replay at the expensive nondeterministic boundary.** Lumen
-  inference (`siglip`, `face`, `ocr`, `bioclip`) records real Hub responses
+  inference (`siglip`, `face`, `ocr`, `bioclip`) records real Lumi responses
   into reviewed fixtures and replays them keyless and GPU-less through
   `fakelumen`. Recording is explicit (`task lumen:record`), never implicit in
   CI. Until a recorded set is committed, replay serves the deterministic

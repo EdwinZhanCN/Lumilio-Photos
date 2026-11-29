@@ -22,7 +22,7 @@ import (
 	"server/internal/storage/repocfg"
 
 	"github.com/davidbyttow/govips/v2/vips"
-	"github.com/edwinzhancn/lumen-sdk/pkg/types"
+	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
 	"github.com/google/uuid"
 )
 
@@ -80,7 +80,7 @@ func TestPublishFaceCropsWritesFacesArtifacts(t *testing.T) {
 	}
 	files := storage.NewRepositoryFSFactory(nil, nil)
 	contentID := uuid.New()
-	result := &types.FaceV1{Faces: []types.Face{{BBox: []float32{5, 5, 25, 25}}, {BBox: []float32{40, 10, 70, 50}}}}
+	result := &homenative.Faces{Faces: []homenative.Face{{Box: homenative.Box{X: 5, Y: 5, Width: 20, Height: 20}}, {Box: homenative.Box{X: 40, Y: 10, Width: 30, Height: 40}}}}
 
 	crops, err := PublishFaceCrops(context.Background(), files, repository, contentID, result, source.Bytes())
 	if err != nil {

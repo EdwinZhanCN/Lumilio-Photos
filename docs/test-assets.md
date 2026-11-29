@@ -34,7 +34,7 @@ portraits (~1.9 MB of LFS) instead of the whole profile.
 Seeders drive the real setup-status, repository, and upload HTTP APIs; they do
 not touch the catalog directly. They wait for **ingestion only, not ML**.
 `search_embeddings` / semantic search populate asynchronously afterward and
-only when a Lumen Hub (or fakelumen) is online. Business endpoints return
+only when a Lumi node (or fakelumen) is online. Business endpoints return
 `409 app_not_initialized` until admin + exactly one primary repository exist.
 
 

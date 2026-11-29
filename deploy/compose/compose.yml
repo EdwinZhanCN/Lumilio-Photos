@@ -1,5 +1,6 @@
-# Default Linux deployment. Host networking preserves Lumen mDNS discovery and
-# makes Lumilio available at http://<host-ip>:6680 without a domain or proxy.
+# Default Linux deployment. Host networking preserves mDNS discovery of Lumi
+# inference nodes and makes Lumilio available at http://<host-ip>:6680 without
+# a domain or proxy. The `ml` profile adds a local Lumi node.
 name: lumilio-photos
 
 services:
@@ -18,3 +19,28 @@ services:
               target: /data/app-state
               bind:
                   create_host_path: false
+
+    # Optional local Lumi inference node for Lumen Intelligence. Start it with
+    # `docker compose --profile ml up -d`; without the profile only Lumilio
+    # runs. Host networking lets Lumilio find it with mDNS, and Lumi nodes on
+    # other machines (lumi.compose.yml) can serve alongside it.
+    lumi:
+        image: ghcr.io/edwinzhancn/lumi:0.1.2@sha256:7aabfd44768f9d207175858e4f940ab2b88860ee635651c94de48e2a5f6b9cad
+        profiles: ["ml"]
+        restart: unless-stopped
+        network_mode: host
+        environment:
+            LUMI_CAPABILITIES: ${LUMI_CAPABILITIES:-siglip,face,ocr}
+            LUMI_RUNTIME: ${LUMI_RUNTIME:-auto}
+            LUMI_REGION: ${LUMI_REGION:-}
+            LUMI_SIGLIP_MODEL: ${LUMI_SIGLIP_MODEL:-}
+            LUMI_BIOCLIP_DATASET: ${LUMI_BIOCLIP_DATASET:-}
+        volumes:
+            - lumi-home:/lumi
+        # NVIDIA (needs the NVIDIA Container Toolkit):
+        # gpus: all
+        # Intel or AMD GPU with LUMI_RUNTIME=vulkan (experimental):
+        # devices: [/dev/dri]
+
+volumes:
+    lumi-home:

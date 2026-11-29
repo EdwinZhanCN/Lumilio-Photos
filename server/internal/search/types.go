@@ -108,7 +108,7 @@ type QueryEmbedding struct {
 	Vector []float32
 }
 
-type EmbedQueryFunc func(ctx context.Context, query string, fast bool) (QueryEmbedding, error)
+type EmbedQueryFunc func(ctx context.Context, query string) (QueryEmbedding, error)
 type ResolveEmbeddingSpaceFunc func(ctx context.Context, model string, dimensions int) (repo.EmbeddingSpace, error)
 
 // LifecycleActive is the lifecycle state that browse and search show by

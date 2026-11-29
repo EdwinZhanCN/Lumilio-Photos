@@ -29,6 +29,6 @@ code-evidence:
 | `site/` | VitePress 文档、媒体和 OpenAPI 站点 |
 | `.github/workflows/` | 触发、Runner、缓存、制品与发布聚合 |
 | `assets.lock.json` | Lumilio-Assets 版本锁定 |
-| `lumen.lock.json` | Lumen 发布与契约锁定 |
+| `lumen.lock.json` | Lumi 发布、镜像与契约锁定 |
 
-baseline 包还包含相邻的 Lumen-Hub、Lumen-SDK 和 Lumilio-Assets 快照，用于联合审查；主仓库通过锁文件和生成目录消费它们，不应把本地相邻目录当作隐式运行依赖。
+baseline 包还包含相邻的 Lumi、Lumen-SDK 和 Lumilio-Assets 快照，用于联合审查；主仓库通过锁文件和生成目录消费它们，不应把本地相邻目录当作隐式运行依赖。

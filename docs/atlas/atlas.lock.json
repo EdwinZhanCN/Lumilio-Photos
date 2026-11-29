@@ -54,8 +54,8 @@
       "go:server/app.pipelineRuntime.transcode": "ddde075de23b1374",
       "go:server/app.runAssetEnrichment": "32d56296789d9c70",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa",
-      "go:service.LumenService": "4d2efa8e41ea1092",
-      "go:service.PublishFaceCrops": "c9e238dcdc39f12d"
+      "go:service.LumenService": "d27d50ffc8c59e69",
+      "go:service.PublishFaceCrops": "d7782a05874d2d35"
     },
     "background-work": {
       "go:catalogtx.Writer": "1961aa3eaa1e8fe0",
@@ -85,7 +85,7 @@
       "go:service.BootstrapService.Reconcile": "0a0362960932f5d0"
     },
     "desktop-runtime": {
-      "go:desktop/internal/control/dto.InitialSnapshot": "5a457670438772ab",
+      "go:desktop/internal/control/dto.InitialSnapshot": "584cd63c3c9bac01",
       "go:desktop/internal/control/dto.RuntimeApplyingConfig": "142e7d6d48d9dd95",
       "go:desktop/internal/control/dto.RuntimeFailed": "396b4e46b69d692e",
       "go:desktop/internal/control/dto.RuntimePhase": "e5a10c5fa83f0849",
@@ -115,10 +115,10 @@
       "go:search.NewPlaceRetriever": "1b4fdda0734ba679",
       "go:service.AssetService": "84f48ab9df02ea69",
       "go:service.AssetService.SearchBrowseItems": "191c2596bd033455",
-      "go:service.LumenService": "4d2efa8e41ea1092",
-      "go:service.LumenService.SemanticTextEmbed": "f97221087c8f1675",
+      "go:service.LumenService": "d27d50ffc8c59e69",
+      "go:service.LumenService.SemanticTextEmbed": "410cfc1e970907d7",
       "go:service.assetService.browseItemsForMediaRefs": "5d1fdbc893335a72",
-      "go:service.assetService.resolveSemanticQueryEmbedding": "edece870e814d61e",
+      "go:service.assetService.resolveSemanticQueryEmbedding": "f782a29c9162dcd6",
       "ts:useAssetsSearch": "79e89f26181ccf01"
     },
     "repository-scan": {
@@ -172,7 +172,7 @@
       "go:queue.Scheduler": "e7fba68eb1abd728",
       "go:server/app.Run": "246da21c04e13564",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa",
-      "go:service.LumenService": "4d2efa8e41ea1092"
+      "go:service.LumenService": "d27d50ffc8c59e69"
     },
     "upload-file": {
       "go:commit.Coordinator.ApplyIngestReceipt": "b54f92b3a7236756",
@@ -271,9 +271,9 @@
       "server/internal/work/processing": 13
     },
     "package-size": {
-      "server/internal/api/handler": 18029,
+      "server/internal/api/handler": 18028,
       "server/internal/catalog/repo": 31321,
-      "server/internal/service": 19926,
+      "server/internal/service": 19912,
       "server/internal/storage": 14369
     }
   }

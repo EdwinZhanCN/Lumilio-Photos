@@ -14,7 +14,8 @@ import (
 	"server/internal/foundation/testutil"
 	"server/internal/search/bleveocr"
 
-	"github.com/edwinzhancn/lumen-sdk/pkg/types"
+	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
+	pb "github.com/edwinzhancn/lumen-sdk/proto/home_native/v2"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 )
@@ -121,12 +122,11 @@ INSERT INTO repositories (
 	return database, assetID
 }
 
-func ocrFixture(text string, confidence float32) *types.OCRV1 {
-	return &types.OCRV1{
-		ModelID: "fixture",
-		Count:   1,
-		Items: []types.OCRItem{{
-			Box:        [][]int{{0, 0}, {10, 0}, {10, 10}, {0, 10}},
+func ocrFixture(text string, confidence float32) *homenative.TextRegions {
+	return &homenative.TextRegions{
+		Model: &pb.ModelRef{Id: "fixture"},
+		Regions: []homenative.TextRegion{{
+			Polygon:    [][2]float32{{0, 0}, {10, 0}, {10, 10}, {0, 10}},
 			Text:       text,
 			Confidence: confidence,
 		}},

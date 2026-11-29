@@ -34,9 +34,10 @@ nodes:
     group: Stages
     note: pHash, semantic embedding, BioCLIP, OCR, faces, zero-shot tags, video frames.
   - id: lumen
-    label: Lumen Hub
+    label: Home Native nodes
     anchor: go:service.LumenService
     shape: external
+    note: Each stage sends the encoded medium derivative; the node decodes and preprocesses it.
   - id: artifacts
     label: Derived artifacts
     anchor: go:artifact.Store

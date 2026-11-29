@@ -20,7 +20,7 @@ const runtime = {
     error_code: index === 2 ? "protocol_incompatible" : undefined,
     tasks: [
       {
-        service: index === 5 ? "ocr" : "siglip",
+        model: index === 5 ? "ppocr" : "siglip2",
         task: index === 5 ? "ocr" : "semantic_image_embed",
       },
     ],

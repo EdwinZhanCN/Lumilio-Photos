@@ -22,7 +22,7 @@ flowchart TB
         n_workers["Macro workers"]
         n_governor["Execution governor"]
         n_processors["Processors"]
-        n_lumen[/"Lumen Hub (optional ML)"/]
+        n_lumen[/"Home Native nodes (optional ML)"/]
     end
     n_files[("Repository files and artifacts")]
     n_coordinator["Commit coordinator"]
@@ -67,7 +67,7 @@ flowchart TB
 | Macro workers |  | `go:queue.AnalyzeAssetWorker` [`server/internal/ingest/queue/macro_asset_workers.go`](../../../../server/internal/ingest/queue/macro_asset_workers.go) |
 | Execution governor | Process-wide admission by QoS class (interactive, background, maintenance) against CPU, disk I/O, image and video codec, inference, and memory budgets. | `go:execution.Governor` [`server/internal/work/execution/governor.go`](../../../../server/internal/work/execution/governor.go) |
 | Processors | Read/compute only; publish derived files, never catalog rows. | `go:processors.AssetProcessor` [`server/internal/ingest/processors/asset_processor.go`](../../../../server/internal/ingest/processors/asset_processor.go) |
-| Lumen Hub (optional ML) |  | `ext:Lumen Hub` |
+| Home Native nodes (optional ML) |  | `ext:Home Native node` |
 | Repository files and artifacts |  | `go:server/internal/storage.RepositoryFS` [`server/internal/storage/repository_fs.go`](../../../../server/internal/storage/repository_fs.go) |
 | Commit coordinator | Batches results into bounded writer transactions and checks fences. | `go:commit.Coordinator` [`server/internal/ingest/commit/coordinator.go`](../../../../server/internal/ingest/commit/coordinator.go) |
 | asset_pipeline_state · applied_version | The same rows as desired state; applied_version catches up, or the result is stale and the work is derived again. | `sql:asset_pipeline_state` [`server/migrations/000001_storage_baseline.up.sql`](../../../../server/migrations/000001_storage_baseline.up.sql) |
