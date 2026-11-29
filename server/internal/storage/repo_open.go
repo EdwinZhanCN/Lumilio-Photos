@@ -105,16 +105,17 @@ func (rm *DefaultRepositoryManager) OpenRepository(
 		return failPrepared(fmt.Errorf("look up repository identity: %w", lookupErr))
 	}
 
-	releaseStorageLocation := rm.acquireStorageLocationRead(storageLocationID)
-	releaseMutation := rm.acquireRepositoryMutation(repositoryID)
+	releaseLeases, err := rm.acquireLifecycleLeases(ctx, storageLocationID, repositoryID)
+	if err != nil {
+		return failPrepared(err)
+	}
 	locksReleased := false
 	releaseLocks := func() {
 		if locksReleased {
 			return
 		}
 		locksReleased = true
-		releaseMutation()
-		releaseStorageLocation()
+		releaseLeases()
 	}
 	defer releaseLocks()
 
@@ -144,7 +145,7 @@ func (rm *DefaultRepositoryManager) OpenRepository(
 		return nil, rollback(fmt.Errorf("persist open-repository filesystem phase: %w", err))
 	}
 
-	databaseRepository, err := rm.addRepository(ctx, cleanPath, defaultOwnerID, dbtypes.RepoRoleRegular, true, storageLocationID)
+	databaseRepository, err := rm.addRepository(ctx, cleanPath, defaultOwnerID, dbtypes.RepoRoleRegular, storageLocationID)
 	if err != nil {
 		return nil, rollback(err)
 	}

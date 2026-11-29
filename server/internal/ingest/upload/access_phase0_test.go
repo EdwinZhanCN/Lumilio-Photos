@@ -23,7 +23,7 @@ func TestSessionManagerDoesNotWaitForARepositoryUnderItsMutex(t *testing.T) {
 	// The other session's Repository is not registered, so it lives only in
 	// memory and needs no Repository to answer.
 	other := uuid.NewString()
-	manager.CreateSession(other, "other.jpg", 10, 1, "image/jpeg", uuid.NewString(), "user")
+	manager.CreateSession(context.Background(), other, "other.jpg", 10, 1, "image/jpeg", uuid.NewString(), "user")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -43,7 +43,7 @@ func TestSessionManagerDoesNotWaitForARepositoryUnderItsMutex(t *testing.T) {
 	created := make(chan struct{})
 	go func() {
 		defer close(created)
-		manager.CreateSession(uuid.NewString(), "photo.jpg", 10, 1, "image/jpeg", repository.RepoID.String(), "user")
+		manager.CreateSession(context.Background(), uuid.NewString(), "photo.jpg", 10, 1, "image/jpeg", repository.RepoID.String(), "user")
 	}()
 	waitUntilHeld(t, manager)
 

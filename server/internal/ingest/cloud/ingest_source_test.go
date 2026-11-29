@@ -141,7 +141,7 @@ type recoveryTestStaging struct {
 	failed    int
 }
 
-func (staging *recoveryTestStaging) CreateStagingFile(repository repo.Repository, filename string) (*storage.StagingFile, *storage.RepositoryFile, error) {
+func (staging *recoveryTestStaging) CreateStagingFile(_ context.Context, repository repo.Repository, filename string) (*storage.StagingFile, *storage.RepositoryFile, error) {
 	path := filepath.Join(staging.directory, uuid.NewString()+"-"+filename)
 	opened, err := os.Create(path)
 	if err != nil {
@@ -152,12 +152,12 @@ func (staging *recoveryTestStaging) CreateStagingFile(repository repo.Repository
 	}, &storage.RepositoryFile{File: opened}, nil
 }
 
-func (staging *recoveryTestStaging) MoveStagingToFailed(_ repo.Repository, staged *storage.StagingFile) error {
+func (staging *recoveryTestStaging) MoveStagingToFailed(_ context.Context, _ repo.Repository, staged *storage.StagingFile) error {
 	staging.failed++
 	return os.Rename(staged.PrivatePath, staged.PrivatePath+".failed")
 }
 
-func (staging *recoveryTestStaging) RemoveStagingFile(_ repo.Repository, staged *storage.StagingFile) error {
+func (staging *recoveryTestStaging) RemoveStagingFile(_ context.Context, _ repo.Repository, staged *storage.StagingFile) error {
 	return os.Remove(staged.PrivatePath)
 }
 
@@ -178,7 +178,7 @@ func TestCapacitySamplingWriterStopsUnknownSizeDownloadAtReserveBoundary(t *test
 	}
 }
 
-func (staging cursorTestStaging) CreateStagingFile(repository repo.Repository, filename string) (*storage.StagingFile, *storage.RepositoryFile, error) {
+func (staging cursorTestStaging) CreateStagingFile(_ context.Context, repository repo.Repository, filename string) (*storage.StagingFile, *storage.RepositoryFile, error) {
 	opened, err := os.CreateTemp(staging.directory, "cloud-*")
 	if err != nil {
 		return nil, nil, err
@@ -260,11 +260,11 @@ func TestUnknownSizeCapacityPausePreservesRetryIntegrity(t *testing.T) {
 	}
 }
 
-func (cursorTestStaging) MoveStagingToFailed(repo.Repository, *storage.StagingFile) error {
+func (cursorTestStaging) MoveStagingToFailed(context.Context, repo.Repository, *storage.StagingFile) error {
 	return nil
 }
 
-func (cursorTestStaging) RemoveStagingFile(repo.Repository, *storage.StagingFile) error {
+func (cursorTestStaging) RemoveStagingFile(context.Context, repo.Repository, *storage.StagingFile) error {
 	return nil
 }
 

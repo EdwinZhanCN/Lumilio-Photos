@@ -270,7 +270,9 @@ func (rm *DefaultRepositoryManager) reconnectRepository(ctx context.Context, id 
 			if !rekeyMaintenance {
 				return
 			}
-			_, _ = rm.queries.EndRepositoryMaintenance(context.Background(), repo.EndRepositoryMaintenanceParams{
+			cleanup, cancel := catalogtx.CleanupContext(ctx)
+			defer cancel()
+			_, _ = rm.queries.EndRepositoryMaintenance(cleanup, repo.EndRepositoryMaintenanceParams{
 				RepoID: repoUUID, Reachability: previousReachability,
 				Activity: dbtypes.RepositoryActivityIdle, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 			})
@@ -524,22 +526,23 @@ func (rm *DefaultRepositoryManager) RegisterRepositoryCopy(ctx context.Context, 
 	if err != nil {
 		return nil, fmt.Errorf("invalid register-copy target: %w", err)
 	}
-	releaseStorageLocation := rm.acquireStorageLocationRead(storageLocationID)
-	releaseMutation := rm.acquireRepositoryMutation(previousUUID)
-	// The new identity is unregistered, so no other holder can order it
-	// against previousUUID. Holding it here lets addRepository run with
-	// locksHeld: leases are not reentrant, and its own Storage Location read
-	// would wait behind a Location mutation that waits for ours.
-	releaseNewMutation := rm.acquireRepositoryMutation(newUUID)
+	// The new identity is held with the copied one, so addRepository runs
+	// with every lease it needs already held: leases are not reentrant, and a
+	// Storage Location read of its own would wait behind a Location mutation
+	// that waits for ours.
+	releaseLeases, err := rm.acquireLifecycleLeases(ctx, storageLocationID, previousUUID, newUUID)
+	if err != nil {
+		_ = rm.failLifecycleOperation(ctx, operation.OperationID, true, err,
+			registerRepositoryCopyRollbackData{PreviousRepositoryID: previousID})
+		return nil, err
+	}
 	locksReleased := false
 	releaseLocks := func() {
 		if locksReleased {
 			return
 		}
 		locksReleased = true
-		releaseNewMutation()
-		releaseMutation()
-		releaseStorageLocation()
+		releaseLeases()
 	}
 	defer releaseLocks()
 	plan, err := planPrivatePreservation(cleanPath, RecoveryEventRegisterCopy, operation.Actor, operation.RequestID, previousID, newID, time.Now())
@@ -578,7 +581,7 @@ func (rm *DefaultRepositoryManager) RegisterRepositoryCopy(ctx context.Context, 
 		return nil, rollback(fmt.Errorf("persist register-copy filesystem phase: %w", err))
 	}
 
-	dbRepo, err := rm.addRepository(context.Background(), cleanPath, defaultOwnerID, role, true, storageLocationID)
+	dbRepo, err := rm.addRepository(ctx, cleanPath, defaultOwnerID, role, storageLocationID)
 	if err != nil {
 		return nil, rollback(err)
 	}

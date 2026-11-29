@@ -75,7 +75,7 @@ func TestVideoFramesReleaseTheRepositoryWhileTheyWaitForInference(t *testing.T) 
 		t.Fatal(err)
 	}
 	files := storage.NewRepositoryFSFactory(nil, database.Queries)
-	repositoryFS, err := files.Open(repository)
+	repositoryFS, err := files.OpenContext(context.Background(), repository)
 	if err != nil {
 		t.Fatal(err)
 	}

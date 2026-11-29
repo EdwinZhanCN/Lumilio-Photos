@@ -162,7 +162,7 @@ func newMacroArtifactStore(t *testing.T, repositoryID uuid.UUID) (*artifact.Stor
 		Activity:     dbtypes.RepositoryActivityIdle,
 		Config:       *configuration,
 	}
-	files, err := storage.NewRepositoryFSFactory(nil, nil).Open(repository)
+	files, err := storage.NewRepositoryFSFactory(nil, nil).OpenContext(context.Background(), repository)
 	if err != nil {
 		t.Fatal(err)
 	}

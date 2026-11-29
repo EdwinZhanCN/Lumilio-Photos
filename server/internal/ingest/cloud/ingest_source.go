@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 
+	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/repo"
 	"server/internal/ingest/sourcing"
 	"server/internal/storage"
@@ -52,9 +53,9 @@ func (w *capacitySamplingWriter) Write(data []byte) (int, error) {
 // ImportStaging is the narrow private-workspace capability cloud downloads
 // need before handing a candidate to the materializer.
 type ImportStaging interface {
-	CreateStagingFile(repository repo.Repository, filename string) (*storage.StagingFile, *storage.RepositoryFile, error)
-	RemoveStagingFile(repository repo.Repository, stagingFile *storage.StagingFile) error
-	MoveStagingToFailed(repository repo.Repository, stagingFile *storage.StagingFile) error
+	CreateStagingFile(ctx context.Context, repository repo.Repository, filename string) (*storage.StagingFile, *storage.RepositoryFile, error)
+	RemoveStagingFile(ctx context.Context, repository repo.Repository, stagingFile *storage.StagingFile) error
+	MoveStagingToFailed(ctx context.Context, repository repo.Repository, stagingFile *storage.StagingFile) error
 }
 
 type RepositoryCapacityGuard interface {
@@ -154,7 +155,7 @@ func (s *CloudImportSource) ForEach(ctx context.Context, consume func(sourcing.I
 				continue
 			}
 
-			staged, destination, err := s.staging.CreateStagingFile(s.repository, remote.Filename)
+			staged, destination, err := s.staging.CreateStagingFile(ctx, s.repository, remote.Filename)
 			if err != nil {
 				s.progress(ImportProgressDelta{Failed: 1})
 				return fmt.Errorf("create cloud staging file for %s: %w", remote.RemoteKey, err)
@@ -174,7 +175,9 @@ func (s *CloudImportSource) ForEach(ctx context.Context, consume func(sourcing.I
 			}
 			closeErr := destination.Close()
 			if err := errors.Join(downloadErr, closeErr); err != nil {
-				_ = s.staging.MoveStagingToFailed(s.repository, staged)
+				cleanup, cancel := catalogtx.CleanupContext(ctx)
+				_ = s.staging.MoveStagingToFailed(cleanup, s.repository, staged)
+				cancel()
 				s.progress(ImportProgressDelta{Failed: 1})
 				return fmt.Errorf("download cloud file %s: %w", remote.RemoteKey, err)
 			}
@@ -196,12 +199,20 @@ func (s *CloudImportSource) ForEach(ctx context.Context, consume func(sourcing.I
 				},
 			}); err != nil {
 				if !sourcing.StagingIsPrepared(err) {
+					// The import may have been cancelled; the staged file is
+					// still cleaned up, on a context of its own.
+					cleanup, cancel := catalogtx.CleanupContext(ctx)
+					var cleanupErr error
 					if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-						if cleanupErr := s.staging.RemoveStagingFile(s.repository, staged); cleanupErr != nil {
-							return errors.Join(err, fmt.Errorf("remove unclaimed cloud staging: %w", cleanupErr))
+						if cleanupErr = s.staging.RemoveStagingFile(cleanup, s.repository, staged); cleanupErr != nil {
+							cleanupErr = fmt.Errorf("remove unclaimed cloud staging: %w", cleanupErr)
 						}
-					} else if cleanupErr := s.staging.MoveStagingToFailed(s.repository, staged); cleanupErr != nil {
-						return errors.Join(err, fmt.Errorf("quarantine unclaimed cloud staging: %w", cleanupErr))
+					} else if cleanupErr = s.staging.MoveStagingToFailed(cleanup, s.repository, staged); cleanupErr != nil {
+						cleanupErr = fmt.Errorf("quarantine unclaimed cloud staging: %w", cleanupErr)
+					}
+					cancel()
+					if cleanupErr != nil {
+						return errors.Join(err, cleanupErr)
 					}
 				}
 				return err

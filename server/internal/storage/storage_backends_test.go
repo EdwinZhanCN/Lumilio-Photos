@@ -61,7 +61,7 @@ func TestRootedOpenUsesInstalledIdentityDetector(t *testing.T) {
 	factory := NewRepositoryFSFactory(nil, nil)
 	rejection := errors.New("alternative identity refused")
 	factory.SetIdentityDetector(rejectingIdentity{err: rejection})
-	opened, err := factory.Open(repo.Repository{RepoID: uuid.MustParse(config.ID), Path: path, Reachability: dbtypes.RepositoryReachabilityActive})
+	opened, err := factory.OpenContext(context.Background(), repo.Repository{RepoID: uuid.MustParse(config.ID), Path: path, Reachability: dbtypes.RepositoryReachabilityActive})
 	if opened != nil || !errors.Is(err, rejection) {
 		t.Fatalf("open=%v err=%v", opened, err)
 	}

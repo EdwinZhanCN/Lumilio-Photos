@@ -122,7 +122,7 @@ func newTestStore(t *testing.T) (*Store, *storage.RepositoryFS, string) {
 		t.Fatal(err)
 	}
 	repository := repo.Repository{RepoID: repositoryID, Path: repositoryRoot, Reachability: dbtypes.RepositoryReachabilityActive, Activity: dbtypes.RepositoryActivityIdle, Config: *config}
-	files, err := storage.NewRepositoryFSFactory(nil, nil).Open(repository)
+	files, err := storage.NewRepositoryFSFactory(nil, nil).OpenContext(context.Background(), repository)
 	if err != nil {
 		t.Fatal(err)
 	}

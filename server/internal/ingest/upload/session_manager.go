@@ -55,13 +55,13 @@ func NewSessionManager(timeout time.Duration, queries *repo.Queries, files *stor
 	return &SessionManager{sessions: make(map[string]*UploadSession), timeout: timeout, queries: queries, files: files}
 }
 
-func (sm *SessionManager) CreateSession(sessionID, filename string, totalSize int64, totalChunks int, contentType, repositoryID, userID string) *UploadSession {
+func (sm *SessionManager) CreateSession(ctx context.Context, sessionID, filename string, totalSize int64, totalChunks int, contentType, repositoryID, userID string) *UploadSession {
 	sm.mu.Lock()
 	defer sm.mu.Unlock()
 	if sessionID == "" {
 		sessionID = uuid.NewString()
 	}
-	if restored, err := sm.loadSession(repositoryID, sessionID); err == nil && restored != nil &&
+	if restored, err := sm.loadSession(ctx, repositoryID, sessionID); err == nil && restored != nil &&
 		restored.Filename == portableFilename(filename) && restored.TotalSize == totalSize &&
 		restored.TotalChunks == totalChunks && restored.UserID == userID {
 		sm.sessions[sessionID] = restored
@@ -75,7 +75,7 @@ func (sm *SessionManager) CreateSession(sessionID, filename string, totalSize in
 		ChunkSizes: make(map[int]int64),
 	}
 	sm.sessions[sessionID] = session
-	_ = sm.persistSession(session)
+	_ = sm.persistSession(ctx, session)
 	return cloneSession(session)
 }
 
@@ -86,7 +86,7 @@ func (sm *SessionManager) GetSession(sessionID string) (*UploadSession, bool) {
 	return cloneSession(session), ok
 }
 
-func (sm *SessionManager) UpdateSessionChunk(sessionID string, chunkIndex int, chunkSize int64) bool {
+func (sm *SessionManager) UpdateSessionChunk(ctx context.Context, sessionID string, chunkIndex int, chunkSize int64) bool {
 	sm.mu.Lock()
 	defer sm.mu.Unlock()
 	session, ok := sm.sessions[sessionID]
@@ -106,10 +106,10 @@ func (sm *SessionManager) UpdateSessionChunk(sessionID string, chunkIndex int, c
 	if session.Status == "pending" {
 		session.Status = "uploading"
 	}
-	return sm.persistSession(session) == nil
+	return sm.persistSession(ctx, session) == nil
 }
 
-func (sm *SessionManager) mutate(sessionID string, apply func(*UploadSession)) bool {
+func (sm *SessionManager) mutate(ctx context.Context, sessionID string, apply func(*UploadSession)) bool {
 	sm.mu.Lock()
 	defer sm.mu.Unlock()
 	session, ok := sm.sessions[sessionID]
@@ -118,37 +118,37 @@ func (sm *SessionManager) mutate(sessionID string, apply func(*UploadSession)) b
 	}
 	apply(session)
 	session.LastActivity = time.Now().UTC()
-	return sm.persistSession(session) == nil
+	return sm.persistSession(ctx, session) == nil
 }
 
-func (sm *SessionManager) UpdateSessionStatus(sessionID, status string) bool {
-	return sm.mutate(sessionID, func(session *UploadSession) { session.Status = status })
+func (sm *SessionManager) UpdateSessionStatus(ctx context.Context, sessionID, status string) bool {
+	return sm.mutate(ctx, sessionID, func(session *UploadSession) { session.Status = status })
 }
 
-func (sm *SessionManager) SetSessionFingerprint(sessionID, fingerprint string) bool {
-	return sm.mutate(sessionID, func(session *UploadSession) { session.ClientFingerprint = fingerprint })
+func (sm *SessionManager) SetSessionFingerprint(ctx context.Context, sessionID, fingerprint string) bool {
+	return sm.mutate(ctx, sessionID, func(session *UploadSession) { session.ClientFingerprint = fingerprint })
 }
 
-func (sm *SessionManager) SetSessionError(sessionID, message string) bool {
-	return sm.mutate(sessionID, func(session *UploadSession) { session.Error, session.Status = message, "failed" })
+func (sm *SessionManager) SetSessionError(ctx context.Context, sessionID, message string) bool {
+	return sm.mutate(ctx, sessionID, func(session *UploadSession) { session.Error, session.Status = message, "failed" })
 }
 
-func (sm *SessionManager) SetSessionReceiptID(sessionID, receiptID string) bool {
-	return sm.mutate(sessionID, func(session *UploadSession) { session.ReceiptID = &receiptID })
+func (sm *SessionManager) SetSessionReceiptID(ctx context.Context, sessionID, receiptID string) bool {
+	return sm.mutate(ctx, sessionID, func(session *UploadSession) { session.ReceiptID = &receiptID })
 }
 
 // EndSession ends a session that completed or failed: it forgets the
 // session and removes its manifest, and its directory once nothing else is
 // in it. A staged file still awaiting commit keeps the directory until the
 // commit moves it out; a failed session was already moved to quarantine.
-func (sm *SessionManager) EndSession(sessionID string) bool {
+func (sm *SessionManager) EndSession(ctx context.Context, sessionID string) bool {
 	sm.mu.Lock()
 	defer sm.mu.Unlock()
 	session, ok := sm.sessions[sessionID]
 	if !ok {
 		return false
 	}
-	_ = sm.removeManifest(session.RepositoryID, sessionID)
+	_ = sm.removeManifest(ctx, session.RepositoryID, sessionID)
 	delete(sm.sessions, sessionID)
 	return true
 }
@@ -174,14 +174,14 @@ func (sm *SessionManager) GetSessionsByUser(userID string) []*UploadSession {
 	return result
 }
 
-func (sm *SessionManager) CleanupExpiredSessions() int {
+func (sm *SessionManager) CleanupExpiredSessions(ctx context.Context) int {
 	sm.mu.Lock()
 	defer sm.mu.Unlock()
 	now := time.Now().UTC()
 	removed := 0
 	for id, session := range sm.sessions {
 		if now.Sub(session.LastActivity) > sm.timeout {
-			_ = sm.removeSessionDirectory(session.RepositoryID, id)
+			_ = sm.removeSessionDirectory(ctx, session.RepositoryID, id)
 			delete(sm.sessions, id)
 			removed++
 		}
@@ -213,7 +213,7 @@ func (sm *SessionManager) SweepStaging(ctx context.Context, staging storage.Stag
 			}
 		}
 	}
-	return staging.CleanupStaging(repository, maxAge, func(id uuid.UUID) bool { return keep[id] })
+	return staging.CleanupStaging(ctx, repository, maxAge, func(id uuid.UUID) bool { return keep[id] })
 }
 
 func (sm *SessionManager) GetSessionProgress(sessionID string) (float64, bool) {
@@ -273,7 +273,7 @@ func SessionChunks(session *UploadSession) []ChunkInfo {
 	return chunks
 }
 
-func (sm *SessionManager) openRepository(repositoryID string) (*storage.RepositoryFS, error) {
+func (sm *SessionManager) openRepository(ctx context.Context, repositoryID string) (*storage.RepositoryFS, error) {
 	if sm.queries == nil || sm.files == nil {
 		return nil, errors.New("upload session persistence unavailable")
 	}
@@ -281,14 +281,14 @@ func (sm *SessionManager) openRepository(repositoryID string) (*storage.Reposito
 	if err != nil {
 		return nil, err
 	}
-	repository, err := sm.queries.GetRepository(context.Background(), id)
+	repository, err := sm.queries.GetRepository(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	return sm.files.Open(repository)
+	return sm.files.OpenContext(ctx, repository)
 }
 
-func (sm *SessionManager) persistSession(session *UploadSession) error {
+func (sm *SessionManager) persistSession(ctx context.Context, session *UploadSession) error {
 	if sm.queries == nil || sm.files == nil {
 		return nil
 	}
@@ -300,7 +300,7 @@ func (sm *SessionManager) persistSession(session *UploadSession) error {
 	if err != nil {
 		return err
 	}
-	repositoryFS, err := sm.openRepository(session.RepositoryID)
+	repositoryFS, err := sm.openRepository(ctx, session.RepositoryID)
 	if err != nil {
 		return err
 	}
@@ -316,7 +316,7 @@ func (sm *SessionManager) persistSession(session *UploadSession) error {
 	return err
 }
 
-func (sm *SessionManager) loadSession(repositoryID, sessionID string) (*UploadSession, error) {
+func (sm *SessionManager) loadSession(ctx context.Context, repositoryID, sessionID string) (*UploadSession, error) {
 	if sm.queries == nil || sm.files == nil {
 		return nil, fs.ErrNotExist
 	}
@@ -324,7 +324,7 @@ func (sm *SessionManager) loadSession(repositoryID, sessionID string) (*UploadSe
 	if err != nil {
 		return nil, err
 	}
-	repositoryFS, err := sm.openRepository(repositoryID)
+	repositoryFS, err := sm.openRepository(ctx, repositoryID)
 	if err != nil {
 		return nil, err
 	}
@@ -364,7 +364,7 @@ func (sm *SessionManager) loadSession(repositoryID, sessionID string) (*UploadSe
 	return &session, nil
 }
 
-func (sm *SessionManager) removeManifest(repositoryID, sessionID string) error {
+func (sm *SessionManager) removeManifest(ctx context.Context, repositoryID, sessionID string) error {
 	if sm.queries == nil || sm.files == nil {
 		return nil
 	}
@@ -372,7 +372,7 @@ func (sm *SessionManager) removeManifest(repositoryID, sessionID string) error {
 	if err != nil {
 		return err
 	}
-	repositoryFS, err := sm.openRepository(repositoryID)
+	repositoryFS, err := sm.openRepository(ctx, repositoryID)
 	if err != nil {
 		return err
 	}
@@ -387,7 +387,7 @@ func (sm *SessionManager) removeManifest(repositoryID, sessionID string) error {
 }
 
 // removeSessionDirectory ends an expired session: its whole directory goes.
-func (sm *SessionManager) removeSessionDirectory(repositoryID, sessionID string) error {
+func (sm *SessionManager) removeSessionDirectory(ctx context.Context, repositoryID, sessionID string) error {
 	if sm.queries == nil || sm.files == nil {
 		return nil
 	}
@@ -399,7 +399,7 @@ func (sm *SessionManager) removeSessionDirectory(repositoryID, sessionID string)
 	if err != nil {
 		return err
 	}
-	repositoryFS, err := sm.openRepository(repositoryID)
+	repositoryFS, err := sm.openRepository(ctx, repositoryID)
 	if err != nil {
 		return err
 	}

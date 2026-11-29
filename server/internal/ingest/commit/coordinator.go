@@ -338,13 +338,23 @@ func (c *Coordinator) process(items []submission) {
 	}
 }
 
+// batchWait bounds one batch's transaction: the wait for SQLite's writer,
+// every Apply, and the commit. It is far above any healthy batch, whose
+// writer transaction is budgeted in milliseconds; it exists so the sole
+// background writer never waits without a deadline. A batch that runs out of
+// it fails every submission with a retryable error and is not split, because
+// each half would wait for the same writer again.
+const batchWait = time.Minute
+
 func (c *Coordinator) apply(items []submission) []submissionResult {
 	results := make([]Result, len(items))
 	started := time.Now()
-	err := c.writer.Transact(context.Background(), catalogtx.OperationBackgroundCommitBatch, nil, func(tx *sql.Tx) error {
+	ctx, cancel := context.WithTimeout(context.Background(), batchWait)
+	defer cancel()
+	err := c.writer.Transact(ctx, catalogtx.OperationBackgroundCommitBatch, nil, func(tx *sql.Tx) error {
 		for index, item := range items {
 			itemStarted := time.Now()
-			result, applyErr := item.operation.Apply(context.Background(), tx)
+			result, applyErr := item.operation.Apply(ctx, tx)
 			result.TransactionDuration = time.Since(itemStarted)
 			results[index] = result
 			if applyErr != nil {
@@ -371,7 +381,7 @@ func (c *Coordinator) apply(items []submission) []submissionResult {
 	c.metrics.transaction.record(totalDuration)
 	c.metrics.commit.record(commitDuration)
 	c.metricsMu.Unlock()
-	if err != nil && len(items) > 1 {
+	if err != nil && len(items) > 1 && !errors.Is(err, context.DeadlineExceeded) {
 		mid := len(items) / 2
 		left := c.apply(items[:mid])
 		right := c.apply(items[mid:])

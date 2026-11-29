@@ -32,7 +32,7 @@ type zipTestResolver struct {
 }
 
 func (r *zipTestResolver) OpenAsset(_ context.Context, assetID uuid.UUID) (*locations.OpenedMedia, error) {
-	repositoryFS, err := r.factory.Open(r.repository)
+	repositoryFS, err := r.factory.OpenContext(context.Background(), r.repository)
 	if err != nil {
 		return nil, err
 	}

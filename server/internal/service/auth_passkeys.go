@@ -167,7 +167,7 @@ func (s *AuthService) StartRegistration(ctx context.Context, req RegistrationSta
 		return nil, err
 	}
 
-	response, err := s.generateAuthResponse(createdUser)
+	response, err := s.generateAuthResponse(ctx, createdUser)
 	if err != nil {
 		return nil, err
 	}
@@ -265,7 +265,7 @@ func (s *AuthService) VerifyPasskeyLogin(ctx context.Context, challengeToken str
 		userRecord.LastLogin = lastLogin
 	}
 
-	return s.generateAuthResponseWithAssurance(userRecord, "passkey")
+	return s.generateAuthResponseWithAssurance(ctx, userRecord, "passkey")
 }
 
 func (s *AuthService) BeginPasskeyEnrollment(ctx context.Context, userID int, origin string) (PasskeyOptionsResponse, error) {
@@ -393,7 +393,7 @@ func (s *AuthService) VerifyPasskeyEnrollment(ctx context.Context, userID int, c
 	if err != nil {
 		return PasskeyEnrollmentResponse{}, err
 	}
-	session, err := s.generateAuthResponseWithAssurance(updatedUser, "mfa")
+	session, err := s.generateAuthResponseWithAssurance(ctx, updatedUser, "mfa")
 	if err != nil {
 		return PasskeyEnrollmentResponse{}, fmt.Errorf("issue replacement session: %w", err)
 	}
@@ -472,7 +472,7 @@ func (s *AuthService) DeletePasskey(ctx context.Context, userID int, passkeyID i
 	if err != nil {
 		return MFAStatusResponse{}, err
 	}
-	session, err := s.generateAuthResponseWithAssurance(updatedUser, "mfa")
+	session, err := s.generateAuthResponseWithAssurance(ctx, updatedUser, "mfa")
 	if err != nil {
 		return MFAStatusResponse{}, fmt.Errorf("issue replacement session: %w", err)
 	}

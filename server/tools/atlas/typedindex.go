@@ -43,6 +43,9 @@ type typedIndex struct {
 	// callSites holds every call of a module function, for following a
 	// func value passed as an argument.
 	callSites map[*types.Func][]callSite
+	// interfaceSites holds, for each module method, the calls of the
+	// module interface methods it implements.
+	interfaceSites map[*types.Func][]callSite
 	// paramValues caches the function values passed for a func parameter.
 	paramValues map[*types.Var][]fieldValue
 }

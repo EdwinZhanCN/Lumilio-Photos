@@ -180,7 +180,7 @@ func (m *SourceMaterializer) materializeCommit(ctx context.Context, commitID uui
 	if record.TargetPath != nil {
 		target = *record.TargetPath
 	} else {
-		target, err = m.stagingManager.ResolveInboxPath(repository, record.OriginalFilename, record.FullHash)
+		target, err = m.stagingManager.ResolveInboxPath(ctx, repository, record.OriginalFilename, record.FullHash)
 		if err != nil {
 			return nil, err
 		}
@@ -193,7 +193,7 @@ func (m *SourceMaterializer) materializeCommit(ctx context.Context, commitID uui
 	}
 
 	verified := preverified
-	opened, openErr := m.stagingManager.OpenStagingFile(repository, stagingFile)
+	opened, openErr := m.stagingManager.OpenStagingFile(ctx, repository, stagingFile)
 	stagingExists := openErr == nil
 	if openErr != nil && !errors.Is(openErr, fs.ErrNotExist) {
 		return nil, openErr
@@ -222,7 +222,7 @@ func (m *SourceMaterializer) materializeCommit(ctx context.Context, commitID uui
 			return nil, m.quarantine(ctx, repository, record, "target_conflict", errors.New("inbox target contains different bytes"))
 		}
 		if stagingExists {
-			if err := m.stagingManager.RemoveStagingFile(repository, stagingFile); err != nil {
+			if err := m.stagingManager.RemoveStagingFile(ctx, repository, stagingFile); err != nil {
 				return nil, err
 			}
 		}
@@ -233,7 +233,7 @@ func (m *SourceMaterializer) materializeCommit(ctx context.Context, commitID uui
 		if err := m.checkWriteAdmission(ctx, repository, uint64(record.FileSize)); err != nil {
 			return nil, err
 		}
-		if err := m.stagingManager.CommitStagingFile(repository, stagingFile, target); err != nil {
+		if err := m.stagingManager.CommitStagingFile(ctx, repository, stagingFile, target); err != nil {
 			return nil, m.quarantine(ctx, repository, record, "staging_commit_failed", err)
 		}
 	}
@@ -282,7 +282,7 @@ func (m *SourceMaterializer) materializeCommit(ctx context.Context, commitID uui
 }
 
 func (m *SourceMaterializer) hashStaging(ctx context.Context, repository repo.Repository, stagingFile *storage.StagingFile) (*hash.LayeredHashResult, error) {
-	opened, err := m.stagingManager.OpenStagingFile(repository, stagingFile)
+	opened, err := m.stagingManager.OpenStagingFile(ctx, repository, stagingFile)
 	if err != nil {
 		return nil, err
 	}
@@ -359,7 +359,7 @@ func (m *SourceMaterializer) quarantine(ctx context.Context, repository repo.Rep
 	stagingPath := record.StagingPath
 	handle, handleErr := stagingHandle(record.RepositoryID, record.StagingPath, record.OriginalFilename, record.CreatedAt.Time)
 	if handleErr == nil {
-		if moveErr := m.stagingManager.MoveStagingToFailed(repository, handle); moveErr == nil {
+		if moveErr := m.stagingManager.MoveStagingToFailed(ctx, repository, handle); moveErr == nil {
 			stagingPath = handle.PrivatePath
 		} else if !errors.Is(moveErr, fs.ErrNotExist) {
 			cause = errors.Join(cause, fmt.Errorf("quarantine staging bytes: %w", moveErr))

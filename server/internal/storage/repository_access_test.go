@@ -11,7 +11,7 @@ import (
 func TestRepositoryAccessCoordinatorDoesNotStarveWaitingMutation(t *testing.T) {
 	coordinator := NewRepositoryAccessCoordinator()
 	repositoryID := uuid.New()
-	releaseInitialReader := coordinator.acquireRead(repositoryID)
+	releaseInitialReader := acquireReadForTest(t, coordinator, repositoryID)
 
 	type acquisition struct {
 		release func()
@@ -104,7 +104,7 @@ func waitForRepositoryAccessWaiter(t *testing.T, lock *repositoryAccessLock, mod
 func TestRepositoryAccessCoordinatorCancelledMutationStopsBlockingReaders(t *testing.T) {
 	coordinator := NewRepositoryAccessCoordinator()
 	repositoryID := uuid.New()
-	releaseInitialReader := coordinator.acquireRead(repositoryID)
+	releaseInitialReader := acquireReadForTest(t, coordinator, repositoryID)
 	defer releaseInitialReader()
 
 	mutationCtx, cancelMutation := context.WithTimeout(context.Background(), 20*time.Millisecond)
@@ -126,7 +126,7 @@ func TestRepositoryAccessCoordinatorCancelledMutationStopsBlockingReaders(t *tes
 func TestRepositoryAccessCoordinatorCancelledReaderDoesNotLeakLease(t *testing.T) {
 	coordinator := NewRepositoryAccessCoordinator()
 	repositoryID := uuid.New()
-	releaseMutation := coordinator.AcquireMutation(repositoryID)
+	releaseMutation := acquireMutationForTest(t, coordinator, repositoryID)
 
 	readerCtx, cancelReader := context.WithTimeout(context.Background(), 20*time.Millisecond)
 	defer cancelReader()
@@ -144,4 +144,27 @@ func TestRepositoryAccessCoordinatorCancelledReaderDoesNotLeakLease(t *testing.T
 		t.Fatalf("cancelled reader leaked a lease: %v", err)
 	}
 	releaseNext()
+}
+
+// acquireReadForTest and acquireMutationForTest take a lease for a test.
+// Without a deadline the wait ends after RepositoryLeaseWait; a lease the
+// test never gets is reported, and the release it returns does nothing.
+func acquireReadForTest(t testing.TB, coordinator *RepositoryAccessCoordinator, id uuid.UUID) func() {
+	t.Helper()
+	release, err := coordinator.acquireReadContext(context.Background(), id)
+	if err != nil {
+		t.Errorf("acquire repository read lease: %v", err)
+		return func() {}
+	}
+	return release
+}
+
+func acquireMutationForTest(t testing.TB, coordinator *RepositoryAccessCoordinator, id uuid.UUID) func() {
+	t.Helper()
+	release, err := coordinator.AcquireMutationsContext(context.Background(), []uuid.UUID{id})
+	if err != nil {
+		t.Errorf("acquire repository mutation lease: %v", err)
+		return func() {}
+	}
+	return release
 }

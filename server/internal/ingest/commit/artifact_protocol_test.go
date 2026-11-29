@@ -138,7 +138,7 @@ func newCommitArtifactStore(t *testing.T, repositoryID uuid.UUID) (*artifact.Sto
 		Activity:     dbtypes.RepositoryActivityIdle,
 		Config:       *config,
 	}
-	files, err := storage.NewRepositoryFSFactory(nil, nil).Open(repository)
+	files, err := storage.NewRepositoryFSFactory(nil, nil).OpenContext(context.Background(), repository)
 	if err != nil {
 		t.Fatal(err)
 	}

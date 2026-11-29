@@ -513,6 +513,32 @@ rules:
       # projection it reports is the background reconciler's.
       forbid: [server/internal/storage/runtime_status.go]
 
+  # Repository access plan, Phase 1: every wait has a deadline. The order of
+  # the blocking resources, and the rule never to wait while holding one
+  # another waiter needs, are in docs/architecture.md ("Lock order").
+  - id: bounded-waits
+    why: every wait on a lease, runtime ownership, the governor, or SQLite's writer can end; a context that never ends turns a lock cycle into a wedge instead of one busy error
+    bounded_waits:
+      waits:
+        # Repository and Storage Location leases.
+        - (*server/internal/storage.repositoryAccessLock).acquire
+        # Runtime ownership: the OS lock on a Repository or Storage Location tree.
+        - (server/internal/storage.RepositoryLockProvider).Acquire
+        # Execution governor admission.
+        - (*server/internal/work/execution.Governor).Acquire
+        # SQLite's writer, and the commit coordinator that applies through
+        # it. Writer.QueryContext and QueryRowContext are left out: the
+        # catalog's query router reaches them for reads too, by statement
+        # text, and sql_writes covers the sqlc writes that return rows.
+        - (*server/internal/catalog/catalogtx.Writer).BeginTx
+        - (*server/internal/catalog/catalogtx.Writer).ExecContext
+        - (*server/internal/ingest/commit.Coordinator).SubmitOperation
+      sql_writes: true
+      unbounded: [context.Background, context.TODO, context.WithoutCancel]
+      # A cancel function can end a context; WithValue adds nothing to its parent.
+      inherit: [context.WithValue]
+      in: [server/**, desktop/**]
+
   # Repository layout plan: one package, storage/layout, builds and
   # classifies every path under a Repository's .lumilio/. Both rules land
   # with today's violations baselined (Phase 0) and fail once Phase 2 moves
@@ -581,6 +607,11 @@ invariants:
         - rule:river-child-jobs
         - go:server/app.TestProductionWorkersAreTheMacroCatalog
         - go:server/internal/ingest/commit.TestArtifactCatalogFailureWithholdsACKAndCommittedRetryIsNoop
+    - title: Every wait has a deadline.
+      enforced_by:
+        - rule:bounded-waits
+        - go:server/internal/storage.TestRepositoryAccessCoordinatorCancelledMutationStopsBlockingReaders
+        - go:server/internal/storage.TestRepositoryAccessCoordinatorCancelledReaderDoesNotLeakLease
     - title: Foreground reads never write.
       enforced_by:
         - rule:storage-reconciliation

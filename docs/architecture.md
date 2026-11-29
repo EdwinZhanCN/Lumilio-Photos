@@ -78,6 +78,14 @@ invariant with no enforcement.
   ones; `tx-purity` rejects slow work inside them).
 - **Background results have one writer.** Workers compute; the commit
   coordinator alone applies their results and checks each result's fence.
+- **Every wait has a deadline.** A wait on a Repository or Storage Location
+  lease, runtime ownership, governor admission, or SQLite's writer ends when
+  its context does. Requests pass their request context and jobs their job
+  context. Cleanup that must land after its caller's context ended bounds a
+  detached context with `catalogtx.CleanupContext`. The Atlas
+  `bounded-waits` rule rejects a `context.Background`, `context.TODO`, or
+  `context.WithoutCancel` context that reaches one of these waits. The
+  resources are taken in the order in [Lock order](#lock-order).
 - **Foreground reads never write.** Bootstrap, setup, status, and storage read
   models derive their answer through query-only readers; an HTTP read never
   triggers reconciliation or expiry merely to render current state.
@@ -104,6 +112,44 @@ invariant with no enforcement.
   frontend ownership and import-direction contract, enforced by
   `web/scripts/check-source-boundaries.ts`; the Atlas Web group map is its
   derived picture.
+
+## Lock order
+
+The blocking resources, outermost first. Take them in this order. **Never
+wait while holding something another waiter needs.** Holding a resource,
+never wait for one above it in this list.
+
+1. **Runtime ownership.** The OS lock on a Repository or Storage Location
+   tree, claimed under the manager's ownership mutex. A claim whose context
+   has no deadline waits at most 5 s.
+2. **Lifecycle mutex.** It lands in RA2 (repository-access Phase 2):
+   lifecycle operations exclude one another through it, and handles never
+   touch it. Until then, the lease's write mode plays this part. A lifecycle
+   operation takes the Storage Location's read lease, then its
+   Repositories' write leases in UUID order.
+3. **Maintenance barrier.** It also lands in RA2, replacing today's
+   Repository lease. Today a handle (`RepositoryFSFactory.OpenContext`)
+   holds a read lease and a lifecycle operation waits for the write lease. A
+   lease wait whose context has no deadline ends after
+   `RepositoryLeaseWait`.
+4. **Governor admission.** `execution.Governor` admits background work.
+5. **Upload session mutex.** It guards `SessionManager`'s session map.
+6. **`clusterRebuildMu`.** A face cluster rebuild holds it while it waits
+   for the writer.
+7. **SQLite's writer.** Every write runs through `catalogtx.Writer`.
+   Background results apply through the commit coordinator, which gives
+   each batch its own deadline.
+
+Today's code still breaks this order in places, and later phases of the
+[repository-access plan](exec-plans/active/repository-access-simplification.md)
+remove them:
+
+- A handle open waits for the read lease while its caller holds governor
+  admission or the upload session mutex. RA2 makes opens fail fast instead
+  of waiting. Phase 4 moves the session manager's opens out of its mutex.
+- Face apply opens a Repository handle inside the writer transaction. Phase 3
+  removes that open and replaces `clusterRebuildMu`. Apply only tries the
+  mutex (`TryRLock`), so it never waits for it while holding the writer.
 
 ## Contracts
 

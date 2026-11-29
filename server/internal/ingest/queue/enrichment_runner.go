@@ -262,7 +262,7 @@ func (r *EnrichmentRunner) runPHash(ctx context.Context, asset repo.Asset) (*Emb
 	if err != nil {
 		return nil, fmt.Errorf("get thumbnail repository: %w", err)
 	}
-	fs, err := r.Files.Open(repository)
+	fs, err := r.Files.OpenContext(ctx, repository)
 	if err != nil {
 		return nil, err
 	}

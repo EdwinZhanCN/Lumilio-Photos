@@ -101,7 +101,7 @@ func TestRepositoryEnqueueGateDoesNotWaitForOpenMediaLease(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	repositoryFS, err := manager.files.Open(*created.Repository)
+	repositoryFS, err := manager.files.OpenContext(context.Background(), *created.Repository)
 	if err != nil {
 		t.Fatal(err)
 	}

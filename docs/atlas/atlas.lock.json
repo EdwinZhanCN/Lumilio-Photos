@@ -146,12 +146,12 @@
     },
     "sign-in": {
       "go:handler.AuthHandler": "6fa1085a0b1bbd18",
-      "go:handler.AuthHandler.Login": "d01b2000bf741ab9",
-      "go:handler.AuthHandler.installBrowserSession": "11e91b1fc2ffa92a",
+      "go:handler.AuthHandler.Login": "d82a16779ef62e2a",
+      "go:handler.AuthHandler.installBrowserSession": "65db6a5e10b82560",
       "go:ratelimit.Limiter": "2872fd39f5f233f7",
       "go:service.AuthService": "842dcac78c2c1caf",
-      "go:service.AuthService.Login": "6ef6ec6ec800ee22",
-      "go:service.AuthService.VerifyLoginMFA": "dd5274d5df1ea319",
+      "go:service.AuthService.Login": "71375e7e8f461e76",
+      "go:service.AuthService.VerifyLoginMFA": "8d5fd21d48d6bf91",
       "ts:AuthProvider": "8aa4ba89acbb3bc1",
       "ts:refreshBrowserSession": "9e3efe6692905866",
       "ts:useLoginFlow": "237aa3a36d631275"
@@ -191,7 +191,7 @@
       "go:handler.AssetHandler.PrecheckUpload": "916bdb10163993be",
       "go:handler.AssetHandler.StreamUploadOperationStatus": "324fed9fc28901f0",
       "go:handler.AssetHandler.enqueueStagingCommit": "2ba49c13279118b5",
-      "go:handler.AssetHandler.processCompletedUpload": "4c0416da40fc8d89",
+      "go:handler.AssetHandler.processCompletedUpload": "3e589740a2ac03ff",
       "go:jobs.IngestAssetArgs": "491d88364145899a",
       "go:processors.AssetProcessor.IngestAsset": "5695cc6e6dc3299b",
       "go:queue.IngestMacroWorker": "fd7aa8838bdfb0a0",
@@ -200,8 +200,8 @@
       "go:scan.Scanner": "bf3828fdb03e6c19",
       "go:scan.Scanner.BindKnownContent": "ee15207b27d5f6d6",
       "go:server/app.pipelineRuntime.ingest": "745e062a84c34021",
-      "go:server/internal/storage.StagingManager": "fa5ecf8a9e5223a4",
-      "go:server/internal/storage.StagingManager.CreateSessionFile": "7ff82a3501829b97",
+      "go:server/internal/storage.StagingManager": "cffdad737285cbbe",
+      "go:server/internal/storage.StagingManager.CreateSessionFile": "816da958cc1b53d9",
       "go:service.ApplyAssetActivationTx": "10d3c590d9a5d898",
       "go:sourcing.SourceMaterializer": "243ce2a1c34f50e2",
       "go:sourcing.SourceMaterializer.MaterializeCommit": "befe3604ac56aca5",
@@ -212,6 +212,7 @@
   },
   "baselines": {
     "asset-purge": [],
+    "bounded-waits": [],
     "catalog-engine-drivers": [],
     "catalog-handle-imports": [],
     "catalog-sql-handles": [],
@@ -271,10 +272,10 @@
       "server/internal/work/processing": 13
     },
     "package-size": {
-      "server/internal/api/handler": 18028,
+      "server/internal/api/handler": 18027,
       "server/internal/catalog/repo": 31321,
       "server/internal/service": 19912,
-      "server/internal/storage": 14369
+      "server/internal/storage": 14349
     }
   }
 }

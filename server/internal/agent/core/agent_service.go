@@ -302,10 +302,12 @@ func (s *agentService) createRun(ctx context.Context, thread repo.AgentThread) (
 		return uuid.Nil, err
 	}
 	if err := s.bindRun(ctx, thread, runID); err != nil {
-		_ = s.queries.FinishAgentRun(context.WithoutCancel(ctx), repo.FinishAgentRunParams{
+		cleanup, cancel := catalogtx.CleanupContext(ctx)
+		_ = s.queries.FinishAgentRun(cleanup, repo.FinishAgentRunParams{
 			Status: "failed", UpdatedAt: dbtypes.NewTimestamp(time.Now()), RunID: runID,
 			UserID: thread.UserID, ThreadID: thread.ThreadID,
 		})
+		cancel()
 		return uuid.Nil, err
 	}
 	return runID, nil
@@ -330,7 +332,9 @@ func (s *agentService) AskAgent(ctx context.Context, userID int32, threadID, que
 	sideChannel := sideChannelOf(sideChannels)
 	agent, err := s.buildAgent(ctx, thread, runID, sideChannel)
 	if err != nil {
-		_, _ = s.FinishRun(context.WithoutCancel(ctx), userID, threadID, runID, "failed")
+		cleanup, cancel := catalogtx.CleanupContext(ctx)
+		_, _ = s.FinishRun(cleanup, userID, threadID, runID, "failed")
+		cancel()
 		return nil, err
 	}
 	runner := adk.NewRunner(ctx, adk.RunnerConfig{Agent: agent, EnableStreaming: true, CheckPointStore: s.store})
@@ -365,20 +369,24 @@ func (s *agentService) ResumeAgent(ctx context.Context, userID int32, threadID s
 		// The new run is not bound yet. Finish only its record; calling
 		// FinishRun here would clear the still-retryable checkpoint and refs owned
 		// by the awaiting run.
-		_ = s.queries.FinishAgentRun(context.WithoutCancel(ctx), repo.FinishAgentRunParams{
+		cleanup, cancel := catalogtx.CleanupContext(ctx)
+		_ = s.queries.FinishAgentRun(cleanup, repo.FinishAgentRunParams{
 			Status: "failed", UpdatedAt: dbtypes.NewTimestamp(time.Now()), RunID: runID,
 			UserID: userID, ThreadID: threadID,
 		})
+		cancel()
 		return nil, err
 	}
 	runner := adk.NewRunner(ctx, adk.RunnerConfig{Agent: agent, EnableStreaming: true, CheckPointStore: s.store})
 	cancelOpt, cancelFn := adk.WithCancel()
 	iter, err := runner.ResumeWithParams(ctx, thread.CheckpointKey, params, cancelOpt)
 	if err != nil {
-		_ = s.queries.FinishAgentRun(context.WithoutCancel(ctx), repo.FinishAgentRunParams{
+		cleanup, cancel := catalogtx.CleanupContext(ctx)
+		_ = s.queries.FinishAgentRun(cleanup, repo.FinishAgentRunParams{
 			Status: "failed", UpdatedAt: dbtypes.NewTimestamp(time.Now()), RunID: runID,
 			UserID: userID, ThreadID: threadID,
 		})
+		cancel()
 		return nil, fmt.Errorf("failed to resume agent: %w", err)
 	}
 	// Do not consume the awaiting run until the checkpoint resume has been
@@ -388,10 +396,12 @@ func (s *agentService) ResumeAgent(ctx context.Context, userID int32, threadID s
 		if handle, _ := cancelFn(adk.WithAgentCancelMode(adk.CancelImmediate), adk.WithRecursive()); handle != nil {
 			go func() { _ = handle.Wait() }()
 		}
-		_ = s.queries.FinishAgentRun(context.WithoutCancel(ctx), repo.FinishAgentRunParams{
+		cleanup, cancel := catalogtx.CleanupContext(ctx)
+		_ = s.queries.FinishAgentRun(cleanup, repo.FinishAgentRunParams{
 			Status: "failed", UpdatedAt: dbtypes.NewTimestamp(time.Now()), RunID: runID,
 			UserID: userID, ThreadID: threadID,
 		})
+		cancel()
 		return nil, err
 	}
 	s.runs.Register(userID, threadID, runID, cancelFn)
@@ -448,7 +458,9 @@ func (s *agentService) CancelRun(ctx context.Context, userID int32, threadID str
 	// No process-local handle means no execution remains in this local-first
 	// server (for example an awaiting interrupt or a run orphaned by restart).
 	// Resolve it terminally instead of leaving cancel_requested forever.
-	return s.FinishRun(context.WithoutCancel(ctx), userID, threadID, runID, "cancelled")
+	cleanup, cancel := catalogtx.CleanupContext(ctx)
+	defer cancel()
+	return s.FinishRun(cleanup, userID, threadID, runID, "cancelled")
 }
 
 func (s *agentService) FinishRun(ctx context.Context, userID int32, threadID string, runID uuid.UUID, status string) (string, error) {

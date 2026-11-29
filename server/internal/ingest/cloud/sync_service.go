@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 
+	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/foundation/secretbox"
@@ -573,7 +574,9 @@ func (s *cloudSyncService) StartRepositoryImport(ctx context.Context, input Star
 	releaseActivity := true
 	defer func() {
 		if releaseActivity {
-			_, _ = s.queries.FinishRepositoryActivity(context.Background(), repo.FinishRepositoryActivityParams{
+			cleanup, cancel := catalogtx.CleanupContext(ctx)
+			defer cancel()
+			_, _ = s.queries.FinishRepositoryActivity(cleanup, repo.FinishRepositoryActivityParams{
 				RepoID: input.RepositoryID, Activity: dbtypes.RepositoryActivityImporting,
 				UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 			})
@@ -761,16 +764,23 @@ func (s *cloudSyncService) runImport(ctx context.Context, run repo.CloudImportRu
 	credentialID := run.CredentialID
 	defer s.finishActiveImport(runID)
 
-	bookkeeping := context.Background()
+	// Bookkeeping lands even after the import was cancelled: each write
+	// waits for SQLite's writer on a cleanup context of its own.
+	bookkeeping := func() (context.Context, context.CancelFunc) { return catalogtx.CleanupContext(ctx) }
 	defer func() {
-		if _, err := s.queries.FinishRepositoryActivity(bookkeeping, repo.FinishRepositoryActivityParams{
+		cleanup, cancel := bookkeeping()
+		defer cancel()
+		if _, err := s.queries.FinishRepositoryActivity(cleanup, repo.FinishRepositoryActivityParams{
 			RepoID: repositoryID, Activity: dbtypes.RepositoryActivityImporting,
 			UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 		}); err != nil {
 			s.logger.Error("failed to clear repository importing activity", zap.String("repository_id", repositoryID.String()), zap.Error(err))
 		}
 	}()
-	if _, err := s.queries.MarkCloudImportRunStarted(bookkeeping, runID); err != nil {
+	started, cancelStarted := bookkeeping()
+	_, err := s.queries.MarkCloudImportRunStarted(started, runID)
+	cancelStarted()
+	if err != nil {
 		s.logger.Error("failed to mark cloud import started", zap.String("run_id", runID.String()), zap.Error(err))
 		return
 	}
@@ -781,7 +791,9 @@ func (s *cloudSyncService) runImport(ctx context.Context, run repo.CloudImportRu
 			text := err.Error()
 			errorText = &text
 		}
-		if _, finishErr := s.queries.FinishCloudImportRun(bookkeeping, repo.FinishCloudImportRunParams{
+		cleanup, cancel := bookkeeping()
+		defer cancel()
+		if _, finishErr := s.queries.FinishCloudImportRun(cleanup, repo.FinishCloudImportRunParams{
 			RunID:  runID,
 			Status: status,
 			Error:  errorText,
@@ -802,10 +814,12 @@ func (s *cloudSyncService) runImport(ctx context.Context, run repo.CloudImportRu
 	}
 	if authenticator, ok := provider.(interface{ ForceAuth(context.Context) error }); ok {
 		if err := authenticator.ForceAuth(ctx); err != nil {
-			_, _ = s.queries.UpdateCloudCredentialStatus(bookkeeping, repo.UpdateCloudCredentialStatusParams{
+			cleanup, cancel := bookkeeping()
+			_, _ = s.queries.UpdateCloudCredentialStatus(cleanup, repo.UpdateCloudCredentialStatusParams{
 				CredentialID: credentialID,
 				Status:       CredentialStatusError,
 			})
+			cancel()
 			finish(ImportRunStatusFailed, fmt.Errorf("cloud credential session is not valid; reconnect the credential"))
 			return
 		}
@@ -830,7 +844,9 @@ func (s *cloudSyncService) runImport(ctx context.Context, run repo.CloudImportRu
 		if d == (ImportProgressDelta{}) {
 			return
 		}
-		if _, err := s.queries.IncrementCloudImportRunCounts(bookkeeping, repo.IncrementCloudImportRunCountsParams{
+		cleanup, cancel := bookkeeping()
+		defer cancel()
+		if _, err := s.queries.IncrementCloudImportRunCounts(cleanup, repo.IncrementCloudImportRunCountsParams{
 			RunID:           runID,
 			TotalSeen:       d.TotalSeen,
 			DownloadedCount: d.Downloaded,

@@ -1,12 +1,14 @@
 package upload
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
 	"sort"
 	"sync"
 
+	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/layout"
@@ -90,7 +92,7 @@ func (cm *ChunkMerger) HasAllChunks(sessionID string, totalChunks int) bool {
 	return true
 }
 
-func (cm *ChunkMerger) MergeChunks(repository repo.Repository, sessionID string, totalChunks int, filename string) (*MergeResult, error) {
+func (cm *ChunkMerger) MergeChunks(ctx context.Context, repository repo.Repository, sessionID string, totalChunks int, filename string) (*MergeResult, error) {
 	chunks := cm.GetChunks(sessionID)
 	if !cm.HasAllChunks(sessionID, totalChunks) {
 		return nil, fmt.Errorf("incomplete chunk sequence: have %d, need %d", len(chunks), totalChunks)
@@ -102,7 +104,7 @@ func (cm *ChunkMerger) MergeChunks(repository repo.Repository, sessionID string,
 		}
 	}
 
-	merged, destination, err := cm.staging.CreateStagingFile(repository, filename)
+	merged, destination, err := cm.staging.CreateStagingFile(ctx, repository, filename)
 	if err != nil {
 		return nil, err
 	}
@@ -110,7 +112,9 @@ func (cm *ChunkMerger) MergeChunks(repository repo.Repository, sessionID string,
 	defer func() {
 		_ = destination.Close()
 		if cleanup {
-			_ = cm.staging.RemoveStagingFile(repository, merged)
+			cleanupCtx, cancel := catalogtx.CleanupContext(ctx)
+			defer cancel()
+			_ = cm.staging.RemoveStagingFile(cleanupCtx, repository, merged)
 		}
 	}()
 	buffer := make([]byte, 1<<20)
@@ -153,14 +157,14 @@ func (cm *ChunkMerger) MergeChunks(repository repo.Repository, sessionID string,
 	return &MergeResult{StagingFile: merged, TotalSize: totalSize}, nil
 }
 
-func (cm *ChunkMerger) CleanupChunks(repository repo.Repository, sessionID string) {
+func (cm *ChunkMerger) CleanupChunks(ctx context.Context, repository repo.Repository, sessionID string) {
 	cm.mu.Lock()
 	chunks := cm.chunks[sessionID]
 	delete(cm.chunks, sessionID)
 	cm.mu.Unlock()
 	for _, chunk := range chunks {
 		if handle, err := chunk.handle(repository.RepoID); err == nil {
-			_ = cm.staging.RemoveStagingFile(repository, handle)
+			_ = cm.staging.RemoveStagingFile(ctx, repository, handle)
 		}
 	}
 }

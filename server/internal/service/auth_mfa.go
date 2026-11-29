@@ -265,7 +265,7 @@ func (s *AuthService) EnableTOTP(ctx context.Context, userID int, input EnableTO
 		generatedAt = *status.RecoveryCodesGeneratedAt
 	}
 
-	session, err := s.generateAuthResponseWithAssurance(updatedUser, "mfa")
+	session, err := s.generateAuthResponseWithAssurance(ctx, updatedUser, "mfa")
 	if err != nil {
 		return RecoveryCodesResponse{}, fmt.Errorf("issue replacement session: %w", err)
 	}
@@ -325,7 +325,7 @@ func (s *AuthService) DisableTOTP(ctx context.Context, userID int, securityToken
 	if err != nil {
 		return MFAStatusResponse{}, err
 	}
-	session, err := s.generateAuthResponseWithAssurance(updatedUser, "password")
+	session, err := s.generateAuthResponseWithAssurance(ctx, updatedUser, "password")
 	if err != nil {
 		return MFAStatusResponse{}, fmt.Errorf("issue replacement session: %w", err)
 	}
@@ -392,7 +392,7 @@ func (s *AuthService) RegenerateRecoveryCodes(ctx context.Context, userID int, s
 		generatedAt = *status.RecoveryCodesGeneratedAt
 	}
 
-	session, err := s.generateAuthResponseWithAssurance(updatedUser, "mfa")
+	session, err := s.generateAuthResponseWithAssurance(ctx, updatedUser, "mfa")
 	if err != nil {
 		return RecoveryCodesResponse{}, fmt.Errorf("issue replacement session: %w", err)
 	}
@@ -578,7 +578,7 @@ func (s *AuthService) VerifyLoginMFA(ctx context.Context, req VerifyMFARequest) 
 		currentUser.LastLogin = lastLogin
 	}
 
-	return s.generateAuthResponseWithAssurance(currentUser, "mfa")
+	return s.generateAuthResponseWithAssurance(ctx, currentUser, "mfa")
 }
 
 func (s *AuthService) issueLoginMFAChallenge(user repo.User, status MFAStatus) (*AuthResponse, error) {

@@ -83,19 +83,6 @@ type RepositoryCandidate struct {
 // filesystem side. Calls are not safe for concurrent use on the same repository;
 // the caller serializes mutations.
 type RepositoryManager interface {
-	// InitializeRepository creates a brand-new repository: it builds the
-	// directory structure, writes the .lumiliorepo config, and inserts the
-	// database record. It fails if a repository already exists at path or path
-	// is nested inside one, and removes any partially created files on failure.
-	InitializeRepository(path string, config repocfg.RepositoryConfig, defaultOwnerID *int32, role dbtypes.RepoRole, storageLocationID ...uuid.UUID) (*repo.Repository, error)
-
-	// AddRepository registers an already-initialized on-disk repository (one
-	// that has a valid .lumiliorepo). It fails if the path is not a valid
-	// repository or is already registered. If the repository's ID is registered
-	// at a different path it returns a *RepositoryConflictError, which the caller
-	// resolves with ReconnectRepository or RegisterRepositoryCopy.
-	AddRepository(path string, defaultOwnerID *int32, role dbtypes.RepoRole, storageLocationID ...uuid.UUID) (*repo.Repository, error)
-
 	// OpenRepository is the durable user-facing attach workflow. It preserves
 	// the repository-private state of a previous registration by class under a
 	// recovery receipt before inserting the catalog row and scheduling an
@@ -348,12 +335,11 @@ func (rm *DefaultRepositoryManager) HostOwnerID(ctx context.Context) (*int32, er
 	return &ownerID, nil
 }
 
-// AddRepository registers an existing repository with the system
-func (rm *DefaultRepositoryManager) AddRepository(path string, defaultOwnerID *int32, role dbtypes.RepoRole, storageLocationID ...uuid.UUID) (*repo.Repository, error) {
-	return rm.addRepository(context.Background(), path, defaultOwnerID, role, false, storageLocationID...)
-}
-
-func (rm *DefaultRepositoryManager) addRepository(ctx context.Context, path string, defaultOwnerID *int32, role dbtypes.RepoRole, locksHeld bool, storageLocationID ...uuid.UUID) (*repo.Repository, error) {
+// addRepository registers an existing repository with the catalog. Its
+// callers (open, register-copy, adopt-primary) hold the Storage Location
+// read lease and the Repository write lease already: leases are not
+// reentrant, so it never takes them itself.
+func (rm *DefaultRepositoryManager) addRepository(ctx context.Context, path string, defaultOwnerID *int32, role dbtypes.RepoRole, storageLocationID ...uuid.UUID) (*repo.Repository, error) {
 	// Clean and validate path
 	cleanPath, err := CanonicalizeRepositoryPath(path)
 	if err != nil {
@@ -415,15 +401,6 @@ func (rm *DefaultRepositoryManager) addRepository(ctx context.Context, path stri
 	if err := rm.claimRuntimeStoragePath(ctx, "storage_location", associatedStorageLocation.Path); err != nil {
 		return nil, err
 	}
-	releaseStorageLocation := func() {}
-	releaseMutation := func() {}
-	if !locksHeld {
-		releaseStorageLocation = rm.acquireStorageLocationRead(associatedStorageLocationID)
-		releaseMutation = rm.acquireRepositoryMutation(repoUUID)
-	}
-	defer releaseStorageLocation()
-	defer releaseMutation()
-
 	rule, err := rm.qualifyRepositoryVolume(cleanPath)
 	if err != nil {
 		rm.repoAudit(cleanPath).Error("repository.add", err, zap.String("repository_id", config.ID))
@@ -626,11 +603,6 @@ func (rm *DefaultRepositoryManager) checkDirectoryPermissions(path string) error
 	return requireDirectoryWritable(path)
 }
 
-// InitializeRepository creates a new repository with full directory structure
-func (rm *DefaultRepositoryManager) InitializeRepository(path string, config repocfg.RepositoryConfig, defaultOwnerID *int32, role dbtypes.RepoRole, storageLocationID ...uuid.UUID) (*repo.Repository, error) {
-	return rm.initializeRepository(context.Background(), path, config, defaultOwnerID, role, nil, storageLocationID...)
-}
-
 func (rm *DefaultRepositoryManager) initializeRepository(
 	ctx context.Context,
 	path string,
@@ -680,10 +652,11 @@ func (rm *DefaultRepositoryManager) initializeRepository(
 	if err := rm.claimRuntimeStoragePath(ctx, "storage_location", associatedStorageLocation.Path); err != nil {
 		return nil, err
 	}
-	releaseStorageLocation := rm.acquireStorageLocationRead(associatedStorageLocationID)
-	defer releaseStorageLocation()
-	releaseMutation := rm.acquireRepositoryMutation(repoUUID)
-	defer releaseMutation()
+	releaseLeases, err := rm.acquireLifecycleLeases(ctx, associatedStorageLocationID, repoUUID)
+	if err != nil {
+		return nil, err
+	}
+	defer releaseLeases()
 
 	// A Server operator may bind-mount an empty host directory directly at this
 	// path before creating the repository. Prove the exact target is empty and
@@ -1032,7 +1005,9 @@ func (rm *DefaultRepositoryManager) RemoveRepository(ctx context.Context, id str
 		if !maintenanceCommitted {
 			return
 		}
-		_, _ = rm.queries.EndRepositoryMaintenance(context.Background(), repo.EndRepositoryMaintenanceParams{
+		cleanup, cancel := catalogtx.CleanupContext(ctx)
+		defer cancel()
+		_, _ = rm.queries.EndRepositoryMaintenance(cleanup, repo.EndRepositoryMaintenanceParams{
 			RepoID: repoUUID, Reachability: existing.Reachability, Activity: existing.Activity,
 			UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 		})
@@ -1251,7 +1226,9 @@ func (rm *DefaultRepositoryManager) BeginRepositoryWork(ctx context.Context, id 
 			return nil
 		}
 		released = true
-		_, finishErr := rm.queries.FinishRepositoryActivity(context.Background(), repo.FinishRepositoryActivityParams{
+		cleanup, cancel := catalogtx.CleanupContext(ctx)
+		defer cancel()
+		_, finishErr := rm.queries.FinishRepositoryActivity(cleanup, repo.FinishRepositoryActivityParams{
 			RepoID: repositoryID, Activity: activity, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 		})
 		return finishErr
@@ -1274,7 +1251,9 @@ func (rm *DefaultRepositoryManager) WriteRepositorySidecar(ctx context.Context, 
 		return err
 	}
 	defer func() {
-		_, _ = rm.queries.FinishRepositoryActivity(context.Background(), repo.FinishRepositoryActivityParams{
+		cleanup, cancel := catalogtx.CleanupContext(ctx)
+		defer cancel()
+		_, _ = rm.queries.FinishRepositoryActivity(cleanup, repo.FinishRepositoryActivityParams{
 			RepoID: id, Activity: dbtypes.RepositoryActivityProcessing, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 		})
 	}()
@@ -1491,13 +1470,6 @@ func (rm *DefaultRepositoryManager) repoAudit(repoPath string) logging.Repositor
 	return rm.auditProvider.ForPath(repoPath)
 }
 
-func (rm *DefaultRepositoryManager) acquireRepositoryMutation(repositoryID uuid.UUID) func() {
-	if rm == nil || rm.files == nil || rm.files.AccessCoordinator() == nil {
-		return func() {}
-	}
-	return rm.files.AccessCoordinator().AcquireMutation(repositoryID)
-}
-
 func (rm *DefaultRepositoryManager) acquireRepositoryMutationContext(ctx context.Context, repositoryID uuid.UUID) (func(), error) {
 	if rm == nil || rm.files == nil || rm.files.AccessCoordinator() == nil {
 		return func() {}, nil
@@ -1505,11 +1477,28 @@ func (rm *DefaultRepositoryManager) acquireRepositoryMutationContext(ctx context
 	return rm.files.AccessCoordinator().AcquireMutationsContext(ctx, []uuid.UUID{repositoryID})
 }
 
-func (rm *DefaultRepositoryManager) acquireStorageLocationRead(storageLocationID uuid.UUID) func() {
+// acquireLifecycleLeases takes a Storage Location's read lease and then the
+// write leases of repositoryIDs, in the lock order of docs/architecture.md.
+// Neither wait outlasts ctx (or RepositoryLeaseWait without a deadline): a
+// busy lease returns ErrRepositoryBusy and leaves nothing held.
+func (rm *DefaultRepositoryManager) acquireLifecycleLeases(ctx context.Context, storageLocationID uuid.UUID, repositoryIDs ...uuid.UUID) (func(), error) {
 	if rm == nil || rm.files == nil || rm.files.AccessCoordinator() == nil {
-		return func() {}
+		return func() {}, nil
 	}
-	return rm.files.AccessCoordinator().AcquireRootRead(storageLocationID)
+	coordinator := rm.files.AccessCoordinator()
+	releaseStorageLocation, err := coordinator.AcquireStorageLocationReadContext(ctx, storageLocationID)
+	if err != nil {
+		return nil, fmt.Errorf("%w: Storage Location is busy: %v", ErrRepositoryBusy, err)
+	}
+	releaseRepositories, err := coordinator.AcquireMutationsContext(ctx, repositoryIDs)
+	if err != nil {
+		releaseStorageLocation()
+		return nil, fmt.Errorf("%w: repository is busy: %v", ErrRepositoryBusy, err)
+	}
+	return func() {
+		releaseRepositories()
+		releaseStorageLocation()
+	}, nil
 }
 
 func normalizeRepoRole(role dbtypes.RepoRole) dbtypes.RepoRole {

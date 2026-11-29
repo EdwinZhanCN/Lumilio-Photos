@@ -102,5 +102,5 @@ func (s *AuthService) CompleteRequiredPasswordChange(ctx context.Context, tokenS
 		return nil, err
 	}
 
-	return s.generateAuthResponse(updated)
+	return s.generateAuthResponse(ctx, updated)
 }

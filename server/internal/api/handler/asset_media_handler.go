@@ -214,7 +214,7 @@ func (h *AssetHandler) GetAssetThumbnail(c *gin.Context) {
 		respondRepositoryResolveError(c, err, "Failed to resolve repository")
 		return
 	}
-	repositoryFS, file, err := openRepositoryArtifact(h.files, repository, artifact.ThumbnailIdentity(*thumbnail))
+	repositoryFS, file, err := openRepositoryArtifact(c.Request.Context(), h.files, repository, artifact.ThumbnailIdentity(*thumbnail))
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			api.WriteProblem(c, api.NotFound(err))

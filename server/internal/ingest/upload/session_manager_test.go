@@ -76,8 +76,8 @@ func newPersistentSessionFixture(t *testing.T) (*catalog.DB, repo.Repository, *s
 func TestSessionManagerTracksChunks(t *testing.T) {
 	manager := NewSessionManager(time.Hour, nil, nil)
 	sessionID := uuid.NewString()
-	manager.CreateSession(sessionID, "photo.jpg", 10, 2, "image/jpeg", uuid.NewString(), "user")
-	if !manager.UpdateSessionChunk(sessionID, 0, 5) || !manager.UpdateSessionChunk(sessionID, 0, 5) {
+	manager.CreateSession(context.Background(), sessionID, "photo.jpg", 10, 2, "image/jpeg", uuid.NewString(), "user")
+	if !manager.UpdateSessionChunk(context.Background(), sessionID, 0, 5) || !manager.UpdateSessionChunk(context.Background(), sessionID, 0, 5) {
 		t.Fatal("failed to record chunk")
 	}
 	session, ok := manager.GetSession(sessionID)
@@ -91,12 +91,12 @@ func TestSessionManagerTracksChunks(t *testing.T) {
 
 func TestSessionManagerProgressAndExpiry(t *testing.T) {
 	manager := NewSessionManager(time.Nanosecond, nil, nil)
-	session := manager.CreateSession("", "photo.jpg", 5, 1, "image/jpeg", uuid.NewString(), "user")
+	session := manager.CreateSession(context.Background(), "", "photo.jpg", 5, 1, "image/jpeg", uuid.NewString(), "user")
 	if progress, ok := manager.GetSessionProgress(session.SessionID); !ok || progress != 0 {
 		t.Fatalf("progress = %v/%v", progress, ok)
 	}
 	time.Sleep(time.Millisecond)
-	if removed := manager.CleanupExpiredSessions(); removed != 1 {
+	if removed := manager.CleanupExpiredSessions(context.Background()); removed != 1 {
 		t.Fatalf("removed = %d", removed)
 	}
 }
@@ -104,7 +104,7 @@ func TestSessionManagerProgressAndExpiry(t *testing.T) {
 func TestSessionManagerRestoresOnlyExistingChunks(t *testing.T) {
 	catalog, repository, files, staging := newPersistentSessionFixture(t)
 	sessionID := uuid.New()
-	chunk, opened, err := staging.CreateSessionChunk(repository, sessionID, 0)
+	chunk, opened, err := staging.CreateSessionChunk(context.Background(), repository, sessionID, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,22 +116,22 @@ func TestSessionManagerRestoresOnlyExistingChunks(t *testing.T) {
 	}
 
 	first := NewSessionManager(time.Hour, catalog.Queries, files)
-	first.CreateSession(sessionID.String(), "photo.jpg", 10, 2, "image/jpeg", repository.RepoID.String(), "user")
-	if !first.UpdateSessionChunk(sessionID.String(), 0, 5) {
+	first.CreateSession(context.Background(), sessionID.String(), "photo.jpg", 10, 2, "image/jpeg", repository.RepoID.String(), "user")
+	if !first.UpdateSessionChunk(context.Background(), sessionID.String(), 0, 5) {
 		t.Fatal("persist chunk")
 	}
 
 	restarted := NewSessionManager(time.Hour, catalog.Queries, files)
-	restored := restarted.CreateSession(sessionID.String(), "photo.jpg", 10, 2, "image/jpeg", repository.RepoID.String(), "user")
+	restored := restarted.CreateSession(context.Background(), sessionID.String(), "photo.jpg", 10, 2, "image/jpeg", repository.RepoID.String(), "user")
 	if len(restored.ReceivedChunks) != 1 || restored.ReceivedChunks[0] != 0 || restored.BytesReceived != 5 {
 		t.Fatalf("restored session = %#v", restored)
 	}
 
-	if err := staging.RemoveStagingFile(repository, chunk); err != nil {
+	if err := staging.RemoveStagingFile(context.Background(), repository, chunk); err != nil {
 		t.Fatal(err)
 	}
 	restarted = NewSessionManager(time.Hour, catalog.Queries, files)
-	restored = restarted.CreateSession(sessionID.String(), "photo.jpg", 10, 2, "image/jpeg", repository.RepoID.String(), "user")
+	restored = restarted.CreateSession(context.Background(), sessionID.String(), "photo.jpg", 10, 2, "image/jpeg", repository.RepoID.String(), "user")
 	if len(restored.ReceivedChunks) != 0 || restored.BytesReceived != 0 {
 		t.Fatalf("missing chunk was restored: %#v", restored)
 	}
@@ -150,7 +150,7 @@ func TestSessionDirectoryEndsWithTheSession(t *testing.T) {
 		return filepath.Join(repository.Path, filepath.FromSlash(directory.String()))
 	}
 	stageChunk := func(manager *SessionManager, id uuid.UUID) *storage.StagingFile {
-		chunk, opened, err := staging.CreateSessionChunk(repository, id, 0)
+		chunk, opened, err := staging.CreateSessionChunk(context.Background(), repository, id, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -160,8 +160,8 @@ func TestSessionDirectoryEndsWithTheSession(t *testing.T) {
 		if err := opened.Close(); err != nil {
 			t.Fatal(err)
 		}
-		manager.CreateSession(id.String(), "photo.jpg", 5, 1, "image/jpeg", repository.RepoID.String(), "user")
-		if !manager.UpdateSessionChunk(id.String(), 0, 5) {
+		manager.CreateSession(context.Background(), id.String(), "photo.jpg", 5, 1, "image/jpeg", repository.RepoID.String(), "user")
+		if !manager.UpdateSessionChunk(context.Background(), id.String(), 0, 5) {
 			t.Fatal("persist chunk")
 		}
 		return chunk
@@ -170,10 +170,10 @@ func TestSessionDirectoryEndsWithTheSession(t *testing.T) {
 	ended := uuid.New()
 	manager := NewSessionManager(time.Hour, catalog.Queries, files)
 	chunk := stageChunk(manager, ended)
-	if err := staging.RemoveStagingFile(repository, chunk); err != nil {
+	if err := staging.RemoveStagingFile(context.Background(), repository, chunk); err != nil {
 		t.Fatal(err)
 	}
-	if !manager.EndSession(ended.String()) {
+	if !manager.EndSession(context.Background(), ended.String()) {
 		t.Fatal("end session")
 	}
 	if _, err := os.Lstat(directoryOf(ended)); !os.IsNotExist(err) {
@@ -184,7 +184,7 @@ func TestSessionDirectoryEndsWithTheSession(t *testing.T) {
 	expiring := NewSessionManager(time.Nanosecond, catalog.Queries, files)
 	stageChunk(expiring, expired)
 	time.Sleep(time.Millisecond)
-	if removed := expiring.CleanupExpiredSessions(); removed != 1 {
+	if removed := expiring.CleanupExpiredSessions(context.Background()); removed != 1 {
 		t.Fatalf("removed = %d", removed)
 	}
 	if _, err := os.Lstat(directoryOf(expired)); !os.IsNotExist(err) {

@@ -778,7 +778,8 @@ func (rm *DefaultRepositoryManager) reconnectStorageLocation(ctx context.Context
 		if !maintenanceCommitted {
 			return
 		}
-		background := context.Background()
+		background, cancel := catalogtx.CleanupContext(ctx)
+		defer cancel()
 		restoreNow := dbtypes.NewTimestamp(time.Now().UTC())
 		_, _ = rm.queries.UpdateStorageLocationFromDisk(background, repo.UpdateStorageLocationFromDiskParams{
 			StorageLocationID: storageLocationID, Name: registered.Name, Status: registered.Status, UpdatedAt: restoreNow,

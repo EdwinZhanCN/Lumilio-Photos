@@ -96,7 +96,7 @@ func (l *DBMLImageLoader) LoadMLImage(ctx context.Context, assetID uuid.UUID, pu
 	if err != nil {
 		return nil, fmt.Errorf("get thumbnail repository: %w", err)
 	}
-	repositoryFS, err := l.Files.Open(repository)
+	repositoryFS, err := l.Files.OpenContext(ctx, repository)
 	if err != nil {
 		return nil, err
 	}
