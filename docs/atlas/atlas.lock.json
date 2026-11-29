@@ -276,7 +276,7 @@
       "server/internal/api/handler": 18003,
       "server/internal/catalog/repo": 30689,
       "server/internal/service": 19696,
-      "server/internal/storage": 14256
+      "server/internal/storage": 14228
     }
   }
 }

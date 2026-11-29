@@ -39,9 +39,11 @@ You can skip, but the admin controls the whole Server — skipping means passwor
 Location's `primary/` folder already holds a Repository from an earlier
 installation, setup shows it instead of the create form and offers **Adopt
 Primary Repository**: the identity, the originals, the Trash and the Studio
-edits are kept, and the scan registers the files again. Albums, People,
-ratings and share links live in the catalog, so a compatible database backup
-is the way to bring those back. To start over instead, change the Default
+edits are kept, and the scan registers the files again. Ratings, likes and
+tags come back from the folder's [asset sidecars](./repository-layout#asset-sidecars)
+once each photo is proven; setup counts them before you adopt. Albums,
+People, Events and share links live only in the catalog, so a compatible
+database backup is the way to bring those back. To start over instead, change the Default
 Storage Location first (Desktop: **Settings → Storage**; Docker:
 `storage.path`); the old folder is left untouched. Files without a marker, a
 marker that cannot be read, or one written by a newer version are never

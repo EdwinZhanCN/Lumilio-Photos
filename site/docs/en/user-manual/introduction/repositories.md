@@ -62,12 +62,12 @@ The primary repository is the exception: first-run setup creates it in the non-r
 
 ## Opening is only for an existing repository
 
-**Open Existing Repository** registers a Lumilio Repository that already exists on disk. The selected directory must contain a valid `.lumiliorepo`; an empty directory or an ordinary folder of photos is not initialized automatically. Before registration, Lumilio records what the Repository's `.lumilio/` private workspace already holds in a recovery receipt and preserves it by class: the Trash stays and is listed as held (it never expires on its own until you decide), Studio edits are attached to their photos again once a scan has proven the content, unfinished uploads and unknown files are kept for export or explicit deletion in the Repository's **Recovery inventory** on the Storage page. It then queues an authoritative initial observation. Original media and `.lumiliorepo` stay in place.
+**Open Existing Repository** registers a Lumilio Repository that already exists on disk. The selected directory must contain a valid `.lumiliorepo`; an empty directory or an ordinary folder of photos is not initialized automatically. Before registration, Lumilio records what the Repository's `.lumilio/` private workspace already holds in a recovery receipt and preserves it by class: the Trash stays and is listed as held (it never expires on its own until you decide), Studio edits are attached to their photos again once a scan has proven the content, the [asset sidecars](./repository-layout#asset-sidecars) stay in place, and unfinished uploads, interrupted writes, and unknown files are kept for export or explicit deletion in the Repository's **Recovery inventory** on the Storage page. It then queues an authoritative initial observation, which gives each photo back its ratings, likes and tags from its sidecar once its content is proven. Albums, People, Events and share links live only in the catalog; a compatible database backup is the only way to bring them back. Original media and `.lumiliorepo` stay in place.
 
 If that repository identity is already registered at another path, Desktop asks you to decide explicitly:
 
 - **Use as moved original** when the repository moved to another disk, mount point, or Windows drive letter. This is a Reconnect: it re-points the registration and never moves files. It is refused while the registered original is still online, and a registered folder that Lumilio cannot read is never treated as gone.
-- **Add as separate repository** when this directory is an independent copy that needs a new identity. Lumilio preserves the copied private state the same way, mints a fresh repository UUID, and requires explicit confirmation.
+- **Add as separate repository** when this directory is an independent copy that needs a new identity. Lumilio preserves the copied private state the same way, asset sidecars included, mints a fresh repository UUID, and requires explicit confirmation.
 
 Lumilio does not guess whether a directory moved or was copied based on whether its old path is currently online.
 
@@ -81,7 +81,7 @@ Each Repository follows the file-name rules of the disk that holds it (whether `
 
 Removing an unused external Storage Location only removes its registration. It does not delete its directory, marker, or media. A location still referenced by registered repositories cannot be removed.
 
-Removing a regular repository from Lumilio is also registration-only. The confirmation dialog shows catalog impact and requires the exact repository name; active tasks and the primary repository block removal. The `.lumiliorepo` marker, `.lumilio/` recovery data, and every media file remain on disk so the repository can be opened again later.
+Removing a regular repository from Lumilio is also registration-only. The confirmation dialog shows catalog impact and requires the exact repository name; active tasks and the primary repository block removal. The `.lumiliorepo` marker, `.lumilio/` recovery data, the asset sidecars, and every media file remain on disk so the repository can be opened again later with its ratings, likes and tags; its Albums, People, Events and share links do not come back.
 
 ## Docker and standalone Server candidates
 

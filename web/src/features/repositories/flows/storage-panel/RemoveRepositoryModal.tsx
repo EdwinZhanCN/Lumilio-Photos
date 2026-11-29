@@ -121,7 +121,7 @@ export default function RemoveRepositoryModal({
           <p className="font-medium text-success">
             {t(
               "manage.repositories.removeSafetyWarning",
-              "Files on disk will be preserved; some metadata in the Lumilio catalog may not be recoverable after reopening this Repository.",
+              "Files on disk will be preserved, with their ratings, likes and tags, which come back if you reopen this Repository. Albums, People, Events and share links live only in the Lumilio catalog and do not come back.",
             )}
           </p>
         </div>

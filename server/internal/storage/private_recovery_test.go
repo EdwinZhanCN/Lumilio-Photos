@@ -223,13 +223,14 @@ func TestPlanPrivatePreservationClassifiesByClass(t *testing.T) {
 	if !ok || newer.Class != PrivateClassStudio || newer.Disposition != DispositionUnreadable || !strings.Contains(newer.Detail, "version 2") {
 		t.Fatalf("newer studio item = %+v", newer)
 	}
-	// Whatever work/ holds is a dead operation and moves under the receipt;
-	// a quarantined upload is already kept for a decision and stays.
-	for _, abandoned := range []string{leftoverIncoming, leftoverTemp} {
+	// Whatever work/ holds is a dead operation and moves under the receipt:
+	// an upload as staging, an interrupted private write's temporary as
+	// temp. A quarantined upload is already kept for a decision and stays.
+	for abandoned, class := range map[string]PrivateStateClass{leftoverIncoming: PrivateClassStaging, leftoverTemp: PrivateClassTemp} {
 		item, ok := itemByPath(receipt, abandoned)
 		want := layoutString(layout.RecoveryMoved(uuid.MustParse(receipt.ReceiptID), mustPath(layout.Parse(abandoned))))
-		if !ok || item.Class != PrivateClassStaging || item.Disposition != DispositionMoved || item.MovedTo != want {
-			t.Fatalf("abandoned work %s = %+v, want moved to %s", abandoned, item, want)
+		if !ok || item.Class != class || item.Disposition != DispositionMoved || item.MovedTo != want {
+			t.Fatalf("abandoned work %s = %+v, want %s moved to %s", abandoned, item, class, want)
 		}
 	}
 	failed, ok := itemByPath(receipt, leftoverFailed)

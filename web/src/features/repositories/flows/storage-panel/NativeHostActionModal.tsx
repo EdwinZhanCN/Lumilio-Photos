@@ -20,6 +20,7 @@ import {
   loadNativeHostActionID,
   saveNativeHostActionID,
 } from "../../state/nativeHostActionState";
+import { PortableFactsNote } from "../../components/PortableFactsNote";
 import { StorageRiskConfirmation } from "../../components/StorageRiskConfirmation";
 
 const terminalStatuses = new Set(["succeeded", "failed", "cancelled", "expired"]);
@@ -287,6 +288,7 @@ export default function NativeHostActionModal({
                 />
               </label>
             ) : null}
+            {kind === "open_repository" ? <PortableFactsNote /> : null}
             <div role="alert" className="alert alert-info alert-soft text-sm">
               {t(
                 "manage.repositories.hostAction.desktopApproval",

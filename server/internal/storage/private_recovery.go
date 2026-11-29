@@ -57,6 +57,10 @@ const (
 	// it and never resumed, or a failed upload already kept in
 	// quarantine/uploads, which stays in place.
 	PrivateClassStaging PrivateStateClass = "staging"
+	// PrivateClassTemp is the temporary of an interrupted private write
+	// under work/tmp (a sidecar, a Studio record, an artifact): never an
+	// upload, moved under the receipt like staging.
+	PrivateClassTemp PrivateStateClass = "temp"
 	// PrivateClassLogs is the logs class: diagnostic logs, kept in place.
 	PrivateClassLogs PrivateStateClass = "logs"
 	// PrivateClassDerived is the cache class: rebuildable derivatives, kept
@@ -505,7 +509,7 @@ func planPrivatePreservation(repositoryPath string, event RecoveryEvent, actor, 
 				addItem(item)
 				return nil
 			}
-			item.Class = PrivateClassStaging
+			item.Class = WorkFileClass(parsed)
 			item.Disposition = DispositionMoved
 			item.MovedTo = destination.String()
 			plan.Moves = append(plan.Moves, privateStateMove{From: privatePath, To: destination.String()})
@@ -542,6 +546,15 @@ func planPrivatePreservation(repositoryPath string, event RecoveryEvent, actor, 
 
 // belowPrivate is a private path relative to .lumilio, for os.Root
 // operations rooted there.
+// WorkFileClass is the class of a file preservation finds under work/: the
+// temporary of an interrupted private write, or uncommitted staging.
+func WorkFileClass(p layout.Path) PrivateStateClass {
+	if strings.HasPrefix(p.String(), layout.TempDir().String()+"/") {
+		return PrivateClassTemp
+	}
+	return PrivateClassStaging
+}
+
 func belowPrivate(p layout.Path) string {
 	return strings.TrimPrefix(p.String(), layout.PrivateRoot+"/")
 }

@@ -445,7 +445,7 @@ func (h *RepositoryScanHandler) CreatePrimaryRepository(c *gin.Context) {
 
 // AdoptPrimaryRepository registers the Repository already at the primary target as the Primary Repository.
 // @Summary Adopt the existing Primary Repository during setup
-// @Description Explicitly register the compatible, unregistered Repository found at the Default Storage Location's primary/ folder as this catalog's Primary Repository, keeping its identity and originals. The command binds to the setup primary target review: the expected Repository identity, the assessment token, and every reported risk acknowledged. Private state (Trash, Studio records, unfinished uploads, unknown files) is preserved by class under a recovery receipt; a missing layout is completed with empty directories only. Returns 409 once setup is complete, when the target is not adoptable, or with a typed storage refusal.
+// @Description Explicitly register the compatible, unregistered Repository found at the Default Storage Location's primary/ folder as this catalog's Primary Repository, keeping its identity and originals. The command binds to the setup primary target review: the expected Repository identity, the assessment token, and every reported risk acknowledged. Private state (Trash, Studio records, asset sidecars, unfinished uploads, interrupted writes, unknown files) is preserved by class under a recovery receipt; the initial scan restores each Asset's rating, liked flag, and user tags from its asset sidecar on proven content, while Albums, People, Events, and share links return only from a catalog backup. A missing layout is completed with empty directories only. Returns 409 once setup is complete, when the target is not adoptable, or with a typed storage refusal.
 // @Tags setup
 // @Accept json
 // @Produce json
@@ -713,7 +713,7 @@ func (h *RepositoryScanHandler) ResolveRepositoryCandidate(c *gin.Context) {
 
 // OpenRepositoryCandidate opens one validated direct child of the configured default Storage Location.
 // @Summary Open repository candidate
-// @Description Opens a valid .lumiliorepo by portable directory name. Prior repository-private state is preserved by class under a recovery receipt (Trash held, Studio records reassociated on proven content, staging kept for export) before an authoritative initial scan.
+// @Description Opens a valid .lumiliorepo by portable directory name. Prior repository-private state is preserved by class under a recovery receipt (Trash held, Studio records reassociated on proven content, staging and interrupted writes kept for export) before an authoritative initial scan, which restores each Asset's rating, liked flag, and user tags from its asset sidecar on proven content. Albums, People, Events, and share links return only from a catalog backup.
 // @Tags repositories
 // @Accept json
 // @Produce json

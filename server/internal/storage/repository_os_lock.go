@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 )
@@ -40,46 +39,6 @@ func acquireRepositoryPathLock(ctx context.Context, repositoryPath string, exclu
 
 func acquireStorageLocationPathLock(ctx context.Context, storageLocationPath string, exclusive bool) (func(), error) {
 	return acquirePathLock(ctx, filepath.Join(storageLocationPath, ".lumilioroot.lock"), exclusive)
-}
-
-func acquireRepositoryPathLocks(ctx context.Context, paths []string, exclusive bool) (func(), error) {
-	lockPaths := make([]string, 0, len(paths))
-	for _, path := range paths {
-		lockPaths = append(lockPaths, filepath.Join(path, ".lumiliorepo.lock"))
-	}
-	return acquirePathLocks(ctx, lockPaths, exclusive)
-}
-
-func acquireStorageLocationPathLocks(ctx context.Context, paths []string, exclusive bool) (func(), error) {
-	lockPaths := make([]string, 0, len(paths))
-	for _, path := range paths {
-		lockPaths = append(lockPaths, filepath.Join(path, ".lumilioroot.lock"))
-	}
-	return acquirePathLocks(ctx, lockPaths, exclusive)
-}
-
-func acquirePathLocks(ctx context.Context, paths []string, exclusive bool) (func(), error) {
-	ordered := append([]string(nil), paths...)
-	sort.Strings(ordered)
-	releases := make([]func(), 0, len(ordered))
-	for index, path := range ordered {
-		if index > 0 && path == ordered[index-1] {
-			continue
-		}
-		release, err := acquirePathLock(ctx, path, exclusive)
-		if err != nil {
-			for i := len(releases) - 1; i >= 0; i-- {
-				releases[i]()
-			}
-			return nil, err
-		}
-		releases = append(releases, release)
-	}
-	return func() {
-		for i := len(releases) - 1; i >= 0; i-- {
-			releases[i]()
-		}
-	}, nil
 }
 
 func acquirePathLock(ctx context.Context, lockPath string, exclusive bool) (func(), error) {

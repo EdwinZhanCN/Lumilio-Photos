@@ -101,7 +101,10 @@
  * the role-aware policy withheld carries its typed Problem and blockers, and
  * an expired or declined request is a normal outcome that keeps the form and
  * offers to send it again. Standalone and Docker deployments use
- * {@link RepositoryCandidateModal} instead.
+ * {@link RepositoryCandidateModal} instead. Both open paths show
+ * {@link PortableFactsNote}: ratings, likes and tags come back from the
+ * folder's asset sidecars, while Albums, People, Events and share links
+ * need a catalog backup.
  *
  * Repository rows keep unavailable repositories visible for diagnosis.
  * Parent Storage Location status does not veto a healthy child. Cloud
@@ -112,8 +115,8 @@
  * Repository, read through {@link useRepositoryRecovery} from the receipts a
  * registration wrote: the inherited Trash still held out of automatic expiry
  * (decided in the Trash view), Studio records attached to their proven photo
- * or kept for review, and unfinished uploads and unknown files kept for
- * export. Export leaves an item in place; delete is an explicit, confirmed
+ * or kept for review, and unfinished uploads, interrupted writes, and
+ * unknown files kept for export. Export leaves an item in place; delete is an explicit, confirmed
  * removal recorded in the receipt. The row and the Inspector carry the held
  * and pending counts from the Storage view; nothing in the inventory changes
  * without the user.
@@ -160,6 +163,7 @@
  */
 import type { useCreateRepository } from "./api/useCreateRepository.ts";
 import type { useStorageAssessment } from "./api/useStorageAssessment.ts";
+import type { PortableFactsNote } from "./components/PortableFactsNote.tsx";
 import type { StorageRiskConfirmation } from "./components/StorageRiskConfirmation.tsx";
 import type { storageRiskLabel } from "./model/storageRiskCopy.ts";
 import type { storageActionLabel } from "./model/storageActionCopy.ts";
