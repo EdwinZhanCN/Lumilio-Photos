@@ -16,7 +16,9 @@ repository layout plan. Section-RL4 full run done 2026-11-16 on the Radxa
 (#286). RA1 done 2026-11-28 (#287). RA2 done 2026-11-28 (#288). RA3 done 2026-11-29 (#289). RA4 done 2026-11-29 (#290) and completed the
 repository-access plan
 ([decision record](../../../.agents/decisions/2026-11-29-repository-access-barrier.md)).
-Next step: the section-RA4 full run on the Radxa, then **SC0**.
+Section-RA4 full run done 2026-11-29 on the Radxa at `bcdae5b4` (Server gate,
+all 9 Docker E2E slices with no flaky result, and Desktop tests). Next step:
+**SC0**.
 Update the row of each step in the PR that lands it.
 
 Goal: every open plan lands on `dev` in the order below, then the
