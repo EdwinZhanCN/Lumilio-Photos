@@ -375,6 +375,10 @@ not a second source of truth.
   Events, and share links still need a backup. Use the canonical terminology
   registry and extract-then-fill i18n.
 - Update the user docs on the site, in `en/` and `zh-cn/`.
+- The Recovery inventory labels every quarantined `WritePrivateFileAtomic`
+  temp "Unfinished upload", so a torn sidecar temp (SC1) is mislabeled. Give
+  quarantined private temps a label that matches what they are (found by
+  SC1, 2026-11-29).
 - Extract the decisions into a record that supersedes the 10-26 row, and
   cross-link the two.
 
