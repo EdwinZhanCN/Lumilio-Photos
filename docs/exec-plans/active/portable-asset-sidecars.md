@@ -1,6 +1,6 @@
 # Portable asset sidecars: rating, liked, and user tags travel with the Repository
 
-Status: active, created 2026-10-28. Phase 0 (SC0) is done (2026-11-29): the
+Status: active, created 2026-10-28. Phase 0 (SC0) is done (2026-11-29, #292): the
 fresh-catalog loss test and the sidecar name-limit rule landed, and the
 classification check found one gap for SC1 (see the Phase 0 results). Next
 step: SC1. The owner decided the
@@ -132,7 +132,7 @@ not a second source of truth.
   mirror path cannot exist: skip the entry with a recorded reason, never
   truncate.
 
-**Phase 0 results (SC0, 2026-11-29).**
+**Phase 0 results (SC0, 2026-11-29, #292).**
 
 - **The loss test** is
   `server/app.TestFreshCatalogOpenLosesRatingLikedAndUserTags`
