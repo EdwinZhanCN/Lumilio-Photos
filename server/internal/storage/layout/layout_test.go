@@ -192,6 +192,62 @@ func TestAssetSidecarLimitMatchesTheHostFilesystem(t *testing.T) {
 	}
 }
 
+// AssetSidecarEntry is the exact inverse of AssetSidecar: every entry it maps
+// back round-trips, and every path AssetSidecar would never build is refused.
+func TestAssetSidecarEntryInvertsAssetSidecar(t *testing.T) {
+	t.Parallel()
+	for _, value := range []string{
+		"photo.jpg", "Trips/2026/photo.jpg", "inbox/2026/08/upload.heic", "README", "notes.json",
+		"a.jpg.json", ".hidden/photo.jpg", "写真/東京.heic", strings.Repeat("a", 246) + ".jpg",
+		strings.Repeat("d", 255) + "/photo.jpg",
+	} {
+		entry, err := ParseMedia(value)
+		if err != nil {
+			t.Fatalf("ParseMedia(%q): %v", value, err)
+		}
+		sidecar, err := AssetSidecar(entry)
+		if err != nil {
+			t.Fatalf("AssetSidecar(%q): %v", value, err)
+		}
+		got, ok := AssetSidecarEntry(sidecar)
+		if !ok || got != entry || !got.IsMedia() {
+			t.Errorf("AssetSidecarEntry(%q) = %q media=%t, %t; want %q", sidecar, got, got.IsMedia(), ok, entry)
+		}
+	}
+	for label, value := range map[string]string{
+		"the directory itself":        ".lumilio/user/assets",
+		"no .json suffix":             ".lumilio/user/assets/photo.jpg",
+		"only the suffix":             ".lumilio/user/assets/.json",
+		"a directory's bare suffix":   ".lumilio/user/assets/Trips/.json",
+		"reserved first name":         ".lumilio/user/assets/.lumiliorepo.json",
+		"private tree mirrored":       ".lumilio/user/assets/.lumilio/x.json",
+		"a temporary name":            ".lumilio/user/assets/.lumilio-tmp-probe.json",
+		"a Studio record":             ".lumilio/user/studio/6f9619ff-8b86-d011-b42d-00c04fc964ff.lumilio-sidecar",
+		"another class":               ".lumilio/cache/photo.jpg.json",
+		"a sibling of the directory":  ".lumilio/user/assetsx/photo.jpg.json",
+		"a name over the limit":       ".lumilio/user/assets/" + strings.Repeat("a", 252) + ".json",
+		"a directory over the limit":  ".lumilio/user/assets/" + strings.Repeat("d", 256) + "/photo.jpg.json",
+		"an upper-case suffix":        ".lumilio/user/assets/photo.jpg.JSON",
+		"a Windows-reserved entry":    ".lumilio/user/assets/Trips/CON.json",
+		"a trailing-space entry name": ".lumilio/user/assets/photo .json",
+	} {
+		p, err := Parse(value)
+		if err != nil {
+			continue // not even a private path, so never a sidecar
+		}
+		if entry, ok := AssetSidecarEntry(p); ok {
+			t.Errorf("%s: AssetSidecarEntry(%q) = %q, want no entry", label, value, entry)
+		}
+	}
+	if entry, ok := AssetSidecarEntry(Path{}); ok {
+		t.Errorf("AssetSidecarEntry(zero) = %q", entry)
+	}
+	media, _ := ParseMedia("user/assets/photo.jpg.json")
+	if entry, ok := AssetSidecarEntry(media); ok {
+		t.Errorf("a media path is never a sidecar, got %q", entry)
+	}
+}
+
 func TestParseStagedAcceptsOnlyStagedFiles(t *testing.T) {
 	t.Parallel()
 	session := "1b4e28ba-2fa1-11d2-883f-0016d3cca427"
