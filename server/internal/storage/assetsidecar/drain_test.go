@@ -106,12 +106,45 @@ func (f *drainFixture) asset() (uuid.UUID, assetsidecar.Content) {
 // entry binds a present file entry at path to the Asset.
 func (f *drainFixture) entry(repository repo.Repository, path string, asset uuid.UUID) uuid.UUID {
 	f.t.Helper()
+	return f.entryIn(repository, path, asset, "present")
+}
+
+// entryIn binds a file entry in state at path to the Asset, keyed by the
+// Repository's volume rule the way the scan keys it.
+func (f *drainFixture) entryIn(repository repo.Repository, path string, asset uuid.UUID, state string) uuid.UUID {
+	f.t.Helper()
 	id := uuid.New()
+	key, parent := f.keys(repository, path)
 	f.exec(`INSERT INTO repository_entries (entry_id, repository_id, path, path_key, parent_key, kind, size, mtime_ns,
-			stat_checked_ns, state, content_id, asset_id, revision, updated_at)
-		SELECT ?, ?, ?, ?, '', 'file', 1, 1, 1, 'present', content_id, asset_id, 1, 1 FROM assets WHERE asset_id = ?`,
-		id, repository.RepoID, path, strings.ToLower(path), asset)
+			stat_checked_ns, state, content_id, asset_id, revision, updated_at, missing_since, trashed_at, trash_id)
+		SELECT ?, ?, ?, ?, ?, 'file', 1, 1, 1, ?, content_id, asset_id, 1, 1,
+			CASE WHEN ? = 'missing' THEN 1 END, CASE WHEN ? = 'trashed' THEN 1 END, CASE WHEN ? = 'trashed' THEN ? END
+		FROM assets WHERE asset_id = ?`,
+		id, repository.RepoID, path, key, parent, state, state, state, state, uuid.NewString(), asset)
 	return id
+}
+
+// move renames an entry to path, keys included.
+func (f *drainFixture) move(repository repo.Repository, entry uuid.UUID, path string) {
+	f.t.Helper()
+	key, parent := f.keys(repository, path)
+	f.exec(`UPDATE repository_entries SET path = ?, path_key = ?, parent_key = ? WHERE entry_id = ?`, path, key, parent, entry)
+}
+
+func (f *drainFixture) keys(repository repo.Repository, path string) (string, string) {
+	f.t.Helper()
+	rule := storage.RepositoryVolumeRule(repository)
+	key, err := rule.PathKey(path)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	parent := ""
+	if index := strings.LastIndexByte(path, '/'); index >= 0 {
+		if parent, err = rule.PathKey(path[:index]); err != nil {
+			f.t.Fatal(err)
+		}
+	}
+	return key, parent
 }
 
 func (f *drainFixture) setFacts(asset uuid.UUID, rating int64, liked bool, userTags ...string) {
@@ -270,11 +303,13 @@ func TestDrainWritesTheFactsToEveryPresentEntryOfTheAsset(t *testing.T) {
 	}
 }
 
-// The drain removes the sidecar of an entry that is gone: a missing file, an
-// entry renamed away from its old path, and every entry of an Asset whose
-// facts are now empty. Removing the last sidecar of a directory prunes it,
-// and a Write into the same mirror directory later in the same pass still
-// lands, because the pass handles one Asset at a time.
+// The drain removes the sidecar an entry renamed away from its old path left
+// there, the sidecar of an entry the catalog deletes, and every sidecar of
+// an Asset whose facts are now empty. A missing file may come back, so its
+// entry keeps a sidecar with the current facts until the entry is deleted.
+// Removing the last sidecar of a directory prunes it, and a Write into the
+// same mirror directory later in the same pass still lands, because the pass
+// handles one Asset at a time.
 func TestDrainRemovesTheSidecarsOfGoneEntriesAndOfEmptyFacts(t *testing.T) {
 	f := newDrainFixture(t)
 	asset, _ := f.asset()
@@ -290,19 +325,23 @@ func TestDrainRemovesTheSidecarsOfGoneEntriesAndOfEmptyFacts(t *testing.T) {
 	}
 
 	f.exec(`UPDATE repository_entries SET state = 'missing', missing_since = 1 WHERE entry_id = ?`, missing)
-	f.exec(`UPDATE repository_entries SET path = 'Album/new name.jpg', path_key = 'album/new name.jpg' WHERE entry_id = ?`, renamed)
+	f.move(f.first, renamed, "Album/new name.jpg")
 	f.setFacts(asset, 5, false)
 	f.drain()
-	if sidecarBytes(t, f.first, "Album/missing.jpg") != nil {
-		t.Error("a missing entry kept its sidecar")
-	}
 	if sidecarBytes(t, f.first, "Album/old name.jpg") != nil {
 		t.Error("a renamed entry left its sidecar at the old path")
 	}
-	for _, path := range []string{"Album/kept.jpg", "Album/new name.jpg"} {
+	for _, path := range []string{"Album/kept.jpg", "Album/new name.jpg", "Album/missing.jpg"} {
 		if record := parseSidecar(t, sidecarBytes(t, f.first, path)); record.Rating == nil || *record.Rating != 5 {
 			t.Errorf("%s = %+v, want rating 5", path, record)
 		}
+	}
+	f.exec(`DELETE FROM repository_entries WHERE entry_id = ?`, missing)
+	if batch := f.drain(); len(batch.Removals) != 1 {
+		t.Fatalf("the pass after the delete removed %+v, want the deleted entry's sidecar", batch.Removals)
+	}
+	if sidecarBytes(t, f.first, "Album/missing.jpg") != nil {
+		t.Error("a deleted entry kept its sidecar")
 	}
 
 	// Facts cleared on one Asset and set on another whose entry shares the
@@ -384,7 +423,7 @@ func TestDrainRecordsEachSkipInTheCatalog(t *testing.T) {
 	}
 
 	// A rename to a shorter name is a new path, decided again.
-	f.exec(`UPDATE repository_entries SET path = 'Long/short.jpg', path_key = 'long/short.jpg' WHERE entry_id = ?`, tooLong)
+	f.move(f.first, tooLong, "Long/short.jpg")
 	f.setFacts(asset, 4, true, "kept")
 	f.drain()
 	if got := f.skip(tooLong); got != "" || sidecarBytes(t, f.first, "Long/short.jpg") == nil {
@@ -604,5 +643,125 @@ func TestConcurrentPassesConvergeOnTheLastFacts(t *testing.T) {
 		if record := parseSidecar(t, first); record.Rating == nil || *record.Rating != 5 || !record.UpdatedAt.Equal(f.factsUpdatedAt(asset)) {
 			t.Errorf("asset %s sidecar = %+v, want the last round's facts", asset, record)
 		}
+	}
+}
+
+func (f *drainFixture) removals() int {
+	f.t.Helper()
+	var count int
+	if err := f.catalog.DB.SQL.QueryRow(`SELECT count(*) FROM asset_sidecar_removals`).Scan(&count); err != nil {
+		f.t.Fatal(err)
+	}
+	return count
+}
+
+// A sidecar at a path another entry holds is that entry's: the drain never
+// removes or overwrites it on behalf of a missing entry, a rename's old
+// path, or a deleted entry. A trashed entry holds its path until purge, and
+// a live entry holds it against a trashed one.
+func TestDrainLeavesTheSidecarOfAPathAnotherEntryHolds(t *testing.T) {
+	f := newDrainFixture(t)
+	gone, _ := f.asset()
+	holder, _ := f.asset()
+
+	// A file replaced in place: the old Asset keeps a missing entry at the
+	// path the new content's present entry now holds.
+	f.entry(f.first, "replaced.jpg", holder)
+	f.setFacts(holder, 5, false)
+	f.drain()
+	missing := f.entryIn(f.first, "replaced.jpg", gone, "missing")
+	// A trashed entry's sidecar, and an entry renamed away from that path.
+	trashed := f.entryIn(f.first, "held/old.jpg", holder, "trashed")
+	f.writeSidecarFor(f.first, "held/old.jpg", holder)
+	renamed := f.entry(f.first, "elsewhere/old.jpg", gone)
+	f.setFacts(gone, 2, false)
+	f.drain()
+	f.move(f.first, renamed, "elsewhere/new.jpg")
+	f.exec(`UPDATE asset_sidecar_entries SET path = 'held/old.jpg' WHERE entry_id = ?`, renamed)
+	f.setFacts(gone, 3, false)
+	f.drain()
+
+	if record := parseSidecar(t, sidecarBytes(t, f.first, "replaced.jpg")); record.Rating == nil || *record.Rating != 5 {
+		t.Fatalf("the present entry's sidecar = %+v; a missing entry at its path overwrote it", record)
+	}
+	if record := parseSidecar(t, sidecarBytes(t, f.first, "held/old.jpg")); record.Rating == nil || *record.Rating != 5 {
+		t.Fatalf("the trashed entry's sidecar = %+v; a rename's old path removed it", record)
+	}
+	if f.queued(gone) {
+		t.Fatal("an Asset whose entries are all reached stays queued")
+	}
+
+	// Deleting the missing entry queues its path, which the present entry
+	// holds: the removal is dropped and the sidecar stays.
+	f.exec(`DELETE FROM repository_entries WHERE entry_id = ?`, missing)
+	f.drain()
+	if sidecarBytes(t, f.first, "replaced.jpg") == nil || f.removals() != 0 {
+		t.Fatalf("a removal at a held path removed the sidecar or stayed queued (%d)", f.removals())
+	}
+
+	// A purge of the trashed entry removes its sidecar once nothing else
+	// holds the path.
+	f.exec(`DELETE FROM repository_entries WHERE entry_id = ?`, trashed)
+	f.drain()
+	if sidecarBytes(t, f.first, "held/old.jpg") != nil || f.removals() != 0 {
+		t.Fatalf("the purged entry's sidecar stayed, or its removal did (%d)", f.removals())
+	}
+}
+
+// writeSidecarFor writes the Asset's current facts at path, as a drain did
+// before the entry was trashed.
+func (f *drainFixture) writeSidecarFor(repository repo.Repository, path string, asset uuid.UUID) {
+	f.t.Helper()
+	data := sidecarBytes(f.t, repository, "replaced.jpg")
+	target := sidecarOnDisk(f.t, repository.Path, path)
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		f.t.Fatal(err)
+	}
+	if err := os.WriteFile(target, data, 0o644); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+// A removal waits for its Repository like a write: offline is not due,
+// busy is retried after BusyRetry, and a removal queued again for the path
+// while a pass ran is not forgotten by that pass.
+func TestDrainDefersARemovalWhileItsRepositoryIsUnavailable(t *testing.T) {
+	f := newDrainFixture(t)
+	asset, _ := f.asset()
+	entry := f.entry(f.first, "photo.jpg", asset)
+	f.setFacts(asset, 4, false)
+	f.drain()
+	f.exec(`DELETE FROM repository_entries WHERE entry_id = ?`, entry)
+
+	f.exec(`UPDATE repositories SET reachability = 'offline' WHERE repo_id = ?`, f.first.RepoID)
+	if f.due() {
+		t.Fatal("a removal in an offline Repository is due")
+	}
+	f.exec(`UPDATE repositories SET reachability = 'active' WHERE repo_id = ?`, f.first.RepoID)
+	if !f.due() {
+		t.Fatal("a removal is not due once its Repository is back")
+	}
+
+	barrier := f.access.EnterMaintenance(f.first.RepoID)
+	batch := f.drain()
+	barrier.Leave()
+	if len(batch.Removals) != 1 || batch.Removals[0].RetryAfter != assetsidecar.BusyRetry {
+		t.Fatalf("busy pass = %+v, want one removal retried after %s", batch.Removals, assetsidecar.BusyRetry)
+	}
+	if sidecarBytes(t, f.first, "photo.jpg") == nil || f.removals() != 1 || f.due() {
+		t.Fatal("a busy Repository's removal ran, was forgotten, or is due before its retry")
+	}
+
+	f.exec(`UPDATE asset_sidecar_removals SET retry_after = 1`)
+	batch = f.publish()
+	// The path is queued again while the pass runs.
+	f.exec(`UPDATE asset_sidecar_removals SET updated_at = updated_at + 1`)
+	f.acknowledge(batch)
+	if sidecarBytes(t, f.first, "photo.jpg") != nil || f.removals() != 1 {
+		t.Fatalf("the pass did not remove the sidecar, or forgot a removal queued during it (%d)", f.removals())
+	}
+	f.drain()
+	if f.removals() != 0 {
+		t.Fatal("the requeued removal was not completed")
 	}
 }

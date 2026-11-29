@@ -39,18 +39,33 @@
 //
 // The catalog queues an Asset in asset_sidecar_outbox, by trigger, in the
 // transaction of any change to its rating, liked flag, or user tags, and
-// stamps the time of that change; it is the sidecar's UpdatedAt. A
-// [Drainer] publishes the queue at least once. [Due] tells the catalog
+// stamps the time of that change; it is the sidecar's UpdatedAt. A change
+// of where the facts live queues the Asset again without a new time: an
+// entry bound to it, renamed, gone missing or back, or given new content.
+// A bound entry the catalog deletes (a purge, a move, Remove missing items)
+// queues the sidecar at its path, and at the path it was published to, in
+// asset_sidecar_removals; so does an entry rebound to an Asset never
+// queued. A Repository removal deletes those rows with the Repository, so
+// its tree keeps its sidecars.
+//
+// A [Drainer] publishes both queues at least once. [Due] tells the catalog
 // scheduler whether a pass has work; [Drainer.Publish] runs one bounded
-// pass: it reads each Asset's facts, outbox revision, and entries with no
-// handle open, then for each active Repository opens one fail-fast handle,
-// writes the facts to every present entry not yet at that revision (removing
-// the sidecar of a missing entry, the one a rename left behind, and every
-// sidecar of an Asset whose facts are empty), and closes the handle. Passes
-// never overlap. [AcknowledgeTx] then records the pass in the commit
-// coordinator's writer transaction: each reached entry, with its typed
-// [Skip], in asset_sidecar_entries, and the Asset as published only when
-// every entry holds the revision that is still current. A busy or failing
-// Repository defers the Asset by [BusyRetry] or [FailureRetry]; one that is
-// not active leaves it queued, not due, until it is.
+// pass, removals first. It reads the facts, revisions, entries, and which
+// paths other entries hold with no handle open, then for each active
+// Repository opens one fail-fast handle, does the disk work, and closes it:
+// it writes the facts to every present or missing entry not yet at the
+// revision, removes the sidecar a rename left behind and every sidecar of an
+// Asset whose facts are empty, and removes each queued sidecar. A missing
+// file may come back, so only the deletion of its entry removes its sidecar.
+// Nothing is removed that another entry holds (a trashed entry until purge,
+// an unproven entry, a present entry of a queued Asset), and a missing entry
+// leaves alone a path a live or trashed entry has taken; no sweep deletes a
+// sidecar the catalog cannot prove it published and gave up. Passes never
+// overlap. [AcknowledgeTx] then records the pass in the commit coordinator's
+// writer transaction: each reached entry, with its typed [Skip], in
+// asset_sidecar_entries, the Asset as published only when every entry holds
+// the revision that is still current, and each removal as done unless the
+// path was queued again meanwhile. A busy or failing Repository defers the
+// Asset or the removal by [BusyRetry] or [FailureRetry]; one that is not
+// active leaves it queued, not due, until it is.
 package assetsidecar

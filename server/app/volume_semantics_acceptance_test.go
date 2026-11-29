@@ -63,6 +63,8 @@ func TestVolumeReconnectAcrossFilesystemImages(t *testing.T) {
 			if len(assets) != 1 {
 				t.Fatalf("uploaded asset = %+v", assets)
 			}
+			h.setRatingAndLike(assets[0].AssetID, 4, false)
+			waitSidecarRating(t, moved.Path, beach, 4)
 			before := originalHashes(t, moved.Path)
 			entriesBefore := h.entries(moved.ID)
 			destination := filepath.Join(volume.Path, "moved-"+fixture.Kind)
@@ -108,6 +110,10 @@ func TestVolumeReconnectAcrossFilesystemImages(t *testing.T) {
 			if status := h.assetStatus(assets[0].AssetID); status != http.StatusOK {
 				t.Fatalf("asset after reconnect = %d", status)
 			}
+			// The sidecar tree crossed the volumes with the originals, and the
+			// rekeyed index keeps publishing to it.
+			h.setRatingAndLike(assets[0].AssetID, 2, false)
+			waitSidecarRating(t, canonicalDestination, beach, 2)
 			// The volume may re-spell a name (HFS+ and macOS ExFAT return Café
 			// decomposed), so the two listings are compared under its rule.
 			if after := originalHashes(t, canonicalDestination); !sameHashes(keyedUnder(t, before, fixture.Expected), keyedUnder(t, after, fixture.Expected)) {

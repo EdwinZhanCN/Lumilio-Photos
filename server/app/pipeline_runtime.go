@@ -562,7 +562,7 @@ func (runtime *pipelineRuntime) prepareProjection(ctx context.Context, args jobs
 		if err != nil {
 			return nil, false, 0, false, err
 		}
-		if len(batch.Assets) == 0 {
+		if batch.Empty() {
 			return nil, false, 0, true, nil
 		}
 		return func(ctx context.Context) (commit.Result, error) {

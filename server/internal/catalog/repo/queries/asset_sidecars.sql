@@ -53,9 +53,9 @@ LIMIT sqlc.arg(row_limit);
 
 -- name: ListAssetSidecarEntries :many
 -- The file entries an Asset's facts are published to, with the drain's
--- record of each: a present entry carries the sidecar and a missing one
--- loses it. A trashed entry keeps its sidecar until purge, and an entry
--- waiting for a rehash is left alone until its content is proven.
+-- record of each: a present or missing entry carries the sidecar. A trashed
+-- entry keeps its sidecar until purge, and an entry waiting for a rehash is
+-- left alone until its content is proven.
 SELECT
     entry.entry_id,
     entry.repository_id,
@@ -158,6 +158,64 @@ UPDATE asset_sidecar_outbox
 SET updated_at = CAST(sqlc.arg(updated_at) AS INTEGER),
     restored_revision = revision
 WHERE asset_id = sqlc.arg(asset_id);
+
+-- name: ListDueAssetSidecarRemovals :many
+-- Sidecars the drain may remove now: in an active Repository, past any
+-- retry. superseded marks a removal whose entry has been published to
+-- again since it gave the sidecar up, which leaves the file alone.
+SELECT
+    removal.repository_id,
+    removal.path,
+    removal.entry_id,
+    removal.updated_at,
+    CAST(removal.entry_id IS NOT NULL AND EXISTS (
+        SELECT 1 FROM asset_sidecar_entries published WHERE published.entry_id = removal.entry_id
+    ) AS INTEGER) AS superseded
+FROM asset_sidecar_removals removal
+JOIN repositories repository ON repository.repo_id = removal.repository_id
+WHERE repository.reachability = 'active'
+  AND (removal.retry_after IS NULL OR removal.retry_after <= CAST(sqlc.arg(now) AS INTEGER))
+ORDER BY removal.repository_id, removal.path
+LIMIT sqlc.arg(row_limit);
+
+-- name: GetAssetSidecarPathHolders :one
+-- Which file entries other than the given one ('' for none) hold a path, by
+-- its comparison keys. occupied: a live or trashed entry is there, so a
+-- missing entry leaves the path alone. held: the sidecar there is another
+-- entry's, so the drain never removes it: a trashed entry's until purge, an
+-- unproven entry's, and a present entry's whose Asset the drain publishes.
+-- A present entry of an Asset never queued has no sidecar of its own.
+WITH holders AS (
+    SELECT entry.state, entry.asset_id FROM repository_entries entry
+    WHERE entry.repository_id = sqlc.arg(repository_id)
+      AND entry.parent_key = sqlc.arg(parent_key)
+      AND entry.path_key = sqlc.arg(path_key)
+      AND entry.kind = 'file'
+      AND entry.state IN ('pending_hash', 'present', 'trashed')
+      AND entry.entry_id <> CAST(sqlc.arg(except_entry_id) AS TEXT)
+)
+SELECT
+    CAST(EXISTS (SELECT 1 FROM holders) AS INTEGER) AS occupied,
+    CAST(EXISTS (
+        SELECT 1 FROM holders
+        WHERE holders.state IN ('pending_hash', 'trashed')
+           OR EXISTS (SELECT 1 FROM asset_sidecar_outbox outbox WHERE outbox.asset_id = holders.asset_id)
+    ) AS INTEGER) AS held;
+
+-- name: CompleteAssetSidecarRemoval :exec
+-- Forgets a removal the drain finished or found owned by another entry. A
+-- removal queued again for the path since the drain read it stays.
+DELETE FROM asset_sidecar_removals
+WHERE repository_id = sqlc.arg(repository_id)
+  AND path = sqlc.arg(path)
+  AND updated_at = sqlc.arg(updated_at);
+
+-- name: DeferAssetSidecarRemoval :exec
+UPDATE asset_sidecar_removals
+SET retry_after = CAST(sqlc.arg(retry_after) AS INTEGER)
+WHERE repository_id = sqlc.arg(repository_id)
+  AND path = sqlc.arg(path)
+  AND updated_at = sqlc.arg(updated_at);
 
 -- name: RequeueAssetSidecar :exec
 -- Queues an Asset whose catalog facts win over an entry's sidecar, so the

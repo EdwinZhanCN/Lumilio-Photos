@@ -58,7 +58,7 @@
       "go:service.PublishFaceCrops": "d7782a05874d2d35"
     },
     "background-work": {
-      "go:assetsidecar.Due": "17e1cac74a6418ea",
+      "go:assetsidecar.Due": "8af81875e13072c7",
       "go:catalogtx.Writer": "1961aa3eaa1e8fe0",
       "go:catalogtx.begin": "f8d3706e9692c35e",
       "go:catalogtx.safeObserve": "17e7d5aac95e97a9",
@@ -274,8 +274,8 @@
     },
     "package-size": {
       "server/internal/api/handler": 18003,
-      "server/internal/catalog/repo": 30712,
-      "server/internal/service": 19868,
+      "server/internal/catalog/repo": 30689,
+      "server/internal/service": 19696,
       "server/internal/storage": 14256
     }
   }

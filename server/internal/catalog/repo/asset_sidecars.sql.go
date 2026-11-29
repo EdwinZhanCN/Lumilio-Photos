@@ -50,6 +50,26 @@ func (q *Queries) AcknowledgeAssetSidecarOutbox(ctx context.Context, arg Acknowl
 	return result.RowsAffected()
 }
 
+const completeAssetSidecarRemoval = `-- name: CompleteAssetSidecarRemoval :exec
+DELETE FROM asset_sidecar_removals
+WHERE repository_id = ?1
+  AND path = ?2
+  AND updated_at = ?3
+`
+
+type CompleteAssetSidecarRemovalParams struct {
+	RepositoryID uuid.UUID         `db:"repository_id" json:"repository_id"`
+	Path         string            `db:"path" json:"path"`
+	UpdatedAt    dbtypes.Timestamp `db:"updated_at" json:"updated_at"`
+}
+
+// Forgets a removal the drain finished or found owned by another entry. A
+// removal queued again for the path since the drain read it stays.
+func (q *Queries) CompleteAssetSidecarRemoval(ctx context.Context, arg CompleteAssetSidecarRemovalParams) error {
+	_, err := q.db.ExecContext(ctx, completeAssetSidecarRemoval, arg.RepositoryID, arg.Path, arg.UpdatedAt)
+	return err
+}
+
 const deferAssetSidecarOutbox = `-- name: DeferAssetSidecarOutbox :exec
 UPDATE asset_sidecar_outbox
 SET retry_after = CAST(?1 AS INTEGER)
@@ -69,6 +89,80 @@ type DeferAssetSidecarOutboxParams struct {
 func (q *Queries) DeferAssetSidecarOutbox(ctx context.Context, arg DeferAssetSidecarOutboxParams) error {
 	_, err := q.db.ExecContext(ctx, deferAssetSidecarOutbox, arg.RetryAfter, arg.AssetID, arg.Revision)
 	return err
+}
+
+const deferAssetSidecarRemoval = `-- name: DeferAssetSidecarRemoval :exec
+UPDATE asset_sidecar_removals
+SET retry_after = CAST(?1 AS INTEGER)
+WHERE repository_id = ?2
+  AND path = ?3
+  AND updated_at = ?4
+`
+
+type DeferAssetSidecarRemovalParams struct {
+	RetryAfter   int64             `db:"retry_after" json:"retry_after"`
+	RepositoryID uuid.UUID         `db:"repository_id" json:"repository_id"`
+	Path         string            `db:"path" json:"path"`
+	UpdatedAt    dbtypes.Timestamp `db:"updated_at" json:"updated_at"`
+}
+
+func (q *Queries) DeferAssetSidecarRemoval(ctx context.Context, arg DeferAssetSidecarRemovalParams) error {
+	_, err := q.db.ExecContext(ctx, deferAssetSidecarRemoval,
+		arg.RetryAfter,
+		arg.RepositoryID,
+		arg.Path,
+		arg.UpdatedAt,
+	)
+	return err
+}
+
+const getAssetSidecarPathHolders = `-- name: GetAssetSidecarPathHolders :one
+WITH holders AS (
+    SELECT entry.state, entry.asset_id FROM repository_entries entry
+    WHERE entry.repository_id = ?1
+      AND entry.parent_key = ?2
+      AND entry.path_key = ?3
+      AND entry.kind = 'file'
+      AND entry.state IN ('pending_hash', 'present', 'trashed')
+      AND entry.entry_id <> CAST(?4 AS TEXT)
+)
+SELECT
+    CAST(EXISTS (SELECT 1 FROM holders) AS INTEGER) AS occupied,
+    CAST(EXISTS (
+        SELECT 1 FROM holders
+        WHERE holders.state IN ('pending_hash', 'trashed')
+           OR EXISTS (SELECT 1 FROM asset_sidecar_outbox outbox WHERE outbox.asset_id = holders.asset_id)
+    ) AS INTEGER) AS held
+`
+
+type GetAssetSidecarPathHoldersParams struct {
+	RepositoryID  uuid.UUID `db:"repository_id" json:"repository_id"`
+	ParentKey     string    `db:"parent_key" json:"parent_key"`
+	PathKey       string    `db:"path_key" json:"path_key"`
+	ExceptEntryID string    `db:"except_entry_id" json:"except_entry_id"`
+}
+
+type GetAssetSidecarPathHoldersRow struct {
+	Occupied int64 `db:"occupied" json:"occupied"`
+	Held     int64 `db:"held" json:"held"`
+}
+
+// Which file entries other than the given one (” for none) hold a path, by
+// its comparison keys. occupied: a live or trashed entry is there, so a
+// missing entry leaves the path alone. held: the sidecar there is another
+// entry's, so the drain never removes it: a trashed entry's until purge, an
+// unproven entry's, and a present entry's whose Asset the drain publishes.
+// A present entry of an Asset never queued has no sidecar of its own.
+func (q *Queries) GetAssetSidecarPathHolders(ctx context.Context, arg GetAssetSidecarPathHoldersParams) (GetAssetSidecarPathHoldersRow, error) {
+	row := q.db.QueryRowContext(ctx, getAssetSidecarPathHolders,
+		arg.RepositoryID,
+		arg.ParentKey,
+		arg.PathKey,
+		arg.ExceptEntryID,
+	)
+	var i GetAssetSidecarPathHoldersRow
+	err := row.Scan(&i.Occupied, &i.Held)
+	return i, err
 }
 
 const getAssetSidecarRestoreGate = `-- name: GetAssetSidecarRestoreGate :one
@@ -146,9 +240,9 @@ type ListAssetSidecarEntriesRow struct {
 }
 
 // The file entries an Asset's facts are published to, with the drain's
-// record of each: a present entry carries the sidecar and a missing one
-// loses it. A trashed entry keeps its sidecar until purge, and an entry
-// waiting for a rehash is left alone until its content is proven.
+// record of each: a present or missing entry carries the sidecar. A trashed
+// entry keeps its sidecar until purge, and an entry waiting for a rehash is
+// left alone until its content is proven.
 func (q *Queries) ListAssetSidecarEntries(ctx context.Context, assetID uuid.NullUUID) ([]ListAssetSidecarEntriesRow, error) {
 	rows, err := q.db.QueryContext(ctx, listAssetSidecarEntries, assetID)
 	if err != nil {
@@ -268,6 +362,68 @@ func (q *Queries) ListDueAssetSidecarFacts(ctx context.Context, arg ListDueAsset
 			&i.Rating,
 			&i.Liked,
 			&i.UserTags,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listDueAssetSidecarRemovals = `-- name: ListDueAssetSidecarRemovals :many
+SELECT
+    removal.repository_id,
+    removal.path,
+    removal.entry_id,
+    removal.updated_at,
+    CAST(removal.entry_id IS NOT NULL AND EXISTS (
+        SELECT 1 FROM asset_sidecar_entries published WHERE published.entry_id = removal.entry_id
+    ) AS INTEGER) AS superseded
+FROM asset_sidecar_removals removal
+JOIN repositories repository ON repository.repo_id = removal.repository_id
+WHERE repository.reachability = 'active'
+  AND (removal.retry_after IS NULL OR removal.retry_after <= CAST(?1 AS INTEGER))
+ORDER BY removal.repository_id, removal.path
+LIMIT ?2
+`
+
+type ListDueAssetSidecarRemovalsParams struct {
+	Now      int64 `db:"now" json:"now"`
+	RowLimit int64 `db:"row_limit" json:"row_limit"`
+}
+
+type ListDueAssetSidecarRemovalsRow struct {
+	RepositoryID uuid.UUID         `db:"repository_id" json:"repository_id"`
+	Path         string            `db:"path" json:"path"`
+	EntryID      uuid.NullUUID     `db:"entry_id" json:"entry_id"`
+	UpdatedAt    dbtypes.Timestamp `db:"updated_at" json:"updated_at"`
+	Superseded   int64             `db:"superseded" json:"superseded"`
+}
+
+// Sidecars the drain may remove now: in an active Repository, past any
+// retry. superseded marks a removal whose entry has been published to
+// again since it gave the sidecar up, which leaves the file alone.
+func (q *Queries) ListDueAssetSidecarRemovals(ctx context.Context, arg ListDueAssetSidecarRemovalsParams) ([]ListDueAssetSidecarRemovalsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listDueAssetSidecarRemovals, arg.Now, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListDueAssetSidecarRemovalsRow
+	for rows.Next() {
+		var i ListDueAssetSidecarRemovalsRow
+		if err := rows.Scan(
+			&i.RepositoryID,
+			&i.Path,
+			&i.EntryID,
+			&i.UpdatedAt,
+			&i.Superseded,
 		); err != nil {
 			return nil, err
 		}

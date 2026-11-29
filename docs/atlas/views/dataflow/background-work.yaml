@@ -37,7 +37,7 @@ nodes:
     anchor: sql:asset_sidecar_outbox
     shape: store
     group: Desired state
-    note: Triggers queue an Asset in the transaction that changes its rating, liked flag, or user tags; the drain writes its Repository sidecars, then the coordinator acknowledges the revision.
+    note: Triggers queue an Asset in the transaction that changes its rating, liked flag, or user tags, or the entries that carry them, and queue the sidecar of a deleted entry in asset_sidecar_removals; the drain removes, then writes, its Repository sidecars, and the coordinator acknowledges the pass.
   - id: scheduler
     label: Catalog scheduler
     anchor: go:queue.Scheduler
@@ -112,7 +112,7 @@ edges:
     label: due scans, pending hashes
   - from: sidecars
     to: scheduler
-    label: revision > applied
+    label: revision > applied, removals due
     anchor: go:assetsidecar.Due
   - from: scheduler
     to: wake

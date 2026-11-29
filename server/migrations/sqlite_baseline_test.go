@@ -23,13 +23,13 @@ import (
 // inventory of the current schema; a future schema change edits the baseline
 // in place and updates them deliberately.
 const (
-	baselineOrdinaryTables = 93
+	baselineOrdinaryTables = 94
 	baselineVirtualTables  = 5
 	baselineViews          = 4
 	baselineShadowTables   = 17
 	baselineVec1Internals  = 5
 	baselineIndexes        = 150
-	baselineTriggers       = 47
+	baselineTriggers       = 50
 )
 
 // baselineVec1InternalTables are owned by the Vec1 virtual table module.
