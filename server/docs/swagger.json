@@ -9481,6 +9481,7 @@
                         "enum": [
                             "trash",
                             "studio",
+                            "asset_sidecars",
                             "staging",
                             "logs",
                             "derived",
@@ -9541,6 +9542,10 @@
                     "actor": {
                         "example": "web:user:1",
                         "type": "string"
+                    },
+                    "asset_sidecar_files": {
+                        "example": 340,
+                        "type": "integer"
                     },
                     "derived_files": {
                         "example": 12,
@@ -10374,6 +10379,10 @@
             },
             "dto.SetupPrimaryRecoveryDTO": {
                 "properties": {
+                    "asset_sidecar_files": {
+                        "example": 340,
+                        "type": "integer"
+                    },
                     "derived_files": {
                         "example": 12,
                         "type": "integer"

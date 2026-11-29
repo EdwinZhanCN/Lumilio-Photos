@@ -92,6 +92,7 @@ type ReceiptSummary struct {
 	SourceRepositoryID string
 	RepositoryID       string
 	Trash              storage.RecoverySummary
+	AssetSidecars      storage.RecoverySummary
 	Logs               storage.RecoverySummary
 	Derived            storage.RecoverySummary
 	ItemsTruncated     int
@@ -149,7 +150,8 @@ func summarize(receipt storage.RecoveryReceipt) ReceiptSummary {
 	return ReceiptSummary{
 		ReceiptID: receipt.ReceiptID, Event: receipt.Event, RecordedAt: receipt.RecordedAt, Actor: receipt.Actor,
 		SourceRepositoryID: receipt.SourceRepositoryID, RepositoryID: receipt.RepositoryID,
-		Trash: receipt.Trash, Logs: receipt.Logs, Derived: receipt.Derived, ItemsTruncated: receipt.ItemsTruncated,
+		Trash: receipt.Trash, AssetSidecars: receipt.AssetSidecars, Logs: receipt.Logs, Derived: receipt.Derived,
+		ItemsTruncated: receipt.ItemsTruncated,
 	}
 }
 

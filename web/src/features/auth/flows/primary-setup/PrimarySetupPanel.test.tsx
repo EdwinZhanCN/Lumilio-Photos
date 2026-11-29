@@ -68,6 +68,7 @@ describe("PrimarySetupPanel", () => {
                 trash_files: 2,
                 trash_bytes: 4096,
                 studio_records: 1,
+                asset_sidecar_files: 340,
                 staging_files: 2,
                 unknown_files: 1,
                 log_files: 2,
@@ -102,6 +103,11 @@ describe("PrimarySetupPanel", () => {
       .toBeVisible();
     await expect.element(screen.getByText("Old Primary", { exact: false })).toBeVisible();
     await expect.element(screen.getByText(REPOSITORY_ID, { exact: true })).toBeVisible();
+    // Asset sidecars are their own class, never counted as other private files.
+    await expect
+      .element(screen.getByText(t("auth.primarySetup.adopt.assetSidecars"), { exact: true }))
+      .toBeVisible();
+    await expect.element(screen.getByText("340", { exact: true })).toBeVisible();
     await expect
       .element(screen.getByText(t("auth.primarySetup.adopt.disclosure"), { exact: true }))
       .toBeVisible();

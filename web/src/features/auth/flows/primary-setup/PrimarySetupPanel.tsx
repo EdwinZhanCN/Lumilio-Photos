@@ -144,6 +144,12 @@ export default function PrimarySetupPanel({ variant, onCompleted }: Props) {
                 </div>
                 <div className="flex gap-2">
                   <dt className="shrink-0 text-base-content/55">
+                    {t("auth.primarySetup.adopt.assetSidecars", "Ratings, likes and tags")}
+                  </dt>
+                  <dd className="m-0">{recovery.asset_sidecar_files ?? 0}</dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt className="shrink-0 text-base-content/55">
                     {t("auth.primarySetup.adopt.staging", "Unfinished uploads")}
                   </dt>
                   <dd className="m-0">{recovery.staging_files ?? 0}</dd>

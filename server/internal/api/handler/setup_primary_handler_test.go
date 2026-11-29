@@ -92,7 +92,10 @@ func TestSetupStatusIsPhaseOnlyAndThePrimaryTargetCarriesTheReview(t *testing.T)
 			State:                  storage.SetupPrimaryLayoutRepairable, Actions: []string{storage.SetupActionAdopt, storage.SetupActionFreshElsewhere},
 			LayoutMissing: []string{".lumilio"},
 			Existing:      &storage.SetupPrimaryExisting{RepositoryID: repositoryID, Name: "Old Primary", MarkerVersion: "1.0"},
-			Recovery:      &storage.SetupPrimaryRecoveryPreview{TrashFiles: 2, StudioRecords: 1, StagingFiles: 2, UnknownFiles: 1},
+			Recovery: &storage.SetupPrimaryRecoveryPreview{Receipt: storage.RecoveryReceipt{
+				Trash: storage.RecoverySummary{Files: 2}, AssetSidecars: storage.RecoverySummary{Files: 3},
+				Items: []storage.RecoveryItem{{Class: storage.PrivateClassStudio}, {Class: storage.PrivateClassStaging}, {Class: storage.PrivateClassStaging}, {Class: storage.PrivateClassUnknown}},
+			}},
 		},
 	}
 	handler := NewSetupHandler(service.NewSetupService(setupBootstrapStub{}, manager, "/Volumes/Photos"), true)
@@ -128,7 +131,8 @@ func TestSetupStatusIsPhaseOnlyAndThePrimaryTargetCarriesTheReview(t *testing.T)
 	if review == nil || review.State != "layout_repairable" || len(review.Actions) != 2 || review.Actions[0] != "adopt" ||
 		review.Assessment.Token != "v1.setup" || len(review.Assessment.Risks) != 1 || review.LayoutMissing[0] != ".lumilio" ||
 		review.Existing == nil || review.Existing.RepositoryID != repositoryID || review.Existing.Name != "Old Primary" ||
-		review.Recovery == nil || review.Recovery.TrashFiles != 2 || review.Recovery.StudioRecords != 1 {
+		review.Recovery == nil || review.Recovery.TrashFiles != 2 || review.Recovery.StudioRecords != 1 || review.Recovery.StagingFiles != 2 ||
+		review.Recovery.UnknownFiles != 1 || review.Recovery.AssetSidecarFiles != 3 {
 		t.Fatalf("review = %+v existing=%+v recovery=%+v", review, review.Existing, review.Recovery)
 	}
 	if strings.Contains(recorder.Body.String(), "/Volumes/Photos/primary") {
@@ -153,7 +157,7 @@ func TestAdoptPrimaryRepositoryBindsTheReviewAndMapsRefusals(t *testing.T) {
 	adopted := &repo.Repository{RepoID: repositoryID, Name: "Old Primary", Path: "/Volumes/Photos/primary", Role: dbtypes.RepoRolePrimary, DefaultOwnerID: &hostOwner}
 	receipt := &storage.RecoveryReceipt{
 		ReceiptID: uuid.NewString(), Event: storage.RecoveryEventAdopt,
-		Trash: storage.RecoverySummary{Files: 2, Bytes: 10},
+		Trash: storage.RecoverySummary{Files: 2, Bytes: 10}, AssetSidecars: storage.RecoverySummary{Files: 5, Bytes: 900},
 		Items: []storage.RecoveryItem{{Class: storage.PrivateClassStudio}, {Class: storage.PrivateClassStaging}, {Class: storage.PrivateClassUnknown}},
 	}
 	manager := &adoptPrimaryManagerStub{hostOwnerID: &hostOwner, result: &storage.AdoptPrimaryResult{
@@ -178,6 +182,7 @@ func TestAdoptPrimaryRepositoryBindsTheReviewAndMapsRefusals(t *testing.T) {
 	}
 	if response.Repository.ID != repositoryID.String() || !response.Repository.IsPrimary || response.RecoveryReceiptID != receipt.ReceiptID ||
 		response.Recovery == nil || response.Recovery.TrashFiles != 2 || response.Recovery.StudioRecords != 1 || response.Recovery.StagingFiles != 1 || response.Recovery.UnknownFiles != 1 ||
+		response.Recovery.AssetSidecarFiles != 5 ||
 		len(response.LayoutRepaired) != 1 || len(response.AcknowledgedRisks) != 1 {
 		t.Fatalf("adopt response = %+v recovery=%+v", response, response.Recovery)
 	}

@@ -186,7 +186,7 @@ func toRepositoryRecoveryDTO(inventory recovery.Inventory) dto.RepositoryRecover
 			ID: receipt.ReceiptID, Event: string(receipt.Event), RecordedAt: receipt.RecordedAt, Actor: receipt.Actor,
 			SourceRepositoryID: receipt.SourceRepositoryID,
 			TrashFiles:         receipt.Trash.Files, TrashBytes: receipt.Trash.Bytes, LogFiles: receipt.Logs.Files, DerivedFiles: receipt.Derived.Files,
-			ItemsTruncated: receipt.ItemsTruncated,
+			AssetSidecarFiles: receipt.AssetSidecars.Files, ItemsTruncated: receipt.ItemsTruncated,
 		})
 	}
 	for _, item := range inventory.Items {

@@ -213,6 +213,7 @@
   },
   "baselines": {
     "asset-purge": [],
+    "asset-sidecar-io": [],
     "bounded-waits": [],
     "catalog-engine-drivers": [],
     "catalog-handle-imports": [],
@@ -274,7 +275,7 @@
       "server/internal/api/handler": 18003,
       "server/internal/catalog/repo": 31295,
       "server/internal/service": 19894,
-      "server/internal/storage": 14262
+      "server/internal/storage": 14256
     }
   }
 }

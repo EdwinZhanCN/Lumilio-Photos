@@ -33,8 +33,8 @@ const RecoveryReceiptFormat = 1
 var ErrRecoveryReceiptFormat = errors.New("unsupported private-recovery receipt")
 
 // recoveryItemLimit bounds the per-file records a receipt carries. Trash,
-// logs, and derived artifacts are summarized; Studio, staging, and unknown
-// files are listed because each needs a decision.
+// asset sidecars, logs, and derived artifacts are summarized; Studio,
+// staging, and unknown files are listed because each needs a decision.
 const recoveryItemLimit = 2000
 
 // PrivateStateClass names one kind of repository-private data under
@@ -49,6 +49,9 @@ const (
 	// PrivateClassStudio is a Studio edit record under user/studio. It stays
 	// in place and is reassociated only on proven content.
 	PrivateClassStudio PrivateStateClass = "studio"
+	// PrivateClassAssetSidecars is the portable sidecar mirror under
+	// user/assets: rating, liked, and user tags. It stays in place, summarized.
+	PrivateClassAssetSidecars PrivateStateClass = "asset_sidecars"
 	// PrivateClassStaging is an uncommitted upload or import: a file in the
 	// work class, moved under the receipt so ordinary cleanup cannot discard
 	// it and never resumed, or a failed upload already kept in
@@ -100,6 +103,8 @@ type RecoverySummary struct {
 	Bytes int64 `json:"bytes"`
 }
 
+func (s *RecoverySummary) add(size int64) { s.Files, s.Bytes = s.Files+1, s.Bytes+size }
+
 // RecoveryItem is one file the receipt lists for a decision.
 type RecoveryItem struct {
 	ItemID      string              `json:"item_id"`
@@ -142,6 +147,7 @@ type RecoveryReceipt struct {
 	SourceRepositoryID string          `json:"source_repository_id"`
 	RepositoryID       string          `json:"repository_id"`
 	Trash              RecoverySummary `json:"trash"`
+	AssetSidecars      RecoverySummary `json:"asset_sidecars"`
 	Logs               RecoverySummary `json:"logs"`
 	Derived            RecoverySummary `json:"derived"`
 	Items              []RecoveryItem  `json:"items"`
@@ -367,10 +373,10 @@ type privateWalkEntry struct {
 
 // planPrivatePreservation inventories .lumilio/ of an unregistered tree and
 // plans the class-specific preservation. Nothing is written. Trash, Studio,
-// logs, derivatives, and quarantine stay in place; work files are planned to
-// move under the receipt directory; unknown and newer content is listed and
-// left alone. Receipts and bytes of earlier registrations are recognized and
-// skipped.
+// asset sidecars, logs, derivatives, and quarantine stay in place; work
+// files are planned to move under the receipt directory; unknown and newer
+// content is listed and left alone. Receipts and bytes of earlier
+// registrations are recognized and skipped.
 func planPrivatePreservation(repositoryPath string, event RecoveryEvent, actor, requestID, sourceRepositoryID, repositoryID string, now time.Time) (privatePreservationPlan, error) {
 	root, err := os.OpenRoot(filepath.Join(repositoryPath, layout.PrivateRoot))
 	if errors.Is(err, fs.ErrNotExist) {
@@ -462,13 +468,16 @@ func planPrivatePreservation(repositoryPath string, event RecoveryEvent, actor, 
 		switch layout.Classify(parsed) {
 		case layout.Trash:
 			if strings.HasPrefix(rest, "info/") || strings.HasPrefix(rest, "files/") {
-				receipt.Trash.Files++
-				receipt.Trash.Bytes += info.Size()
+				receipt.Trash.add(info.Size())
 				return nil
 			}
 			item.Class = PrivateClassUnknown
 			addItem(item)
 		case layout.User:
+			if _, sidecar := layout.AssetSidecarEntry(parsed); sidecar {
+				receipt.AssetSidecars.add(info.Size())
+				return nil
+			}
 			if !layout.IsStudioRecord(parsed) {
 				item.Class = PrivateClassUnknown
 				addItem(item)
@@ -515,11 +524,9 @@ func planPrivatePreservation(repositoryPath string, event RecoveryEvent, actor, 
 			item.Detail = "left by an earlier build"
 			addItem(item)
 		case layout.Logs:
-			receipt.Logs.Files++
-			receipt.Logs.Bytes += info.Size()
+			receipt.Logs.add(info.Size())
 		case layout.Cache:
-			receipt.Derived.Files++
-			receipt.Derived.Bytes += info.Size()
+			receipt.Derived.add(info.Size())
 		default:
 			item.Class = PrivateClassUnknown
 			addItem(item)

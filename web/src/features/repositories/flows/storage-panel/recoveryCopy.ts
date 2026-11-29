@@ -1,6 +1,13 @@
 import type { TFunction } from "i18next";
 
-export type RecoveryItemClass = "trash" | "studio" | "staging" | "logs" | "derived" | "unknown";
+export type RecoveryItemClass =
+  | "trash"
+  | "studio"
+  | "asset_sidecars"
+  | "staging"
+  | "logs"
+  | "derived"
+  | "unknown";
 export type RecoveryDisposition =
   | "preserved"
   | "moved"
@@ -17,6 +24,7 @@ export type RecoveryDisposition =
 const CLASS_LABELS: Record<RecoveryItemClass, (t: TFunction) => string> = {
   trash: (t) => t("storagePanel.recovery.class.trash", "Trash"),
   studio: (t) => t("storagePanel.recovery.class.studio", "Studio edit"),
+  asset_sidecars: (t) => t("storagePanel.recovery.class.assetSidecars", "Ratings, likes and tags"),
   staging: (t) => t("storagePanel.recovery.class.staging", "Unfinished upload"),
   logs: (t) => t("storagePanel.recovery.class.logs", "Logs"),
   derived: (t) => t("storagePanel.recovery.class.derived", "Derived files"),

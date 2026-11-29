@@ -61,17 +61,19 @@ type SetupPrimaryExistingDTO struct {
 }
 
 // SetupPrimaryRecoveryDTO counts the private state an adoption preserves
-// by class: Trash under a hold, Studio records awaiting proof, staging
-// kept for export, unknown files kept untouched.
+// by class: Trash under a hold, Studio records awaiting proof, asset
+// sidecars (rating, liked, user tags) kept in place, staging kept for
+// export, unknown files kept untouched.
 type SetupPrimaryRecoveryDTO struct {
-	TrashFiles    int   `json:"trash_files" example:"2"`
-	TrashBytes    int64 `json:"trash_bytes" example:"4096"`
-	StudioRecords int   `json:"studio_records" example:"1"`
-	StagingFiles  int   `json:"staging_files" example:"2"`
-	UnknownFiles  int   `json:"unknown_files" example:"1"`
-	LogFiles      int   `json:"log_files" example:"2"`
-	DerivedFiles  int   `json:"derived_files" example:"12"`
-	Receipts      int   `json:"receipts" example:"0"`
+	TrashFiles        int   `json:"trash_files" example:"2"`
+	TrashBytes        int64 `json:"trash_bytes" example:"4096"`
+	StudioRecords     int   `json:"studio_records" example:"1"`
+	AssetSidecarFiles int   `json:"asset_sidecar_files" example:"340"`
+	StagingFiles      int   `json:"staging_files" example:"2"`
+	UnknownFiles      int   `json:"unknown_files" example:"1"`
+	LogFiles          int   `json:"log_files" example:"2"`
+	DerivedFiles      int   `json:"derived_files" example:"12"`
+	Receipts          int   `json:"receipts" example:"0"`
 }
 
 // SetupPrimaryReviewDTO is the Server's review of <default>/primary: the
@@ -152,17 +154,31 @@ func ToSetupPrimaryReviewDTO(review *storage.SetupPrimaryAssessment) SetupPrimar
 		result.Existing = existing
 	}
 	if review.Recovery != nil {
-		result.Recovery = toSetupPrimaryRecoveryDTO(*review.Recovery)
+		result.Recovery = toSetupPrimaryRecoveryDTO(review.Recovery.Receipt, review.Recovery.Receipts)
 	}
 	return result
 }
 
-func toSetupPrimaryRecoveryDTO(preview storage.SetupPrimaryRecoveryPreview) *SetupPrimaryRecoveryDTO {
-	return &SetupPrimaryRecoveryDTO{
-		TrashFiles: preview.TrashFiles, TrashBytes: preview.TrashBytes, StudioRecords: preview.StudioRecords,
-		StagingFiles: preview.StagingFiles, UnknownFiles: preview.UnknownFiles, LogFiles: preview.LogFiles,
-		DerivedFiles: preview.DerivedFiles, Receipts: preview.Receipts,
+// toSetupPrimaryRecoveryDTO folds a receipt into class counts. Summarized
+// classes carry their own counts; every listed item that is neither a
+// Studio record nor staging, and every item past the receipt's limit, is
+// unknown.
+func toSetupPrimaryRecoveryDTO(receipt storage.RecoveryReceipt, receipts int) *SetupPrimaryRecoveryDTO {
+	counts := &SetupPrimaryRecoveryDTO{
+		TrashFiles: receipt.Trash.Files, TrashBytes: receipt.Trash.Bytes, AssetSidecarFiles: receipt.AssetSidecars.Files,
+		LogFiles: receipt.Logs.Files, DerivedFiles: receipt.Derived.Files, UnknownFiles: receipt.ItemsTruncated, Receipts: receipts,
 	}
+	for _, item := range receipt.Items {
+		switch item.Class {
+		case storage.PrivateClassStudio:
+			counts.StudioRecords++
+		case storage.PrivateClassStaging:
+			counts.StagingFiles++
+		default:
+			counts.UnknownFiles++
+		}
+	}
+	return counts
 }
 
 // AdoptPrimaryRepositoryRequestDTO is the explicit adoption of the
@@ -200,22 +216,7 @@ func ToAdoptPrimaryRepositoryResponseDTO(result *storage.AdoptPrimaryResult, rep
 		LayoutRepaired: append([]string(nil), result.LayoutRepaired...), Replayed: result.Replayed,
 	}
 	if result.Receipt != nil {
-		preview := storage.SetupPrimaryRecoveryPreview{
-			TrashFiles: result.Receipt.Trash.Files, TrashBytes: result.Receipt.Trash.Bytes,
-			LogFiles: result.Receipt.Logs.Files, DerivedFiles: result.Receipt.Derived.Files,
-		}
-		for _, item := range result.Receipt.Items {
-			switch item.Class {
-			case storage.PrivateClassStudio:
-				preview.StudioRecords++
-			case storage.PrivateClassStaging:
-				preview.StagingFiles++
-			default:
-				preview.UnknownFiles++
-			}
-		}
-		preview.UnknownFiles += result.Receipt.ItemsTruncated
-		response.Recovery = toSetupPrimaryRecoveryDTO(preview)
+		response.Recovery = toSetupPrimaryRecoveryDTO(*result.Receipt, 0)
 	}
 	return response
 }

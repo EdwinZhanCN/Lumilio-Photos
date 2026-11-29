@@ -81,7 +81,12 @@ func TestSetupPrimaryReviewClassifiesEveryTargetState(t *testing.T) {
 			review.Existing.Name != primary.Config.Name || review.Existing.MarkerVersion != "1.0" || review.Recovery == nil {
 			t.Fatalf("leftover review = %+v existing=%+v", review, review.Existing)
 		}
-		if p := review.Recovery; p.TrashFiles != 2 || p.StudioRecords != 1 || p.StagingFiles != 2 || p.UnknownFiles != 1 || p.Receipts != 0 {
+		classes := map[storage.PrivateStateClass]int{}
+		for _, item := range review.Recovery.Receipt.Items {
+			classes[item.Class]++
+		}
+		if p := review.Recovery; p.Receipt.Trash.Files != 2 || classes[storage.PrivateClassStudio] != 1 || classes[storage.PrivateClassStaging] != 2 ||
+			classes[storage.PrivateClassUnknown] != 1 || p.Receipt.AssetSidecars.Files != 1 || p.Receipts != 0 {
 			t.Fatalf("recovery preview = %+v", p)
 		}
 		if got := fixtureTree(t, location.Path); len(got) != len(before) {

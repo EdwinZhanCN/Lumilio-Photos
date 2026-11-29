@@ -76,18 +76,11 @@ type SetupPrimaryExisting struct {
 	RegisteredPath string
 }
 
-// SetupPrimaryRecoveryPreview counts the private state an adoption would
-// preserve, by class, read from the tree without changing it.
+// SetupPrimaryRecoveryPreview is the private state an adoption would
+// preserve, read from the tree without changing it: the receipt the adoption
+// would write, and how many earlier registrations' receipts the tree holds.
 type SetupPrimaryRecoveryPreview struct {
-	TrashFiles    int
-	TrashBytes    int64
-	StudioRecords int
-	StagingFiles  int
-	UnknownFiles  int
-	LogFiles      int
-	DerivedFiles  int
-	// Receipts counts earlier registrations' recovery receipts found under
-	// the private workspace.
+	Receipt  RecoveryReceipt
 	Receipts int
 }
 
@@ -203,30 +196,16 @@ func (rm *DefaultRepositoryManager) assessSetupPrimaryResolved(ctx context.Conte
 	return result
 }
 
-// previewPrivateRecovery runs the read-only half of private preservation
-// and folds the plan into class counts. A tree that cannot be read yields an
-// empty preview rather than a failed review; the adoption itself reports
-// the exact cause.
+// previewPrivateRecovery runs the read-only half of private preservation.
+// A tree that cannot be read yields an empty preview rather than a failed
+// review; the adoption itself reports the exact cause.
 func previewPrivateRecovery(repoPath, repositoryID string) *SetupPrimaryRecoveryPreview {
 	preview := &SetupPrimaryRecoveryPreview{}
 	plan, err := planPrivatePreservation(repoPath, RecoveryEventAdopt, "", "", repositoryID, repositoryID, time.Now())
 	if err != nil || plan.Receipt == nil {
 		return preview
 	}
-	receipt := plan.Receipt
-	preview.TrashFiles, preview.TrashBytes = receipt.Trash.Files, receipt.Trash.Bytes
-	preview.LogFiles, preview.DerivedFiles = receipt.Logs.Files, receipt.Derived.Files
-	for _, item := range receipt.Items {
-		switch item.Class {
-		case PrivateClassStudio:
-			preview.StudioRecords++
-		case PrivateClassStaging:
-			preview.StagingFiles++
-		default:
-			preview.UnknownFiles++
-		}
-	}
-	preview.UnknownFiles += receipt.ItemsTruncated
+	preview.Receipt = *plan.Receipt
 	if receipts, globErr := filepath.Glob(filepath.Join(repoPath, filepath.FromSlash(layout.RecoveryDir().String()), "*.json")); globErr == nil {
 		preview.Receipts = len(receipts)
 	}
