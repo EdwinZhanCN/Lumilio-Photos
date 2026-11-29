@@ -105,7 +105,6 @@ type Querier interface {
 	// user-edited description of the Asset whose copy was edited.
 	CopyAssetUserMetadata(ctx context.Context, arg CopyAssetUserMetadataParams) error
 	CopyAssetUserTags(ctx context.Context, arg CopyAssetUserTagsParams) error
-	CopyFaceClusterMembersToCluster(ctx context.Context, arg CopyFaceClusterMembersToClusterParams) error
 	// Counts every non-deleted Asset with an active occurrence in the Repository,
 	// whatever its processing state, matching the removal-impact count.
 	CountActiveAssetsByRepository(ctx context.Context, repositoryID uuid.UUID) (int64, error)
@@ -124,9 +123,6 @@ type Querier interface {
 	CountCollapsedBrowseItemsUnified(ctx context.Context, arg CountCollapsedBrowseItemsUnifiedParams) (int64, error)
 	CountDuplicateGroups(ctx context.Context, arg CountDuplicateGroupsParams) (int64, error)
 	CountEmbeddingsByType(ctx context.Context, embeddingType string) (int64, error)
-	// DBSCAN core check runs over the whole owner scope: clusters span
-	// repositories, so neighbors are never repository-filtered.
-	CountIncrementalFaceNeighbors(ctx context.Context, arg CountIncrementalFaceNeighborsParams) (int64, error)
 	CountLikedAssets(ctx context.Context, ownerID interface{}) (int64, error)
 	CountLocationClusters(ctx context.Context, arg CountLocationClustersParams) (int64, error)
 	// Count of component files belonging to the media items matched by
@@ -201,6 +197,9 @@ type Querier interface {
 	DeleteAlbum(ctx context.Context, albumID int32) error
 	DeleteAllEmbeddingsForAsset(ctx context.Context, assetID uuid.UUID) error
 	DeleteAllSearchEmbeddings(ctx context.Context) error
+	// A rebuild resets only derived memberships. A user's correction stays in
+	// place, so a correction committed while the rebuild runs is never lost.
+	DeleteAutomaticFaceClusterMembersForScope(ctx context.Context, arg DeleteAutomaticFaceClusterMembersForScopeParams) error
 	DeleteCheckpoint(ctx context.Context, id string) error
 	DeleteClaimedEventDirtyRanges(ctx context.Context, arg DeleteClaimedEventDirtyRangesParams) (int64, error)
 	DeleteCloudCredential(ctx context.Context, credentialID uuid.UUID) error
@@ -215,8 +214,6 @@ type Querier interface {
 	DeleteExternalStorageLocation(ctx context.Context, storageLocationID uuid.UUID) (int64, error)
 	DeleteFaceCluster(ctx context.Context, clusterID int32) error
 	DeleteFaceClusterMember(ctx context.Context, arg DeleteFaceClusterMemberParams) error
-	DeleteFaceClusterMembersByCluster(ctx context.Context, clusterID int32) error
-	DeleteFaceClusterMembersForScope(ctx context.Context, arg DeleteFaceClusterMembersForScopeParams) error
 	DeleteFaceItemsByAsset(ctx context.Context, assetID uuid.UUID) error
 	DeleteFaceResultByAsset(ctx context.Context, assetID uuid.UUID) error
 	DeleteLocationClusterAsset(ctx context.Context, arg DeleteLocationClusterAssetParams) (int64, error)
@@ -348,9 +345,6 @@ type Querier interface {
 	GetCloudImportRun(ctx context.Context, runID uuid.UUID) (CloudImportRun, error)
 	GetCloudSyncCursor(ctx context.Context, arg GetCloudSyncCursorParams) (string, error)
 	GetCloudSyncFile(ctx context.Context, arg GetCloudSyncFileParams) (GetCloudSyncFileRow, error)
-	// Merge suggestions never pair clusters of different owners; owner_id
-	// optionally restricts candidates to one owner's clusters (nil = admin).
-	GetClusterMergeCandidates(ctx context.Context, arg GetClusterMergeCandidatesParams) ([]GetClusterMergeCandidatesRow, error)
 	// Collapsed presentation browse: one row per presentation stack (any member
 	// matched) and one row per unstacked matching media item. The cover row is
 	// the stack's designated cover media item when visible, otherwise the
@@ -394,6 +388,9 @@ type Querier interface {
 	GetFaceEmbeddingsForClustering(ctx context.Context, arg GetFaceEmbeddingsForClusteringParams) ([]GetFaceEmbeddingsForClusteringRow, error)
 	GetFaceForCorrectionScoped(ctx context.Context, arg GetFaceForCorrectionScopedParams) (GetFaceForCorrectionScopedRow, error)
 	GetFaceItemByID(ctx context.Context, id int32) (FaceItem, error)
+	// The largest face id. Face ids are never reused, so every face a plan did
+	// not see has a larger id.
+	GetFaceItemHighWater(ctx context.Context) (int64, error)
 	GetFaceItemsByAsset(ctx context.Context, assetID uuid.UUID) ([]FaceItem, error)
 	GetFaceItemsByAssetWithLimit(ctx context.Context, arg GetFaceItemsByAssetWithLimitParams) ([]FaceItem, error)
 	GetFaceResultByAsset(ctx context.Context, assetID uuid.UUID) (FaceResult, error)
@@ -424,7 +421,6 @@ type Querier interface {
 	GetLikedAssetsByType(ctx context.Context, arg GetLikedAssetsByTypeParams) ([]Asset, error)
 	GetLiveRepositoryEntryByKey(ctx context.Context, arg GetLiveRepositoryEntryByKeyParams) (RepositoryEntry, error)
 	GetLocationProjectionState(ctx context.Context, arg GetLocationProjectionStateParams) (LocationProjectionState, error)
-	GetManualFaceClusterMembershipsForScope(ctx context.Context, arg GetManualFaceClusterMembershipsForScopeParams) ([]GetManualFaceClusterMembershipsForScopeRow, error)
 	// Composition/stack facts for a set of logical media items, used to hydrate
 	// browse items outside the unified query path (aggregate search, fused search).
 	GetMediaItemBrowseFactsByIDs(ctx context.Context, mediaItemIds []uuid.UUID) ([]GetMediaItemBrowseFactsByIDsRow, error)
@@ -451,7 +447,8 @@ type Querier interface {
 	GetMusicTrackLyrics(ctx context.Context, arg GetMusicTrackLyricsParams) (GetMusicTrackLyricsRow, error)
 	GetMusicTrackSource(ctx context.Context, arg GetMusicTrackSourceParams) (MusicTrack, error)
 	// Cluster attachment is owner-scoped only: a face may join a cluster whose
-	// members live in a different repository, same owner.
+	// members live in a different repository, same owner. The asset whose faces
+	// a recognition transaction replaces is excluded.
 	GetNearestAssignedFaceCluster(ctx context.Context, arg GetNearestAssignedFaceClusterParams) (GetNearestAssignedFaceClusterRow, error)
 	GetNextStackPosition(ctx context.Context, stackID uuid.UUID) (int64, error)
 	GetOCRDocumentsByAssetIDs(ctx context.Context, assetIds string) ([]GetOCRDocumentsByAssetIDsRow, error)
@@ -600,6 +597,16 @@ type Querier interface {
 	// Trashed files of one repository past their retention, oldest first. A
 	// held file (inherited Trash) is never expired automatically.
 	ListExpiredTrashedRepositoryEntries(ctx context.Context, arg ListExpiredTrashedRepositoryEntriesParams) ([]RepositoryEntry, error)
+	// The recognition candidates inserted after a plan read its high-water id:
+	// a range on the rowid that a recognition transaction re-reads, bounded by
+	// the limit.
+	ListFaceItemsAfter(ctx context.Context, arg ListFaceItemsAfterParams) ([]ListFaceItemsAfterRow, error)
+	// A face's neighbours within the recognition distance, nearest first. A
+	// recognition plan reads them on the query-only pool before its writer
+	// transaction. Clusters span repositories, so neighbours are owner-wide and
+	// never repository-filtered; the asset whose faces the transaction replaces
+	// is excluded.
+	ListFaceNeighbors(ctx context.Context, arg ListFaceNeighborsParams) ([]ListFaceNeighborsRow, error)
 	// Assets with at least one held trashed file, optionally in one repository
 	// and one owner scope, for the Trash view's held notice.
 	ListHeldTrashedAssetIDs(ctx context.Context, arg ListHeldTrashedAssetIDsParams) ([]uuid.NullUUID, error)
@@ -705,7 +712,6 @@ type Querier interface {
 	// Copies duplicate tags onto the keeper, choosing the higher confidence and
 	// preferring user-provided tags over AI-generated ones on conflict.
 	MergeAssetTagsForDuplicate(ctx context.Context, arg MergeAssetTagsForDuplicateParams) error
-	MergeFaceClusters(ctx context.Context, arg MergeFaceClustersParams) error
 	// Re-parents the duplicate asset's face_items onto the keeper so cluster
 	// memberships (and thus person assignments) follow the keeper after merge.
 	// Used only for exact duplicates where bounding boxes match by construction.

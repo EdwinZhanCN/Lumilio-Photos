@@ -121,8 +121,12 @@ func TestRepositoryAccessStressNothingWaitsPastItsDeadline(t *testing.T) {
 		if err != nil {
 			return err
 		}
+		plan, err := faceService.PlanFaceRecognition(ctx, assetID, faces)
+		if err != nil {
+			return err
+		}
 		return s.db.WithTx(ctx, catalogtx.OperationFaceMutation, func(tx *sql.Tx, _ *repo.Queries) error {
-			return faceService.ApplyFaceResultsTx(ctx, tx, assetID, faces, crops, 1)
+			return faceService.ApplyFaceResultsTx(ctx, tx, assetID, faces, crops, plan, 1)
 		})
 	})
 	s.workload("reconciler tick", 1, func(ctx context.Context) error {

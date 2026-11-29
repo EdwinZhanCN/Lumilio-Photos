@@ -593,7 +593,9 @@ CREATE TABLE face_clusters (
 ) STRICT;
 
 CREATE TABLE face_items (
-    id INTEGER PRIMARY KEY,
+    -- Never reused: a recognition plan's high-water id must bound every face
+    -- inserted after it, and a deleted face's id never names another face.
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     asset_id TEXT NOT NULL REFERENCES face_results(asset_id) ON DELETE CASCADE,
     face_id TEXT,
     bounding_box TEXT NOT NULL CHECK (json_valid(bounding_box)),

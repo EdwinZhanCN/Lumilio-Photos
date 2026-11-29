@@ -85,6 +85,17 @@ func (c *Coordinator) ApplyEnrichment(ctx context.Context, payload EnrichmentApp
 	if err := validateEnrichment(payload); err != nil {
 		return Result{}, err
 	}
+	if payload.Face != nil && c.catalog.Face != nil {
+		// Face recognition's owner-wide neighbour reads run here, on the
+		// query-only pool, so the transaction only re-checks them.
+		plan, err := c.catalog.Face.PlanFaceRecognition(ctx, payload.AssetID, payload.Face.Payload)
+		if err != nil {
+			return Result{}, err
+		}
+		face := *payload.Face
+		face.plan = plan
+		payload.Face = &face
+	}
 	return c.submitOutcome(ctx, OperationKindCatalogEnrichment, func(ctx context.Context, tx *sql.Tx) (Outcome, error) {
 		return applyEnrichment(ctx, tx, payload, c.catalog.Face)
 	})

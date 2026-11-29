@@ -7,6 +7,8 @@ package repo
 
 import (
 	"context"
+
+	"github.com/google/uuid"
 )
 
 const getNearestAssignedFaceCluster = `-- name: GetNearestAssignedFaceCluster :one
@@ -18,14 +20,15 @@ FROM face_items fi
 JOIN assets a ON a.asset_id = fi.asset_id
 JOIN face_cluster_members fcm ON fcm.face_id = fi.id
 WHERE fi.id != ?2
+  AND fi.asset_id != ?3
   AND COALESCE(a.lifecycle_state, 'active') = 'active'
-  AND COALESCE(a.owner_id, -1) = COALESCE(?3, -1)
-  AND COALESCE(fi.embedding_model, '') = COALESCE(?4, '')
+  AND COALESCE(a.owner_id, -1) = COALESCE(?4, -1)
+  AND COALESCE(fi.embedding_model, '') = COALESCE(?5, '')
   AND fi.embedding IS NOT NULL
-  AND fi.confidence >= ?5
-  AND COALESCE(fi.face_size, 0) >= ?6
+  AND fi.confidence >= ?6
+  AND COALESCE(fi.face_size, 0) >= ?7
   AND 1.0 - vec1_cos_distance(fi.embedding, ?1)
-      >= CAST(?7 AS REAL)
+      >= CAST(?8 AS REAL)
 ORDER BY similarity DESC, fi.confidence DESC, COALESCE(fi.face_size, 0) DESC, fi.id ASC
 LIMIT 1
 `
@@ -33,6 +36,7 @@ LIMIT 1
 type GetNearestAssignedFaceClusterParams struct {
 	EmbeddingQuery interface{} `db:"embedding_query" json:"embedding_query"`
 	ID             int32       `db:"id" json:"id"`
+	AssetID        uuid.UUID   `db:"asset_id" json:"asset_id"`
 	OwnerID        *int32      `db:"owner_id" json:"owner_id"`
 	EmbeddingModel *string     `db:"embedding_model" json:"embedding_model"`
 	MinConfidence  float64     `db:"min_confidence" json:"min_confidence"`
@@ -47,11 +51,13 @@ type GetNearestAssignedFaceClusterRow struct {
 }
 
 // Cluster attachment is owner-scoped only: a face may join a cluster whose
-// members live in a different repository, same owner.
+// members live in a different repository, same owner. The asset whose faces
+// a recognition transaction replaces is excluded.
 func (q *Queries) GetNearestAssignedFaceCluster(ctx context.Context, arg GetNearestAssignedFaceClusterParams) (GetNearestAssignedFaceClusterRow, error) {
 	row := q.db.QueryRowContext(ctx, getNearestAssignedFaceCluster,
 		arg.EmbeddingQuery,
 		arg.ID,
+		arg.AssetID,
 		arg.OwnerID,
 		arg.EmbeddingModel,
 		arg.MinConfidence,

@@ -60,19 +60,31 @@ func (q *Queries) AssignFaceClusterMemberExclusive(ctx context.Context, arg Assi
 	return i, err
 }
 
-const copyFaceClusterMembersToCluster = `-- name: CopyFaceClusterMembersToCluster :exec
-UPDATE face_cluster_members
-SET cluster_id = ?1
-WHERE cluster_id = ?2
+const deleteAutomaticFaceClusterMembersForScope = `-- name: DeleteAutomaticFaceClusterMembersForScope :exec
+DELETE FROM face_cluster_members
+WHERE COALESCE(is_manual, 0) = 0
+  AND face_id IN (
+    SELECT fi.id
+    FROM face_items fi
+    JOIN assets a ON a.asset_id = fi.asset_id
+    WHERE (?1 IS NULL OR EXISTS (
+      SELECT 1 FROM active_asset_occurrences occurrence
+      WHERE occurrence.asset_id = a.asset_id
+        AND occurrence.repository_id = ?1
+    ))
+      AND (?2 IS NULL OR a.owner_id = ?2)
+)
 `
 
-type CopyFaceClusterMembersToClusterParams struct {
-	TargetClusterID int32 `db:"target_cluster_id" json:"target_cluster_id"`
-	SourceClusterID int32 `db:"source_cluster_id" json:"source_cluster_id"`
+type DeleteAutomaticFaceClusterMembersForScopeParams struct {
+	RepositoryID interface{} `db:"repository_id" json:"repository_id"`
+	OwnerID      interface{} `db:"owner_id" json:"owner_id"`
 }
 
-func (q *Queries) CopyFaceClusterMembersToCluster(ctx context.Context, arg CopyFaceClusterMembersToClusterParams) error {
-	_, err := q.db.ExecContext(ctx, copyFaceClusterMembersToCluster, arg.TargetClusterID, arg.SourceClusterID)
+// A rebuild resets only derived memberships. A user's correction stays in
+// place, so a correction committed while the rebuild runs is never lost.
+func (q *Queries) DeleteAutomaticFaceClusterMembersForScope(ctx context.Context, arg DeleteAutomaticFaceClusterMembersForScopeParams) error {
+	_, err := q.db.ExecContext(ctx, deleteAutomaticFaceClusterMembersForScope, arg.RepositoryID, arg.OwnerID)
 	return err
 }
 
@@ -102,41 +114,6 @@ WHERE COALESCE(face_clusters.is_confirmed, false) = false
 
 func (q *Queries) DeleteEmptyUnconfirmedFaceClusters(ctx context.Context) error {
 	_, err := q.db.ExecContext(ctx, deleteEmptyUnconfirmedFaceClusters)
-	return err
-}
-
-const deleteFaceClusterMembersByCluster = `-- name: DeleteFaceClusterMembersByCluster :exec
-DELETE FROM face_cluster_members
-WHERE cluster_id = ?1
-`
-
-func (q *Queries) DeleteFaceClusterMembersByCluster(ctx context.Context, clusterID int32) error {
-	_, err := q.db.ExecContext(ctx, deleteFaceClusterMembersByCluster, clusterID)
-	return err
-}
-
-const deleteFaceClusterMembersForScope = `-- name: DeleteFaceClusterMembersForScope :exec
-DELETE FROM face_cluster_members
-WHERE face_id IN (
-    SELECT fi.id
-    FROM face_items fi
-    JOIN assets a ON a.asset_id = fi.asset_id
-    WHERE (?1 IS NULL OR EXISTS (
-      SELECT 1 FROM active_asset_occurrences occurrence
-      WHERE occurrence.asset_id = a.asset_id
-        AND occurrence.repository_id = ?1
-    ))
-      AND (?2 IS NULL OR a.owner_id = ?2)
-)
-`
-
-type DeleteFaceClusterMembersForScopeParams struct {
-	RepositoryID interface{} `db:"repository_id" json:"repository_id"`
-	OwnerID      interface{} `db:"owner_id" json:"owner_id"`
-}
-
-func (q *Queries) DeleteFaceClusterMembersForScope(ctx context.Context, arg DeleteFaceClusterMembersForScopeParams) error {
-	_, err := q.db.ExecContext(ctx, deleteFaceClusterMembersForScope, arg.RepositoryID, arg.OwnerID)
 	return err
 }
 
@@ -250,20 +227,4 @@ func (q *Queries) GetFaceClusterMembershipsByFaceIDs(ctx context.Context, faceId
 		return nil, err
 	}
 	return items, nil
-}
-
-const mergeFaceClusters = `-- name: MergeFaceClusters :exec
-UPDATE face_cluster_members
-SET cluster_id = ?1
-WHERE cluster_id = ?2
-`
-
-type MergeFaceClustersParams struct {
-	ClusterID   int32 `db:"cluster_id" json:"cluster_id"`
-	ClusterID_2 int32 `db:"cluster_id_2" json:"cluster_id_2"`
-}
-
-func (q *Queries) MergeFaceClusters(ctx context.Context, arg MergeFaceClustersParams) error {
-	_, err := q.db.ExecContext(ctx, mergeFaceClusters, arg.ClusterID, arg.ClusterID_2)
-	return err
 }

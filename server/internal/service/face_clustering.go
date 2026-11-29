@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -12,7 +11,6 @@ import (
 	"time"
 
 	"server/internal/catalog/catalogtx"
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 
 	"github.com/google/uuid"
@@ -26,177 +24,6 @@ type faceClusterScope struct {
 	EmbeddingModel *string
 }
 
-type pendingFaceRecognitionResult int
-
-const (
-	pendingFaceRecognitionSkipped pendingFaceRecognitionResult = iota
-	pendingFaceRecognitionDeferred
-	pendingFaceRecognitionAssigned
-)
-
-type pendingFaceRecognitionDecision int
-
-const (
-	pendingFaceRecognitionDecisionSkip pendingFaceRecognitionDecision = iota
-	pendingFaceRecognitionDecisionDefer
-	pendingFaceRecognitionDecisionAssignExisting
-	pendingFaceRecognitionDecisionCreateCluster
-)
-
-func (s *faceService) recognizePendingFacesForAsset(ctx context.Context, asset repo.Asset, items []repo.FaceItem) error {
-	return s.recognizePendingFacesForAssetWithQueries(ctx, s.queries, asset, items)
-}
-
-func (s *faceService) recognizePendingFacesForAssetWithQueries(ctx context.Context, q *repo.Queries, asset repo.Asset, items []repo.FaceItem) error {
-	occurrence, err := q.GetPreferredActiveAssetOccurrence(ctx, asset.AssetID)
-	if err != nil {
-		return fmt.Errorf("resolve active asset occurrence for face recognition: %w", err)
-	}
-	for _, scope := range collectPendingFaceRecognitionScopes(asset, items) {
-		// The asset's repository bounds which pending faces get processed on
-		// this save; cluster matching inside is owner-wide across repos.
-		if err := s.recognizePendingFacesWithQueries(ctx, q, scope, uuid.NullUUID{UUID: occurrence.RepositoryID, Valid: true}); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func collectPendingFaceRecognitionScopes(asset repo.Asset, items []repo.FaceItem) []faceClusterScope {
-	scopes := make([]faceClusterScope, 0)
-	seen := make(map[string]struct{})
-	for _, item := range items {
-		if !isClusterCandidate(item) {
-			continue
-		}
-		scope := faceClusterScope{
-			OwnerID:        cloneInt32Ptr(asset.OwnerID),
-			EmbeddingModel: normalizedName(item.EmbeddingModel),
-		}
-		key := faceClusterScopeKey(scope)
-		if _, ok := seen[key]; ok {
-			continue
-		}
-		seen[key] = struct{}{}
-		scopes = append(scopes, scope)
-	}
-	sort.Slice(scopes, func(i, j int) bool {
-		return faceClusterScopeKey(scopes[i]) < faceClusterScopeKey(scopes[j])
-	})
-	return scopes
-}
-
-func (s *faceService) recognizePendingFaces(ctx context.Context, scope faceClusterScope, selectRepositoryID uuid.NullUUID) error {
-	return s.withTx(ctx, func(q *repo.Queries) error {
-		return s.recognizePendingFacesWithQueries(ctx, q, scope, selectRepositoryID)
-	})
-}
-
-// recognizePendingFacesWithQueries assigns unclustered faces to clusters.
-// selectRepositoryID only bounds which pending faces are picked up (invalid
-// UUID = all repositories); it never partitions cluster identity.
-func (s *faceService) recognizePendingFacesWithQueries(ctx context.Context, q *repo.Queries, scope faceClusterScope, selectRepositoryID uuid.NullUUID) error {
-	minFaceSize := int64(0)
-	pending, err := q.GetUnclusteredFacesInScope(ctx, repo.GetUnclusteredFacesInScopeParams{
-		RepositoryID:   selectRepositoryID,
-		OwnerID:        scope.OwnerID,
-		EmbeddingModel: scope.EmbeddingModel,
-		MinConfidence:  float64(faceRecognitionMinScore),
-		MinFaceSize:    &minFaceSize,
-	})
-	if err != nil {
-		return fmt.Errorf("load pending face recognition candidates: %w", err)
-	}
-	if len(pending) == 0 {
-		return nil
-	}
-
-	deferred := make([]repo.FaceItem, 0, len(pending))
-	coreCache := make(map[int32]bool, len(pending))
-	for _, item := range pending {
-		result, err := s.recognizePendingFace(ctx, q, item, scope, false, coreCache)
-		if err != nil {
-			return err
-		}
-		if result == pendingFaceRecognitionDeferred {
-			deferred = append(deferred, item)
-		}
-	}
-
-	for _, item := range deferred {
-		if _, err := s.recognizePendingFace(ctx, q, item, scope, true, coreCache); err != nil {
-			return err
-		}
-	}
-
-	if err := q.DeleteEmptyUnconfirmedFaceClusters(ctx); err != nil {
-		return fmt.Errorf("delete empty face clusters: %w", err)
-	}
-	return nil
-}
-
-func (s *faceService) recognizePendingFace(ctx context.Context, q *repo.Queries, item repo.FaceItem, scope faceClusterScope, deferred bool, coreCache map[int32]bool) (pendingFaceRecognitionResult, error) {
-	isCore, err := s.isCoreFaceDBSCAN(ctx, q, item, scope, coreCache)
-	if err != nil {
-		return pendingFaceRecognitionSkipped, err
-	}
-	clusterID, similarity, err := s.findNearestAssignedFaceCluster(ctx, q, item, scope)
-	if err != nil {
-		return pendingFaceRecognitionSkipped, err
-	}
-
-	switch decidePendingFaceRecognition(isCore, deferred, clusterID > 0) {
-	case pendingFaceRecognitionDecisionDefer:
-		return pendingFaceRecognitionDeferred, nil
-	case pendingFaceRecognitionDecisionAssignExisting:
-		if _, err := q.AssignFaceClusterMemberExclusive(ctx, repo.AssignFaceClusterMemberExclusiveParams{
-			ClusterID:       clusterID,
-			FaceID:          item.ID,
-			SimilarityScore: float64(similarity),
-			Confidence:      float64(similarity),
-			IsManual:        false,
-		}); err != nil {
-			return pendingFaceRecognitionSkipped, fmt.Errorf("assign face cluster member: %w", err)
-		}
-		if err := s.refreshClusterRepresentativeWithQueries(ctx, q, clusterID); err != nil {
-			return pendingFaceRecognitionSkipped, err
-		}
-		return pendingFaceRecognitionAssigned, nil
-	case pendingFaceRecognitionDecisionCreateCluster:
-		if _, err := s.createClusterForFaceWithQueries(ctx, q, item, scope.OwnerID, nil, false); err != nil {
-			return pendingFaceRecognitionSkipped, err
-		}
-		return pendingFaceRecognitionAssigned, nil
-	default:
-		return pendingFaceRecognitionSkipped, nil
-	}
-}
-
-func (s *faceService) findNearestAssignedFaceCluster(ctx context.Context, q *repo.Queries, item repo.FaceItem, scope faceClusterScope) (int32, float32, error) {
-	if item.Embedding == nil || len(item.Embedding.Slice()) == 0 {
-		return 0, 0, nil
-	}
-
-	queryVector := dbtypes.NewVector(item.Embedding.Slice())
-	minFaceSize := int64(0)
-	row, err := q.GetNearestAssignedFaceCluster(ctx, repo.GetNearestAssignedFaceClusterParams{
-		EmbeddingQuery: queryVector,
-		ID:             item.ID,
-		OwnerID:        scope.OwnerID,
-		EmbeddingModel: scope.EmbeddingModel,
-		MinConfidence:  float64(faceRecognitionMinScore),
-		MinFaceSize:    &minFaceSize,
-		MinSimilarity:  1 - faceRecognitionMaxDistance,
-	})
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return 0, 0, nil
-		}
-		return 0, 0, fmt.Errorf("find nearest assigned face cluster: %w", err)
-	}
-	return row.ClusterID, clampSimilarity32(float32(row.Similarity)), nil
-}
-
 func faceClusterScopeKey(scope faceClusterScope) string {
 	parts := []string{"owner", "nil", "model", "nil"}
 	if scope.OwnerID != nil {
@@ -206,48 +33,6 @@ func faceClusterScopeKey(scope faceClusterScope) string {
 		parts[3] = strings.TrimSpace(*scope.EmbeddingModel)
 	}
 	return strings.Join(parts, ":")
-}
-
-func decidePendingFaceRecognition(isCore, deferred, hasAssignedCluster bool) pendingFaceRecognitionDecision {
-	if !isCore && !deferred {
-		return pendingFaceRecognitionDecisionDefer
-	}
-	if hasAssignedCluster {
-		return pendingFaceRecognitionDecisionAssignExisting
-	}
-	if isCore {
-		return pendingFaceRecognitionDecisionCreateCluster
-	}
-	return pendingFaceRecognitionDecisionSkip
-}
-
-func (s *faceService) isCoreFaceDBSCAN(ctx context.Context, q *repo.Queries, item repo.FaceItem, scope faceClusterScope, cache map[int32]bool) (bool, error) {
-	if cached, ok := cache[item.ID]; ok {
-		return cached, nil
-	}
-	if item.Embedding == nil || len(item.Embedding.Slice()) == 0 {
-		cache[item.ID] = false
-		return false, nil
-	}
-
-	queryVector := dbtypes.NewVector(item.Embedding.Slice())
-	minFaceSize := int64(0)
-	count, err := q.CountIncrementalFaceNeighbors(ctx, repo.CountIncrementalFaceNeighborsParams{
-		ID:             item.ID,
-		OwnerID:        scope.OwnerID,
-		EmbeddingModel: scope.EmbeddingModel,
-		MinConfidence:  float64(faceRecognitionMinScore),
-		MinFaceSize:    &minFaceSize,
-		EmbeddingQuery: queryVector,
-		MinSimilarity:  1 - faceRecognitionMaxDistance,
-	})
-	if err != nil {
-		return false, fmt.Errorf("count dbscan face neighbors: %w", err)
-	}
-
-	isCore := int(count)+1 >= faceRecognitionMinFaces
-	cache[item.ID] = isCore
-	return isCore, nil
 }
 
 func collectFaceClusteringScopes(rows []repo.GetFaceClusteringCandidatesRow) []faceClusterScope {
@@ -271,68 +56,22 @@ func collectFaceClusteringScopes(rows []repo.GetFaceClusteringCandidatesRow) []f
 	return scopes
 }
 
-type manualFaceMembershipPayload struct {
-	FaceID          int32   `json:"face_id"`
-	ClusterID       int32   `json:"cluster_id"`
-	SimilarityScore float64 `json:"similarity_score"`
-	Confidence      float64 `json:"confidence"`
-}
-
-// resetFaceClusterScope replaces only the derived membership slice and
-// restores user-authored corrections in one set statement. The expensive
-// vector work deliberately happens after this short transaction has released
-// SQLite's sole writer.
-func (s *faceService) resetFaceClusterScope(
-	ctx context.Context,
-	repositoryID uuid.NullUUID,
-	ownerID *int32,
-	manual []repo.GetManualFaceClusterMembershipsForScopeRow,
-) error {
-	payload := make([]manualFaceMembershipPayload, 0, len(manual))
-	for _, membership := range manual {
-		payload = append(payload, manualFaceMembershipPayload{
-			FaceID:          membership.FaceID,
-			ClusterID:       membership.ClusterID,
-			SimilarityScore: membership.SimilarityScore,
-			Confidence:      membership.Confidence,
-		})
-	}
-	encoded, err := json.Marshal(payload)
-	if err != nil {
-		return fmt.Errorf("encode manual face memberships: %w", err)
-	}
-
+// resetFaceClusterScope deletes the scope's derived memberships in one short
+// writer transaction. Manual memberships stay in place, so a correction
+// committed before, during, or after the reset is kept. The vector work runs
+// after this transaction has released SQLite's writer.
+func (s *faceService) resetFaceClusterScope(ctx context.Context, repositoryID uuid.NullUUID, ownerID *int32) error {
 	tx, err := s.writer.BeginTx(ctx, catalogtx.OperationFaceClusterResetScope, nil)
 	if err != nil {
 		return fmt.Errorf("begin face rebuild reset: %w", err)
 	}
 	defer tx.Rollback()
 	q := s.queries.WithTx(tx.Raw())
-	if err := q.DeleteFaceClusterMembersForScope(ctx, repo.DeleteFaceClusterMembersForScopeParams{
+	if err := q.DeleteAutomaticFaceClusterMembersForScope(ctx, repo.DeleteAutomaticFaceClusterMembersForScopeParams{
 		RepositoryID: repositoryID,
 		OwnerID:      ownerID,
 	}); err != nil {
-		return fmt.Errorf("delete old face cluster memberships: %w", err)
-	}
-	if len(payload) > 0 {
-		inserted, err := tx.ExecContext(ctx, `
-INSERT INTO face_cluster_members (
-  cluster_id, face_id, similarity_score, confidence, is_manual, created_at
-)
-SELECT
-  CAST(json_extract(value, '$.cluster_id') AS INTEGER),
-  CAST(json_extract(value, '$.face_id') AS INTEGER),
-  CAST(json_extract(value, '$.similarity_score') AS REAL),
-  CAST(json_extract(value, '$.confidence') AS REAL),
-  1,
-  CAST(unixepoch('subsec') * 1000000 AS INTEGER)
-FROM json_each(?)`, encoded)
-		if err != nil {
-			return fmt.Errorf("restore manual face memberships: %w", err)
-		}
-		if count, countErr := inserted.RowsAffected(); countErr != nil || count != int64(len(payload)) {
-			return fmt.Errorf("restore manual face memberships: inserted %d of %d (rows error: %v)", count, len(payload), countErr)
-		}
+		return fmt.Errorf("delete derived face cluster memberships: %w", err)
 	}
 	if err := q.DeleteEmptyFaceClusters(ctx); err != nil {
 		return fmt.Errorf("delete empty face clusters after reset: %w", err)
@@ -343,10 +82,12 @@ FROM json_each(?)`, encoded)
 	return nil
 }
 
-// recognizePendingFacesConvergently performs neighbor/nearest-cluster reads on
-// the query-only pool and publishes at most one face per writer transaction.
-// The caller holds clusterRebuildMu exclusively, so an artificial rebuild
-// cannot overwrite a concurrent user correction between planning and publish.
+// recognizePendingFacesConvergently recognizes the scope's unclustered faces,
+// one face per writer transaction: its plan is read on the query-only pool,
+// then decided in the transaction against the current clusters. A face that a
+// concurrent face apply or correction clustered meanwhile is skipped, and a
+// face the apply inserted after the plan is a neighbour, so the rebuild and a
+// face apply never undo or duplicate each other.
 func (s *faceService) recognizePendingFacesConvergently(
 	ctx context.Context,
 	scope faceClusterScope,
@@ -367,33 +108,23 @@ func (s *faceService) recognizePendingFacesConvergently(
 	created := 0
 	reused := make(map[int32]struct{})
 	deferred := make([]repo.FaceItem, 0, len(pending))
-	coreCache := make(map[int32]bool, len(pending))
-	for _, item := range pending {
-		isCore, err := s.isCoreFaceDBSCAN(ctx, s.queries, item, scope, coreCache)
-		if err != nil {
-			return created, reused, err
+	for _, mode := range []recognitionMode{recognizeCore, recognizeJoin} {
+		faces := pending
+		if mode == recognizeJoin {
+			faces = deferred
 		}
-		if !isCore {
-			deferred = append(deferred, item)
-			continue
-		}
-		clusterID, wasCreated, err := s.publishPendingFace(ctx, item, scope, true)
-		if err != nil {
-			return created, reused, err
-		}
-		if wasCreated {
-			created++
-		} else if clusterID != 0 {
-			reused[clusterID] = struct{}{}
-		}
-	}
-	for _, item := range deferred {
-		clusterID, _, err := s.publishPendingFace(ctx, item, scope, false)
-		if err != nil {
-			return created, reused, err
-		}
-		if clusterID != 0 {
-			reused[clusterID] = struct{}{}
+		for _, item := range faces {
+			outcome, err := s.publishPendingFace(ctx, item, scope, mode)
+			if err != nil {
+				return created, reused, err
+			}
+			created += len(outcome.created)
+			for _, clusterID := range outcome.joined {
+				reused[clusterID] = struct{}{}
+			}
+			if outcome.deferred {
+				deferred = append(deferred, item)
+			}
 		}
 	}
 	if err := s.queries.DeleteEmptyUnconfirmedFaceClusters(ctx); err != nil {
@@ -402,56 +133,32 @@ func (s *faceService) recognizePendingFacesConvergently(
 	return created, reused, nil
 }
 
-func (s *faceService) publishPendingFace(
-	ctx context.Context,
-	item repo.FaceItem,
-	scope faceClusterScope,
-	createIfUnmatched bool,
-) (clusterID int32, created bool, err error) {
-	clusterID, similarity, err := s.findNearestAssignedFaceCluster(ctx, s.queries, item, scope)
+func (s *faceService) publishPendingFace(ctx context.Context, item repo.FaceItem, scope faceClusterScope, mode recognitionMode) (recognitionOutcome, error) {
+	plan, err := s.planExistingFace(ctx, scope, item)
 	if err != nil {
-		return 0, false, err
+		return recognitionOutcome{}, err
 	}
-	if clusterID == 0 && !createIfUnmatched {
-		return 0, false, nil
+	if s.beforeRebuildPublish != nil {
+		s.beforeRebuildPublish()
 	}
-
 	tx, err := s.writer.BeginTx(ctx, catalogtx.OperationFaceClusterPublishPending, nil)
 	if err != nil {
-		return 0, false, fmt.Errorf("begin bounded face publish: %w", err)
+		return recognitionOutcome{}, fmt.Errorf("begin bounded face publish: %w", err)
 	}
 	defer tx.Rollback()
-	q := s.queries.WithTx(tx.Raw())
-	if clusterID == 0 {
-		cluster, err := q.CreateFaceCluster(ctx, repo.CreateFaceClusterParams{
-			OwnerID:              cloneInt32Ptr(scope.OwnerID),
-			RepresentativeFaceID: int64Ptr(int64(item.ID)),
-			ConfidenceScore:      item.Confidence,
-			IsConfirmed:          false,
-		})
-		if err != nil {
-			return 0, false, fmt.Errorf("create face cluster: %w", err)
+	outcome, err := s.recognizePlannedTx(ctx, s.queries.WithTx(tx.Raw()), plan, nil, mode)
+	if err != nil {
+		return recognitionOutcome{}, err
+	}
+	for _, clusterID := range uniqueClusterIDs(append(outcome.created, outcome.joined...)) {
+		if err := refreshFaceClusterRepresentativeTx(ctx, tx.Raw(), clusterID); err != nil {
+			return recognitionOutcome{}, err
 		}
-		clusterID = cluster.ClusterID
-		similarity = 1
-		created = true
-	}
-	if _, err := q.AssignFaceClusterMemberExclusive(ctx, repo.AssignFaceClusterMemberExclusiveParams{
-		ClusterID:       clusterID,
-		FaceID:          item.ID,
-		SimilarityScore: float64(similarity),
-		Confidence:      float64(similarity),
-		IsManual:        false,
-	}); err != nil {
-		return 0, false, fmt.Errorf("assign face cluster member: %w", err)
-	}
-	if err := refreshFaceClusterRepresentativeTx(ctx, tx.Raw(), clusterID); err != nil {
-		return 0, false, err
 	}
 	if err := tx.Commit(); err != nil {
-		return 0, false, fmt.Errorf("commit bounded face publish: %w", err)
+		return recognitionOutcome{}, fmt.Errorf("commit bounded face publish: %w", err)
 	}
-	return clusterID, created, nil
+	return outcome, nil
 }
 
 func refreshFaceClusterRepresentativeTx(ctx context.Context, tx *sql.Tx, clusterID int32) error {
@@ -498,9 +205,6 @@ func (s *faceService) refreshFaceClusterBounded(ctx context.Context, clusterID i
 }
 
 func (s *faceService) RebuildFaceClusters(ctx context.Context, repositoryID uuid.NullUUID, ownerID *int32) (FaceClusterRebuildResult, error) {
-	s.clusterRebuildMu.Lock()
-	defer s.clusterRebuildMu.Unlock()
-
 	startedAt := time.Now()
 	result := FaceClusterRebuildResult{
 		Algorithm:    "immich-dbscan-sequential-v1",
@@ -520,15 +224,6 @@ func (s *faceService) RebuildFaceClusters(ctx context.Context, repositoryID uuid
 	result.CandidateFaces = len(candidateRows)
 	scopes := collectFaceClusteringScopes(candidateRows)
 
-	// Capture manual corrections before unassigning everything so a full
-	// rebuild preserves user-authored membership (moves and merges).
-	manualMemberships, err := s.queries.GetManualFaceClusterMembershipsForScope(ctx, repo.GetManualFaceClusterMembershipsForScopeParams{
-		RepositoryID: repositoryID,
-		OwnerID:      ownerID,
-	})
-	if err != nil {
-		return result, fmt.Errorf("load manual face memberships: %w", err)
-	}
 	priorAssignments, err := s.queries.GetFaceClusterAssignmentsForScope(ctx, repo.GetFaceClusterAssignmentsForScopeParams{
 		RepositoryID: repositoryID,
 		OwnerID:      ownerID,
@@ -536,15 +231,12 @@ func (s *faceService) RebuildFaceClusters(ctx context.Context, repositoryID uuid
 	if err != nil {
 		return result, fmt.Errorf("load prior face cluster assignments: %w", err)
 	}
-	affectedClusters := make(map[int32]struct{}, len(priorAssignments)+len(manualMemberships))
+	affectedClusters := make(map[int32]struct{}, len(priorAssignments))
 	for _, assignment := range priorAssignments {
 		affectedClusters[assignment.ClusterID] = struct{}{}
 	}
-	for _, membership := range manualMemberships {
-		affectedClusters[membership.ClusterID] = struct{}{}
-	}
 
-	if err := s.resetFaceClusterScope(ctx, repositoryID, ownerID, manualMemberships); err != nil {
+	if err := s.resetFaceClusterScope(ctx, repositoryID, ownerID); err != nil {
 		return result, err
 	}
 	if s.afterRebuildReset != nil {

@@ -208,7 +208,8 @@ Found in A2 (2026-11-14), binding on A3–A4:
     crops become `faces` artifacts published before the transaction (RL3),
     the `RepositoryFS` open leaves it, and the DBSCAN COUNT moves out or is
     bounded. Its gate, "`tx-purity` clean for face apply", empties this
-    baseline.
+    baseline. RL3 left one entry; RA3 (2026-11-29) planned recognition
+    before the transaction and emptied the baseline.
   - `static-sql`, 16 entries: migration and pragma application in `db`,
     `sqlitespike`, and run-time-built statements in `event`, `lifecycle`,
     `processing`, `search`, and `service` classifier definitions.
