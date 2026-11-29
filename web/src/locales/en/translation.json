@@ -768,6 +768,7 @@
     },
     "primarySetup": {
       "adopt": {
+        "assetSidecars": "Ratings, likes and tags",
         "body": "{{name}} was found in the primary/ folder of the Default Storage Location. Adopt it to keep its identity and every file, or start fresh elsewhere. Nothing changes until you choose.",
         "disclosure": "Albums, People, ratings, Event names and share links live in the catalog, not in the folder. To get them back, restore a compatible database backup of the earlier installation instead of adopting. Adoption rebuilds only what the folder carries: trashed files stay held until you decide, and Studio edits reattach once their photos are proven.",
         "heldTrash": "Held in Trash",
@@ -2891,6 +2892,7 @@
     "recovery": {
       "actionFailed": "The recovery action could not be completed.",
       "class": {
+        "assetSidecars": "Ratings, likes and tags",
         "derived": "Derived files",
         "logs": "Logs",
         "staging": "Unfinished upload",

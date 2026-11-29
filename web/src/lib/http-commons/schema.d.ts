@@ -18815,7 +18815,7 @@ export interface components {
              * @example staging
              * @enum {string}
              */
-            class?: "trash" | "studio" | "staging" | "logs" | "derived" | "unknown";
+            class?: "trash" | "studio" | "asset_sidecars" | "staging" | "logs" | "derived" | "unknown";
             /** @example no present file in the Repository has the record's content */
             detail?: string;
             /**
@@ -18844,6 +18844,8 @@ export interface components {
         "dto.RepositoryRecoveryReceiptDTO": {
             /** @example web:user:1 */
             actor?: string;
+            /** @example 340 */
+            asset_sidecar_files?: number;
             /** @example 12 */
             derived_files?: number;
             /**
@@ -19199,6 +19201,8 @@ export interface components {
             repository_id?: string;
         };
         "dto.SetupPrimaryRecoveryDTO": {
+            /** @example 340 */
+            asset_sidecar_files?: number;
             /** @example 12 */
             derived_files?: number;
             /** @example 2 */

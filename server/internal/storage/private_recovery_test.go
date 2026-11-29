@@ -44,6 +44,8 @@ var (
 	leftoverLegacy    = layoutString(layout.RecoveryDir().Child("reopened-legacy")) + "/staging/x.part"
 	leftoverTrashFile = layoutString(layout.TrashFile(uuid.MustParse(leftoverTrashID), "deleted.png"))
 	leftoverTrashInfo = layoutString(layout.TrashInfo(uuid.MustParse(leftoverTrashID)))
+	leftoverSidecar   = layoutString(layout.AssetSidecar(mustPath(layout.ParseMedia("inbox/original.png"))))
+	leftoverNested    = layoutString(layout.AssetSidecar(mustPath(layout.ParseMedia("Trips/2026/a.jpg.json"))))
 )
 
 func layoutString(p layout.Path, err error) string {
@@ -57,8 +59,8 @@ func layoutString(p layout.Path, err error) string {
 // after a lost catalog: a trashed file with its format-1 info, a Studio
 // record this build reads and one it does not, an abandoned upload, an
 // interrupted atomic write, a quarantined upload, logs with history, a derived face crop, opaque unknown
-// data, and a directory an earlier build's blanket isolation left behind. The storage package cannot
-// import testfixture (cycle), so the tree is written here.
+// data, a directory an earlier build's blanket isolation left behind, and two asset sidecars. The storage
+// package cannot import testfixture (cycle), so the tree is written here.
 func seedLeftoverPrivateState(t *testing.T, repositoryPath, repositoryID string) {
 	t.Helper()
 	write := func(relative string, data []byte) {
@@ -96,6 +98,10 @@ func seedLeftoverPrivateState(t *testing.T, repositoryPath, repositoryID string)
 	write(leftoverFaceCrop, []byte("face crop"))
 	write(leftoverUnknown, []byte("unknown private data\x00\xff"))
 	write(leftoverLegacy, []byte("legacy isolation"))
+	for _, sidecar := range []string{leftoverSidecar, leftoverNested} {
+		write(sidecar, []byte(`{"format":1,"hash_algorithm":"blake3-v1","content_hash":"`+strings.Repeat("cd", 32)+
+			`","size":3,"rating":4,"liked":true,"tags":["family"],"updated_at":"2020-01-02T03:04:05Z"}`+"\n"))
+	}
 }
 
 // hashTree maps every regular file below root (slash-separated, relative) to
@@ -128,6 +134,15 @@ func hashTree(t *testing.T, root string) map[string]string {
 	return hashes
 }
 
+// itemClasses counts a receipt's listed items by class.
+func itemClasses(receipt RecoveryReceipt) map[PrivateStateClass]int {
+	counts := map[PrivateStateClass]int{}
+	for _, item := range receipt.Items {
+		counts[item.Class]++
+	}
+	return counts
+}
+
 func itemByPath(receipt RecoveryReceipt, itemPath string) (RecoveryItem, bool) {
 	for _, item := range receipt.Items {
 		if item.Path == itemPath {
@@ -150,6 +165,8 @@ func TestPlanPrivatePreservationClassifiesByClass(t *testing.T) {
 	}
 
 	seedLeftoverPrivateState(t, repositoryPath, "11111111-1111-4111-8111-111111111111")
+	// A file under user/assets/ that no entry mirrors is not a sidecar.
+	strayUserFile := layoutString(layout.AssetSidecarDir().Child("notes.txt"))
 	// A receipt of an earlier registration and the bytes it moved are its own.
 	earlier := uuid.NewString()
 	earlierReceipt := RecoveryReceipt{ReceiptID: earlier, Event: RecoveryEventOpen, RecordedAt: time.Now()}
@@ -162,6 +179,7 @@ func TestPlanPrivatePreservationClassifiesByClass(t *testing.T) {
 	for name, content := range map[string][]byte{
 		earlierReceiptFile: data,
 		earlierMoved:       []byte("moved earlier"),
+		strayUserFile:      []byte("not a sidecar"),
 	} {
 		target := filepath.Join(repositoryPath, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
@@ -187,7 +205,12 @@ func TestPlanPrivatePreservationClassifiesByClass(t *testing.T) {
 	if receipt.Trash.Files != 2 || receipt.Logs.Files != 2 || receipt.Derived.Files != 1 || receipt.ItemsTruncated != 0 {
 		t.Fatalf("summaries: trash=%+v logs=%+v derived=%+v truncated=%d", receipt.Trash, receipt.Logs, receipt.Derived, receipt.ItemsTruncated)
 	}
-	for _, summarized := range []string{leftoverTrashFile, leftoverTrashInfo, leftoverOpsLog, leftoverFaceCrop} {
+	// The asset sidecar mirror is one class summary, like Trash and logs:
+	// never an item, so never deletable and never counted as unknown.
+	if receipt.AssetSidecars.Files != 2 || receipt.AssetSidecars.Bytes <= 0 {
+		t.Fatalf("asset sidecar summary = %+v, want both sidecars", receipt.AssetSidecars)
+	}
+	for _, summarized := range []string{leftoverTrashFile, leftoverTrashInfo, leftoverOpsLog, leftoverFaceCrop, leftoverSidecar, leftoverNested} {
 		if _, listed := itemByPath(receipt, summarized); listed {
 			t.Fatalf("%s is listed as an item; it is summarized by class", summarized)
 		}
@@ -219,6 +242,9 @@ func TestPlanPrivatePreservationClassifiesByClass(t *testing.T) {
 	unknown, ok := itemByPath(receipt, leftoverUnknown)
 	if !ok || unknown.Class != PrivateClassUnknown || unknown.Disposition != DispositionPreserved {
 		t.Fatalf("unknown item = %+v", unknown)
+	}
+	if stray, ok := itemByPath(receipt, strayUserFile); !ok || stray.Class != PrivateClassUnknown {
+		t.Fatalf("a non-sidecar file under user/assets = %+v, listed %t; want unknown", stray, ok)
 	}
 	legacy, ok := itemByPath(receipt, leftoverLegacy)
 	if !ok || legacy.Class != PrivateClassUnknown || legacy.Detail == "" {

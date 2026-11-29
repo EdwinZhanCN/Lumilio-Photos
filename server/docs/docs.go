@@ -9487,6 +9487,7 @@ const docTemplate = `{
                         "enum": [
                             "trash",
                             "studio",
+                            "asset_sidecars",
                             "staging",
                             "logs",
                             "derived",
@@ -9547,6 +9548,10 @@ const docTemplate = `{
                     "actor": {
                         "example": "web:user:1",
                         "type": "string"
+                    },
+                    "asset_sidecar_files": {
+                        "example": 340,
+                        "type": "integer"
                     },
                     "derived_files": {
                         "example": 12,
@@ -10380,6 +10385,10 @@ const docTemplate = `{
             },
             "dto.SetupPrimaryRecoveryDTO": {
                 "properties": {
+                    "asset_sidecar_files": {
+                        "example": 340,
+                        "type": "integer"
+                    },
                     "derived_files": {
                         "example": 12,
                         "type": "integer"

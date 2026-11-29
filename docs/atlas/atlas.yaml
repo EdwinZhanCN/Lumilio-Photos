@@ -570,6 +570,33 @@ rules:
         - server/internal/storage/repository_fs.go
         - server/internal/storage/recovery
 
+  # Portable asset sidecars (docs/exec-plans/active/portable-asset-sidecars.md):
+  # the sidecar package reads and writes only through a RepositoryFS, so every
+  # access stays inside the Repository's os.Root, counts as a handle the
+  # maintenance barrier drains, and opens one name at a time.
+  - id: asset-sidecar-io
+    why: asset sidecars are read and written only through RepositoryFS, never through a host path or the os package
+    calls:
+      targets:
+        - (*server/internal/storage.RepositoryFS).LocalPrivatePath
+        - (*server/internal/storage.RepositoryFS).LocalMediaPath
+        - os.Open
+        - os.OpenFile
+        - os.OpenRoot
+        - os.Create
+        - os.CreateTemp
+        - os.ReadFile
+        - os.WriteFile
+        - os.ReadDir
+        - os.Stat
+        - os.Lstat
+        - os.Mkdir
+        - os.MkdirAll
+        - os.Rename
+        - os.Remove
+        - os.RemoveAll
+      forbid: [server/internal/storage/assetsidecar]
+
   # ------------------------------------------------------ desktop
   - id: desktop-marker-parsing
     why: the Desktop asks server/app about portable markers; the Server's typed readers are the only marker parsers

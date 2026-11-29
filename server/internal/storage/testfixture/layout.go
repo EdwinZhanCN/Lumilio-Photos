@@ -53,12 +53,14 @@ const (
 
 // The private paths the fixtures write, built by the layout package.
 var (
-	TrashPath       = must(layout.TrashFile(uuid.MustParse(TrashID), "deleted.png"))
-	TrashInfo       = must(layout.TrashInfo(uuid.MustParse(TrashID)))
-	StudioPath      = must(layout.Studio(uuid.MustParse(AssetID)))
-	LeftoverUpload  = must(layout.UploadFile(uuid.MustParse(SessionID), "abandoned.part"))
-	LeftoverFailed  = must(layout.QuarantineUploadFile(uuid.MustParse(SessionID), "abandoned.part"))
-	LeftoverUnknown = layout.PrivateRoot + "/unknown-child/opaque.bin"
+	TrashPath  = must(layout.TrashFile(uuid.MustParse(TrashID), "deleted.png"))
+	TrashInfo  = must(layout.TrashInfo(uuid.MustParse(TrashID)))
+	StudioPath = must(layout.Studio(uuid.MustParse(AssetID)))
+	// AssetSidecarPath is the portable sidecar of OriginalPath.
+	AssetSidecarPath = must(layout.AssetSidecar(mediaPath(OriginalPath)))
+	LeftoverUpload   = must(layout.UploadFile(uuid.MustParse(SessionID), "abandoned.part"))
+	LeftoverFailed   = must(layout.QuarantineUploadFile(uuid.MustParse(SessionID), "abandoned.part"))
+	LeftoverUnknown  = layout.PrivateRoot + "/unknown-child/opaque.bin"
 )
 
 func must(p layout.Path, err error) string {
@@ -66,6 +68,14 @@ func must(p layout.Path, err error) string {
 		panic(err)
 	}
 	return p.String()
+}
+
+func mediaPath(value string) layout.Path {
+	p, err := layout.ParseMedia(value)
+	if err != nil {
+		panic(err)
+	}
+	return p
 }
 
 // Timestamp is the stable timestamp used in markers, sidecars and file mtimes.
@@ -176,6 +186,13 @@ func NewLeftoverPrimary(t testing.TB) (Location, Repository) {
 			"width": 2, "height": 2,
 		},
 		"adjustments": map[string]any{"exposure": 0.5},
+	})
+	// Exact format-1 asset sidecar wire format, parsed by the production
+	// reader in its own tests. It is bound to the retained original.
+	writeJSON(t, primary.Path, AssetSidecarPath, map[string]any{
+		"format": 1, "hash_algorithm": "blake3-v1", "content_hash": contentHash(original),
+		"size": len(original), "rating": 4, "liked": true, "tags": []string{"family", "sunset"},
+		"updated_at": Timestamp(),
 	})
 	write(t, primary.Path, LeftoverUpload, []byte("uncommitted incoming bytes\n"))
 	write(t, primary.Path, LeftoverFailed, []byte("failed staging bytes\n"))

@@ -2,8 +2,10 @@
 
 Status: active, created 2026-10-28. Phase 0 (SC0) is done (2026-11-29, #292): the
 fresh-catalog loss test and the sidecar name-limit rule landed, and the
-classification check found one gap for SC1 (see the Phase 0 results). Next
-step: SC1. The owner decided the
+classification check found one gap for SC1 (see the Phase 0 results). Phase 1
+(SC1) is done (2026-11-29, #293): the `storage/assetsidecar` package, the inverse
+path parser, the typed skips, and the mirror as a private-state class summary
+(see the Phase 1 results). Next step: SC2. The owner decided the
 format, the location, and the first-phase scope on 2026-10-28 (see
 Decisions). It runs as steps SC0–SC4 of
 [rc1-sequence.md](rc1-sequence.md). These come after the
@@ -55,8 +57,10 @@ not a second source of truth.
   `.lumilio/user/assets/<entry path>.json`, which mirrors the entry's
   repository-relative path. It is built only by `layout.AssetSidecar`. Studio
   records live beside it in `user/studio/`.
-- **Content is bound to bytes.** A sidecar records the entry's `content_id`.
-  A reader applies it only when the content hash proves the match, the same
+- **Content is bound to bytes.** A sidecar records the entry's `content_id`:
+  its portable content identity (hash algorithm, full hash, and size), because
+  the catalog's `content_id` column is a per-catalog UUID (see the Phase 1
+  results). A reader applies it only when the content hash proves the match, the same
   rule as "proven content hash, size and source or nothing" for Studio in
   the storage command boundary record. A sidecar left over from a replaced
   file is ignored and is later rewritten or removed.
@@ -231,6 +235,110 @@ not a second source of truth.
 - Cover the round trip, tolerance of added fields, a mismatched
   `content_id`, and a torn temp file left behind by a crash.
 
+**Phase 1 results (SC1, 2026-11-29, #293).**
+
+- **The package** is `server/internal/storage/assetsidecar` (storage group).
+  It imports `storage` for `RepositoryFS`, so `storage` itself never imports
+  it; the path inverse lives in `layout`.
+- **Format 1, pinned byte for byte** by `TestMarshalPinsFormatOne`.
+  `Record.Marshal` writes it canonically (tags sorted and unique,
+  `updated_at` in UTC, two-space indent, final newline), so a repeated pass
+  rewrites the same bytes:
+
+  ```json
+  {
+    "format": 1,
+    "hash_algorithm": "blake3-v1",
+    "content_hash": "<64 lower-case hex>",
+    "size": 1234,
+    "rating": 4,
+    "liked": true,
+    "tags": [
+      "family",
+      "sunset"
+    ],
+    "updated_at": "2026-11-29T10:11:12.345Z"
+  }
+  ```
+
+  - Every fact is always spelled: `rating` is `null` when the catalog holds
+    none, else 0–5; `tags` is `[]` when there are none.
+  - *Content binding (decision).* The contract's `content_id` is recorded as
+    the content identity triple `hash_algorithm` / `content_hash` / `size`,
+    the same fields as the Trash info sidecar. The catalog's
+    `content_objects.content_id` is a fresh `uuid.New()` per catalog
+    (`scan` hash commit), so a fresh catalog could never match it; the hash
+    triple is what another catalog can prove.
+  - `Parse` accepts format 1 with added fields and refuses anything else
+    with `ErrFormat`. There is no owner field.
+- **API.** All three open nothing and wait for nothing, so a caller holds its
+  handle only for the disk work:
+  - `Write(files *storage.RepositoryFS, entry layout.Path, record Record) (Skip, error)`
+    marshals, checks the path, makes the mirror directories, and publishes
+    through `RepositoryFS.WritePrivateFileAtomic` (temp in `work/tmp`, then an
+    atomic rename).
+  - `Delete(files, entry) (Skip, error)` removes the sidecar, then every
+    mirror directory it emptied, never `user/assets/` itself. An absent
+    sidecar is already done.
+  - `Read(files, entry, content Content) (Record, error)` returns the record
+    only when `content` equals the recorded identity. Otherwise it returns
+    `ErrContentMismatch`, `ErrNoSidecar` (no file, an unrepresentable name, or
+    an obstruction), or an `ErrFormat` error.
+  - `Facts.Empty()` (unrated or rating 0, not liked, no tags) tells the
+    drain to delete instead of write.
+- **Typed skips.** A `Skip` is not an error; the zero value means applied.
+  - `sidecar_name_too_long` (`SkipNameTooLong`): `layout.AssetSidecar`
+    returned `ErrAssetSidecarUnrepresentable`.
+  - `sidecar_path_obstructed` (`SkipPathObstructed`): walking from the top
+    of `user/assets/` down with `RepositoryFS.Lstat` (new; `Exists` now uses
+    it) finds a directory, symbolic link, or other non-file at the sidecar
+    path, or a non-directory where a parent belongs. On a case-insensitive
+    volume any spelling of the name collides, and the test covers it there.
+    A write that fails because something took the path after the check is
+    re-inspected and reported as the same skip. Neither `Write` nor `Delete`
+    removes or renames what holds the path.
+- **The inverse parser** is `layout.AssetSidecarEntry(p) (entry, ok)`. It
+  accepts only a path that `layout.AssetSidecar` would build from that entry
+  (`TestAssetSidecarEntryInvertsAssetSidecar` round-trips and lists the
+  refusals).
+- **Torn temps.** A crash leaves the bytes in `work/tmp/<uuid>`, never under
+  `user/assets/`, so no reader sees them (`TestATornTemporaryIsNeverReadAsASidecar`).
+  Startup recovery already moves every dead `work/` file under a startup
+  receipt (`recovery.TestPrepareRepositoryRepairsTheLayoutAndQuarantinesDeadWork`),
+  where the Recovery inventory lists it as staging for export or deletion;
+  nothing new cleans it.
+- **Private preservation.** `planPrivatePreservation` counts every file
+  under `user/` that `AssetSidecarEntry` accepts into the receipt summary
+  `asset_sidecars` (`files`, `bytes`), beside `trash`, `logs`, and
+  `derived`. A sidecar is never an item, so the inventory offers no delete
+  and setup never counts it as unknown. A file under `user/assets/` that no
+  entry mirrors stays an unknown item.
+  - The class code is `asset_sidecars`, in the recovery item class enum like
+    the other summarized classes. Its Web copy is "Ratings, likes and tags" /
+    "评分、喜欢和标签".
+  - DTOs: `asset_sidecar_files` on `SetupPrimaryRecoveryDTO` (setup review
+    and adopt response) and on `RepositoryRecoveryReceiptDTO`.
+  - The setup preview now carries the receipt, and the DTO folds it into
+    class counts in one place (it was folded twice). The setup adopt review
+    shows the new row.
+- **Guardrail.** The Atlas `calls` rule `asset-sidecar-io` forbids the
+  package from calling `RepositoryFS.LocalPrivatePath`, `LocalMediaPath`,
+  and the `os` file functions, so every read and write stays inside the
+  Repository's `os.Root`.
+- **For SC2.**
+  - The content identity comes from the entry's `content_objects` row
+    (`hash_algorithm`, `full_hash`, `file_size`).
+  - `updated_at` must be when the facts changed. `assets.updated_at` also
+    moves for unrelated updates, so the drain needs a facts timestamp: for
+    example the outbox row's enqueue time, taken by the trigger.
+  - The drain records the returned skip per entry in the catalog. It retries
+    an error and the obstruction skip on the Asset's next drain, and the
+    name skip only when the entry's path changes.
+  - `Delete` prunes emptied mirror directories. A concurrent `Write` into a
+    directory pruned between its `mkdir` and its rename fails with a plain
+    error, which the next drain retries. Either drain one Asset per
+    Repository at a time, or accept the retry.
+
 ### Phase 2 — Change capture and drain
 
 - Add `asset_sidecar_outbox` and its triggers to the catalog baseline. Follow
@@ -267,6 +375,10 @@ not a second source of truth.
   Events, and share links still need a backup. Use the canonical terminology
   registry and extract-then-fill i18n.
 - Update the user docs on the site, in `en/` and `zh-cn/`.
+- The Recovery inventory labels every quarantined `WritePrivateFileAtomic`
+  temp "Unfinished upload", so a torn sidecar temp (SC1) is mislabeled. Give
+  quarantined private temps a label that matches what they are (found by
+  SC1, 2026-11-29).
 - Extract the decisions into a record that supersedes the 10-26 row, and
   cross-link the two.
 

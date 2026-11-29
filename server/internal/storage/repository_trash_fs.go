@@ -170,20 +170,28 @@ func (r *RepositoryFS) SameFile(left, right layout.Path) (bool, error) {
 
 // Exists reports whether a repository path names any directory entry.
 func (r *RepositoryFS) Exists(repositoryPath layout.Path) (bool, error) {
+	_, err := r.Lstat(repositoryPath)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+// Lstat describes the directory entry a repository path names without
+// following it, so a caller can tell a file from what else holds its name.
+func (r *RepositoryFS) Lstat(repositoryPath layout.Path) (fs.FileInfo, error) {
 	local, err := repositoryPath.Local()
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	root, done, err := r.withRoot()
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	defer done()
-	if _, err := root.Lstat(local); err == nil {
-		return true, nil
-	} else if errors.Is(err, fs.ErrNotExist) {
-		return false, nil
-	} else {
-		return false, classifyRepositoryEntryError(repositoryPath.String(), err)
+	info, err := root.Lstat(local)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, classifyRepositoryEntryError(repositoryPath.String(), err)
 	}
+	return info, err
 }

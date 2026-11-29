@@ -149,6 +149,7 @@ type RepositoryRecoveryReceiptDTO struct {
 	SourceRepositoryID string    `json:"source_repository_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
 	TrashFiles         int       `json:"trash_files" example:"2"`
 	TrashBytes         int64     `json:"trash_bytes" example:"4096"`
+	AssetSidecarFiles  int       `json:"asset_sidecar_files" example:"340"`
 	LogFiles           int       `json:"log_files" example:"2"`
 	DerivedFiles       int       `json:"derived_files" example:"12"`
 	ItemsTruncated     int       `json:"items_truncated,omitempty" example:"0"`
@@ -160,7 +161,7 @@ type RepositoryRecoveryReceiptDTO struct {
 type RepositoryRecoveryItemDTO struct {
 	ID        string `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
 	ReceiptID string `json:"receipt_id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	Class     string `json:"class" example:"staging" enums:"trash,studio,staging,logs,derived,unknown"`
+	Class     string `json:"class" example:"staging" enums:"trash,studio,asset_sidecars,staging,logs,derived,unknown"`
 	Path      string `json:"path" example:".lumilio/work/uploads/550e8400-e29b-41d4-a716-446655440000/upload.part"`
 	Size      int64  `json:"size" example:"1048576"`
 	// Disposition is what became of the item: preserved or moved bytes await

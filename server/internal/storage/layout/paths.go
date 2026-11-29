@@ -119,6 +119,29 @@ func AssetSidecar(entry Path) (Path, error) {
 	return join(assetSidecarDir, mirrored)
 }
 
+// AssetSidecarEntry inverts [AssetSidecar]: it returns the media entry whose
+// sidecar p is. It reports false for any other path, including one below
+// user/assets/ that AssetSidecar would never build: no .json suffix, an
+// entry that is not media, or a name over [MaxNameBytes].
+func AssetSidecarEntry(p Path) (Path, bool) {
+	rest, ok := strings.CutPrefix(p.value, path.Join(PrivateRoot, assetSidecarDir)+"/")
+	if !p.IsPrivate() || !ok {
+		return Path{}, false
+	}
+	value, ok := strings.CutSuffix(rest, assetSidecarExt)
+	if !ok {
+		return Path{}, false
+	}
+	entry, err := ParseMedia(value)
+	if err != nil {
+		return Path{}, false
+	}
+	if mirrored, err := AssetSidecar(entry); err != nil || mirrored != p {
+		return Path{}, false
+	}
+	return entry, true
+}
+
 // AssetSidecarDir holds every asset sidecar.
 func AssetSidecarDir() Path { return mustJoin(assetSidecarDir) }
 

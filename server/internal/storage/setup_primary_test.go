@@ -90,7 +90,9 @@ func TestAdoptPrimaryRepositoryKeepsIdentityAndPreservesPrivateState(t *testing.
 	if got := review.Actions; len(got) != 2 || got[0] != SetupActionAdopt || got[1] != SetupActionFreshElsewhere {
 		t.Fatalf("actions = %v", got)
 	}
-	if p := review.Recovery; p == nil || p.TrashFiles != 2 || p.StudioRecords != 2 || p.StagingFiles != 3 || p.UnknownFiles < 1 || p.LogFiles < 1 {
+	if p := review.Recovery; p == nil || p.Receipt.Trash.Files != 2 || itemClasses(p.Receipt)[PrivateClassStudio] != 2 ||
+		itemClasses(p.Receipt)[PrivateClassStaging] != 3 || itemClasses(p.Receipt)[PrivateClassUnknown] < 1 || p.Receipt.Logs.Files < 1 ||
+		p.Receipt.AssetSidecars.Files != 2 {
 		t.Fatalf("recovery preview = %+v", review.Recovery)
 	}
 	if after := hashTree(t, repositoryPath); len(after) != len(before) {

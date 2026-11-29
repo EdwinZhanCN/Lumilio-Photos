@@ -18,7 +18,7 @@ repository-access plan
 ([decision record](../../../.agents/decisions/2026-11-29-repository-access-barrier.md)).
 Section-RA4 full run done 2026-11-29 on the Radxa at `bcdae5b4` (Server gate,
 all 9 Docker E2E slices with no flaky result, and Desktop tests). SC0 done
-2026-11-29 (#292). Next step: **SC1**.
+2026-11-29 (#292). SC1 done 2026-11-29 (#293). Next step: **SC2**.
 Update the row of each step in the PR that lands it.
 
 Goal: every open plan lands on `dev` in the order below, then the
@@ -107,7 +107,7 @@ the plan it names.
 | RA3 | **Done 2026-11-29 (#289).** Access Phase 3: nothing waits inside the catalog transaction; `tx-purity` clean for face apply | [decision record](../../../.agents/decisions/2026-11-29-repository-access-barrier.md) | RA2, RL3 | Face code is fixed before B6 moves it |
 | RA4 | **Done 2026-11-29 (#290).** Access Phases 4–5: short handle lifetimes; startup requeue of orphaned River jobs | [decision record](../../../.agents/decisions/2026-11-29-repository-access-barrier.md) | RA3 | |
 | SC0 | **Done 2026-11-29 (#292).** Sidecars Phase 0: fresh-catalog loss test; path-limit rule | [portable-asset-sidecars.md](portable-asset-sidecars.md) | RA4 | |
-| SC1 | Sidecars Phase 1: format, writer, reader | [portable-asset-sidecars.md](portable-asset-sidecars.md) | SC0 | |
+| SC1 | **Done 2026-11-29 (#293).** Sidecars Phase 1: format, writer, reader | [portable-asset-sidecars.md](portable-asset-sidecars.md) | SC0 | |
 | SC2 | Sidecars Phase 2: outbox triggers in the baseline, commit-woken drain under `work/` | [portable-asset-sidecars.md](portable-asset-sidecars.md) | SC1 | Rebuild `.local/dev` (baseline changed) |
 | SC3 | Sidecars Phase 3: read when an asset is created; the Phase 0 test is inverted | [portable-asset-sidecars.md](portable-asset-sidecars.md) | SC2 | |
 | SC4 | Sidecars Phases 4–5: lifecycle integration; copy, docs, and the superseding decision | [portable-asset-sidecars.md](portable-asset-sidecars.md) | SC3 | User-visible: release notes and adopt/open disclosures |
