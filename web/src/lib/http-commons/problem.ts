@@ -27,6 +27,7 @@ const KNOWN_TYPES = {
   "https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable": true,
   "https://lumilio.org/problems/media/image-embedding-missing": true,
   "https://lumilio.org/problems/media/invalid-request": true,
+  "https://lumilio.org/problems/repository/busy": true,
   "https://lumilio.org/problems/repository/conflict": true,
   "https://lumilio.org/problems/repository/scan-failed": true,
   "https://lumilio.org/problems/repository/scan-incomplete": true,
@@ -294,6 +295,11 @@ function localizeKnownProblem(
       return t(
         "apiErrors.repository.unavailable",
         "The Repository required for this operation is unavailable.",
+      );
+    case "https://lumilio.org/problems/repository/busy":
+      return t(
+        "apiErrors.repository.busy",
+        "A storage command is working on this Repository right now. Try again in a moment.",
       );
     case "https://lumilio.org/problems/repository/conflict":
       return localizeRepositoryConflict(facts.conflictType, t);

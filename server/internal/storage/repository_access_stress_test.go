@@ -30,6 +30,7 @@ import (
 	"server/internal/media/imaging"
 	"server/internal/service"
 	"server/internal/storage"
+	"server/internal/storage/access"
 	"server/internal/storage/scan"
 	"server/internal/storage/testfixture"
 )
@@ -45,10 +46,9 @@ const stressReconnects = 8
 // Upload merge, scan, face apply, and the reconciler run against one
 // Repository while it is moved and reconnected over and over, then removed.
 // Every operation must finish, done or refused, within its deadline, and no
-// goroutine may ever be parked waiting for a Repository lease to read it:
-// readers fail fast, they never queue.
+// goroutine may ever be parked waiting for a Repository on its way to a
+// handle: handles fail fast, they never queue.
 func TestRepositoryAccessStressNothingWaitsPastItsDeadline(t *testing.T) {
-	testfixture.AccessPhase0(t, "Phase 2 makes handles fail fast and Phase 4 shortens what holds them")
 	if err := imaging.StartVips(); err != nil {
 		t.Skipf("libvips is required for face crops: %v", err)
 	}
@@ -162,7 +162,7 @@ func TestRepositoryAccessStressNothingWaitsPastItsDeadline(t *testing.T) {
 		t.Error(stall)
 	}
 	if len(s.readerWaits) > 0 {
-		t.Errorf("%d goroutine samples were parked waiting for a Repository lease to read it; the first:\n%s",
+		t.Errorf("%d goroutine samples were parked waiting for a Repository to open a handle; the first:\n%s",
 			s.readerWaitCount, strings.Join(s.readerWaits, "\n\n"))
 	}
 	for name, done := range s.succeeded {
@@ -217,7 +217,7 @@ func newAccessStress(t *testing.T) *accessStress {
 	if err != nil {
 		t.Fatal(err)
 	}
-	files := storage.NewRepositoryFSFactory(storage.NewRepositoryAccessCoordinator(), database.Queries)
+	files := storage.NewRepositoryFSFactory(access.NewRepositoryAccessCoordinator(), database.Queries)
 	manager, err := storage.NewRepositoryManager(database.Writer, database.Reader, database.Queries, database.ReaderQueries, zap.NewNop(), nil, files)
 	if err != nil {
 		t.Fatal(err)
@@ -361,7 +361,8 @@ func (s *accessStress) stop() {
 }
 
 // sampleReaderWaits dumps every goroutine's stack continuously and keeps the
-// ones parked in a Repository read lease, until the returned stop is called.
+// ones parked waiting for a Repository on their way to a handle, until the
+// returned stop is called.
 func (s *accessStress) sampleReaderWaits() func() {
 	stop := make(chan struct{})
 	stopped := make(chan struct{})
@@ -395,13 +396,51 @@ func (s *accessStress) sampleReaderWaits() func() {
 	}
 }
 
-// parkedInReadLease reports a goroutine parked in today's lease for a read:
-// a RepositoryFS or RepositoryFile open, or a Storage Location root read.
-// Phase 2 deletes the lease, and readers then have nothing to park in.
+// parkedInReadLease reports a goroutine parked waiting for a Repository on
+// its way to a handle: a RepositoryFS or RepositoryFile open blocked on a
+// channel inside the access coordinator, its lifecycle mutex, or a
+// maintenance barrier's drain. Every Repository wait is built on a channel,
+// so this is where a reader that queued would park. Handles fail fast, so a
+// reader has nowhere to park: the coordinator's own mutex is held only to
+// update counters and is not a wait for a Repository.
 func parkedInReadLease(goroutine string) bool {
-	if !strings.Contains(goroutine, "[select") || !strings.Contains(goroutine, "storage.(*repositoryAccessLock).acquire") {
+	if !strings.Contains(goroutine, "[select") && !strings.Contains(goroutine, "[chan receive") {
 		return false
 	}
-	return strings.Contains(goroutine, "storage.(*RepositoryAccessCoordinator).acquireReadContext") ||
-		strings.Contains(goroutine, "storage.(*RepositoryAccessCoordinator).AcquireStorageLocationReadContext")
+	if !strings.Contains(goroutine, "storage.(*RepositoryFSFactory).OpenContext") {
+		return false
+	}
+	return strings.Contains(goroutine, "storage/access.(*RepositoryAccessCoordinator).") ||
+		strings.Contains(goroutine, "storage/access.(*lifecycleLock).acquire") ||
+		strings.Contains(goroutine, "storage/access.(*MaintenanceBarrier).DrainContext")
+}
+
+// The probe is what makes the stress test's "no reader parked" meaningful,
+// so it must recognize a reader parked in the coordinator and nothing else.
+func TestParkedReaderProbeRecognizesAReaderWaitingForARepository(t *testing.T) {
+	parked := `goroutine 7 [select]:
+server/internal/storage/access.(*lifecycleLock).acquire(0x1, {0x2, 0x3}, 0x1)
+	/server/internal/storage/repository_access.go:1 +0x1
+server/internal/storage.(*RepositoryFSFactory).OpenContext(0x1, {0x2, 0x3}, {0x4})
+	/server/internal/storage/repository_fs.go:1 +0x1`
+	if !parkedInReadLease(parked) {
+		t.Error("a reader parked in the lifecycle mutex was not recognized")
+	}
+	for name, goroutine := range map[string]string{
+		"running reader": strings.Replace(parked, "[select]", "[running]", 1),
+		"lifecycle operation": `goroutine 9 [select]:
+server/internal/storage/access.(*MaintenanceBarrier).DrainContext(0x1, {0x2, 0x3})
+	/server/internal/storage/repository_access.go:1 +0x1
+server/internal/storage.(*DefaultRepositoryManager).RemoveRepository(0x1)
+	/server/internal/storage/repo_manager.go:1 +0x1`,
+		"reader waiting for the catalog": `goroutine 8 [select]:
+database/sql.(*DB).conn(0x1, {0x2, 0x3}, 0x1)
+	/go/src/database/sql/sql.go:1 +0x1
+server/internal/storage.(*RepositoryFSFactory).OpenContext(0x1, {0x2, 0x3}, {0x4})
+	/server/internal/storage/repository_fs.go:1 +0x1`,
+	} {
+		if parkedInReadLease(goroutine) {
+			t.Errorf("%s was counted as a reader parked for a Repository", name)
+		}
+	}
 }

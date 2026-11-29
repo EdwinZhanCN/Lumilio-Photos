@@ -928,6 +928,7 @@ const docTemplate = `{
                         "https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable": "#/components/schemas/api.LumenImageSemanticAnalysisUnavailableProblemReference",
                         "https://lumilio.org/problems/media/image-embedding-missing": "#/components/schemas/api.MediaImageEmbeddingMissingProblemReference",
                         "https://lumilio.org/problems/media/invalid-request": "#/components/schemas/api.MediaInvalidRequestProblemReference",
+                        "https://lumilio.org/problems/repository/busy": "#/components/schemas/api.RepositoryBusyProblemReference",
                         "https://lumilio.org/problems/repository/conflict": "#/components/schemas/api.RepositoryConflictProblemReference",
                         "https://lumilio.org/problems/repository/scan-failed": "#/components/schemas/api.RepositoryScanFailedProblemReference",
                         "https://lumilio.org/problems/repository/scan-incomplete": "#/components/schemas/api.RepositoryScanIncompleteProblemReference",
@@ -1009,6 +1010,9 @@ const docTemplate = `{
                     },
                     {
                         "$ref": "#/components/schemas/api.MediaInvalidRequestProblemReference"
+                    },
+                    {
+                        "$ref": "#/components/schemas/api.RepositoryBusyProblemReference"
                     },
                     {
                         "$ref": "#/components/schemas/api.RepositoryConflictProblemReference"
@@ -1106,6 +1110,7 @@ const docTemplate = `{
                         "https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable": "#/components/schemas/api.LumenImageSemanticAnalysisUnavailableProblem",
                         "https://lumilio.org/problems/media/image-embedding-missing": "#/components/schemas/api.MediaImageEmbeddingMissingProblem",
                         "https://lumilio.org/problems/media/invalid-request": "#/components/schemas/api.MediaInvalidRequestProblem",
+                        "https://lumilio.org/problems/repository/busy": "#/components/schemas/api.RepositoryBusyProblem",
                         "https://lumilio.org/problems/repository/conflict": "#/components/schemas/api.RepositoryConflictProblem",
                         "https://lumilio.org/problems/repository/scan-failed": "#/components/schemas/api.RepositoryScanFailedProblem",
                         "https://lumilio.org/problems/repository/scan-incomplete": "#/components/schemas/api.RepositoryScanIncompleteProblem",
@@ -1190,6 +1195,9 @@ const docTemplate = `{
                     },
                     {
                         "$ref": "#/components/schemas/api.MediaInvalidRequestProblem"
+                    },
+                    {
+                        "$ref": "#/components/schemas/api.RepositoryBusyProblem"
                     },
                     {
                         "$ref": "#/components/schemas/api.RepositoryConflictProblem"
@@ -1291,6 +1299,54 @@ const docTemplate = `{
                     "instance",
                     "retry_after_seconds",
                     "status",
+                    "type"
+                ],
+                "type": "object"
+            },
+            "api.RepositoryBusyProblem": {
+                "additionalProperties": false,
+                "properties": {
+                    "instance": {
+                        "format": "uri",
+                        "pattern": "^urn:lumilio:problem:[0-9a-f]{32}$",
+                        "type": "string"
+                    },
+                    "status": {
+                        "const": 503,
+                        "type": "integer"
+                    },
+                    "type": {
+                        "const": "https://lumilio.org/problems/repository/busy",
+                        "format": "uri",
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "instance",
+                    "status",
+                    "type"
+                ],
+                "type": "object"
+            },
+            "api.RepositoryBusyProblemReference": {
+                "additionalProperties": false,
+                "properties": {
+                    "instance": {
+                        "format": "uri",
+                        "pattern": "^urn:lumilio:problem:[0-9a-f]{32}$",
+                        "type": "string"
+                    },
+                    "retryable": {
+                        "type": "boolean"
+                    },
+                    "type": {
+                        "const": "https://lumilio.org/problems/repository/busy",
+                        "format": "uri",
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "instance",
                     "type"
                 ],
                 "type": "object"
@@ -15428,6 +15484,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Internal server error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "Upload a single asset",
@@ -15589,6 +15655,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Internal server error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "Batch upload assets with chunk support",
@@ -15953,6 +16029,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Internal Server Error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "DeleteAssetsPermanently",
@@ -16148,6 +16234,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Internal Server Error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "EmptyAssetTrash",
@@ -17163,6 +17259,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Internal Server Error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "RestoreAssets",
@@ -17633,6 +17739,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Internal Server Error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "TrashAssets",
@@ -17796,6 +17912,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Internal server error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "Delete asset",
@@ -18200,6 +18326,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Internal server error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "Get web-optimized audio",
@@ -18556,6 +18692,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Internal server error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "Export asset",
@@ -18751,6 +18897,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Internal server error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "Get original file",
@@ -18975,6 +19131,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Internal Server Error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "Reprocess asset",
@@ -19047,6 +19213,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Internal server error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "Restore asset",
@@ -19119,6 +19295,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Internal server error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "Get asset edit sidecar",
@@ -19193,6 +19379,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Internal server error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "Update asset edit sidecar",
@@ -19536,6 +19732,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Internal server error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "Get asset thumbnail",
@@ -19624,6 +19830,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Internal server error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "Get web-optimized video",
@@ -22279,6 +22495,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Internal Server Error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "Merge a duplicate group",
@@ -24872,6 +25098,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Internal server error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "Get person cover",
@@ -25165,6 +25401,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Internal server error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "Get person face crop",
@@ -25729,6 +25975,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Not found"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "Get public share original file",
@@ -25794,6 +26050,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Not found"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "Get public share asset thumbnail",
@@ -25860,6 +26126,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Not found"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "Get public share asset web audio",
@@ -25926,6 +26202,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Not found"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "summary": "Get public share asset web video",
@@ -26145,6 +26431,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Internal server error"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "security": [
@@ -28274,6 +28570,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "OK"
+                    },
+                    "503": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/api.ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "security": [
@@ -28910,7 +29216,7 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Repository unavailable"
+                        "description": "Repository unavailable; or Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "security": [
@@ -29016,7 +29322,7 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Repository unavailable"
+                        "description": "Repository unavailable; or Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "security": [
@@ -29112,7 +29418,7 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Repository unavailable"
+                        "description": "Repository unavailable; or Repository busy: a storage command holds the Repository; retry after Retry-After"
                     }
                 },
                 "security": [

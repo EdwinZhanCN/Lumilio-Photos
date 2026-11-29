@@ -454,7 +454,7 @@ func (h *AssetHandler) BatchUploadAssets(c *gin.Context) {
 					Success:   false,
 					SessionID: sessionID,
 					FileName:  state.filename,
-					Problem:   newUploadProblem(false),
+					Problem:   newUploadProblem(errors.Is(err, storage.ErrRepositoryBusy)),
 				})
 				continue
 			}
@@ -483,17 +483,12 @@ func (h *AssetHandler) BatchUploadAssets(c *gin.Context) {
 		h.sessionManager.UpdateSessionStatus(ctx, sessionID, "merging")
 		mergeResult, err := h.chunkMerger.MergeChunks(ctx, repository, sessionID, state.info.TotalChunks, state.filename)
 		if err != nil {
-			// A session that cannot be assembled moves whole to quarantine.
-			if quarantineErr := h.stagingManager.QuarantineSession(ctx, repository, state.info.Session); quarantineErr != nil {
-				log.Printf("Failed to quarantine upload session %s: %v", sessionID, quarantineErr)
-			}
-			h.chunkMerger.ClearSession(sessionID)
-			h.sessionManager.EndSession(ctx, sessionID)
+			retryable := h.sessionManager.SettleFailedMerge(ctx, h.stagingManager, h.chunkMerger, repository, sessionID, state.info.Session, err)
 			results = append(results, dto.BatchUploadResultDTO{
 				Success:   false,
 				SessionID: sessionID,
 				FileName:  state.filename,
-				Problem:   newUploadProblem(false),
+				Problem:   newUploadProblem(retryable),
 			})
 			continue
 		}
@@ -516,7 +511,7 @@ func (h *AssetHandler) BatchUploadAssets(c *gin.Context) {
 				Success:   false,
 				SessionID: sessionID,
 				FileName:  state.filename,
-				Problem:   newUploadProblem(false),
+				Problem:   newUploadProblem(errors.Is(err, storage.ErrRepositoryBusy)),
 			})
 			continue
 		}

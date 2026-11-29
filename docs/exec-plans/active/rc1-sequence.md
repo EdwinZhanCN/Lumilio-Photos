@@ -13,7 +13,7 @@ the Radxa (2026-11-16), and the owner set it aside for now; RL0 went ahead
 of it. RL0 done 2026-11-16 (#278). RL1 done 2026-11-16 (#279). RL2 done 2026-11-16 (#280). RL3 done 2026-11-16 (#281). RL4 done 2026-11-16 (#282) and completed the
 repository layout plan. Section-RL4 full run done 2026-11-16 on the Radxa
 (Server gate, Docker E2E slices, and Desktop tests). RA0 done 2026-11-28
-(#286). RA1 done 2026-11-28 (#287). Next step: **RA2**.
+(#286). RA1 done 2026-11-28 (#287). RA2 done 2026-11-28 (#288). Next step: **RA3**.
 Update the row of each step in the PR that lands it.
 
 Goal: every open plan lands on `dev` in the order below, then the
@@ -98,7 +98,7 @@ the plan it names.
 | RL4 | **Done 2026-11-16 (#282).** Layout Phases 4–5: policies (rotation, cleaner, `work/` sweep, validation) and docs | [decision record](../../../.agents/decisions/2026-10-28-repository-private-layout.md) | RL3 | Two small phases, one PR |
 | RA0 | **Done 2026-11-28 (#286).** Access Phase 0: a failing test per audited path, plus the stress test | [repository-access-simplification.md](repository-access-simplification.md) | RL4 | The mitigation still ships until here |
 | RA1 | **Done 2026-11-28 (#287).** Access Phase 1: lock order in `architecture.md`; context-free acquisition removed; Atlas rule against unbounded waits | [repository-access-simplification.md](repository-access-simplification.md) | RA0 | |
-| RA2 | Access Phase 2: busy maps to retry; fail-fast handles; maintenance barrier | [repository-access-simplification.md](repository-access-simplification.md) | RA1 | SC's drain is written against fail-fast handles |
+| RA2 | **Done 2026-11-28 (#288).** Access Phase 2: busy maps to retry; fail-fast handles; maintenance barrier | [repository-access-simplification.md](repository-access-simplification.md) | RA1 | SC's drain is written against fail-fast handles |
 | RA3 | Access Phase 3: nothing waits inside the catalog transaction; `tx-purity` clean for face apply | [repository-access-simplification.md](repository-access-simplification.md) | RA2, RL3 | Face code is fixed before B6 moves it |
 | RA4 | Access Phases 4–5: short handle lifetimes; startup requeue of orphaned River jobs | [repository-access-simplification.md](repository-access-simplification.md) | RA3 | |
 | SC0 | Sidecars Phase 0: fresh-catalog loss test; path-limit rule | [portable-asset-sidecars.md](portable-asset-sidecars.md) | RA4 | |

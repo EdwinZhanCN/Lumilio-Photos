@@ -17,6 +17,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/media/hash"
+	"server/internal/storage/access"
 	"server/internal/storage/layout"
 	"server/internal/storage/pathsemantics"
 	"server/internal/storage/repocfg"
@@ -210,40 +211,42 @@ func TestRepositoryFSInspectHashesOpenedStableFile(t *testing.T) {
 	}
 }
 
-func TestRepositoryFSHoldsTheLifecycleLeaseUntilClose(t *testing.T) {
+func TestRepositoryFSCountsAsAnOpenHandleUntilClose(t *testing.T) {
 	t.Parallel()
 
 	repository := createRepositoryFSTestRoot(t)
 	writeRepositoryFSTestFile(t, repository.Path, "inbox/recent.jpg", []byte("recent"))
-	coordinator := NewRepositoryAccessCoordinator()
+	coordinator := access.NewRepositoryAccessCoordinator()
 	factory := NewRepositoryFSFactory(coordinator, nil)
 	repositoryFS, err := factory.OpenContext(context.Background(), repository)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	acquired := make(chan struct{})
-	released := make(chan struct{})
+	barrier := coordinator.EnterMaintenance(repository.RepoID)
+	defer barrier.Leave()
+	drained := make(chan error, 1)
 	go func() {
-		release := acquireMutationForTest(t, coordinator, repository.RepoID)
-		close(acquired)
-		<-released
-		release()
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		drained <- barrier.DrainContext(ctx)
 	}()
 	select {
-	case <-acquired:
-		t.Fatal("lifecycle mutation acquired while RepositoryFS was open")
+	case err := <-drained:
+		t.Fatalf("maintenance barrier drained while RepositoryFS was open: %v", err)
 	case <-time.After(25 * time.Millisecond):
 	}
 	if err := repositoryFS.Close(); err != nil {
 		t.Fatal(err)
 	}
 	select {
-	case <-acquired:
+	case err := <-drained:
+		if err != nil {
+			t.Fatalf("drain after RepositoryFS close: %v", err)
+		}
 	case <-time.After(time.Second):
-		t.Fatal("lifecycle mutation did not acquire after RepositoryFS close")
+		t.Fatal("maintenance barrier did not drain after RepositoryFS close")
 	}
-	close(released)
 	if _, err := repositoryFS.OpenMedia(mustUserMediaPath(t, "inbox/recent.jpg")); !errors.Is(err, ErrRepositoryFSClosed) {
 		t.Fatalf("open after close error = %v", err)
 	}
@@ -298,8 +301,8 @@ func TestRepositoryFSRefreshesCatalogPathAfterLifecycleMutation(t *testing.T) {
 	}
 	writeRepositoryFSTestFile(t, newPath, "Trips/current.jpg", []byte("current"))
 
-	coordinator := NewRepositoryAccessCoordinator()
-	release := acquireMutationForTest(t, coordinator, stale.RepoID)
+	coordinator := access.NewRepositoryAccessCoordinator()
+	release := enterMaintenanceForTest(t, coordinator, stale.RepoID)
 	if _, err := catalog.Queries.UpdateRepositoryPath(ctx, repo.UpdateRepositoryPathParams{
 		RepoID: stale.RepoID, Path: newPath, StorageLocationID: storageLocationID,
 		Reachability: dbtypes.RepositoryReachabilityActive, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),

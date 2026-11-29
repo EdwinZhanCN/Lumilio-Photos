@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log"
 	"path"
 	"sort"
 	"strings"
@@ -151,6 +152,24 @@ func (sm *SessionManager) EndSession(ctx context.Context, sessionID string) bool
 	_ = sm.removeManifest(ctx, session.RepositoryID, sessionID)
 	delete(sm.sessions, sessionID)
 	return true
+}
+
+// SettleFailedMerge decides what a session whose merge failed becomes, and
+// reports whether the client may retry it. A Repository under a maintenance
+// barrier refused the merge before it read a chunk, so the session stays as
+// it is for the retry. A session that cannot be assembled moves whole to
+// quarantine and ends.
+func (sm *SessionManager) SettleFailedMerge(ctx context.Context, staging storage.StagingManager, merger *ChunkMerger, repository repo.Repository, sessionID string, session uuid.UUID, cause error) bool {
+	if errors.Is(cause, storage.ErrRepositoryBusy) {
+		sm.UpdateSessionStatus(ctx, sessionID, "uploading")
+		return true
+	}
+	if quarantineErr := staging.QuarantineSession(ctx, repository, session); quarantineErr != nil {
+		log.Printf("Failed to quarantine upload session %s: %v", sessionID, quarantineErr)
+	}
+	merger.ClearSession(sessionID)
+	sm.EndSession(ctx, sessionID)
+	return false
 }
 
 func (sm *SessionManager) GetAllSessions() []*UploadSession {

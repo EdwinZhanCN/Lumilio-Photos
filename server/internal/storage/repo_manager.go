@@ -19,6 +19,7 @@ import (
 	"server/internal/catalog/repo"
 	"server/internal/foundation/logging"
 	"server/internal/lifecycle"
+	"server/internal/storage/access"
 	"server/internal/storage/layout"
 	"server/internal/storage/marker"
 	"server/internal/storage/pathsemantics"
@@ -163,7 +164,7 @@ type RepositoryManager interface {
 	HostOwnerID(ctx context.Context) (*int32, error)
 
 	// RenameRepository changes only the raw display name, re-reading the
-	// catalog row and the complete marker under the mutation lease; the
+	// catalog row and the complete marker under the lifecycle mutex; the
 	// result carries the journal receipt a retry with the same request ID
 	// receives again.
 	RenameRepository(ctx context.Context, id, name string, request ...LifecycleRequest) (*RepositoryRenameResult, error)
@@ -336,9 +337,9 @@ func (rm *DefaultRepositoryManager) HostOwnerID(ctx context.Context) (*int32, er
 }
 
 // addRepository registers an existing repository with the catalog. Its
-// callers (open, register-copy, adopt-primary) hold the Storage Location
-// read lease and the Repository write lease already: leases are not
-// reentrant, so it never takes them itself.
+// callers (open, register-copy, adopt-primary) hold the Storage Location's
+// lifecycle mutex shared and the Repository's lifecycle mutex already: the
+// mutexes are not reentrant, so it never takes them itself.
 func (rm *DefaultRepositoryManager) addRepository(ctx context.Context, path string, defaultOwnerID *int32, role dbtypes.RepoRole, storageLocationID ...uuid.UUID) (*repo.Repository, error) {
 	// Clean and validate path
 	cleanPath, err := CanonicalizeRepositoryPath(path)
@@ -939,12 +940,12 @@ func (rm *DefaultRepositoryManager) RemoveRepository(ctx context.Context, id str
 		return LifecycleReceipt{}, err
 	}
 	// The projected facts give a typed refusal before any barrier; the
-	// decision that counts is re-derived on the row read under the lease.
+	// decision that counts is re-derived on the row read under the lifecycle
+	// mutex.
 	if err := rm.admitRepositoryAction(ctx, existing, ActionDetach); err != nil {
 		return LifecycleReceipt{}, err
 	}
-	coordinator := rm.files.AccessCoordinator()
-	releaseMutation, err := coordinator.AcquireMutationsContext(ctx, []uuid.UUID{repoUUID})
+	releaseMutation, err := rm.acquireRepositoryMutationContext(ctx, repoUUID)
 	if err != nil {
 		return LifecycleReceipt{}, fmt.Errorf("%w: repository is busy: %v", ErrRepositoryBusy, err)
 	}
@@ -989,9 +990,19 @@ func (rm *DefaultRepositoryManager) RemoveRepository(ctx context.Context, id str
 		return receiptFor(operation, true), nil
 	}
 	failPrepared := func(cause error) (LifecycleReceipt, error) {
-		_ = rm.failLifecycleOperation(ctx, operation.OperationID, true, cause, nil)
+		// The drain can end with ctx, so the refusal is recorded on a cleanup
+		// context: the journal never stays prepared for a removal that did
+		// not run.
+		cleanup, cancel := catalogtx.CleanupContext(ctx)
+		defer cancel()
+		_ = rm.failLifecycleOperation(cleanup, operation.OperationID, true, cause, nil)
 		return LifecycleReceipt{}, cause
 	}
+	// The barrier refuses new handles from here, in memory and then in the
+	// catalog row, and the removal waits for the open ones to close: no
+	// handle writes into the tree after the removal commits.
+	barrier := rm.enterMaintenance(repoUUID)
+	defer barrier.Leave()
 	if _, err := rm.queries.BeginRepositoryMaintenance(ctx, repo.BeginRepositoryMaintenanceParams{
 		RepoID: repoUUID, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 	}); err != nil {
@@ -1012,6 +1023,9 @@ func (rm *DefaultRepositoryManager) RemoveRepository(ctx context.Context, id str
 			UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 		})
 	}()
+	if err := barrier.DrainContext(ctx); err != nil {
+		return failPrepared(err)
+	}
 	tx, err := rm.writer.BeginTx(ctx, catalogtx.OperationRepositoryRemove, nil)
 	if err != nil {
 		return failPrepared(fmt.Errorf("begin repository removal: %w", err))
@@ -1024,8 +1038,8 @@ func (rm *DefaultRepositoryManager) RemoveRepository(ctx context.Context, id str
 		return failPrepared(cause)
 	}
 	queries := rm.queries.WithTx(tx.Raw())
-	// The repository mutation lock prevents new or running repository compute
-	// from crossing this transaction. Catalog cascades remove its durable
+	// The maintenance barrier keeps every handle out of this transaction, and
+	// the catalog row refuses new repository compute. Catalog cascades remove its durable
 	// desired state; the disposable River projection is not part of removal.
 	// Logical media and stacks are projections of Assets, not repository-owned
 	// filesystem entries. Rehome them before deleting the repository whenever a
@@ -1196,13 +1210,13 @@ func directoryTreeSize(root string) (int64, error) {
 
 // BeginRepositoryWork establishes the repository's own persistent activity gate
 // used by lifecycle maintenance. Its callers publish only catalog/queue intent, so
-// they deliberately do not take the repository's filesystem mutation lease:
-// waiting for active media readers would put an unbounded filesystem operation
-// on a synchronous request path. The activity compare-and-swap admits work only
+// they deliberately take neither the lifecycle mutex nor the maintenance
+// barrier: waiting for active media readers would put an unbounded
+// filesystem operation on a synchronous request path. The activity compare-and-swap admits work only
 // while the child itself is reachable and idle, and serializes enqueue with
 // repository removal; the worker resolves the current Location again before
 // execution. Parent Storage Location health, status, marker, and lifecycle
-// leases never participate in admission.
+// mutexes never participate in admission.
 //
 // Callers must invoke the returned release function after their catalog write
 // or queue-enqueue section.
@@ -1329,7 +1343,7 @@ var (
 )
 
 // RenameRepository changes only the raw display name. Everything that decides
-// the outcome is read under the mutation lease: the current catalog row (a
+// the outcome is read under the lifecycle mutex: the current catalog row (a
 // reconnect may have moved the Repository), the role-aware policy on those
 // facts, and the complete marker at the current path. The marker is replaced
 // with a guarded atomic write that refuses a changed identity, and so is the
@@ -1352,8 +1366,10 @@ func (rm *DefaultRepositoryManager) RenameRepository(ctx context.Context, id, na
 	if testHookBeforeRenameLease != nil {
 		testHookBeforeRenameLease()
 	}
-	coordinator := rm.files.AccessCoordinator()
-	releaseRepository, err := coordinator.AcquireMutationsContext(ctx, []uuid.UUID{repositoryID})
+	// Rename takes only the lifecycle mutex: it rewrites the marker's name
+	// with a guarded replace and changes no path, so open handles stay
+	// valid and nothing waits for them.
+	releaseRepository, err := rm.acquireRepositoryMutationContext(ctx, repositoryID)
 	if err != nil {
 		return nil, fmt.Errorf("%w: repository is busy: %v", ErrRepositoryBusy, err)
 	}
@@ -1470,27 +1486,33 @@ func (rm *DefaultRepositoryManager) repoAudit(repoPath string) logging.Repositor
 	return rm.auditProvider.ForPath(repoPath)
 }
 
+// acquireRepositoryMutationContext takes one Repository's lifecycle mutex.
+// It excludes other lifecycle operations and the reconciler; handles never
+// take it.
 func (rm *DefaultRepositoryManager) acquireRepositoryMutationContext(ctx context.Context, repositoryID uuid.UUID) (func(), error) {
 	if rm == nil || rm.files == nil || rm.files.AccessCoordinator() == nil {
 		return func() {}, nil
 	}
-	return rm.files.AccessCoordinator().AcquireMutationsContext(ctx, []uuid.UUID{repositoryID})
+	return rm.files.AccessCoordinator().AcquireRepositoryLifecycleContext(ctx, []uuid.UUID{repositoryID})
 }
 
-// acquireLifecycleLeases takes a Storage Location's read lease and then the
-// write leases of repositoryIDs, in the lock order of docs/architecture.md.
-// Neither wait outlasts ctx (or RepositoryLeaseWait without a deadline): a
-// busy lease returns ErrRepositoryBusy and leaves nothing held.
+// acquireLifecycleLeases takes a Storage Location's lifecycle mutex shared
+// and then the lifecycle mutexes of repositoryIDs, in the lock order of
+// docs/architecture.md. Neither wait outlasts ctx (or access.RepositoryLeaseWait
+// without a deadline): a busy mutex returns ErrRepositoryBusy and leaves
+// nothing held. Handles never take these mutexes, so holding them does not
+// keep a reader out; an operation that must is a barrier operation and also
+// enters maintenance ([DefaultRepositoryManager.enterMaintenance]).
 func (rm *DefaultRepositoryManager) acquireLifecycleLeases(ctx context.Context, storageLocationID uuid.UUID, repositoryIDs ...uuid.UUID) (func(), error) {
 	if rm == nil || rm.files == nil || rm.files.AccessCoordinator() == nil {
 		return func() {}, nil
 	}
 	coordinator := rm.files.AccessCoordinator()
-	releaseStorageLocation, err := coordinator.AcquireStorageLocationReadContext(ctx, storageLocationID)
+	releaseStorageLocation, err := coordinator.AcquireStorageLocationChildLifecycleContext(ctx, storageLocationID)
 	if err != nil {
 		return nil, fmt.Errorf("%w: Storage Location is busy: %v", ErrRepositoryBusy, err)
 	}
-	releaseRepositories, err := coordinator.AcquireMutationsContext(ctx, repositoryIDs)
+	releaseRepositories, err := coordinator.AcquireRepositoryLifecycleContext(ctx, repositoryIDs)
 	if err != nil {
 		releaseStorageLocation()
 		return nil, fmt.Errorf("%w: repository is busy: %v", ErrRepositoryBusy, err)
@@ -1499,6 +1521,16 @@ func (rm *DefaultRepositoryManager) acquireLifecycleLeases(ctx context.Context, 
 		releaseRepositories()
 		releaseStorageLocation()
 	}, nil
+}
+
+// enterMaintenance puts Repositories under the maintenance barrier. The
+// caller holds their lifecycle mutexes, defers Leave, and drains the barrier
+// before it changes a path or an identity.
+func (rm *DefaultRepositoryManager) enterMaintenance(repositoryIDs ...uuid.UUID) *access.MaintenanceBarrier {
+	if rm == nil || rm.files == nil {
+		return nil
+	}
+	return rm.files.AccessCoordinator().EnterMaintenance(repositoryIDs...)
 }
 
 func normalizeRepoRole(role dbtypes.RepoRole) dbtypes.RepoRole {

@@ -2,9 +2,11 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"server/internal/api/problem"
+	"server/internal/storage"
 
 	"github.com/gin-gonic/gin"
 )
@@ -56,9 +58,26 @@ func JSONOK(c *gin.Context, data any) {
 	c.JSON(http.StatusOK, data)
 }
 
+// RepositoryBusyRetryAfter is the Retry-After, in seconds, of the
+// repository/busy Problem: a maintenance barrier lasts one storage command.
+const RepositoryBusyRetryAfter = "5"
+
 // WriteProblem is the only HTTP Problem emitter. Public fields come from the
 // closed registry; the private cause is retained only for request logging.
+//
+// A cause that wraps [storage.ErrRepositoryBusy] is answered with the
+// retryable repository/busy Problem and Retry-After, whatever the handler
+// mapped it to: a Repository under a maintenance barrier refuses the handle
+// at once, and that refusal is never missing, offline, or internal. The
+// storage commands' own storage/busy refusal is kept.
 func WriteProblem(c *gin.Context, failure problem.Failure) {
+	if cause := failure.Cause(); cause != nil && errors.Is(cause, storage.ErrRepositoryBusy) &&
+		failure.Type() != problem.StorageBusy.Type {
+		failure = problem.New(problem.RepositoryBusy, cause)
+	}
+	if failure.Type() == problem.RepositoryBusy.Type {
+		c.Header("Retry-After", RepositoryBusyRetryAfter)
+	}
 	instance := problem.NewInstance()
 	body, err := json.Marshal(failure.Body(instance))
 	if err != nil {

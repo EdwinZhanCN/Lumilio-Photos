@@ -49,8 +49,9 @@ func (rm *DefaultRepositoryManager) ReconcileAll(ctx context.Context) error {
 
 // reconcileWait bounds one repository's reconciliation. The pass is a
 // background backstop that retries on the next tick, so it gives up on a busy
-// repository instead of holding its lifecycle lease while it waits for
-// SQLite's writer, which may itself be waiting for a media handle.
+// repository instead of holding its lifecycle mutex while it waits for
+// SQLite's writer, which a lifecycle operation waiting for that mutex may
+// need.
 const reconcileWait = 10 * time.Second
 
 func (rm *DefaultRepositoryManager) reconcileRepository(ctx context.Context, current repo.Repository) error {
@@ -58,9 +59,9 @@ func (rm *DefaultRepositoryManager) reconcileRepository(ctx context.Context, cur
 		return nil
 	}
 	// The steady state changes nothing, so it is decided without the lifecycle
-	// lease. Taking that exclusive lease on every tick queued a writer ahead of
-	// every new media handle, and deadlocked against a handle that needed a
-	// second lease or SQLite's writer before it could close.
+	// mutex. The reconciler takes only that mutex, never the maintenance
+	// barrier: it writes reachability and the config cache and moves no path,
+	// so open handles stay valid and no handle waits for it.
 	reachability, config, known := rm.inspectRepositoryOnDisk(current)
 	if !known {
 		rm.logUnreadableRepository(current)
@@ -76,8 +77,8 @@ func (rm *DefaultRepositoryManager) reconcileRepository(ctx context.Context, cur
 		return fmt.Errorf("repository is busy; retrying on the next pass: %w", err)
 	}
 	defer releaseMutation()
-	// Re-read after acquiring the lifecycle lease: a relocation may have
-	// committed while this pass waited for an earlier media handle.
+	// Re-read after acquiring the lifecycle mutex: a reconnect may have
+	// committed while this pass waited for it.
 	current, err = rm.readerQueries.GetRepository(ctx, current.RepoID)
 	if err != nil {
 		return err

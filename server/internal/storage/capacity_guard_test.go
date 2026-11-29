@@ -213,7 +213,7 @@ func TestSidecarWriteHonorsRepositoryMaintenanceNotParentStatus(t *testing.T) {
 	assertNoPrivateTemporaries(t, repository.Path)
 }
 
-func TestSidecarWriteHonorsContextWhileRepositoryLeaseIsBusy(t *testing.T) {
+func TestSidecarWriteFailsFastUnderTheMaintenanceBarrier(t *testing.T) {
 	_, manager := newCatalogRepositoryManager(t)
 	ctx := context.Background()
 	initializeDefaultStorageForTest(t, manager, filepath.Join(t.TempDir(), "default"))
@@ -221,7 +221,7 @@ func TestSidecarWriteHonorsContextWhileRepositoryLeaseIsBusy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	releaseMutation := acquireMutationForTest(t, manager.files.AccessCoordinator(), repository.RepoID)
+	releaseMutation := enterMaintenanceForTest(t, manager.files.AccessCoordinator(), repository.RepoID)
 	defer releaseMutation()
 
 	requestCtx, cancel := context.WithTimeout(ctx, 30*time.Millisecond)

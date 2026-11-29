@@ -72,7 +72,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `http` → `ingest`: 2 package import(s), declared
 - `http` → `media`: 4 package import(s), declared
 - `http` → `service`: 2 package import(s), declared
-- `http` → `storage`: 8 package import(s), declared
+- `http` → `storage`: 9 package import(s), declared
 - `http` → `work`: 3 package import(s), declared
 - `ingest` → `catalog`: 10 package import(s), declared
 - `ingest` → `domain`: 1 package import(s), declared
@@ -90,7 +90,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `runtime` → `ingest`: 5 package import(s), declared
 - `runtime` → `media`: 1 package import(s), declared
 - `runtime` → `service`: 1 package import(s), declared
-- `runtime` → `storage`: 10 package import(s), declared
+- `runtime` → `storage`: 11 package import(s), declared
 - `runtime` → `work`: 4 package import(s), declared
 - `service` → `agent`: 1 package import(s), declared
 - `service` → `catalog`: 4 package import(s), declared

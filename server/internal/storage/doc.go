@@ -58,10 +58,22 @@
 // Repository: [UploadAdmission] for upload and cloud materialization, and
 // the role-aware action policy [DeriveRepositoryActions] for verify, rename,
 // detach, and reconnect. A command re-derives that policy on the row it reads
-// under its mutation lease, refreshes the complete marker there, writes it
+// under its lifecycle mutex, refreshes the complete marker there, writes it
 // with a guarded atomic replace, journals the operation, and returns a
 // [LifecycleReceipt] a retry with the same request receives again; a withheld
 // action is a [RepositoryActionUnavailableError] with stable blocker codes.
+//
+// Access (decision in docs/exec-plans/active/repository-access-simplification.md,
+// Phase 2): a Repository handle ([RepositoryFSFactory.OpenContext]) never
+// waits. It is admitted by [server/internal/storage/access], or refused with
+// [ErrRepositoryBusy] while a maintenance barrier covers the Repository or its
+// Storage Location, or while the catalog row says maintenance. Lifecycle
+// operations exclude one another through the access package's lifecycle
+// mutex. Remove, reconnect, register-copy, and the Storage Location reconnect
+// and delete are barrier operations: they enter maintenance in memory and,
+// where a row records it, in the catalog, wait with a deadline for open
+// handles to close, do their work, commit, and leave. Startup recovery ends
+// the catalog maintenance a crash left behind.
 //
 // Setup recovery: [DefaultRepositoryManager.AssessSetupPrimaryTarget] reviews the
 // fixed <default>/primary target into a closed [SetupPrimaryState] with the

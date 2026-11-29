@@ -517,11 +517,14 @@ rules:
   # the blocking resources, and the rule never to wait while holding one
   # another waiter needs, are in docs/architecture.md ("Lock order").
   - id: bounded-waits
-    why: every wait on a lease, runtime ownership, the governor, or SQLite's writer can end; a context that never ends turns a lock cycle into a wedge instead of one busy error
+    why: every wait on a lifecycle mutex, a maintenance barrier's drain, runtime ownership, the governor, or SQLite's writer can end; a context that never ends turns a lock cycle into a wedge instead of one busy error
     bounded_waits:
       waits:
-        # Repository and Storage Location leases.
-        - (*server/internal/storage.repositoryAccessLock).acquire
+        # Repository and Storage Location lifecycle mutexes, and the
+        # maintenance barrier's wait for open handles to close. A handle
+        # open never waits: it is admitted or answered busy.
+        - (*server/internal/storage/access.lifecycleLock).acquire
+        - (*server/internal/storage/access.MaintenanceBarrier).DrainContext
         # Runtime ownership: the OS lock on a Repository or Storage Location tree.
         - (server/internal/storage.RepositoryLockProvider).Acquire
         # Execution governor admission.
@@ -610,8 +613,9 @@ invariants:
     - title: Every wait has a deadline.
       enforced_by:
         - rule:bounded-waits
-        - go:server/internal/storage.TestRepositoryAccessCoordinatorCancelledMutationStopsBlockingReaders
-        - go:server/internal/storage.TestRepositoryAccessCoordinatorCancelledReaderDoesNotLeakLease
+        - go:server/internal/storage/access.TestLifecycleMutexWaitIsBoundedAndHandlesNeverTakeIt
+        - go:server/internal/storage/access.TestMaintenanceBarrierDrainIsBusyAtItsDeadline
+        - go:server/internal/storage.TestHandleOpenFailsFastUnderTheMaintenanceBarrier
     - title: Foreground reads never write.
       enforced_by:
         - rule:storage-reconciliation

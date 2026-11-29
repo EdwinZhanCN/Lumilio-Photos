@@ -39,6 +39,7 @@
       "invalidRequest": "无法处理此媒体请求。"
     },
     "repository": {
+      "busy": "一项存储命令正在处理此资源库。请稍后重试。",
       "conflicts": {
         "existingFound": "在此存储位置中发现了现有资源库。",
         "generic": "继续操作前需要先处理此资源库的问题。",

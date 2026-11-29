@@ -40,6 +40,7 @@
       "invalidRequest": "The media request could not be processed."
     },
     "repository": {
+      "busy": "A storage command is working on this Repository right now. Try again in a moment.",
       "conflicts": {
         "existingFound": "An existing Repository was found in this Storage Location.",
         "generic": "The Repository needs attention before continuing.",

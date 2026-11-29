@@ -10,6 +10,7 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/access"
 	"server/internal/storage/repocfg"
 
 	"github.com/google/uuid"
@@ -140,9 +141,9 @@ func TestInspectRepositoryOnDiskRecoversFromOffline(t *testing.T) {
 	}
 }
 
-func reconcileLeaseTestManager(t *testing.T) (*DefaultRepositoryManager, *RepositoryAccessCoordinator) {
+func reconcileLeaseTestManager(t *testing.T) (*DefaultRepositoryManager, *access.RepositoryAccessCoordinator) {
 	t.Helper()
-	coordinator := NewRepositoryAccessCoordinator()
+	coordinator := access.NewRepositoryAccessCoordinator()
 	manager, err := NewRepositoryManager(nil, nil, nil, nil, zap.NewNop(), nil, NewRepositoryFSFactory(coordinator, nil))
 	if err != nil {
 		t.Fatalf("NewRepositoryManager: %v", err)
@@ -150,9 +151,9 @@ func reconcileLeaseTestManager(t *testing.T) (*DefaultRepositoryManager, *Reposi
 	return manager, coordinator
 }
 
-// The periodic pass must not queue an exclusive lease when nothing changed:
-// that writer stalls every new media handle, and deadlocks with a handle that
-// needs a second lease or SQLite's writer before it can close.
+// The periodic pass takes no lifecycle mutex when nothing changed: a pass
+// on every tick would otherwise queue behind, and hold up, every lifecycle
+// operation for nothing.
 func TestReconcileRepositorySteadyStateTakesNoLifecycleLease(t *testing.T) {
 	manager, coordinator := reconcileLeaseTestManager(t)
 	id := uuid.New()
@@ -160,38 +161,42 @@ func TestReconcileRepositorySteadyStateTakesNoLifecycleLease(t *testing.T) {
 	_, config, _ := manager.inspectRepositoryOnDisk(row)
 	row.Name, row.Config = config.Name, *config
 
-	releaseRead := acquireReadForTest(t, coordinator, id)
-	defer releaseRead()
+	releaseLifecycle := acquireLifecycleForTest(t, coordinator, id)
+	defer releaseLifecycle()
 	ctx, cancel := context.WithTimeout(t.Context(), 200*time.Millisecond)
 	defer cancel()
 
 	// queries is nil, so any attempt to write would panic.
 	if err := manager.reconcileRepository(ctx, row); err != nil {
-		t.Fatalf("steady-state reconcile waited for the lifecycle lease: %v", err)
+		t.Fatalf("steady-state reconcile waited for the lifecycle mutex: %v", err)
 	}
 }
 
-// A pass that has something to write gives up on a busy repository instead of
-// waiting without bound, and leaves no queued writer behind to block readers.
+// A pass that has something to write gives up on a Repository whose
+// lifecycle mutex another operation holds instead of waiting without bound,
+// and leaves nothing queued behind it. Handles never wait for the pass.
 func TestReconcileRepositoryGivesUpOnABusyRepository(t *testing.T) {
 	manager, coordinator := reconcileLeaseTestManager(t)
 	id := uuid.New()
 	row := writeRepositoryAt(t, filepath.Join(canonicalTempDir(t), "library"), id)
 	row.Reachability = dbtypes.RepositoryReachabilityOffline
 
-	releaseRead := acquireReadForTest(t, coordinator, id)
-	defer releaseRead()
+	releaseLifecycle := acquireLifecycleForTest(t, coordinator, id)
 	ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
 	defer cancel()
 
 	if err := manager.reconcileRepository(ctx, row); !errors.Is(err, context.DeadlineExceeded) {
+		releaseLifecycle()
 		t.Fatalf("reconcile on a busy repository error = %v, want deadline exceeded", err)
 	}
-	readCtx, cancelRead := context.WithTimeout(t.Context(), time.Second)
-	defer cancelRead()
-	releaseNext, err := coordinator.acquireReadContext(readCtx, id)
+	releaseHandle := openHandleForTest(t, coordinator, id)
+	releaseHandle()
+	releaseLifecycle()
+	nextCtx, cancelNext := context.WithTimeout(t.Context(), time.Second)
+	defer cancelNext()
+	releaseNext, err := coordinator.AcquireRepositoryLifecycleContext(nextCtx, []uuid.UUID{id})
 	if err != nil {
-		t.Fatalf("reader blocked after the reconcile gave up: %v", err)
+		t.Fatalf("lifecycle mutex blocked after the reconcile gave up: %v", err)
 	}
 	releaseNext()
 }

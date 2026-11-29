@@ -228,6 +228,11 @@ describe("storage consent Problems", () => {
   it("localizes the typed Repository command refusals in both languages", async () => {
     const cases: Array<[string, string, string]> = [
       [
+        "https://lumilio.org/problems/repository/busy",
+        "A storage command is working on this Repository right now. Try again in a moment.",
+        "一项存储命令正在处理此资源库。请稍后重试。",
+      ],
+      [
         "https://lumilio.org/problems/storage/busy",
         "Another storage command is still working on this Repository. Wait for it to finish, then try again.",
         "另一项存储命令仍在处理此资源库。请等待其完成后重试。",

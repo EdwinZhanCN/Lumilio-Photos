@@ -612,12 +612,18 @@ func (s *Service) open(ctx context.Context, repositoryID uuid.UUID) (*storage.Re
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrRepositoryOffline, err)
 	}
+	if repository.Reachability == dbtypes.RepositoryReachabilityMaintenance {
+		// A storage command holds the barrier; the pass and the request retry.
+		return nil, fmt.Errorf("%w: %w: reachability is %s", ErrRepositoryOffline, storage.ErrRepositoryBusy, repository.Reachability)
+	}
 	if repository.Reachability != dbtypes.RepositoryReachabilityActive {
 		return nil, fmt.Errorf("%w: reachability is %s", ErrRepositoryOffline, repository.Reachability)
 	}
+	// The cause stays matchable: a busy refusal is answered as busy, not as
+	// an unavailable Repository.
 	files, err := s.files.OpenContext(ctx, repository)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrRepositoryOffline, err)
+		return nil, fmt.Errorf("%w: %w", ErrRepositoryOffline, err)
 	}
 	if err := files.VerifyIdentity(); err != nil {
 		_ = files.Close()

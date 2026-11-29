@@ -14,6 +14,7 @@ import (
 	"server/internal/catalog"
 	"server/internal/catalog/dbtypes"
 	"server/internal/storage"
+	"server/internal/storage/access"
 	"server/internal/storage/testfixture"
 
 	"go.uber.org/zap"
@@ -37,7 +38,7 @@ func freshCatalogManager(t *testing.T, location testfixture.Location) *storage.D
 	if err := catalog.Migrate(ctx); err != nil {
 		t.Fatal(err)
 	}
-	files := storage.NewRepositoryFSFactory(storage.NewRepositoryAccessCoordinator(), catalog.Queries)
+	files := storage.NewRepositoryFSFactory(access.NewRepositoryAccessCoordinator(), catalog.Queries)
 	manager, err := storage.NewRepositoryManager(catalog.Writer, catalog.Reader, catalog.Queries, catalog.ReaderQueries, zap.NewNop(), nil, files)
 	if err != nil {
 		t.Fatal(err)

@@ -16,12 +16,14 @@ import (
 	"server/internal/catalog/repo"
 	"server/internal/service"
 	"server/internal/storage"
+	"server/internal/storage/access"
 	"server/internal/storage/layout"
 	"server/internal/storage/locations"
 	"server/internal/storage/pathsemantics"
 	"server/internal/storage/repocfg"
 	"server/internal/storage/rootcfg"
 	"server/internal/storage/scan"
+	"server/internal/storage/testfixture"
 
 	"github.com/google/uuid"
 )
@@ -95,8 +97,8 @@ func TestQueuedAssetSourceFallsThroughToCurrentExactLocation(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(repositoryPath, filepath.FromSlash(oldPath)), content, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	access := storage.NewRepositoryAccessCoordinator()
-	files := storage.NewRepositoryFSFactory(access, catalog.Queries)
+	coordinator := access.NewRepositoryAccessCoordinator()
+	files := storage.NewRepositoryFSFactory(coordinator, catalog.Queries)
 	inspect := func(relative string) storage.FileObservation {
 		t.Helper()
 		repositoryFS, err := files.OpenContext(context.Background(), repository)
@@ -187,13 +189,9 @@ func TestQueuedAssetSourceFallsThroughToCurrentExactLocation(t *testing.T) {
 	if err != nil || work == nil {
 		t.Fatalf("load thumbnail task: work=%v err=%v", work, err)
 	}
-	mutationCtx, cancel := context.WithTimeout(ctx, time.Second)
-	defer cancel()
-	releaseMutation, err := access.AcquireMutationsContext(mutationCtx, []uuid.UUID{repositoryID})
-	if err != nil {
-		t.Fatalf("thumbnail load retained repository lease across admission boundary: %v", err)
-	}
-	releaseMutation()
+	// The load released its handle before the admission boundary: a barrier
+	// drains at once.
+	testfixture.RequireMutationGranted(t, coordinator, "thumbnail load across the admission boundary", repositoryID)
 
 	processor.locationResolver = unavailableLocationResolver{}
 	if _, err := processor.LoadThumbnailTask(ctx, ThumbnailArgs{

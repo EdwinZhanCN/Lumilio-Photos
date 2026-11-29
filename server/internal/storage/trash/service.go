@@ -136,6 +136,13 @@ func (s *Service) openRepositories(ctx context.Context, ids []uuid.UUID) (reposi
 			opened.close()
 			return nil, &Rejection{Reason: ReasonRepositoryOffline, RepositoryID: id, Cause: err}
 		}
+		if repository.Reachability == dbtypes.RepositoryReachabilityMaintenance {
+			// A storage command holds the Repository: the request is busy,
+			// and the caller answers it as busy rather than offline.
+			opened.close()
+			return nil, &Rejection{Reason: ReasonRepositoryOffline, RepositoryID: id,
+				Cause: fmt.Errorf("%w: reachability is %s", storage.ErrRepositoryBusy, repository.Reachability)}
+		}
 		if repository.Reachability != dbtypes.RepositoryReachabilityActive {
 			opened.close()
 			return nil, &Rejection{Reason: ReasonRepositoryOffline, RepositoryID: id,
