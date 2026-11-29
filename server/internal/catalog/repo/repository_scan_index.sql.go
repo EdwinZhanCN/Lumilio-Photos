@@ -425,20 +425,24 @@ SELECT
     CAST(COALESCE((SELECT MIN(not_before) FROM repository_scans
         WHERE status = 'queued' AND not_before > ?1), 0) AS INTEGER) AS scan_due,
     CAST(COALESCE((SELECT MIN(retry_after) FROM asset_pipeline_failures
-        WHERE retry_after > ?1), 0) AS INTEGER) AS retry_due
+        WHERE retry_after > ?1), 0) AS INTEGER) AS retry_due,
+    CAST(COALESCE((SELECT MIN(retry_after) FROM asset_sidecar_outbox
+        WHERE applied_revision < revision AND retry_after > ?1), 0) AS INTEGER) AS sidecar_due
 `
 
 type GetEarliestDeferredWorkDueRow struct {
-	ScanDue  int64 `db:"scan_due" json:"scan_due"`
-	RetryDue int64 `db:"retry_due" json:"retry_due"`
+	ScanDue    int64 `db:"scan_due" json:"scan_due"`
+	RetryDue   int64 `db:"retry_due" json:"retry_due"`
+	SidecarDue int64 `db:"sidecar_due" json:"sidecar_due"`
 }
 
 // The earliest future times at which work the scheduler skipped falls due: a
-// queued scan's not_before and an asset stage's retry_after; 0 when none.
+// queued scan's not_before, an asset stage's retry_after, and a deferred
+// asset sidecar's retry_after; 0 when none.
 func (q *Queries) GetEarliestDeferredWorkDue(ctx context.Context, now dbtypes.Timestamp) (GetEarliestDeferredWorkDueRow, error) {
 	row := q.db.QueryRowContext(ctx, getEarliestDeferredWorkDue, now)
 	var i GetEarliestDeferredWorkDueRow
-	err := row.Scan(&i.ScanDue, &i.RetryDue)
+	err := row.Scan(&i.ScanDue, &i.RetryDue, &i.SidecarDue)
 	return i, err
 }
 

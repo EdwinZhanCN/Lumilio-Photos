@@ -12,6 +12,11 @@ import (
 )
 
 type Querier interface {
+	// Marks an Asset's revision published once every entry it is published to
+	// holds that revision at its current path. A newer revision, written while
+	// the drain ran, does not match and stays queued; so does an Asset with an
+	// entry in a Repository the drain could not reach.
+	AcknowledgeAssetSidecarOutbox(ctx context.Context, arg AcknowledgeAssetSidecarOutboxParams) (int64, error)
 	AcknowledgeOCRIndexOutbox(ctx context.Context, arg AcknowledgeOCRIndexOutboxParams) (int64, error)
 	AddAssetToAlbum(ctx context.Context, arg AddAssetToAlbumParams) error
 	AddMusicAlbumArtist(ctx context.Context, arg AddMusicAlbumArtistParams) error
@@ -110,7 +115,6 @@ type Querier interface {
 	CountActiveAssetsByRepository(ctx context.Context, repositoryID uuid.UUID) (int64, error)
 	CountActiveUsersByRole(ctx context.Context, role string) (int64, error)
 	CountAlbumsByUserScoped(ctx context.Context, arg CountAlbumsByUserScopedParams) (int64, error)
-	CountAssetsByRating(ctx context.Context, ownerID interface{}) ([]CountAssetsByRatingRow, error)
 	CountAssetsByStatus(ctx context.Context, state string) (int64, error)
 	CountAssetsByStatusAndOwner(ctx context.Context, arg CountAssetsByStatusAndOwnerParams) (int64, error)
 	CountAssetsByStatusAndRepository(ctx context.Context, arg CountAssetsByStatusAndRepositoryParams) (int64, error)
@@ -123,7 +127,6 @@ type Querier interface {
 	CountCollapsedBrowseItemsUnified(ctx context.Context, arg CountCollapsedBrowseItemsUnifiedParams) (int64, error)
 	CountDuplicateGroups(ctx context.Context, arg CountDuplicateGroupsParams) (int64, error)
 	CountEmbeddingsByType(ctx context.Context, embeddingType string) (int64, error)
-	CountLikedAssets(ctx context.Context, ownerID interface{}) (int64, error)
 	CountLocationClusters(ctx context.Context, arg CountLocationClustersParams) (int64, error)
 	// Count of component files belonging to the media items matched by
 	// CountMediaItemsUnified (total_files). Components share the browse
@@ -192,6 +195,9 @@ type Querier interface {
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	CreateUserRecoveryCode(ctx context.Context, arg CreateUserRecoveryCodeParams) error
 	CreateUserWebAuthnCredential(ctx context.Context, arg CreateUserWebAuthnCredentialParams) (UserWebauthnCredential, error)
+	// Defers an Asset whose Repository was busy or failed. A change written
+	// since the drain read the Asset is due at once and is not deferred.
+	DeferAssetSidecarOutbox(ctx context.Context, arg DeferAssetSidecarOutboxParams) error
 	DeleteAgentPin(ctx context.Context, arg DeleteAgentPinParams) error
 	DeleteAgentThreadRefs(ctx context.Context, arg DeleteAgentThreadRefsParams) error
 	DeleteAlbum(ctx context.Context, albumID int32) error
@@ -313,7 +319,6 @@ type Querier interface {
 	// (union semantics; the agent intersects refs for "both people" requests).
 	GetAssetIDsByPersonIDs(ctx context.Context, arg GetAssetIDsByPersonIDsParams) ([]uuid.UUID, error)
 	GetAssetQualityScore(ctx context.Context, assetID uuid.UUID) (AssetQualityScore, error)
-	GetAssetStatsForOwner(ctx context.Context, ownerID *int32) (GetAssetStatsForOwnerRow, error)
 	GetAssetWithRelations(ctx context.Context, assetID uuid.UUID) (GetAssetWithRelationsRow, error)
 	GetAssetWithTags(ctx context.Context, assetID uuid.UUID) (GetAssetWithTagsRow, error)
 	GetAssetsByContentHash(ctx context.Context, fullHash string) ([]Asset, error)
@@ -323,10 +328,7 @@ type Querier interface {
 	GetAssetsByOwner(ctx context.Context, arg GetAssetsByOwnerParams) ([]Asset, error)
 	GetAssetsByOwnerAndTypesSorted(ctx context.Context, arg GetAssetsByOwnerAndTypesSortedParams) ([]Asset, error)
 	GetAssetsByOwnerSorted(ctx context.Context, arg GetAssetsByOwnerSortedParams) ([]Asset, error)
-	GetAssetsByOwnerWithRatingLiked(ctx context.Context, arg GetAssetsByOwnerWithRatingLikedParams) ([]Asset, error)
 	GetAssetsByRating(ctx context.Context, arg GetAssetsByRatingParams) ([]Asset, error)
-	GetAssetsByRatingAndType(ctx context.Context, arg GetAssetsByRatingAndTypeParams) ([]Asset, error)
-	GetAssetsByRatingRange(ctx context.Context, arg GetAssetsByRatingRangeParams) ([]Asset, error)
 	GetAssetsByStatus(ctx context.Context, arg GetAssetsByStatusParams) ([]Asset, error)
 	GetAssetsByStatusAndOwner(ctx context.Context, arg GetAssetsByStatusAndOwnerParams) ([]Asset, error)
 	GetAssetsByStatusAndRepository(ctx context.Context, arg GetAssetsByStatusAndRepositoryParams) ([]Asset, error)
@@ -367,7 +369,8 @@ type Querier interface {
 	// Top-level metrics for the Utilities rail card.
 	GetDuplicateSummary(ctx context.Context, arg GetDuplicateSummaryParams) (GetDuplicateSummaryRow, error)
 	// The earliest future times at which work the scheduler skipped falls due: a
-	// queued scan's not_before and an asset stage's retry_after; 0 when none.
+	// queued scan's not_before, an asset stage's retry_after, and a deferred
+	// asset sidecar's retry_after; 0 when none.
 	GetEarliestDeferredWorkDue(ctx context.Context, now dbtypes.Timestamp) (GetEarliestDeferredWorkDueRow, error)
 	GetEmbedding(ctx context.Context, arg GetEmbeddingParams) (GetEmbeddingRow, error)
 	GetEmbeddingByType(ctx context.Context, arg GetEmbeddingByTypeParams) (GetEmbeddingByTypeRow, error)
@@ -417,8 +420,6 @@ type Querier interface {
 	GetLifecycleOperation(ctx context.Context, operationID string) (LifecycleOperation, error)
 	GetLifecycleOperationByRequestID(ctx context.Context, requestID string) (LifecycleOperation, error)
 	GetLikedAssets(ctx context.Context, arg GetLikedAssetsParams) ([]Asset, error)
-	GetLikedAssetsByOwner(ctx context.Context, arg GetLikedAssetsByOwnerParams) ([]Asset, error)
-	GetLikedAssetsByType(ctx context.Context, arg GetLikedAssetsByTypeParams) ([]Asset, error)
 	GetLiveRepositoryEntryByKey(ctx context.Context, arg GetLiveRepositoryEntryByKeyParams) (RepositoryEntry, error)
 	GetLocationProjectionState(ctx context.Context, arg GetLocationProjectionStateParams) (LocationProjectionState, error)
 	// Composition/stack facts for a set of logical media items, used to hydrate
@@ -535,7 +536,6 @@ type Querier interface {
 	GetTimeDistributionHourly(ctx context.Context, repositoryID interface{}) ([]GetTimeDistributionHourlyRow, error)
 	GetTimeDistributionMonthly(ctx context.Context, repositoryID interface{}) ([]GetTimeDistributionMonthlyRow, error)
 	GetTopFacesByQuality(ctx context.Context, arg GetTopFacesByQualityParams) ([]FaceItem, error)
-	GetTopRatedAssets(ctx context.Context, arg GetTopRatedAssetsParams) ([]Asset, error)
 	GetTopSpeciesForAsset(ctx context.Context, arg GetTopSpeciesForAssetParams) ([]SpeciesPrediction, error)
 	GetTopSpeciesLabels(ctx context.Context, limit int64) ([]GetTopSpeciesLabelsRow, error)
 	GetUnclusteredFaces(ctx context.Context, arg GetUnclusteredFacesParams) ([]FaceItem, error)
@@ -578,12 +578,27 @@ type Querier interface {
 	ListAssetEmbeddings(ctx context.Context, assetIds []uuid.UUID) ([]ListAssetEmbeddingsRow, error)
 	ListAssetFullHashPrecheckMatches(ctx context.Context, arg ListAssetFullHashPrecheckMatchesParams) ([]ListAssetFullHashPrecheckMatchesRow, error)
 	ListAssetQuickFingerprintPrecheckMatches(ctx context.Context, arg ListAssetQuickFingerprintPrecheckMatchesParams) ([]ListAssetQuickFingerprintPrecheckMatchesRow, error)
+	// The file entries an Asset's facts are published to, with the drain's
+	// record of each: a present entry carries the sidecar and a missing one
+	// loses it. A trashed entry keeps its sidecar until purge, and an entry
+	// waiting for a rehash is left alone until its content is proven.
+	ListAssetSidecarEntries(ctx context.Context, assetID uuid.NullUUID) ([]ListAssetSidecarEntriesRow, error)
 	ListBioAlbumAssetsMissingSpeciesPredictions(ctx context.Context, albumID int32) ([]Asset, error)
 	ListClaimedEventDirtyRanges(ctx context.Context, arg ListClaimedEventDirtyRangesParams) ([]EventDirtyRange, error)
 	ListCloudCredentials(ctx context.Context) ([]CloudCredential, error)
 	ListCloudCredentialsForOwner(ctx context.Context, ownerID int32) ([]CloudCredential, error)
 	ListCloudImportRunsForRepository(ctx context.Context, arg ListCloudImportRunsForRepositoryParams) ([]CloudImportRun, error)
 	ListDesiredLocationClusterMembersForScope(ctx context.Context, arg ListDesiredLocationClusterMembersForScopeParams) ([]ListDesiredLocationClusterMembersForScopeRow, error)
+	// Portable asset sidecars: the outbox the asset_sidecar_* triggers fill, and
+	// the per-entry record of the drain that publishes it
+	// (server/internal/storage/assetsidecar).
+	// Queued Assets the drain can publish now. The revision and the facts come
+	// from one statement, so the facts are never older than the revision the
+	// drain acknowledges. An Asset is due once its retry time has passed and an
+	// entry of it in an active Repository is not up to date, or when it has no
+	// entry to publish to at all. An Asset whose remaining entries all sit in
+	// Repositories that are not active waits, without a pass, until one is.
+	ListDueAssetSidecarFacts(ctx context.Context, arg ListDueAssetSidecarFactsParams) ([]ListDueAssetSidecarFactsRow, error)
 	// Paginated list of duplicate groups for the given repository, owner, and
 	// status. owner_id NULL means no owner scope (admin); non-admin callers pass
 	// their own ID and never see NULL-owner or foreign groups.
@@ -736,6 +751,10 @@ type Querier interface {
 	// is a no-op when the stored relation already matches, so retries stay
 	// idempotent.
 	ReconcileMediaItemComponentRelation(ctx context.Context, arg ReconcileMediaItemComponentRelationParams) error
+	// Records that the drain brought an entry up to an Asset's revision, or
+	// skipped it. A record never falls back to an older revision of the same
+	// Asset. An entry or Asset deleted since the drain read it records nothing.
+	RecordAssetSidecarEntry(ctx context.Context, arg RecordAssetSidecarEntryParams) error
 	// Rewrites the comparison keys of one row under the repository's new volume
 	// rule. The path is unchanged; the revision fence refuses a row something
 	// else wrote since the preflight read it.

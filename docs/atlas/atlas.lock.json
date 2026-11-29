@@ -273,7 +273,7 @@
     },
     "package-size": {
       "server/internal/api/handler": 18003,
-      "server/internal/catalog/repo": 31295,
+      "server/internal/catalog/repo": 31113,
       "server/internal/service": 19894,
       "server/internal/storage": 14256
     }

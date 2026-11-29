@@ -407,79 +407,6 @@ UPDATE assets
 SET width = ?2, height = ?3
 WHERE asset_id = ?1;
 
--- name: GetAssetsByRatingRange :many
-SELECT * FROM assets
-WHERE lifecycle_state = 'active'
-  AND rating IS NOT NULL
-  AND rating >= sqlc.arg('min_rating')
-  AND rating <= sqlc.arg('max_rating')
-  AND (sqlc.narg('owner_id') IS NULL OR owner_id = sqlc.narg('owner_id'))
-ORDER BY rating DESC, upload_time DESC
-LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
-
--- name: GetLikedAssetsByOwner :many
-SELECT * FROM assets
-WHERE lifecycle_state = 'active'
-  AND liked = true
-  AND owner_id = sqlc.arg('owner_id')
-ORDER BY upload_time DESC
-LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
-
--- name: GetTopRatedAssets :many
-SELECT * FROM assets
-WHERE lifecycle_state = 'active'
-  AND rating IS NOT NULL
-  AND rating >= sqlc.arg('min_rating')
-  AND (sqlc.narg('owner_id') IS NULL OR owner_id = sqlc.narg('owner_id'))
-ORDER BY rating DESC, upload_time DESC
-LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
-
--- name: GetAssetsByRatingAndType :many
-SELECT * FROM assets
-WHERE lifecycle_state = 'active'
-  AND rating = sqlc.arg('rating')
-  AND type = sqlc.arg('asset_type')
-  AND (sqlc.narg('owner_id') IS NULL OR owner_id = sqlc.narg('owner_id'))
-ORDER BY upload_time DESC
-LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
-
--- name: GetLikedAssetsByType :many
-SELECT * FROM assets
-WHERE lifecycle_state = 'active'
-  AND liked = true
-  AND type = sqlc.arg('asset_type')
-  AND (sqlc.narg('owner_id') IS NULL OR owner_id = sqlc.narg('owner_id'))
-ORDER BY upload_time DESC
-LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
-
--- name: CountAssetsByRating :many
-SELECT rating, COUNT(*) as count
-FROM assets
-WHERE lifecycle_state = 'active'
-  AND rating IS NOT NULL
-  AND (sqlc.narg('owner_id') IS NULL OR owner_id = sqlc.narg('owner_id'))
-GROUP BY rating
-ORDER BY rating DESC;
-
--- name: CountLikedAssets :one
-SELECT COUNT(*) as count
-FROM assets
-WHERE lifecycle_state = 'active'
-  AND liked = true
-  AND (sqlc.narg('owner_id') IS NULL OR owner_id = sqlc.narg('owner_id'));
-
--- name: GetAssetStatsForOwner :one
-SELECT
-  COUNT(*) as total_assets,
-  COUNT(CASE WHEN liked = true THEN 1 END) as liked_count,
-  COUNT(CASE WHEN rating IS NOT NULL THEN 1 END) as rated_count,
-  AVG(rating) as avg_rating,
-  MAX(rating) as max_rating,
-  MIN(rating) as min_rating
-FROM assets
-WHERE lifecycle_state = 'active'
-  AND owner_id = sqlc.arg('owner_id');
-
 -- name: BulkUpdateAssetRating :exec
 UPDATE assets
 SET rating = sqlc.arg('rating')
@@ -497,22 +424,6 @@ UPDATE assets
 SET liked = NOT liked
 WHERE asset_id IN (sqlc.slice('asset_ids'))
   AND lifecycle_state = 'active';
-
--- name: GetAssetsByOwnerWithRatingLiked :many
-WITH sort_params AS (SELECT CAST(sqlc.arg('sort_by') AS TEXT) AS sort_by)
-SELECT a.* FROM assets a
-CROSS JOIN sort_params
-WHERE a.owner_id = sqlc.arg('owner_id')
-  AND a.lifecycle_state = 'active'
-  AND (sqlc.narg('has_rating') IS NULL OR
-       (sqlc.narg('has_rating') = true AND a.rating IS NOT NULL) OR
-       (sqlc.narg('has_rating') = false AND a.rating IS NULL))
-  AND (sqlc.narg('is_liked') IS NULL OR a.liked = sqlc.narg('is_liked'))
-ORDER BY
-  CASE WHEN sort_params.sort_by = 'rating' THEN a.rating END DESC NULLS LAST,
-  CASE WHEN sort_params.sort_by = 'upload_time' THEN a.upload_time END DESC,
-  CASE WHEN sort_params.sort_by = 'taken_time' THEN COALESCE(a.taken_time, a.upload_time) END DESC
-LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
 
 -- Repository Asset Statistics (kept for repository management)
 
