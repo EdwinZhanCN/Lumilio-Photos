@@ -100,10 +100,10 @@ steps:
         via: [go:server/app.pipelineRuntime.scanRepository, go:server/app.runRepositoryScanBatch]
       - from: scanner
         to: disk
-        label: hash outside any transaction
+        label: hash, then read the entry's asset sidecar for that content, outside any transaction
       - from: scanner
         to: writer
-        label: compare-and-swap on the entry revision, bind content to an Asset
+        label: compare-and-swap on the entry revision, bind content to an Asset, restore a proven sidecar's facts
         anchor: go:scan.Scanner.commitHashTx
       - from: writer
         to: catalog
@@ -132,4 +132,12 @@ notes:
       never starves foreground requests. A turn reads the disk through short
       Repository handles and closes each before it waits for the writer, so a
       Repository removal or reconnect never waits behind a scan.
+  - title: Facts from the Repository
+    body: >-
+      An entry's asset sidecar is read only through the hash turn's short
+      handle, and only a sidecar written for the bytes just hashed counts. In
+      the commit, its rating, liked flag, and user tags become the Asset's
+      only while the catalog holds no facts of its own for it; otherwise the
+      catalog wins and the next sidecar drain overwrites the sidecar. A
+      sidecar that is missing, stale, or unreadable never fails the scan.
 related: [asset-lifecycle, background-work, upload-to-catalog]

@@ -54,7 +54,7 @@ flowchart LR
     n_server_internal_storage_recovery --> n_server_internal_storage_trash
     n_server_internal_storage_repocfg --> n_server_internal_storage_marker
     n_server_internal_storage_rootcfg --> n_server_internal_storage_marker
-    n_server_internal_storage_scan --> n_server_internal_storage
+    n_server_internal_storage_scan --> n_server_internal_storage_assetsidecar
     n_server_internal_storage_testfixture --> n_server_internal_storage
     n_server_internal_storage_trash --> n_server_internal_storage_scan
     n_g_Storage -.-> n_out_catalog

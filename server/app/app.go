@@ -655,6 +655,7 @@ func run(
 		Activate: func(ctx context.Context, tx *sql.Tx, queries *repo.Queries, repositoryID, entryID, assetID, contentID uuid.UUID) error {
 			return service.ApplyAssetActivationTx(ctx, tx, queries, repositoryID, entryID, assetID, contentID)
 		},
+		Logger: appLogger.Named("scan"),
 	})
 	if err != nil {
 		return fmt.Errorf("initialize repository scanner: %w", err)

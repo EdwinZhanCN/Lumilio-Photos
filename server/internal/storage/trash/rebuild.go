@@ -12,6 +12,8 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/storage"
+	"server/internal/storage/assetsidecar"
+	"server/internal/storage/layout"
 	"server/internal/storage/scan"
 )
 
@@ -131,11 +133,20 @@ func (s *Service) readSidecars(ctx context.Context, files *storage.RepositoryFS,
 		// or a catalog restored from before the Delete. The adopted file is
 		// held out of automatic expiry until the user restores it, deletes it
 		// permanently, or accepts ordinary retention.
-		records = append(records, scan.TrashRecord{
+		record := scan.TrashRecord{
 			TrashID: trashID, OriginalPath: sidecar.OriginalPath, HashAlgorithm: sidecar.HashAlgorithm,
 			ContentHash: sidecar.ContentHash, Size: sidecar.Size, MtimeNs: sidecar.MtimeNs, DeletedAt: sidecar.DeletedAt,
 			Held: true,
-		})
+		}
+		// The trashed entry keeps its original path, and with it the asset
+		// sidecar there, so the adopted Asset restores its facts in the same
+		// handle window as the trash sidecars.
+		if original, err := layout.ParseMedia(sidecar.OriginalPath); err == nil {
+			record.Facts = scan.ReadSidecar(files, original, assetsidecar.Content{
+				HashAlgorithm: sidecar.HashAlgorithm, ContentHash: sidecar.ContentHash, Size: sidecar.Size,
+			}, s.logger)
+		}
+		records = append(records, record)
 	}
 	return records, nil
 }

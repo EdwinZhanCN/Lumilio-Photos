@@ -115,9 +115,6 @@ type Querier interface {
 	CountActiveAssetsByRepository(ctx context.Context, repositoryID uuid.UUID) (int64, error)
 	CountActiveUsersByRole(ctx context.Context, role string) (int64, error)
 	CountAlbumsByUserScoped(ctx context.Context, arg CountAlbumsByUserScopedParams) (int64, error)
-	CountAssetsByStatus(ctx context.Context, state string) (int64, error)
-	CountAssetsByStatusAndOwner(ctx context.Context, arg CountAssetsByStatusAndOwnerParams) (int64, error)
-	CountAssetsByStatusAndRepository(ctx context.Context, arg CountAssetsByStatusAndRepositoryParams) (int64, error)
 	CountAssetsWithSearchEmbedding(ctx context.Context) (int64, error)
 	CountBioAlbumPhotoAssets(ctx context.Context, repositoryID interface{}) (int64, error)
 	CountBioAlbumPhotoAssetsWithSpeciesPredictions(ctx context.Context, repositoryID interface{}) (int64, error)
@@ -238,7 +235,6 @@ type Querier interface {
 	DeleteMusicTrackArtists(ctx context.Context, arg DeleteMusicTrackArtistsParams) error
 	DeleteMusicTrackOverrides(ctx context.Context, trackID string) error
 	DeleteOCRResultByAsset(ctx context.Context, assetID uuid.UUID) error
-	DeleteOCRTextItemsByAsset(ctx context.Context, assetID uuid.UUID) error
 	// ============================================================================
 	// Duplicate group lifecycle
 	// ============================================================================
@@ -319,6 +315,12 @@ type Querier interface {
 	// (union semantics; the agent intersects refs for "both people" requests).
 	GetAssetIDsByPersonIDs(ctx context.Context, arg GetAssetIDsByPersonIDsParams) ([]uuid.UUID, error)
 	GetAssetQualityScore(ctx context.Context, assetID uuid.UUID) (AssetQualityScore, error)
+	// What a scan needs, inside the transaction that binds an entry to an Asset,
+	// to decide whether the entry's sidecar may restore the Asset's facts:
+	// whether the catalog holds any, and, once the Asset has been queued, the
+	// time its facts last changed and the revision a restore left. An Asset
+	// never queued has never had a fact changed in this catalog.
+	GetAssetSidecarRestoreGate(ctx context.Context, assetID uuid.UUID) (GetAssetSidecarRestoreGateRow, error)
 	GetAssetWithRelations(ctx context.Context, assetID uuid.UUID) (GetAssetWithRelationsRow, error)
 	GetAssetWithTags(ctx context.Context, assetID uuid.UUID) (GetAssetWithTagsRow, error)
 	GetAssetsByContentHash(ctx context.Context, fullHash string) ([]Asset, error)
@@ -329,13 +331,8 @@ type Querier interface {
 	GetAssetsByOwnerAndTypesSorted(ctx context.Context, arg GetAssetsByOwnerAndTypesSortedParams) ([]Asset, error)
 	GetAssetsByOwnerSorted(ctx context.Context, arg GetAssetsByOwnerSortedParams) ([]Asset, error)
 	GetAssetsByRating(ctx context.Context, arg GetAssetsByRatingParams) ([]Asset, error)
-	GetAssetsByStatus(ctx context.Context, arg GetAssetsByStatusParams) ([]Asset, error)
-	GetAssetsByStatusAndOwner(ctx context.Context, arg GetAssetsByStatusAndOwnerParams) ([]Asset, error)
-	GetAssetsByStatusAndRepository(ctx context.Context, arg GetAssetsByStatusAndRepositoryParams) ([]Asset, error)
 	GetAssetsByType(ctx context.Context, arg GetAssetsByTypeParams) ([]Asset, error)
 	GetAssetsByTypesSorted(ctx context.Context, arg GetAssetsByTypesSortedParams) ([]Asset, error)
-	GetAssetsWithErrors(ctx context.Context, arg GetAssetsWithErrorsParams) ([]Asset, error)
-	GetAssetsWithWarnings(ctx context.Context, arg GetAssetsWithWarningsParams) ([]Asset, error)
 	GetAuthSecurityVerification(ctx context.Context, arg GetAuthSecurityVerificationParams) (AuthSecurityVerification, error)
 	GetAuthorizedAssetIDs(ctx context.Context, arg GetAuthorizedAssetIDsParams) ([]uuid.UUID, error)
 	GetAvailableYears(ctx context.Context, repositoryID interface{}) ([]int64, error)
@@ -456,7 +453,6 @@ type Querier interface {
 	GetOCRDocumentsForRebuild(ctx context.Context, arg GetOCRDocumentsForRebuildParams) ([]GetOCRDocumentsForRebuildRow, error)
 	GetOCRResultByAsset(ctx context.Context, assetID uuid.UUID) (OcrResult, error)
 	GetOCRStatsByModel(ctx context.Context) ([]GetOCRStatsByModelRow, error)
-	GetOCRTextItemStatsByAsset(ctx context.Context, assetID uuid.UUID) (GetOCRTextItemStatsByAssetRow, error)
 	GetOCRTextItemsByAsset(ctx context.Context, assetID uuid.UUID) ([]OcrTextItem, error)
 	GetOCRTextItemsByAssetWithLimit(ctx context.Context, arg GetOCRTextItemsByAssetWithLimitParams) ([]OcrTextItem, error)
 	GetOldestActiveAdmin(ctx context.Context) (User, error)
@@ -524,14 +520,12 @@ type Querier interface {
 	GetStorageLocation(ctx context.Context, storageLocationID uuid.UUID) (StorageLocation, error)
 	GetStorageLocationByPath(ctx context.Context, path string) (StorageLocation, error)
 	GetSystemState(ctx context.Context) (SystemState, error)
-	GetTagByID(ctx context.Context, tagID int32) (Tag, error)
 	GetTagByName(ctx context.Context, tagName string) (Tag, error)
 	// Browsable tag vocabulary with counts/cover, distinct from
 	// SearchTagsByName (definition-only autocomplete). Groups by (tag_id,
 	// source) because the same tag_id can carry manual assignments on some
 	// assets and AI/system assignments on others.
 	GetTagSummaries(ctx context.Context, arg GetTagSummariesParams) ([]GetTagSummariesRow, error)
-	GetTagsByCategory(ctx context.Context, category *string) ([]Tag, error)
 	GetThumbnailByAssetAndSize(ctx context.Context, arg GetThumbnailByAssetAndSizeParams) (Thumbnail, error)
 	GetTimeDistributionHourly(ctx context.Context, repositoryID interface{}) ([]GetTimeDistributionHourlyRow, error)
 	GetTimeDistributionMonthly(ctx context.Context, repositoryID interface{}) ([]GetTimeDistributionMonthlyRow, error)
@@ -709,6 +703,10 @@ type Querier interface {
 	LocationProjectionWorkPending(ctx context.Context) (int64, error)
 	LockAuthorizedAssetIDs(ctx context.Context, arg LockAuthorizedAssetIDsParams) ([]uuid.UUID, error)
 	LookupAgentMusicPlaylists(ctx context.Context, arg LookupAgentMusicPlaylistsParams) ([]LookupAgentMusicPlaylistsRow, error)
+	// Ends a restore: the triggers queued the Asset with updated_at = now, so
+	// the restored sidecar's time is carried in and the drain rewrites the same
+	// bytes, and the revision the restore left is recorded.
+	MarkAssetSidecarRestored(ctx context.Context, arg MarkAssetSidecarRestoredParams) error
 	MarkCloudImportRunStarted(ctx context.Context, runID uuid.UUID) (CloudImportRun, error)
 	MarkCloudSyncFile(ctx context.Context, arg MarkCloudSyncFileParams) error
 	MarkDuplicateGroupDismissed(ctx context.Context, groupID uuid.UUID) error
@@ -779,6 +777,10 @@ type Querier interface {
 	RepositoryExists(ctx context.Context, path string) (int64, error)
 	RequestAgentRunCancel(ctx context.Context, arg RequestAgentRunCancelParams) (AgentRun, error)
 	RequestRepositoryScanCancellation(ctx context.Context, arg RequestRepositoryScanCancellationParams) (RepositoryScan, error)
+	// Queues an Asset whose catalog facts win over an entry's sidecar, so the
+	// next drain overwrites that sidecar. The facts did not change, so
+	// updated_at stays, and a restore's mark follows the revision.
+	RequeueAssetSidecar(ctx context.Context, assetID uuid.UUID) error
 	ResetLocationClustersForGeocodingSource(ctx context.Context) error
 	ResetLocationClustersForGeocodingUserAgent(ctx context.Context) error
 	ResetRepositoriesByActivity(ctx context.Context, arg ResetRepositoriesByActivityParams) (int64, error)
@@ -859,7 +861,6 @@ type Querier interface {
 	UpdateMusicPlaylist(ctx context.Context, arg UpdateMusicPlaylistParams) (MusicPlaylist, error)
 	UpdateMusicPlaylistEntryPosition(ctx context.Context, arg UpdateMusicPlaylistEntryPositionParams) error
 	UpdateMusicTrack(ctx context.Context, arg UpdateMusicTrackParams) (MusicTrack, error)
-	UpdateOCRResultStats(ctx context.Context, assetID uuid.UUID) error
 	UpdatePendingAgentEffect(ctx context.Context, arg UpdatePendingAgentEffectParams) error
 	// Reachability and activity are deliberately absent: their state machines own
 	// those columns. Letting a settings edit write reachability resurrects a repository that reconcile

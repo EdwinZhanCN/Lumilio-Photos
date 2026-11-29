@@ -71,6 +71,44 @@ func (q *Queries) DeferAssetSidecarOutbox(ctx context.Context, arg DeferAssetSid
 	return err
 }
 
+const getAssetSidecarRestoreGate = `-- name: GetAssetSidecarRestoreGate :one
+SELECT
+    CAST((COALESCE(asset.rating, 0) <> 0 OR asset.liked <> 0 OR EXISTS (
+        SELECT 1 FROM asset_tags assigned
+        WHERE assigned.asset_id = asset.asset_id AND assigned.source = 'user'
+    )) AS INTEGER) AS has_facts,
+    outbox.revision,
+    outbox.updated_at,
+    outbox.restored_revision
+FROM assets asset
+LEFT JOIN asset_sidecar_outbox outbox ON outbox.asset_id = asset.asset_id
+WHERE asset.asset_id = ?1
+`
+
+type GetAssetSidecarRestoreGateRow struct {
+	HasFacts         int64             `db:"has_facts" json:"has_facts"`
+	Revision         *int64            `db:"revision" json:"revision"`
+	UpdatedAt        dbtypes.Timestamp `db:"updated_at" json:"updated_at"`
+	RestoredRevision *int64            `db:"restored_revision" json:"restored_revision"`
+}
+
+// What a scan needs, inside the transaction that binds an entry to an Asset,
+// to decide whether the entry's sidecar may restore the Asset's facts:
+// whether the catalog holds any, and, once the Asset has been queued, the
+// time its facts last changed and the revision a restore left. An Asset
+// never queued has never had a fact changed in this catalog.
+func (q *Queries) GetAssetSidecarRestoreGate(ctx context.Context, assetID uuid.UUID) (GetAssetSidecarRestoreGateRow, error) {
+	row := q.db.QueryRowContext(ctx, getAssetSidecarRestoreGate, assetID)
+	var i GetAssetSidecarRestoreGateRow
+	err := row.Scan(
+		&i.HasFacts,
+		&i.Revision,
+		&i.UpdatedAt,
+		&i.RestoredRevision,
+	)
+	return i, err
+}
+
 const listAssetSidecarEntries = `-- name: ListAssetSidecarEntries :many
 SELECT
     entry.entry_id,
@@ -244,6 +282,26 @@ func (q *Queries) ListDueAssetSidecarFacts(ctx context.Context, arg ListDueAsset
 	return items, nil
 }
 
+const markAssetSidecarRestored = `-- name: MarkAssetSidecarRestored :exec
+UPDATE asset_sidecar_outbox
+SET updated_at = CAST(?1 AS INTEGER),
+    restored_revision = revision
+WHERE asset_id = ?2
+`
+
+type MarkAssetSidecarRestoredParams struct {
+	UpdatedAt int64     `db:"updated_at" json:"updated_at"`
+	AssetID   uuid.UUID `db:"asset_id" json:"asset_id"`
+}
+
+// Ends a restore: the triggers queued the Asset with updated_at = now, so
+// the restored sidecar's time is carried in and the drain rewrites the same
+// bytes, and the revision the restore left is recorded.
+func (q *Queries) MarkAssetSidecarRestored(ctx context.Context, arg MarkAssetSidecarRestoredParams) error {
+	_, err := q.db.ExecContext(ctx, markAssetSidecarRestored, arg.UpdatedAt, arg.AssetID)
+	return err
+}
+
 const recordAssetSidecarEntry = `-- name: RecordAssetSidecarEntry :exec
 INSERT INTO asset_sidecar_entries (entry_id, asset_id, path, revision, skip, updated_at)
 SELECT
@@ -286,5 +344,23 @@ func (q *Queries) RecordAssetSidecarEntry(ctx context.Context, arg RecordAssetSi
 		arg.Skip,
 		arg.RecordedAt,
 	)
+	return err
+}
+
+const requeueAssetSidecar = `-- name: RequeueAssetSidecar :exec
+UPDATE asset_sidecar_outbox
+SET revision = revision + 1,
+    restored_revision = CASE
+        WHEN restored_revision = revision THEN revision + 1
+        ELSE restored_revision
+    END
+WHERE asset_id = ?1
+`
+
+// Queues an Asset whose catalog facts win over an entry's sidecar, so the
+// next drain overwrites that sidecar. The facts did not change, so
+// updated_at stays, and a restore's mark follows the revision.
+func (q *Queries) RequeueAssetSidecar(ctx context.Context, assetID uuid.UUID) error {
+	_, err := q.db.ExecContext(ctx, requeueAssetSidecar, assetID)
 	return err
 }

@@ -131,3 +131,42 @@ SET retry_after = CAST(sqlc.arg(retry_after) AS INTEGER)
 WHERE asset_id = sqlc.arg(asset_id)
   AND revision = sqlc.arg(revision)
   AND applied_revision < revision;
+
+-- name: GetAssetSidecarRestoreGate :one
+-- What a scan needs, inside the transaction that binds an entry to an Asset,
+-- to decide whether the entry's sidecar may restore the Asset's facts:
+-- whether the catalog holds any, and, once the Asset has been queued, the
+-- time its facts last changed and the revision a restore left. An Asset
+-- never queued has never had a fact changed in this catalog.
+SELECT
+    CAST((COALESCE(asset.rating, 0) <> 0 OR asset.liked <> 0 OR EXISTS (
+        SELECT 1 FROM asset_tags assigned
+        WHERE assigned.asset_id = asset.asset_id AND assigned.source = 'user'
+    )) AS INTEGER) AS has_facts,
+    outbox.revision,
+    outbox.updated_at,
+    outbox.restored_revision
+FROM assets asset
+LEFT JOIN asset_sidecar_outbox outbox ON outbox.asset_id = asset.asset_id
+WHERE asset.asset_id = sqlc.arg(asset_id);
+
+-- name: MarkAssetSidecarRestored :exec
+-- Ends a restore: the triggers queued the Asset with updated_at = now, so
+-- the restored sidecar's time is carried in and the drain rewrites the same
+-- bytes, and the revision the restore left is recorded.
+UPDATE asset_sidecar_outbox
+SET updated_at = CAST(sqlc.arg(updated_at) AS INTEGER),
+    restored_revision = revision
+WHERE asset_id = sqlc.arg(asset_id);
+
+-- name: RequeueAssetSidecar :exec
+-- Queues an Asset whose catalog facts win over an entry's sidecar, so the
+-- next drain overwrites that sidecar. The facts did not change, so
+-- updated_at stays, and a restore's mark follows the revision.
+UPDATE asset_sidecar_outbox
+SET revision = revision + 1,
+    restored_revision = CASE
+        WHEN restored_revision = revision THEN revision + 1
+        ELSE restored_revision
+    END
+WHERE asset_id = sqlc.arg(asset_id);

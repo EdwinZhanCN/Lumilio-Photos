@@ -146,15 +146,6 @@ func (q *Queries) DeleteOCRResultByAsset(ctx context.Context, assetID uuid.UUID)
 	return err
 }
 
-const deleteOCRTextItemsByAsset = `-- name: DeleteOCRTextItemsByAsset :exec
-DELETE FROM ocr_text_items WHERE asset_id = ?1
-`
-
-func (q *Queries) DeleteOCRTextItemsByAsset(ctx context.Context, assetID uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, deleteOCRTextItemsByAsset, assetID)
-	return err
-}
-
 const getHighConfidenceTextItems = `-- name: GetHighConfidenceTextItems :many
 SELECT id, asset_id, text_content, confidence, bounding_box, text_length, area_pixels, created_at FROM ocr_text_items
 WHERE confidence >= ?1
@@ -416,41 +407,6 @@ func (q *Queries) GetOCRStatsByModel(ctx context.Context) ([]GetOCRStatsByModelR
 	return items, nil
 }
 
-const getOCRTextItemStatsByAsset = `-- name: GetOCRTextItemStatsByAsset :one
-SELECT
-    COUNT(*) as total_items,
-    AVG(confidence) as avg_confidence,
-    MIN(confidence) as min_confidence,
-    MAX(confidence) as max_confidence,
-    SUM(text_length) as total_text_length,
-    AVG(text_length) as avg_text_length
-FROM ocr_text_items
-WHERE asset_id = ?1
-`
-
-type GetOCRTextItemStatsByAssetRow struct {
-	TotalItems      int64       `db:"total_items" json:"total_items"`
-	AvgConfidence   *float64    `db:"avg_confidence" json:"avg_confidence"`
-	MinConfidence   interface{} `db:"min_confidence" json:"min_confidence"`
-	MaxConfidence   interface{} `db:"max_confidence" json:"max_confidence"`
-	TotalTextLength *float64    `db:"total_text_length" json:"total_text_length"`
-	AvgTextLength   *float64    `db:"avg_text_length" json:"avg_text_length"`
-}
-
-func (q *Queries) GetOCRTextItemStatsByAsset(ctx context.Context, assetID uuid.UUID) (GetOCRTextItemStatsByAssetRow, error) {
-	row := q.db.QueryRowContext(ctx, getOCRTextItemStatsByAsset, assetID)
-	var i GetOCRTextItemStatsByAssetRow
-	err := row.Scan(
-		&i.TotalItems,
-		&i.AvgConfidence,
-		&i.MinConfidence,
-		&i.MaxConfidence,
-		&i.TotalTextLength,
-		&i.AvgTextLength,
-	)
-	return i, err
-}
-
 const getOCRTextItemsByAsset = `-- name: GetOCRTextItemsByAsset :many
 SELECT id, asset_id, text_content, confidence, bounding_box, text_length, area_pixels, created_at FROM ocr_text_items
 WHERE asset_id = ?1
@@ -566,20 +522,6 @@ func (q *Queries) ListOCRIndexOutboxBatch(ctx context.Context, limit int64) ([]L
 		return nil, err
 	}
 	return items, nil
-}
-
-const updateOCRResultStats = `-- name: UpdateOCRResultStats :exec
-UPDATE ocr_results
-SET total_count = (
-    SELECT COUNT(*) FROM ocr_text_items ti WHERE ti.asset_id = ?1
-),
-updated_at = CAST(unixepoch('subsec') * 1000000 AS INTEGER)
-WHERE asset_id = ?1
-`
-
-func (q *Queries) UpdateOCRResultStats(ctx context.Context, assetID uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, updateOCRResultStats, assetID)
-	return err
 }
 
 const upsertOCRIndexOutbox = `-- name: UpsertOCRIndexOutbox :exec

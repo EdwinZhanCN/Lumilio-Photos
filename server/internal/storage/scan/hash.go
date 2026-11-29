@@ -16,6 +16,7 @@ import (
 	"server/internal/catalog/repo"
 	fileutil "server/internal/media/file"
 	"server/internal/storage"
+	"server/internal/storage/assetsidecar"
 	"server/internal/storage/layout"
 )
 
@@ -65,7 +66,7 @@ func (s *Scanner) HashTurn(ctx context.Context, repositoryID uuid.UUID, limit in
 			continue
 		}
 		checked := s.config.Now()
-		observation, err := s.inspect(ctx, repository, repositoryPath)
+		observation, sidecar, err := s.inspect(ctx, repository, repositoryPath)
 		switch {
 		case isOffline(err):
 			// Pending rows wait for the repository to come back.
@@ -102,9 +103,13 @@ func (s *Scanner) HashTurn(ctx context.Context, repositoryID uuid.UUID, limit in
 		commit := hashCommit{
 			row: row, owner: owner, observation: observation, checked: checked,
 			assetType: string(validation.AssetType), mimeType: validation.MimeType,
+			sidecar: sidecar,
 		}
+		var bound uuid.UUID
+		var restore Restore
 		err = s.writer.WithTx(ctx, catalogtx.OperationRepositoryScanHashCommit, func(tx *sql.Tx, queries *repo.Queries) error {
-			_, err := s.commitHashTx(ctx, tx, queries, commit)
+			var err error
+			bound, restore, err = s.commitHashTx(ctx, tx, queries, commit)
 			return err
 		})
 		switch {
@@ -114,20 +119,27 @@ func (s *Scanner) HashTurn(ctx context.Context, repositoryID uuid.UUID, limit in
 			return result, err
 		default:
 			result.Bound++
+			s.logRestore(row.Path, bound, restore)
 		}
 	}
 	return result, nil
 }
 
 // inspect hashes one file through a Repository handle opened for it alone,
-// so the handle is closed before the hash commits through the writer.
-func (s *Scanner) inspect(ctx context.Context, repository repo.Repository, repositoryPath layout.Path) (storage.FileObservation, error) {
+// and, once its content is proven, reads its sidecar through the same
+// handle, so the handle is closed before the hash commits through the
+// writer.
+func (s *Scanner) inspect(ctx context.Context, repository repo.Repository, repositoryPath layout.Path) (storage.FileObservation, *assetsidecar.Record, error) {
 	fsys, err := s.files.OpenContext(ctx, repository)
 	if err != nil {
-		return storage.FileObservation{}, err
+		return storage.FileObservation{}, nil, err
 	}
 	defer fsys.Close()
-	return fsys.InspectMedia(ctx, repositoryPath, storage.HashQuickAndFull)
+	observation, err := fsys.InspectMedia(ctx, repositoryPath, storage.HashQuickAndFull)
+	if err != nil || observation.ContentHash == nil {
+		return observation, nil, err
+	}
+	return observation, ReadSidecar(fsys, repositoryPath, observedContent(observation), s.config.Logger), nil
 }
 
 func (s *Scanner) markUnsupported(ctx context.Context, row repo.RepositoryEntry, checked time.Time) error {
@@ -155,6 +167,9 @@ type hashCommit struct {
 	// no other writer can race its mtime, so it is recorded as checked past
 	// the racy window and the next scan does not rehash it.
 	trusted bool
+	// sidecar is the entry's sidecar proven for this content, read before
+	// the transaction; nil when it has none.
+	sidecar *assetsidecar.Record
 }
 
 func (commit hashCommit) checkedNs() int64 {
@@ -176,18 +191,20 @@ func (commit hashCommit) checkedNs() int64 {
 //     and A keeps the old binding as a missing entry if it has no other
 //     present entry.
 //
-// In every branch the scan leaves no Asset without an entry.
-func (s *Scanner) commitHashTx(ctx context.Context, tx *sql.Tx, queries *repo.Queries, commit hashCommit) (uuid.UUID, error) {
+// In every branch the scan leaves no Asset without an entry. A proven
+// sidecar then restores the facts of the Asset the entry is bound to while
+// the catalog holds none of its own (restoreFactsTx).
+func (s *Scanner) commitHashTx(ctx context.Context, tx *sql.Tx, queries *repo.Queries, commit hashCommit) (uuid.UUID, Restore, error) {
 	row := commit.row
 	current, err := queries.GetRepositoryEntry(ctx, row.EntryID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return uuid.Nil, errStale
+		return uuid.Nil, RestoreNone, errStale
 	}
 	if err != nil {
-		return uuid.Nil, err
+		return uuid.Nil, RestoreNone, err
 	}
 	if current.Revision != row.Revision || current.State != StatePendingHash {
-		return uuid.Nil, errStale
+		return uuid.Nil, RestoreNone, errStale
 	}
 	now := dbtypes.NewTimestamp(commit.checked)
 	content, err := queries.InsertContentObject(ctx, repo.InsertContentObjectParams{
@@ -195,12 +212,12 @@ func (s *Scanner) commitHashTx(ctx context.Context, tx *sql.Tx, queries *repo.Qu
 		FileSize: commit.observation.Size, CreatedAt: now,
 	})
 	if err != nil {
-		return uuid.Nil, fmt.Errorf("insert content identity: %w", err)
+		return uuid.Nil, RestoreNone, fmt.Errorf("insert content identity: %w", err)
 	}
 	existing, err := queries.GetOwnerContentAsset(ctx, repo.GetOwnerContentAssetParams{OwnerID: &commit.owner, ContentID: content.ContentID})
 	hasExisting := err == nil
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return uuid.Nil, err
+		return uuid.Nil, RestoreNone, err
 	}
 	newAsset := func() (uuid.UUID, error) {
 		asset, err := queries.InsertOwnerContentAsset(ctx, repo.InsertOwnerContentAssetParams{
@@ -219,7 +236,7 @@ func (s *Scanner) commitHashTx(ctx context.Context, tx *sql.Tx, queries *repo.Qu
 	if bound {
 		previous, err = queries.GetAssetByIDAny(ctx, row.AssetID.UUID)
 		if err != nil {
-			return uuid.Nil, fmt.Errorf("load bound asset: %w", err)
+			return uuid.Nil, RestoreNone, fmt.Errorf("load bound asset: %w", err)
 		}
 	}
 	switch {
@@ -229,7 +246,7 @@ func (s *Scanner) commitHashTx(ctx context.Context, tx *sql.Tx, queries *repo.Qu
 		target = existing.AssetID
 		if bound {
 			if err := keepAsMissingTx(ctx, queries, row, previous, now); err != nil {
-				return uuid.Nil, err
+				return uuid.Nil, RestoreNone, err
 			}
 		}
 	case bound:
@@ -237,7 +254,7 @@ func (s *Scanner) commitHashTx(ctx context.Context, tx *sql.Tx, queries *repo.Qu
 			AssetID: row.AssetID, EntryID: row.EntryID,
 		})
 		if err != nil {
-			return uuid.Nil, err
+			return uuid.Nil, RestoreNone, err
 		}
 		if elsewhere == 0 {
 			rows, err := queries.RepointAssetContent(ctx, repo.RepointAssetContentParams{
@@ -245,23 +262,23 @@ func (s *Scanner) commitHashTx(ctx context.Context, tx *sql.Tx, queries *repo.Qu
 				AssetID: previous.AssetID, ExpectedContentID: previous.ContentID,
 			})
 			if err != nil {
-				return uuid.Nil, fmt.Errorf("re-point asset content: %w", err)
+				return uuid.Nil, RestoreNone, fmt.Errorf("re-point asset content: %w", err)
 			}
 			if rows != 1 {
-				return uuid.Nil, errStale
+				return uuid.Nil, RestoreNone, errStale
 			}
 			target = previous.AssetID
 			break
 		}
 		if target, err = newAsset(); err != nil {
-			return uuid.Nil, err
+			return uuid.Nil, RestoreNone, err
 		}
 		if err := copyUserMetadataTx(ctx, queries, previous.AssetID, target); err != nil {
-			return uuid.Nil, err
+			return uuid.Nil, RestoreNone, err
 		}
 	default:
 		if target, err = newAsset(); err != nil {
-			return uuid.Nil, err
+			return uuid.Nil, RestoreNone, err
 		}
 	}
 
@@ -275,28 +292,34 @@ func (s *Scanner) commitHashTx(ctx context.Context, tx *sql.Tx, queries *repo.Qu
 		EntryID: row.EntryID, ExpectedRevision: row.Revision,
 	})
 	if err != nil {
-		return uuid.Nil, err
+		return uuid.Nil, RestoreNone, err
 	}
 	if rows != 1 {
-		return uuid.Nil, errStale
+		return uuid.Nil, RestoreNone, errStale
 	}
 	moved, err := queries.DeleteMissingRepositoryEntriesForAsset(ctx, uuid.NullUUID{UUID: target, Valid: true})
 	if err != nil {
-		return uuid.Nil, err
+		return uuid.Nil, RestoreNone, err
+	}
+	restore := RestoreNone
+	if commit.sidecar != nil {
+		if restore, err = restoreFactsTx(ctx, queries, target, *commit.sidecar); err != nil {
+			return uuid.Nil, RestoreNone, err
+		}
 	}
 	if s.config.Activate != nil {
 		if err := s.config.Activate(ctx, tx, queries, row.RepositoryID, row.EntryID, target, content.ContentID); err != nil {
-			return uuid.Nil, err
+			return uuid.Nil, RestoreNone, err
 		}
 	}
 	scanID, err := queries.GetLatestStartedRepositoryScanID(ctx, row.RepositoryID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return target, nil
+		return target, restore, nil
 	}
 	if err != nil {
-		return uuid.Nil, err
+		return uuid.Nil, RestoreNone, err
 	}
-	return target, queries.AddRepositoryScanHashProgress(ctx, repo.AddRepositoryScanHashProgressParams{
+	return target, restore, queries.AddRepositoryScanHashProgress(ctx, repo.AddRepositoryScanHashProgressParams{
 		HashedBytes: commit.observation.Size, MovedEntries: moved, UpdatedAt: now, ScanID: scanID,
 	})
 }

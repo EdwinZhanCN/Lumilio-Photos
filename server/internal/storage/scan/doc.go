@@ -39,6 +39,16 @@
 // the old Asset as missing when necessary. Forked descriptions copy only user
 // edits. No branch leaves an Asset without an entry.
 //
+// Both read the entry's asset sidecar on the handle that proved its content,
+// before the writer transaction, and only a sidecar bound to that content
+// ([ReadSidecar]). The commit restores its rating, liked flag, and user tags
+// while the catalog holds no facts of its own for the Asset, carrying the
+// sidecar's updated_at into asset_sidecar_outbox so the first drain rewrites
+// the same bytes; of duplicate entries the newer sidecar wins. Otherwise the
+// catalog wins and the Asset is queued so the drain overwrites the sidecar.
+// A sidecar never fails a scan. The Trash rebuild restores an adopted file's
+// sidecar the same way through [Scanner.AdoptTrash].
+//
 // [Watcher] uses syncthing/notify hints in 10-second batches; more than 512
 // events, buffer overflow, or watcher startup failure requests a full scan,
 // with backoff retries for startup failures. Full scans avoid unchanged writes
