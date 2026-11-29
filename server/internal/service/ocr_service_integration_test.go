@@ -6,7 +6,6 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"sync/atomic"
 	"testing"
 
 	"server/config"
@@ -27,17 +26,14 @@ func TestOCRSaveUpdateDeleteTrashRestoreAndAtomicRollback(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, index.Close()) })
 	writer := bleveocr.NewWriter(database.Writer, database.Queries, index)
-	notifier := &recordingOCRIndexNotifier{}
-	ocrService := NewOCRService(database.Queries, database.Writer, notifier)
+	ocrService := NewOCRService(database.Queries, database.Writer)
 
 	require.NoError(t, ocrService.SaveOCRResults(ctx, assetID, ocrFixture("Running invoice 2025", 0.95), 12))
-	require.Equal(t, int32(1), notifier.Count())
 	require.Equal(t, int64(1), ocrRevision(t, database, assetID))
 	drainOCRWriter(t, writer)
 	require.Equal(t, []string{assetID.String()}, serviceSearchIDs(t, index, "invoice", false))
 
 	require.NoError(t, ocrService.SaveOCRResults(ctx, assetID, ocrFixture("Updated bicycle X-T5", 0.90), 8))
-	require.Equal(t, int32(2), notifier.Count())
 	require.Equal(t, int64(2), ocrRevision(t, database, assetID))
 	drainOCRWriter(t, writer)
 	require.Empty(t, serviceSearchIDs(t, index, "invoice", false))
@@ -45,7 +41,6 @@ func TestOCRSaveUpdateDeleteTrashRestoreAndAtomicRollback(t *testing.T) {
 
 	err = ocrService.SaveOCRResults(ctx, assetID, ocrFixture("must roll back", 2), 1)
 	require.Error(t, err)
-	require.Equal(t, int32(2), notifier.Count())
 	require.Equal(t, int64(2), ocrRevision(t, database, assetID))
 	require.Equal(t, 0, serviceOutboxCount(t, database))
 	items, err := database.Queries.GetOCRTextItemsByAsset(ctx, assetID)
@@ -67,24 +62,11 @@ func TestOCRSaveUpdateDeleteTrashRestoreAndAtomicRollback(t *testing.T) {
 	require.Equal(t, []string{assetID.String()}, serviceSearchIDs(t, index, "bicycle", false))
 
 	require.NoError(t, ocrService.DeleteOCRResults(ctx, assetID))
-	require.Equal(t, int32(3), notifier.Count())
 	require.Equal(t, int64(5), ocrRevision(t, database, assetID))
 	drainOCRWriter(t, writer)
 	require.Empty(t, serviceSearchIDs(t, index, "bicycle", false))
 	_, err = database.Queries.GetOCRResultByAsset(ctx, assetID)
 	require.Error(t, err)
-}
-
-type recordingOCRIndexNotifier struct {
-	count atomic.Int32
-}
-
-func (n *recordingOCRIndexNotifier) Notify() {
-	n.count.Add(1)
-}
-
-func (n *recordingOCRIndexNotifier) Count() int32 {
-	return n.count.Load()
 }
 
 func openOCRServiceTestDatabase(t *testing.T) (*catalog.DB, uuid.UUID) {

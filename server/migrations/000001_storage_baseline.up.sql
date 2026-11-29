@@ -265,14 +265,20 @@ CREATE TABLE asset_sidecar_entries (
 -- transaction of the change; the drain sets applied_revision once every
 -- entry holds that revision. The row outlives the drain, so a later pass
 -- rewrites the same bytes. retry_after defers an Asset whose Repository was
--- busy or failed; a new change clears it.
+-- busy or failed; a new change clears it. restored_revision is the revision a
+-- scan's restore from a sidecar left, with updated_at carried from that
+-- sidecar: while revision still equals it, the facts are that sidecar's and
+-- no one has changed them in this catalog, so a duplicate entry's newer
+-- sidecar may replace them.
 CREATE TABLE asset_sidecar_outbox (
     asset_id TEXT PRIMARY KEY REFERENCES assets(asset_id) ON DELETE CASCADE,
     revision INTEGER NOT NULL CHECK (revision > 0),
     applied_revision INTEGER NOT NULL DEFAULT 0
         CHECK (applied_revision >= 0 AND applied_revision <= revision),
     updated_at INTEGER NOT NULL,
-    retry_after INTEGER
+    retry_after INTEGER,
+    restored_revision INTEGER
+        CHECK (restored_revision IS NULL OR (restored_revision > 0 AND restored_revision <= revision))
 ) STRICT;
 
 CREATE TABLE asset_stack_members (

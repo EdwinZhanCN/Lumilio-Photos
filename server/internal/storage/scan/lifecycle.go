@@ -16,6 +16,7 @@ import (
 	"server/internal/catalog/repo"
 	fileutil "server/internal/media/file"
 	"server/internal/storage"
+	"server/internal/storage/assetsidecar"
 	"server/internal/storage/pathsemantics"
 )
 
@@ -178,6 +179,9 @@ type TrashRecord struct {
 	// Held keeps the adopted file out of automatic expiry until the user
 	// decides: a sidecar this catalog never wrote is inherited Trash.
 	Held bool
+	// Facts is the asset sidecar the file's original path still carries,
+	// proven for its content (ReadSidecar); nil when it has none.
+	Facts *assetsidecar.Record
 }
 
 // TrashHoldInherited marks a trashed entry the Trash rebuild adopted from a
@@ -188,8 +192,9 @@ const TrashHoldInherited = "inherited"
 // transaction. Each binds to the owner's Asset for its content, or to a new
 // trashed Asset, so it is listed in the Trash and can be restored or expire.
 // A missing row of that Asset at the same path is superseded by the trashed
-// row. Records whose trash ID is already known are skipped. It returns how
-// many records it adopted.
+// row. A record's proven asset sidecar restores the Asset's facts under the
+// hash commit's rule. Records whose trash ID is already known are skipped. It
+// returns how many records it adopted.
 func (s *Scanner) AdoptTrash(ctx context.Context, repositoryID uuid.UUID, owner int32, records []TrashRecord) (int, error) {
 	adopted := 0
 	err := s.writer.WithTx(ctx, catalogtx.OperationAssetDelete, func(_ *sql.Tx, queries *repo.Queries) error {
@@ -286,6 +291,11 @@ func (s *Scanner) AdoptTrash(ctx context.Context, repositoryID uuid.UUID, owner 
 				AssetID: uuid.NullUUID{UUID: assetID, Valid: true}, RepositoryID: repositoryID, PathKey: key,
 			}); err != nil {
 				return err
+			}
+			if record.Facts != nil {
+				if _, err := restoreFactsTx(ctx, queries, assetID, *record.Facts); err != nil {
+					return err
+				}
 			}
 			adopted++
 		}

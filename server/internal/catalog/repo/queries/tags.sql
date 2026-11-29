@@ -3,9 +3,6 @@ INSERT INTO tags (tag_name, category, is_ai_generated)
 VALUES (?1, ?2, ?3)
 RETURNING *;
 
--- name: GetTagByID :one
-SELECT * FROM tags WHERE tag_id = ?1;
-
 -- name: GetTagByName :one
 SELECT * FROM tags WHERE tag_name = ?1;
 
@@ -20,11 +17,6 @@ WHERE sqlc.narg('query') IS NULL
    OR tag_name LIKE '%' || sqlc.narg('query') || '%'
 ORDER BY tag_name ASC
 LIMIT ?1;
-
--- name: GetTagsByCategory :many
-SELECT * FROM tags
-WHERE category = ?1
-ORDER BY tag_name ASC;
 
 -- name: UpdateTag :one
 UPDATE tags

@@ -34,9 +34,6 @@ WHERE asset_id = ?1
 ORDER BY confidence DESC, text_length DESC
 LIMIT ?2;
 
--- name: DeleteOCRTextItemsByAsset :exec
-DELETE FROM ocr_text_items WHERE asset_id = ?1;
-
 -- name: BumpOCRIndexRevision :one
 INSERT INTO ocr_index_metadata (
     asset_id, revision, updated_at
@@ -140,27 +137,8 @@ FROM ocr_results
 GROUP BY model_id
 ORDER BY total_assets DESC;
 
--- name: GetOCRTextItemStatsByAsset :one
-SELECT
-    COUNT(*) as total_items,
-    AVG(confidence) as avg_confidence,
-    MIN(confidence) as min_confidence,
-    MAX(confidence) as max_confidence,
-    SUM(text_length) as total_text_length,
-    AVG(text_length) as avg_text_length
-FROM ocr_text_items
-WHERE asset_id = ?1;
-
 -- name: GetHighConfidenceTextItems :many
 SELECT * FROM ocr_text_items
 WHERE confidence >= ?1
 ORDER BY confidence DESC, text_length DESC
 LIMIT ?2;
-
--- name: UpdateOCRResultStats :exec
-UPDATE ocr_results
-SET total_count = (
-    SELECT COUNT(*) FROM ocr_text_items ti WHERE ti.asset_id = ?1
-),
-updated_at = CAST(unixepoch('subsec') * 1000000 AS INTEGER)
-WHERE asset_id = ?1;

@@ -157,58 +157,6 @@ AND (?2 IS NULL OR type = ?2)
 ORDER BY upload_time DESC
 LIMIT ?3 OFFSET ?4;
 
--- name: GetAssetsByStatus :many
-SELECT * FROM assets
-WHERE json_extract(status, char(36) || '.state') = CAST(sqlc.arg(state) AS TEXT) AND lifecycle_state = 'active'
-ORDER BY upload_time DESC
-LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
-
--- name: GetAssetsWithWarnings :many
-SELECT * FROM assets
-WHERE json_extract(status, char(36) || '.state') = 'warning' AND lifecycle_state = 'active'
-ORDER BY upload_time DESC
-LIMIT ?1 OFFSET ?2;
-
--- name: GetAssetsWithErrors :many
-SELECT * FROM assets
-WHERE json_extract(status, char(36) || '.state') = 'failed' AND lifecycle_state = 'active'
-ORDER BY upload_time DESC
-LIMIT ?1 OFFSET ?2;
-
--- name: GetAssetsByStatusAndRepository :many
-SELECT * FROM assets
-WHERE json_extract(status, char(36) || '.state') = CAST(sqlc.arg(state) AS TEXT)
-  AND lifecycle_state = 'active'
-  AND EXISTS (
-    SELECT 1 FROM active_asset_occurrences occurrence
-    WHERE occurrence.asset_id = assets.asset_id
-      AND occurrence.repository_id = sqlc.arg(repository_id)
-  )
-ORDER BY upload_time DESC
-LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
-
--- name: GetAssetsByStatusAndOwner :many
-SELECT * FROM assets
-WHERE json_extract(status, char(36) || '.state') = CAST(sqlc.arg(state) AS TEXT) AND owner_id = sqlc.arg(owner_id) AND lifecycle_state = 'active'
-ORDER BY upload_time DESC
-LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
-
--- name: CountAssetsByStatus :one
-SELECT COUNT(*) as count
-FROM assets
-WHERE json_extract(status, char(36) || '.state') = CAST(sqlc.arg(state) AS TEXT) AND lifecycle_state = 'active';
-
--- name: CountAssetsByStatusAndRepository :one
-SELECT COUNT(*) as count
-FROM assets
-WHERE json_extract(status, char(36) || '.state') = CAST(sqlc.arg(state) AS TEXT)
-  AND lifecycle_state = 'active'
-  AND EXISTS (
-    SELECT 1 FROM active_asset_occurrences occurrence
-    WHERE occurrence.asset_id = assets.asset_id
-      AND occurrence.repository_id = sqlc.arg(repository_id)
-  );
-
 -- name: CountActiveAssetsByRepository :one
 -- Counts every non-deleted Asset with an active occurrence in the Repository,
 -- whatever its processing state, matching the removal-impact count.
@@ -220,11 +168,6 @@ WHERE lifecycle_state = 'active'
     WHERE occurrence.asset_id = assets.asset_id
       AND occurrence.repository_id = sqlc.arg(repository_id)
   );
-
--- name: CountAssetsByStatusAndOwner :one
-SELECT COUNT(*) as count
-FROM assets
-WHERE json_extract(status, char(36) || '.state') = CAST(sqlc.arg(state) AS TEXT) AND owner_id = sqlc.arg(owner_id) AND lifecycle_state = 'active';
 
 -- name: GetAssetsByContentHash :many
 SELECT * FROM assets

@@ -37,8 +37,8 @@ sequenceDiagram
     Note over n_scanner,n_disk: A catalog-only row becomes missing only after a positive absence probe with the repository marker re-checked#59; an offline repository ends the scan as offline.
     loop hash turns, when no walk is due
         n_worker->>n_scanner: HashTurn (32 pending_hash entries)
-        n_scanner->>n_disk: hash outside any transaction
-        n_scanner->>n_writer: compare-and-swap on the entry revision, bind content to an Asset
+        n_scanner->>n_disk: hash, then read the entry's asset sidecar for that content, outside any transaction
+        n_scanner->>n_writer: compare-and-swap on the entry revision, bind content to an Asset, restore a proven sidecar's facts
         n_writer->>n_catalog: activation requests the Asset's pipeline stages
     end
     Note over n_worker: The worker snoozes the River job while more work remains#59; the final turn records the scan's counters.
@@ -73,8 +73,8 @@ sequenceDiagram
 | 9 | scanner → writer | _loop walk turns, up to the delivery budget_ — write only the diff — new, changed (pending_hash), restored, missing | `go:scan.walkTurn.flush` [`server/internal/storage/scan/walk.go`](../../../../server/internal/storage/scan/walk.go) |
 | 10 | writer → catalog | _loop walk turns, up to the delivery budget_ — one bounded transaction per batch (≤ 256 rows) |  |
 | 11 | worker → scanner | _loop hash turns, when no walk is due_ — HashTurn (32 pending_hash entries) | `go:scan.Scanner.HashTurn` [`server/internal/storage/scan/hash.go`](../../../../server/internal/storage/scan/hash.go) |
-| 12 | scanner → disk | _loop hash turns, when no walk is due_ — hash outside any transaction |  |
-| 13 | scanner → writer | _loop hash turns, when no walk is due_ — compare-and-swap on the entry revision, bind content to an Asset | `go:scan.Scanner.commitHashTx` [`server/internal/storage/scan/hash.go`](../../../../server/internal/storage/scan/hash.go) |
+| 12 | scanner → disk | _loop hash turns, when no walk is due_ — hash, then read the entry's asset sidecar for that content, outside any transaction |  |
+| 13 | scanner → writer | _loop hash turns, when no walk is due_ — compare-and-swap on the entry revision, bind content to an Asset, restore a proven sidecar's facts | `go:scan.Scanner.commitHashTx` [`server/internal/storage/scan/hash.go`](../../../../server/internal/storage/scan/hash.go) |
 | 14 | writer → catalog | _loop hash turns, when no walk is due_ — activation requests the Asset's pipeline stages | `go:service.ApplyAssetActivationTx` [`server/internal/service/asset_activation.go`](../../../../server/internal/service/asset_activation.go) |
 
 ## Disk is the truth
@@ -88,6 +88,10 @@ RepositoryFS keeps reads rooted and delegates portable-marker verification and n
 ## Bounded writer holds
 
 No filesystem I/O, hashing, or sleeping happens inside a catalog transaction. Write batches are at most 256 rows and are sized to stay inside the 25 ms writer-hold budget, so scanning a 40k-file repository never starves foreground requests. A turn reads the disk through short Repository handles and closes each before it waits for the writer, so a Repository removal or reconnect never waits behind a scan.
+
+## Facts from the Repository
+
+An entry's asset sidecar is read only through the hash turn's short handle, and only a sidecar written for the bytes just hashed counts. In the commit, its rating, liked flag, and user tags become the Asset's only while the catalog holds no facts of its own for it; otherwise the catalog wins and the next sidecar drain overwrites the sidecar. A sidecar that is missing, stale, or unreadable never fails the scan.
 
 ## Related views
 

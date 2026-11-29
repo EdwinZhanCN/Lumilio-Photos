@@ -138,16 +138,20 @@ func (s *Scheduler) ScheduleOnce(ctx context.Context) (int, error) {
 	return inserted, nil
 }
 
+// ensureOCRState starts a new OCR index pass whenever the outbox holds rows
+// and the last pass has completed. The pass number is the pipeline state's own
+// counter, never an outbox revision: those count per Asset (every Asset's
+// first save is revision 1), so they cannot say whether a pass has seen a row.
+// A pass still running (applied < version) is left alone, so its batches stay
+// current, and rows added after its last read start the next pass once it
+// completes. A version bump makes any older in-flight apply stale before it
+// acknowledges a row, and the rows stay queued for the new pass.
 func (s *Scheduler) ensureOCRState(ctx context.Context) error {
 	return s.writer.Transact(ctx, catalogtx.OperationCatalogWorkStateRepair, nil, func(tx *sql.Tx) error {
-		var revision uint64
-		if err := tx.QueryRowContext(ctx, `SELECT coalesce(max(revision),0) FROM ocr_index_outbox`).Scan(&revision); err != nil {
-			return err
-		}
-		if revision == 0 {
-			return nil
-		}
-		_, err := tx.ExecContext(ctx, `INSERT INTO ocr_projection_pipeline_state(scope,source_revision,projection_version,applied_revision,updated_at) VALUES('all',?,?,0,?) ON CONFLICT(scope) DO UPDATE SET source_revision=MAX(ocr_projection_pipeline_state.source_revision,excluded.source_revision),projection_version=MAX(ocr_projection_pipeline_state.projection_version,excluded.projection_version),updated_at=excluded.updated_at`, revision, revision, time.Now().UTC().UnixMicro())
+		_, err := tx.ExecContext(ctx, `INSERT INTO ocr_projection_pipeline_state(scope,source_revision,projection_version,applied_revision,updated_at)
+ SELECT 'all',1,1,0,? WHERE EXISTS(SELECT 1 FROM ocr_index_outbox)
+ ON CONFLICT(scope) DO UPDATE SET source_revision=ocr_projection_pipeline_state.projection_version+1,projection_version=ocr_projection_pipeline_state.projection_version+1,updated_at=excluded.updated_at
+ WHERE ocr_projection_pipeline_state.applied_revision>=ocr_projection_pipeline_state.projection_version`, time.Now().UTC().UnixMicro())
 		return err
 	})
 }

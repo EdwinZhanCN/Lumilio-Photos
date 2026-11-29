@@ -7,7 +7,10 @@ classification check found one gap for SC1 (see the Phase 0 results). Phase 1
 path parser, the typed skips, and the mirror as a private-state class summary
 (see the Phase 1 results). Phase 2 (SC2) is done (2026-11-29, #294): the outbox
 and its triggers in the baseline, and the commit-woken drain (see the Phase 2
-results). Next step: SC3. The owner decided the
+results). Phase 3 (SC3) is done (2026-11-29, #295): every path that creates an
+Asset for an entry restores a proven sidecar, and the Phase 0 test is
+inverted into the acceptance test (see the Phase 3 results). Next step: SC4.
+The owner decided the
 format, the location, and the first-phase scope on 2026-10-28 (see
 Decisions). It runs as steps SC0–SC4 of
 [rc1-sequence.md](rc1-sequence.md). These come after the
@@ -485,6 +488,78 @@ not a second source of truth.
   `source = 'user'`.
 - Invert the Phase 0 test: a fresh catalog restores rating, liked, and user
   tags.
+
+#### Phase 3 results (SC3, 2026-11-29)
+
+- **Read and apply.** The sidecar is read with `assetsidecar.Read` on the
+  short Repository handle that proved the entry's content, before the writer
+  transaction. Only a record bound to that content counts. The record rides
+  in the commit payload. Inside the binding transaction, `scan.restoreFactsTx`
+  applies it: `UpdateAssetRatingAndLike`, then each tag through `GetTagByName`
+  or `CreateTag` (user, not AI) and `AddTagToAsset` with `source = 'user'`.
+  No file I/O happens in the transaction, and no handle is held across the
+  commit wait. A missing, mismatched, or unreadable sidecar (`ErrNoSidecar`,
+  `ErrContentMismatch`, a newer format, a directory, permission denied)
+  applies nothing, logs at debug, and never fails the scan.
+- **"No user facts" gate.** The catalog holds no facts of its own for an
+  Asset when it has never queued it in `asset_sidecar_outbox` and its facts
+  are empty. That is the only case where a sidecar restores. An Asset with
+  facts but no outbox row keeps them. Any other Asset is the catalog's: it
+  is requeued (`RequeueAssetSidecar`: `revision + 1`, facts and `updated_at`
+  unchanged) unless the sidecar already carries the catalog's time. The next
+  drain then overwrites the entry's sidecar.
+- **Duplicates.** A restore records `restored_revision = revision` on the
+  outbox row (a new baseline column, edited in place: rebuild `.local/dev`).
+  While those still match, no user change has happened since the restore. A
+  later duplicate entry of the same Asset whose sidecar has a newer
+  `updated_at` then replaces the facts, user tags included. An older or equal
+  one changes nothing, and the drain writes the winner to every entry. So the
+  newer sidecar wins whichever entry the scan binds first. An entry with no
+  sidecar does not stop a later duplicate's sidecar.
+- **`updated_at` carry.** `MarkAssetSidecarRestored` sets the outbox
+  `updated_at` to the sidecar's in the restore transaction. The first drain
+  after a restore rewrites byte-identical sidecars, and so does every later
+  pass.
+- **Asset-creation paths.**
+
+  | Path | Where the sidecar is read | Verdict |
+  | --- | --- | --- |
+  | Scan hash of an opened or adopted Repository, a fresh catalog, a register-copy, and scan jobs re-derived at startup (`Scanner.HashTurn` → `commitHashTx`) | The hash turn's handle, after hashing | Restores. All binding branches go through the gate: a new Asset restores; binding to an existing owner/content Asset restores only if that Asset has no catalog facts. |
+  | Register-copy into the same catalog | Same as the scan | The copy's entries bind to the existing Assets. With catalog facts, the catalog wins and the drain writes the copy's sidecars. |
+  | Fork of an Asset whose other present copy remains (`commitHashTx`) | Same as the scan | The fork copies the user facts, so they count as catalog facts: the catalog wins. |
+  | In-place repoint (new bytes at a path) | Same as the scan | The old sidecar is bound to the old bytes, so it never applies. |
+  | Upload or cloud import into a path (`Scanner.BindKnownContent`, also from startup upload recovery through the materializer) | Its own short handle, before the transaction | Restores, under the same gate. |
+  | Trash rebuild of a file the catalog never knew (`trash.Service.Rebuild` → `Scanner.AdoptTrash`) | Beside the trash sidecar, in the rebuild's handle window; the content comes from the trash sidecar | Restores, under the same gate. Restore keeps the facts. |
+  | Purge and every other write | None | No asset is created. |
+
+- **Tests.** `server/app.TestFreshCatalogOpenRestoresRatingLikedAndUserTags`
+  is the inverted Phase 0 test, with no other change. In `storage/scan`:
+  restore with a tag created and a tag reused; byte-identical drains;
+  content mismatch on hash and on size; catalog facts win and the next
+  drain overwrites the sidecar; the newer duplicate wins in both orders and
+  after an entry with no sidecar; unreadable sidecars do not fail the hash;
+  `BindKnownContent` restores. In `storage/trash`: a rebuilt Trash entry
+  restores and Restore keeps the facts. Each was seen failing with its
+  rule removed.
+- **Package size.** `catalog/repo` grew with three queries. Thirteen dead
+  queries with no caller anywhere were deleted: three OCR, two tag, and
+  eight status reads. The ceiling fell from 31113 to 30712.
+- **For SC4.**
+  - A content change in place (repoint, or an entry's `content_id`
+    changing) leaves the old sidecar on disk bound to the old bytes, and
+    does not queue the Asset. It never applies, because the content check
+    rejects it. SC4's `repository_entries` trigger should also cover
+    `content_id` changes, so the drain rewrites or removes it.
+  - A sidecar that did not apply (mismatch, orphan) stays on disk until a
+    drain reaches its entry. A path with no entry is only cleaned by SC4's
+    purge removal.
+  - The catalog-wins requeue bumps `revision` without changing
+    `updated_at`. That is the same shape SC4's entry trigger needs.
+  - `restored_revision` is a fence, not a fact. A drain acknowledgment does
+    not change it. A facts change bumps `revision` past it, which ends the
+    duplicate window; the catalog-wins requeue of restore-only facts moves
+    it along with `revision`, so the window stays open. SC4's entry trigger
+    should do the same, or a move would end the window.
 
 ### Phase 4 — Lifecycle integration
 

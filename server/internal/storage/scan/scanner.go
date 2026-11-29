@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"go.uber.org/zap"
 
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
@@ -114,6 +115,9 @@ type Config struct {
 	TurnDuration time.Duration
 	Activate     ActivateFunc
 	Now          func() time.Time
+	// Logger records, at debug level, each sidecar a hash commit read or
+	// restored; nil logs nothing.
+	Logger *zap.Logger
 }
 
 type Scanner struct {
@@ -139,6 +143,9 @@ func New(reader *repo.Queries, writer Writer, files *storage.RepositoryFSFactory
 	}
 	if config.Now == nil {
 		config.Now = func() time.Time { return time.Now().UTC() }
+	}
+	if config.Logger == nil {
+		config.Logger = zap.NewNop()
 	}
 	return &Scanner{reader: reader, writer: writer, files: files, config: config}, nil
 }

@@ -42,22 +42,6 @@ func (q *Queries) DeleteTag(ctx context.Context, tagID int32) error {
 	return err
 }
 
-const getTagByID = `-- name: GetTagByID :one
-SELECT tag_id, tag_name, category, is_ai_generated FROM tags WHERE tag_id = ?1
-`
-
-func (q *Queries) GetTagByID(ctx context.Context, tagID int32) (Tag, error) {
-	row := q.db.QueryRowContext(ctx, getTagByID, tagID)
-	var i Tag
-	err := row.Scan(
-		&i.TagID,
-		&i.TagName,
-		&i.Category,
-		&i.IsAiGenerated,
-	)
-	return i, err
-}
-
 const getTagByName = `-- name: GetTagByName :one
 SELECT tag_id, tag_name, category, is_ai_generated FROM tags WHERE tag_name = ?1
 `
@@ -159,40 +143,6 @@ func (q *Queries) GetTagSummaries(ctx context.Context, arg GetTagSummariesParams
 			&i.AssetCount,
 			&i.CoverAssetID,
 			&i.LastUsedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const getTagsByCategory = `-- name: GetTagsByCategory :many
-SELECT tag_id, tag_name, category, is_ai_generated FROM tags
-WHERE category = ?1
-ORDER BY tag_name ASC
-`
-
-func (q *Queries) GetTagsByCategory(ctx context.Context, category *string) ([]Tag, error) {
-	rows, err := q.db.QueryContext(ctx, getTagsByCategory, category)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Tag
-	for rows.Next() {
-		var i Tag
-		if err := rows.Scan(
-			&i.TagID,
-			&i.TagName,
-			&i.Category,
-			&i.IsAiGenerated,
 		); err != nil {
 			return nil, err
 		}

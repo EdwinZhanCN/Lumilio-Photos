@@ -229,11 +229,12 @@ type AssetSidecarEntry struct {
 }
 
 type AssetSidecarOutbox struct {
-	AssetID         uuid.UUID         `db:"asset_id" json:"asset_id"`
-	Revision        int64             `db:"revision" json:"revision"`
-	AppliedRevision int64             `db:"applied_revision" json:"applied_revision"`
-	UpdatedAt       dbtypes.Timestamp `db:"updated_at" json:"updated_at"`
-	RetryAfter      *int64            `db:"retry_after" json:"retry_after"`
+	AssetID          uuid.UUID         `db:"asset_id" json:"asset_id"`
+	Revision         int64             `db:"revision" json:"revision"`
+	AppliedRevision  int64             `db:"applied_revision" json:"applied_revision"`
+	UpdatedAt        dbtypes.Timestamp `db:"updated_at" json:"updated_at"`
+	RetryAfter       *int64            `db:"retry_after" json:"retry_after"`
+	RestoredRevision *int64            `db:"restored_revision" json:"restored_revision"`
 }
 
 type AssetStack struct {

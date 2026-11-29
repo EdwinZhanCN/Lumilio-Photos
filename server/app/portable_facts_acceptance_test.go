@@ -40,14 +40,13 @@ func (s *blackboxServer) portableFacts(assetID string) portableFacts {
 	return facts
 }
 
-// Portable asset sidecars, Phase 0 (rc.1 step SC0): a Repository opened into
-// a fresh catalog loses every Asset's rating, liked flag, and user tags,
-// because today they live only in the catalog that was left behind. This test
-// records that loss, so it passes today. Phase 3 (SC3) inverts it into the
-// plan's acceptance test: rename it
-// TestFreshCatalogOpenRestoresRatingLikedAndUserTags and change
-// `want := portableFacts{}` to `want := set`. Nothing else changes.
-func TestFreshCatalogOpenLosesRatingLikedAndUserTags(t *testing.T) {
+// Portable asset sidecars, the plan's acceptance test: a Repository opened
+// into a fresh catalog keeps every Asset's rating, liked flag, and user tags.
+// The first catalog's drain wrote them into the Repository's sidecar, and the
+// fresh catalog's scan restores them when it creates the Asset for the entry
+// again, on proven content. Phase 0 (SC0) recorded the loss this test now
+// rules out; Phase 3 (SC3) inverted it with no other change.
+func TestFreshCatalogOpenRestoresRatingLikedAndUserTags(t *testing.T) {
 	const filename = "portable-facts.jpg"
 	set := portableFacts{Rating: 4, Liked: true, UserTags: "kept-by-the-user,second-user-tag"}
 
@@ -107,8 +106,8 @@ func TestFreshCatalogOpenLosesRatingLikedAndUserTags(t *testing.T) {
 		t.Fatalf("the reopened Asset's hash is %v, want %s", hash, *originalHash)
 	}
 
-	// Today the facts are gone. SC3: want := set.
-	want := portableFacts{}
+	// The facts came back with the Asset.
+	want := set
 	if got := second.portableFacts(listed[0].AssetID); got != want {
 		t.Fatalf("facts after opening into a fresh catalog = %+v, want %+v (set before: %+v)", got, want, set)
 	}

@@ -59,7 +59,16 @@ func (s *Scanner) BindKnownContent(ctx context.Context, known KnownContent) (Kno
 	fullHash := strings.ToLower(known.FullHash)
 	observation := known.Observation
 	observation.ContentHash = &fullHash
+	// A file may land where an earlier catalog's file of the same bytes left
+	// its sidecar (an upload into an existing path after the catalog was
+	// lost): it is read on its own short handle before the transaction.
+	repository, err := s.reader.GetRepository(ctx, known.RepositoryID)
+	if err != nil {
+		return binding, err
+	}
+	sidecar := s.readSidecarAt(ctx, repository, repositoryPath, observedContent(observation))
 	now := s.config.Now()
+	var restore Restore
 	err = s.writer.WithTx(ctx, catalogtx.OperationRepositoryScanHashCommit, func(tx *sql.Tx, queries *repo.Queries) error {
 		semantics, err := repositorySemantics(ctx, queries, known.RepositoryID)
 		if err != nil {
@@ -106,9 +115,10 @@ func (s *Scanner) BindKnownContent(ctx context.Context, known KnownContent) (Kno
 				return err
 			}
 		}
-		target, err := s.commitHashTx(ctx, tx, queries, hashCommit{
+		target, restored, err := s.commitHashTx(ctx, tx, queries, hashCommit{
 			row: row, owner: known.OwnerID, observation: observation, checked: now,
 			assetType: known.AssetType, mimeType: known.MimeType, trusted: true,
+			sidecar: sidecar,
 		})
 		if err != nil {
 			return err
@@ -118,8 +128,12 @@ func (s *Scanner) BindKnownContent(ctx context.Context, known KnownContent) (Kno
 			return err
 		}
 		binding = KnownBinding{EntryID: row.EntryID, AssetID: target, ContentID: asset.ContentID}
+		restore = restored
 		return nil
 	})
+	if err == nil {
+		s.logRestore(relative, binding.AssetID, restore)
+	}
 	return binding, err
 }
 

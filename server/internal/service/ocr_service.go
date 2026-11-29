@@ -28,13 +28,6 @@ type OCRResultWithItems struct {
 	Items  []repo.OcrTextItem
 }
 
-// OCRIndexNotifier is a best-effort wake hint for the durable OCR index
-// outbox. Implementations may coalesce notifications because the outbox, not
-// the notification, owns recovery after a crash or missed wakeup.
-type OCRIndexNotifier interface {
-	Notify()
-}
-
 // ApplyOCRResultsTx replaces OCR facts and queues the derived search-index
 // projection inside a caller-owned catalog transaction.
 func ApplyOCRResultsTx(ctx context.Context, tx *sql.Tx, queries *repo.Queries, assetID uuid.UUID, ocrResult *homenative.TextRegions, processingTimeMs int) error {
@@ -88,16 +81,14 @@ func ApplyOCRResultsTx(ctx context.Context, tx *sql.Tx, queries *repo.Queries, a
 }
 
 type ocrService struct {
-	queries       *repo.Queries
-	writer        *catalogtx.Writer
-	indexNotifier OCRIndexNotifier
+	queries *repo.Queries
+	writer  *catalogtx.Writer
 }
 
-// NewOCRService saves OCR results through the writer. The notifier is
-// optional so package tests and embedded callers can exercise OCR persistence
-// without starting the queue runtime.
-func NewOCRService(queries *repo.Queries, writer *catalogtx.Writer, notifier OCRIndexNotifier) OCRService {
-	return &ocrService{queries: queries, writer: writer, indexNotifier: notifier}
+// NewOCRService saves OCR results through the writer. The commit wakes the
+// catalog scheduler, which derives the OCR index pass from the outbox.
+func NewOCRService(queries *repo.Queries, writer *catalogtx.Writer) OCRService {
+	return &ocrService{queries: queries, writer: writer}
 }
 
 // SaveOCRResults saves OCR results to database
@@ -113,9 +104,6 @@ func (s *ocrService) SaveOCRResults(ctx context.Context, assetID uuid.UUID, ocrR
 	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit OCR result transaction: %w", err)
-	}
-	if s.indexNotifier != nil {
-		s.indexNotifier.Notify()
 	}
 	return nil
 }
@@ -154,9 +142,6 @@ func (s *ocrService) DeleteOCRResults(ctx context.Context, assetID uuid.UUID) er
 	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit OCR delete transaction: %w", err)
-	}
-	if s.indexNotifier != nil {
-		s.indexNotifier.Notify()
 	}
 	return nil
 }
