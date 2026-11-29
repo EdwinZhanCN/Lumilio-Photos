@@ -123,6 +123,7 @@ var recoveryEntries = map[string]RecoveryEntry{
 	Namespace + "auth/rate-limited":                         retry(ActorUser),
 	Namespace + "bootstrap/app-not-initialized":             route(ActorAdmin, PhaseSetup, RouteBootstrap),
 	Namespace + "repository/unavailable":                    route(ActorAdmin, PhaseRunning, RouteStorage),
+	Namespace + "repository/busy":                           retry(ActorUser),
 	Namespace + "repository/conflict":                       route(ActorAdmin, PhaseRunning, RouteStorage),
 	Namespace + "repository/scan-failed":                    route(ActorAdmin, PhaseRunning, RouteStorage),
 	Namespace + "repository/scan-incomplete":                retry(ActorAdmin),
@@ -220,6 +221,11 @@ var (
 		"Application not initialized", "First-run setup must finish before this operation is available.")
 	RepositoryUnavailable = descriptor("repository/unavailable", http.StatusServiceUnavailable,
 		"Repository unavailable", "The Repository required by the operation is unavailable.")
+	RepositoryBusy = Descriptor{
+		Type: Namespace + "repository/busy", Status: http.StatusServiceUnavailable,
+		Title: "Repository busy", Definition: "A storage command is reconnecting, copying, or removing the Repository, so the request did not open it. The Repository refuses new reads and writes until the command ends, which it does within its deadline.",
+		Recovery: "Retry the request shortly; nothing was read or changed.",
+	}
 	RepositoryConflict = Descriptor{
 		Type: Namespace + "repository/conflict", Status: http.StatusConflict,
 		Title: "Repository conflict", Definition: "Repository state requires an explicit recovery choice.",
@@ -334,6 +340,7 @@ var registry = mustRegistry(
 	RateLimited,
 	AppNotInitialized,
 	RepositoryUnavailable,
+	RepositoryBusy,
 	RepositoryConflict,
 	StorageConfirmationRequired,
 	StorageAssessmentStale,

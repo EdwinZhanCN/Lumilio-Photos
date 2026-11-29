@@ -33,6 +33,7 @@ func main() {
 	schemas := mappingValue(components, "schemas")
 	installProblemSchemas(schemas)
 	rewriteProblemReferenceSchemas(root, schemas)
+	addRepositoryBusyResponses(mappingValue(root, "paths"))
 	normalized := normalizeResponses(mappingValue(root, "paths"))
 
 	output, err := yaml.Marshal(&document)
@@ -122,6 +123,71 @@ func init() {
 	}
 	if err := os.WriteFile("docs/docs.go", formatted, 0o644); err != nil {
 		panic(err)
+	}
+}
+
+// repositoryBusyOperations open a Repository handle while they answer, so a
+// Repository under a maintenance barrier answers them with the 503
+// repository/busy Problem (api.WriteProblem maps every busy cause to it).
+// The response is documented here, once, rather than by an @Failure 503
+// annotation on each handler: these operations' busy 503 comes only from
+// this list. An operation that already documents a 503 gets the busy case
+// added to that response's description.
+var repositoryBusyOperations = map[string]bool{
+	"post /api/v1/assets":                                                 true,
+	"post /api/v1/assets/batch":                                           true,
+	"post /api/v1/assets/delete-permanently":                              true,
+	"post /api/v1/assets/empty-trash":                                     true,
+	"post /api/v1/assets/restore":                                         true,
+	"post /api/v1/assets/trash":                                           true,
+	"delete /api/v1/assets/{id}":                                          true,
+	"get /api/v1/assets/{id}/audio/web":                                   true,
+	"get /api/v1/assets/{id}/export":                                      true,
+	"get /api/v1/assets/{id}/original":                                    true,
+	"post /api/v1/assets/{id}/reprocess":                                  true,
+	"post /api/v1/assets/{id}/restore":                                    true,
+	"get /api/v1/assets/{id}/sidecar":                                     true,
+	"put /api/v1/assets/{id}/sidecar":                                     true,
+	"get /api/v1/assets/{id}/thumbnail":                                   true,
+	"get /api/v1/assets/{id}/video/web":                                   true,
+	"post /api/v1/duplicates/groups/{id}/merge":                           true,
+	"get /api/v1/people/{id}/cover":                                       true,
+	"get /api/v1/people/{id}/faces/{faceId}/crop":                         true,
+	"get /api/v1/public/shares/{token}/assets/{assetId}/original":         true,
+	"get /api/v1/public/shares/{token}/assets/{assetId}/thumbnail":        true,
+	"get /api/v1/public/shares/{token}/assets/{assetId}/web-audio":        true,
+	"get /api/v1/public/shares/{token}/assets/{assetId}/web-video":        true,
+	"post /api/v1/repositories/{id}/cloud/import":                         true,
+	"post /api/v1/storage/locations/{id}/detach":                          true,
+	"get /api/v1/storage/repositories/{id}/recovery":                      true,
+	"delete /api/v1/storage/repositories/{id}/recovery/items/{item}":      true,
+	"get /api/v1/storage/repositories/{id}/recovery/items/{item}/content": true,
+}
+
+const repositoryBusyDescription = "Repository busy: a storage command holds the Repository; retry after Retry-After"
+
+func addRepositoryBusyResponses(paths *yaml.Node) {
+	found := 0
+	for index := 0; index+1 < len(paths.Content); index += 2 {
+		path, pathItem := paths.Content[index].Value, paths.Content[index+1]
+		for operationIndex := 0; operationIndex+1 < len(pathItem.Content); operationIndex += 2 {
+			method := pathItem.Content[operationIndex].Value
+			if !repositoryBusyOperations[method+" "+path] {
+				continue
+			}
+			found++
+			responses := mappingValue(pathItem.Content[operationIndex+1], "responses")
+			if existing := mappingValueOrNil(responses, "503"); existing != nil {
+				description := mappingValue(existing, "description")
+				description.Value += "; or " + repositoryBusyDescription
+				continue
+			}
+			// normalizeResponses fills content with the Problem schema.
+			setMappingValue(responses, "503", node(map[string]any{"content": map[string]any{}, "description": repositoryBusyDescription}))
+		}
+	}
+	if found != len(repositoryBusyOperations) {
+		panic(fmt.Sprintf("repositoryBusyOperations names %d operations, the spec has %d of them", len(repositoryBusyOperations), found))
 	}
 }
 

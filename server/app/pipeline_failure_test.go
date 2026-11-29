@@ -15,11 +15,13 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/rivertype"
 	"server/config"
 	"server/internal/catalog"
 	"server/internal/catalog/catalogtx"
 	"server/internal/ingest/commit"
 	"server/internal/ingest/queue"
+	"server/internal/storage"
 	"server/internal/work/jobs"
 	"server/internal/work/pipeline"
 	"server/internal/work/qos"
@@ -259,5 +261,24 @@ func TestAssetGuardDoesNotAcknowledgeFailedCatalogCommit(t *testing.T) {
 	var applied int
 	if err := f.database.ReaderSQL.QueryRow(`SELECT applied_version FROM asset_pipeline_state WHERE asset_id=?`, f.args.AssetID.String()).Scan(&applied); err != nil || applied != 1 {
 		t.Fatalf("redelivery did not apply: %d %v", applied, err)
+	}
+}
+
+// A stage refused by a Repository under a maintenance barrier is snoozed. It
+// spends none of the Asset's failure budget: the storage command, not the
+// Asset, is why it did not run.
+func TestRepositoryBusyStageSnoozesWithoutSpendingTheFailureBudget(t *testing.T) {
+	f := newFailureFixture(t)
+	guarded := guardAssetExecution(f.runtime, func(context.Context, qos.Class, jobs.AnalyzeAssetArgs) error {
+		return fmt.Errorf("open original: %w", storage.ErrRepositoryBusy)
+	})
+	err := guarded(context.Background(), qos.Background, f.args)
+	var snooze *rivertype.JobSnoozeError
+	if !errors.As(err, &snooze) || snooze.Duration != queue.RepositoryBusySnooze {
+		t.Fatalf("busy stage returned %v, want a %s River snooze", err, queue.RepositoryBusySnooze)
+	}
+	var failures int
+	if err := f.database.ReaderSQL.QueryRow(`SELECT count(*) FROM asset_pipeline_failures WHERE asset_id=?`, f.args.AssetID.String()).Scan(&failures); err != nil || failures != 0 {
+		t.Fatalf("busy stage recorded %d failure rows: %v", failures, err)
 	}
 }

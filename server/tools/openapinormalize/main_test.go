@@ -93,3 +93,15 @@ func requireProblemSchema(t *testing.T, schemas *yaml.Node, name, problemType st
 		require.Nil(t, mappingValueOrNil(properties, "status"))
 	}
 }
+
+// Every operation that opens a Repository handle documents the busy 503.
+func TestRepositoryBusyOperationsDocumentTheBusyResponse(t *testing.T) {
+	paths := mappingValue(loadGeneratedSpec(t), "paths")
+	for operation := range repositoryBusyOperations {
+		method, path, _ := strings.Cut(operation, " ")
+		responses := mappingValue(mappingValue(mappingValue(paths, path), method), "responses")
+		busy := mappingValueOrNil(responses, "503")
+		require.NotNilf(t, busy, "%s has no 503 response", operation)
+		require.Containsf(t, mappingValue(busy, "description").Value, repositoryBusyDescription, "%s 503", operation)
+	}
+}

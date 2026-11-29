@@ -40,6 +40,7 @@ export const PROBLEM_RECOVERY = {
   "https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable": { actor: "admin", phase: "running", kind: "route", route: "/settings" },
   "https://lumilio.org/problems/media/image-embedding-missing": { actor: "admin", phase: "running", kind: "route", route: "/settings" },
   "https://lumilio.org/problems/media/invalid-request": { actor: "user", phase: "any", kind: "none" },
+  "https://lumilio.org/problems/repository/busy": { actor: "user", phase: "any", kind: "retry" },
   "https://lumilio.org/problems/repository/conflict": { actor: "admin", phase: "running", kind: "route", route: "/storage" },
   "https://lumilio.org/problems/repository/scan-failed": { actor: "admin", phase: "running", kind: "route", route: "/storage" },
   "https://lumilio.org/problems/repository/scan-incomplete": { actor: "admin", phase: "any", kind: "retry" },

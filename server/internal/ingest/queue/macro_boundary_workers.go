@@ -59,7 +59,7 @@ func (w *ScanRepositoryBatchWorker) Work(ctx context.Context, job *river.Job[job
 	}
 	more, err := w.Execute(ctx, qos, job.Args)
 	if err != nil {
-		return err
+		return SnoozeWhenRepositoryBusy(err)
 	}
 	if more {
 		return river.JobSnooze(25 * time.Millisecond)

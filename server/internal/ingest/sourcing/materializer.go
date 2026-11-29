@@ -234,6 +234,11 @@ func (m *SourceMaterializer) materializeCommit(ctx context.Context, commitID uui
 			return nil, err
 		}
 		if err := m.stagingManager.CommitStagingFile(ctx, repository, stagingFile, target); err != nil {
+			// A busy Repository refused the handle before any byte moved; the
+			// commit is retried, never quarantined.
+			if errors.Is(err, storage.ErrRepositoryBusy) {
+				return nil, err
+			}
 			return nil, m.quarantine(ctx, repository, record, "staging_commit_failed", err)
 		}
 	}

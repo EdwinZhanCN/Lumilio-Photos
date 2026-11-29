@@ -9,6 +9,8 @@ import (
 	"github.com/riverqueue/river"
 	"go.uber.org/zap"
 	"server/internal/ingest/commit"
+	"server/internal/ingest/queue"
+	"server/internal/storage"
 	"server/internal/work/jobs"
 	"server/internal/work/pipeline"
 	"server/internal/work/qos"
@@ -34,6 +36,12 @@ func guardAssetExecution[T any](runtime *pipelineRuntime, execute func(context.C
 		err = execute(ctx, qos, args)
 		if err == nil || ctx.Err() != nil || errors.Is(err, context.Canceled) || commit.IsUnacknowledged(err) {
 			return err
+		}
+		// A Repository under a maintenance barrier refuses the handle at once;
+		// that is not a failure of the Asset, so the job runs again later
+		// without spending its failure budget.
+		if errors.Is(err, storage.ErrRepositoryBusy) {
+			return queue.SnoozeWhenRepositoryBusy(err)
 		}
 		// A committed failure is a completed delivery. Catalog owns the cooldown,
 		// bounded execution budget, and eventual terminal product outcome.

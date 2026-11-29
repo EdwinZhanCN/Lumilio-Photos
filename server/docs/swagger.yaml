@@ -22,6 +22,7 @@ components:
                     https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable: '#/components/schemas/api.LumenImageSemanticAnalysisUnavailableProblem'
                     https://lumilio.org/problems/media/image-embedding-missing: '#/components/schemas/api.MediaImageEmbeddingMissingProblem'
                     https://lumilio.org/problems/media/invalid-request: '#/components/schemas/api.MediaInvalidRequestProblem'
+                    https://lumilio.org/problems/repository/busy: '#/components/schemas/api.RepositoryBusyProblem'
                     https://lumilio.org/problems/repository/conflict: '#/components/schemas/api.RepositoryConflictProblem'
                     https://lumilio.org/problems/repository/scan-failed: '#/components/schemas/api.RepositoryScanFailedProblem'
                     https://lumilio.org/problems/repository/scan-incomplete: '#/components/schemas/api.RepositoryScanIncompleteProblem'
@@ -67,6 +68,7 @@ components:
                 - $ref: '#/components/schemas/api.LumenImageSemanticAnalysisUnavailableProblem'
                 - $ref: '#/components/schemas/api.MediaImageEmbeddingMissingProblem'
                 - $ref: '#/components/schemas/api.MediaInvalidRequestProblem'
+                - $ref: '#/components/schemas/api.RepositoryBusyProblem'
                 - $ref: '#/components/schemas/api.RepositoryConflictProblem'
                 - $ref: '#/components/schemas/api.RepositoryScanFailedProblem'
                 - $ref: '#/components/schemas/api.RepositoryScanIncompleteProblem'
@@ -8173,6 +8175,42 @@ components:
                 - instance
                 - type
             type: object
+        api.RepositoryBusyProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 503
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/repository/busy
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        api.RepositoryBusyProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/repository/busy
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
         api.RepositoryConflictProblem:
             additionalProperties: false
             properties:
@@ -9128,6 +9166,7 @@ components:
                     https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable: '#/components/schemas/api.LumenImageSemanticAnalysisUnavailableProblemReference'
                     https://lumilio.org/problems/media/image-embedding-missing: '#/components/schemas/api.MediaImageEmbeddingMissingProblemReference'
                     https://lumilio.org/problems/media/invalid-request: '#/components/schemas/api.MediaInvalidRequestProblemReference'
+                    https://lumilio.org/problems/repository/busy: '#/components/schemas/api.RepositoryBusyProblemReference'
                     https://lumilio.org/problems/repository/conflict: '#/components/schemas/api.RepositoryConflictProblemReference'
                     https://lumilio.org/problems/repository/scan-failed: '#/components/schemas/api.RepositoryScanFailedProblemReference'
                     https://lumilio.org/problems/repository/scan-incomplete: '#/components/schemas/api.RepositoryScanIncompleteProblemReference'
@@ -9172,6 +9211,7 @@ components:
                 - $ref: '#/components/schemas/api.LumenImageSemanticAnalysisUnavailableProblemReference'
                 - $ref: '#/components/schemas/api.MediaImageEmbeddingMissingProblemReference'
                 - $ref: '#/components/schemas/api.MediaInvalidRequestProblemReference'
+                - $ref: '#/components/schemas/api.RepositoryBusyProblemReference'
                 - $ref: '#/components/schemas/api.RepositoryConflictProblemReference'
                 - $ref: '#/components/schemas/api.RepositoryScanFailedProblemReference'
                 - $ref: '#/components/schemas/api.RepositoryScanIncompleteProblemReference'
@@ -10636,6 +10676,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Internal server error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: Upload a single asset
             tags:
                 - assets
@@ -10680,6 +10726,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Internal server error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: Delete asset
             tags:
                 - assets
@@ -10933,6 +10985,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Internal server error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: Get web-optimized audio
             tags:
                 - assets
@@ -11152,6 +11210,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Internal server error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: Export asset
             tags:
                 - assets
@@ -11272,6 +11336,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Internal server error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: Get original file
             tags:
                 - assets
@@ -11412,6 +11482,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Internal Server Error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: Reprocess asset
             tags:
                 - assets
@@ -11456,6 +11532,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Internal server error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: Restore asset
             tags:
                 - assets
@@ -11500,6 +11582,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Internal server error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: Get asset edit sidecar
             tags:
                 - assets
@@ -11547,6 +11635,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Internal server error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: Update asset edit sidecar
             tags:
                 - assets
@@ -11758,6 +11852,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Internal server error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: Get asset thumbnail
             tags:
                 - assets
@@ -11813,6 +11913,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Internal server error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: Get web-optimized video
             tags:
                 - assets
@@ -11908,6 +12014,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Internal server error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: Batch upload assets with chunk support
             tags:
                 - assets
@@ -12125,6 +12237,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Internal Server Error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: DeleteAssetsPermanently
             tags:
                 - assets
@@ -12243,6 +12361,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Internal Server Error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: EmptyAssetTrash
             tags:
                 - assets
@@ -12862,6 +12986,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Internal Server Error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: RestoreAssets
             tags:
                 - assets
@@ -13146,6 +13276,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Internal Server Error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: TrashAssets
             tags:
                 - assets
@@ -14768,6 +14904,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Internal Server Error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: Merge a duplicate group
             tags:
                 - duplicates
@@ -16262,6 +16404,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Internal server error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: Get person cover
             tags:
                 - people
@@ -16441,6 +16589,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Internal server error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: Get person face crop
             tags:
                 - people
@@ -16776,6 +16930,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Not found
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: Get public share original file
             tags:
                 - public-shares
@@ -16818,6 +16978,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Not found
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: Get public share asset thumbnail
             tags:
                 - public-shares
@@ -16860,6 +17026,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Not found
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: Get public share asset web audio
             tags:
                 - public-shares
@@ -16902,6 +17074,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Not found
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: Get public share asset web video
             tags:
                 - public-shares
@@ -17075,6 +17253,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
                     description: Internal server error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             security:
                 - BearerAuth: []
             summary: Start repository cloud import
@@ -18336,6 +18520,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/api.SuccessResponse'
                     description: OK
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/api.ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             security:
                 - BearerAuth: []
             summary: Detach Storage Location registration
@@ -18707,7 +18897,7 @@ paths:
                         application/problem+json:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
-                    description: Repository unavailable
+                    description: 'Repository unavailable; or Repository busy: a storage command holds the Repository; retry after Retry-After'
             security:
                 - BearerAuth: []
             summary: Get repository recovery inventory
@@ -18771,7 +18961,7 @@ paths:
                         application/problem+json:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
-                    description: Repository unavailable
+                    description: 'Repository unavailable; or Repository busy: a storage command holds the Repository; retry after Retry-After'
             security:
                 - BearerAuth: []
             summary: Delete a recovery item
@@ -18829,7 +19019,7 @@ paths:
                         application/problem+json:
                             schema:
                                 $ref: '#/components/schemas/api.ProblemResponse'
-                    description: Repository unavailable
+                    description: 'Repository unavailable; or Repository busy: a storage command holds the Repository; retry after Retry-After'
             security:
                 - BearerAuth: []
             summary: Export a recovery item

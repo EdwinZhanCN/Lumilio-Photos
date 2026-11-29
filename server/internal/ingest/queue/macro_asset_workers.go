@@ -39,7 +39,7 @@ func (w *IngestMacroWorker) Work(ctx context.Context, job *river.Job[jobs.Ingest
 	if job.Args.ReceiptID == uuid.Nil || job.Args.CommitID == uuid.Nil {
 		return errors.New("ingest macro job has an invalid receipt fence")
 	}
-	return w.Execute(ctx, qos, job.Args)
+	return SnoozeWhenRepositoryBusy(w.Execute(ctx, qos, job.Args))
 }
 
 type assetMacroWorker[T any] struct {
