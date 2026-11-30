@@ -53,6 +53,8 @@ each family lands.
 | Fixed colours | About 190 `white`/`black`/palette utilities, mostly on media overlays, with no token. |
 | Token bridge | `App.css` already aliases shadcn names (`--color-muted-foreground`, …) to daisyUI variables for `streamdown`. No app code uses them. |
 | i18n gap | `Modal` hard-codes `aria-label="Close"`. |
+| Expressive surfaces | Product character today lives in: the assistant pyramid (`components/assistant/LumilioAvatar.tsx`, `pyramid.css`); the Monitor visuals (`ProcessingTray` on Rive with a static fallback, `CapabilityOrbit`, `monitor.css`); the Music library (`MusicLibrary.css`, 479 lines); the Collections tiles (`RailCard`, `ImgStackView`, `PeopleCollectionGrid`); the Home widget board and `LiveBadge`; the sign-in and setup transitions (`screen-in`, `success-ring`); the asset viewer and gallery thumbnail overlays. |
+| Expression that leaked | The Collections tile radius `rounded-[1.75rem]` is retyped in 11 files instead of owned by `RailCard`. Its gradient placeholder is duplicated in `RailCard` and `PeopleCollectionGrid`. `PeopleCollectionGrid` hard-codes a slate `rgba(15,23,42,…)` shadow that ignores the theme. `monitor.css` defines its own focus ring. `App.css` holds feature CSS (`.search-btn`, `.search-controls`, `.fab`) globally. Five feature stylesheets (about 940 lines) each use their own units and conventions. |
 | Tests bound to classes | `e2e/specs/trash.spec.ts` (`.modal-open`), `PhotoExportDialog.test.tsx` (`.modal-box`), `StoragePanel.spec.tsx` (`.alert-error`). |
 
 The root cause is the missing component layer. daisyUI is a class library, so
@@ -124,6 +126,34 @@ keyboard, focus, dismissal) is reinvented per feature.
   `src`: no `@/lib`, `@/components`, `@/contexts`, `@/features`, router,
   query, store, or i18n. `components`, features, and `app` import it only
   through `@lumilio/ui`.
+- **Four layers, strictest at the bottom.**
+
+  | Layer | Lives in | What it is | Freedom |
+  | --- | --- | --- | --- |
+  | Tokens | `App.css` | colour, type, radius, elevation, motion | closed set |
+  | Primitives | `src/ui` | controls any product has: button, dialog, menu, field | closed variants, no local styling |
+  | Patterns | `components/<family>` | compositions several features share: page header, collection hero, collection tile, collection states | composes primitives; a shape of its own is allowed once and named |
+  | Signature surfaces | the owning feature | what makes the product itself: gallery, viewer, assistant avatar, Monitor visuals, Music library, Home board, sign-in and setup moments | free in form, bound in materials |
+
+  Character comes from the tokens and from a short list of signature
+  surfaces, not from controls that differ page to page. Studio fonts and
+  frames are user content, not interface, and sit outside this system.
+- **Signature surfaces are registered and bound in materials.** The registry
+  in the `lumilio-ui` skill names each one, what it expresses, and where it
+  may appear. A registered surface may own its geometry, layout, custom CSS,
+  and animation. It may not own colour, type, or motion values outside the
+  tokens, and every control inside it is a primitive: it does not restyle a
+  focus ring, a button, or a menu. It follows the theme, honours reduced
+  motion with an equivalent static form (as `ProcessingTray` does), and
+  handles the mandatory states. The checker relaxes only the geometry rules,
+  and only for registered paths. A look used by a third call site becomes a
+  pattern with a named token (the Collections tile radius is the first).
+  Adding a surface to the registry is a design decision recorded like the
+  Monitor visual decisions were.
+- **Decoration has places, not a ban.** Expression is allowed on collection
+  covers, empty states, onboarding, the assistant, and the registered
+  surfaces. Settings, forms, tables, dialogs, and toolbars stay plain.
+  `DESIGN.md`'s blanket "avoid decorative gradients" is rewritten to say so.
 - **Strings come from outside.** `ui` contains no human-readable literal.
   Per-instance text is a prop. Default accessible names that every instance
   needs (close, clear, loading, more actions) come from a `ui` strings
@@ -268,6 +298,9 @@ stays reviewable and lowers the baseline.
   `.github/workflows/ci.yml`, since every browser journey now depends on it.
 - Write the selection matrix and the mandatory-state list, and freeze the
   primitive catalogue from them.
+- Write the signature-surface registry from the audit's candidates, confirmed
+  by the owner, and name the expressive tokens they share (tile radius, lift
+  shadow, placeholder gradient, the overlay motion pair).
 - Choose the refresh direction and add the `lumilio-next` theme pair (P1).
 - Rewrite the Component Guidance section of [DESIGN.md](../../DESIGN.md) as
   the design system's intent; add the `src/ui` row to
@@ -301,7 +334,9 @@ for the new popup owners. Gate `modal`, `dropdown`, `menu`, `tooltip`, and
 ### Phase 5 — Feedback and surfaces
 
 `Badge`, `Alert`, `Skeleton`, `Progress`, `Panel`, `Disclosure`, `Kbd`,
-`Table`, `Avatar`, and the remaining families, plus the collection-state
+`Table`, `Avatar`, and the remaining families. Make `RailCard` the single
+owner of the Collections tile and remove its copies; move the feature CSS in
+`App.css` to its features. Add the collection-state
 pattern under `components/collection` that makes the collection states
 exhaustive. Retire `components/ui`: its
 survivors depend on `@/lib` (`ErrorFallback`, `InlineTextEditor`,
