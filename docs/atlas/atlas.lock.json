@@ -274,7 +274,7 @@
       "server/internal/work/processing": 13
     },
     "package-size": {
-      "server/internal/api/handler": 18006,
+      "server/internal/api/handler": 17982,
       "server/internal/catalog/repo": 30677,
       "server/internal/service": 13919,
       "server/internal/storage": 14228

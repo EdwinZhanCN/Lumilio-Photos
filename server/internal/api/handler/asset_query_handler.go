@@ -286,14 +286,6 @@ func buildQueryAssetsParams(query, searchType, sortBy, viewerTimeZone, stackMode
 	}, nil
 }
 
-func toAssetDTOs(assets []repo.Asset) []dto.AssetDTO {
-	items := make([]dto.AssetDTO, len(assets))
-	for i, asset := range assets {
-		items[i] = dto.ToAssetDTO(asset)
-	}
-	return items
-}
-
 func toBrowseMediaItemDTO(media service.BrowseMediaItem) dto.BrowseMediaItemDTO {
 	item := dto.BrowseMediaItemDTO{
 		MediaItemID:  media.MediaItemID.String(),

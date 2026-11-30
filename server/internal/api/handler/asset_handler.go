@@ -367,10 +367,3 @@ func (h *AssetHandler) AddAssetToAlbum(c *gin.Context) {
 func stringPtr(s string) *string {
 	return &s
 }
-
-func valueOrEmpty(value *string) string {
-	if value == nil {
-		return ""
-	}
-	return *value
-}
