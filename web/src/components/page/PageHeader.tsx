@@ -33,7 +33,7 @@ export function PageHeader({
       <div className="flex min-w-40 flex-1 flex-col">
         {eyebrow ? <span className="text-label text-fg-subtle">{eyebrow}</span> : null}
         <div className="flex min-w-0 items-baseline gap-2">
-          <h1 className="min-w-24 truncate text-page">{title}</h1>
+          <h1 className="min-w-0 truncate text-page">{title}</h1>
           {count !== undefined ? (
             <span className="shrink-0 text-body text-fg-muted">{count.toLocaleString()}</span>
           ) : null}

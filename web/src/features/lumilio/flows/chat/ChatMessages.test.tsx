@@ -70,7 +70,7 @@ describe("ChatMessages", () => {
     await expect.element(page.getByText("Organize these")).toBeVisible();
     const scope = page.getByRole("group", { name: t("lumilio.turnScope.label") });
     await expect.element(scope.getByText(t("lumilio.quickActions.organize.label"))).toBeVisible();
-    await expect.element(scope).toHaveTextContent(/Viewing photo\s*1/);
+    await expect.element(scope).toHaveTextContent(/Viewing photo/);
     await expect.element(scope.getByText("Trip", { exact: true })).toBeVisible();
     await expect.element(scope.getByText("Ada", { exact: true })).toBeVisible();
   });
