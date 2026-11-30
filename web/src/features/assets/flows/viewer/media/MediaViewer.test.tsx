@@ -81,7 +81,7 @@ describe("MediaViewer RAW/JPEG component selection", () => {
 
     await screen.getByRole("radio", { name: t("assets.mediaViewer.componentRaw") }).click();
     expect(onSelectedAssetChange).toHaveBeenCalledWith("raw");
-    await expect.element(screen.getByRole("tablist")).toHaveClass("tabs-box");
+    await expect.element(screen.getByRole("tablist")).toBeVisible();
   });
 });
 

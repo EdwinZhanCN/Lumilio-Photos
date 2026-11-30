@@ -31,6 +31,7 @@ export function MenuItem({ onSelect, disabled, title, danger, hint, children }: 
         role="menuitem"
         disabled={disabled}
         title={title}
+        aria-description={hint}
         className={danger ? "text-error" : undefined}
         onClick={onSelect}
       >

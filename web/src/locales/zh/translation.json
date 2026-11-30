@@ -1073,6 +1073,18 @@
       }
     }
   },
+  "collectionState": {
+    "error": {
+      "title": ""
+    },
+    "filteredEmpty": {
+      "clear": "",
+      "sentence": "",
+      "title": ""
+    },
+    "loadMore": "",
+    "loadMoreFailed": ""
+  },
   "common": {
     "back": "返回",
     "cancel": "取消",
@@ -1093,6 +1105,7 @@
     "error": "错误",
     "loading": "加载中…",
     "loadMore": "加载更多",
+    "moreActions": "",
     "na": "无",
     "next": "下一个",
     "notAvailable": "不可用",
@@ -1307,6 +1320,12 @@
     "tabs": {
       "gallery": "画廊",
       "stats": "数据统计"
+    }
+  },
+  "ledger": {
+    "attention": {
+      "description": "",
+      "label": ""
     }
   },
   "lumilio": {
@@ -2270,6 +2289,11 @@
     "semanticUnavailable": "语义搜索暂不可用，结果可能不完整。",
     "topResults": "最佳结果"
   },
+  "selection": {
+    "clear": "",
+    "count_other": "",
+    "toolbar": ""
+  },
   "settings": {
     "about": {
       "legalDescription": "查看适用于当前安装的条款与许可证。",
@@ -2441,42 +2465,14 @@
     },
     "appearance": "外观",
     "appearanceSettings": {
-      "compactColumns": {
-        "description": "设置紧凑布局激活时每行显示的资源数量。",
-        "label": "紧凑布局列数"
-      },
-      "languageRegionDescription": "界面显示语言和区域格式。",
-      "layoutDescription": "设置资源页使用的默认布局。",
-      "layoutOptions": {
-        "compact": {
-          "description": "使用可调列数的方形网格布局。",
-          "label": "紧凑"
-        },
-        "full": {
-          "description": "使用沉浸式的 Justified Layout。",
-          "label": "舒展"
-        }
-      },
-      "themes": {
-        "activeBadge": "当前模式",
-        "dark": {
-          "description": "导航栏处于暗色模式时使用。",
-          "label": "暗色模式主题"
-        },
-        "description": "分别为亮色模式和暗色模式选择 daisyUI 主题。导航栏开关只负责切换模式。",
-        "followSystem": {
-          "description": "使用操作系统的外观偏好来决定当前是亮色模式还是暗色模式。",
-          "label": "跟随系统",
-          "navbarHint": "当前主题模式跟随系统。若要手动切换，请先在设置中关闭该选项。"
-        },
-        "light": {
-          "description": "导航栏处于亮色模式时使用。",
-          "label": "亮色模式主题"
-        },
-        "title": "主题配对"
+      "description": "此设备的主题、语言和地区。",
+      "theme": {
+        "dark": "深色",
+        "label": "主题",
+        "light": "浅色",
+        "system": "跟随系统"
       }
     },
-    "assetPage": "资源页面",
     "cloud": {
       "addCredential": "添加凭证",
       "confirmDisconnect": "断开 {{name}}？进行中的导入将停止，你可以随时重新连接。",
@@ -2530,7 +2526,6 @@
     },
     "errorFallback": "出了点问题",
     "language": "语言",
-    "languageAndRegion": "语言和地区",
     "pageDescriptions": {
       "ai": "配置模型提供方和机器学习功能。",
       "appearance": "调整语言、地区、主题和布局偏好。",

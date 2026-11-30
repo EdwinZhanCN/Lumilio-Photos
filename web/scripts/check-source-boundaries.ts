@@ -1,9 +1,23 @@
 #!/usr/bin/env node
 
-import { readdir, stat } from "node:fs/promises";
+import { readdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
+import {
+  analyzeFile,
+  analyzeLocale,
+  baselineGrowth,
+  baselineTotals,
+  compareToBaseline,
+  countFindings,
+  readImports,
+  serializeBaseline,
+  uiAliasTargets,
+  uiRuleIds,
+  type CountMap,
+  type UiFinding,
+} from "./ui-gates.ts";
 
 const srcRoot = fileURLToPath(new URL("../src/", import.meta.url));
 const sourceExtensions = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx"];
@@ -144,11 +158,6 @@ const allowedLowerLayerFeatureImports = new Map([
   ],
 ]);
 
-type ImportInfo = {
-  specifier: string;
-  typeOnly: boolean;
-};
-
 type Graph = Map<string, Set<string>>;
 
 function toPosix(value: string): string {
@@ -236,71 +245,6 @@ function isAllowedLowerLayerFeatureImport(importerRelative: string, specifier: s
   return allowedLowerLayerFeatureImports.get(importerRelative)?.has(specifier) ?? false;
 }
 
-function importClauseIsTypeOnly(clause: ts.ImportClause | undefined): boolean {
-  if (!clause) return false;
-  if (clause.isTypeOnly) return true;
-  if (clause.name) return false;
-
-  const bindings = clause.namedBindings;
-  return Boolean(
-    bindings &&
-    ts.isNamedImports(bindings) &&
-    bindings.elements.length > 0 &&
-    bindings.elements.every((element) => element.isTypeOnly),
-  );
-}
-
-function exportClauseIsTypeOnly(node: ts.ExportDeclaration): boolean {
-  if (node.isTypeOnly) return true;
-  return Boolean(
-    node.exportClause &&
-    ts.isNamedExports(node.exportClause) &&
-    node.exportClause.elements.length > 0 &&
-    node.exportClause.elements.every((element) => element.isTypeOnly),
-  );
-}
-
-function readImports(filename: string, sourceText: string): ImportInfo[] {
-  const sourceFile = ts.createSourceFile(
-    filename,
-    sourceText,
-    ts.ScriptTarget.Latest,
-    true,
-    filename.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-  );
-  const imports: ImportInfo[] = [];
-
-  function visit(node: ts.Node): void {
-    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-      imports.push({
-        specifier: node.moduleSpecifier.text,
-        typeOnly: importClauseIsTypeOnly(node.importClause),
-      });
-    } else if (
-      ts.isExportDeclaration(node) &&
-      node.moduleSpecifier &&
-      ts.isStringLiteral(node.moduleSpecifier)
-    ) {
-      imports.push({
-        specifier: node.moduleSpecifier.text,
-        typeOnly: exportClauseIsTypeOnly(node),
-      });
-    } else if (
-      ts.isCallExpression(node) &&
-      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
-      node.arguments.length === 1 &&
-      ts.isStringLiteral(node.arguments[0])
-    ) {
-      imports.push({ specifier: node.arguments[0].text, typeOnly: false });
-    }
-
-    ts.forEachChild(node, visit);
-  }
-
-  visit(sourceFile);
-  return imports;
-}
-
 async function isFile(filename: string): Promise<boolean> {
   try {
     return (await stat(filename)).isFile();
@@ -314,7 +258,10 @@ async function resolveInternalImport(
   specifier: string,
 ): Promise<string | null | undefined> {
   let candidate: string;
-  if (specifier.startsWith("@/")) {
+  const aliasTarget = uiAliasTargets.get(specifier);
+  if (aliasTarget) {
+    candidate = path.join(srcRoot, aliasTarget);
+  } else if (specifier.startsWith("@/")) {
     candidate = path.join(srcRoot, specifier.slice(2));
   } else if (specifier.startsWith(".")) {
     candidate = path.resolve(path.dirname(importer), specifier);
@@ -408,6 +355,7 @@ const featureGraph: Graph = new Map(
   [...featureNames].map((feature): [string, Set<string>] => [feature, new Set<string>()]),
 );
 const violations: string[] = [];
+const uiFindings: UiFinding[] = [];
 let internalRuntimeEdges = 0;
 
 await checkFeatureRootShape(violations);
@@ -423,6 +371,8 @@ for (const filename of files) {
   const featureSection = importerFeature ? importerParts[2] : null;
   const isFlowLocalState = featureSection === "flows" && importerParts.length >= 5;
   const basename = path.basename(importerRelative);
+
+  uiFindings.push(...analyzeFile(importerRelative, sourceText));
 
   sourceText.split("\n").forEach((line, index) => {
     if (problemBoundaryViolation(importerRelative, line)) {
@@ -498,7 +448,13 @@ for (const filename of files) {
 
   for (const imported of readImports(filename, sourceText)) {
     const { specifier, typeOnly } = imported;
-    if (!specifier.startsWith("@/") && !specifier.startsWith(".")) continue;
+    if (
+      !specifier.startsWith("@/") &&
+      !specifier.startsWith(".") &&
+      !uiAliasTargets.has(specifier)
+    ) {
+      continue;
+    }
 
     const resolved = await resolveInternalImport(importer, specifier);
     if (resolved === undefined) {
@@ -619,6 +575,35 @@ for (const locale of ["en", "zh"]) {
   }
 }
 
+// UI-system gates (docs/exec-plans/active/ui-system.md): layering is a hard
+// error; token and class rules are measured against a per-file baseline that
+// can only shrink.
+const uiBaselineFile = fileURLToPath(new URL("./ui-gates.baseline.json", import.meta.url));
+for (const locale of ["en", "zh"]) {
+  const catalogFile = `locales/${locale}/translation.json`;
+  uiFindings.push(
+    ...analyzeLocale(catalogFile, ts.sys.readFile(path.join(srcRoot, catalogFile)) ?? "{}"),
+  );
+}
+let uiBaseline: CountMap = {};
+try {
+  uiBaseline = JSON.parse(ts.sys.readFile(uiBaselineFile) ?? "{}") as CountMap;
+} catch {
+  violations.push("scripts/ui-gates.baseline.json is not valid JSON");
+}
+if (process.argv.includes("--update-ui-baseline")) {
+  const current = countFindings(uiFindings);
+  const growth = baselineGrowth(current, uiBaseline);
+  if (growth.length > 0 && !process.argv.includes("--allow-baseline-growth")) {
+    console.error("Refusing to raise the UI baseline (pass --allow-baseline-growth only once):");
+    for (const entry of growth) console.error(`- ${entry}`);
+    process.exit(1);
+  }
+  await writeFile(uiBaselineFile, serializeBaseline(current));
+  uiBaseline = JSON.parse(serializeBaseline(current)) as CountMap;
+}
+violations.push(...compareToBaseline(uiFindings, uiBaseline));
+
 const cycles = stronglyConnectedComponents(graph)
   .filter((component) => component.length > 1 || graph.get(component[0])?.has(component[0]))
   .map((component) => component.map(relativeToSrc).sort());
@@ -644,5 +629,12 @@ if (violations.length > 0) {
 } else {
   console.log(
     `Source boundaries passed: ${runtimeFiles.length} runtime modules, ${files.length - runtimeFiles.length} test modules, ${internalRuntimeEdges} runtime edges, 0 cycles.`,
+  );
+  const totals = baselineTotals(uiBaseline);
+  const baselined = Object.entries(totals)
+    .map(([rule, total]) => `${rule} ${total}`)
+    .join(", ");
+  console.log(
+    `UI gates passed: ${uiRuleIds.length} rules, baseline ${Object.values(totals).reduce((a, b) => a + b, 0)} (${baselined || "empty"}).`,
   );
 }

@@ -7,25 +7,15 @@ import {
   OctagonXIcon,
   Loader2Icon,
 } from "lucide-react";
-import { isDarkDaisyUITheme } from "@/lib/theme/daisyuiThemes";
+import { getSystemThemeMode } from "@/lib/theme/themePreferences";
 
 function resolveTheme(): ToasterProps["theme"] {
   if (typeof document === "undefined") return "light";
 
-  const dataTheme = document.documentElement.getAttribute("data-theme");
-  if (dataTheme) {
-    return isDarkDaisyUITheme(dataTheme) ? "dark" : "light";
-  }
+  const dataTheme = document.documentElement.dataset.theme;
+  if (dataTheme === "dark" || dataTheme === "light") return dataTheme;
 
-  if (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-color-scheme: dark)").matches
-  ) {
-    return "dark";
-  }
-
-  return "light";
+  return getSystemThemeMode();
 }
 
 const Toaster = ({ ...props }: ToasterProps) => {

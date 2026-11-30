@@ -8,6 +8,7 @@ import NotFound from "@/app/router/NotFound";
 import RouteLoadingFallback from "@/app/router/RouteLoadingFallback";
 import {
   appRoutes,
+  type RouteDefinition,
   bootstrapRoutes,
   protectedStandaloneRoutes,
   publicRoutes,
@@ -17,6 +18,20 @@ import {
 // The primitive gallery is a DEV-only review surface (UI system plan, D4). The
 // static `import.meta.env.DEV` test removes the import from production builds.
 const UiGallery = import.meta.env.DEV ? lazy(() => import("@lumilio/ui/gallery")) : null;
+
+function renderAppRoute(route: RouteDefinition): ReactNode {
+  const element = (
+    <RoleRoute requiredRole={route.requiredRole} fallback={<NotFound />}>
+      <Suspense fallback={<RouteLoadingFallback />}>{route.element}</Suspense>
+    </RoleRoute>
+  );
+  if (route.path === "") return <Route key="index" index element={element} />;
+  return (
+    <Route key={route.path} path={route.path} element={element}>
+      {route.children?.map(renderAppRoute)}
+    </Route>
+  );
+}
 
 /** Owns route registration and the gates/providers attached to route groups. */
 export default function AppRouter(): ReactNode {
@@ -72,17 +87,7 @@ export default function AppRouter(): ReactNode {
               </ProtectedRoute>
             }
           >
-            {appRoutes.map((route) => (
-              <Route
-                key={route.path}
-                path={route.path}
-                element={
-                  <RoleRoute requiredRole={route.requiredRole} fallback={<NotFound />}>
-                    <Suspense fallback={<RouteLoadingFallback />}>{route.element}</Suspense>
-                  </RoleRoute>
-                }
-              />
-            ))}
+            {appRoutes.map(renderAppRoute)}
           </Route>
         </Route>
         {/* Keep the catch-all outside setup and authentication gates so an

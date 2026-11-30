@@ -6,6 +6,7 @@
   "scripts": {
     "assets:sync": "node scripts/assets-sync.ts",
     "assets:sync:test": "node --test scripts/assets-sync.test.ts",
+    "ui-gates:test": "node --test scripts/ui-gates.test.ts",
     "e2e:up": "node e2e/support/environment.ts up",
     "e2e:down": "node e2e/support/environment.ts down",
     "e2e:logs": "node e2e/support/environment.ts logs",

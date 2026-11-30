@@ -36,10 +36,9 @@ function SideBar() {
   const signOut = useSignOut();
   const location = useLocation();
   const { t } = useI18n();
-  const [theme, setTheme] = useThemePreference();
+  const [, setTheme] = useThemePreference();
   const resolvedThemeMode = useResolvedThemeMode();
   const isDarkMode = resolvedThemeMode === "dark";
-  const isFollowingSystem = theme.followSystem;
   const displayName = user?.display_name || user?.username || "User";
   const [accountOpen, setAccountOpen] = useState(false);
   const accountPanelId = useId();
@@ -240,19 +239,8 @@ function SideBar() {
               <li>
                 <button
                   type="button"
-                  disabled={isFollowingSystem}
-                  title={
-                    isFollowingSystem
-                      ? t("settings.appearanceSettings.themes.followSystem.navbarHint")
-                      : undefined
-                  }
-                  className={isFollowingSystem ? "opacity-60" : undefined}
                   onClick={() => {
-                    if (isFollowingSystem) return;
-                    setTheme({
-                      ...theme,
-                      mode: isDarkMode ? "light" : "dark",
-                    });
+                    setTheme({ followSystem: false, mode: isDarkMode ? "light" : "dark" });
                   }}
                 >
                   {isDarkMode ? <Sun className="size-4" /> : <Moon className="size-4" />}

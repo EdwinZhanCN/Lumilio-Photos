@@ -67,4 +67,45 @@ describe("AnchoredMenu", () => {
     await userEvent.keyboard("{Escape}");
     await vi.waitFor(() => expect(document.querySelector('[role="menu"]')).toBeNull());
   });
+
+  it("mounts its items only while open", async () => {
+    const screen = await renderInClippingParent(vi.fn());
+    expect(screen.getByRole("menuitem", { name: "Verify now" }).elements()).toHaveLength(0);
+
+    await screen.getByRole("button", { name: "Actions for Family Archive" }).click();
+    await expect.element(screen.getByRole("menuitem", { name: "Verify now" })).toBeVisible();
+
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() =>
+      expect(screen.getByRole("menuitem", { name: "Verify now" }).elements()).toHaveLength(0),
+    );
+  });
+
+  it("reports its open state on the trigger", async () => {
+    const screen = await renderInClippingParent(vi.fn());
+    const trigger = screen.getByRole("button", { name: "Actions for Family Archive" });
+    await expect.element(trigger).toHaveAttribute("aria-expanded", "false");
+
+    await trigger.click();
+    await expect.element(trigger).toHaveAttribute("aria-expanded", "true");
+  });
+
+  // Behaviour the replacement Menu must have: Escape, selecting an item, and
+  // closing return focus to the trigger. The current menu never moves focus
+  // into the menu and never restores it, so after Escape focus is wherever it
+  // was before (the clicked trigger keeps it only by accident of the click).
+  it.fails("returns focus to the trigger after Escape (gap: focus is not managed)", async () => {
+    const screen = await renderInClippingParent(vi.fn());
+    const trigger = screen.getByRole("button", { name: "Actions for Family Archive" });
+
+    await trigger.click();
+    // Focus should have moved into the menu on open.
+    expect(document.querySelector('[role="menu"]')?.contains(document.activeElement)).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(document.querySelector('[role="menu"]')).toBeNull());
+
+    expect(document.activeElement).toBe(trigger.element());
+  });
+
+  it.todo("moves between items with the arrow keys and typeahead (gap: not implemented today)");
 });

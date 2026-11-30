@@ -227,7 +227,8 @@ test("lists Repositories grouped by Storage Location with capacity as a row colu
   // never a second visual form. The row count guard keeps this from passing on
   // an empty tree.
   expect(document.querySelectorAll("table tbody tr").length).toBeGreaterThan(4);
-  expect(document.querySelectorAll(".radial-progress").length).toBe(0);
+  expect(screen.getByRole("progressbar").elements()).toHaveLength(0);
+  expect(screen.getByRole("meter").elements()).toHaveLength(0);
 });
 
 test("expanding a row shows one plain-text fact grid with no second level", async () => {
@@ -252,7 +253,8 @@ test("expanding a row shows one plain-text fact grid with no second level", asyn
   // One level: no nested disclosure inside the opened row, and no gauge.
   const expanded = document.querySelector("table tbody tr td[colspan]");
   expect(expanded?.querySelector("details")).toBeNull();
-  expect(document.querySelectorAll(".radial-progress").length).toBe(0);
+  expect(screen.getByRole("progressbar").elements()).toHaveLength(0);
+  expect(screen.getByRole("meter").elements()).toHaveLength(0);
   const grid = expanded?.querySelector("dl");
   expect(grid?.className).toContain("sm:grid-cols-2");
 });
@@ -370,9 +372,7 @@ test("a Storage Location that cannot be removed explains why on the entry itself
     defaultValue: "Remove its Repositories first.",
   });
   // The hint is a tooltip on that entry, not a row of its own.
-  const entry = remove.element().closest("li");
-  expect(entry?.getAttribute("data-tip")).toBe(hint);
-  expect(entry?.className).toContain("tooltip");
+  await expect.element(remove).toHaveAccessibleDescription(hint);
   expect(
     [...document.querySelectorAll('[role="menu"] li')].some(
       (item) => item.textContent?.trim() === hint,
@@ -834,7 +834,8 @@ test("an expired Desktop request keeps the form and can be sent again", async ()
   await expect
     .element(screen.getByText(t("manage.repositories.hostAction.expired"), { exact: true }))
     .toBeVisible();
-  expect(document.querySelector('[role="alert"].alert-error')).toBeNull();
+  // An expired request is a finished outcome, not an error: no alert is raised.
+  expect(screen.getByRole("alert").elements()).toHaveLength(0);
   await screen
     .getByRole("button", { name: t("manage.repositories.hostAction.sendAgain"), exact: true })
     .click();
@@ -936,9 +937,9 @@ test("a withheld Storage Location Reconnect shows the Server's reason on the ent
     exact: true,
   });
   await expect.element(reconnect).toBeDisabled();
-  expect(reconnect.element().closest("li")?.getAttribute("data-tip")).toBe(
-    t("apiErrors.storage.actionUnavailable.originalAvailable"),
-  );
+  await expect
+    .element(reconnect)
+    .toHaveAccessibleDescription(t("apiErrors.storage.actionUnavailable.originalAvailable"));
 
   await screen
     .getByRole("button", {

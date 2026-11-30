@@ -36,7 +36,7 @@ export async function confirmedAction(
   // The header menu and legacy confirmation modal can expose the same
   // translated action name. Scope confirmation to the open modal.
   await page
-    .locator(".modal-open")
+    .getByRole("dialog")
     .getByRole("button", { name: t(confirmKey), exact: true })
     .filter({ visible: true })
     .click();

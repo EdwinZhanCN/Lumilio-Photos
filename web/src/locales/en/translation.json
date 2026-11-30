@@ -1082,6 +1082,18 @@
       }
     }
   },
+  "collectionState": {
+    "error": {
+      "title": "This could not be loaded."
+    },
+    "filteredEmpty": {
+      "clear": "Clear filters",
+      "sentence": "No assets match the current filters.",
+      "title": "Nothing matches"
+    },
+    "loadMore": "Load more",
+    "loadMoreFailed": "More could not be loaded."
+  },
   "common": {
     "back": "Back",
     "cancel": "Cancel",
@@ -1102,6 +1114,7 @@
     "error": "Error",
     "loading": "Loading...",
     "loadMore": "Load More",
+    "moreActions": "More actions",
     "na": "N/A",
     "next": "Next",
     "notAvailable": "N/A",
@@ -1323,6 +1336,12 @@
     "tabs": {
       "gallery": "Gallery",
       "stats": "Stats"
+    }
+  },
+  "ledger": {
+    "attention": {
+      "description": "Shown only while something needs you.",
+      "label": "Needs attention"
     }
   },
   "lumilio": {
@@ -2306,6 +2325,12 @@
     "semanticUnavailable": "Semantic search is temporarily unavailable; results may be less complete.",
     "topResults": "Top Results"
   },
+  "selection": {
+    "clear": "Clear selection",
+    "count_one": "{{count}} selected",
+    "count_other": "{{count}} selected",
+    "toolbar": "Selection"
+  },
   "settings": {
     "about": {
       "legalDescription": "Review the terms and licenses that apply to this installation.",
@@ -2477,42 +2502,14 @@
     },
     "appearance": "Appearance",
     "appearanceSettings": {
-      "compactColumns": {
-        "description": "Choose how many assets are shown per row when Compact layout is active.",
-        "label": "Compact columns"
-      },
-      "languageRegionDescription": "Interface display language and regional formats.",
-      "layoutDescription": "Set the default layout used on the asset page.",
-      "layoutOptions": {
-        "compact": {
-          "description": "Square grid layout with adjustable columns.",
-          "label": "Compact"
-        },
-        "full": {
-          "description": "Justified layout for immersive browsing.",
-          "label": "Full"
-        }
-      },
-      "themes": {
-        "activeBadge": "Current mode",
-        "dark": {
-          "description": "Applied when the navbar is in dark mode.",
-          "label": "Dark mode theme"
-        },
-        "description": "Pick the daisyUI theme used for light and dark mode. The navbar toggle only switches mode.",
-        "followSystem": {
-          "description": "Use your operating system appearance preference to choose light or dark mode.",
-          "label": "Follow system",
-          "navbarHint": "Theme mode follows the system preference. Turn this off in Settings to switch manually."
-        },
-        "light": {
-          "description": "Applied when the navbar is in light mode.",
-          "label": "Light mode theme"
-        },
-        "title": "Theme pairing"
+      "description": "Theme, language, and region for this device.",
+      "theme": {
+        "dark": "Dark",
+        "label": "Theme",
+        "light": "Light",
+        "system": "System"
       }
     },
-    "assetPage": "Asset Page",
     "cloud": {
       "addCredential": "Add credential",
       "confirmDisconnect": "Disconnect {{name}}? Active imports will stop. You can reconnect later.",
@@ -2566,7 +2563,6 @@
     },
     "errorFallback": "Something went wrong",
     "language": "Language",
-    "languageAndRegion": "Language & Region",
     "pageDescriptions": {
       "ai": "Configure model providers and machine learning features.",
       "appearance": "Adjust language, region, theme, and layout preferences.",

@@ -108,12 +108,15 @@ describe("shared photo export dialog", () => {
     const screen = await renderWithProviders(<Harness onExport={vi.fn()} />);
     for (const width of [390, 1280]) {
       await page.viewport(width, 900);
-      const dialog = screen.getByRole("dialog").element();
-      const panel = dialog.querySelector(".modal-box")!;
-      expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth + 1);
-      await expect
-        .element(screen.getByRole("button", { name: t("photoExport.confirm"), exact: true }))
-        .toBeVisible();
+      const dialog = screen.getByRole("dialog", { name: t("photoExport.title") });
+      await expect.element(dialog).toBeVisible();
+      expect(dialog.element().scrollWidth).toBeLessThanOrEqual(dialog.element().clientWidth + 1);
+      const confirm = screen.getByRole("button", { name: t("photoExport.confirm"), exact: true });
+      await expect.element(confirm).toBeVisible();
+      // The primary action stays inside the viewport at this width.
+      const box = confirm.element().getBoundingClientRect();
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(width);
     }
   });
 });

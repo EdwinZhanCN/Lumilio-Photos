@@ -1,10 +1,8 @@
 import { lazy, type ReactNode } from "react";
-import Home from "@/features/home/routes/Home";
 import Assets from "@/features/assets/routes/Assets";
 import AssetsMissing from "@/features/assets/routes/AssetsMissing";
 import AssetsTrash from "@/features/assets/routes/AssetsTrash";
 import Manage from "@/features/manage/routes/Manage";
-import Collections from "@/features/collections/routes/Collections";
 import Albums from "@/features/collections/routes/Albums";
 import AlbumDetails from "@/features/collections/routes/AlbumDetails";
 import People from "@/features/collections/routes/People";
@@ -28,16 +26,25 @@ import RegisterPage from "@/features/auth/routes/RegisterPage.tsx";
 import BootstrapWizard from "@/features/auth/routes/BootstrapWizard.tsx";
 import { Navigate } from "react-router-dom";
 import StoragePage from "./StoragePage";
+import {
+  RedirectKeepingQuery,
+  ServerMonitorRedirect,
+  SettingsIndexRedirect,
+} from "./legacyRedirects";
+import SettingsAreaLayout from "@/app/shell/SettingsAreaLayout";
+import Insights from "@/features/collections/routes/Insights";
 import Music from "@/features/music/routes/Music";
 import MusicTrackDetails from "@/features/music/flows/detail/MusicTrackDetailsFlow";
 import MusicAlbumDetails from "@/features/music/flows/detail/MusicAlbumDetailsFlow";
 import MusicArtistDetails from "@/features/music/flows/detail/MusicArtistDetailsFlow";
 import MusicPlaylistDetails from "@/features/music/flows/detail/MusicPlaylistDetailsFlow";
 
-type RouteDefinition = {
+export type RouteDefinition = {
   path: string;
   element: ReactNode;
   requiredRole?: "admin";
+  /** Nested routes rendered in the element's `<Outlet />`. */
+  children?: RouteDefinition[];
 };
 
 const StudioEditMvp = lazy(() =>
@@ -45,8 +52,15 @@ const StudioEditMvp = lazy(() =>
     default: module.StudioEditMvp,
   })),
 );
-const Settings = lazy(() => import("@/features/settings/routes/Settings"));
-const Monitor = lazy(() => import("@/features/monitor/routes/Monitor"));
+const SettingsAccount = lazy(() => import("@/features/settings/routes/Account"));
+const SettingsAppearance = lazy(() => import("@/features/settings/routes/Appearance"));
+const SettingsAssistant = lazy(() => import("@/features/settings/routes/Assistant"));
+const SettingsCloudImport = lazy(() => import("@/features/settings/routes/CloudImport"));
+const SettingsUsers = lazy(() => import("@/features/settings/routes/Users"));
+const SettingsServer = lazy(() => import("@/features/settings/routes/Server"));
+const SettingsAbout = lazy(() => import("@/features/settings/routes/About"));
+const Processing = lazy(() => import("@/features/monitor/routes/Processing"));
+const LumenIntelligence = lazy(() => import("@/features/monitor/routes/LumenIntelligence"));
 const MapView = lazy(() => import("@/features/collections/routes/MapView"));
 const LumilioChatPage = lazy(() => import("@/features/lumilio/routes/LumilioChat"));
 
@@ -114,17 +128,38 @@ export const appRoutes: RouteDefinition[] = [
     element: <AssetsTrash />,
     requiredRole: "admin",
   },
+  // Assets is the home page; there is no dashboard.
   {
     path: "/",
-    element: <Home />,
+    element: <Assets />,
   },
+  // Settings is one area with its own sub-navigation. Administration (Storage,
+  // Processing, Lumen Intelligence, Users) lives inside it.
   {
     path: "/settings",
-    element: <Settings />,
+    element: <SettingsAreaLayout />,
+    children: [
+      { path: "", element: <SettingsIndexRedirect /> },
+      { path: "account", element: <SettingsAccount /> },
+      { path: "appearance", element: <SettingsAppearance /> },
+      { path: "assistant", element: <SettingsAssistant />, requiredRole: "admin" },
+      { path: "storage", element: <StoragePage />, requiredRole: "admin" },
+      { path: "processing", element: <Processing />, requiredRole: "admin" },
+      { path: "lumen", element: <LumenIntelligence />, requiredRole: "admin" },
+      { path: "cloud-import", element: <SettingsCloudImport /> },
+      { path: "users", element: <SettingsUsers />, requiredRole: "admin" },
+      { path: "server", element: <SettingsServer /> },
+      { path: "about", element: <SettingsAbout /> },
+    ],
   },
+  // The Collections hub is retired: the sidebar lists collections directly.
   {
     path: "/collections",
-    element: <Collections />,
+    element: <RedirectKeepingQuery to="/collections/albums" />,
+  },
+  {
+    path: "/collections/utilities/insights",
+    element: <Insights />,
   },
   {
     path: "/music",
@@ -262,15 +297,14 @@ export const appRoutes: RouteDefinition[] = [
     path: "/studio",
     element: <StudioEditMvp />,
   },
+  // Retired URLs keep resolving.
   {
     path: "/server-monitor",
-    element: <Monitor />,
-    requiredRole: "admin",
+    element: <ServerMonitorRedirect />,
   },
   {
     path: "/storage",
-    element: <StoragePage />,
-    requiredRole: "admin",
+    element: <RedirectKeepingQuery to="/settings/storage" />,
   },
   {
     path: "/lumilio",

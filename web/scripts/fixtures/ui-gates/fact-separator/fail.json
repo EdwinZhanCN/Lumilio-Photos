@@ -1,0 +1,8 @@
+{
+  "assets": {
+    "summary": "{{count}} assets · {{size}}",
+    "other": "Fine value"
+  },
+  "bullet": "One • two",
+  "pipe": "Name | Email"
+}
