@@ -396,7 +396,7 @@
       "missingWarning": "将移除缺失条目。没有剩余副本的资源及其元数据也将被移除。不会删除文件。文件日后返回时将作为新资源导入。",
       "permanentWarning": "所选资源的所有回收站副本将从磁盘永久删除。没有剩余副本的资源及其元数据也将被移除。此操作无法撤销。",
       "previewFailed": "无法加载删除预览。",
-      "removeMissing": "移除缺失资源",
+      "removeMissing": "移除缺失项",
       "removeMissingConfirm_other": "移除 {{count}} 个资源",
       "removeMissingTitle_other": "移除 {{count}} 个缺失资源？",
       "repositoriesLabel": "资源库",
@@ -2930,7 +2930,7 @@
       "refused": "已拒绝",
       "registerRepositoryCopy": "将 {{name}} 添加为独立的资源库。",
       "registerRepositoryCopyPlain": "将一个文件夹添加为独立的资源库。",
-      "removeMissing": "移除了缺失资源。",
+      "removeMissing": "移除了缺失项。",
       "removeRepository": "从 Lumilio 移除了资源库 {{name}}。",
       "removeRepositoryPlain": "从 Lumilio 移除了一个资源库。",
       "removeStorageLocation": "移除了存储位置 {{name}}。",
@@ -3022,8 +3022,8 @@
     "lifecycle": {
       "emptyTrashConfirm": "清空 {{name}} 的回收站",
       "emptyTrashTitle": "清空 {{name}} 的回收站？",
-      "removeMissingConfirm": "移除 {{name}} 的缺失资源",
-      "removeMissingTitle": "移除 {{name}} 的缺失资源？"
+      "removeMissingConfirm": "移除 {{name}} 的缺失项",
+      "removeMissingTitle": "移除 {{name}} 的缺失项？"
     },
     "loadFailed": "无法加载存储视图。",
     "locationActions": "{{name}} 的操作",

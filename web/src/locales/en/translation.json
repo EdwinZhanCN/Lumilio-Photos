@@ -404,7 +404,7 @@
       "missingWarning": "Missing entries will be removed. Assets with no remaining copy and their metadata will be removed. No files are deleted. If a file returns later, it is imported as new.",
       "permanentWarning": "All trashed copies of the selected assets will be permanently deleted from disk. Assets with no remaining copy and their metadata will be removed. This cannot be undone.",
       "previewFailed": "The deletion preview could not be loaded.",
-      "removeMissing": "Remove missing assets",
+      "removeMissing": "Remove missing items",
       "removeMissingConfirm_one": "Remove {{count}} asset",
       "removeMissingConfirm_other": "Remove {{count}} assets",
       "removeMissingTitle_one": "Remove {{count}} missing asset?",
@@ -2126,7 +2126,7 @@
     },
     "filter": {
       "all": "All",
-      "favorites": "Favorites",
+      "favorites": "Favourites",
       "label": "Filter music",
       "liked": "Liked",
       "query": "Matching “{{query}}”",
@@ -3011,7 +3011,7 @@
       "refused": "Refused",
       "registerRepositoryCopy": "Added {{name}} as a separate Repository.",
       "registerRepositoryCopyPlain": "Added a folder as a separate Repository.",
-      "removeMissing": "Removed missing assets.",
+      "removeMissing": "Removed missing items.",
       "removeRepository": "Removed the Repository {{name}} from Lumilio.",
       "removeRepositoryPlain": "Removed a Repository from Lumilio.",
       "removeStorageLocation": "Removed the Storage Location {{name}}.",
@@ -3106,8 +3106,8 @@
     "lifecycle": {
       "emptyTrashConfirm": "Empty trash of {{name}}",
       "emptyTrashTitle": "Empty the trash of {{name}}?",
-      "removeMissingConfirm": "Remove missing assets of {{name}}",
-      "removeMissingTitle": "Remove the missing assets of {{name}}?"
+      "removeMissingConfirm": "Remove missing items of {{name}}",
+      "removeMissingTitle": "Remove the missing items of {{name}}?"
     },
     "loadFailed": "Storage view could not be loaded.",
     "locationActions": "Actions for {{name}}",

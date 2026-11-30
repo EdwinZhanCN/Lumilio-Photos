@@ -105,7 +105,7 @@ export default function GeocodingSection() {
             <Input
               size="sm"
               type="url"
-              className="w-40 sm:w-64"
+              className="w-full sm:w-64"
               aria-label={endpointLabel}
               value={draft.nominatim_endpoint}
               maxLength={2048}
@@ -146,7 +146,7 @@ export default function GeocodingSection() {
           action={
             <Input
               size="sm"
-              className="w-40 sm:w-64"
+              className="w-full sm:w-64"
               aria-label={userAgentLabel}
               value={draft.user_agent}
               maxLength={512}

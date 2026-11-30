@@ -715,7 +715,7 @@ export default function StoragePanelFlow({
             ? t("storagePanel.lifecycle.emptyTrashConfirm", "Empty trash of {{name}}", {
                 name: lifecycleAction.row.name,
               })
-            : t("storagePanel.lifecycle.removeMissingConfirm", "Remove missing assets of {{name}}", {
+            : t("storagePanel.lifecycle.removeMissingConfirm", "Remove missing items of {{name}}", {
                 name: lifecycleAction?.row.name ?? "",
               })
         }

@@ -290,6 +290,22 @@ function MapClickClear({ onClear }: { onClear: () => void }) {
 }
 
 /** Hands the Leaflet map to the page so its bar can zoom and fit it. */
+/**
+ * Leaflet finishes a zoom animation from a timer. If the map is removed while
+ * one is running, that timer still fires and reads panes that no longer exist.
+ * Clearing the flag it checks before removal makes the late timer a no-op.
+ */
+function SettleBeforeUnmount() {
+  const map = useMap();
+  useEffect(
+    () => () => {
+      (map as unknown as { _animatingZoom?: boolean })._animatingZoom = false;
+    },
+    [map],
+  );
+  return null;
+}
+
 function MapReady({ onMapReady }: { onMapReady: (map: L.Map | null) => void }) {
   const map = useMap();
   useEffect(() => {
@@ -649,6 +665,7 @@ function MapComponent({
 
         <MapViewportWatcher onViewportChange={handleViewportChange} />
         <MapAutoFitBounds bounds={fitBounds} enabled={!showSinglePhoto} fitKey={mapKey} />
+        <SettleBeforeUnmount />
         {onMapReady ? <MapReady onMapReady={onMapReady} /> : null}
         {onSelect ? <MapClickClear onClear={clearSelection} /> : null}
 

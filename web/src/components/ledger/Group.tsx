@@ -191,7 +191,7 @@ export function Row({
         <div
           role={cellRole}
           className={cx(
-            "relative flex items-center justify-end gap-1.5",
+            "relative flex items-center justify-end gap-1.5 max-sm:basis-full",
             !action && !menu && "max-sm:hidden",
           )}
         >

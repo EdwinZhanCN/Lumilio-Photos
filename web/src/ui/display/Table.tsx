@@ -24,12 +24,7 @@ export interface TableProps extends ComponentPropsWithRef<"table"> {
 export function Table({ density = "comfortable", bare = false, className, ...rest }: TableProps) {
   return (
     <DensityContext.Provider value={density}>
-      <div
-        className={cx(
-          "max-w-full overflow-x-auto",
-          !bare && "rounded-lg border border-border",
-        )}
-      >
+      <div className={cx("max-w-full overflow-x-auto", !bare && "rounded-lg border border-border")}>
         <table
           data-density={density}
           className={cx("w-full border-collapse text-body text-fg", className)}

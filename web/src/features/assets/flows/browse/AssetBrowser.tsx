@@ -583,7 +583,7 @@ export function AssetBrowser({
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="shrink-0 px-4 pb-3 sm:px-6">
           {selectionBar ?? (
-            <div className="flex flex-wrap items-center justify-end gap-1.5">
+            <div className="flex flex-wrap items-center justify-start gap-1.5 sm:justify-end">
               {controls}
               {headerActions}
             </div>

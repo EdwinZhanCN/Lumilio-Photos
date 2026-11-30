@@ -192,7 +192,7 @@ export default function MusicLibraryFlow() {
         </Button>
       </>
     ) : view === "albums" || view === "artists" ? (
-      favouriteFilter(favoritesOnly, "favorites", t("music.filter.favorites", "Favorites"))
+      favouriteFilter(favoritesOnly, "favorites", t("music.filter.favorites", "Favourites"))
     ) : (
       <MusicPlaylistAction variant="ink" />
     );
