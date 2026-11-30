@@ -197,7 +197,12 @@ corrected the same day after the owner questioned them.
   as small confirmations on every control, including one layer of a
   navigation icon moving once when the pointer rests on it. It was first
   tied to selection; the owner pointed out that icons animate on hover, and
-  the reason holds: at the click the eye has already left for the page.
+  the reason holds: at the click the eye has already left for the page. The
+  first motions were also arbitrary (a dot moving inside a pin, a head
+  without its body). They were redone from a reading of Animate UI's icon
+  sources: a real moving part does its real action and holds, an object
+  with none moves whole about where it is held, and nothing inside a rigid
+  object moves by itself.
 - **Rule 2 now says "the person's media"**, so that album artwork and video
   frames are pictures and an audio asset has a defined tile.
 

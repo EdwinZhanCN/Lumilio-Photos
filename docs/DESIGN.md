@@ -278,10 +278,50 @@ Two tiers, split by what the icon stands for.
   is a word.
 - **An empty state may carry one tier-one icon** at 32 px in `fg-faint`, above
   its title. This replaces illustration; it is never boxed.
-- Tier-one icons are generated from editable source into `@lumilio/ui`, each
-  layer a separate path so that a layer can move when pointed at (see
-  Feedback). The
-  generated files are not edited by hand.
+- Tier-one icons are generated from editable source into `@lumilio/ui`. Each
+  rigid object in an icon is one group and each real moving part is its own
+  path, so that motion can follow the object. The generated files are not
+  edited by hand.
+
+#### Icon motion
+
+An icon moves the way the thing it shows moves. The rules were taken from
+how Animate UI builds its icons, after a first attempt here moved arbitrary
+layers (the dot inside a pin, a head without its body).
+
+1. **Ask what the object does.** If it has a real moving part, that part
+   does its real action about its real hinge or track, and holds the pose
+   while the pointer rests (a **hold**, 300 ms each way). If it has none, the
+   whole object moves once, rigidly, about the point where it is held or
+   stands, with a damped overshoot (a **gesture**, 500–800 ms).
+2. **Nothing inside a rigid object moves by itself.** The dot stays in the
+   pin, the hole stays in the tag, the head moves with the shoulders.
+3. **Layers are depth, not separate actors.** Planes that belong to one
+   object move together. Planes that are separate objects (the rear and
+   front photograph, the lid and the bin) may move against each other.
+4. **Small.** At most 2.5 units of travel on the 16-unit grid and 15 degrees
+   of rotation. The icon may leave its box while it moves.
+5. **If no honest motion exists, the icon does not move.**
+
+| Icon | Kind | Motion |
+| --- | --- | --- |
+| Assets | hold | the stack spreads: the rear photograph slides out, the front one slides the other way |
+| Folders | hold | it opens: the tab rises, the front drops |
+| Trash | hold | the lid lifts and tips about its left end |
+| Settings | hold | the two knobs slide along their tracks in opposite directions |
+| Events | gesture | the two rings hop, the second a beat after the first |
+| People | gesture | the figure nods: head and shoulders together, the head a little further |
+| Places | gesture | the pin hops and rocks on its tip |
+| Albums | gesture | the book tips out about the foot of its spine |
+| Tags | gesture | the tag swings from its hole |
+| Favourites | gesture | the heart beats once |
+| Music | gesture | the note bobs twice, smaller the second time |
+| Utilities | gesture | the box is lifted by its handle and set down |
+
+Icon motion starts 90 ms after the pointer arrives, so a pointer sweeping
+past moves nothing. It plays for a pointer only: not on keyboard focus, and
+on a touch screen a gesture plays on the tap while holds are skipped. Under
+reduced motion it does not play.
 
 ### Motion
 
@@ -304,7 +344,7 @@ opacity change or nothing.
 | When | What moves | Token |
 | --- | --- | --- |
 | Pointer over a control | its background fades in; the control does not change size or position | `fast` |
-| Pointer resting on a navigation entry | one layer of its tier-one icon moves once and returns, in a way that belongs to that icon (a lid lifts, a pin drops, sliders slide, a page settles). It starts after 90 ms, so a pointer sweeping past moves nothing. On a touch screen, where nothing hovers, it plays on the tap instead | `slow` |
+| Pointer resting on a navigation entry | its tier-one icon does what that thing does (see Icon motion) | hold or gesture |
 | Pressing a button, a tile, a row action | it shrinks by 3% (6% for an icon button) and returns on release | `fast` |
 | Toggling a switch or checkbox | the thumb slides; the tick is drawn | `fast` |
 | Selecting a thumbnail | it insets and gains the accent ring | `fast` |
@@ -322,9 +362,10 @@ opacity change or nothing.
   click. It never plays on its own or to draw attention.
 - One thing moves per action: the thing that was touched.
 - Every state is readable without the motion. The motion only confirms it.
-- Nothing runs longer than 240 ms or repeats, except a spinner on a control
-  that is waiting, the assistant glyph while it works, and a Moment whose
-  movement is the information.
+- Feedback on a control never runs longer than 240 ms. An icon gesture may
+  run to 800 ms because nothing waits on it. Nothing repeats, except a
+  spinner on a control that is waiting and the assistant glyph while it
+  works.
 
 ## 5. Shell and navigation
 

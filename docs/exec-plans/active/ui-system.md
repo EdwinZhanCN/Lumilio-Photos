@@ -105,8 +105,9 @@ gate produces the real baselines.
   the owner's layered-svg-icons skill under one project override: every
   plane is `currentColor` at a set opacity, and the skill's colour palette is
   not used. Their editable source and generator live beside `src/ui`; the
-  generated components keep one path per layer, tagged so that Feedback can
-  move it, and are covered by `task verify:generated`. Features take
+  generated components group each rigid object and keep each real moving
+  part as its own path, as the Icon motion rules in `DESIGN.md` require, and
+  are covered by `task verify:generated`. Features take
   tier-one icons only from `@lumilio/ui` and may import `lucide-react` for
   verbs. The twelve navigation icons in the design specimen are test
   drawings, to be redrawn, not sources.
