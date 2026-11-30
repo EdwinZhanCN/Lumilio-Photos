@@ -11,6 +11,7 @@ import {
   baselineTotals,
   compareToBaseline,
   countFindings,
+  formatFinding,
   readImports,
   serializeBaseline,
   uiAliasTargets,
@@ -591,6 +592,17 @@ try {
 } catch {
   violations.push("scripts/ui-gates.baseline.json is not valid JSON");
 }
+// `--ui-report <src-relative path prefix>` lists every UI-gate finding under a
+// path regardless of the baseline: the worklist for rebuilding one feature.
+const uiReportIndex = process.argv.indexOf("--ui-report");
+if (uiReportIndex !== -1) {
+  const prefix = (process.argv[uiReportIndex + 1] ?? "").replace(/^(\.\/)?(web\/)?(src\/)?/, "");
+  const matching = uiFindings.filter((finding) => finding.file.startsWith(prefix));
+  for (const finding of matching) console.log(formatFinding(finding));
+  console.log(`UI gate findings under "${prefix}": ${matching.length}`);
+  process.exit(matching.length > 0 ? 1 : 0);
+}
+
 if (process.argv.includes("--update-ui-baseline")) {
   const current = countFindings(uiFindings);
   const growth = baselineGrowth(current, uiBaseline);
