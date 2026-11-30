@@ -20,6 +20,7 @@ import (
 	"server/internal/music"
 	aggregatesearch "server/internal/search"
 	"server/internal/search/bleveocr"
+	"server/internal/search/indexing"
 	"server/internal/storage/trash"
 
 	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
@@ -38,13 +39,12 @@ const (
 
 // Error constants for asset service
 var (
-	ErrInvalidAssetType          = errors.New("invalid asset type")
-	ErrAssetFileTooLarge         = errors.New("file too large: maximum file size exceeded")
-	ErrUnsupportedAssetType      = errors.New("unsupported asset type")
-	ErrAssetNotFound             = errors.New("asset not found")
-	ErrSemanticSearchUnavailable = errors.New("semantic search unavailable")
-	ErrEmbeddingMissing          = errors.New("embedding_missing")
-	ErrInvalidImageQuery         = errors.New("invalid image query")
+	ErrInvalidAssetType     = errors.New("invalid asset type")
+	ErrAssetFileTooLarge    = errors.New("file too large: maximum file size exceeded")
+	ErrUnsupportedAssetType = errors.New("unsupported asset type")
+	ErrAssetNotFound        = errors.New("asset not found")
+	ErrEmbeddingMissing     = errors.New("embedding_missing")
+	ErrInvalidImageQuery    = errors.New("invalid image query")
 )
 
 // AssetService defines the interface for asset-related operations
@@ -299,7 +299,7 @@ type assetService struct {
 	readQueries            *repo.Queries
 	reader                 *catalogtx.Reader
 	lumen                  lumen.Service
-	embeddingService       EmbeddingService
+	embeddingService       indexing.EmbeddingService
 	aggregateSearch        aggregatesearch.Service
 	semanticRetriever      *aggregatesearch.EmbeddingRetriever
 	ocrRetriever           *aggregatesearch.BleveOCRRetriever
@@ -322,7 +322,7 @@ func NewAssetService(
 	readQueries *repo.Queries,
 	reader *catalogtx.Reader,
 	l lumen.Service,
-	e EmbeddingService,
+	e indexing.EmbeddingService,
 	ocrIndex *bleveocr.Index,
 	loggers ...*zap.Logger,
 ) (AssetService, error) {
@@ -352,9 +352,9 @@ func NewAssetService(
 		},
 		func(ctx context.Context, model string, dimensions int) (repo.EmbeddingSpace, error) {
 			if svc.embeddingService == nil {
-				return repo.EmbeddingSpace{}, fmt.Errorf("%w: embedding service not available", ErrSemanticSearchUnavailable)
+				return repo.EmbeddingSpace{}, fmt.Errorf("%w: embedding service not available", indexing.ErrSemanticSearchUnavailable)
 			}
-			return svc.embeddingService.ResolveDefaultSearchSpace(ctx, EmbeddingTypeSemantic, model, dimensions)
+			return svc.embeddingService.ResolveDefaultSearchSpace(ctx, indexing.EmbeddingTypeSemantic, model, dimensions)
 		},
 		1.0,
 	)
@@ -813,7 +813,7 @@ func (s *assetService) AddManualTagToAsset(ctx context.Context, assetID uuid.UUI
 		return nil, err
 	}
 
-	if err := s.AddTagToAsset(ctx, assetID, int(tag.TagID), 1.0, AssetTagSourceUser); err != nil {
+	if err := s.AddTagToAsset(ctx, assetID, int(tag.TagID), 1.0, indexing.AssetTagSourceUser); err != nil {
 		return nil, err
 	}
 
@@ -1296,7 +1296,7 @@ func (s *assetService) applyEventScope(ctx context.Context, params QueryAssetsPa
 
 func (s *assetService) queryAssetsAggregate(ctx context.Context, params QueryAssetsParams) ([]repo.Asset, int64, error) {
 	if s.aggregateSearch == nil {
-		return nil, 0, fmt.Errorf("%w: aggregate search service not available", ErrSemanticSearchUnavailable)
+		return nil, 0, fmt.Errorf("%w: aggregate search service not available", indexing.ErrSemanticSearchUnavailable)
 	}
 	filter, err := buildAggregateSearchFilter(params)
 	if err != nil {
@@ -1569,7 +1569,7 @@ func (s *assetService) queryAssetsUnified(ctx context.Context, params QueryAsset
 
 func (s *assetService) queryAssetsVector(ctx context.Context, params QueryAssetsParams) ([]repo.Asset, int64, error) {
 	if s.semanticRetriever == nil {
-		return nil, 0, ErrSemanticSearchUnavailable
+		return nil, 0, indexing.ErrSemanticSearchUnavailable
 	}
 	filter, err := buildAggregateSearchFilter(params)
 	if err != nil {
@@ -1602,10 +1602,10 @@ func (s *assetService) queryAssetsVector(ctx context.Context, params QueryAssets
 
 func (s *assetService) resolveSemanticQueryEmbedding(ctx context.Context, query string) (*homenative.Embedding, error) {
 	if s.lumen == nil {
-		return nil, fmt.Errorf("%w: lumen service not available", ErrSemanticSearchUnavailable)
+		return nil, fmt.Errorf("%w: lumen service not available", indexing.ErrSemanticSearchUnavailable)
 	}
 	if s.embeddingService == nil {
-		return nil, fmt.Errorf("%w: embedding service not available", ErrSemanticSearchUnavailable)
+		return nil, fmt.Errorf("%w: embedding service not available", indexing.ErrSemanticSearchUnavailable)
 	}
 	space, err := s.defaultSemanticSpace(ctx)
 	if err != nil {
@@ -1616,12 +1616,12 @@ func (s *assetService) resolveSemanticQueryEmbedding(ctx context.Context, query 
 		return nil, fmt.Errorf("failed to get query embedding: %w", err)
 	}
 	if embeddingResult == nil || len(embeddingResult.Vector) == 0 {
-		return nil, fmt.Errorf("%w: semantic_text_embed returned empty embedding", ErrSemanticSearchUnavailable)
+		return nil, fmt.Errorf("%w: semantic_text_embed returned empty embedding", indexing.ErrSemanticSearchUnavailable)
 	}
 	// Canonicalize the query vector identically to stored image vectors (see
 	// SaveEmbedding) so query and index live in the same MRL-truncated,
 	// unit-length space.
-	embeddingResult.Vector = canonicalizeSemanticVector(embeddingResult.Vector)
+	embeddingResult.Vector = indexing.CanonicalizeSemanticVector(embeddingResult.Vector)
 	return embeddingResult, nil
 }
 
@@ -1632,7 +1632,7 @@ func (s *assetService) defaultSemanticSpace(ctx context.Context) (string, error)
 	if s.readQueries == nil {
 		return "", nil
 	}
-	space, err := s.readQueries.GetDefaultEmbeddingSpaceByType(ctx, string(EmbeddingTypeSemantic))
+	space, err := s.readQueries.GetDefaultEmbeddingSpaceByType(ctx, string(indexing.EmbeddingTypeSemantic))
 	switch {
 	case err == nil:
 		return space.ModelID, nil
@@ -1728,7 +1728,7 @@ func candidateIDs(candidates []aggregatesearch.Candidate) []uuid.UUID {
 // calibrated relevance cutoff, in similarity order.
 func (s *assetService) SearchAssetIDsSemantic(ctx context.Context, query string, strictness aggregatesearch.SetStrictness, maxResults int) ([]uuid.UUID, aggregatesearch.SetMeta, error) {
 	if s.semanticRetriever == nil {
-		return nil, aggregatesearch.SetMeta{}, ErrSemanticSearchUnavailable
+		return nil, aggregatesearch.SetMeta{}, indexing.ErrSemanticSearchUnavailable
 	}
 	candidates, meta, err := s.semanticRetriever.RetrieveSet(ctx, aggregatesearch.Request{Query: query}, strictness, maxResults)
 	if err != nil {
@@ -1741,7 +1741,7 @@ func (s *assetService) SearchAssetIDsSemantic(ctx context.Context, query string,
 // tsquery matching is the membership test, so no calibration is needed.
 func (s *assetService) SearchAssetIDsOCR(ctx context.Context, query string, maxResults int) ([]uuid.UUID, error) {
 	if s.ocrRetriever == nil {
-		return nil, ErrSemanticSearchUnavailable
+		return nil, indexing.ErrSemanticSearchUnavailable
 	}
 	candidates, err := s.ocrRetriever.Retrieve(ctx, aggregatesearch.Request{Query: query, TopK: maxResults})
 	if err != nil {
@@ -1755,7 +1755,7 @@ func (s *assetService) SearchAssetIDsOCR(ctx context.Context, query string, maxR
 // enter ranking, calibration, refs, or live-pin snapshots.
 func (s *assetService) SearchAssetIDsSemanticForOwner(ctx context.Context, ownerID int32, query string, strictness aggregatesearch.SetStrictness, maxResults int) ([]uuid.UUID, aggregatesearch.SetMeta, error) {
 	if s.semanticRetriever == nil {
-		return nil, aggregatesearch.SetMeta{}, ErrSemanticSearchUnavailable
+		return nil, aggregatesearch.SetMeta{}, indexing.ErrSemanticSearchUnavailable
 	}
 	candidates, meta, err := s.semanticRetriever.RetrieveSet(ctx, aggregatesearch.Request{
 		Query:  query,
@@ -1769,7 +1769,7 @@ func (s *assetService) SearchAssetIDsSemanticForOwner(ctx context.Context, owner
 
 func (s *assetService) SearchAssetIDsOCRForOwner(ctx context.Context, ownerID int32, query string, maxResults int) ([]uuid.UUID, error) {
 	if s.ocrRetriever == nil {
-		return nil, ErrSemanticSearchUnavailable
+		return nil, indexing.ErrSemanticSearchUnavailable
 	}
 	candidates, err := s.ocrRetriever.Retrieve(ctx, aggregatesearch.Request{
 		Query:  query,

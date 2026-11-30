@@ -1,4 +1,4 @@
-package service
+package indexing
 
 import "math"
 
@@ -10,7 +10,7 @@ import "math"
 // column migration). base is natively 768; so400m (1152) truncates to it.
 const CanonicalEmbeddingDim = 768
 
-// canonicalizeSemanticVector maps a raw model embedding into the canonical
+// CanonicalizeSemanticVector maps a raw model embedding into the canonical
 // semantic space: truncate to the leading CanonicalEmbeddingDim components, then
 // L2-normalize. Every semantic embed site — stored image vectors, text queries,
 // and zero-shot label prototypes — MUST pass through this so all vectors share
@@ -18,7 +18,7 @@ const CanonicalEmbeddingDim = 768
 // dimension are normalized without truncation.
 //
 // The returned slice is always freshly allocated; the input is never mutated.
-func canonicalizeSemanticVector(vec []float32) []float32 {
+func CanonicalizeSemanticVector(vec []float32) []float32 {
 	if len(vec) > CanonicalEmbeddingDim {
 		vec = vec[:CanonicalEmbeddingDim]
 	}

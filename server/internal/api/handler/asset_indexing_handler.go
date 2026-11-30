@@ -11,7 +11,7 @@ import (
 	"server/internal/api/dto"
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
-	"server/internal/service"
+	"server/internal/search/indexing"
 	"server/internal/work/pipeline"
 	"server/internal/work/qos"
 	"strings"
@@ -32,21 +32,21 @@ func normalizeRebuildIndexLimit(limit int) int {
 	}
 }
 
-func parseIndexingTasks(tasks []string) ([]service.AssetIndexingTask, error) {
+func parseIndexingTasks(tasks []string) ([]indexing.Task, error) {
 	if len(tasks) == 0 {
 		return nil, nil
 	}
 
-	result := make([]service.AssetIndexingTask, 0, len(tasks))
+	result := make([]indexing.Task, 0, len(tasks))
 	for _, rawTask := range tasks {
-		task := service.AssetIndexingTask(strings.ToLower(strings.TrimSpace(rawTask)))
+		task := indexing.Task(strings.ToLower(strings.TrimSpace(rawTask)))
 		switch task {
-		case service.AssetIndexingTaskSemanticImage,
-			service.AssetIndexingTaskOCR,
-			service.AssetIndexingTaskFaceRecognition,
-			service.AssetIndexingTaskVideoSemantic:
+		case indexing.TaskSemanticImage,
+			indexing.TaskOCR,
+			indexing.TaskFaceRecognition,
+			indexing.TaskVideoSemantic:
 			result = append(result, task)
-		case service.AssetIndexingTaskBioCLIP:
+		case indexing.TaskBioCLIP:
 			return nil, fmt.Errorf("bioclip indexing is album-scoped")
 		default:
 			return nil, fmt.Errorf("invalid indexing task: %s", rawTask)
@@ -55,7 +55,7 @@ func parseIndexingTasks(tasks []string) ([]service.AssetIndexingTask, error) {
 	return result, nil
 }
 
-func toIndexingStatsResponseDTO(stats service.AssetIndexingStats) dto.AssetIndexingStatsResponseDTO {
+func toIndexingStatsResponseDTO(stats indexing.Stats) dto.AssetIndexingStatsResponseDTO {
 	return dto.AssetIndexingStatsResponseDTO{
 		PhotoTotal:  int(stats.PhotoTotal),
 		VideoTotal:  int(stats.VideoTotal),
@@ -160,7 +160,7 @@ func (h *AssetHandler) RebuildAssetIndexes(c *gin.Context) {
 		resetSemantic = *req.ResetSemantic
 	}
 
-	result, err := h.indexingService.EnqueueReindexAssets(c.Request.Context(), service.ReindexAssetsInput{
+	result, err := h.indexingService.EnqueueReindexAssets(c.Request.Context(), indexing.ReindexAssetsInput{
 		RepositoryID:  repositoryIDPtr,
 		Tasks:         tasks,
 		Limit:         normalizeRebuildIndexLimit(req.Limit),
@@ -169,7 +169,7 @@ func (h *AssetHandler) RebuildAssetIndexes(c *gin.Context) {
 	})
 	if err != nil {
 		log.Printf("Failed to queue reindex job: %v", err)
-		if errors.Is(err, service.ErrSemanticResetRequiresGlobalScope) {
+		if errors.Is(err, indexing.ErrSemanticResetRequiresGlobalScope) {
 			api.WriteProblem(c, api.BadRequest(err))
 			return
 		}
@@ -228,7 +228,7 @@ func (h *AssetHandler) GetAssetIndexRebuild(c *gin.Context) {
 		return
 	}
 	status, err := h.indexingService.GetReindexReceipt(c.Request.Context(), receiptID)
-	if errors.Is(err, service.ErrReindexReceiptNotFound) {
+	if errors.Is(err, indexing.ErrReindexReceiptNotFound) {
 		api.WriteProblem(c, api.NotFound(err))
 		return
 	}

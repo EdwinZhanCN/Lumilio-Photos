@@ -1,6 +1,6 @@
 package dto
 
-import "server/internal/service"
+import "server/internal/search/indexing"
 
 // ClassifierPreviewRequestDTO is an ad-hoc zero-shot classifier evaluated live
 // over catalog assets, used to tune prompts and thresholds before saving.
@@ -24,7 +24,7 @@ type ClassifierPreviewResponseDTO struct {
 }
 
 // ToClassifierPreviewResponseDTO maps service matches to the response DTO.
-func ToClassifierPreviewResponseDTO(matches []service.ClassifierPreviewMatch) ClassifierPreviewResponseDTO {
+func ToClassifierPreviewResponseDTO(matches []indexing.ClassifierPreviewMatch) ClassifierPreviewResponseDTO {
 	out := ClassifierPreviewResponseDTO{
 		Count:   len(matches),
 		Matches: make([]ClassifierPreviewMatchDTO, 0, len(matches)),

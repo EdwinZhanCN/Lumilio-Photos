@@ -13,7 +13,7 @@ verification_status: "verified"
 code-evidence:
 - web/src/features/assets
 - server/internal/search
-- server/internal/service/ocr_service.go
+- server/internal/search/indexing/ocr.go
 - server/internal/api/handler/capabilities_handler.go
 -->
 

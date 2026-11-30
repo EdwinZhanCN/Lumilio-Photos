@@ -15,6 +15,7 @@ import (
 	"server/internal/auth"
 	"server/internal/catalog/repo"
 	"server/internal/people"
+	"server/internal/search/indexing"
 	"server/internal/service"
 	"server/internal/storage"
 
@@ -287,7 +288,7 @@ func (h *PeopleHandler) ListPersonAssets(c *gin.Context) {
 			api.WriteProblem(c, api.BadRequest(err))
 			return
 		}
-		if errors.Is(err, service.ErrSemanticSearchUnavailable) {
+		if errors.Is(err, indexing.ErrSemanticSearchUnavailable) {
 			api.WriteProblem(c, api.StatusProblem(503, err))
 			return
 		}

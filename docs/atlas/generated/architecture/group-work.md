@@ -14,6 +14,7 @@ flowchart LR
         n_in_ingest[/"Ingest and execution"/]
         n_in_places[/"Places"/]
         n_in_runtime[/"Server runtime"/]
+        n_in_search[/"Search"/]
         n_in_service[/"Services"/]
         n_in_system[/"Instance settings and setup"/]
     end
@@ -32,6 +33,7 @@ flowchart LR
     n_in_ingest -.-> n_g_Work_contracts
     n_in_places -.-> n_g_Work_contracts
     n_in_runtime -.-> n_g_Work_contracts
+    n_in_search -.-> n_g_Work_contracts
     n_in_service -.-> n_g_Work_contracts
     n_in_system -.-> n_g_Work_contracts
     n_server_internal_work_execution --> n_server_internal_work_qos
@@ -40,7 +42,7 @@ flowchart LR
     n_server_internal_work_processing --> n_server_internal_work_pipeline
     n_g_Work_contracts -.-> n_out_catalog
     classDef external stroke-dasharray:4 3
-    class n_in_domain,n_in_http,n_in_ingest,n_in_places,n_in_runtime,n_in_service,n_in_system,n_out_catalog external
+    class n_in_domain,n_in_http,n_in_ingest,n_in_places,n_in_runtime,n_in_search,n_in_service,n_in_system,n_out_catalog external
 ```
 
 ## Elements
@@ -52,6 +54,7 @@ flowchart LR
 | Ingest and execution |  | `group:ingest` |
 | Places |  | `group:places` |
 | Server runtime |  | `group:runtime` |
+| Search |  | `group:search` |
 | Services |  | `group:service` |
 | Instance settings and setup |  | `group:system` |
 | work/execution | Package execution owns process-wide admission for fine-grained pipeline work. | `mod:server/internal/work/execution` [`server/internal/work/execution/doc.go`](../../../../server/internal/work/execution/doc.go) |

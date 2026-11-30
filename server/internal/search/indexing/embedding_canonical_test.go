@@ -1,4 +1,4 @@
-package service
+package indexing
 
 import (
 	"math"
@@ -19,7 +19,7 @@ func TestCanonicalizeSemanticVectorTruncatesAndNormalizes(t *testing.T) {
 		raw[i] = float32(i%7) + 1 // nonzero, non-unit
 	}
 
-	got := canonicalizeSemanticVector(raw)
+	got := CanonicalizeSemanticVector(raw)
 
 	if len(got) != CanonicalEmbeddingDim {
 		t.Fatalf("expected truncation to %d dims, got %d", CanonicalEmbeddingDim, len(got))
@@ -41,7 +41,7 @@ func TestCanonicalizeSemanticVectorTruncatesAndNormalizes(t *testing.T) {
 
 func TestCanonicalizeSemanticVectorShorterThanCanonical(t *testing.T) {
 	raw := []float32{3, 4} // norm 5, shorter than canonical dim
-	got := canonicalizeSemanticVector(raw)
+	got := CanonicalizeSemanticVector(raw)
 
 	if len(got) != len(raw) {
 		t.Fatalf("expected no truncation for short vector, got len %d", len(got))
@@ -56,7 +56,7 @@ func TestCanonicalizeSemanticVectorShorterThanCanonical(t *testing.T) {
 
 func TestCanonicalizeSemanticVectorZeroVectorIsSafe(t *testing.T) {
 	raw := make([]float32, 8)
-	got := canonicalizeSemanticVector(raw)
+	got := CanonicalizeSemanticVector(raw)
 	if len(got) != len(raw) {
 		t.Fatalf("expected same length, got %d", len(got))
 	}
@@ -69,7 +69,7 @@ func TestCanonicalizeSemanticVectorZeroVectorIsSafe(t *testing.T) {
 
 func TestCanonicalizeSemanticVectorDoesNotMutateInput(t *testing.T) {
 	raw := []float32{3, 4}
-	_ = canonicalizeSemanticVector(raw)
+	_ = CanonicalizeSemanticVector(raw)
 	if raw[0] != 3 || raw[1] != 4 {
 		t.Fatalf("input mutated: %v", raw)
 	}

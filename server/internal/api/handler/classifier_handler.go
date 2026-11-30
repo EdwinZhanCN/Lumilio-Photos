@@ -6,16 +6,16 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/dto"
-	"server/internal/service"
+	"server/internal/search/indexing"
 
 	"github.com/gin-gonic/gin"
 )
 
 type ClassifierHandler struct {
-	classifierService service.ClassifierService
+	classifierService indexing.ClassifierService
 }
 
-func NewClassifierHandler(classifierService service.ClassifierService) *ClassifierHandler {
+func NewClassifierHandler(classifierService indexing.ClassifierService) *ClassifierHandler {
 	return &ClassifierHandler{classifierService: classifierService}
 }
 
@@ -48,7 +48,7 @@ func (h *ClassifierHandler) PreviewClassifier(c *gin.Context) {
 		req.Limit,
 	)
 	if err != nil {
-		if errors.Is(err, service.ErrSemanticSearchUnavailable) {
+		if errors.Is(err, indexing.ErrSemanticSearchUnavailable) {
 			api.WriteProblem(c, api.StatusProblem(http.StatusServiceUnavailable, err))
 			return
 		}

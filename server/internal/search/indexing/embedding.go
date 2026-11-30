@@ -1,4 +1,4 @@
-package service
+package indexing
 
 import (
 	"context"
@@ -17,6 +17,11 @@ import (
 )
 
 const embeddingDistanceMetricL2 = "l2"
+
+// ErrSemanticSearchUnavailable reports that semantic search or a semantic
+// classifier cannot run: no embedding service or Lumen embedding task is
+// available, or no embedding space matches the query.
+var ErrSemanticSearchUnavailable = errors.New("semantic search unavailable")
 
 // EmbeddingService interface defines the contract for embedding operations.
 type EmbeddingService interface {
@@ -45,7 +50,7 @@ func ApplyEmbeddingTx(ctx context.Context, queries *repo.Queries, assetID uuid.U
 		return errors.New("embedding commit is incomplete")
 	}
 	if embeddingType == EmbeddingTypeSemantic {
-		vector = canonicalizeSemanticVector(vector)
+		vector = CanonicalizeSemanticVector(vector)
 	}
 	space, err := queries.UpsertEmbeddingSpace(ctx, repo.UpsertEmbeddingSpaceParams{
 		EmbeddingType: string(embeddingType), ModelID: model,
@@ -108,7 +113,7 @@ func ApplyVideoFrameEmbeddingsTx(ctx context.Context, queries *repo.Queries, ass
 			return fmt.Errorf("duplicate frame timestamp: %d", frame.FrameTsMs)
 		}
 		seen[frame.FrameTsMs] = struct{}{}
-		canonical = append(canonical, VideoFrameEmbedding{FrameTsMs: frame.FrameTsMs, Vector: canonicalizeSemanticVector(frame.Vector)})
+		canonical = append(canonical, VideoFrameEmbedding{FrameTsMs: frame.FrameTsMs, Vector: CanonicalizeSemanticVector(frame.Vector)})
 	}
 	space, err := queries.UpsertEmbeddingSpace(ctx, repo.UpsertEmbeddingSpaceParams{EmbeddingType: string(EmbeddingTypeSemantic), ModelID: model, Dimensions: int64(len(canonical[0].Vector)), DistanceMetric: embeddingDistanceMetricL2})
 	if err != nil {
@@ -228,7 +233,7 @@ func (e *embeddingService) SaveVideoFrameEmbeddings(ctx context.Context, assetID
 		}
 		canonical = append(canonical, VideoFrameEmbedding{
 			FrameTsMs: frame.FrameTsMs,
-			Vector:    canonicalizeSemanticVector(frame.Vector),
+			Vector:    CanonicalizeSemanticVector(frame.Vector),
 		})
 	}
 

@@ -8,6 +8,7 @@ import (
 	"server/internal/catalog/repo"
 	"server/internal/lumen"
 	"server/internal/media/imagesource"
+	"server/internal/search/indexing"
 
 	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
 	"github.com/google/uuid"
@@ -73,14 +74,14 @@ func (s *semanticTestLumenStub) RuntimeSnapshot() lumen.RuntimeSnapshot {
 }
 
 type semanticTestEmbeddingStub struct {
-	resolveFn func(ctx context.Context, embeddingType EmbeddingType, model string, dimensions int) (repo.EmbeddingSpace, error)
+	resolveFn func(ctx context.Context, embeddingType indexing.EmbeddingType, model string, dimensions int) (repo.EmbeddingSpace, error)
 }
 
-func (s *semanticTestEmbeddingStub) SaveEmbedding(context.Context, uuid.UUID, EmbeddingType, string, []float32, bool) error {
+func (s *semanticTestEmbeddingStub) SaveEmbedding(context.Context, uuid.UUID, indexing.EmbeddingType, string, []float32, bool) error {
 	panic("not implemented")
 }
 
-func (s *semanticTestEmbeddingStub) SaveVideoFrameEmbeddings(context.Context, uuid.UUID, string, []VideoFrameEmbedding) error {
+func (s *semanticTestEmbeddingStub) SaveVideoFrameEmbeddings(context.Context, uuid.UUID, string, []indexing.VideoFrameEmbedding) error {
 	return nil
 }
 
@@ -88,28 +89,28 @@ func (s *semanticTestEmbeddingStub) SaveAestheticScore(context.Context, uuid.UUI
 	panic("not implemented")
 }
 
-func (s *semanticTestEmbeddingStub) GetEmbedding(context.Context, uuid.UUID, EmbeddingType, string) (repo.Embedding, error) {
+func (s *semanticTestEmbeddingStub) GetEmbedding(context.Context, uuid.UUID, indexing.EmbeddingType, string) (repo.Embedding, error) {
 	panic("not implemented")
 }
 
-func (s *semanticTestEmbeddingStub) GetAssetEmbeddingInfo(context.Context, uuid.UUID) (map[EmbeddingType]EmbeddingInfo, error) {
+func (s *semanticTestEmbeddingStub) GetAssetEmbeddingInfo(context.Context, uuid.UUID) (map[indexing.EmbeddingType]indexing.EmbeddingInfo, error) {
 	panic("not implemented")
 }
 
-func (s *semanticTestEmbeddingStub) DeleteEmbedding(context.Context, uuid.UUID, EmbeddingType, string) error {
+func (s *semanticTestEmbeddingStub) DeleteEmbedding(context.Context, uuid.UUID, indexing.EmbeddingType, string) error {
 	panic("not implemented")
 }
 
-func (s *semanticTestEmbeddingStub) ResolveDefaultSearchSpace(ctx context.Context, embeddingType EmbeddingType, model string, dimensions int) (repo.EmbeddingSpace, error) {
+func (s *semanticTestEmbeddingStub) ResolveDefaultSearchSpace(ctx context.Context, embeddingType indexing.EmbeddingType, model string, dimensions int) (repo.EmbeddingSpace, error) {
 	return s.resolveFn(ctx, embeddingType, model, dimensions)
 }
 
-func (s *semanticTestEmbeddingStub) GetPrimaryEmbeddingVector(context.Context, uuid.UUID, EmbeddingType) (PrimaryEmbedding, error) {
-	return PrimaryEmbedding{}, nil
+func (s *semanticTestEmbeddingStub) GetPrimaryEmbeddingVector(context.Context, uuid.UUID, indexing.EmbeddingType) (indexing.PrimaryEmbedding, error) {
+	return indexing.PrimaryEmbedding{}, nil
 }
 
-func (s *semanticTestEmbeddingStub) GetSearchQueryEmbedding(context.Context, uuid.UUID) (PrimaryEmbedding, error) {
-	return PrimaryEmbedding{}, nil
+func (s *semanticTestEmbeddingStub) GetSearchQueryEmbedding(context.Context, uuid.UUID) (indexing.PrimaryEmbedding, error) {
+	return indexing.PrimaryEmbedding{}, nil
 }
 
 func TestResolveSemanticQueryEmbeddingReturnsTheEmbeddingSpace(t *testing.T) {
@@ -140,7 +141,7 @@ func TestResolveSemanticQueryEmbeddingReturnsTheEmbeddingSpace(t *testing.T) {
 func TestQueryAssetsVectorReturnsSemanticUnavailableOnSpaceMismatch(t *testing.T) {
 	t.Parallel()
 
-	mismatchErr := errors.Join(ErrSemanticSearchUnavailable, errors.New("space mismatch"))
+	mismatchErr := errors.Join(indexing.ErrSemanticSearchUnavailable, errors.New("space mismatch"))
 	svc := &assetService{
 		lumen: &semanticTestLumenStub{
 			available: true,
@@ -148,7 +149,7 @@ func TestQueryAssetsVectorReturnsSemanticUnavailableOnSpaceMismatch(t *testing.T
 			vector:    []float32{0.1, 0.2},
 		},
 		embeddingService: &semanticTestEmbeddingStub{
-			resolveFn: func(context.Context, EmbeddingType, string, int) (repo.EmbeddingSpace, error) {
+			resolveFn: func(context.Context, indexing.EmbeddingType, string, int) (repo.EmbeddingSpace, error) {
 				return repo.EmbeddingSpace{}, mismatchErr
 			},
 		},
@@ -161,7 +162,7 @@ func TestQueryAssetsVectorReturnsSemanticUnavailableOnSpaceMismatch(t *testing.T
 	if err == nil {
 		t.Fatal("expected semantic search error")
 	}
-	if !errors.Is(err, ErrSemanticSearchUnavailable) {
+	if !errors.Is(err, indexing.ErrSemanticSearchUnavailable) {
 		t.Fatalf("expected ErrSemanticSearchUnavailable, got %v", err)
 	}
 }

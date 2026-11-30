@@ -1,4 +1,4 @@
-package service
+package indexing
 
 import (
 	"context"
@@ -9,8 +9,8 @@ import (
 
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
-	"server/internal/classify"
 	"server/internal/lumen"
+	"server/internal/search"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -133,9 +133,9 @@ func (s *classifierService) buildPrototype(ctx context.Context, prompts []string
 		// Canonicalize each prompt vector into the same MRL-truncated, unit-length
 		// space as stored image vectors before ensembling, so the prototype is
 		// directly comparable to image embeddings.
-		vectors = append(vectors, canonicalizeSemanticVector(emb.Vector))
+		vectors = append(vectors, CanonicalizeSemanticVector(emb.Vector))
 	}
-	proto, err := classify.EnsemblePrototype(vectors)
+	proto, err := search.EnsemblePrototype(vectors)
 	if err != nil {
 		return nil, "", err
 	}
@@ -230,7 +230,7 @@ func (s *classifierService) Classify(ctx context.Context, embedding PrimaryEmbed
 		if len(negative) == 0 {
 			negative = background
 		}
-		score := classify.ContrastiveScore(embedding.Vector, def.PositivePrototype, negative)
+		score := search.ContrastiveScore(embedding.Vector, def.PositivePrototype, negative)
 		if score < def.Threshold {
 			continue
 		}
@@ -239,7 +239,7 @@ func (s *classifierService) Classify(ctx context.Context, embedding PrimaryEmbed
 			TagName:    def.TagName,
 			Category:   def.Category,
 			Score:      score,
-			Confidence: classify.ScoreToConfidence(score, def.Threshold),
+			Confidence: search.ScoreToConfidence(score, def.Threshold),
 		})
 	}
 	return hits, nil

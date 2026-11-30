@@ -2,13 +2,12 @@
 //
 // Each domain exposes a narrow interface with a constructor: assets, albums,
 // stacks, duplicates, and share links ([AssetService], [AlbumService],
-// [StackService], [DuplicateService], [ShareLinkService]); and indexing and
-// search adapters ([AssetIndexingService], [EmbeddingService],
-// [ClassifierService]). Authentication, Music, species, people, places, the
-// instance settings, setup, and backups, and the Lumen ML client are their
-// own capabilities ([server/internal/auth.Service],
-// [server/internal/music.Service], [server/internal/species.Service],
-// [server/internal/people.Service], [server/internal/places.Service],
+// [StackService], [DuplicateService], [ShareLinkService]). Authentication,
+// Music, species, people, places, search indexing, the instance settings,
+// setup, and backups, and the Lumen ML client are their own capabilities
+// ([server/internal/auth.Service], [server/internal/music.Service],
+// [server/internal/species.Service], [server/internal/people.Service],
+// [server/internal/places.Service], [server/internal/search/indexing.Service],
 // [server/internal/system.SettingsService], [server/internal/lumen.Service]).
 //
 // Services read through catalog readers and write through named catalog

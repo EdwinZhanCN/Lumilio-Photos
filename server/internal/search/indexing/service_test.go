@@ -1,39 +1,39 @@
-package service
+package indexing
 
 import "testing"
 
 func TestNormalizeRequestedIndexingTasks_DefaultExcludesBioCLIP(t *testing.T) {
 	tasks := normalizeRequestedIndexingTasks(nil)
 
-	if containsIndexingTask(tasks, AssetIndexingTaskBioCLIP) {
+	if containsIndexingTask(tasks, TaskBioCLIP) {
 		t.Fatalf("default indexing tasks should not include BioCLIP: %#v", tasks)
 	}
 }
 
 func TestNormalizeRequestedIndexingTasks_IgnoresBioCLIP(t *testing.T) {
-	tasks := normalizeRequestedIndexingTasks([]AssetIndexingTask{
-		AssetIndexingTaskBioCLIP,
-		AssetIndexingTaskOCR,
+	tasks := normalizeRequestedIndexingTasks([]Task{
+		TaskBioCLIP,
+		TaskOCR,
 	})
 
-	if containsIndexingTask(tasks, AssetIndexingTaskBioCLIP) {
+	if containsIndexingTask(tasks, TaskBioCLIP) {
 		t.Fatalf("requested indexing tasks should not include BioCLIP: %#v", tasks)
 	}
-	if len(tasks) != 1 || tasks[0] != AssetIndexingTaskOCR {
+	if len(tasks) != 1 || tasks[0] != TaskOCR {
 		t.Fatalf("expected only OCR task, got %#v", tasks)
 	}
 }
 
 func TestExpandSemanticResetTasks_RefillsPhotoAndVideoSearchIndex(t *testing.T) {
-	tasks := expandSemanticResetTasks([]AssetIndexingTask{
-		AssetIndexingTaskOCR,
-		AssetIndexingTaskSemanticImage,
+	tasks := expandSemanticResetTasks([]Task{
+		TaskOCR,
+		TaskSemanticImage,
 	})
 
-	if !containsIndexingTask(tasks, AssetIndexingTaskSemanticImage) {
+	if !containsIndexingTask(tasks, TaskSemanticImage) {
 		t.Fatal("semantic reset lost the photo semantic lane")
 	}
-	if !containsIndexingTask(tasks, AssetIndexingTaskVideoSemantic) {
+	if !containsIndexingTask(tasks, TaskVideoSemantic) {
 		t.Fatal("semantic reset must refill video frame embeddings after the shared index is deleted")
 	}
 	if len(tasks) != 3 {
@@ -42,10 +42,10 @@ func TestExpandSemanticResetTasks_RefillsPhotoAndVideoSearchIndex(t *testing.T) 
 }
 
 func TestExpandSemanticResetTasks_LeavesNonSemanticRequestUnchanged(t *testing.T) {
-	tasks := []AssetIndexingTask{AssetIndexingTaskOCR}
+	tasks := []Task{TaskOCR}
 	got := expandSemanticResetTasks(tasks)
 
-	if len(got) != 1 || got[0] != AssetIndexingTaskOCR {
+	if len(got) != 1 || got[0] != TaskOCR {
 		t.Fatalf("non-semantic reset tasks = %#v, want OCR only", got)
 	}
 }

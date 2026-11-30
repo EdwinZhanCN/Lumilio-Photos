@@ -45,6 +45,7 @@ import (
 	"server/internal/people"
 	"server/internal/places"
 	"server/internal/search/bleveocr"
+	"server/internal/search/indexing"
 	"server/internal/service"
 	"server/internal/species"
 	"server/internal/storage"
@@ -534,7 +535,7 @@ func run(
 	}
 	locationService := places.New(queries, database.Writer, database.Reader)
 	speciesReferenceService := species.NewReferenceService()
-	indexingService := service.NewAssetIndexingService(queries, settingsService, lumenService, database.Writer, database.Reader, indexingLogger, repoAuditProvider, repositoryFiles)
+	indexingService := indexing.New(queries, settingsService, lumenService, database.Writer, database.Reader, indexingLogger, repoAuditProvider, repositoryFiles)
 	stackService := service.NewStackService(queries, database.Writer, database.Reader, appLogger.Named("stack"), repoAuditProvider)
 	duplicateService := service.NewDuplicateService(queries, database.Writer, appLogger.Named("duplicate"), assetService)
 	authService, err := auth.New(
@@ -1466,7 +1467,7 @@ func initMLServices(
 	queries *repo.Queries,
 	appLogger *zap.Logger,
 	lumenLogger *zap.Logger,
-) (lumen.Service, service.EmbeddingService, service.ClassifierService, error) {
+) (lumen.Service, indexing.EmbeddingService, indexing.ClassifierService, error) {
 	appLogger.Info("initializing ML services", zap.String("operation", "ml.init"))
 
 	lumenService, err := lumen.NewFromAppConfig(appConfig.Lumen, lumenLogger)
@@ -1483,9 +1484,9 @@ func initMLServices(
 		zap.Bool("enabled", appConfig.Lumen.Enabled()),
 	)
 
-	embeddingService := service.NewEmbeddingService(queries, writer, reader)
-	aiTagService := service.NewAIGeneratedTagService(queries)
-	classifierService := service.NewClassifierService(reader, writer, lumenService, embeddingService, appLogger.Named("classifier"))
+	embeddingService := indexing.NewEmbeddingService(queries, writer, reader)
+	aiTagService := indexing.NewAIGeneratedTagService(queries)
+	classifierService := indexing.NewClassifierService(reader, writer, lumenService, embeddingService, appLogger.Named("classifier"))
 	_ = aiTagService
 
 	// Build classifier prototypes in the background once the semantic text-embed
@@ -1504,7 +1505,7 @@ func initMLServices(
 // its capability contract to become available, then builds/refreshes classifier
 // prototypes. Task availability can become visible just before the full
 // capability snapshot, so failed builds are retried within the startup window.
-func buildClassifierPrototypes(lumenService lumen.Service, classifierService service.ClassifierService, logger *zap.Logger) {
+func buildClassifierPrototypes(lumenService lumen.Service, classifierService indexing.ClassifierService, logger *zap.Logger) {
 	buildCtx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 

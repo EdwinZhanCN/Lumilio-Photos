@@ -4,7 +4,7 @@
 
 _architecture · source: `derived: atlas.yaml group domain + imports`_
 
-Derived product meaning that is independent of storage and transport: Event topology, the Asset lifecycle rules, search (FTS5, vectors, OCR sidecar), zero-shot classification math, and the LLM provider adapter.
+Derived product meaning that is independent of storage and transport: Event topology, the Asset lifecycle rules, and the LLM provider adapter.
 
 ```mermaid
 flowchart LR
@@ -18,12 +18,9 @@ flowchart LR
         n_in_system[/"Instance settings and setup"/]
     end
     subgraph n_g_Domain_semantics["Domain semantics"]
-        n_server_internal_classify["classify"]
         n_server_internal_event["event"]
         n_server_internal_lifecycle["lifecycle"]
         n_server_internal_llm["llm"]
-        n_server_internal_search["search"]
-        n_server_internal_search_bleveocr["search/bleveocr"]
     end
     subgraph n_g_Depends_on["Depends on"]
         n_out_catalog[/"Catalog"/]
@@ -38,7 +35,6 @@ flowchart LR
     n_in_storage -.-> n_g_Domain_semantics
     n_in_system -.-> n_g_Domain_semantics
     n_server_internal_lifecycle --> n_server_internal_event
-    n_server_internal_search --> n_server_internal_search_bleveocr
     n_g_Domain_semantics -.-> n_out_catalog
     n_g_Domain_semantics -.-> n_out_foundation
     n_g_Domain_semantics -.-> n_out_work
@@ -57,12 +53,9 @@ flowchart LR
 | Services |  | `group:service` |
 | Storage |  | `group:storage` |
 | Instance settings and setup |  | `group:system` |
-| classify | Package classify holds the pure, dependency-free math for zero-shot classification: prompt-ensemble prototypes, contrastive scoring against L2-normalized embeddings, and confidence calibration. | `mod:server/internal/classify` [`server/internal/classify/doc.go`](../../../../server/internal/classify/doc.go) |
 | event | Package event owns deterministic media Event semantics: owner-scoped Event candidates, the events-v1 segmentation and reconciliation, user corrections, and resolution. | `mod:server/internal/event` [`server/internal/event/doc.go`](../../../../server/internal/event/doc.go) |
 | lifecycle | Package lifecycle holds the Asset lifecycle's catalog rules. | `mod:server/internal/lifecycle` [`server/internal/lifecycle/doc.go`](../../../../server/internal/lifecycle/doc.go) |
 | llm | Package llm adapts the configured chat-model provider for the Lumilio Agent. | `mod:server/internal/llm` [`server/internal/llm/doc.go`](../../../../server/internal/llm/doc.go) |
-| search | Package search answers library queries by fusing independent retrievers. | `mod:server/internal/search` [`server/internal/search/doc.go`](../../../../server/internal/search/doc.go) |
-| search/bleveocr | Package bleveocr maintains the rebuildable Bleve full-text index over OCR text, stored beside the catalog at [PathForDatabase]. | `mod:server/internal/search/bleveocr` [`server/internal/search/bleveocr/doc.go`](../../../../server/internal/search/bleveocr/doc.go) |
 | Catalog |  | `group:catalog` |
 | Foundation |  | `group:foundation` |
 | Work contracts |  | `group:work` |

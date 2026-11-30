@@ -16,7 +16,7 @@ import (
 	"server/internal/foundation/testutil"
 	"server/internal/ingest/commit"
 	"server/internal/search/bleveocr"
-	"server/internal/service"
+	"server/internal/search/indexing"
 	"server/internal/work/jobs"
 )
 
@@ -175,7 +175,7 @@ func (f *ocrSchedulingFixture) save(t *testing.T, assetID uuid.UUID, text string
 		Text: text, Confidence: 0.9, Polygon: [][2]float32{{0, 0}, {1, 0}, {1, 1}, {0, 1}},
 	}}}
 	if err := f.database.Writer.Transact(ctx, catalogtx.OperationBackgroundCommitBatch, nil, func(tx *sql.Tx) error {
-		return service.ApplyOCRResultsTx(ctx, tx, f.database.Queries.WithTx(tx), assetID, regions, 1)
+		return indexing.ApplyOCRResultsTx(ctx, tx, f.database.Queries.WithTx(tx), assetID, regions, 1)
 	}); err != nil {
 		t.Fatal(err)
 	}

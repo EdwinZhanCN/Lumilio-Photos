@@ -17,6 +17,7 @@ import (
 	"server/internal/auth"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/search/indexing"
 	"server/internal/service"
 
 	"github.com/gin-gonic/gin"
@@ -359,7 +360,7 @@ func TestAssetHandlerSearchAssets_SimilarUnavailableIs503(t *testing.T) {
 				return &queryAsset, nil
 			},
 			searchBrowseFn: func(context.Context, service.SearchAssetsParams) (service.SearchBrowseResult, error) {
-				return service.SearchBrowseResult{}, service.ErrSemanticSearchUnavailable
+				return service.SearchBrowseResult{}, indexing.ErrSemanticSearchUnavailable
 			},
 		},
 	}
@@ -404,7 +405,7 @@ func TestAssetHandlerSearchAssetsByImage_UnavailableIs503(t *testing.T) {
 				require.NotEmpty(t, params.QueryImage)
 				require.Equal(t, "query.jpg", params.QueryImageFilename)
 				require.Nil(t, params.SimilarToAssetID)
-				return service.SearchBrowseResult{}, service.ErrSemanticSearchUnavailable
+				return service.SearchBrowseResult{}, indexing.ErrSemanticSearchUnavailable
 			},
 		},
 	}

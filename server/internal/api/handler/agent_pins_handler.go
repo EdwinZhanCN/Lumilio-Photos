@@ -13,6 +13,7 @@ import (
 	"server/internal/api/dto"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/search/indexing"
 	"server/internal/service"
 
 	"github.com/gin-gonic/gin"
@@ -288,7 +289,7 @@ func (h *AgentHandler) QueryPinAssets(c *gin.Context) {
 			api.WriteProblem(c, api.BadRequest(err))
 			return
 		}
-		if errors.Is(err, service.ErrSemanticSearchUnavailable) {
+		if errors.Is(err, indexing.ErrSemanticSearchUnavailable) {
 			api.WriteProblem(c, api.StatusProblem(503, err))
 			return
 		}
