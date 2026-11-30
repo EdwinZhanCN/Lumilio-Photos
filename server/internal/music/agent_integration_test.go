@@ -1,4 +1,4 @@
-package service
+package music
 
 import (
 	"context"
@@ -58,7 +58,7 @@ func TestMusicAgentEffectAtomicOrderOwnershipAndReplay(t *testing.T) {
 	_, err = svc.UpdatePlaylist(ctx, 1, playlist, "Changed", "", p.Revision)
 	require.NoError(t, err)
 	_, err = runtime.Commit(ctx, 1, thread, run, stale)
-	require.ErrorIs(t, err, ErrMusicConflict)
+	require.ErrorIs(t, err, ErrConflict)
 	p, err = svc.GetPlaylist(ctx, 1, playlist)
 	require.NoError(t, err)
 	duplicate := prepare([]uuid.UUID{a}, "append", playlist, p.Revision, false)

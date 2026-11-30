@@ -9,7 +9,7 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/dto"
-	"server/internal/service"
+	"server/internal/music"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -18,26 +18,26 @@ import (
 // MusicHandler exposes the owner-scoped music projection and its durable
 // playlist/playback operations. It never accepts an owner id from the URL.
 type MusicHandler struct {
-	musicService service.MusicService
+	musicService music.Service
 }
 
-func NewMusicHandler(musicService service.MusicService) *MusicHandler {
+func NewMusicHandler(musicService music.Service) *MusicHandler {
 	return &MusicHandler{musicService: musicService}
 }
 
 func writeMusicError(c *gin.Context, err error) {
 	switch {
-	case errors.Is(err, service.ErrMusicInvalid):
+	case errors.Is(err, music.ErrInvalid):
 		api.WriteProblem(c, api.BadRequest(err))
-	case errors.Is(err, service.ErrMusicConflict):
+	case errors.Is(err, music.ErrConflict):
 		api.WriteProblem(c, api.StatusProblem(http.StatusConflict, err))
-	case errors.Is(err, service.ErrPlaybackExpired):
+	case errors.Is(err, music.ErrPlaybackExpired):
 		api.WriteProblem(c, api.StatusProblem(http.StatusGone, err))
-	case errors.Is(err, service.ErrPlaybackTooLarge):
+	case errors.Is(err, music.ErrPlaybackTooLarge):
 		api.WriteProblem(c, api.StatusProblem(http.StatusRequestEntityTooLarge, err))
-	case errors.Is(err, service.ErrMusicUnavailable):
+	case errors.Is(err, music.ErrUnavailable):
 		api.WriteProblem(c, api.StatusProblem(http.StatusConflict, err))
-	case errors.Is(err, service.ErrMusicNotFound), errors.Is(err, sql.ErrNoRows):
+	case errors.Is(err, music.ErrNotFound), errors.Is(err, sql.ErrNoRows):
 		api.WriteProblem(c, api.NotFound(err))
 	default:
 		api.WriteProblem(c, api.Internal(err))
@@ -101,11 +101,11 @@ func musicPagination(c *gin.Context) (int, int, bool) {
 	return limit, offset, true
 }
 
-func toMusicCreditDTO(credit service.MusicCredit) dto.MusicCreditDTO {
+func toMusicCreditDTO(credit music.Credit) dto.MusicCreditDTO {
 	return dto.MusicCreditDTO{ArtistID: credit.ArtistID.String(), DisplayName: credit.DisplayName, Position: credit.Position, Role: credit.Role}
 }
 
-func toMusicTrackDTO(track service.MusicTrack) dto.MusicTrackDTO {
+func toMusicTrackDTO(track music.Track) dto.MusicTrackDTO {
 	result := dto.MusicTrackDTO{
 		TrackID: track.TrackID.String(), OwnerID: track.OwnerID, Designation: track.Designation,
 		Title: track.Title, AlbumTitle: track.AlbumTitle, ArtistName: track.ArtistName,
@@ -135,7 +135,7 @@ func toMusicTrackDTO(track service.MusicTrack) dto.MusicTrackDTO {
 	return result
 }
 
-func toMusicTrackPageDTO(page service.MusicTrackPage) dto.MusicTrackPageDTO {
+func toMusicTrackPageDTO(page music.TrackPage) dto.MusicTrackPageDTO {
 	result := dto.MusicTrackPageDTO{Total: page.Total, Offset: page.Offset, Limit: page.Limit, Items: make([]dto.MusicTrackDTO, 0, len(page.Items))}
 	for _, track := range page.Items {
 		result.Items = append(result.Items, toMusicTrackDTO(track))
@@ -143,7 +143,7 @@ func toMusicTrackPageDTO(page service.MusicTrackPage) dto.MusicTrackPageDTO {
 	return result
 }
 
-func toMusicAlbumDTO(album service.MusicAlbum) dto.MusicAlbumDTO {
+func toMusicAlbumDTO(album music.Album) dto.MusicAlbumDTO {
 	result := dto.MusicAlbumDTO{
 		AlbumID: album.AlbumID.String(), OwnerID: album.OwnerID, Title: album.Title,
 		ReleaseDate: album.ReleaseDate, ReleasePrecision: album.ReleasePrecision, Edition: album.Edition,
@@ -162,7 +162,7 @@ func toMusicAlbumDTO(album service.MusicAlbum) dto.MusicAlbumDTO {
 	return result
 }
 
-func toMusicAlbumPageDTO(page service.MusicAlbumPage) dto.MusicAlbumPageDTO {
+func toMusicAlbumPageDTO(page music.AlbumPage) dto.MusicAlbumPageDTO {
 	result := dto.MusicAlbumPageDTO{Total: page.Total, Offset: page.Offset, Limit: page.Limit, Items: make([]dto.MusicAlbumDTO, 0, len(page.Items))}
 	for _, album := range page.Items {
 		result.Items = append(result.Items, toMusicAlbumDTO(album))
@@ -170,11 +170,11 @@ func toMusicAlbumPageDTO(page service.MusicAlbumPage) dto.MusicAlbumPageDTO {
 	return result
 }
 
-func toMusicArtistDTO(artist service.MusicArtist) dto.MusicArtistDTO {
+func toMusicArtistDTO(artist music.Artist) dto.MusicArtistDTO {
 	return dto.MusicArtistDTO{Favorite: artist.Favorite, ArtistID: artist.ArtistID.String(), OwnerID: artist.OwnerID, DisplayName: artist.DisplayName, Revision: artist.Revision, TrackCount: artist.TrackCount, AlbumCount: artist.AlbumCount}
 }
 
-func toMusicArtistPageDTO(page service.MusicArtistPage) dto.MusicArtistPageDTO {
+func toMusicArtistPageDTO(page music.ArtistPage) dto.MusicArtistPageDTO {
 	result := dto.MusicArtistPageDTO{Total: page.Total, Offset: page.Offset, Limit: page.Limit, Items: make([]dto.MusicArtistDTO, 0, len(page.Items))}
 	for _, artist := range page.Items {
 		result.Items = append(result.Items, toMusicArtistDTO(artist))
@@ -182,11 +182,11 @@ func toMusicArtistPageDTO(page service.MusicArtistPage) dto.MusicArtistPageDTO {
 	return result
 }
 
-func toMusicPlaylistDTO(playlist service.MusicPlaylist) dto.MusicPlaylistDTO {
+func toMusicPlaylistDTO(playlist music.Playlist) dto.MusicPlaylistDTO {
 	return dto.MusicPlaylistDTO{PlaylistID: playlist.PlaylistID.String(), OwnerID: playlist.OwnerID, Title: playlist.Title, Description: playlist.Description, Revision: playlist.Revision, EntryCount: playlist.EntryCount, CoverAssetID: playlist.CoverAssetID}
 }
 
-func toMusicPlaylistPageDTO(page service.MusicPlaylistPage) dto.MusicPlaylistPageDTO {
+func toMusicPlaylistPageDTO(page music.PlaylistPage) dto.MusicPlaylistPageDTO {
 	result := dto.MusicPlaylistPageDTO{Total: page.Total, Offset: page.Offset, Limit: page.Limit, Items: make([]dto.MusicPlaylistDTO, 0, len(page.Items))}
 	for _, playlist := range page.Items {
 		result.Items = append(result.Items, toMusicPlaylistDTO(playlist))
@@ -194,7 +194,7 @@ func toMusicPlaylistPageDTO(page service.MusicPlaylistPage) dto.MusicPlaylistPag
 	return result
 }
 
-func toMusicPlaylistEntryDTO(entry service.MusicPlaylistEntry) dto.MusicPlaylistEntryDTO {
+func toMusicPlaylistEntryDTO(entry music.PlaylistEntry) dto.MusicPlaylistEntryDTO {
 	result := dto.MusicPlaylistEntryDTO{EntryID: entry.EntryID, PlaylistID: entry.PlaylistID.String(), SavedTitle: entry.SavedTitle, Position: entry.Position, IdempotencyKey: entry.IdempotencyKey, Available: entry.Available}
 	if entry.TrackID != nil {
 		value := entry.TrackID.String()
@@ -207,11 +207,11 @@ func toMusicPlaylistEntryDTO(entry service.MusicPlaylistEntry) dto.MusicPlaylist
 	return result
 }
 
-func toMusicPlaybackSessionDTO(session service.MusicPlaybackSession) dto.MusicPlaybackSessionDTO {
+func toMusicPlaybackSessionDTO(session music.PlaybackSession) dto.MusicPlaybackSessionDTO {
 	return dto.MusicPlaybackSessionDTO{SessionID: session.SessionID.String(), OwnerID: session.OwnerID, SourceKind: session.SourceKind, SourceID: session.SourceID, SourceRevision: session.SourceRevision, Status: session.Status, ExpiresAt: session.ExpiresAt, TotalEntries: session.TotalEntries}
 }
 
-func toMusicPlaybackPageDTO(page service.MusicPlaybackPage) dto.MusicPlaybackPageDTO {
+func toMusicPlaybackPageDTO(page music.PlaybackPage) dto.MusicPlaybackPageDTO {
 	result := dto.MusicPlaybackPageDTO{Total: page.Total, Offset: page.Offset, Limit: page.Limit, Items: make([]dto.MusicPlaybackEntryDTO, 0, len(page.Items))}
 	for _, entry := range page.Items {
 		item := dto.MusicPlaybackEntryDTO{EntryID: entry.EntryID, Sequence: entry.Sequence, SavedTitle: entry.SavedTitle, Available: entry.Available, TrackTitle: entry.TrackTitle, TrackArtist: entry.TrackArtist, TrackAlbum: entry.TrackAlbum, MimeType: entry.MimeType, Duration: entry.Duration, SourceEntryID: entry.SourceEntryID}
@@ -319,7 +319,7 @@ func (h *MusicHandler) UpdateTrack(c *gin.Context) {
 	if !ok {
 		return
 	}
-	patch := service.MusicTrackPatch{
+	patch := music.TrackPatch{
 		Title: request.Title, AlbumTitle: request.AlbumTitle, ArtistName: request.ArtistName,
 		AlbumArtistName: request.AlbumArtistName, Genre: request.Genre, ReleaseDate: request.ReleaseDate,
 		ReleasePrecision: request.ReleasePrecision, Edition: request.Edition, DiscNumber: request.DiscNumber,
@@ -508,7 +508,7 @@ func (h *MusicHandler) UpdateAlbum(c *gin.Context) {
 	if !ok {
 		return
 	}
-	patch := service.MusicAlbumPatch{Favorite: request.Favorite, Title: request.Title, ReleaseDate: request.ReleaseDate, ReleasePrecision: request.ReleasePrecision, Edition: request.Edition, ArtistNames: request.ArtistNames}
+	patch := music.AlbumPatch{Favorite: request.Favorite, Title: request.Title, ReleaseDate: request.ReleaseDate, ReleasePrecision: request.ReleasePrecision, Edition: request.Edition, ArtistNames: request.ArtistNames}
 	if request.CoverAssetID != nil {
 		patch.CoverAssetID = coverAssetID
 	}
@@ -636,7 +636,7 @@ func (h *MusicHandler) UpdateArtist(c *gin.Context) {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
 	}
-	artist, err := h.musicService.UpdateArtist(c.Request.Context(), ownerID, artistID, service.MusicArtistPatch{Favorite: request.Favorite, DisplayName: request.DisplayName}, request.Revision)
+	artist, err := h.musicService.UpdateArtist(c.Request.Context(), ownerID, artistID, music.ArtistPatch{Favorite: request.Favorite, DisplayName: request.DisplayName}, request.Revision)
 	if err != nil {
 		writeMusicError(c, err)
 		return
@@ -909,9 +909,9 @@ func (h *MusicHandler) ReorderPlaylist(c *gin.Context) {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
 	}
-	positions := make([]service.MusicEntryPosition, 0, len(request.Entries))
+	positions := make([]music.EntryPosition, 0, len(request.Entries))
 	for _, item := range request.Entries {
-		positions = append(positions, service.MusicEntryPosition{EntryID: item.EntryID, Position: item.Position})
+		positions = append(positions, music.EntryPosition{EntryID: item.EntryID, Position: item.Position})
 	}
 	if err := h.musicService.ReorderPlaylist(c.Request.Context(), ownerID, playlistID, positions, request.Revision); err != nil {
 		writeMusicError(c, err)
@@ -940,7 +940,7 @@ func (h *MusicHandler) CreatePlaybackSession(c *gin.Context) {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
 	}
-	session, err := h.musicService.CreatePlaybackSession(c.Request.Context(), ownerID, service.PlaybackSource{Sort: request.Sort, ArtistID: request.ArtistID, Kind: request.Kind, ID: request.ID, Query: request.Query, LikedOnly: request.LikedOnly})
+	session, err := h.musicService.CreatePlaybackSession(c.Request.Context(), ownerID, music.PlaybackSource{Sort: request.Sort, ArtistID: request.ArtistID, Kind: request.Kind, ID: request.ID, Query: request.Query, LikedOnly: request.LikedOnly})
 	if err != nil {
 		writeMusicError(c, err)
 		return

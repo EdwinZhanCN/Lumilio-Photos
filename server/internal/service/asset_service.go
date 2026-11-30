@@ -16,6 +16,7 @@ import (
 	"server/internal/catalog/repo"
 	"server/internal/event"
 	"server/internal/media/geohash"
+	"server/internal/music"
 	aggregatesearch "server/internal/search"
 	"server/internal/search/bleveocr"
 	"server/internal/storage/trash"
@@ -589,7 +590,7 @@ func ApplyAssetExtractedMetadataTx(
 	}); err != nil {
 		return err
 	}
-	if err := SyncMusicTrackFromAssetTx(ctx, tx, queries, id, metadata); err != nil {
+	if err := music.SyncTrackFromAssetTx(ctx, tx, queries, id, metadata); err != nil {
 		return fmt.Errorf("sync music track metadata: %w", err)
 	}
 	if firstExtraction {

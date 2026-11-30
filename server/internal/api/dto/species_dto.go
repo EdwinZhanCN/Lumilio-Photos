@@ -1,6 +1,6 @@
 package dto
 
-import "server/internal/service"
+import "server/internal/species"
 
 type SpeciesReferenceResponseDTO struct {
 	Provider         string `json:"provider" example:"inaturalist"`
@@ -17,7 +17,7 @@ type SpeciesReferenceResponseDTO struct {
 	ImageSourceURL   string `json:"image_source_url,omitempty" example:"https://www.inaturalist.org/photos/231650420"`
 }
 
-func ToSpeciesReferenceResponseDTO(ref *service.SpeciesReference) SpeciesReferenceResponseDTO {
+func ToSpeciesReferenceResponseDTO(ref *species.Reference) SpeciesReferenceResponseDTO {
 	if ref == nil {
 		return SpeciesReferenceResponseDTO{}
 	}

@@ -27,7 +27,9 @@ flowchart LR
         n_out_foundation[/"Foundation"/]
         n_out_ingest[/"Ingest and execution"/]
         n_out_media[/"Media utilities"/]
+        n_out_music[/"Music"/]
         n_out_service[/"Services"/]
+        n_out_species[/"Species"/]
         n_out_storage[/"Storage"/]
         n_out_work[/"Work contracts"/]
     end
@@ -44,11 +46,13 @@ flowchart LR
     n_g_HTTP_API -.-> n_out_foundation
     n_g_HTTP_API -.-> n_out_ingest
     n_g_HTTP_API -.-> n_out_media
+    n_g_HTTP_API -.-> n_out_music
     n_g_HTTP_API -.-> n_out_service
+    n_g_HTTP_API -.-> n_out_species
     n_g_HTTP_API -.-> n_out_storage
     n_g_HTTP_API -.-> n_out_work
     classDef external stroke-dasharray:4 3
-    class n_in_runtime,n_out_agent,n_out_catalog,n_out_domain,n_out_foundation,n_out_ingest,n_out_media,n_out_service,n_out_storage,n_out_work external
+    class n_in_runtime,n_out_agent,n_out_catalog,n_out_domain,n_out_foundation,n_out_ingest,n_out_media,n_out_music,n_out_service,n_out_species,n_out_storage,n_out_work external
 ```
 
 ## Elements
@@ -69,6 +73,8 @@ flowchart LR
 | Foundation |  | `group:foundation` |
 | Ingest and execution |  | `group:ingest` |
 | Media utilities |  | `group:media` |
+| Music |  | `group:music` |
 | Services |  | `group:service` |
+| Species |  | `group:species` |
 | Storage |  | `group:storage` |
 | Work contracts |  | `group:work` |

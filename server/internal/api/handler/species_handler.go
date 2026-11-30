@@ -6,16 +6,16 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/dto"
-	"server/internal/service"
+	"server/internal/species"
 
 	"github.com/gin-gonic/gin"
 )
 
 type SpeciesHandler struct {
-	speciesReferenceService service.SpeciesReferenceService
+	speciesReferenceService species.ReferenceService
 }
 
-func NewSpeciesHandler(speciesReferenceService service.SpeciesReferenceService) *SpeciesHandler {
+func NewSpeciesHandler(speciesReferenceService species.ReferenceService) *SpeciesHandler {
 	return &SpeciesHandler{
 		speciesReferenceService: speciesReferenceService,
 	}
@@ -44,13 +44,13 @@ func (h *SpeciesHandler) GetSpeciesReference(c *gin.Context) {
 		return
 	}
 
-	ref, err := h.speciesReferenceService.FetchReference(c.Request.Context(), service.SpeciesReferenceQuery{
+	ref, err := h.speciesReferenceService.FetchReference(c.Request.Context(), species.ReferenceQuery{
 		ScientificName: scientificName,
 		CommonName:     commonName,
 		Locale:         locale,
 	})
 	if err != nil {
-		if errors.Is(err, service.ErrSpeciesReferenceNotFound) {
+		if errors.Is(err, species.ErrReferenceNotFound) {
 			api.WriteProblem(c, api.NotFound(err))
 			return
 		}
