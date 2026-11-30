@@ -65,8 +65,10 @@ trash, search results, a public share.
   above the first photograph.
 - The grid holds every kind of asset. A video shows its poster frame with
   its duration at the bottom right. An audio asset shows its embedded artwork
-  as a square tile; without artwork it is a `bg-sunken` square carrying the
-  title and duration in text. No icon stands in for a picture.
+  as a square tile, with its duration the same way; without artwork it is a
+  `bg-sunken` sleeve set in type: the track's own title (from its tags, not
+  its file name), the artist beneath it, and the duration and format at the
+  foot. No icon stands in for a picture.
 - Date headers are archive labels: 11 px, medium weight, muted. A scrubber
   on the right edge carries year labels.
 - Selecting replaces the header row with a selection bar: count, the bulk

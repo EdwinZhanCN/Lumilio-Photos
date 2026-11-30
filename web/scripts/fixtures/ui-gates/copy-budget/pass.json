@@ -1,0 +1,8 @@
+{
+  "settings": {
+    "healthCheckDescription": "How often the app checks the server. Shorter intervals use more network.",
+    "adopt": {
+      "disclosure": "A long explanation is allowed behind a Disclosure, because the person chose to open it: ratings, likes and tags come back from the folder once their photos are proven, while albums, people, events and share links live only in the catalog."
+    }
+  }
+}

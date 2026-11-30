@@ -83,7 +83,7 @@
       "identityMismatch": "该文件夹中的资源库与你选择的不同。未做任何更改。",
       "layoutObstructed": "本应是资源库文件夹的位置被一个文件或无法访问的文件夹占据，因此未修复布局。请把它移开后重新检查；未做任何更改。",
       "materializationRequired": "此文件夹中的文件需要先下载到本地才能使用。请将文件夹设为离线可用后重试。",
-      "nameCollision": "此磁盘无法区分资源库中的部分文件名（它们仅在大小写或重音拼写形式上不同），因此在任何更改发生前已拒绝重新连接。请在原磁盘上重命名每对中的一个文件，或选择能够区分它们的磁盘。",
+      "nameCollision": "已拒绝重新连接：此磁盘无法区分部分仅大小写或重音不同的文件名。请重命名每对中的一个，或选择另一个磁盘。",
       "notMountedVolume": "此文件夹不是挂载的卷；存放在这里的数据会在容器重建时丢失。请在 compose 文件中挂载主机目录。",
       "observationUnknown": "无法检查存储目标。请检查挂载和访问权限后重试。",
       "originalOnline": "该资源库仍在其登记位置可用，无需重新连接。",
@@ -91,7 +91,7 @@
       "permissionDenied": "Lumilio 无权访问该存储目标。请授予访问权限或选择其他文件夹。",
       "recoveryRequired": "此资源库上有一项被中断的存储操作需要先完成恢复。请在存储页面查看其恢复清单，然后重试。",
       "unsupportedFilesystem": "本版本的存储位置和资源库不支持网络存储（NFS、SMB、AFP、SSHFS、WebDAV 或网络驱动器）。请选择本地磁盘。",
-      "volumeUnqualified": "Lumilio 无法确定此磁盘比较文件名的规则，或该目录树内的文件夹遵循不同的规则，因此未将资源库放置于此。未做任何更改。"
+      "volumeUnqualified": "未将资源库放在此处：无法确定此磁盘比较文件名的规则，或其中的文件夹规则不一致。未做任何更改。"
     },
     "upload": {
       "processingFailed": "无法处理此上传。"
@@ -202,7 +202,8 @@
         "recentlyAdded": "最近添加"
       },
       "sortLabel": "排序",
-      "undo": "撤销"
+      "undo": "撤销",
+      "view": "显示"
     },
     "audioInfoView": {
       "audio_badge": "音频",
@@ -385,7 +386,7 @@
       "emptyConfirm_other": "删除 {{count}} 个资源",
       "emptyTitle_other": "永久删除 {{count}} 个资源？",
       "emptyTrash": "清空回收站",
-      "emptyWarning": "此范围内的所有回收站文件将永久删除，包括活跃资源的回收站副本。其他副本将保留。没有剩余条目的资源及其元数据将被移除。此操作无法撤销。",
+      "emptyWarning": "此范围内的所有回收站文件将被永久删除，包括活跃资源的回收站副本；没有剩余副本的资源会连同元数据一起移除。此操作无法撤销。",
       "impactAssets": "资源",
       "impactFiles": "文件",
       "impactSize": "大小",
@@ -393,8 +394,8 @@
       "missingEmpty": "没有缺失资源",
       "missingEmptyHelp": "扫描再次发现文件时，资源将自动恢复。",
       "missingHelp": "元数据将保留。扫描再次发现文件时，缺失资源将自动恢复。",
-      "missingWarning": "将移除缺失条目。没有剩余副本的资源及其元数据也将被移除。不会删除文件。文件日后返回时将作为新资源导入。",
-      "permanentWarning": "所选资源的所有回收站副本将从磁盘永久删除。没有剩余副本的资源及其元数据也将被移除。此操作无法撤销。",
+      "missingWarning": "将移除缺失条目，没有剩余副本的资源会连同元数据一起移除。不会删除文件；文件日后返回时将作为新资源导入。",
+      "permanentWarning": "所选资源的所有回收站副本将从磁盘永久删除，没有剩余副本的资源会连同元数据一起移除。此操作无法撤销。",
       "previewFailed": "无法加载删除预览。",
       "removeMissing": "移除缺失项",
       "removeMissingConfirm_other": "移除 {{count}} 个资源",
@@ -537,7 +538,7 @@
         "acceptSelected": "按正常保留期保留",
         "acceptSelectedWarning": "所选的保留文件将在正常保留期（从现在起计算）结束后被永久删除。在此之前你仍可以恢复它们。",
         "acceptWarning": "此资源库中被保留的文件将在正常保留期（从现在起计算）结束后被永久删除。在此之前你仍可以恢复它们。",
-        "help": "这些文件在此资源库于此处打开之前就已在回收站中，因此不会自行过期。你可以恢复它们、永久删除它们，或按正常保留期保留。",
+        "help": "它们在此资源库于此处打开前已进入回收站，不会自行过期。",
         "title_other": "{{count}} 个文件将一直保留，直到你做出决定"
       },
       "messages": {
@@ -598,7 +599,7 @@
       },
       "repository": {
         "submit": "创建主资源库",
-        "subtitle": "主资源库是配置的默认存储位置中的第一个具体媒体单元。",
+        "subtitle": "默认存储位置中的第一个资源库。",
         "title": "创建主资源库"
       },
       "stepCount": "第 {{current}} 步，共 {{total}} 步",
@@ -616,7 +617,7 @@
       }
     },
     "browserSecurity": {
-      "insecureBody": "此网络上的其他人可能读取密码、身份验证器代码、会话 Cookie 和媒体内容。Passkey 可在 localhost 或 HTTPS 地址使用；通过 HTTP 远程访问时必须使用密码和 TOTP。",
+      "insecureBody": "此网络上的他人可读取密码、验证码、会话 Cookie 和媒体。Passkey 需要 localhost 或 HTTPS；HTTP 访问请用密码和 TOTP。",
       "insecureTitle": "此网络连接未加密。"
     },
     "changePassword": {
@@ -660,7 +661,7 @@
       "useRecoveryCode": "改用恢复码",
       "useRecoveryCodeInstead": "无法访问验证器？使用恢复码",
       "username": "用户名",
-      "usernameHint": "长度 3-32 位，需以字母开头。仅支持小写字母、数字、点号、下划线和连字符。",
+      "usernameHint": "3 到 32 位，以字母开头，可用小写字母、数字、点、下划线和连字符。",
       "usernamePlaceholder": "请输入用户名",
       "usernameRequired": "请输入用户名以继续。",
       "verifyButton": "验证并继续",
@@ -707,21 +708,21 @@
       "weak": "弱"
     },
     "primaryRepository": {
-      "description": "主资源库是默认存储位置的 primary/ 文件夹中唯一的主资源库；未选择其他资源库时，流明集会使用它。",
+      "description": "默认存储位置 primary/ 文件夹中的资源库；未选择其他资源库时使用。",
       "error": "创建主资源库失败。",
       "loading": "正在检查主资源库设置...",
       "name": "名称",
       "nameHint": "此显示名称之后仍可修改。主资源库目录始终为 primary/。",
       "statusError": "无法加载主资源库默认值。",
       "storageLocation": "默认存储位置",
-      "storageLocationHint": "由服务器配置决定。流明集会在这个默认存储位置的 primary/ 文件夹中创建主资源库。",
+      "storageLocationHint": "由服务器配置决定；主资源库会创建在其 primary/ 文件夹中。",
       "submit": "创建主资源库",
       "targetUnavailable": "默认存储位置目前无法容纳主资源库。"
     },
     "primarySetup": {
       "adopt": {
         "assetSidecars": "评分、喜欢和标签",
-        "body": "在默认存储位置的 primary/ 文件夹中找到了 {{name}}。接管它可以保留其身份和全部文件，也可以在其他位置重新开始。在你做出选择之前，不会有任何更改。",
+        "body": "默认存储位置的 primary/ 文件夹中有 {{name}}。接管可保留其身份和全部文件，也可以在其他位置重新开始。选择前不会有任何更改。",
         "disclosure": "评分、喜欢和标签会从文件夹中恢复（数量见上方），在其照片得到验证后回到对应照片上。相册、人物、事件和分享链接只保存在目录中；要找回它们，请改为恢复早期安装的兼容数据库备份，而不是接管。接管只会重建文件夹中已有的内容：回收站里的文件会一直保留到你做出决定，Studio 编辑在其照片得到验证后重新关联。",
         "heldTrash": "回收站中保留",
         "heldTrashValue_other": "{{count}} 个文件（{{size}}）",
@@ -737,7 +738,7 @@
       "blocked": {
         "markerInvalid": "primary/ 中的资源库标记无法读取。它会原样保留。请从已知备份恢复 .lumiliorepo，或在其他位置重新开始。",
         "markerUnsupported": "primary/ 中的资源库由更新版本的流明集写入。请安装该版本，或在其他位置重新开始。",
-        "nonemptyUnmarked": "primary/ 中有文件，但没有资源库标记。流明集绝不会在这些文件之上初始化。把它们移出 primary/ 后可在此新建主资源库，或在其他位置重新开始。",
+        "nonemptyUnmarked": "primary/ 中有文件但没有资源库标记，流明集不会在此初始化。请移出这些文件，或在其他位置重新开始。",
         "registered": "primary/ 中的资源库已在此目录中登记，因此不能成为主资源库。",
         "title": "primary/ 文件夹无法成为主资源库",
         "unavailable": "目前无法检查 primary/。请检查其访问权限和挂载状态，然后重新检查。"
@@ -755,8 +756,8 @@
         "unregistered": "服务器启动时无法登记该文件夹。请查看服务器日志，修复文件夹后重启。"
       },
       "freshElsewhere": {
-        "desktop": "在流明集 Desktop 中打开“设置 → 存储”，选择另一个文件夹并应用。当前文件夹会原样保留，新的主资源库会在新文件夹中创建。",
-        "server": "把 server.toml 中的 storage.path（Docker：媒体卷）指向另一个文件夹，然后重启服务器。当前文件夹会原样保留，新的主资源库会在新文件夹中创建。",
+        "desktop": "在 Desktop 中打开“设置 → 存储”，选择另一个文件夹。当前文件夹保持不变，新的主资源库会创建在新文件夹中。",
+        "server": "把 server.toml 中的 storage.path（Docker：媒体卷）指向另一个文件夹并重启。当前文件夹保持不变。",
         "title": "在其他位置重新开始"
       },
       "loadFailed": "无法加载主资源库初始化检查结果。",
@@ -799,7 +800,7 @@
       "totpSubtitle": "请使用 Duo、1Password 或其他身份验证器应用扫描二维码，并完成一次验证码校验。",
       "totpTitle": "设置身份验证器应用",
       "username": "用户名",
-      "usernameHint": "长度 3-32 位，需以字母开头。仅支持小写字母、数字、点号、下划线和连字符。",
+      "usernameHint": "3 到 32 位，以字母开头，可用小写字母、数字、点、下划线和连字符。",
       "usernamePlaceholder": "请输入用户名",
       "verifyAndEnable": "验证并启用"
     },
@@ -815,7 +816,7 @@
     },
     "storageRecovery": {
       "checkAgain": "重新检查",
-      "description": "请恢复配置的默认存储位置及其中的主资源库，且不要更改任一标记身份。其他可用资源库仍可继续使用。",
+      "description": "请原样恢复默认存储位置和主资源库。其他资源库仍可使用。",
       "title": "需要恢复存储"
     }
   },
@@ -883,7 +884,7 @@
           "com": "全球 iCloud"
         }
       },
-      "securityNote": "流明集仅在认证时使用密码，认证产生的会话将存储在隔离的凭证目录中。",
+      "securityNote": "密码仅用于登录，会话保存在隔离的凭证目录中。",
       "title": "iCloud"
     }
   },
@@ -929,6 +930,9 @@
     },
     "albums": "相册",
     "albumsLoadError": "无法加载相册。",
+    "albumTile": {
+      "assetCount_other": "{{count}} 项资源"
+    },
     "createModal": {
       "actions": {
         "create": "创建相册"
@@ -1258,7 +1262,7 @@
     "mergeConfirm": "合并事件",
     "mergeConfirmMessage": "所选事件将并入当前事件，其旧链接会重定向到当前事件。",
     "mergeConfirmTitle_other": "将 {{count}} 个事件合并到 {{name}}？",
-    "mergeDescription": "所选事件将并入 {{name}}。资源仍保留在各自的资源库中，当前事件将作为目标事件保留。",
+    "mergeDescription": "所选事件将并入 {{name}}，资源仍留在各自的资源库中。",
     "mergeError": "无法合并事件。",
     "mergeReview": "检查合并内容",
     "mergeSuccess_other": "已合并 {{count}} 个事件",
@@ -1520,7 +1524,7 @@
         "addSeparateConfirm": "是，作为独立资源库添加",
         "copyAdded": "已添加独立资源库。",
         "copyConfirmation": "要将其作为独立资源库添加吗？流明集会创建新身份并隔离复制来的私有状态。这不是同步或备份关联。",
-        "description": "选择已配置默认存储位置的直接子目录。不能提交任意服务器路径。",
+        "description": "选择默认存储位置下的直接子文件夹。",
         "empty": "默认存储位置中没有直接子文件夹。",
         "emptyWritable": "空且可写",
         "found": "由你的创建操作找到",
@@ -1557,18 +1561,18 @@
       "createNameRequired": "请输入资源库名称。",
       "createNameTooManyBytes": "名称的 UTF-8 编码不能超过 240 字节。",
       "createNameTooManyCharacters": "名称不能超过 80 个字符。",
-      "createRiskConfirmationDescription": "Lumilio 已检查这个具体的目标。仅针对本次操作确认上面的风险；磁盘或文件夹发生变化时会再次询问。",
+      "createRiskConfirmationDescription": "仅为此文件夹确认上述风险；更换磁盘或文件夹时会再次询问。",
       "createRiskConfirmationTitle": "确认存储风险",
       "createSubmit": "创建资源库",
       "createSuccess": "已添加 {{name}}。",
       "createTitle": "添加资源库",
       "createWizard": {
         "advancedFolder": "高级设置：存储文件夹",
-        "detailsDescription": "设置 Lumilio 中显示的名称。除非在下方自定义，否则存储文件夹会与名称保持一致。",
+        "detailsDescription": "Lumilio 中显示的名称；除非在下方修改，文件夹与其同名。",
         "detailsTitle": "命名资源库",
         "layoutDescription": "此设置决定以后导入文件的磁盘布局，创建后无法修改。",
         "layoutTitle": "选择新文件的存放方式",
-        "locationDescription": "存储位置是已授权的父级位置；流明集会把这个资源库创建为其直接子目录。",
+        "locationDescription": "资源库会直接创建在此存储位置中。",
         "locationTitle": "选择存储位置",
         "reviewDescription": "创建前请确认资源库身份和永久存储布局。",
         "reviewTitle": "检查并创建"
@@ -1590,11 +1594,11 @@
         "ended": "Desktop 请求在完成前已结束。",
         "expired": "Desktop 请求在获得批准前已过期，未做任何更改。",
         "identityConflict": "此身份已经注册",
-        "identityConflictHint": "请选择该文件夹是移动后的原件，还是一个独立副本。不会删除任何文件。",
+        "identityConflictHint": "该文件夹是移动后的原件，还是独立副本？不会删除任何文件。",
         "locateLocation": "重新连接存储位置",
-        "locateLocationPurpose": "选择现在存放该存储位置的文件夹。重新连接只会重新指向登记信息及其资源库，不会移动任何文件，并且要求原登记文件夹已不存在。",
+        "locateLocationPurpose": "选择该存储位置现在所在的文件夹。重新连接只更新指向，不移动文件。",
         "locateRepository": "重新连接资源库",
-        "locateRepositoryPurpose": "选择现在存放该资源库的文件夹。重新连接只会重新指向登记信息，不会移动任何文件，并且要求原登记文件夹已不存在。",
+        "locateRepositoryPurpose": "选择该资源库现在所在的文件夹。重新连接只更新指向，不移动文件。",
         "locationName": "位置名称",
         "locationNamePlaceholder": "外部归档",
         "openPurpose": "选择包含现有资源库的文件夹",
@@ -1602,7 +1606,7 @@
         "requestedBy": "请求者：{{actor}}",
         "requestLocation": "向 Desktop 请求存储位置",
         "resolveFailed": "无法应用恢复决定。",
-        "riskHint": "Desktop 已选择一个文件夹，流明集完成了审核。请在此处或在 Desktop 中确认其风险后继续；在此之前不会写入任何内容。",
+        "riskHint": "请在此处或 Desktop 中确认该文件夹的风险后继续；此前不会写入任何内容。",
         "send": "发送到 Desktop",
         "sendAgain": "再次发送",
         "unknownActor": "未知管理员",
@@ -1617,7 +1621,7 @@
       "offlineBadge": "离线",
       "openExisting": "打开现有资源库",
       "pausedBadge": "已暂停",
-      "portableFacts": "评分、喜欢和标签会在每个文件得到验证后从文件夹中恢复。相册、人物、事件和分享链接只保存在目录中；要找回它们，请改为恢复兼容的数据库备份。",
+      "portableFacts": "评分、喜欢和标签会从文件夹中恢复；相册、人物、事件和分享链接只在目录中，需恢复数据库备份才能找回。",
       "readOnlyBadge": "只读",
       "rebuildEvents": "重建活动",
       "rebuildPeople": "重建人物",
@@ -1630,7 +1634,7 @@
       "removeConfirmationLabel": "输入“{{name}}”以确认",
       "removeFailed": "无法移除此资源库。",
       "removeImpactFailed": "无法加载移除影响。",
-      "removeSafetyWarning": "磁盘中的文件将保留，连同其评分、喜欢和标签，重新打开此资源库时会恢复。相册、人物、事件和分享链接只保存在流明集目录中，不会恢复。",
+      "removeSafetyWarning": "文件及其评分、喜欢和标签保留在磁盘上，重新打开此资源库时恢复。相册、人物、事件和分享链接只保存在目录中，不会恢复。",
       "removeSuccess": "已从流明集中移除“{{name}}”。磁盘中的文件已保留。",
       "removeTaskCount": "排队中或活动任务",
       "removeTitle": "从 Lumilio 移除 {{name}}？",
@@ -1659,7 +1663,7 @@
       "storageLocationEmpty": "没有可写的位置",
       "storageLocationError": "无法获取存储位置。",
       "storageLocationFolder": "文件夹",
-      "storageLocationHint": "一个存储位置可以容纳多个资源库；请在 Desktop 控制面板中授权外部存储位置。",
+      "storageLocationHint": "一个存储位置可容纳多个资源库；外部存储位置需在 Desktop 控制面板中授权。",
       "storageLocationLabel": "存储位置",
       "storageLocationRemove": "移除 {{name}}",
       "storageLocationRemoveConfirmation": "它的文件夹、.lumilioroot 标记和磁盘上的所有文件都会保留。",
@@ -2247,7 +2251,7 @@
       "confirm": "合并",
       "confirmDescription": "这些人物的人脸将归入此人物。重建人物时会保留你的修正。",
       "confirmTitle_other": "将 {{count}} 位人物合并到 {{name}}？",
-      "description": "所选人物将被合并到 {{name}}。资源仍保留在资源库中，人物筛选可能会变化。",
+      "description": "所选人物将合并到 {{name}}。资源不变，人物筛选可能变化。",
       "error": "无法合并人物。",
       "review": "检查合并内容",
       "success": "已合并人物",
@@ -2326,7 +2330,7 @@
     "updateError": "更新评分失败"
   },
   "rootError": {
-    "description": "请重新加载应用以恢复。此错误不会改动你的原始照片或资源库。",
+    "description": "请重新加载以恢复。此错误未改动你的原件或资源库。",
     "reload": "重新加载应用",
     "title": "流明集无法继续运行"
   },
@@ -2479,11 +2483,11 @@
       "baseUrl": "Base URL",
       "baseUrlDescription": "可选，用于覆盖兼容提供方的接口地址。",
       "baseUrlRequiredDescription": "当前提供方要求填写。",
-      "capabilityDescription": "它可以回答关于你的资源的问题，并帮你找到资源。没有它，资源库也能完整使用。",
+      "capabilityDescription": "回答关于资源的问题并帮你查找；没有它一切照常。",
       "capabilityTitle": "助手能做什么",
       "clearStoredKey": "清除已保存的 API Key",
       "loadError": "加载 AI 设置失败。",
-      "mlDescription": "选择已连接的 Lumen 节点可以读取你的资源中的哪些内容。没有节点时，浏览和按名称搜索仍然可用。",
+      "mlDescription": "已连接的 Lumen 节点可读取的内容。没有节点时，浏览和按名称搜索仍可用。",
       "mlTitle": "Lumen Intelligence",
       "modelName": "模型名称",
       "provider": "提供方",
@@ -2618,7 +2622,7 @@
         "createNow": "立即备份",
         "delete": "删除",
         "deleteFailed": "删除失败。",
-        "description": "自动备份资源库元数据数据库（相册、人物和编辑记录），并保存到配置的 backups 文件夹。备份不包含媒体文件。",
+        "description": "自动备份目录（相册、人物、编辑记录），不包含媒体文件。",
         "download": "下载",
         "downloadFailed": "下载失败。",
         "empty": "暂无备份。",
@@ -2663,7 +2667,7 @@
         "userAgentDescription": "请求会使用此值标识自身。请勿包含凭据或个人数据。",
         "userAgentLabel": "User-Agent"
       },
-      "healthCheckDescription": "控制应用程序检测服务器健康状态的频率。较低的数值会更频繁地更新，但可能增加网络使用量。",
+      "healthCheckDescription": "应用检查服务器的频率；间隔越短，网络用量越大。",
       "healthCheckInterval": "健康检查间隔",
       "reset": "重置",
       "runtimeFields": {
@@ -2686,7 +2690,7 @@
       "runtimeInfoDescription": "当前生效的服务器配置。请在 TOML 中修改这些值并重启服务器。",
       "runtimeInfoLoadError": "运行时配置暂时不可用。",
       "runtimeInfoTitle": "运行时配置",
-      "workingRepositoryHint": "素材、首页、地图、统计、上传和 ML 索引工具在支持资源库过滤时都会默认使用这个范围。",
+      "workingRepositoryHint": "浏览、地图、统计、上传和索引默认使用的资源库。",
       "workingRepositoryUnavailable": "资源库选项暂时不可用。"
     },
     "users": {
@@ -2726,7 +2730,7 @@
       "saveError": "更新用户信息失败。",
       "status": "状态",
       "username": "用户名",
-      "usernameHint": "3–32 个字符，以字母开头。允许小写字母、数字、点、下划线和连字符。"
+      "usernameHint": "3 到 32 位，以字母开头，可用小写字母、数字、点、下划线和连字符。"
     }
   },
   "share": {
@@ -3069,7 +3073,7 @@
       "exportItem": "导出 {{name}}",
       "heldTrash": "回收站中保留",
       "heldTrashValue_other": "{{count}} 个文件，请在回收站中决定",
-      "intro": "{{name}} 从先前的登记中带来的文件。在你做出决定之前，这里的内容不会被删除或过期。",
+      "intro": "{{name}} 从先前登记中保留的文件；在你决定前，不会删除任何内容。",
       "loadFailed": "无法加载恢复清单。",
       "none": "无",
       "receipt": "回执",
@@ -3132,7 +3136,7 @@
     },
     "title": "存储",
     "unlinked": {
-      "description": "它们的存储位置未在此注册。文件未被改动；重新连接或定位后即可恢复访问。",
+      "description": "它们的存储位置未在此登记。文件未改动，重新连接即可恢复访问。",
       "title": "没有存储位置的资源库"
     },
     "verificationBadge": {
@@ -3387,7 +3391,7 @@
       "chooseFiles": "选择文件",
       "chooseFolder": "选择文件夹",
       "clear": "清除",
-      "description": "选择资源库和要发送的文件。将文件拖放到应用的任何位置，会立即上传到上次使用的资源库。",
+      "description": "选择资源库和文件。拖到应用任意位置的文件会上传到上次使用的资源库。",
       "drop": "将文件或文件夹拖放到这里，或点击选择。",
       "leftOut_other": "{{count, number}} 个文件因格式不受支持而被略过。",
       "noneSupported": "这些文件都无法上传。",

@@ -82,8 +82,7 @@
 
 @theme {
   /* type: seven steps, three weights */
-  --font-sans:
-    "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --font-sans: "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --text-label: 11px;
   --text-label--line-height: 16px;

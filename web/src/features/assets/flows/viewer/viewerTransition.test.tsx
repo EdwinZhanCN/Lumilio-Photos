@@ -1,9 +1,5 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import {
-  containedPictureBox,
-  rememberViewerOrigin,
-  tileFor,
-} from "./viewerTransition";
+import { containedPictureBox, rememberViewerOrigin, tileFor } from "./viewerTransition";
 
 const added: HTMLElement[] = [];
 

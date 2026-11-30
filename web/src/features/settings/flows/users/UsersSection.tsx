@@ -79,7 +79,9 @@ export default function UsersSection() {
               <TableRow>
                 <TableHeaderCell>{t("settings.users.nameColumn", "Name")}</TableHeaderCell>
                 <TableHeaderCell>{t("settings.users.role", "Role")}</TableHeaderCell>
-                <TableHeaderCell hideBelow="md">{t("settings.users.status", "Status")}</TableHeaderCell>
+                <TableHeaderCell hideBelow="md">
+                  {t("settings.users.status", "Status")}
+                </TableHeaderCell>
                 <TableHeaderCell hideBelow="lg">
                   {t("settings.users.lastSignIn", "Last sign-in")}
                 </TableHeaderCell>

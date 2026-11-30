@@ -84,7 +84,7 @@
       "identityMismatch": "The folder holds a different Repository than the one you chose. Nothing was changed.",
       "layoutObstructed": "A file or a denied folder sits where a Repository folder belongs, so the layout was not repaired. Move it out of the way and review again; nothing was changed.",
       "materializationRequired": "Files in this folder must be downloaded locally before it can be used. Make the folder available offline and try again.",
-      "nameCollision": "This disk cannot tell some of the Repository's file names apart (they differ only by case or accent form), so the reconnect was refused before anything changed. Rename one of each pair on the original disk, or choose a disk that distinguishes them.",
+      "nameCollision": "Reconnect was refused: this disk cannot tell some file names apart (they differ only by case or accents). Rename one of each pair, or choose another disk.",
       "notMountedVolume": "This folder is not a mounted volume; data stored here would be lost when the container is recreated. Mount a host directory in your compose file.",
       "observationUnknown": "The storage target could not be inspected. Check the mount and access, then try again.",
       "originalOnline": "This Repository is still available at its registered location, so there is nothing to reconnect.",
@@ -92,7 +92,7 @@
       "permissionDenied": "Lumilio was denied access to the storage target. Grant access or choose another folder.",
       "recoveryRequired": "An interrupted storage operation on this Repository must be recovered first. Check its recovery inventory on the Storage page, then try again.",
       "unsupportedFilesystem": "Network storage (NFS, SMB, AFP, SSHFS, WebDAV, or a network drive) is not supported for Storage Locations and Repositories in this release. Choose a local disk.",
-      "volumeUnqualified": "Lumilio could not determine how this disk compares file names, or folders inside the tree follow different rules, so the Repository was not placed there. Nothing was changed."
+      "volumeUnqualified": "The Repository was not placed here: Lumilio could not tell how this disk compares file names, or folders in it follow different rules. Nothing was changed."
     },
     "upload": {
       "processingFailed": "The upload could not be processed."
@@ -207,7 +207,8 @@
         "recentlyAdded": "Recently Added"
       },
       "sortLabel": "Sort",
-      "undo": "Undo"
+      "undo": "Undo",
+      "view": "View"
     },
     "audioInfoView": {
       "audio_badge": "Audio",
@@ -393,7 +394,7 @@
       "emptyTitle_one": "Delete {{count}} asset permanently?",
       "emptyTitle_other": "Delete {{count}} assets permanently?",
       "emptyTrash": "Empty trash",
-      "emptyWarning": "All trashed files in this scope will be permanently deleted, including trashed copies of active assets. Other copies are kept. Assets with no remaining entry and their metadata are removed. This cannot be undone.",
+      "emptyWarning": "Every trashed file here is deleted permanently, including trashed copies of active assets. Assets left with no copy lose their metadata. This cannot be undone.",
       "impactAssets": "Assets",
       "impactFiles": "Files",
       "impactSize": "Size",
@@ -401,8 +402,8 @@
       "missingEmpty": "No missing assets",
       "missingEmptyHelp": "Files found again by a scan return automatically.",
       "missingHelp": "Metadata is kept. Missing assets return automatically when their files are found by a scan.",
-      "missingWarning": "Missing entries will be removed. Assets with no remaining copy and their metadata will be removed. No files are deleted. If a file returns later, it is imported as new.",
-      "permanentWarning": "All trashed copies of the selected assets will be permanently deleted from disk. Assets with no remaining copy and their metadata will be removed. This cannot be undone.",
+      "missingWarning": "Missing entries are removed, and assets left with no copy lose their metadata. No files are deleted; a file that returns later is imported as new.",
+      "permanentWarning": "All trashed copies of the selected assets are deleted from disk. Assets left with no copy lose their metadata. This cannot be undone.",
       "previewFailed": "The deletion preview could not be loaded.",
       "removeMissing": "Remove missing items",
       "removeMissingConfirm_one": "Remove {{count}} asset",
@@ -553,7 +554,7 @@
         "acceptSelected": "Keep with normal retention",
         "acceptSelectedWarning": "The selected held files will be deleted permanently when the normal retention runs out, counted from now. You can still restore them until then.",
         "acceptWarning": "The held files in this Repository will be deleted permanently when the normal retention runs out, counted from now. You can still restore them until then.",
-        "help": "They were in the Trash before this Repository was opened here, so they never expire on their own. Restore them, delete them permanently, or keep them with the normal retention.",
+        "help": "They were trashed before this Repository was opened here, so they never expire on their own.",
         "title_one": "{{count}} files are kept until you decide",
         "title_other": "{{count}} files are kept until you decide"
       },
@@ -615,7 +616,7 @@
       },
       "repository": {
         "submit": "Create Primary Repository",
-        "subtitle": "The Primary Repository is the first concrete media unit inside the configured Default Storage Location.",
+        "subtitle": "The first Repository, in the Default Storage Location.",
         "title": "Create Primary Repository"
       },
       "stepCount": "Step {{current}} of {{total}}",
@@ -633,7 +634,7 @@
       }
     },
     "browserSecurity": {
-      "insecureBody": "Passwords, authenticator codes, session cookies, and media can be read on this network. Passkeys work on localhost or over HTTPS; remote HTTP devices must use password and TOTP.",
+      "insecureBody": "Anyone on this network can read passwords, codes, session cookies and media. Passkeys need localhost or HTTPS; over HTTP, use a password and TOTP.",
       "insecureTitle": "This network connection is not encrypted."
     },
     "changePassword": {
@@ -677,7 +678,7 @@
       "useRecoveryCode": "Use recovery code",
       "useRecoveryCodeInstead": "Can’t access your app? Use a recovery code",
       "username": "Username",
-      "usernameHint": "3-32 characters, starting with a letter. Lowercase letters, numbers, dots, underscores, and hyphens are allowed.",
+      "usernameHint": "3 to 32 lowercase letters, digits, dots, underscores or hyphens, starting with a letter.",
       "usernamePlaceholder": "your-username",
       "usernameRequired": "Enter your username to continue.",
       "verifyButton": "Verify",
@@ -724,21 +725,21 @@
       "weak": "Weak"
     },
     "primaryRepository": {
-      "description": "The Primary Repository is the unique Repository in the Default Storage Location's primary/ folder. Lumilio uses it when no other Repository is selected.",
+      "description": "The Repository in the Default Storage Location's primary/ folder, used when no other is selected.",
       "error": "Failed to create the Primary Repository.",
       "loading": "Checking Primary Repository setup...",
       "name": "Name",
       "nameHint": "This display name can be changed later. The Primary Repository directory remains primary/.",
       "statusError": "Unable to load Primary Repository defaults.",
       "storageLocation": "Default Storage Location",
-      "storageLocationHint": "Set by server configuration. Lumilio creates the Primary Repository in this Default Storage Location's primary/ folder.",
+      "storageLocationHint": "Set by the server configuration. The Primary Repository is created in its primary/ folder.",
       "submit": "Create Primary Repository",
       "targetUnavailable": "The Default Storage Location cannot hold the Primary Repository right now."
     },
     "primarySetup": {
       "adopt": {
         "assetSidecars": "Ratings, likes and tags",
-        "body": "{{name}} was found in the primary/ folder of the Default Storage Location. Adopt it to keep its identity and every file, or start fresh elsewhere. Nothing changes until you choose.",
+        "body": "{{name}} is in the primary/ folder of the Default Storage Location. Adopt it to keep its identity and files, or start fresh elsewhere. Nothing changes yet.",
         "disclosure": "Ratings, likes and tags come back from the folder, counted above, once their photos are proven. Albums, People, Events and share links live only in the catalog; to get them back, restore a compatible database backup of the earlier installation instead of adopting. Adoption rebuilds only what the folder carries: trashed files stay held until you decide, and Studio edits reattach once their photos are proven.",
         "heldTrash": "Held in Trash",
         "heldTrashValue_one": "{{count}} files ({{size}})",
@@ -755,7 +756,7 @@
       "blocked": {
         "markerInvalid": "The Repository marker in primary/ cannot be read. It is left untouched. Restore .lumiliorepo from a known backup, or start fresh elsewhere.",
         "markerUnsupported": "The Repository in primary/ was written by a newer Lumilio Photos. Install that version, or start fresh elsewhere.",
-        "nonemptyUnmarked": "primary/ holds files but no Repository marker. Lumilio never initializes over them. Move them out of primary/ to create a new Primary Repository here, or start fresh elsewhere.",
+        "nonemptyUnmarked": "primary/ holds files but no Repository marker, so Lumilio will not initialize there. Move the files out, or start fresh elsewhere.",
         "registered": "The Repository in primary/ is already registered in this catalog, so it cannot become the Primary Repository.",
         "title": "The primary/ folder cannot become the Primary Repository",
         "unavailable": "primary/ cannot be inspected right now. Check its access and mount, then check again."
@@ -773,8 +774,8 @@
         "unregistered": "The folder could not be registered when the server started. Check the server log, fix the folder, then restart."
       },
       "freshElsewhere": {
-        "desktop": "Open Settings → Storage in Lumilio Photos Desktop, choose another folder and apply it. The current folder is left untouched, and a new Primary Repository is created in the new one.",
-        "server": "Point storage.path in server.toml (Docker: the media volume) at another folder and restart the server. The current folder is left untouched, and a new Primary Repository is created in the new one.",
+        "desktop": "In Desktop, open Settings → Storage and choose another folder. The current folder is left as it is; the new Primary Repository is created in the new one.",
+        "server": "Point storage.path in server.toml (Docker: the media volume) at another folder and restart. The current folder is left as it is.",
         "title": "Start fresh elsewhere"
       },
       "loadFailed": "Unable to load the Primary Repository setup review.",
@@ -817,7 +818,7 @@
       "totpSubtitle": "Optional. Scan the code with your authenticator app.",
       "totpTitle": "Add your authenticator",
       "username": "Admin username",
-      "usernameHint": "3-32 characters, starting with a letter. Lowercase letters, numbers, dots, underscores, and hyphens are allowed.",
+      "usernameHint": "3 to 32 lowercase letters, digits, dots, underscores or hyphens, starting with a letter.",
       "usernamePlaceholder": "admin",
       "verifyAndEnable": "Verify & enable"
     },
@@ -833,7 +834,7 @@
     },
     "storageRecovery": {
       "checkAgain": "Check Again",
-      "description": "Restore the configured Default Storage Location and its Primary Repository without changing either marker identity. Other available Repositories remain usable.",
+      "description": "Restore the Default Storage Location and Primary Repository unchanged. Other Repositories work.",
       "title": "Storage recovery is required"
     }
   },
@@ -901,7 +902,7 @@
           "com": "Global iCloud"
         }
       },
-      "securityNote": "Lumilio Photos uses the password only during authentication and stores the resulting session in an isolated credential directory.",
+      "securityNote": "The password is used only to sign in; the session is kept in an isolated credential folder.",
       "title": "iCloud"
     }
   },
@@ -947,6 +948,10 @@
     },
     "albums": "Albums",
     "albumsLoadError": "Albums could not be loaded.",
+    "albumTile": {
+      "assetCount_one": "{{count}} asset",
+      "assetCount_other": "{{count}} assets"
+    },
     "createModal": {
       "actions": {
         "create": "Create album"
@@ -1293,7 +1298,7 @@
     "mergeConfirmMessage": "This will move the selected Events into the current Event and redirect their old links.",
     "mergeConfirmTitle_one": "Merge {{count}} Event into {{name}}?",
     "mergeConfirmTitle_other": "Merge {{count}} Events into {{name}}?",
-    "mergeDescription": "Selected Events will be merged into {{name}}. Assets stay in their Repositories and this Event remains the destination.",
+    "mergeDescription": "The selected Events merge into {{name}}. Assets stay in their Repositories.",
     "mergeError": "The Events could not be merged.",
     "mergeReview": "Review merge",
     "mergeSuccess_one": "Merged {{count}} Events",
@@ -1561,7 +1566,7 @@
         "addSeparateConfirm": "Yes, add as separate Repository",
         "copyAdded": "Separate Repository added.",
         "copyConfirmation": "Add this as a separate Repository? Lumilio will create a new identity and isolate copied private state. This is not synchronization or a backup link.",
-        "description": "Choose a direct child of the configured default Storage Location. Arbitrary server paths are not accepted.",
+        "description": "Choose a folder directly inside the Default Storage Location.",
         "empty": "No direct-child folders were found in the default Storage Location.",
         "emptyWritable": "Empty and writable",
         "found": "Found by your create",
@@ -1598,18 +1603,18 @@
       "createNameRequired": "Enter a Repository name.",
       "createNameTooManyBytes": "The name cannot exceed 240 UTF-8 bytes.",
       "createNameTooManyCharacters": "The name cannot exceed 80 characters.",
-      "createRiskConfirmationDescription": "Lumilio reviewed this exact target. Acknowledge the risks above for this action only; a changed disk or folder asks again.",
+      "createRiskConfirmationDescription": "Confirm the risks above for this folder only. A different disk or folder asks again.",
       "createRiskConfirmationTitle": "Acknowledge storage risks",
       "createSubmit": "Create Repository",
       "createSuccess": "{{name}} was added.",
       "createTitle": "Add Repository",
       "createWizard": {
         "advancedFolder": "Advanced: storage folder",
-        "detailsDescription": "Choose the name shown in Lumilio. The storage folder follows it unless you customize the folder below.",
+        "detailsDescription": "The name shown in Lumilio. The folder takes the same name unless you change it below.",
         "detailsTitle": "Name the Repository",
         "layoutDescription": "This controls the on-disk layout for future imports and cannot be changed after creation.",
         "layoutTitle": "Choose how new files are placed",
-        "locationDescription": "A Storage Location is an authorized parent location. Lumilio creates this Repository as its direct child.",
+        "locationDescription": "The Repository is created directly inside this Storage Location.",
         "locationTitle": "Choose a Storage Location",
         "reviewDescription": "Confirm the Repository identity and its permanent storage layout before creating it.",
         "reviewTitle": "Review and create"
@@ -1631,11 +1636,11 @@
         "ended": "The Desktop request ended before it completed.",
         "expired": "The Desktop request expired before it was approved. Nothing was changed.",
         "identityConflict": "This identity is already registered",
-        "identityConflictHint": "Choose whether the selected folder is the moved original or an independent copy. No files will be deleted.",
+        "identityConflictHint": "Is this folder the moved original or an independent copy? No files are deleted.",
         "locateLocation": "Reconnect Storage Location",
-        "locateLocationPurpose": "Choose the folder that holds this Storage Location now. Reconnect re-points the registration and its Repositories; it never moves files, and it needs the registered folder to be gone.",
+        "locateLocationPurpose": "Choose where this Storage Location is now. Reconnect re-points it and moves no files.",
         "locateRepository": "Reconnect Repository",
-        "locateRepositoryPurpose": "Choose the folder that holds this Repository now. Reconnect re-points the registration; it never moves files, and it needs the registered folder to be gone.",
+        "locateRepositoryPurpose": "Choose where this Repository is now. Reconnect re-points it and moves no files.",
         "locationName": "Location name",
         "locationNamePlaceholder": "External Archive",
         "openPurpose": "Choose a folder that contains an existing Repository",
@@ -1643,7 +1648,7 @@
         "requestedBy": "Requested by {{actor}}",
         "requestLocation": "Request a Storage Location from Desktop",
         "resolveFailed": "The recovery decision could not be applied.",
-        "riskHint": "Desktop chose a folder that Lumilio reviewed. Acknowledge its risks here, or in Desktop, to continue; nothing is written until then.",
+        "riskHint": "Confirm the reviewed folder's risks here or in Desktop to continue. Nothing is written until then.",
         "send": "Send to Desktop",
         "sendAgain": "Send again",
         "unknownActor": "Unknown administrator",
@@ -1658,7 +1663,7 @@
       "offlineBadge": "Offline",
       "openExisting": "Open existing Repository",
       "pausedBadge": "Paused",
-      "portableFacts": "Ratings, likes and tags come back from the folder once each file is proven. Albums, People, Events and share links live only in the catalog; to get them back, restore a compatible database backup instead.",
+      "portableFacts": "Ratings, likes and tags come back from the folder. Albums, People, Events and share links live only in the catalog; restore a database backup to get them back.",
       "readOnlyBadge": "Read only",
       "rebuildEvents": "Rebuild events",
       "rebuildPeople": "Rebuild people",
@@ -1671,7 +1676,7 @@
       "removeConfirmationLabel": "Type \"{{name}}\" to confirm",
       "removeFailed": "Could not remove this Repository.",
       "removeImpactFailed": "Could not load removal impact.",
-      "removeSafetyWarning": "Files on disk will be preserved, with their ratings, likes and tags, which come back if you reopen this Repository. Albums, People, Events and share links live only in the Lumilio catalog and do not come back.",
+      "removeSafetyWarning": "Files, ratings, likes and tags stay on disk and return if you reopen this Repository. Albums, People, Events and share links live only in the catalog.",
       "removeSuccess": "Removed \"{{name}}\" from Lumilio. Files on disk were preserved.",
       "removeTaskCount": "Queued or active tasks",
       "removeTitle": "Remove {{name}} from Lumilio?",
@@ -1700,7 +1705,7 @@
       "storageLocationEmpty": "No writable location",
       "storageLocationError": "Storage Locations are unavailable.",
       "storageLocationFolder": "Folder",
-      "storageLocationHint": "A Storage Location can contain multiple Repositories. Authorize external Storage Locations in the Desktop Control Panel.",
+      "storageLocationHint": "A Storage Location holds several Repositories. Authorize external ones in the Desktop Control Panel.",
       "storageLocationLabel": "Storage Location",
       "storageLocationRemove": "Remove {{name}}",
       "storageLocationRemoveConfirmation": "Its folder, .lumilioroot marker, and every file on disk will be preserved.",
@@ -2321,7 +2326,7 @@
       "confirmDescription": "Their faces become this person's. The corrections are kept when people are rebuilt.",
       "confirmTitle_one": "Merge {{count}} person into {{name}}?",
       "confirmTitle_other": "Merge {{count}} people into {{name}}?",
-      "description": "The selected people will be merged into {{name}}. Their assets stay in their Repositories and people filters may change.",
+      "description": "The selected people merge into {{name}}. Assets stay put; people filters may change.",
       "error": "The people could not be merged.",
       "review": "Review merge",
       "success": "People merged",
@@ -2403,7 +2408,7 @@
     "updateError": "Failed to update rating"
   },
   "rootError": {
-    "description": "Reload the application to recover. Your original photos and Repositories are not changed by this error.",
+    "description": "Reload to recover. This error did not change your originals or Repositories.",
     "reload": "Reload application",
     "title": "Lumilio Photos could not continue"
   },
@@ -2557,11 +2562,11 @@
       "baseUrl": "Base URL",
       "baseUrlDescription": "Optional override for provider-compatible endpoints.",
       "baseUrlRequiredDescription": "Required for the selected provider.",
-      "capabilityDescription": "It answers questions about your Assets and finds them for you. Everything else works fully without it.",
+      "capabilityDescription": "Answers questions about your Assets and finds them. Everything works without it.",
       "capabilityTitle": "What the assistant can do",
       "clearStoredKey": "Clear stored API key",
       "loadError": "Failed to load AI settings.",
-      "mlDescription": "Choose what a connected Lumen node may read from your Assets. Browsing and search by name work without one.",
+      "mlDescription": "What a connected Lumen node may read. Browsing and name search work without one.",
       "mlTitle": "Lumen Intelligence",
       "modelName": "Model name",
       "provider": "Provider",
@@ -2696,7 +2701,7 @@
         "createNow": "Back up now",
         "delete": "Delete",
         "deleteFailed": "Delete failed.",
-        "description": "Automatic dumps of the metadata database (albums, people, edits) stored in the Repository backup folder. Media files are not included.",
+        "description": "Automatic copies of the catalog (albums, people, edits). Media files are not included.",
         "download": "Download",
         "downloadFailed": "Download failed.",
         "empty": "No backups yet.",
@@ -2741,7 +2746,7 @@
         "userAgentDescription": "Requests identify themselves with this value. Do not include credentials or personal data.",
         "userAgentLabel": "User-Agent"
       },
-      "healthCheckDescription": "Control how often the app pings the server for health status. Lower values update more frequently but may increase network usage.",
+      "healthCheckDescription": "How often the app checks the server. Shorter intervals use more network.",
       "healthCheckInterval": "Health check interval",
       "reset": "Reset",
       "runtimeFields": {
@@ -2764,7 +2769,7 @@
       "runtimeInfoDescription": "Effective server configuration. Change these values in TOML and restart the server.",
       "runtimeInfoLoadError": "Runtime configuration is temporarily unavailable.",
       "runtimeInfoTitle": "Runtime configuration",
-      "workingRepositoryHint": "This scope is used by assets, home, map, stats, upload, and ML indexing tools when they support Repository filtering.",
+      "workingRepositoryHint": "The default Repository for browsing, the map, statistics, upload and indexing.",
       "workingRepositoryUnavailable": "Repository options are temporarily unavailable."
     },
     "users": {
@@ -2804,7 +2809,7 @@
       "saveError": "Failed to update user.",
       "status": "Status",
       "username": "Username",
-      "usernameHint": "3–32 characters, starting with a letter. Lowercase letters, numbers, dots, underscores, and hyphens are allowed."
+      "usernameHint": "3 to 32 lowercase letters, digits, dots, underscores or hyphens, starting with a letter."
     }
   },
   "share": {
@@ -3155,7 +3160,7 @@
       "heldTrash": "Held in Trash",
       "heldTrashValue_one": "{{count}} file, decide in Trash",
       "heldTrashValue_other": "{{count}} files, decide in Trash",
-      "intro": "Files that {{name}} brought along from an earlier registration. Nothing here is deleted or expired until you decide.",
+      "intro": "Files {{name}} kept from an earlier registration. Nothing here is deleted until you decide.",
       "loadFailed": "The recovery inventory could not be loaded.",
       "none": "None",
       "receipt": "Receipt",
@@ -3222,7 +3227,7 @@
     },
     "title": "Storage",
     "unlinked": {
-      "description": "Their Storage Location is not registered here. Files are untouched; reconnecting or locating them restores access.",
+      "description": "Their Storage Location is not registered here. Files are untouched; reconnect to restore access.",
       "title": "Repositories without a Storage Location"
     },
     "verificationBadge": {
@@ -3477,7 +3482,7 @@
       "chooseFiles": "Choose files",
       "chooseFolder": "Choose a folder",
       "clear": "Clear",
-      "description": "Choose the Repository and the files to send. Dropping files anywhere in the app uploads them at once to the Repository used last.",
+      "description": "Choose a Repository and files. Files dropped anywhere in the app go to the Repository used last.",
       "drop": "Drop files or folders here, or choose them.",
       "leftOut_one": "{{count, number}} file was left out because its format is not supported.",
       "leftOut_other": "{{count, number}} files were left out because their format is not supported.",

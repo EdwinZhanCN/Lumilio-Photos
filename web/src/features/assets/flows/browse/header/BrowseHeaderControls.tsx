@@ -89,7 +89,13 @@ export function BrowseHeaderControls({
 
   const setType = (next: string) => {
     const type =
-      next === "photo" ? "PHOTO" : next === "video" ? "VIDEO" : next === "audio" ? "AUDIO" : undefined;
+      next === "photo"
+        ? "PHOTO"
+        : next === "video"
+          ? "VIDEO"
+          : next === "audio"
+            ? "AUDIO"
+            : undefined;
     const { type: _previous, ...rest } = inbound;
     commit(type ? { ...rest, type } : rest);
   };
@@ -177,7 +183,9 @@ export function BrowseHeaderControls({
                 value={scope.browseRepositoryId || "all"}
                 onValueChange={(next) => scope.setBrowseRepositoryId(next === "all" ? null : next)}
               >
-                <MenuRadioItem value="all">{t("navbar.repository.all", "All Repositories")}</MenuRadioItem>
+                <MenuRadioItem value="all">
+                  {t("navbar.repository.all", "All Repositories")}
+                </MenuRadioItem>
                 {scope.repositories.map((repository) => (
                   <MenuRadioItem key={repository.id} value={repository.id}>
                     {scope.getRepositoryLabel(repository)}

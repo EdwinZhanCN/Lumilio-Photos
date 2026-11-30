@@ -179,7 +179,7 @@ export default function AssistantSection() {
               name={t("settings.aiSettings.capabilityTitle", "What the assistant can do")}
               description={t(
                 "settings.aiSettings.capabilityDescription",
-                "It answers questions about your Assets and finds them for you. Everything else works fully without it.",
+                "Answers questions about your Assets and finds them. Everything works without it.",
               )}
             />
             <Row
@@ -322,7 +322,7 @@ export default function AssistantSection() {
           label={t("settings.aiSettings.mlTitle", "Lumen Intelligence")}
           description={t(
             "settings.aiSettings.mlDescription",
-            "Choose what a connected Lumen node may read from your Assets. Browsing and search by name work without one.",
+            "What a connected Lumen node may read. Browsing and name search work without one.",
           )}
         >
           <Group>

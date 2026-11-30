@@ -210,7 +210,7 @@ export default function RepositoryCandidateModal({
           ? t("manage.repositories.candidates.reviewTitle", "Folder review")
           : t(
               "manage.repositories.candidates.description",
-              "Choose a direct child of the configured default Storage Location. Arbitrary server paths are not accepted.",
+              "Choose a folder directly inside the Default Storage Location.",
             )
       }
       cancelLabel={pending ? undefined : t("common.close", "Close")}

@@ -18,7 +18,7 @@ export function RootErrorFallback({ resetErrorBoundary }: FallbackProps): React.
         <p className="text-body text-fg-muted">
           {t(
             "rootError.description",
-            "Reload the application to recover. Your original photos and Repositories are not changed.",
+            "Reload to recover. This error did not change your originals or Repositories.",
           )}
         </p>
         <div className="pt-2">

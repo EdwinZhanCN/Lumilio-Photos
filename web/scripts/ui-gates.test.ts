@@ -23,7 +23,7 @@ const ruleSet = (findings: UiFinding[]) => [...new Set(findings.map((finding) =>
 
 // Each rule: the virtual src-relative path its fixtures are analysed as, and
 // how many findings the failing fixture must produce.
-const rules: Record<UiRuleId, { virtualPath: string; failCount: number }> = {
+const rules: Record<UiRuleId, { virtualPath: string; failCount: number; localeOnly?: boolean }> = {
   "ui-import-boundary": { virtualPath: "ui/button/Fixture.tsx", failCount: 4 },
   "ui-internal-import": { virtualPath: "features/demo/Fixture.tsx", failCount: 4 },
   "ui-gallery-import": { virtualPath: "features/demo/Fixture.tsx", failCount: 1 },
@@ -39,6 +39,7 @@ const rules: Record<UiRuleId, { virtualPath: string; failCount: number }> = {
   "native-dialog": { virtualPath: "features/demo/Fixture.tsx", failCount: 2 },
   "fact-separator": { virtualPath: "features/demo/Fixture.tsx", failCount: 10 },
   "transition-property-mismatch": { virtualPath: "ui/overlay/Fixture.tsx", failCount: 4 },
+  "copy-budget": { virtualPath: "locales/en/translation.json", failCount: 2, localeOnly: true },
 };
 
 await test("every rule has a fixture entry", () => {
@@ -49,7 +50,8 @@ await test("every rule has a fixture entry", () => {
 });
 
 for (const rule of uiRuleIds) {
-  const { virtualPath, failCount } = rules[rule];
+  const { virtualPath, failCount, localeOnly } = rules[rule];
+  if (localeOnly) continue;
 
   await test(`${rule}: failing fixture reports exactly this rule`, async () => {
     const findings = analyzeFile(virtualPath, await read(rule, "fail.tsx"));
@@ -62,6 +64,30 @@ for (const rule of uiRuleIds) {
     assert.deepEqual(findings, []);
   });
 }
+
+await test("copy-budget: locale values over their slot's length", async () => {
+  const failing = analyzeLocale(
+    "locales/en/translation.json",
+    await read("copy-budget", "fail.json"),
+  );
+  assert.deepEqual(ruleSet(failing), ["copy-budget"]);
+  assert.equal(failing.length, rules["copy-budget"].failCount);
+  assert.deepEqual(
+    analyzeLocale("locales/en/translation.json", await read("copy-budget", "pass.json")),
+    [],
+  );
+  // Chinese carries about twice the meaning per character, so its budget is half.
+  const zh = analyzeLocale(
+    "locales/zh/translation.json",
+    JSON.stringify({
+      a: {
+        description:
+          "这是一句刚好超过五十个字的说明文字，用来检查中文的预算是否只有英文的一半而不是同样的长度，再多写几个字确保超出",
+      },
+    }),
+  );
+  assert.deepEqual(ruleSet(zh), ["copy-budget"]);
+});
 
 await test("fact-separator: locale values", async () => {
   const failing = analyzeLocale(

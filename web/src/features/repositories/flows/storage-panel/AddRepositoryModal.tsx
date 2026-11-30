@@ -285,14 +285,14 @@ export default function AddRepositoryModal({
       title: t("manage.repositories.createWizard.detailsTitle", "Name the Repository"),
       description: t(
         "manage.repositories.createWizard.detailsDescription",
-        "Choose the name shown in Lumilio. The storage folder follows it unless you customize the folder below.",
+        "The name shown in Lumilio. The folder takes the same name unless you change it below.",
       ),
     },
     1: {
       title: t("manage.repositories.createWizard.locationTitle", "Choose a Storage Location"),
       description: t(
         "manage.repositories.createWizard.locationDescription",
-        "A Storage Location is an authorized parent location. Lumilio creates this Repository as its direct child.",
+        "The Repository is created directly inside this Storage Location.",
       ),
     },
     2: {
@@ -502,7 +502,7 @@ export default function AddRepositoryModal({
             <p className="text-caption text-fg-muted">
               {t(
                 "manage.repositories.storageLocationHint",
-                "A Storage Location can contain multiple Repositories. Authorize external Storage Locations in the Desktop Control Panel.",
+                "A Storage Location holds several Repositories. Authorize external ones in the Desktop Control Panel.",
               )}
             </p>
             {!storageLocationsQuery.isLoading &&

@@ -47,7 +47,7 @@ const PrimaryRepositoryGate: React.FC<{ children: React.ReactNode }> = ({ childr
           >
             {t(
               "auth.storageRecovery.description",
-              "Restore the configured Default Storage Location and its Primary Repository without changing either marker identity. Other available Repositories remain usable.",
+              "Restore the Default Storage Location and Primary Repository unchanged. Other Repositories work.",
             )}
           </Alert>
           {children}
@@ -63,7 +63,7 @@ const PrimaryRepositoryGate: React.FC<{ children: React.ReactNode }> = ({ childr
       title={t("auth.primarySetup.title", "Set up the Primary Repository")}
       description={t("auth.primaryRepository.description", {
         defaultValue:
-          "The Primary Repository is the unique Repository in the Default Storage Location's primary/ folder. Lumilio uses it when no other Repository is selected.",
+          "The Repository in the Default Storage Location's primary/ folder, used when no other is selected.",
       })}
     >
       {setupQuery.isError ? (

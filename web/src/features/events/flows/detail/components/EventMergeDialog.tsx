@@ -63,7 +63,7 @@ export default function EventMergeDialog({
         title={t("events.mergeTitle", "Merge Events")}
         description={t(
           "events.mergeDescription",
-          "Selected Events will be merged into {{name}}. Assets stay in their Repositories and this Event remains the destination.",
+          "The selected Events merge into {{name}}. Assets stay in their Repositories.",
           { name: title },
         )}
         dismissible={!isMerging}

@@ -52,7 +52,9 @@ Only these. No arbitrary values (`text-[13px]`, `rounded-[20px]`), no
 | Weight | `font-normal`, `font-medium`, `font-semibold` |
 | Radius | `rounded-sm` 4 px, `rounded-md` 6 px, `rounded-lg` 10 px, `rounded-full`, `rounded-none` |
 | Shadow | `shadow-overlay` menus, popovers, tooltips; `shadow-modal` dialogs. Nothing in the page flow |
-| Motion | `duration-fast` / `duration-fast-exit` (hover, press, toggle), `duration-base` / `duration-base-exit` (menu, popover, tooltip), `duration-slow` / `duration-slow-exit` (dialog, panel, viewer); `ease-enter`, `ease-exit`; transform and opacity only |
+| Motion | the recipes in `ui/motion.ts` (`popupMotion`, `dialogMotion`, `scrimMotion`, `edgePanelMotion`, `pressMotion`), built from `duration-fast` / `-exit` (hover, press, toggle), `duration-base` / `-exit` (menu, popover, tooltip), `duration-slow` / `-exit` (dialog, panel, viewer), `ease-enter`, `ease-exit`. A transition list names what moves: Tailwind 4 animates `scale-*` and `translate-*` as the `scale` and `translate` properties, not `transform` (gate: `transition-property-mismatch`) |
+| Touch | `touch-target` on a small positioned control gives a coarse pointer a 44 px hit area without changing what is drawn; buttons step up a density under `pointer-coarse` by themselves |
+| Responsive | `useMediaQuery(mediaQueries.phone | narrow | coarse | reducedMotion)`; a component that adapts to its own width uses a container query (`@container`, `@max-md:`) |
 | Layers | `z-sticky`, `z-dropdown`, `z-overlay`, `z-modal`, `z-lightbox`, `z-agent`, `z-tooltip`, `z-toast` ([lumilio-z-index](../lumilio-z-index/SKILL.md)) |
 | Space | the 4 px grid: page gutter `px-6`, between sections `gap-8`, label to group `gap-2` |
 
@@ -201,8 +203,11 @@ without a visible label requires `aria-label`.
 <ProgressBar value={31} max={100} tone="neutral|accent" aria-label="…" />
 <Kbd>⌘K</Kbd>
 <Avatar name="Ada" src size={24|32|64} />
-<Table><TableHead><TableRow><TableHeaderCell align="left|right" width sort onSort>…
-       <TableBody><TableRow selected onClick><TableCell align numeric muted mono>…
+<Table><TableHead><TableRow><TableHeaderCell align="left|right" width sort onSort hideBelow="sm|md|lg">…
+       <TableBody><TableRow selected onClick><TableCell align numeric muted mono wrap hideBelow>…
+// hideBelow drops a secondary column when the table's container is narrower than
+// the breakpoint, so a table never scrolls sideways on a phone; `wrap` lets the
+// column that gives way wrap. Never give a table a fixed min-width.
 <Disclosure title="Details" defaultOpen>…</Disclosure>
 <Icon name="assets" size={16|32} />                    // the tier-one set
 <Count value={12} />                                   // slides when the number changes
@@ -247,7 +252,7 @@ import { CoverTile, PersonTile, EmptyState, CollectionState, FilterChips } from 
 <DefinitionList items={[{ label: "Camera", value: "X-T5" }]} />
 <Timestamp value={isoOrDate} />                        // relative text, exact time on hover
 <CapacityBar used={…} total={…} aria-label="…" />
-<CoverTile to cover={url} title caption count action />   // text below the picture, 4 px radius
+<CoverTile to cover={url} title caption countLabel="216 assets" action />   // text below the picture, 4 px radius; a count carries its unit
 <PersonTile to src name count />
 <EmptyState icon="albums" title sentence action />
 <CollectionState status="loading|empty|filtered-empty|error|ready"
@@ -263,7 +268,12 @@ class-helper arguments from the TypeScript AST. Outside `src/ui` it rejects
 daisyUI component classes, `@base-ui/react` imports, `<dialog>`, arbitrary
 font sizes and radii, `text-base-content/N`, off-token radius and shadow
 steps, and fixed palette colours. Everywhere, locale files included, it
-rejects a middle dot, bullet, or pipe joining facts. Each rule has a failing
+rejects a middle dot, bullet, or pipe joining facts. Everywhere, `src/ui`
+included, it rejects a transition list that leaves out a property its class
+list animates. In locale files it holds each value to its slot's budget
+(`copy-budget`): a description, hint, or help line at most 100 English or 50
+Chinese characters, anything else at most 160 or 80; a `…disclosure` key is
+exempt, because a Disclosure is where long explanation belongs. Each rule has a failing
 and a passing fixture. Existing uses sit in a per-file baseline that can lose
 entries and never gain them; fix the code, never extend the baseline.
 
@@ -273,4 +283,5 @@ entries and never gain them; fix the code, never extend the baseline.
   DEV-only gallery (`/__ui`) and has a Browser Mode component test beside it.
 - `vp node scripts/check-source-boundaries.ts` reports nothing new.
 - The screen passes `DESIGN.md` section 9 in Light and Dark, English and
-  Chinese, at 1280 px and 390 px.
+  Chinese, at 1280 px and 390 px: at 390 px no sideways scroll, a page
+  header on one row, and no control a finger cannot hit.

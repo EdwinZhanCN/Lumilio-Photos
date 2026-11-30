@@ -54,9 +54,7 @@ export function Drawer({ open, onOpenChange, side = "right", title, children }: 
       }}
     >
       <BaseDrawer.Portal {...useThemeScopeProps()}>
-        <BaseDrawer.Backdrop
-          className={`fixed inset-0 bg-scrim ${layer} ${scrimMotion}`}
-        />
+        <BaseDrawer.Backdrop className={`fixed inset-0 bg-scrim ${layer} ${scrimMotion}`} />
         <BaseDrawer.Viewport className={`pointer-events-none fixed inset-0 ${layer}`}>
           <BaseDrawer.Popup
             className={`pointer-events-auto fixed ${layer} flex flex-col border-border bg-bg-raised text-fg shadow-modal outline-none ${edgePanelMotion} ${sideClass[side]}`}

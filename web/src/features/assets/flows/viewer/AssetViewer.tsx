@@ -192,6 +192,8 @@ const AssetViewer = ({
     const root = rootRef.current;
     if (!root) return;
     playOpenFade(root);
+    // The viewer is a layer of its own: it takes the keyboard focus, as a modal does.
+    root.focus({ preventScroll: true });
     const stage = stageRef.current;
     const opened = photos.find((photo) => photo.asset_id === openedAssetIdRef.current);
     if (!stage || !opened || opened.type !== "PHOTO") return;
@@ -252,12 +254,17 @@ const AssetViewer = ({
       onClose();
       return;
     }
+    const tile = tileFor(currentAsset?.asset_id);
     void playClose({
       root,
       image: imageRef.current,
-      tile: tileFor(currentAsset?.asset_id),
+      tile,
       reducedMotion,
-    }).then(onClose);
+    }).then(() => {
+      onClose();
+      // Focus returns to the tile the picture returned to.
+      tile?.querySelector<HTMLElement>('[role="button"], a, button')?.focus({ preventScroll: true });
+    });
   }, [currentAsset?.asset_id, onClose, reducedMotion]);
 
   const slideBy = useCallback((delta: -1 | 1) => {
@@ -394,8 +401,9 @@ const AssetViewer = ({
           ref={rootRef}
           data-theme="dark"
           role="region"
+          tabIndex={-1}
           aria-label={t("assets.viewer.label", "Asset viewer")}
-          className="fixed inset-0 z-lightbox"
+          className="fixed inset-0 z-lightbox outline-none"
         >
           <WorkbenchPage
             surround="black"

@@ -13,7 +13,7 @@ export function PortableFactsNote() {
     <Alert tone="neutral" role="note">
       {t(
         "manage.repositories.portableFacts",
-        "Ratings, likes and tags come back from the folder once each file is proven. Albums, People, Events and share links live only in the catalog; to get them back, restore a compatible database backup instead.",
+        "Ratings, likes and tags come back from the folder. Albums, People, Events and share links live only in the catalog; restore a database backup to get them back.",
       )}
     </Alert>
   );

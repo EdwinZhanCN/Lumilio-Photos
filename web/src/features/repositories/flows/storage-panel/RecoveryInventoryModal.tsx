@@ -95,7 +95,7 @@ export default function RecoveryInventoryModal({
         title={t("storagePanel.recovery.title", "Recovery inventory")}
         description={t(
           "storagePanel.recovery.intro",
-          "Files that {{name}} brought along from an earlier registration. Nothing here is deleted or expired until you decide.",
+          "Files {{name}} kept from an earlier registration. Nothing here is deleted until you decide.",
           { name: repositoryName },
         )}
         cancelLabel={t("common.close", "Close")}

@@ -264,13 +264,13 @@ describe("storage consent Problems", () => {
       ],
       [
         "https://lumilio.org/problems/storage/volume-unqualified",
-        "Lumilio could not determine how this disk compares file names, or folders inside the tree follow different rules, so the Repository was not placed there. Nothing was changed.",
-        "Lumilio 无法确定此磁盘比较文件名的规则，或该目录树内的文件夹遵循不同的规则，因此未将资源库放置于此。未做任何更改。",
+        "The Repository was not placed here: Lumilio could not tell how this disk compares file names, or folders in it follow different rules. Nothing was changed.",
+        "未将资源库放在此处：无法确定此磁盘比较文件名的规则，或其中的文件夹规则不一致。未做任何更改。",
       ],
       [
         "https://lumilio.org/problems/storage/name-collision",
-        "This disk cannot tell some of the Repository's file names apart (they differ only by case or accent form), so the reconnect was refused before anything changed. Rename one of each pair on the original disk, or choose a disk that distinguishes them.",
-        "此磁盘无法区分资源库中的部分文件名（它们仅在大小写或重音拼写形式上不同），因此在任何更改发生前已拒绝重新连接。请在原磁盘上重命名每对中的一个文件，或选择能够区分它们的磁盘。",
+        "Reconnect was refused: this disk cannot tell some file names apart (they differ only by case or accents). Rename one of each pair, or choose another disk.",
+        "已拒绝重新连接：此磁盘无法区分部分仅大小写或重音不同的文件名。请重命名每对中的一个，或选择另一个磁盘。",
       ],
     ];
     for (const [type, en, zh] of cases) {

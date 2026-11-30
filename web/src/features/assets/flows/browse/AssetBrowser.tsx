@@ -244,14 +244,7 @@ export function AssetBrowser({
     }
     const timer = setTimeout(() => closeViewer(), 500);
     return () => clearTimeout(timer);
-  }, [
-    isLocatingAsset,
-    hasNextPage,
-    isFetching,
-    isFetchingNextPage,
-    fetchNextPage,
-    closeViewer,
-  ]);
+  }, [isLocatingAsset, hasNextPage, isFetching, isFetchingNextPage, fetchNextPage, closeViewer]);
 
   const pinHeader = useMemo(() => {
     if (!isPinMode) return { title: undefined, facts: undefined };
@@ -499,7 +492,7 @@ export function AssetBrowser({
     <div className="relative min-h-0 flex-1">
       <div
         ref={scrollRef}
-        className="h-full overflow-x-hidden overflow-y-auto pr-4 pl-4 sm:pr-14 sm:pl-6"
+        className="h-full overflow-x-hidden overflow-y-auto pr-4 pl-4 sm:pr-16 sm:pl-6"
         data-testid="asset-wall"
       >
         {hero}
@@ -544,7 +537,9 @@ export function AssetBrowser({
           </p>
           {isLocatingAsset ? (
             <p className="text-caption text-on-media-muted">
-              {hasNextPage ? t("assets.all.loading_more_data") : t("assets.all.asset_not_available")}
+              {hasNextPage
+                ? t("assets.all.loading_more_data")
+                : t("assets.all.asset_not_available")}
             </p>
           ) : null}
         </div>

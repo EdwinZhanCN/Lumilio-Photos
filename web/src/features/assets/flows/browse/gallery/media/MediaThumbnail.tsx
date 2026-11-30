@@ -1,7 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Check, TriangleAlert } from "lucide-react";
 import { cx } from "@lumilio/ui";
-import { formatDuration, getAssetAriaLabel, isAudio, isVideo } from "../../../../model/mediaTypes";
+import {
+  formatDuration,
+  getAssetAriaLabel,
+  getAudioFacts,
+  isAudio,
+  isVideo,
+} from "../../../../model/mediaTypes";
 import { assetPlaceholderColor } from "../../../../model/assetPlaceholder";
 import type { Asset } from "@/lib/assets/types";
 import { useI18n } from "@/lib/i18n";
@@ -26,9 +32,14 @@ const MAX_RETRIES = 3;
  *
  * A tile is a quiet field until its picture arrives and the picture comes up
  * once (opacity only). A video shows its poster with the duration at the
- * bottom right. An audio asset shows its artwork as a square, or, without
- * artwork, its title and duration as text. An asset whose picture cannot be
- * loaded stays a neutral tile with a warning mark.
+ * bottom right. An audio asset shows its embedded artwork as a square with
+ * its duration the same way; without artwork it is a sleeve set in type: the
+ * track's own title, its artist, and its duration and format. An asset whose
+ * picture cannot be loaded stays a neutral tile with a warning mark.
+ *
+ * The picture is always laid over the tile (absolute), never after the text:
+ * a lazy image pushed below a clipped tile is never in view, so the browser
+ * never fetched any audio artwork.
  */
 const MediaThumbnail: React.FC<MediaThumbnailProps> = ({
   asset,
@@ -98,9 +109,8 @@ const MediaThumbnail: React.FC<MediaThumbnailProps> = ({
     }
   }, [effectiveSrc, maxRetries, retryCount]);
 
-  const title =
-    asset.original_filename?.replace(/\.[^/.]+$/, "") ||
-    t("assets.mediaThumbnail.audio_file_fallback");
+  const audio = audioAsset ? getAudioFacts(asset) : undefined;
+  const title = audio?.title || t("assets.mediaThumbnail.audio_file_fallback");
   const showTextTile = audioAsset && !imageLoaded;
   const showWarning = !audioAsset && Boolean(resolvedThumbnailUrl) && imageFailed;
 
@@ -128,11 +138,17 @@ const MediaThumbnail: React.FC<MediaThumbnailProps> = ({
         style={placeholder ? { background: placeholder } : undefined}
       >
         {showTextTile ? (
-          <div className="flex h-full w-full flex-col justify-between p-3 text-left">
-            <span className="line-clamp-3 text-body font-medium text-fg">{title}</span>
-            {duration ? (
-              <span className="text-caption text-fg-muted tabular-nums">{duration}</span>
-            ) : null}
+          <div className="absolute inset-0 flex flex-col justify-between gap-2 p-3 text-left">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="line-clamp-3 text-body font-medium text-fg">{title}</span>
+              {audio?.artist ? (
+                <span className="truncate text-caption text-fg-muted">{audio.artist}</span>
+              ) : null}
+            </div>
+            <div className="flex items-baseline justify-between gap-2 text-caption text-fg-subtle">
+              <span className="tabular-nums">{duration}</span>
+              {audio?.format ? <span className="text-label">{audio.format}</span> : null}
+            </div>
           </div>
         ) : null}
         {showWarning ? (
@@ -146,7 +162,7 @@ const MediaThumbnail: React.FC<MediaThumbnailProps> = ({
             src={effectiveSrc}
             alt={asset.original_filename || t("assets.mediaThumbnail.asset_alt_text")}
             className={cx(
-              "h-full w-full object-cover transition-opacity duration-slow ease-enter",
+              "absolute inset-0 h-full w-full object-cover transition-opacity duration-slow ease-enter",
               imageLoaded ? "opacity-100" : "opacity-0",
             )}
             loading="lazy"
@@ -154,7 +170,7 @@ const MediaThumbnail: React.FC<MediaThumbnailProps> = ({
             onError={handleImageError}
           />
         ) : null}
-        {videoAsset && duration ? (
+        {(videoAsset || (audioAsset && imageLoaded)) && duration ? (
           <span className="absolute right-1.5 bottom-1.5 rounded-sm bg-scrim px-1.5 text-caption text-on-media tabular-nums">
             {duration}
           </span>

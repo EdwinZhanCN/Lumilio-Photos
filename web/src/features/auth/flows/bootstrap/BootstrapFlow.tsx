@@ -170,8 +170,7 @@ const BootstrapFlow: React.FC = () => {
         step={stepProps}
         title={t("auth.bootstrap.repository.title", { defaultValue: "Create Primary Repository" })}
         description={t("auth.bootstrap.repository.subtitle", {
-          defaultValue:
-            "The Primary Repository is the first concrete media unit inside the configured Default Storage Location.",
+          defaultValue: "The first Repository, in the Default Storage Location.",
         })}
       >
         <PrimarySetupPanel variant="bootstrap" onCompleted={completeStorage} />

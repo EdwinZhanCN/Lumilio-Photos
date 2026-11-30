@@ -3,7 +3,10 @@
 Status: active, created 2026-11-30 from a hands-on review of the rebuilt web
 app (ten observations by the owner, then an audit of every main page at
 1440 × 900 light and dark and at iPhone 13 width, plus runtime probes of
-overlay, viewer, and layout behaviour). Phase 1 is in progress.
+overlay, viewer, and layout behaviour). Phases 0 to 3 landed on 2026-11-30 on
+`claude/modest-bohr-nbk0bj`; Phase 4 (the Assistant entry) waits for the
+owner's choice of direction. Follow-ups found on the way are listed under
+"Open".
 
 Goal: each observation is fixed at the layer that produced it, so the same
 class of defect cannot be written again; every sibling the audit found is
@@ -198,6 +201,18 @@ theme; the copy rewrite of every value over budget.
 ### Phase 4: the Assistant entry
 
 After the owner chooses a direction.
+
+## Open
+
+- **Audio artwork.** It never loaded on the wall: the lazy image sat after the
+  text block, below the tile's clip, so the browser never saw it in view. It
+  is fixed; a flow spec for an audio tile with artwork should lock it.
+- **Copy beyond the budget.** The gate catches length, not restatement. Row
+  descriptions that only repeat their label (the Ledger default) still need
+  a content pass, page by page.
+- **`task terminology:check`** already fails on `dev` for words in test names,
+  doc comments, and a Music variant prop. That is not this plan's, but it
+  blocks the gate.
 
 ## Validation boundaries
 

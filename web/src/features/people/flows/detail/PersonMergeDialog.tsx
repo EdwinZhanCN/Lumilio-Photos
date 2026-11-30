@@ -58,7 +58,7 @@ export default function PersonMergeDialog({
         title={t("people.merge.title", "Merge people")}
         description={t(
           "people.merge.description",
-          "The selected people will be merged into {{name}}. Their assets stay in their Repositories and people filters may change.",
+          "The selected people merge into {{name}}. Assets stay put; people filters may change.",
           { name },
         )}
         dismissible={!isMerging}

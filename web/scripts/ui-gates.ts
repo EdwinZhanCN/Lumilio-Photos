@@ -28,6 +28,7 @@ export const contentRuleIds = [
   "native-dialog",
   "fact-separator",
   "transition-property-mismatch",
+  "copy-budget",
 ] as const;
 
 export const uiRuleIds = [...layeringRuleIds, ...contentRuleIds] as const;
@@ -454,7 +455,6 @@ export function classifyClassToken(raw: string): UiRuleId[] {
   return rules;
 }
 
-
 // ---------------------------------------------------------------------------
 // Transition lists
 
@@ -476,8 +476,13 @@ export function transitionMismatches(tokens: readonly string[]): string[] {
     const explicit = /^transition-\[([^\]]+)\]$/.exec(base);
     if (explicit) list = explicit[1].split(",").map((entry) => entry.trim());
     else if (base === "transition-opacity" || base === "transition-colors") {
-      list = base === "transition-opacity" ? ["opacity"] : ["color", "background-color", "border-color"];
-    } else if (base === "transition" || base === "transition-all" || base === "transition-transform") {
+      list =
+        base === "transition-opacity" ? ["opacity"] : ["color", "background-color", "border-color"];
+    } else if (
+      base === "transition" ||
+      base === "transition-all" ||
+      base === "transition-transform"
+    ) {
       return [];
     }
   }
@@ -761,12 +766,54 @@ export function analyzeFile(relative: string, sourceText: string): UiFinding[] {
   return findings;
 }
 
+// ---------------------------------------------------------------------------
+// Copy budgets
+
+// The length a slot may hold, in characters, per language: a sentence that
+// explains a row, field or section, and anything else. Long explanation goes
+// behind a Disclosure (`…disclosure` keys), not into the page.
+const copyBudgets: Record<string, { description: number; other: number }> = {
+  en: { description: 100, other: 160 },
+  zh: { description: 50, other: 80 },
+};
+const descriptionKey =
+  /(?:description|desc|hint|sentence|subtitle|help|caption|note|explain|intro|summary|purpose|lead)(?:_[a-z]+)?$/i;
+const exemptCopyKey = /disclosure$/i;
+
+/** The budget a locale value breaks, or null. */
+export function copyBudgetExcess(
+  language: string,
+  key: string,
+  value: string,
+): { limit: number; length: number } | null {
+  const budget = copyBudgets[language];
+  const leaf = key.split(".").pop() ?? key;
+  if (!budget || exemptCopyKey.test(leaf)) return null;
+  const limit = descriptionKey.test(leaf) ? budget.description : budget.other;
+  // UTF-16 units: every catalog character is in the Basic Multilingual Plane.
+  const length = value.length;
+  return length > limit ? { limit, length } : null;
+}
+
 export function analyzeLocale(relative: string, jsonText: string): UiFinding[] {
   const findings: UiFinding[] = [];
   const catalog = JSON.parse(jsonText) as unknown;
+  const language = /(?:^|\/)locales\/([a-z]{2})(?:-[A-Z]{2})?\//.exec(relative)?.[1] ?? "";
 
   function walk(value: unknown, keyPath: string[]): void {
     if (typeof value === "string") {
+      const excess = copyBudgetExcess(language, keyPath.join("."), value);
+      if (excess) {
+        findings.push({
+          rule: "copy-budget",
+          file: relative,
+          line: 0,
+          col: 0,
+          token: value,
+          key: keyPath.join("."),
+          message: `${excess.length} characters; this slot holds ${excess.limit}. Say it shorter, or move the explanation behind a Disclosure`,
+        });
+      }
       if (hasFactSeparator(value)) {
         findings.push({
           rule: "fact-separator",

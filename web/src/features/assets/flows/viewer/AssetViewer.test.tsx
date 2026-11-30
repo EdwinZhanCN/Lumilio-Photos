@@ -94,6 +94,10 @@ describe("Into an asset and back", () => {
       />,
     );
     await expect.element(screen.getByRole("img", { name: "first.jpg" })).toBeVisible();
+    // The viewer takes the keyboard focus as it opens.
+    expect(document.activeElement).toBe(
+      screen.getByRole("region", { name: t("assets.viewer.label") }).element(),
+    );
 
     await expect.poll(() => moves(spy).length).toBe(1);
     const [frames, options] = moves(spy)[0]!;

@@ -37,7 +37,7 @@ export function StorageRiskConfirmation({
         label={t("manage.repositories.createRiskConfirmationTitle", "Acknowledge storage risks")}
         description={t(
           "manage.repositories.createRiskConfirmationDescription",
-          "Lumilio reviewed this exact target. Acknowledge the risks above for this action only; a changed disk or folder asks again.",
+          "Confirm the risks above for this folder only. A different disk or folder asks again.",
         )}
       />
     </div>

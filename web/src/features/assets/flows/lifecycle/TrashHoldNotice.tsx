@@ -73,7 +73,7 @@ export default function TrashHoldNotice({ repositoryId }: { repositoryId?: strin
       >
         {t(
           "assets.trash.holds.help",
-          "They were in the Trash before this Repository was opened here, so they never expire on their own. Restore them, delete them permanently, or keep them with the normal retention.",
+          "They were trashed before this Repository was opened here, so they never expire on their own.",
         )}
       </Alert>
       <ConfirmDialog

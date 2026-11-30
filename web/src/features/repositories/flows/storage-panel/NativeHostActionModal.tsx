@@ -334,7 +334,7 @@ export default function NativeHostActionModal({
           <p className="text-body text-fg-muted">
             {t(
               "manage.repositories.hostAction.riskHint",
-              "Desktop chose a folder that Lumilio reviewed. Acknowledge its risks here, or in Desktop, to continue; nothing is written until then.",
+              "Confirm the reviewed folder's risks here or in Desktop to continue. Nothing is written until then.",
             )}
           </p>
           <StorageRiskConfirmation
@@ -355,7 +355,7 @@ export default function NativeHostActionModal({
           >
             {t(
               "manage.repositories.hostAction.identityConflictHint",
-              "Choose whether the selected folder is the moved original or an independent copy. No files will be deleted.",
+              "Is this folder the moved original or an independent copy? No files are deleted.",
             )}
           </Alert>
           {allowedResolutions.has("add_separate") ? (
@@ -447,12 +447,12 @@ function hostActionPurpose(kind: HostActionKind, t: ReturnType<typeof useI18n>["
     case "locate_storage_location":
       return t(
         "manage.repositories.hostAction.locateLocationPurpose",
-        "Choose the folder that holds this Storage Location now. Reconnect re-points the registration and its Repositories; it never moves files, and it needs the registered folder to be gone.",
+        "Choose where this Storage Location is now. Reconnect re-points it and moves no files.",
       );
     case "locate_repository":
       return t(
         "manage.repositories.hostAction.locateRepositoryPurpose",
-        "Choose the folder that holds this Repository now. Reconnect re-points the registration; it never moves files, and it needs the registered folder to be gone.",
+        "Choose where this Repository is now. Reconnect re-points it and moves no files.",
       );
     default:
       return t(

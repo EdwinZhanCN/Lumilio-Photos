@@ -71,7 +71,7 @@ export function useWorkingRepository() {
         })
       : t("settings.serverSettings.workingRepositoryHint", {
           defaultValue:
-            "This scope is used by assets, home, map, stats, upload, and ML indexing tools when they support Repository filtering.",
+            "The default Repository for browsing, the map, statistics, upload and indexing.",
         });
 
   return {

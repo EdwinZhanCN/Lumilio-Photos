@@ -120,7 +120,10 @@ export function containedPictureBox(
 ): Box {
   const w = original?.width ? Math.min(stage.w, original.width) : stage.w;
   const h = original?.height ? Math.min(stage.h, original.height) : stage.h;
-  return containBox({ x: stage.x + (stage.w - w) / 2, y: stage.y + (stage.h - h) / 2, w, h }, aspect);
+  return containBox(
+    { x: stage.x + (stage.w - w) / 2, y: stage.y + (stage.h - h) / 2, w, h },
+    aspect,
+  );
 }
 
 export interface OpenGhost {
