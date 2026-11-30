@@ -33,7 +33,7 @@ export function ViewerFilmstrip({ assets, activeAssetId, onSelect }: ViewerFilms
             onClick={() => onSelect(index)}
             className={[
               "size-14 shrink-0 cursor-pointer overflow-hidden rounded-sm bg-on-media-hover",
-              "transition-[opacity,transform] duration-fast ease-enter active:scale-[0.97]",
+              "transition-[opacity,scale] duration-fast ease-enter active:scale-[0.97]",
               active ? "opacity-100 ring-2 ring-accent" : "opacity-70 hover:opacity-100",
             ].join(" ")}
           >

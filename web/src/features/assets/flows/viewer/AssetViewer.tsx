@@ -20,7 +20,15 @@ import { ViewerBar, type ViewerPosition } from "./ViewerBar";
 import { ViewerFilmstrip } from "./ViewerFilmstrip";
 import { NARROW_QUERY, REDUCED_MOTION_QUERY, useMediaQuery } from "./useMediaQuery";
 import { formatCaptureStamp } from "./formatCapture";
-import { findTile, playClose, playOpenFade, playOpenFlight } from "./viewerTransition";
+import {
+  boxOf,
+  playClose,
+  playOpenFade,
+  playOpenFlight,
+  playOpenGhost,
+  tileFor,
+  type OpenGhost,
+} from "./viewerTransition";
 
 export interface AssetViewerProps {
   photos: Asset[];
@@ -65,6 +73,8 @@ const AssetViewer = ({
   const closingRef = useRef(false);
   const flightPlayedRef = useRef(false);
   const imageRef = useRef<HTMLImageElement | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const ghostRef = useRef<OpenGhost | null>(null);
   const openedAssetIdRef = useRef<string | undefined>(undefined);
   const systemReducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   const reducedMotion = prefersReducedMotion ?? systemReducedMotion;
@@ -165,27 +175,72 @@ const AssetViewer = ({
     setShowSimilar(true);
   }, []);
 
-  // The page falls to black as the viewer mounts.
-  useLayoutEffect(() => {
-    if (rootRef.current) playOpenFade(rootRef.current);
+  /** The real image takes over from the ghost once both have arrived. */
+  const revealImage = useCallback(() => {
+    const ghost = ghostRef.current;
+    if (!ghost) return;
+    ghostRef.current = null;
+    void ghost.arrived.then(() => {
+      if (imageRef.current) imageRef.current.style.opacity = "";
+      ghost.release();
+    });
   }, []);
 
-  // The thumbnail grows to the image's place, once, when the first image is in place.
+  // The page falls to black as the viewer mounts, and the tile's own picture
+  // starts flying to the image's place in the same frame.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    playOpenFade(root);
+    const stage = stageRef.current;
+    const opened = photos.find((photo) => photo.asset_id === openedAssetIdRef.current);
+    if (!stage || !opened || opened.type !== "PHOTO") return;
+    const box = boxOf(stage);
+    // MediaViewer insets the picture by 24 px (p-6).
+    const inset = { x: box.x + 24, y: box.y + 24, w: box.w - 48, h: box.h - 48 };
+    const ghost = playOpenGhost({
+      root,
+      stage: inset,
+      tile: tileFor(openedAssetIdRef.current),
+      aspect: opened.width && opened.height ? opened.width / opened.height : undefined,
+      original: { width: opened.width, height: opened.height },
+      reducedMotion,
+    });
+    if (!ghost) return;
+    ghostRef.current = ghost;
+    flightPlayedRef.current = true;
+    // A picture that never loads must not leave the ghost behind.
+    const fallback = window.setTimeout(() => revealImage(), 1500);
+    return () => {
+      window.clearTimeout(fallback);
+      ghost.release();
+    };
+    // Mount only: the movement belongs to opening.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Without a ghost, the image itself grows from the tile once it is in place.
   const handleImageLoad = useCallback(
     (image: HTMLImageElement) => {
-      if (flightPlayedRef.current || closingRef.current) return;
-      if (!image.isConnected) return;
+      if (closingRef.current || !image.isConnected) return;
+      if (ghostRef.current) {
+        revealImage();
+        return;
+      }
+      if (flightPlayedRef.current) return;
       flightPlayedRef.current = true;
       playOpenFlight({
         image,
-        tile: findTile(openedAssetIdRef.current),
+        tile: tileFor(openedAssetIdRef.current),
         reducedMotion,
       });
     },
-    [reducedMotion],
+    [reducedMotion, revealImage],
   );
   const setActiveImage = useCallback((image: HTMLImageElement | null) => {
     imageRef.current = image;
+    // While the ghost is in the air the real image waits underneath it.
+    if (image && ghostRef.current) image.style.opacity = "0";
   }, []);
 
   // The image returns to its own tile while the page leaves, once.
@@ -200,7 +255,7 @@ const AssetViewer = ({
     void playClose({
       root,
       image: imageRef.current,
-      tile: findTile(currentAsset?.asset_id),
+      tile: tileFor(currentAsset?.asset_id),
       reducedMotion,
     }).then(onClose);
   }, [currentAsset?.asset_id, onClose, reducedMotion]);
@@ -217,7 +272,9 @@ const AssetViewer = ({
     if (slideIndex !== undefined && swiperRef.current) {
       const swiper = swiperRef.current.swiper;
       if (swiper && swiper.activeIndex !== slideIndex) {
-        swiper.slideTo(slideIndex);
+        // A person's swipe already moved Swiper. Any other change of index
+        // (the route, the filmstrip, the similar rail) is a jump, not a slide.
+        swiper.slideTo(slideIndex, Math.abs(swiper.activeIndex - slideIndex) === 1 ? undefined : 0);
       }
     }
   }, [slideIndex]);
@@ -369,7 +426,7 @@ const AssetViewer = ({
             }
             footer={footer}
           >
-            <div className="relative h-full w-full">
+            <div ref={stageRef} className="relative h-full w-full">
               <Swiper
                 ref={swiperRef}
                 modules={[Virtual]}

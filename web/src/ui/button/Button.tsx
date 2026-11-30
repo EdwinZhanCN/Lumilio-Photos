@@ -1,6 +1,7 @@
 import { useRender } from "@base-ui/react/use-render";
 import type { ComponentPropsWithRef, MouseEvent, ReactElement, ReactNode } from "react";
 import { cx } from "../cx";
+import { pressMotion } from "../motion";
 import { Spinner } from "./Spinner";
 
 export type ButtonVariant = "ink" | "outline" | "ghost" | "danger" | "link";
@@ -24,7 +25,7 @@ export interface ButtonProps extends Omit<ComponentPropsWithRef<"button">, "chil
 const base =
   "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border " +
   "text-body font-medium select-none cursor-pointer " +
-  "transition-[background-color,border-color,color,transform] duration-fast ease-enter " +
+  `${pressMotion} ` +
   "active:scale-[0.97] [&_svg]:size-4 [&_svg]:shrink-0 " +
   "disabled:cursor-default disabled:opacity-50 disabled:active:scale-100 " +
   "aria-disabled:cursor-default aria-disabled:active:scale-100 aria-busy:cursor-default";

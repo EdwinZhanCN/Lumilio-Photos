@@ -186,6 +186,12 @@
   --lm-shadow-modal: 0 16px 48px oklch(0% 0 0 / 0.6), 0 0 0 1px oklch(100% 0 0 / 0.06);
 }
 
+/*
+ * Tabular figures are opted into where numbers align (Group cells, counts,
+ * durations, timestamps), never set on body: Inter's tabular set also widens
+ * the hyphen, which spaced out every file and user name.
+ */
+
 /* Chinese sets body text on a 22 px line. */
 :root:lang(zh) {
   --text-body--line-height: 22px;
@@ -198,7 +204,6 @@
     font-family: var(--font-sans);
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
-    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
 

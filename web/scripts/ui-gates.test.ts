@@ -38,6 +38,7 @@ const rules: Record<UiRuleId, { virtualPath: string; failCount: number }> = {
   "palette-colour": { virtualPath: "features/demo/Fixture.tsx", failCount: 16 },
   "native-dialog": { virtualPath: "features/demo/Fixture.tsx", failCount: 2 },
   "fact-separator": { virtualPath: "features/demo/Fixture.tsx", failCount: 10 },
+  "transition-property-mismatch": { virtualPath: "ui/overlay/Fixture.tsx", failCount: 4 },
 };
 
 await test("every rule has a fixture entry", () => {

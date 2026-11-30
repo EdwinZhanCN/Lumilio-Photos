@@ -3,6 +3,7 @@ import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { Check, ChevronRight } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 import { cx } from "../cx";
+import { popupMotion } from "../motion";
 import { floatingLayerClass, useOverlayLevel, useThemeScopeProps } from "./layer";
 
 type Side = "top" | "bottom" | "left" | "right";
@@ -10,11 +11,7 @@ type Align = "start" | "center" | "end";
 
 const popupClass =
   "min-w-44 max-h-(--available-height) overflow-y-auto rounded-lg border border-border bg-bg-raised p-1 " +
-  "text-fg shadow-overlay outline-none origin-(--transform-origin) " +
-  "transition-[opacity,transform] duration-base ease-enter " +
-  "data-starting-style:scale-95 data-starting-style:opacity-0 " +
-  "data-ending-style:scale-95 data-ending-style:opacity-0 " +
-  "data-ending-style:duration-base-exit data-ending-style:ease-exit";
+  `text-fg shadow-overlay outline-none ${popupMotion}`;
 
 const itemClass =
   "flex h-8 w-full cursor-default items-center gap-2 rounded-md px-2 text-left text-body outline-none select-none " +

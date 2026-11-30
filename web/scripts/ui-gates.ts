@@ -27,6 +27,7 @@ export const contentRuleIds = [
   "palette-colour",
   "native-dialog",
   "fact-separator",
+  "transition-property-mismatch",
 ] as const;
 
 export const uiRuleIds = [...layeringRuleIds, ...contentRuleIds] as const;
@@ -453,6 +454,47 @@ export function classifyClassToken(raw: string): UiRuleId[] {
   return rules;
 }
 
+
+// ---------------------------------------------------------------------------
+// Transition lists
+
+// Tailwind 4 draws `scale-*`, `translate-*`, and `rotate-*` with the
+// individual `scale`, `translate`, and `rotate` properties. An explicit
+// transition list that omits the property the same class list animates makes
+// that property jump while the rest ease: the popup that "lags" on close.
+const animatedIndividualProperty: ReadonlyArray<[RegExp, string]> = [
+  [/^-?scale-/, "scale"],
+  [/^-?translate-/, "translate"],
+  [/^-?rotate-/, "rotate"],
+];
+
+/** The property a token animates but `transitionList` leaves out, or null. */
+export function transitionMismatches(tokens: readonly string[]): string[] {
+  let list: string[] | null = null;
+  for (const raw of tokens) {
+    const base = normalizeClassToken(raw);
+    const explicit = /^transition-\[([^\]]+)\]$/.exec(base);
+    if (explicit) list = explicit[1].split(",").map((entry) => entry.trim());
+    else if (base === "transition-opacity" || base === "transition-colors") {
+      list = base === "transition-opacity" ? ["opacity"] : ["color", "background-color", "border-color"];
+    } else if (base === "transition" || base === "transition-all" || base === "transition-transform") {
+      return [];
+    }
+  }
+  if (!list || list.includes("all")) return [];
+  const missing = new Set<string>();
+  for (const raw of tokens) {
+    const base = normalizeClassToken(raw);
+    // A token under a variant (`active:scale-95`, `data-starting-style:scale-95`)
+    // is what moves; a bare value with no variant is a resting state.
+    if (base === raw.replace(/^!/, "")) continue;
+    for (const [pattern, property] of animatedIndividualProperty) {
+      if (pattern.test(base) && !list.includes(property)) missing.add(property);
+    }
+  }
+  return [...missing];
+}
+
 // ---------------------------------------------------------------------------
 // Fact separators
 
@@ -604,6 +646,49 @@ export function analyzeFile(relative: string, sourceText: string): UiFinding[] {
   const separatorCallback: PartCallback = (text, pos) => {
     if (hasFactSeparator(text)) add("fact-separator", pos, text.trim());
   };
+
+  // One class list may be split across `+` and template parts, and it is often
+  // held in a constant rather than written in `className`, so the transition
+  // check reads every outermost string expression in the file, `src/ui`
+  // included.
+  if (!isTestPath(relative)) {
+    const checkRoot = (root: ts.Node) => {
+      const tokens: string[] = [];
+      const collect = (node: ts.Node) => {
+        if (
+          ts.isStringLiteral(node) ||
+          ts.isNoSubstitutionTemplateLiteral(node) ||
+          ts.isTemplateHead(node) ||
+          ts.isTemplateMiddle(node) ||
+          ts.isTemplateTail(node)
+        ) {
+          tokens.push(...(node.text.match(/\S+/g) ?? []));
+        }
+        ts.forEachChild(node, collect);
+      };
+      collect(root);
+      if (!tokens.some((token) => normalizeClassToken(token).startsWith("transition"))) return;
+      for (const property of transitionMismatches(tokens)) {
+        add(
+          "transition-property-mismatch",
+          root.getStart(),
+          property,
+          `this class list animates \`${property}\` but its transition list leaves it out; Tailwind 4 animates \`${property}\` as its own property (use the recipes in ui/motion.ts)`,
+        );
+      }
+    };
+    const isStringish = (node: ts.Node) =>
+      ts.isStringLiteral(node) ||
+      ts.isNoSubstitutionTemplateLiteral(node) ||
+      ts.isTemplateExpression(node) ||
+      (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken);
+    const findRoots = (node: ts.Node, insideString: boolean) => {
+      const stringish = isStringish(node);
+      if (stringish && !insideString) checkRoot(node);
+      ts.forEachChild(node, (child) => findRoots(child, insideString || stringish));
+    };
+    findRoots(sourceFile, false);
+  }
 
   function visit(node: ts.Node): void {
     if (ts.isJsxAttribute(node)) {

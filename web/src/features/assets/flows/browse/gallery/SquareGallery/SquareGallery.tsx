@@ -2,6 +2,7 @@ import React, { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } 
 import MediaThumbnail from "../media/MediaThumbnail";
 import StackedThumbnail from "../media/StackedThumbnail";
 import { useSelectionKeyboard } from "../../selection/useSelectionKeyboard";
+import { rememberViewerOrigin } from "../../../viewer/viewerTransition";
 import { assetUrls } from "@/lib/assets/assetUrls";
 import { Asset } from "@/lib/assets/types";
 import { useI18n } from "@/lib/i18n";
@@ -242,6 +243,9 @@ const SquareGallery: React.FC<SquareGalleryProps> = ({
         selection.handleClick(item.id, event as React.MouseEvent);
         return;
       }
+      // The picture flies from, and returns to, this tile even when the same
+      // asset is shown elsewhere on the wall (Best Matches and All Results).
+      rememberViewerOrigin(asset.asset_id, event.currentTarget as Element);
       openCarousel(asset.asset_id, {
         bestTsMs: item.bestTsMs,
       });

@@ -172,7 +172,7 @@ export function Row({
             key={column.label}
             role={cellRole}
             className={cx(
-              "flex items-baseline gap-2 text-body text-fg-muted max-sm:basis-full",
+              "flex items-baseline gap-2 text-body text-fg-muted tabular-nums max-sm:basis-full",
               column.align === "right" && "sm:justify-end sm:text-right",
             )}
           >

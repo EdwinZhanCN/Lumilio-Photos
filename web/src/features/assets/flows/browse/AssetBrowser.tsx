@@ -226,50 +226,32 @@ export function AssetBrowser({
   );
   const hasItems = isSearchActive ? activeBrowseItems.length > 0 : allAssets.length > 0;
 
-  // Carousel positioning logic
-  const [slideIndex, setSlideIndex] = useState<number>(-1);
-  const [isLocatingAsset, setIsLocatingAsset] = useState(false);
+  // The viewer's slide is derived while rendering. Set from an effect, it
+  // mounted Swiper on slide 0 and then slid it across the wall to the asset.
+  const slideIndex = useMemo(
+    () => (assetId ? findBrowseItemIndexByAssetId(activeBrowseItems, assetId) : -1),
+    [activeBrowseItems, assetId],
+  );
+  const isLocatingAsset = isCarouselOpen && hasFetchedOnce && slideIndex < 0;
 
+  // An asset that is not loaded yet is looked for page by page; one that is
+  // not in the collection at all closes the viewer.
   useEffect(() => {
-    if (!isCarouselOpen) return;
-    if (assetId && hasFetchedOnce) {
-      const index = findBrowseItemIndexByAssetId(activeBrowseItems, assetId);
-      if (index >= 0) {
-        setSlideIndex(index);
-        setIsLocatingAsset(false);
-        return;
-      }
-      setIsLocatingAsset(true);
-      if (hasNextPage && !isFetching && !isFetchingNextPage) {
-        void fetchNextPage();
-        return;
-      }
-      if (!hasNextPage && !isFetching && !isFetchingNextPage) {
-        const timer = setTimeout(() => closeViewer(), 500);
-        return () => clearTimeout(timer);
-      }
+    if (!isLocatingAsset || isFetching || isFetchingNextPage) return;
+    if (hasNextPage) {
+      void fetchNextPage();
+      return;
     }
+    const timer = setTimeout(() => closeViewer(), 500);
+    return () => clearTimeout(timer);
   }, [
-    assetId,
-    activeBrowseItems,
-    isCarouselOpen,
-    hasFetchedOnce,
+    isLocatingAsset,
     hasNextPage,
     isFetching,
     isFetchingNextPage,
     fetchNextPage,
     closeViewer,
   ]);
-
-  useEffect(() => {
-    if (assetId && activeBrowseAssets.length > 0) {
-      const index = findBrowseItemIndexByAssetId(activeBrowseItems, assetId);
-      if (index >= 0) {
-        setSlideIndex(index);
-        setIsLocatingAsset(false);
-      }
-    }
-  }, [assetId, activeBrowseAssets.length, activeBrowseItems]);
 
   const pinHeader = useMemo(() => {
     if (!isPinMode) return { title: undefined, facts: undefined };
@@ -541,39 +523,31 @@ export function AssetBrowser({
       ? { index: slideIndex, total }
       : undefined;
 
+  // The viewer mounts only once it knows its slide, so it opens on it.
+  // The viewer mounts only once it knows its slide, so it opens on it.
   const viewer = isCarouselOpen ? (
-    activeBrowseAssets.length > 0 ? (
-      <>
-        <AssetViewer
-          photos={activeBrowseAssets}
-          initialSlide={slideIndex >= 0 ? slideIndex : 0}
-          slideIndex={slideIndex >= 0 ? slideIndex : undefined}
-          onClose={closeViewer}
-          onNavigate={handleViewerNavigate}
-          position={viewerPosition}
-        />
-        {isLocatingAsset ? (
-          <div className="fixed inset-0 z-lightbox flex items-center justify-center bg-scrim">
-            <div className="flex flex-col items-start gap-2 text-on-media">
-              <p className="flex items-center gap-2 text-title">
-                <Spinner label={null} />
-                {t("assets.all.locating_asset")}
-              </p>
-              <p className="text-body text-on-media-muted">
-                {hasNextPage && !isFetching && !isFetchingNextPage
-                  ? t("assets.all.loading_more_data")
-                  : t("assets.all.asset_not_available")}
-              </p>
-            </div>
-          </div>
-        ) : null}
-      </>
+    activeBrowseAssets.length > 0 && slideIndex >= 0 ? (
+      <AssetViewer
+        photos={activeBrowseAssets}
+        initialSlide={slideIndex}
+        slideIndex={slideIndex}
+        onClose={closeViewer}
+        onNavigate={handleViewerNavigate}
+        position={viewerPosition}
+      />
     ) : (
       <div className="fixed inset-0 z-lightbox flex items-center justify-center bg-media-black">
-        <p className="flex items-center gap-2 text-body text-on-media">
-          <Spinner label={null} />
-          {t("assets.all.loading_assets")}
-        </p>
+        <div className="flex flex-col items-start gap-2 text-on-media">
+          <p className="flex items-center gap-2 text-body">
+            <Spinner label={null} />
+            {isLocatingAsset ? t("assets.all.locating_asset") : t("assets.all.loading_assets")}
+          </p>
+          {isLocatingAsset ? (
+            <p className="text-caption text-on-media-muted">
+              {hasNextPage ? t("assets.all.loading_more_data") : t("assets.all.asset_not_available")}
+            </p>
+          ) : null}
+        </div>
       </div>
     )
   ) : null;

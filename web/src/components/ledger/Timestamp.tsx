@@ -1,4 +1,4 @@
-import { Tooltip } from "@lumilio/ui";
+import { cx, Tooltip } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n.tsx";
 import { formatRelativeTime, toDate } from "./relativeTime";
 
@@ -22,7 +22,7 @@ export function Timestamp({ value, absent, className }: TimestampProps) {
   }).format(date);
   return (
     <Tooltip content={exact}>
-      <time dateTime={date.toISOString()} className={className}>
+      <time dateTime={date.toISOString()} className={cx("tabular-nums", className)}>
         {formatRelativeTime(date, i18n.language)}
       </time>
     </Tooltip>
