@@ -1,402 +1,306 @@
-# UI system: `@lumilio/ui` and the design system
+# UI system: the light table, `@lumilio/ui`, and every page rebuilt
 
-Status: active, created 2026-11-30; scope widened the same day to include a
-visual refresh, the selection matrix, and the mandatory-state list. No phase
-has landed. Decisions D1–D7 are frozen (owner approved 2026-11-30). P1–P3 are
-proposed and wait for the owner. The open questions below are each closed by
-the phase that names them, and their answers are written back into this file
-in the same PR.
+Status: active, created 2026-11-30 and rewritten the same day after the owner
+widened the scope to a new product tone and delegated every open choice. No
+phase has landed. All decisions below are frozen; the plan has no open
+questions. The target design is [DESIGN.md](../../DESIGN.md); the evidence
+and the alternatives that lost are in
+[the product-tone decision](../../../.agents/decisions/2026-11-30-product-tone-light-table.md).
 
-Goal: every control and surface in `web/` is rendered by one primitive
-imported from `@lumilio/ui`; one interaction kind has one implementation;
-daisyUI component classes appear only inside `web/src/ui`; and the tokens for
-text hierarchy, type scale, radius, and elevation are a closed set documented
-in [DESIGN.md](../../DESIGN.md) and enforced by
-`web/scripts/check-source-boundaries.ts`. Which primitive serves which job,
-and which states a surface must handle, are written down once and enforced as
-far as the type system and the checker can carry them. On that base the app
-receives a refreshed visual language in one deliberate step (Phase 7). This
-is not a migration to shadcn/ui.
+Goal: the web app is the product `DESIGN.md` describes. Every page follows
+one of three grammars (Table, Ledger, Workbench); every control is a
+primitive from `@lumilio/ui` built on Base UI and the project's own tokens;
+the information architecture is the one in `DESIGN.md` section 5; daisyUI,
+the stock theme gallery, and the decorative surfaces are gone; and the rules
+are enforced by prop types and by `web/scripts/check-source-boundaries.ts`
+rather than by convention.
 
 ## Non-goals
 
-- Adopting shadcn/ui or its visual language, or removing daisyUI. The stock
-  daisyUI theme list, `lumilio`, `lumilio-dark`, and the theme picker stay.
-- A real workspace package. `@lumilio/ui` is an alias until a second consumer
-  exists (D3).
-- Storybook or a pixel-snapshot gate (D4).
-- Redesigning routes, information architecture, product copy, or
-  terminology. The refresh changes tokens, primitive styling, and a small set
-  of page patterns; it does not move features between pages.
-- Rebuilding feature-owned domain surfaces: the gallery grid, asset viewer,
-  public lightbox, map, studio canvas, chat transcript, and music dock keep
-  their own layout. Only the controls inside them move to primitives.
-- Toasts. `sonner` stays, owned by `features/notifications`.
+- Compatibility with the current look, page structure, or navigation. Where
+  `DESIGN.md` says rebuild or retire, the old page is replaced, not adapted.
+- Changing server behaviour beyond what a page target needs to display
+  (see "Data the targets need").
+- A workspace package (D3), Storybook, or a pixel-snapshot gate (D4).
 - The VitePress site and the native Desktop UI.
-
-## Audit (2026-11-30, `dev` at 3a11ad1)
-
-Counts are from `grep` over the 327 non-test TSX files in `web/src` and are
-evidence, not baselines. The gate produces the real per-family baselines when
-each family lands.
-
-| Area | Today |
-| --- | --- |
-| Shared primitives | `components/ui` holds 8 files: `Modal`, `AnchoredMenu`, `EmptyState`, `ErrorFallback`, `InlineTextEditor`, `PageHeader`, `RatingComponent`, `UserAvatar`. There is no Button, Tooltip, Select, Tabs, or Field. `features/auth/components/ui` is a second, feature-private kit (`Buttons`, `Fields`, `Feedback`, `Progress`, `Shell`). |
-| Buttons | `btn` appears about 890 times in 142 files, in 67 distinct class combinations. The ghost circle small button alone is written in five class orders. |
-| Modal dialogs | `Modal` is imported by 15 files. Ten other files write `<dialog>` directly, and ten files hand-roll a `fixed inset-0` layer (some are viewers, which is legitimate; some are dialogs). |
-| Menus | Four mechanisms: `AnchoredMenu` (portal, caller supplies an estimated `menuWidth`/`menuHeight`), the daisyUI `dropdown` class (10 feature files), `<details>` (8 files), and feature-built `SettingsDropdown`, `MusicSortDropdown`, `MusicMoreMenu`, `MoreMenu`, `TagPickerMenu`. |
-| Tooltips | CSS-only `tooltip` + `data-tip`; no collision handling, clipped by `overflow`. |
-| Text hierarchy | 13 opacity steps of `text-base-content/N`, from `/25` to `/85`. |
-| Type scale | 13 arbitrary sizes; `text-[10px]` and `text-[11px]` account for 58 uses. |
-| Radius, shadow | 17 radius variants (`rounded-[1.75rem]` 16 times) and 7 shadow steps. |
-| Fixed colours | About 190 `white`/`black`/palette utilities, mostly on media overlays, with no token. |
-| Token bridge | `App.css` already aliases shadcn names (`--color-muted-foreground`, …) to daisyUI variables for `streamdown`. No app code uses them. |
-| i18n gap | `Modal` hard-codes `aria-label="Close"`. |
-| Expressive surfaces | Product character today lives in: the assistant pyramid (`components/assistant/LumilioAvatar.tsx`, `pyramid.css`); the Monitor visuals (`ProcessingTray` on Rive with a static fallback, `CapabilityOrbit`, `monitor.css`); the Music library (`MusicLibrary.css`, 479 lines); the Collections tiles (`RailCard`, `ImgStackView`, `PeopleCollectionGrid`); the Home widget board and `LiveBadge`; the sign-in and setup transitions (`screen-in`, `success-ring`); the asset viewer and gallery thumbnail overlays. |
-| Expression that leaked | The Collections tile radius `rounded-[1.75rem]` is retyped in 11 files instead of owned by `RailCard`. Its gradient placeholder is duplicated in `RailCard` and `PeopleCollectionGrid`. `PeopleCollectionGrid` hard-codes a slate `rgba(15,23,42,…)` shadow that ignores the theme. `monitor.css` defines its own focus ring. `App.css` holds feature CSS (`.search-btn`, `.search-controls`, `.fab`) globally. Five feature stylesheets (about 940 lines) each use their own units and conventions. |
-| Tests bound to classes | `e2e/specs/trash.spec.ts` (`.modal-open`), `PhotoExportDialog.test.tsx` (`.modal-box`), `StoragePanel.spec.tsx` (`.alert-error`). |
-
-The root cause is the missing component layer. daisyUI is a class library, so
-every call site assembles its own component, and behaviour (positioning,
-keyboard, focus, dismissal) is reinvented per feature.
+- Mobile-first redesign. Every page must work at 390 px, but the design is
+  desktop-first.
 
 ## Decisions (frozen 2026-11-30)
 
-- **D1 — daisyUI stays as the styling and theme layer.** shadcn's value is
-  its architecture (source in the repository, headless behaviour, a variant
-  vocabulary, semantic tokens), and that is what this plan takes. A full
-  migration lost because it would redo the theme picker and both custom
-  themes and still need restyling to the Lumilio look. Mixing shadcn's visual
-  components beside daisyUI's lost because two radius, ring, and size
-  conventions on one screen is the problem this plan removes. A single complex
-  component may still be vendored from shadcn source into `src/ui` and
-  restyled; the existing token aliases make it follow the theme.
+- **D1 — The tone is the light table; `DESIGN.md` is the specification.**
+  Tone, the five rules, the three grammars, the seven moments, the token
+  values, the navigation, and the verdict and target for every page are
+  there and are not restated here.
 - **D2 — Base UI (`@base-ui/react`, 1.9.0 at creation) is the one headless
-  behaviour library.** It owns positioning, keyboard navigation, focus,
-  dismissal, portals, and ARIA wiring for Menu, Popover, Tooltip, Select,
-  Combobox, Tabs, and disclosure. Its `date-fns` peers are optional and are
-  not installed. Radix lost on maintenance momentum; React Aria lost on API
-  weight for this codebase; continuing to hand-roll lost because
-  `AnchoredMenu`'s estimated-size positioning would have to be rebuilt for
-  every other popup kind. No feature imports `@base-ui/react` directly.
-- **D3 — Alias first.** `@lumilio/ui` resolves to `web/src/ui/index.ts`
-  through `tsconfig.json` `paths` and the Vite alias. The boundary checker
-  gives the isolation a package would. Promotion to a workspace package
-  happens when a second consumer exists and does not change any import.
-- **D4 — No Storybook.** Each primitive has a Browser Mode component test
-  (`*.test.tsx`), and a DEV-only gallery route renders every primitive and
-  variant under the theme picker for review.
+  behaviour library.** It owns positioning, keyboard, focus, dismissal,
+  portals, and ARIA. No feature imports it directly. Radix lost on
+  maintenance momentum, React Aria on API weight, hand-rolling on cost.
+- **D3 — `@lumilio/ui` is an alias** to `web/src/ui/index.ts` until a second
+  consumer exists. One public entry; primitives are side-effect-free
+  modules, and Phase 2 confirms the entry chunk stays inside its budget.
+- **D4 — No Storybook.** Each primitive has a Browser Mode component test and
+  appears, in every variant and state, on a DEV-only gallery route.
+- **D5 — The project owns its tokens and daisyUI is removed.** Primitives are
+  styled with Tailwind utilities on the tokens in `DESIGN.md` section 4.
+  daisyUI stays installed only while unmigrated pages still use its classes;
+  Phase 9 removes the plugin. This reverses the plan's original first
+  decision; the reasons are in the decision record.
+- **D6 — Two themes**, Light and Dark, plus follow-system. The stock theme
+  gallery and `themes: all` are removed in Phase 1.
+- **D7 — Materials first, then structure.** Phase 1 changes the tokens for
+  the whole app at once, so every page, old or rebuilt, shares colour,
+  radius, and type from the first PR. Pages are then rebuilt one grammar at
+  a time. There is no feature flag and no long-lived branch.
+- **D8 — `Dialog` is Base UI's dialog under `z-modal`, not native
+  `<dialog>`.** A native modal dialog sits in the browser top layer and makes
+  the rest of the document inert, so popups portaled to `body` and the toast
+  region cannot be used above it. One layering system, the z-index tokens,
+  covers every floating layer.
+- **D9 — Rules go to the hardest level that can hold them:** prop type, then
+  checker rule, then component test, then the skill, then prose.
+- **D10 — No variant library.** A primitive maps its variant props to class
+  lists in a lookup table and joins them with `cx`.
+- **D11 — The selection matrix, the mandatory states, and the token tables
+  live in the `lumilio-ui` skill**, hand-written, one copy. `DESIGN.md` owns
+  intent. Until Phase 2 creates the skill, this plan holds them.
+- **D12 — Audits use `DESIGN.md` section 9** on screenshots of every route in
+  both themes and both languages. A general design skill may be a second
+  reader; it is never required and never outranks `DESIGN.md`.
 
-- **D5 — A selection matrix, organised by the job the user is doing.** It
-  answers "what do I build for this?" with Use / Avoid / Instead rows and
-  thresholds that can be checked, not adjectives. It is written in Phase 1,
-  before the primitive catalogue is frozen, because it decides the catalogue.
-- **D6 — A mandatory-state list** for forms, collections, overlays, and
-  asynchronous actions.
-- **D7 — The system is delivered to agents as a skill.** Following the
-  z-index precedent, the tables live in the skill next to the procedure and
-  `DESIGN.md` owns the intent, so there is one copy of each rule. A general
-  design skill (Impeccable) may be layered on top for audit and polish under
-  the limits in the contracts below.
+## Audit (2026-11-30, `dev` at 3a11ad1)
 
-## Proposed (2026-11-30, waiting for the owner)
+Counts are from `grep` over the 327 non-test TSX files in `web/src`; the
+gate produces the real baselines.
 
-- **P1 — Design the refresh first, switch it on last.** The refreshed
-  language is chosen in Phase 1 so that the variant vocabulary and token set
-  fit it, and its colour, radius, and depth values exist from then on as a
-  `lumilio-next` theme pair that can be tried on the real app at any time.
-  Primitives ship with today's look through Phases 2–6, and Phase 7 switches
-  the default. The alternative, building primitives in the new look from the
-  start, leaves `dev` half old and half new for the whole migration and makes
-  an intended change indistinguishable from a regression in review.
-- **P2 — Rules are pushed to the hardest level that can hold them:** prop
-  type, then checker rule, then component test, then skill text, then prose.
-  The skill and `DESIGN.md` carry only what the first three cannot express.
-- **P3 — Per-primitive guidance is generated, not copied.** Each primitive's
-  doc comment carries its Use / Avoid / Instead lines, and the catalogue
-  table is generated from them under `task verify:generated`, the way feature
-  `doc.md` files are. The job-oriented matrix stays hand-written. Start
-  hand-written if this proves heavy; adopt it at the first drift.
+| Area | Today |
+| --- | --- |
+| Shared primitives | `components/ui` has 8 files and no Button, Tooltip, Select, Tabs, or Field. `features/auth/components/ui` is a second private kit. |
+| Buttons | `btn` about 890 times in 142 files, 67 class combinations. |
+| Dialogs | `Modal` in 15 files; ten more write `<dialog>`; ten hand-roll `fixed inset-0`. |
+| Menus | Four mechanisms: `AnchoredMenu`, the `dropdown` class (10 files), `<details>` (8 files), feature-built menus. |
+| Tokens | 13 text opacities, 13 arbitrary font sizes, 17 radii, 7 shadows, about 190 fixed colours. |
+| Tests bound to classes | `e2e/specs/trash.spec.ts` (`.modal-open`), `PhotoExportDialog.test.tsx` (`.modal-box`), `StoragePanel.spec.tsx` (`.alert-error`). |
+| Pages | Reviewed route by route on a seeded instance; findings are in the decision record. |
 
 ## Fixed contracts
 
-- **Layering.** `src/ui` is the lowest visual layer. It imports React,
-  `@base-ui/react`, `lucide-react`, and its own files, and nothing else from
-  `src`: no `@/lib`, `@/components`, `@/contexts`, `@/features`, router,
-  query, store, or i18n. `components`, features, and `app` import it only
-  through `@lumilio/ui`.
-- **Four layers, strictest at the bottom.**
+- **Layers.** Tokens (`App.css`), primitives (`src/ui`), patterns
+  (`components/<family>`), pages (features). `src/ui` imports React,
+  `@base-ui/react`, `lucide-react`, and itself; nothing else from `src`.
+  Patterns compose primitives and may import `@/lib`. A page composes
+  patterns and does not lay itself out.
+- **Strings come from outside `ui`.** Per-instance text is a prop. Default
+  accessible names come from a `ui` strings provider that `app` fills from
+  i18n. An icon-only primitive requires its accessible name in its type.
+- **Primitive catalogue (closed).** `Button`, `IconButton`, `ButtonGroup`,
+  `Spinner`; `Dialog`, `ConfirmDialog`, `Menu`, `Popover`, `Tooltip`,
+  `Drawer` (narrow screens only); `Field`, `Input`, `Textarea`, `Checkbox`,
+  `Switch`, `RadioGroup`, `Slider`, `Select`, `Combobox`,
+  `SegmentedControl`, `Tabs`, `InlineEdit`; `Badge`, `Alert`, `Skeleton`,
+  `ProgressBar`, `Kbd`, `Avatar`, `Table`, `Disclosure`. Adding one amends
+  this list and the matrix in the same PR.
+- **Button vocabulary (closed).** `variant`: `ink` (the one primary),
+  `outline`, `ghost`, `danger`, `link`. `size`: `sm` 28 px, `md` 32 px,
+  `lg` 40 px. `pending` disables a second activation and keeps the width.
+- **Pattern catalogue.** `TablePage`, `LedgerPage`, `Section`, `Group`,
+  `Row`, `StatusSentence`, `AttentionGroup`, `CapacityBar`, `WorkbenchPage`,
+  `SidePanel`, `PageHeader`, `CoverTile`, `PersonTile`, `SelectionBar`,
+  `EmptyState`, `CollectionState`. The media grid stays in
+  `features/assets` behind its public entry.
+- **Selection matrix.**
 
-  | Layer | Lives in | What it is | Freedom |
-  | --- | --- | --- | --- |
-  | Tokens | `App.css` | colour, type, radius, elevation, motion | closed set |
-  | Primitives | `src/ui` | controls any product has: button, dialog, menu, field | closed variants, no local styling |
-  | Patterns | `components/<family>` | compositions several features share: page header, collection hero, collection tile, collection states | composes primitives; a shape of its own is allowed once and named |
-  | Signature surfaces | the owning feature | what makes the product itself: gallery, viewer, assistant avatar, Monitor visuals, Music library, Home board, sign-in and setup moments | free in form, bound in materials |
-
-  Character comes from the tokens and from a short list of signature
-  surfaces, not from controls that differ page to page. Studio fonts and
-  frames are user content, not interface, and sit outside this system.
-- **Signature surfaces are registered and bound in materials.** The registry
-  in the `lumilio-ui` skill names each one, what it expresses, and where it
-  may appear. A registered surface may own its geometry, layout, custom CSS,
-  and animation. It may not own colour, type, or motion values outside the
-  tokens, and every control inside it is a primitive: it does not restyle a
-  focus ring, a button, or a menu. It follows the theme, honours reduced
-  motion with an equivalent static form (as `ProcessingTray` does), and
-  handles the mandatory states. The checker relaxes only the geometry rules,
-  and only for registered paths. A look used by a third call site becomes a
-  pattern with a named token (the Collections tile radius is the first).
-  Adding a surface to the registry is a design decision recorded like the
-  Monitor visual decisions were.
-- **Decoration has places, not a ban.** Expression is allowed on collection
-  covers, empty states, onboarding, the assistant, and the registered
-  surfaces. Settings, forms, tables, dialogs, and toolbars stay plain.
-  `DESIGN.md`'s blanket "avoid decorative gradients" is rewritten to say so.
-- **Strings come from outside.** `ui` contains no human-readable literal.
-  Per-instance text is a prop. Default accessible names that every instance
-  needs (close, clear, loading, more actions) come from a `ui` strings
-  provider that `app` fills once from i18n, so extract-then-fill and the
-  terminology registry are unaffected. A primitive that renders only an icon
-  requires its accessible name in its prop type.
-- **Class ownership.** daisyUI component classes (`btn`, `modal`, `dropdown`,
-  `menu`, `badge`, `alert`, `tooltip`, `tabs`, `input`, `select`, `toggle`,
-  `checkbox`, `loading`, `skeleton`, `join`, `collapse`, `card`, and the rest
-  of the daisyUI 5 component list with their modifiers) are written only
-  under `src/ui`. Colour and layout utilities (`bg-base-200`, `text-primary`,
-  `flex`, `gap-2`) stay free everywhere. A primitive's `className` prop is
-  for placement (margin, width, grid position), not appearance.
-- **One mechanism per interaction kind.**
-
-  | Kind | Primitive | Replaces |
+  | The person needs to | Use | Not |
   | --- | --- | --- |
-  | Blocking task or confirmation | `Dialog`, `ConfirmDialog` | `Modal`, raw `<dialog>`, hand-rolled dialog overlays |
-  | List of actions | `Menu` | `AnchoredMenu`, `dropdown` + `menu`, `<details>` menus, feature "more" menus |
-  | Non-modal panel anchored to a trigger | `Popover` | `dropdown` panels (upload queue, message center, filters) |
-  | Explanation on hover or focus | `Tooltip` | `tooltip` + `data-tip` |
-  | Pick one value | `Select`; `Combobox` when the list is searched | `SettingsDropdown`, `MusicSortDropdown`, `TagPickerMenu`, `select` |
-  | Switch between peer views | `Tabs` | `tabs` |
-  | Show or hide a section | `Disclosure` | `collapse`, `<details>` as disclosure |
-  | Side panel that keeps the page visible | `Drawer` | daisyUI `drawer` outside the app shell, hand-rolled side panels |
-  | Rename or edit one short value in place | `InlineEdit` | `InlineTextEditor` (which keeps its i18n wiring as a pattern over it) |
+  | change one short value where it is shown | `InlineEdit` | a dialog |
+  | do something reversible (trash, remove from album) | do it, then a toast with Undo | a confirmation |
+  | do something irreversible (purge originals, remove a Repository, revoke a link) | `ConfirmDialog` naming the object and the consequence, `danger` button labelled verb plus object | a generic "Are you sure?" |
+  | create or edit one thing with 2–8 fields | `Dialog` | a route |
+  | create something in up to five steps | `Dialog` with a step count | a route |
+  | read or edit an object's properties while seeing it | `SidePanel` in a Workbench | a dialog |
+  | reach a state that needs a URL, has more than 8 fields, or has sub-navigation | a route | a dialog |
+  | pick one of up to 5 always-visible options | `SegmentedControl` | `Select` |
+  | pick one of 6 or more; 15 or more searched | `Select`; `Combobox` | a menu |
+  | switch between up to 5 peer views of a page | `Tabs` | sidebar entries |
+  | act on an item with 1–3 actions | visible buttons: at most one `ink`, the rest `ghost` | a menu |
+  | act on an item with 4 or more, or rare, actions | `Menu`; destructive last, after a separator | a row of buttons |
+  | filter a collection | `Popover`; applied filters as removable chips | a dialog |
+  | understand a control (optional, one sentence) | `Tooltip` | — |
+  | read something required to proceed | hint text under the field | a tooltip |
+  | learn that a section has a problem | `Alert` at the top of that section | a toast |
+  | learn that an action finished | toast, 5 s | an alert |
+  | follow background work | the upload tray, the sidebar status line, Processing | a toast |
+  | look at photographs | the media grid | a table |
+  | compare entities with 3 or more attributes | `Table` in a `Group` | cards |
+  | scan entities with 1–2 facts and one action | `Row`s in a `Group` | a table, cards |
+  | browse collections that have a cover | `CoverTile`s | rows |
 
-  Fullscreen viewers and lightboxes are not dialogs; they stay feature-owned
-  at `z-lightbox`.
-- **Closed variant vocabulary.** A primitive exposes named variants, not
-  class strings. The Button set is frozen in Phase 2 from the 67 observed
-  combinations (proposal: `variant` solid | soft | outline | ghost | link,
-  `tone` neutral | primary | danger, `size` xs | sm | md, plus `IconButton`
-  with `shape` square | circle).
-- **Closed token set.** Tokens are Tailwind theme variables in `App.css`
-  derived from daisyUI variables, so every theme inherits them.
+  One `ink` button per surface. In a dialog footer the order is Cancel,
+  then the primary, right-aligned, fixed by `Dialog`'s named action slots.
+  In a page header the primary is rightmost.
+- **Mandatory states.**
 
-  | Concern | Closed set (names and values frozen in Phase 1) | Forbidden outside `src/ui` once gated |
+  | Surface | Required | Enforced by |
   | --- | --- | --- |
-  | Text hierarchy | four roles: default, muted, subtle, faint | `text-base-content/N` |
-  | Type scale | Tailwind steps plus one `2xs` step | `text-[…]` |
-  | Radius | `selector`, `field`, `box`, `media`, `full`, `none` | `rounded-[…]`, then named Tailwind steps |
-  | Elevation | three levels: raised, overlay, modal | named `shadow-*` steps |
-  | On-media | foreground and scrim tokens for controls over photos and video | `text-white`, `bg-black/N`, `border-white` on media |
-  | Layering | the existing z-index tokens ([lumilio-z-index](../../../.agents/skills/lumilio-z-index/SKILL.md)); `ui` popups apply them | unchanged |
+  | Asynchronous action | idle; pending with no second activation and no size change; failed with a retry path | `Button` `pending`; component test |
+  | Collection | loading, empty, filtered-empty with a way to clear, error, ready; load-more pending and failed where it paginates | `CollectionState` takes a status union and a renderer per state |
+  | Form | label, hint, error, required, disabled per field; dirty, submitting, failed (localized Problem), saved per form | `Field` props; form pattern |
+  | Overlay | focus in and back; no dismissal while its action is pending; failure shown inside | `Dialog` props; component test |
+  | Status page | a status sentence; an attention group only when needed; the healthy state said in words | `LedgerPage` requires `StatusSentence` when `kind="status"` |
+  | Optional capability | unavailable, with the base workflow usable and a link to Processing | the capability pattern in each feature |
 
-  The shadcn-named aliases remain a compatibility surface for vendored and
-  third-party components only.
-- **The gate is AST-based and its baseline only shrinks.** The rules live in
-  `check-source-boundaries.ts`, read `className` expressions and class-helper
-  arguments from the TypeScript AST (never a line regex, so `role="menu"` and
-  `type="checkbox"` are not findings), and ship a failing and a passing
-  fixture each. A family's rule turns on in the PR that lands its primitive,
-  with the existing uses recorded per file in a baseline. The checker fails
-  on any use not in the baseline, and regenerating the baseline can remove
-  entries but never add them. No new Task target is added, so workflow
-  wiring changes only where Phase 1 says.
-- **Migration PRs are behaviour-preserving for the user.** Through Phases
-  2–6 a PR changes how a control is built, not what it does, says, or looks
-  like. A deliberate visual change before Phase 7 (a merged text step) is its
-  own PR with before and after screenshots from the gallery.
-- **The selection matrix is closed in both directions.** Every row names a
-  primitive or pattern that exists, and every primitive and pattern appears
-  in at least one row. A new primitive lands with its row. Minimum coverage:
+- **The gate.** Rules live in `check-source-boundaries.ts`, read `className`
+  expressions and class-helper arguments from the TypeScript AST, and ship a
+  failing and a passing fixture each. Gated outside `src/ui`: daisyUI
+  component classes; `@base-ui/react` imports; `<dialog>`; arbitrary font
+  sizes and radii; `text-base-content/N`; named Tailwind radius and shadow
+  steps; fixed palette colours. Existing uses are recorded per file in a
+  baseline when a rule turns on; the baseline can lose entries and never
+  gain them. No new Task target is added.
+- **Data stays honest.** A rebuilt page never invents a number to fill a
+  target. If the API does not expose a fact the target shows, the phase
+  extends the DTO first.
 
-  | Question | Decided by |
-  | --- | --- |
-  | Edit in place, in a `Popover`, in a `Dialog`, in a `Drawer`, or on its own route | number of fields, whether the page behind must stay visible, whether the state needs a URL (back button, deep link, refresh) |
-  | `Menu` or visible buttons | number of actions and how often each is used |
-  | Media grid, `Table`, or list | whether the item is a picture, how many comparable attributes it has, whether it sorts |
-  | `Tooltip`, inline hint, or `Alert` | whether the user must read it to proceed |
-  | Toast, inline status, or the monitor | how long the work runs and whether it can fail later |
-  | Primary, secondary, and destructive actions | one primary per surface; fixed footer order; where a destructive action sits and when it needs `ConfirmDialog` instead of undo |
+## Data the targets need
 
-  The destructive rule follows the product: moving an asset to the trash is
-  reversible and gets undo, not a confirmation; purging originals or removing
-  a repository names the object and the consequence in a `ConfirmDialog`.
-- **Mandatory states are props, not reminders.** The required set:
+Each page phase starts by checking these against the OpenAPI contract and
+extends it through
+[lumilio-api-contract-change](../../../.agents/skills/lumilio-api-contract-change/SKILL.md)
+where a field is missing.
 
-  | Surface | Required states |
-  | --- | --- |
-  | Asynchronous action | idle, pending (no second submit, size unchanged, `aria-busy`), failed with a retry path |
-  | Collection (grid, table, list) | loading, empty, filtered-empty with a way to clear the filter, error, ready; plus load-more pending and load-more failed where it paginates |
-  | Form | field label, hint, error, required, disabled; form dirty, submitting, submit failed (localized Problem), saved |
-  | Overlay | focus in and back, dismissal blocked while its action is pending, a failure shown inside the overlay |
-  | Optional capability (ML, cloud) | unavailable, with the base workflow still usable |
-
-  `Button` takes `pending`. A collection pattern takes a status union and a
-  renderer per state, so a missing state is a type error. `Dialog` takes its
-  actions as named slots, so footer order is fixed by the primitive. The
-  gallery shows every primitive in every state.
-- **A general design skill never outranks the project's rules.** Impeccable
-  is used to find problems (audit, critique) and to finish a page inside the
-  system. A fix it proposes uses existing tokens and primitives; a finding
-  that needs a new token, variant, or primitive becomes a design-system PR,
-  not a local override. It is not run on Phase 2–6 migration PRs, which must
-  not change appearance.
-
-## Open questions
-
-| Question | Closed by | Default if evidence is neutral |
-| --- | --- | --- |
-| Dialog mechanism. Native `<dialog>.showModal()` puts the dialog in the browser top layer and makes the rest of the document inert, so a popup portaled to `body` (Select, Menu, Tooltip) and the toast region sit behind it and cannot be used. Either popups portal into the open dialog, or `Dialog` moves to Base UI's dialog under `z-modal`. | Phase 0 spike | Base UI dialog, so all layers share the z-index token scale |
-| Barrel cost. One `@lumilio/ui` entry may pull every primitive into a shared chunk. | Phase 1, measured with `vp run test:bundle` (420 KiB gzip entry budget) | One entry; per-family sub-paths only if the measurement demands it, which amends the layering contract |
-| Variant helper. | Phase 1 | No library: daisyUI modifiers are already classes, so a lookup table plus `cx` (moved from `features/auth/components/ui/classNames.ts`) is enough |
-| Token values: the four text percentages, the `2xs` size, the `media` radius. | Phase 1, checked for WCAG AA on `base-100` and `base-200` in both Lumilio themes | — |
-| Refresh direction: colour restraint, radius, density, type, borders versus shadows, motion. Today's `--radius-box: 1.1rem` and `--radius-field: 0.8rem` are round for a UI that [DESIGN.md](../../DESIGN.md) calls calm and dense. | Phase 1, owner picks from two or three directions shown in the gallery on real screens | — |
-| Whether `Drawer` earns a primitive, or every such case is a route or a `Dialog`. | Phase 1, by writing the matrix | No `Drawer` |
+| Target | Needs |
+| --- | --- |
+| Storage | per-location path, used and total capacity, reachability; per-Repository item count, last scan time, missing and trash counts |
+| Processing | per-item failures with a human-readable reason and retry; per-stage last activity; node address and capabilities |
+| Events | a date range and a place name per event |
+| Places | human place names |
+| Sidebar status line | one summarised processing state |
+| Storage activity | events that can be rendered as sentences (actor display name, verb, object name) |
 
 ## Execution phases
 
-Every PR targets `dev`. Phases 2–6 are split by feature directory so each PR
-stays reviewable and lowers the baseline.
+Every PR targets `dev` and passes `task web:test` plus the Playwright slices
+that
+[lumilio-select-checks](../../../.agents/skills/lumilio-select-checks/SKILL.md)
+maps to what it touched.
 
-### Phase 0 — Lock the current behaviour
+### Phase 0 — Lock what must survive
 
-- Replace the three class-bound test locators (see the audit) with role and
-  name locators, so a migration cannot fail a test for the wrong reason.
+- Replace the three class-bound test locators with role and name locators.
 - Extend `Modal.test.tsx` and `AnchoredMenu.test.tsx` into characterization
-  tests of what must survive: focus moves in and returns to the trigger,
-  Escape closes only the top layer, `dismissable={false}` holds, children
-  mount only while open.
-- Run the dialog spike against these scenarios: a Select and a Menu inside an
-  open dialog are usable; a toast raised while a dialog is open is visible
-  and clickable; a confirmation opens over a dialog and Escape closes only
-  it; a tooltip inside the asset viewer is visible. Record which scenarios
-  fail today and close the dialog question above.
-- Confirm `@base-ui/react` installs cleanly under the Vite+ catalog and
-  React 19, and record its cost in the entry chunk.
+  tests of behaviour the new primitives must keep: focus in and back, Escape
+  closes the top layer only, non-dismissable holds, children mount only
+  while open.
+- Record the routes that will redirect and add a spec that each old URL
+  still resolves.
 
-### Phase 1 — Foundation
+### Phase 1 — Materials
 
-- Create `web/src/ui` with its public `index.ts`; add the `@lumilio/ui` alias
-  to `tsconfig.json` and `vite.config.ts`; add `ui` to the checker's
-  lower-layer roots with the layering rule and its fixtures.
-- Add the strings provider and wire it in `app`.
-- Define the token set in `App.css`; gate `text-base-content/N`, `text-[…]`,
-  and `rounded-[…]` with their baselines.
-- Add the DEV-only gallery route and assert it is absent from the production
-  build.
-- Add `web/src/ui/**` to the `browser_smoke` path filter in
-  `.github/workflows/ci.yml`, since every browser journey now depends on it.
-- Write the selection matrix and the mandatory-state list, and freeze the
-  primitive catalogue from them.
-- Write the signature-surface registry from the audit's candidates, confirmed
-  by the owner, and name the expressive tokens they share (tile radius, lift
-  shadow, placeholder gradient, the overlay motion pair).
-- Choose the refresh direction and add the `lumilio-next` theme pair (P1).
-- Rewrite the Component Guidance section of [DESIGN.md](../../DESIGN.md) as
-  the design system's intent; add the `src/ui` row to
-  [web/ARCHITECTURE.md](../../../web/ARCHITECTURE.md); add the `lumilio-ui`
-  skill holding the matrix, the state list, and the token tables, and list it
-  in `CLAUDE.md`.
+- Replace the `lumilio` and `lumilio-dark` theme values in `App.css` with
+  the `DESIGN.md` tokens, expressed both as the new token names and as the
+  legacy daisyUI variable names, so unmigrated pages shift with them. Map
+  the legacy primary to `fg` (ink), and info and secondary to neutral, so
+  blue and purple leave the interface at once.
+- Remove `themes: all`, the theme gallery, and the stock-theme preference
+  values (they fall back to follow-system). Appearance becomes three rows.
+- Set the type scale, the Chinese line height, tabular numerals, radii, the
+  two shadows, the motion tokens, and the one focus ring.
+- Remove the looping animations and the live-dot pulse.
 
-### Phase 2 — Buttons
+### Phase 2 — Foundation
 
-`Button`, `IconButton`, `ButtonGroup`, `Spinner`. Freeze the variant
-vocabulary. Migrate static `className` call sites with a codemod and the rest
-by hand. Fold `features/auth/components/ui/Buttons.tsx` in. Gate `btn`,
-`join`, and `loading`.
+- Create `web/src/ui`, the `@lumilio/ui` alias (`tsconfig.json`,
+  `vite.config.ts`), the strings provider, and the layering rule with its
+  fixtures. Add `web/src/ui/**` to the `browser_smoke` path filter in
+  `.github/workflows/ci.yml`.
+- Turn on the token gates with their baselines.
+- Add the DEV-only gallery route; assert it is absent from the production
+  build and that the entry chunk stays within the 420 KiB gzip budget.
+- Create the `lumilio-ui` skill from the matrix, the states, and the token
+  tables above; list it in `CLAUDE.md`; add the `src/ui` row to
+  [web/ARCHITECTURE.md](../../../web/ARCHITECTURE.md); update the z-index
+  skill for Base UI popups.
 
-### Phase 3 — Overlays
+### Phase 3 — Primitives and patterns
 
-`Dialog`, `ConfirmDialog`, `Menu`, `Popover`, `Tooltip`. Classify each raw
-`<dialog>` and `fixed inset-0` file as dialog or viewer in the PR, and migrate
-the dialogs. Collapse the four menu mechanisms. Delete `Modal`,
-`AnchoredMenu`, and the feature "more" menus. Update the z-index skill table
-for the new popup owners. Gate `modal`, `dropdown`, `menu`, `tooltip`, and
-`<dialog>` outside `src/ui`.
+Build the whole primitive catalogue and the pattern catalogue against the
+gallery, each with its component test. Turn on the daisyUI class gate, the
+`<dialog>` gate, and the Base UI import gate, each with its baseline. No page
+changes in this phase.
 
-### Phase 4 — Form controls and selection
+### Phase 4 — The Ledger pages, counter-examples first
 
-`Field` (label, hint, and error wiring), `Input`, `Textarea`, `Checkbox`,
-`Switch`, `Radio`, `Slider`, `Select`, `Combobox`, `Tabs`. Replace
-`SettingsDropdown`, `MusicSortDropdown`, `TagPickerMenu`, and
-`features/auth/components/ui/Fields.tsx`. Gate the matching families.
+1. The Settings area: left sub-navigation, `/settings/<section>` routes,
+   redirects from `?tab=`.
+2. Processing, to its target; retire the tray, the overview tiles, the grid
+   charts, and the orbit; redirect `/server-monitor`.
+3. Storage, to its target; redirect `/storage`.
+4. The remaining Settings sections; Users.
+5. Shared links, Utilities, Folders and Tags indexes, Insights,
+   Notifications.
 
-### Phase 5 — Feedback and surfaces
+### Phase 5 — Shell and navigation
 
-`Badge`, `Alert`, `Skeleton`, `Progress`, `Panel`, `Disclosure`, `Kbd`,
-`Table`, `Avatar`, and the remaining families. Make `RailCard` the single
-owner of the Collections tile and remove its copies; move the feature CSS in
-`App.css` to its features. Add the collection-state
-pattern under `components/collection` that makes the collection states
-exhaustive. Retire `components/ui`: its
-survivors depend on `@/lib` (`ErrorFallback`, `InlineTextEditor`,
-`RatingComponent`, `UserAvatar`, `EmptyState`, `PageHeader`), so they are
-patterns and move to named families under `components/`. Retire the rest of
-`features/auth/components/ui`. Gate every remaining daisyUI component class.
+The sidebar, the top bar with the single search field, the sidebar status
+line, the upload dialog and tray, the assistant panel. Photos becomes `/`.
+Retire the Home board and the Collections hub with redirects. Register the
+new navigation labels in the terminology registry.
 
-### Phase 6 — Tokens
+### Phase 6 — The Table pages
 
-Migrate text hierarchy, type scale, radius, elevation, and on-media colours
-to the closed set; gate the named Tailwind radius and shadow steps; delete
-the empty baseline file.
+Photos (header controls, scrubber, selection bar), search results, Albums,
+Events, People, Favourites, Trash, tag and folder detail, the public share,
+Music.
 
-### Phase 7 — Refresh
+### Phase 7 — The Workbench pages
 
-Runs only after Phase 6, because a token switch reaches only what goes
-through tokens. Make the refreshed values the default for `lumilio` and
-`lumilio-dark`, apply the structural changes inside `src/ui` (density,
-control anatomy, motion), and adjust the page patterns (list page, detail
-page, settings page, task dialog). Then audit each route against the matrix
-and the state list, with Impeccable as the second reader, and fix findings
-inside the system.
+The asset viewer, Places, Studio, Duplicates.
+
+### Phase 8 — Entry and moments
+
+Sign-in, registration, MFA, password change, first-run setup, the
+thumbnail-to-viewer transition, the assistant glyph, the expanded music
+player.
+
+### Phase 9 — Close
+
+Remove the daisyUI plugin and the legacy variable names. Delete
+`components/ui`, `features/auth/components/ui`, the feature stylesheets the
+rebuilds made empty, and the empty baseline. Audit every route per D12 and
+fix what it finds.
 
 ## Validation boundaries
 
-- **Ownership.** The checker reports no daisyUI component class, no
-  `<dialog>`, and no `@base-ui/react` import outside `src/ui`, and no import
-  from `src/ui` into the rest of `src`. The baseline is empty and removed.
-- **One implementation.** `Modal`, `AnchoredMenu`, `SettingsDropdown`,
-  `MusicSortDropdown`, the feature "more" menus, `components/ui`, and
-  `features/auth/components/ui` no longer exist.
-- **Token closure.** No `text-base-content/N`, arbitrary font size, arbitrary
-  radius, or raw shadow step remains outside `src/ui`.
+- **Grammar.** Every route renders through `TablePage`, `LedgerPage`, or
+  `WorkbenchPage`, and matches its row in `DESIGN.md` section 6.
+- **Ownership.** The checker reports nothing: no daisyUI class anywhere, no
+  `<dialog>` or `@base-ui/react` import outside `src/ui`, no import from
+  `src/ui` into the rest of `src`, no off-token size, colour, radius, or
+  shadow. daisyUI is not a dependency.
+- **One implementation.** `Modal`, `AnchoredMenu`, the feature menus and
+  dropdowns, `components/ui`, and `features/auth/components/ui` no longer
+  exist.
+- **Retired surfaces are gone.** No Rive runtime, orbit, grid chart, widget
+  board, gradient tile, theme gallery, or collections hub ships.
 - **Behaviour, as Browser Mode component tests.** Menu: arrow keys,
-  typeahead, Escape returns focus to the trigger. Popups flip and stay in the
-  viewport with no size supplied by the caller. Select and Menu work inside a
-  Dialog. A toast is visible and clickable above an open Dialog. A
-  ConfirmDialog over a Dialog closes alone on Escape. A Tooltip is visible
-  inside the asset viewer. An icon-only button without an accessible name
-  does not type-check.
-- **Themes.** The gallery is correct in `lumilio`, `lumilio-dark`, and one
-  light and one dark stock daisyUI theme. Muted and subtle text meet WCAG AA
-  on `base-100` and `base-200` in both Lumilio themes.
-- **No regression.** `task web:test` passes on every PR, with the Playwright
-  slices that
-  [lumilio-select-checks](../../../.agents/skills/lumilio-select-checks/SKILL.md)
-  maps to the touched features. The production entry chunk stays within the
-  420 KiB gzip budget and contains no gallery code.
-- **States.** Every collection in the app renders through the
-  collection-state pattern, so loading, empty, filtered-empty, and error are
-  each present. A pending button keeps its width and ignores a second click,
-  proven by a component test.
-- **Matrix.** Every primitive and pattern has a row and every row resolves;
-  the route audit finds no surface built against its row.
-- **Refresh.** The two Lumilio themes carry the refreshed language on every
-  route with no page-local override, and the stock daisyUI themes still
-  render correctly.
-- **i18n.** `ui` holds no user-facing literal, the hard-coded `Close` label
-  is gone, and `task terminology:check` passes.
-- **Docs.** `DESIGN.md`, `web/ARCHITECTURE.md`, the z-index skill, and the
-  `lumilio-ui` skill describe the system as built. On completion D1–D7, the
-  accepted proposals, and the closed questions are extracted to `.agents/decisions/` and
-  this file is deleted.
+  typeahead, Escape returns focus. Popups stay in the viewport with no size
+  supplied by the caller. Select and Menu work inside a Dialog. A toast is
+  usable above an open Dialog. A ConfirmDialog over a Dialog closes alone on
+  Escape. A pending button keeps its width and ignores a second click. An
+  icon-only button without a name does not type-check.
+- **States.** Every collection renders through `CollectionState`. Processing
+  and Storage each show a true status sentence in the healthy, busy, and
+  failing cases, proven by flow specs against MSW.
+- **Tone.** The section 9 checklist passes on every route in Light and Dark,
+  English and Chinese, at 1280 px and 390 px. With photographs hidden, the
+  only chromatic pixels are accent on selected, focused, or active elements
+  and status colours on icons and their words.
+- **Contrast.** Text tokens meet WCAG AA on `bg` and `bg-sunken` in both
+  themes (measured values are in `DESIGN.md`).
+- **Navigation.** Every pre-existing URL resolves, directly or by redirect.
+- **No regression.** `task web:test` and the mapped Playwright slices pass
+  on every PR; `task terminology:check` passes; the entry chunk stays within
+  budget.
+- **Completion.** The decisions here that are not already in the product-tone
+  record are extracted to `.agents/decisions/`, the owning docs describe the
+  system as built, and this file is deleted.

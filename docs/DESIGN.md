@@ -1,95 +1,345 @@
 # Design
 
-This document captures product and interface design guidance for Lumilio Photos. It is based on the current codebase and should stay practical.
+Adopted 2026-11-30. This replaces the earlier design guidance in full; it
+describes the product Lumilio Photos is being rebuilt into, not the current
+implementation. The evidence, the alternatives that lost, and the audit of
+the current app are in
+[the product-tone decision](../.agents/decisions/2026-11-30-product-tone-light-table.md).
+The work is sequenced in
+[the UI system plan](exec-plans/active/ui-system.md).
 
-## Product Shape
+## 1. Tone: the light table
 
-Lumilio Photos is a local-first media management app. The product should feel like a workspace for real photo libraries, not a marketing surface.
+Lumilio Photos is a place where a person keeps the photographs they own. The
+interface is a **light table**: a neutral, evenly lit surface where pictures
+are laid out, with exact labels beside them. The photographs are the only
+colour and the only decoration. Everything the app says about itself (where
+files live, what is being processed, what failed) is written like an archive
+label: short, exact, in plain words.
 
-Primary jobs:
+Four words describe it, in priority order when they conflict:
 
-- browse and inspect media quickly
-- preserve original files and repository structure
-- upload, ingest, scan, and process media predictably
-- organize albums, people, places, stacks, and duplicates
-- expose ML/AI assistance without making it mandatory
-- make system status, settings, and failures understandable
+1. **Quiet.** The interface never competes with a photograph.
+2. **Exact.** Every number, state, and label is true, specific, and placed
+   where it will be looked for.
+3. **Ordered.** A page has one organising rule that a person can name.
+4. **Warm by a hair.** Neutrals lean slightly warm and one orange accent
+   marks where you are. Nothing else is tinted.
 
-## Interface Character
+## 2. Five rules
 
-The UI should be calm, dense, and operational. Prefer clear hierarchy and repeatable workflows over oversized hero sections or decorative screens.
+Anyone can check a screen against these without design training.
 
-Use:
+1. **One grammar per page.** Every page is a Table, a Ledger, or a Workbench
+   (section 3). A page that mixes them, or follows none, is wrong.
+2. **Photographs are the only pictures.** No illustrations, gradients, 3D
+   objects, decorative charts, or icon tiles. A tile, cover, or hero shows a
+   photograph or it does not exist.
+3. **Orange means "here".** The accent marks the selected item, the focused
+   control, the active navigation entry, and work in progress. It is never a
+   background, a heading colour, or a decoration. Primary buttons are ink,
+   not orange. There is no second accent: no blue, no purple.
+4. **Say it in a sentence before drawing it.** A status page opens with one
+   sentence that answers "does anything need me?". A number appears only
+   with its unit and its meaning. A quantity is drawn, if at all, as a
+   straight bar with its numbers. No gauges, donuts, waffles, or orbits.
+5. **Nothing moves unless something changed.** Motion acknowledges an action
+   or a state change and then stops. Nothing loops, pulses, or floats.
 
-- compact navigation
-- predictable route structure
-- scan-friendly panels
-- stable dimensions for grids, thumbnails, toolbars, and media viewers
-- responsive layouts that keep controls reachable
-- icons for common actions
-- text only where it clarifies a command or domain concept
+## 3. Three grammars
 
-Avoid:
+### Table: pages made of photographs
 
-- marketing-page composition inside the app
-- decorative gradients, orbs, and low-information cards
-- nested cards
-- layout shifts caused by dynamic labels or loading states
-- duplicated controls that imply different ownership of the same state
+Photos, an album, an event, a person, a place, a tag, a folder, favourites,
+trash, search results, a public share.
 
-## Domain UX Principles
+- The media grid runs edge to edge inside the content column. Justified
+  rows, target row height 220 px, 2 px gaps, square corners.
+- One header row: title and item count on the left, at most four quiet
+  controls on the right (sort, scope, filter, select). Nothing else sits
+  above the first photograph.
+- Date headers are archive labels: 11 px, medium weight, muted. A scrubber
+  on the right edge carries year labels.
+- Selecting replaces the header row with a selection bar: count, the bulk
+  actions, close. A selected thumbnail insets and gains an accent ring.
+- Index pages of collections (albums, events, places) use cover tiles: one
+  photograph, 4 px radius, title and count as text **below** the picture,
+  never over it. People are circles. No gradient scrims, no stacked-paper
+  effects, no hover zoom.
+- A collection's detail page has a typographic header (title, one line of
+  facts, actions) and then the grid. No hero image.
 
-Media browsing:
+### Ledger: pages made of facts
 
-- The asset should be the center of attention.
-- Thumbnails and grids need stable sizing.
-- Selection, filtering, and navigation state should be easy to recover.
-- Full-screen inspection should keep metadata/actions available without crowding the image.
+Every Settings section, Storage, Processing, Users, Shared links, Utilities,
+Folders index, Tags index, Duplicates, Insights, notifications. The Settings
+page that exists today is the model.
 
-Upload and ingest:
+- A page is a column of **sections**. On wide screens a section has its
+  label and a one-sentence description in a left column (240 px) and its
+  content on the right; on narrow screens the label stacks above.
+- Content is a **group**: a hairline-bordered list of rows, 10 px radius, no
+  shadow. A row is 44 px (56 px with a second line): name, one line of fact
+  in muted text, then on the right a state word and at most one action. Rare
+  actions go in an overflow menu. Destructive actions sit last in a group or
+  in the overflow, never beside the primary action.
+- When rows share three or more comparable attributes, the group is a table
+  with the same row height, hairline separators, and right-aligned tabular
+  numerals. No zebra striping, no cards around a table.
+- A status page begins with a status sentence, then an **attention** group
+  that exists only while something needs the person, then the full detail.
+  The healthy state is said in words ("Everything is processed").
+- Zero is quiet. A zero count is muted text; a row with nothing to report
+  shows its name and a dash, not a badge.
+- State is a word with an icon. It takes a colour only when it is a warning
+  or a failure. "Idle", "Available", "Active" are plain muted text.
+- Technical strings (paths, hosts, identifiers) are monospace and are shown
+  only where a person needs to copy or recognise them. Internal action names
+  and actor identifiers are never shown; history reads as sentences.
 
-- Make progress and failure states explicit.
-- Do not imply original files are altered unless they are.
-- Retry paths should be visible and deterministic.
+### Workbench: pages built around one object
 
-Collections:
+The asset viewer, Studio, the Places map, duplicate review.
 
-- Albums, people, places, and duplicate utilities should share interaction patterns where possible.
-- Avoid separate one-off mental models for similar media lists.
+- The object fills the page. Panels dock to the edges and never float over
+  the object. Closing all panels leaves only the object and one thin bar.
+- The surround is achromatic so that colour judgement is not biased: black
+  in the viewer, `oklch(24% 0 0)` in Studio, regardless of theme.
+- Tools are icons with tooltips in one bar; properties are a Ledger group in
+  a 360 px side panel.
 
-Settings and monitor views:
+### Moments
 
-- Optimize for diagnostics and repeated use.
-- Dense tables/forms are acceptable when the user is doing system work.
-- Errors should identify the subsystem involved: API, storage, queue, ML, auth, or cloud sync.
+Expression is allowed in exactly these places and nowhere else:
 
-AI and ML:
+| Moment | What it is |
+| --- | --- |
+| The wall | The Photos grid itself, with its scrubber. The product's signature is how good a large library looks and how fast it moves. |
+| Opening a photograph | One 200 ms transition from thumbnail to viewer and back. |
+| Covers | Album, event, and place tiles: the person's own photographs, large. |
+| The mark | The colour-fan logo, shown in the sidebar, on sign-in, and on public shares. It is the only multi-colour element in the interface. |
+| First run | Sign-in and setup may use the mark at display size, one entrance transition, and one completion transition when the first photographs appear. |
+| The assistant glyph | The triangle, static. It turns slowly only while the assistant is working. |
+| Now playing | The expanded music player may take a background colour from the artwork, with a contrast guard. Lists and the player bar do not. |
 
-- Present AI as assistive.
-- Empty, disabled, or unavailable ML states should still leave the base media workflow usable.
-- Avoid UI that makes remote models feel required for local library management.
+Everything else that exists today for visual interest is retired
+(section 7).
 
-## Component Guidance
+## 4. Tokens
 
-- Prefer existing feature components before creating new shared abstractions.
-- Put domain behavior in feature hooks/services, not generic UI components.
-- Keep pages thin; route components should compose hooks and feature components.
-- Page-level route headers must use the shared `PageHeader` component (`web/src/components/ui/PageHeader.tsx`). Put primary page actions, such as opening an editor or creating a resource, in the `PageHeader` action slot instead of building bespoke header rows inside page content.
-- Use `lucide-react` for icons.
-- Keep user-facing copy i18n-ready through the existing i18n layer.
-- Use TanStack Query lifecycle states instead of hand-rolled loading/cache state.
+Two themes: Light and Dark, with a "follow system" setting. The stock theme
+gallery is removed: a product tone cannot hold across thirty palettes, and
+tinted themes bias how photographs are seen.
 
-## Visual Quality Checks
+### Colour
 
-Before finishing UI work, check:
+Neutrals share hue 75 at a chroma low enough to read as neutral beside
+photographs.
 
-- no text overlap at desktop and mobile widths
-- controls keep stable size across loading/empty/error states
-- interactive targets are visible and reachable
-- server-state loading and error states are represented
-- generated media or WASM-backed output is not blank
-- route-level layout remains usable with sidebar and navbar present
+| Role | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `bg` | `oklch(99% 0.002 75)` | `oklch(17% 0.003 75)` | page |
+| `bg-sunken` | `oklch(97% 0.003 75)` | `oklch(14% 0.003 75)` | sidebar, table head, wells |
+| `bg-raised` | `oklch(100% 0 0)` | `oklch(21% 0.003 75)` | menus, popovers, dialogs |
+| `border` | `oklch(91% 0.004 75)` | `oklch(28% 0.004 75)` | hairlines, group outlines |
+| `border-strong` | `oklch(83% 0.005 75)` | `oklch(36% 0.005 75)` | control outlines |
+| `fg` | `oklch(22% 0.006 75)` | `oklch(93% 0.004 75)` | text, ink buttons |
+| `fg-muted` | `oklch(46% 0.006 75)` | `oklch(72% 0.005 75)` | secondary text |
+| `fg-subtle` | `oklch(54% 0.005 75)` | `oklch(62% 0.005 75)` | captions, labels |
+| `fg-faint` | `oklch(70% 0.005 75)` | `oklch(48% 0.005 75)` | disabled, placeholders, zero values |
+| `accent` | `oklch(62% 0.16 50)` | `oklch(74% 0.14 58)` | selection ring, focus ring, active marker, progress |
+| `accent-text` | `oklch(52% 0.13 48)` | `oklch(78% 0.13 60)` | links, the selected label |
+| `accent-soft` | `oklch(95% 0.03 60)` | `oklch(27% 0.04 60)` | selected row background |
+| `danger` | `oklch(55% 0.19 27)` | `oklch(70% 0.17 25)` | failures, destructive confirm |
+| `warning` | `oklch(52% 0.10 75)` | `oklch(80% 0.13 82)` | needs attention |
+| `success` | `oklch(50% 0.12 150)` | `oklch(74% 0.13 150)` | a completed action, briefly |
+| `media-black` | `oklch(0% 0 0)` | same | viewer surround |
+| `media-surround` | `oklch(24% 0 0)` | same | Studio surround |
+| `on-media` | `oklch(100% 0 0)` | same | controls drawn over a photograph |
+| `scrim` | `oklch(0% 0 0 / 0.5)` | same | behind `on-media` controls and dialogs |
 
-## Design Debt
+Measured contrast against `bg` and `bg-sunken`: `fg` 16.8 and 15.9;
+`fg-muted` 6.9 and 6.5; `fg-subtle` 4.9 and 4.6; `accent-text` 5.6 and 5.3;
+`danger`, `warning`, `success` above 5.1 (light). Dark: `fg` 15.6,
+`fg-muted` 7.7, `fg-subtle` 5.3. `fg-faint` is below 4.5 by design and never
+carries information a person must read.
 
-Track durable design debt in `docs/exec-plans/tech-debt-tracker.md`, not in scattered TODOs that do not identify a path or user impact.
+Status colours appear on an icon and its word, never as a filled surface
+larger than a badge. There is no info blue and no secondary hue.
+
+### Type
+
+| Token | Size / line | Weight | Use |
+| --- | --- | --- | --- |
+| `label` | 11 / 16 | 500 | archive labels: date headers, column heads, section eyebrows; Latin text is upper-case with 0.06 em tracking |
+| `caption` | 12 / 16 | 400 | captions, helper text, badges |
+| `body` | 14 / 20 | 400 | everything by default |
+| `body-strong` | 14 / 20 | 500 | row names, button labels |
+| `title` | 16 / 24 | 600 | section and dialog titles |
+| `page` | 20 / 28 | 600 | the page title |
+| `display` | 28 / 36 | 600 | first run only |
+
+Inter for Latin; the system face for Chinese (PingFang SC, Microsoft YaHei,
+Noto Sans SC), with body line height 22 px when the language is Chinese.
+`ui-monospace` at 12.5 px for technical strings. Tabular numerals on every
+count, size, date, and duration. Three weights: 400, 500, 600. No other
+sizes, no arbitrary values, no display typeface.
+
+### Shape, space, depth
+
+- Radius: `sm` 4 px (badges, checkboxes, cover tiles), `md` 6 px (controls,
+  menu items), `lg` 10 px (groups, menus, popovers, dialogs), `full`
+  (people, switches, scrubber). Timeline thumbnails are square.
+- Controls are 32 px high by default, 28 px in dense toolbars and tables,
+  40 px on first-run screens only. Hit targets are at least 28 px.
+- Space is a 4 px grid. Page gutter 24 px. Between sections 32 px. Between a
+  label and its group 8 px.
+- Structure is drawn with hairlines and spacing. Shadows exist at two levels
+  only, both for floating layers: `overlay` (menus, popovers, tooltips) and
+  `modal` (dialogs). Nothing in the page flow has a shadow.
+- Icons: Lucide, 16 px in controls, 18 px in navigation, 1.75 stroke, always
+  the text colour. No filled or coloured icon tiles.
+- Focus: a 2 px `accent` ring with a 2 px offset on every interactive
+  element, the same everywhere.
+
+### Motion
+
+| Token | Enter | Exit | Use |
+| --- | --- | --- | --- |
+| `fast` | 120 ms | 100 ms | hover, press, toggle |
+| `base` | 180 ms | 120 ms | menu, popover, tooltip |
+| `slow` | 240 ms | 160 ms | dialog, side panel, viewer |
+
+Enter with `cubic-bezier(0.2, 0, 0, 1)`, exit with `cubic-bezier(0.4, 0, 1,
+1)`, transform and opacity only. Under reduced motion every transition is an
+opacity change. No animation runs longer than 240 ms or repeats, except a
+spinner on a control that is waiting and the assistant glyph while it works.
+
+## 5. Shell and navigation
+
+- **Sidebar** (220 px, `bg-sunken`): the mark and name; Photos; then
+  *Explore*: Events, People, Places; then *Collections*: Albums, Folders,
+  Tags, Favourites; then Music; then at the foot Utilities, Trash, Settings,
+  a one-line system status, and the account menu. Rows are 32 px. The active
+  row has a 2 px accent bar and `accent-soft` background.
+- **Top bar** (48 px): breadcrumb on the left; one search field in the
+  centre (`Ctrl/Cmd+K`); Upload, the assistant toggle (`Ctrl/Cmd+J`), and
+  notifications on the right. A count badge appears only when the count is
+  above zero.
+- **Page header**: the title in `page` type, optionally one line of facts,
+  actions on the right. No icon beside the title.
+- **Photos is the home page.** There is no dashboard. The system status line
+  in the sidebar is the only ambient operational signal; it reads "Up to
+  date", "Processing 12 files", or "1 item needs attention" and links to
+  Processing.
+- **Administration lives in Settings.** Settings is one area with its own
+  left sub-navigation: *Personal* (Account, Appearance, Assistant), *Library*
+  (Storage, Processing, Cloud import), *Server* (Users, Server, About). The
+  last two groups are visible to administrators only.
+- New navigation labels (Photos, Processing, Favourites, Insights) are
+  registered in the terminology registry before they ship.
+
+## 6. Pages
+
+Verdicts: **keep** (the structure is right; restyle to tokens), **rebuild**
+(same job, new structure), **merge** (the job moves into another page),
+**retire** (removed).
+
+### Library
+
+| Page | Grammar | Verdict | Target |
+| --- | --- | --- | --- |
+| Photos (`/assets`, becomes `/`) | Table | keep | The model Table. Header: "Photos", count; Sort, Repository scope, Filter, Select as quiet controls. Scanning a Repository moves to Storage. Search moves to the top bar and the floating search button goes. Add the right-edge scrubber. |
+| Search results | Table | rebuild | The same grid as Photos under a row of removable filter chips. Text and semantic search share one field; when the semantic capability is unavailable the field still searches names, tags, and text. |
+| Asset viewer | Workbench | rebuild | Solid black. One top bar: close on the left; favourite, share, edit, download, info, more on the right. Info is a 360 px right panel that pushes the image. Previous and next appear at the edges on hover. A filmstrip appears for stacks only. No floating buttons. |
+| Home (`/`) | — | retire | Featured photographs become Events. The map becomes Places. Statistics become Insights. Assistant pins move into the assistant panel. |
+| Collections hub | — | retire | The sidebar lists collections directly; a page of rails repeats it. |
+| Albums | Table | rebuild | Cover tiles, title and count below. "New album" is the one header action. Detail: typographic header, then the grid. |
+| Events | Table | rebuild | Cover tiles titled by date range and place ("12–14 Jun 2025 · Kyoto"), never the word "Event". Detail as Albums. |
+| People | Table | rebuild | Circles, name and count below. Detail: a 64 px circle, name, count, then the grid. Unavailable without Person Recognition: one sentence and a link to Processing. |
+| Places | Workbench | rebuild | A muted, low-saturation map with photograph clusters on the left; the grid of the visible area in a right panel. Selecting a cluster filters the panel. Place names are human names, never geohashes. |
+| Folders | Ledger then Table | rebuild | A tree of rows (name, path, count) grouped by Repository. A folder opens as a Table. |
+| Tags | Ledger then Table | rebuild | Rows (tag, count), sortable. A tag opens as a Table. |
+| Favourites | Table | keep | Photos filtered. |
+| Trash | Table | rebuild | One sentence states the retention period. "Empty trash" is a quiet destructive control in the header, present only when the trash holds something, confirmed by a dialog that states the count. |
+| Utilities | Ledger | rebuild | One group of rows, each a derived view with its count: Duplicates, Documents, Receipts, Illustrations, Edited, Shared links, Insights. No tiles. |
+| Duplicates | Workbench | rebuild | One sentence ("14 sets · 1.2 GB reclaimable"). Each set is a row of the candidates side by side at equal height with their differing facts beneath; keep one, or dismiss the set. |
+| Insights | Ledger | rebuild | Shooting statistics as groups of rows with one straight bar each (focal lengths, bodies and lenses, hours, years). One neutral bar colour. No rings, no heat map. |
+| Shared links | Ledger | rebuild | A table: what is shared, link, expiry, state; Copy as the row action, Revoke in the overflow. State filters above the table carry counts. |
+| Public share (`/s/:token`) | Table | rebuild | Title, owner, count, Download; then the grid; the mark, small, in the footer. No sidebar, no sign-in prompt. |
+| Music | Table and Ledger | rebuild | Tabs: Albums and Artists as cover tiles, Tracks and a playlist as a table (title, artist, album, duration). A 64 px player bar is docked at the bottom and reserves its space. No hero card. The expanded player is a Moment. |
+
+### Tools
+
+| Page | Grammar | Verdict | Target |
+| --- | --- | --- | --- |
+| Studio | Workbench | rebuild | Entered from a photograph ("Edit"), not from the sidebar. The canvas on `media-surround`; tools in a left rail; properties in a right panel; Export in the top bar opens a dialog with presets and a live size estimate. The landing page with tool cards is retired; past edits are the "Edited" view in Utilities. |
+| Upload | — | rebuild | Not a page. The top-bar button or a drop anywhere opens a dialog: target Repository, the files, Upload. Progress lives in a tray at the bottom right that survives navigation and summarises remaining, uploaded, duplicates, failed, with retry. History is in Processing. |
+| Assistant | — | rebuild | A right panel, 400 px, resizable, toggled from the top bar; it can be maximised. Header: the glyph, "Assistant", state. Results render inline; a result can be pinned and pins are a tab of the panel. When the assistant is disabled the panel says so in one sentence with a link to Settings, and the toggle stays quiet. The dashed board and the large pyramid are retired. Every assistant feature has a path without it. |
+| Notifications | Ledger | rebuild | A popover of rows (what happened, when, one action), newest first, with "See all" opening Processing. |
+
+### Settings and administration
+
+All Ledger. The current Settings page is the model: keep its two-column
+sections and grouped rows, move its tabs to the left sub-navigation, and
+replace the coloured icon tiles with plain icons.
+
+| Section | Verdict | Target |
+| --- | --- | --- |
+| Account | keep | Profile, then Security rows (Password, Authenticator app, Passkeys) each opening a dialog. |
+| Appearance | rebuild | Theme (Light, Dark, System), Language, Region. Three rows. The theme gallery is retired. |
+| Assistant | keep | Enablement, provider, model. The first row says what the assistant can do and that the library works without it. |
+| Storage (`/storage`) | rebuild | Status sentence ("All storage is reachable · 53.1 GB free · checked 05:18"). An attention group when a location is unreachable or a Repository has missing files. Then one group per Storage Location: name, path in monospace, a capacity bar with used, total, and free. Its Repositories are rows: name; "301 items · scanned 2 h ago"; a state word only when not normal; one contextual action (Scan, Review missing, Reconnect); the rest in the overflow. Missing and trash counts appear only when above zero and link to their views. "Add Repository" is the page action and stays a four-step dialog. History is an Activity section written as sentences. |
+| Processing (`/server-monitor`) | rebuild | Status sentence ("Up to date · 301 items · last activity just now", or "1 file needs attention · 12 waiting"). An attention group listing each failed or stalled item with its error in plain words, Retry, and Details. Then a Pipeline table: stage; waiting, running, failed as tabular numbers with zeros muted; last activity. Then Indexing: one row per capability with a straight bar, "0 of 260", and Reindex; a capability without a node says "Needs a Lumen node" instead of a bar. Then Lumen nodes: a table of name, address, state, capabilities. Diagnostics is a header action. The tray animation, the overview tiles, the grid charts, and the orbit are retired. |
+| Cloud import | keep | Sources as rows with state and one action. |
+| Users | keep | A table (name, role, state, last sign-in); a row opens the detail as today. |
+| Server | keep | Grouped rows. The unencrypted-connection notice is an Alert with `fg` text and a warning icon. |
+| About | keep | Version, licences, links. |
+
+### Entry
+
+| Page | Verdict | Target |
+| --- | --- | --- |
+| Sign in, register, MFA, password change | keep | One centred 360 px column on `bg`, no card and no shadow: the mark, the title, the fields, one ink button. Warnings use the standard Alert with readable text. |
+| First-run setup | rebuild | At most five steps with the count visible; account first, storage second, everything else skippable. The final step shows the first photographs arriving. |
+| Not found, error | keep | One sentence, one action. |
+
+## 7. What is retired, and why
+
+| Retired | Reason |
+| --- | --- |
+| The processing tray animation, the capability orbit, the grid ("waffle") charts, the overview stat tiles | Rule 4. They decorate numbers that are mostly zero and hide the one thing that needs attention. |
+| The Home board and its statistics rings | The timeline is the home; a customisable board is a power-user feature few people configure, and the rings encode quantity as angle in four hues. |
+| Gradient icon tiles (Utilities, Places, empty collections) | Rule 2. A tile without a photograph carries a single word in a large box. |
+| Cover scrims, stacked-paper album covers, hover zoom, 28 px radii | They alter or obscure the photograph. |
+| The large pyramid, the pulsing live dot, looping entrance effects | Rule 5. The glyph stays, static. |
+| The stock theme gallery | Section 4. |
+| Blue and purple in controls and badges | Rule 3. |
+| Dashed empty-state boxes with icon tiles | One empty state everywhere: a title, one sentence, at most one action, left-aligned in the content column. |
+| Coloured icon tiles in Settings rows | Rule 2 and rule 3. |
+
+## 8. Building it
+
+- Controls come from `@lumilio/ui` and nowhere else. Which primitive serves
+  which job, and the states every surface must handle, are in the
+  `lumilio-ui` skill once the plan's first phase lands; until then the plan
+  holds them.
+- A page is assembled from the three grammars' patterns (`TablePage`,
+  `LedgerPage` with `Section`, `Group`, `Row`, and `WorkbenchPage`). A page
+  does not lay itself out.
+- Keep pages thin, keep domain behaviour in feature hooks, use TanStack
+  Query lifecycle states, keep copy in i18n, and take product terms from the
+  terminology registry.
+
+## 9. Before calling a screen done
+
+- It is one grammar, and you can say which.
+- Remove every photograph: what is left is neutral, with orange only on the
+  selected, focused, or active thing.
+- A status page answers "does anything need me?" in its first sentence.
+- Loading, empty, filtered-empty, and error are each designed, and no
+  control changes size while it waits.
+- Every size, colour, radius, and duration is a token from section 4.
+- It reads correctly in Light and Dark, in English and Chinese, at 1280 px
+  and at 390 px.
+- Nothing is moving.
