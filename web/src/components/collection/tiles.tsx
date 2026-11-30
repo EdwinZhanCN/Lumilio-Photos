@@ -115,9 +115,9 @@ export interface TileGridProps {
 }
 
 const minTileClass: Record<NonNullable<TileGridProps["minTile"]>, string> = {
-  120: "grid-cols-[repeat(auto-fill,minmax(120px,1fr))]",
-  180: "grid-cols-[repeat(auto-fill,minmax(180px,1fr))]",
-  240: "grid-cols-[repeat(auto-fill,minmax(240px,1fr))]",
+  120: "grid-cols-3 sm:grid-cols-[repeat(auto-fill,minmax(120px,1fr))]",
+  180: "grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]",
+  240: "grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]",
 };
 
 /** The grid that cover tiles and people sit in. */

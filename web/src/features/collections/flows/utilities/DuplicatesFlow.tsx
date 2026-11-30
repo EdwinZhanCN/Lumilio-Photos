@@ -96,7 +96,7 @@ function DuplicatesContent() {
 
   return (
     <WorkbenchPage surround="page" bar={bar}>
-      <div className="absolute inset-0 overflow-y-auto">
+      <div className="relative h-full min-h-96 overflow-y-auto">
         <div className="flex flex-col gap-6 px-6 py-6">
           {summaryQuery.isError ? (
             <Alert

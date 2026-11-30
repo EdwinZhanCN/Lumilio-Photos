@@ -244,7 +244,7 @@ function PlacesContent() {
       panel={stacked ? undefined : panel}
       footer={stacked ? panel : undefined}
     >
-      <div className="absolute inset-0">
+      <div className="relative h-full min-h-72">
         <MapComponent
           key={`${scopedRepositoryId ?? "all"}:${focusKey}:${initialCenter?.join(",") ?? "default"}`}
           photoLocations={photoLocations}

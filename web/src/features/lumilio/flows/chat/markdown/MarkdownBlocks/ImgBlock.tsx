@@ -2,13 +2,14 @@ import { useState, type ComponentPropsWithoutRef } from "react";
 import { Skeleton } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n.tsx";
 
-type ImgBlockProps = Omit<ComponentPropsWithoutRef<"img">, "src"> & {
-  src?: string | Blob;
+type ImgBlockProps = ComponentPropsWithoutRef<"img"> & {
+  /** The markdown syntax node the renderer passes; never a DOM attribute. */
+  node?: unknown;
 };
 
 /** An image in an assistant reply. Photographs are the only pictures, so it
  * sits square-cornered with a quiet caption and a plain failure line. */
-export function Img({ src, alt = "", title, className = "", ...props }: ImgBlockProps) {
+export function Img({ src, alt = "", title, className = "", node: _node, ...props }: ImgBlockProps) {
   const { t } = useI18n();
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);

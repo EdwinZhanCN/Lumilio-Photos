@@ -48,13 +48,13 @@ describe("Places", () => {
 
   it("filters the panel to a selected cluster and clears it with its chip", async () => {
     serve(
-      [point("a", 0), point("b", 0.00001), point("c", 0.00002)],
+      [point("a", 0), point("b", 0.00001), point("c", 0.00002), point("far", 0.5)],
       [
         {
           cluster_id: "c1",
           centroid_latitude: 37.7749,
           centroid_longitude: -122.4194,
-          photo_count: 3,
+          photo_count: 4,
           geocode_status: "resolved",
           city: "San Francisco",
         },
