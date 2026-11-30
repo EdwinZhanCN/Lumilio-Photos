@@ -104,7 +104,7 @@ gate produces the real baselines.
   `outline`, `ghost`, `danger`, `link`. `size`: `sm` 28 px, `md` 32 px,
   `lg` 40 px. `pending` disables a second activation and keeps the width.
 - **Pattern catalogue.** `TablePage`, `LedgerPage`, `Section`, `Group`,
-  `Row`, `Facts`, `StatusSentence`, `AttentionGroup`, `CapacityBar`, `WorkbenchPage`,
+  `Row`, `SpecStrip`, `DefinitionList`, `Timestamp`, `StatusSentence`, `AttentionGroup`, `CapacityBar`, `WorkbenchPage`,
   `SidePanel`, `PageHeader`, `CoverTile`, `PersonTile`, `SelectionBar`,
   `EmptyState`, `CollectionState`. The media grid stays in
   `features/assets` behind its public entry.
@@ -131,8 +131,11 @@ gate produces the real baselines.
   | learn that an action finished | toast, 5 s | an alert |
   | follow background work | the upload tray, the sidebar status line, Processing | a toast |
   | look at photographs | the media grid | a table |
-  | compare entities with 3 or more attributes | `Table` in a `Group` | cards |
-  | scan entities with 1–2 facts and one action | `Row`s in a `Group` | a table, cards |
+  | list entities that share one or more facts | `Row`s with cells in a `Group`; a header row from two cells up | cards, facts joined in a line |
+  | show several measurements of one object | `SpecStrip` | a joined line |
+  | show properties and their values | `DefinitionList` | a joined line |
+  | show a kind, format, or state | `Badge` | text in a joined line |
+  | show when something happened | `Timestamp` in the trailing cell | text in a joined line |
   | browse collections that have a cover | `CoverTile`s | rows |
 
   One `ink` button per surface. In a dialog footer the order is Cancel,
@@ -154,7 +157,9 @@ gate produces the real baselines.
   failing and a passing fixture each. Gated outside `src/ui`: daisyUI
   component classes; `@base-ui/react` imports; `<dialog>`; arbitrary font
   sizes and radii; `text-base-content/N`; named Tailwind radius and shadow
-  steps; fixed palette colours. Existing uses are recorded per file in a
+  steps; fixed palette colours. Gated everywhere, including locale files:
+  a middle dot, bullet, or pipe used to join facts in JSX text or a
+  translation value. Existing uses are recorded per file in a
   baseline when a rule turns on; the baseline can lose entries and never
   gain them. No new Task target is added.
 - **Data stays honest.** A rebuilt page never invents a number to fill a

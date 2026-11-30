@@ -79,13 +79,15 @@ page that exists today is the model.
   label and a one-sentence description in a left column (240 px) and its
   content on the right; on narrow screens the label stacks above.
 - Content is a **group**: a hairline-bordered list of rows, 10 px radius, no
-  shadow. A row is 44 px (56 px with a second line): name, one line of fact
-  in muted text, then on the right a state word and at most one action. Rare
-  actions go in an overflow menu. Destructive actions sit last in a group or
-  in the overflow, never beside the primary action.
-- When rows share three or more comparable attributes, the group is a table
-  with the same row height, hairline separators, and right-aligned tabular
-  numerals. No zebra striping, no cards around a table.
+  shadow. A row is 44 px (56 px with a description): a name, optionally one
+  sentence that explains what the thing is, then on the right its facts in
+  cells, a state badge when the state is not normal, and at most one action.
+  Rare actions go in an overflow menu. Destructive actions sit last in a
+  group or in the overflow, never beside the primary action.
+- A fact that every row has is a column. Cells sit at the same position in
+  every row of a group, numerals are tabular and right-aligned, and the
+  group gains a header row in `label` type as soon as it has two cells. No
+  zebra striping, no cards around a table.
 - A status page begins with a status sentence, then an **attention** group
   that exists only while something needs the person, then the full detail.
   The healthy state is said in words ("Everything is processed").
@@ -93,17 +95,30 @@ page that exists today is the model.
   shows its name and a dash, not a badge.
 - State is a word with an icon. It takes a colour only when it is a warning
   or a failure. "Idle", "Available", "Active" are plain muted text.
-- A status sentence is a real sentence, with a verb and a full stop. It is
-  never a run of fragments joined by a separator.
-- A middle dot joins at most three short facts of the same kind in a caption
-  ("301 items · scanned 2 h ago"), and nothing else: not a label and its
-  value, not a title, not a button, not a sentence. The `Facts` pattern draws
-  it between separately translated items and hides it from assistive
-  technology; it is never typed into a translation string, where in Chinese
-  it would read as the name-separating interpunct and may render full-width.
+- A status sentence is a real sentence, with a verb and a full stop.
 - Technical strings (paths, hosts, identifiers) are monospace and are shown
   only where a person needs to copy or recognise them. Internal action names
   and actor identifiers are never shown; history reads as sentences.
+
+### Placing facts
+
+No character ever joins two facts: no middle dot, bullet, pipe, slash, or
+dash. A separator is what is left when nobody decided how two facts relate.
+Decide the relation and use its form.
+
+| The relation | Its form |
+| --- | --- |
+| A name and what qualifies it | two lines: the name, then the qualifier in `caption` beneath (the viewer shows the date, then "7,735 of 7,766") |
+| A count that belongs to a title | the number after the title, muted, set apart by space and weight ("Photos 301") |
+| Facts every item of a list has | a column each (see Ledger) |
+| Several measurements of one object | a **spec strip**: equal fixed slots on one line, a dash in the slot of a missing value, so the eye learns where each measurement lives |
+| A property and its value | a **definition list**: a label column in `fg-subtle`, a value column |
+| A kind or format | a neutral outlined **badge** (RAW, PNG, Video) |
+| A state | a state badge, per the Ledger rules |
+| When something happened | a **timestamp** in the trailing cell: relative text, the exact time on hover |
+| A place in a hierarchy | a breadcrumb with chevrons |
+| What a thing is | one static sentence under its name |
+| What is going on | a sentence |
 
 ### Workbench: pages built around one object
 
@@ -113,8 +128,8 @@ The asset viewer, Studio, the Places map, duplicate review.
   the object. Closing all panels leaves only the object and one thin bar.
 - The surround is achromatic so that colour judgement is not biased: black
   in the viewer, `oklch(24% 0 0)` in Studio, regardless of theme.
-- Tools are icons with tooltips in one bar; properties are a Ledger group in
-  a 360 px side panel.
+- Tools are icons with tooltips in one bar; properties are a spec strip and a definition list
+  in a 360 px side panel.
 
 ### Moments
 
@@ -263,7 +278,7 @@ Verdicts: **keep** (the structure is right; restyle to tokens), **rebuild**
 | Home (`/`) | — | retire | Featured photographs become Events. The map becomes Places. Statistics become Insights. Assistant pins move into the assistant panel. |
 | Collections hub | — | retire | The sidebar lists collections directly; a page of rails repeats it. |
 | Albums | Table | rebuild | Cover tiles, title and count below. "New album" is the one header action. Detail: typographic header, then the grid. |
-| Events | Table | rebuild | Cover tiles titled by date range and place ("12–14 Jun 2025, Kyoto"), never the word "Event". Detail as Albums. |
+| Events | Table | rebuild | Cover tiles titled by date range ("12–14 Jun 2025"), with the place on the line beneath and the count at its right end; never the word "Event". Detail as Albums. |
 | People | Table | rebuild | Circles, name and count below. Detail: a 64 px circle, name, count, then the grid. Unavailable without Person Recognition: one sentence and a link to Processing. |
 | Places | Workbench | rebuild | A muted, low-saturation map with photograph clusters on the left; the grid of the visible area in a right panel. Selecting a cluster filters the panel. Place names are human names, never geohashes. |
 | Folders | Ledger then Table | rebuild | A tree of rows (name, path, count) grouped by Repository. A folder opens as a Table. |
@@ -297,7 +312,7 @@ replace the coloured icon tiles with plain icons.
 | Account | keep | Profile, then Security rows (Password, Authenticator app, Passkeys) each opening a dialog. |
 | Appearance | rebuild | Theme (Light, Dark, System), Language, Region. Three rows. The theme gallery is retired. |
 | Assistant | keep | Enablement, provider, model. The first row says what the assistant can do and that the library works without it. |
-| Storage (`/storage`) | rebuild | Status sentence ("All storage is reachable, with 53.1 GB free."), with the time of the last check as a caption. An attention group when a location is unreachable or a Repository has missing files. Then one group per Storage Location: name, path in monospace, a capacity bar with used, total, and free. Its Repositories are rows: name; "301 items · scanned 2 h ago"; a state word only when not normal; one contextual action (Scan, Review missing, Reconnect); the rest in the overflow. Missing and trash counts appear only when above zero and link to their views. "Add Repository" is the page action and stays a four-step dialog. History is an Activity section written as sentences. |
+| Storage (`/storage`) | rebuild | Status sentence ("All storage is reachable, with 53.1 GB free."), with the time of the last check as a caption. An attention group when a location is unreachable or a Repository has missing files. Then one group per Storage Location: name, path in monospace beneath it, a capacity bar, and a spec strip of used, free, and total. Its Repositories are a table: name, items, last scan, a state badge only when not normal, and one contextual action (Scan, Review missing, Reconnect) with the rest in the overflow. Missing and trash counts appear only when above zero and link to their views. "Add Repository" is the page action and stays a four-step dialog. History is an Activity section written as sentences. |
 | Processing (`/server-monitor`) | rebuild | Status sentence ("Everything is processed." or "1 file needs attention and 12 are waiting."). An attention group listing each failed or stalled item with its error in plain words, Retry, and Details. Then a Pipeline table: stage; waiting, running, failed as tabular numbers with zeros muted; last activity. Then Indexing: one row per capability with a straight bar, "0 of 260", and Reindex; a capability without a node says "Needs a Lumen node" instead of a bar. Then Lumen nodes: a table of name, address, state, capabilities. Diagnostics is a header action. The tray animation, the overview tiles, the grid charts, and the orbit are retired. |
 | Cloud import | keep | Sources as rows with state and one action. |
 | Users | keep | A table (name, role, state, last sign-in); a row opens the detail as today. |
