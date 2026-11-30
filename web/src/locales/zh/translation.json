@@ -191,9 +191,6 @@
         "stackSuccess_other": "已堆叠 {{count}} 个资源。"
       },
       "moreActions": "更多操作",
-      "scan": {
-        "label": ""
-      },
       "scope": {
         "title": "资源库范围"
       },
@@ -496,7 +493,9 @@
     "ruler": {
       "count_other": "{{count}} 个资源"
     },
-    "searchAriaLabel": "",
+    "searchByImage": {
+      "entry": "以图搜图…"
+    },
     "searchByImageChipFallback": "已选照片",
     "stackCarousel": {
       "error": "堆叠资源暂时不可用。",

@@ -196,9 +196,6 @@
         "stackSuccess_other": "Stacked {{count}} assets."
       },
       "moreActions": "More actions",
-      "scan": {
-        "label": "assets.assetsPageHeader.scan.label"
-      },
       "scope": {
         "title": "Gallery scope"
       },
@@ -511,7 +508,9 @@
       "count_one": "{{count}} asset",
       "count_other": "{{count}} assets"
     },
-    "searchAriaLabel": "assets.searchAriaLabel",
+    "searchByImage": {
+      "entry": "Search by image…"
+    },
     "searchByImageChipFallback": "Selected photo",
     "stackCarousel": {
       "error": "Stack assets are temporarily unavailable.",

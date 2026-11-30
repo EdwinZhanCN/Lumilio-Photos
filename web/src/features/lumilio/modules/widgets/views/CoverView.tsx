@@ -1,7 +1,7 @@
 import { Skeleton } from "@lumilio/ui";
 import { SpecStrip } from "@/components/ledger";
 import { useI18n } from "@/lib/i18n.tsx";
-import { dateRangeLabel, fmt, typeCount } from "../format";
+import { dateRangeLabel, fmt } from "../format";
 import type { ViewBodyProps } from "../types";
 import { useWidgetAssetsPreview } from "../useWidgetAssets";
 import { WidgetAssetThumbnail } from "../WidgetAssetThumbnail";
@@ -15,7 +15,6 @@ export function CoverView({ data, source }: ViewBodyProps) {
   const cover = assets[0];
 
   const facets = data.facets;
-  const videoCount = typeCount(facets?.types, "video");
 
   return (
     <div className="flex h-full flex-col gap-2">
@@ -38,7 +37,6 @@ export function CoverView({ data, source }: ViewBodyProps) {
             label: t("lumilio.widgets.fact.liked", "Liked"),
             value: fmt(facets?.liked_count ?? 0, locale),
           },
-          { label: t("lumilio.widgets.fact.videos", "Videos"), value: fmt(videoCount, locale) },
         ]}
       />
     </div>
