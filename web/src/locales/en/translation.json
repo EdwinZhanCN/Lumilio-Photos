@@ -852,15 +852,30 @@
       "bindFailed": "Unable to connect cloud source.",
       "bound": "Cloud source connected and its first import started.",
       "cancel": "Cancel",
+      "cancelFailed": "Unable to cancel the import.",
+      "columns": {
+        "account": "Account",
+        "album": "Remote album",
+        "failed": "Failed",
+        "imported": "Imported"
+      },
       "connectAndImport": "Connect and import",
       "credential": "Cloud account",
       "empty": "No cloud source is connected to this Repository.",
-      "failed": "failed",
-      "imported": "imported",
+      "importFailed": "Unable to start the import.",
       "importNow": "Import now",
+      "loadError": "Cloud sources could not be loaded.",
       "resume": "Resume",
-      "scope": "Remote scope",
+      "resumeFailed": "Unable to resume the import.",
       "selectCredential": "Select a connected account",
+      "status": {
+        "cancelled": "Cancelled",
+        "cancelling": "Cancelling",
+        "failed": "Failed",
+        "interrupted": "Interrupted",
+        "queued": "Queued",
+        "running": "Importing"
+      },
       "title": "Cloud sources"
     }
   },
@@ -1144,7 +1159,6 @@
   "common": {
     "back": "Back",
     "cancel": "Cancel",
-    "clickToEdit": "Click to edit",
     "close": "Close",
     "confirm": "Confirm",
     "copied": "Copied",
@@ -1153,19 +1167,13 @@
     "delete": "Delete",
     "done": "Done",
     "edit": "Edit",
-    "emptyState": {
-      "description": "Items will appear here when available.",
-      "title": "Nothing here yet"
-    },
     "error": "Error",
     "loading": "Loading...",
-    "loadMore": "Load More",
     "moreActions": "More actions",
     "na": "N/A",
     "next": "Next",
     "notAvailable": "N/A",
     "open": "Open",
-    "pressCtrlEnterToSave": "Press Ctrl+Enter to save",
     "previous": "Previous",
     "remove": "Remove",
     "retry": "Retry",
@@ -1243,17 +1251,6 @@
       "assets_other": "{{count}} assets"
     },
     "summaryLoadError": "The totals could not be loaded. {{message}}"
-  },
-  "errorFallback": {
-    "copied": "Copied!",
-    "copiedToast": "Copied error details to clipboard.",
-    "copyDetails": "Copy details",
-    "defaultMessage": "Something went wrong. Please try again.",
-    "goHome": "Go home",
-    "reportIssue": "Report issue",
-    "toggleDetails": "Toggle error details",
-    "tryAgain": "Try again",
-    "viewDetails": "View technical details"
   },
   "events": {
     "addMedia": "Add assets",

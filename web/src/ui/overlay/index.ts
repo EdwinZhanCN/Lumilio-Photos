@@ -27,4 +27,11 @@ export {
 } from "./Menu";
 export { Popover, type PopoverProps } from "./Popover";
 export { Drawer, type DrawerProps, type DrawerSide } from "./Drawer";
-export { OverlayLayer, useOverlayLevel, type OverlayLevel } from "./layer";
+export {
+  OverlayLayer,
+  ThemeScope,
+  ThemeScopeProvider,
+  useOverlayLevel,
+  type OverlayLevel,
+  type ThemeScopeName,
+} from "./layer";

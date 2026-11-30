@@ -1,5 +1,6 @@
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import type { ReactElement, ReactNode } from "react";
+import { useThemeScopeProps } from "./layer";
 
 export interface TooltipProps {
   /** One optional sentence. Never something required to proceed. */
@@ -26,7 +27,7 @@ export function Tooltip({
   return (
     <BaseTooltip.Root>
       <BaseTooltip.Trigger render={children as ReactElement<Record<string, unknown>>} />
-      <BaseTooltip.Portal>
+      <BaseTooltip.Portal {...useThemeScopeProps()}>
         <BaseTooltip.Positioner side={side} align={align} sideOffset={6} className="z-tooltip">
           <BaseTooltip.Popup
             className={

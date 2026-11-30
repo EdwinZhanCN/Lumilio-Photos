@@ -15,6 +15,7 @@ import {
   wrapperFocusRing,
 } from "./controlStyles";
 import { useFieldControl } from "./Field";
+import { useThemeScopeProps } from "../overlay/layer";
 
 export interface ComboboxOption {
   value: string;
@@ -124,7 +125,7 @@ export function Combobox(props: ComboboxProps) {
   );
 
   const popup = (
-    <BaseCombobox.Portal>
+    <BaseCombobox.Portal {...useThemeScopeProps()}>
       <BaseCombobox.Positioner anchor={anchorRef} sideOffset={4} className={popupLayer}>
         <BaseCombobox.Popup className={popupSurface}>
           <BaseCombobox.Empty className="px-2 py-1.5 text-body text-fg-muted empty:hidden">

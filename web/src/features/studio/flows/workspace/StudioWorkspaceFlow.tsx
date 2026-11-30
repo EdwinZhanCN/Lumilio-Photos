@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { Button } from "@lumilio/ui";
+import { Button, ThemeScopeProvider } from "@lumilio/ui";
 import { PhotoPickerDialog } from "@/features/assets/picker";
 import { WorkbenchPage } from "@/components/page";
 import { useI18n } from "@/lib/i18n";
@@ -66,29 +66,31 @@ export function StudioEditMvp(): React.JSX.Element {
   }
 
   return (
-    <div data-theme="dark" className="h-full overflow-hidden" data-screen-label="Studio">
-      <WorkbenchPage surround="surround">
-        <div className="flex h-full flex-col items-start justify-center gap-4 p-6">
-          <p className="text-body text-on-media">
-            {t("studio.empty.sentence", { defaultValue: "Choose an asset to edit." })}
-          </p>
-          <Button variant="ink" onClick={() => setPickerOpen(true)}>
-            {t("studio.empty.action", { defaultValue: "Choose asset" })}
-          </Button>
-        </div>
-      </WorkbenchPage>
-      <PhotoPickerDialog
-        open={pickerOpen}
-        onOpenChange={setPickerOpen}
-        scopeId="studio:editor"
-        title={t("studio.pickPhoto", { defaultValue: "Choose an asset to edit." })}
-        // No composition filter: the editor's working source comes from the
-        // server export endpoint, which decodes RAW via its embedded preview,
-        // so every photo is editable regardless of component makeup.
-        initialFilters={{ type: "PHOTO" }}
-        lockedFields={["type"]}
-        onSelect={handlePicked}
-      />
-    </div>
+    <ThemeScopeProvider theme="dark">
+      <div data-theme="dark" className="h-full overflow-hidden" data-screen-label="Studio">
+        <WorkbenchPage surround="surround">
+          <div className="flex h-full flex-col items-start justify-center gap-4 p-6">
+            <p className="text-body text-on-media">
+              {t("studio.empty.sentence", { defaultValue: "Choose an asset to edit." })}
+            </p>
+            <Button variant="ink" onClick={() => setPickerOpen(true)}>
+              {t("studio.empty.action", { defaultValue: "Choose asset" })}
+            </Button>
+          </div>
+        </WorkbenchPage>
+        <PhotoPickerDialog
+          open={pickerOpen}
+          onOpenChange={setPickerOpen}
+          scopeId="studio:editor"
+          title={t("studio.pickPhoto", { defaultValue: "Choose an asset to edit." })}
+          // No composition filter: the editor's working source comes from the
+          // server export endpoint, which decodes RAW via its embedded preview,
+          // so every photo is editable regardless of component makeup.
+          initialFilters={{ type: "PHOTO" }}
+          lockedFields={["type"]}
+          onSelect={handlePicked}
+        />
+      </div>
+    </ThemeScopeProvider>
   );
 }

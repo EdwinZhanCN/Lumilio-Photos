@@ -3,7 +3,13 @@ import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { IconButton } from "../button";
 import { useUiStrings } from "../strings";
-import { OverlayLayer, modalLayerClass, useLayerStack, useOverlayLevel } from "./layer";
+import {
+  OverlayLayer,
+  modalLayerClass,
+  useLayerStack,
+  useOverlayLevel,
+  useThemeScopeProps,
+} from "./layer";
 
 export type DrawerSide = "left" | "right" | "bottom";
 
@@ -46,23 +52,25 @@ export function Drawer({ open, onOpenChange, side = "right", title, children }: 
         onOpenChange(next);
       }}
     >
-      <BaseDrawer.Portal>
+      <BaseDrawer.Portal {...useThemeScopeProps()}>
         <BaseDrawer.Backdrop
           className={`fixed inset-0 bg-scrim ${layer} transition-opacity duration-slow ease-enter data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-slow-exit data-ending-style:ease-exit`}
         />
-        <BaseDrawer.Popup
-          className={`fixed ${layer} flex flex-col border-border bg-bg-raised text-fg shadow-modal outline-none transition-transform duration-slow ease-enter data-ending-style:duration-slow-exit data-ending-style:ease-exit ${sideClass[side]}`}
-        >
-          <OverlayLayer level={level === "lightbox" ? "lightbox" : "modal"}>
-            <header className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
-              <BaseDrawer.Title className="text-title">{title}</BaseDrawer.Title>
-              <BaseDrawer.Close
-                render={<IconButton label={strings.close} icon={<X />} tooltip={false} />}
-              />
-            </header>
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">{children}</div>
-          </OverlayLayer>
-        </BaseDrawer.Popup>
+        <BaseDrawer.Viewport className={`pointer-events-none fixed inset-0 ${layer}`}>
+          <BaseDrawer.Popup
+            className={`pointer-events-auto fixed ${layer} flex flex-col border-border bg-bg-raised text-fg shadow-modal outline-none transition-transform duration-slow ease-enter data-ending-style:duration-slow-exit data-ending-style:ease-exit ${sideClass[side]}`}
+          >
+            <OverlayLayer level={level === "lightbox" ? "lightbox" : "modal"}>
+              <header className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
+                <BaseDrawer.Title className="text-title">{title}</BaseDrawer.Title>
+                <BaseDrawer.Close
+                  render={<IconButton label={strings.close} icon={<X />} tooltip={false} />}
+                />
+              </header>
+              <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">{children}</div>
+            </OverlayLayer>
+          </BaseDrawer.Popup>
+        </BaseDrawer.Viewport>
       </BaseDrawer.Portal>
     </BaseDrawer.Root>
   );

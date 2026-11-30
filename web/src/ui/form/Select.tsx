@@ -13,6 +13,7 @@ import {
   type ControlSize,
 } from "./controlStyles";
 import { useFieldControl } from "./Field";
+import { useThemeScopeProps } from "../overlay/layer";
 
 export interface SelectOption {
   value: string;
@@ -91,7 +92,7 @@ export function Select({
           <ChevronsUpDown aria-hidden="true" className="size-4" />
         </BaseSelect.Icon>
       </BaseSelect.Trigger>
-      <BaseSelect.Portal>
+      <BaseSelect.Portal {...useThemeScopeProps()}>
         <BaseSelect.Positioner sideOffset={4} alignItemWithTrigger={false} className={popupLayer}>
           <BaseSelect.Popup className={popupSurface}>
             <BaseSelect.List className="outline-none">

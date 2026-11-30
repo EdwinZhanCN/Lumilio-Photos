@@ -45,6 +45,7 @@ import { CropOverlay } from "./crop/CropOverlay";
 import { TextOverlay } from "./text/TextOverlay";
 import { getAspectRatio } from "../../modules/crop/cropMath";
 import { displayedFrameSize } from "../../modules/rendering/coordinateSystem";
+import { ThemeScopeProvider } from "@lumilio/ui";
 import {
   estimateDepthField,
   disposeDepthPipeline,
@@ -974,75 +975,77 @@ export function StudioEditor({
   // `data-theme="dark"` gives every primitive inside Studio the neutral dark
   // token set whatever the app theme is, so colour judgement is not biased.
   return (
-    <div data-theme="dark" className="h-full min-h-0" data-screen-label="Studio Editor">
-      <WorkbenchPage
-        surround="surround"
-        bar={
-          <TopBar
-            fileName={fileName}
-            saveState={saveState}
-            canUndo={history.length > 0}
-            beforeActive={showOriginal}
-            isSaving={isSaving}
-            exportDisabled={!ready || isLoadingAsset || exportOpen}
-            panelOpen={panelOpen}
-            infoActive={view === "info"}
-            onBack={onBack}
-            onUndo={undo}
-            onBeforeDown={() => setShowOriginal(true)}
-            onBeforeUp={() => setShowOriginal(false)}
-            onSave={handleSave}
-            onExport={() => setExportOpen(true)}
-            onTogglePanel={() => setPanelOpenChoice(!panelOpen)}
-            onToggleInfo={() => selectView("info")}
-          />
-        }
-        leftRail={
-          narrow ? undefined : (
-            <ToolRail orientation="rail" active={activeView} onSelect={selectView} />
-          )
-        }
-        panel={panel}
-        footer={
-          <>
-            <StatusBar
-              zoom={zoom}
-              dimensions={dimensionsText}
-              engine={renderEngine}
-              busy={isLoadingAsset || isRendering}
-              error={error}
-              onDismissError={() => setError(null)}
+    <ThemeScopeProvider theme="dark">
+      <div data-theme="dark" className="h-full min-h-0" data-screen-label="Studio Editor">
+        <WorkbenchPage
+          surround="surround"
+          bar={
+            <TopBar
+              fileName={fileName}
+              saveState={saveState}
+              canUndo={history.length > 0}
+              beforeActive={showOriginal}
+              isSaving={isSaving}
+              exportDisabled={!ready || isLoadingAsset || exportOpen}
+              panelOpen={panelOpen}
+              infoActive={view === "info"}
+              onBack={onBack}
+              onUndo={undo}
+              onBeforeDown={() => setShowOriginal(true)}
+              onBeforeUp={() => setShowOriginal(false)}
+              onSave={handleSave}
+              onExport={() => setExportOpen(true)}
+              onTogglePanel={() => setPanelOpenChoice(!panelOpen)}
+              onToggleInfo={() => selectView("info")}
             />
-            {narrow ? (
-              <ToolRail orientation="row" active={activeView} onSelect={selectView} />
-            ) : null}
-          </>
-        }
-      >
-        <Viewport
-          onCanvasReady={handleCanvasReady}
-          canvasKey={assetId}
-          originalUrl={originalPreviewUrl}
-          showOriginal={showOriginal}
-          outputAspect={outputAspect}
-          originalAspect={originalAspect}
-          ready={ready}
-          zoom={zoom}
-          fileName={fileName}
-          overlay={viewportOverlay}
-        />
-      </WorkbenchPage>
+          }
+          leftRail={
+            narrow ? undefined : (
+              <ToolRail orientation="rail" active={activeView} onSelect={selectView} />
+            )
+          }
+          panel={panel}
+          footer={
+            <>
+              <StatusBar
+                zoom={zoom}
+                dimensions={dimensionsText}
+                engine={renderEngine}
+                busy={isLoadingAsset || isRendering}
+                error={error}
+                onDismissError={() => setError(null)}
+              />
+              {narrow ? (
+                <ToolRail orientation="row" active={activeView} onSelect={selectView} />
+              ) : null}
+            </>
+          }
+        >
+          <Viewport
+            onCanvasReady={handleCanvasReady}
+            canvasKey={assetId}
+            originalUrl={originalPreviewUrl}
+            showOriginal={showOriginal}
+            outputAspect={outputAspect}
+            originalAspect={originalAspect}
+            ready={ready}
+            zoom={zoom}
+            fileName={fileName}
+            overlay={viewportOverlay}
+          />
+        </WorkbenchPage>
 
-      <StudioExportDialog
-        open={exportOpen}
-        settings={exportSettings}
-        onChange={setExportSettings}
-        sourceWidth={exportSource.width}
-        sourceHeight={exportSource.height}
-        onExport={handleExport}
-        onNotice={(message) => showMessage("info", message)}
-        onClose={() => setExportOpen(false)}
-      />
-    </div>
+        <StudioExportDialog
+          open={exportOpen}
+          settings={exportSettings}
+          onChange={setExportSettings}
+          sourceWidth={exportSource.width}
+          sourceHeight={exportSource.height}
+          onExport={handleExport}
+          onNotice={(message) => showMessage("info", message)}
+          onClose={() => setExportOpen(false)}
+        />
+      </div>
+    </ThemeScopeProvider>
   );
 }

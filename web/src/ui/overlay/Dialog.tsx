@@ -3,7 +3,13 @@ import { X } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import { Button, IconButton } from "../button";
 import { useUiStrings } from "../strings";
-import { OverlayLayer, modalLayerClass, useLayerStack, useOverlayLevel } from "./layer";
+import {
+  OverlayLayer,
+  modalLayerClass,
+  useLayerStack,
+  useOverlayLevel,
+  useThemeScopeProps,
+} from "./layer";
 
 export type DialogSize = "sm" | "md" | "lg";
 
@@ -110,7 +116,7 @@ export function Dialog({
         onOpenChange(next);
       }}
     >
-      <BaseDialog.Portal>
+      <BaseDialog.Portal {...useThemeScopeProps()}>
         <BaseDialog.Backdrop className={`${backdropClass} ${layer}`} />
         <BaseDialog.Viewport
           className={`fixed inset-0 flex items-center justify-center p-4 ${layer}`}

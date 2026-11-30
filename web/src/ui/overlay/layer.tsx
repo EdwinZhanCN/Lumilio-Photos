@@ -29,6 +29,50 @@ export function modalLayerClass(level: OverlayLevel): string {
   return level === "lightbox" ? "z-lightbox" : "z-modal";
 }
 
+export type ThemeScopeName = "light" | "dark";
+
+const ThemeScopeContext = createContext<ThemeScopeName | undefined>(undefined);
+
+/**
+ * Pins a subtree to one theme whatever the app theme is: the viewer, Studio,
+ * and the map of meaning are always dark. Popups portal to `body`, outside the
+ * subtree, so they read the scope from context and carry it themselves.
+ */
+export function ThemeScope({
+  theme,
+  className,
+  children,
+}: {
+  theme: ThemeScopeName;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <ThemeScopeContext.Provider value={theme}>
+      <div data-theme={theme} className={className ?? "contents"}>
+        {children}
+      </div>
+    </ThemeScopeContext.Provider>
+  );
+}
+
+/** The same scope without an element, for a root that already sets `data-theme` itself. */
+export function ThemeScopeProvider({
+  theme,
+  children,
+}: {
+  theme: ThemeScopeName;
+  children: ReactNode;
+}) {
+  return <ThemeScopeContext.Provider value={theme}>{children}</ThemeScopeContext.Provider>;
+}
+
+/** Props for a portal container so its popup keeps the theme it was opened from. */
+export function useThemeScopeProps(): { "data-theme"?: ThemeScopeName } {
+  const theme = useContext(ThemeScopeContext);
+  return theme ? { "data-theme": theme } : {};
+}
+
 const stack: symbol[] = [];
 
 /**

@@ -16,6 +16,7 @@ import { LumenBar } from "./LumenBar";
 import { LumenAssetPanel, LumenSummaryPanel } from "./LumenPanel";
 import { LumenMapCanvas } from "./LumenMapCanvas";
 import { useWideLayout } from "./useWideLayout";
+import { ThemeScopeProvider } from "@lumilio/ui";
 
 export interface LumenIntelligenceViewProps {
   map: LumenMapState;
@@ -146,65 +147,70 @@ export function LumenIntelligenceView({
 
   return (
     // The map is black in both themes, so its controls take the dark tokens.
-    <div data-theme="dark" className="h-full min-h-0">
-      <WorkbenchPage
-        surround="black"
-        panel={wide ? panel : undefined}
-        footer={wide ? undefined : <div className="max-h-64 overflow-y-auto">{panel}</div>}
-      >
-        <LumenMapCanvas
-          map={map}
-          focus={focus}
-          selectedId={selected?.id ?? null}
-          onSelect={handleSelect}
-          lookupRef={lookupRef}
-          describedBy={sentenceId}
-          label={
-            map.status === "ready"
-              ? t(
-                  "monitor.lumen.map.label",
-                  "Map of meaning. Assets that mean the same sit together.",
-                )
-              : t("monitor.lumen.map.labelUnavailable", "Map of meaning. It is not available yet.")
-          }
-        />
-        <LumenBar
-          subjects={subjects}
-          query={query}
-          onQueryChange={(next) => {
-            setQuery(next);
-            setChip(null);
-          }}
-          chip={chip}
-          onChipChange={(next) => {
-            setChip(next);
-            setQuery("");
-          }}
-          disabled={map.status !== "ready"}
-          noMatch={noMatch}
-        />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 px-2 py-3">
-          <div
-            id={sentenceId}
-            className="pointer-events-auto min-w-0 rounded-md bg-scrim px-2 py-1"
-          >
-            <StatusSentence
-              tone={status.tone}
-              caption={
-                showMapNote
-                  ? t(
-                      "monitor.lumen.status.mapUnavailable",
-                      "The map itself needs positions the Server does not provide yet.",
-                    )
-                  : undefined
-              }
+    <ThemeScopeProvider theme="dark">
+      <div data-theme="dark" className="h-full min-h-0">
+        <WorkbenchPage
+          surround="black"
+          panel={wide ? panel : undefined}
+          footer={wide ? undefined : <div className="max-h-64 overflow-y-auto">{panel}</div>}
+        >
+          <LumenMapCanvas
+            map={map}
+            focus={focus}
+            selectedId={selected?.id ?? null}
+            onSelect={handleSelect}
+            lookupRef={lookupRef}
+            describedBy={sentenceId}
+            label={
+              map.status === "ready"
+                ? t(
+                    "monitor.lumen.map.label",
+                    "Map of meaning. Assets that mean the same sit together.",
+                  )
+                : t(
+                    "monitor.lumen.map.labelUnavailable",
+                    "Map of meaning. It is not available yet.",
+                  )
+            }
+          />
+          <LumenBar
+            subjects={subjects}
+            query={query}
+            onQueryChange={(next) => {
+              setQuery(next);
+              setChip(null);
+            }}
+            chip={chip}
+            onChipChange={(next) => {
+              setChip(next);
+              setQuery("");
+            }}
+            disabled={map.status !== "ready"}
+            noMatch={noMatch}
+          />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 px-2 py-3">
+            <div
+              id={sentenceId}
+              className="pointer-events-auto min-w-0 rounded-md bg-scrim px-2 py-1"
             >
-              {sentence}
-            </StatusSentence>
+              <StatusSentence
+                tone={status.tone}
+                caption={
+                  showMapNote
+                    ? t(
+                        "monitor.lumen.status.mapUnavailable",
+                        "The map itself needs positions the Server does not provide yet.",
+                      )
+                    : undefined
+                }
+              >
+                {sentence}
+              </StatusSentence>
+            </div>
+            {devControl ? <div className="pointer-events-auto">{devControl}</div> : null}
           </div>
-          {devControl ? <div className="pointer-events-auto">{devControl}</div> : null}
-        </div>
-      </WorkbenchPage>
-    </div>
+        </WorkbenchPage>
+      </div>
+    </ThemeScopeProvider>
   );
 }

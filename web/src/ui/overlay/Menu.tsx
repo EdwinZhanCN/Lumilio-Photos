@@ -3,7 +3,7 @@ import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { Check, ChevronRight } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 import { cx } from "../cx";
-import { floatingLayerClass, useOverlayLevel } from "./layer";
+import { floatingLayerClass, useOverlayLevel, useThemeScopeProps } from "./layer";
 
 type Side = "top" | "bottom" | "left" | "right";
 type Align = "start" | "center" | "end";
@@ -47,7 +47,7 @@ export function Menu({
       onOpenChange={onOpenChange ? (next) => onOpenChange(next) : undefined}
     >
       <BaseMenu.Trigger render={trigger as ReactElement<Record<string, unknown>>} />
-      <BaseMenu.Portal>
+      <BaseMenu.Portal {...useThemeScopeProps()}>
         <BaseMenu.Positioner
           side={side}
           align={align}
@@ -77,7 +77,7 @@ export function ContextMenu({ content, children, className, onOpenChange }: Cont
   return (
     <BaseContextMenu.Root onOpenChange={onOpenChange ? (next) => onOpenChange(next) : undefined}>
       <BaseContextMenu.Trigger className={className}>{children}</BaseContextMenu.Trigger>
-      <BaseContextMenu.Portal>
+      <BaseContextMenu.Portal {...useThemeScopeProps()}>
         <BaseContextMenu.Positioner collisionPadding={8} className={floatingLayerClass(level)}>
           <BaseContextMenu.Popup className={popupClass}>{content}</BaseContextMenu.Popup>
         </BaseContextMenu.Positioner>
@@ -257,7 +257,7 @@ export function MenuSub({ label, icon, disabled, children }: MenuSubProps) {
         <ItemBody icon={icon}>{label}</ItemBody>
         <ChevronRight className="text-fg-subtle" />
       </BaseMenu.SubmenuTrigger>
-      <BaseMenu.Portal>
+      <BaseMenu.Portal {...useThemeScopeProps()}>
         <BaseMenu.Positioner
           sideOffset={2}
           collisionPadding={8}

@@ -4,7 +4,7 @@ import { Virtual } from "swiper/modules";
 import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
 import { ErrorBoundary } from "react-error-boundary";
 import "swiper/css";
-import { Drawer, IconButton, OverlayLayer } from "@lumilio/ui";
+import { Drawer, IconButton, OverlayLayer, ThemeScopeProvider } from "@lumilio/ui";
 import { SidePanel, WorkbenchPage } from "@/components/page";
 import { useI18n } from "@/lib/i18n.tsx";
 import type { Asset } from "@/lib/http-commons";
@@ -332,121 +332,125 @@ const AssetViewer = ({
 
   return (
     <OverlayLayer level="lightbox">
-      <div
-        ref={rootRef}
-        data-theme="dark"
-        role="region"
-        aria-label={t("assets.viewer.label", "Asset viewer")}
-        className="fixed inset-0 z-lightbox"
-      >
-        <WorkbenchPage
-          surround="black"
-          bar={
-            <ViewerBar title={title} position={resolvedPosition} onClose={handleClose}>
-              <AssetViewerActions
-                asset={activeAsset}
-                deleteTarget={currentAsset}
-                showInfo={showInfo}
-                onToggleInfo={toggleInfo}
-                onFindSimilar={openSimilar}
-                onAssetUpdate={handleAssetUpdate}
-                onAssetDelete={handleAssetDelete}
-              />
-            </ViewerBar>
-          }
-          panel={
-            showInfo && !narrow && infoContent ? (
-              <SidePanel
-                title={t("assets.viewer.info", "Info")}
-                width={360}
-                onMedia
-                onClose={toggleInfo}
+      <ThemeScopeProvider theme="dark">
+        <div
+          ref={rootRef}
+          data-theme="dark"
+          role="region"
+          aria-label={t("assets.viewer.label", "Asset viewer")}
+          className="fixed inset-0 z-lightbox"
+        >
+          <WorkbenchPage
+            surround="black"
+            bar={
+              <ViewerBar title={title} position={resolvedPosition} onClose={handleClose}>
+                <AssetViewerActions
+                  asset={activeAsset}
+                  deleteTarget={currentAsset}
+                  showInfo={showInfo}
+                  onToggleInfo={toggleInfo}
+                  onFindSimilar={openSimilar}
+                  onAssetUpdate={handleAssetUpdate}
+                  onAssetDelete={handleAssetDelete}
+                />
+              </ViewerBar>
+            }
+            panel={
+              showInfo && !narrow && infoContent ? (
+                <SidePanel
+                  title={t("assets.viewer.info", "Info")}
+                  width={360}
+                  onMedia
+                  onClose={toggleInfo}
+                >
+                  {infoContent}
+                </SidePanel>
+              ) : null
+            }
+            footer={footer}
+          >
+            <div className="relative h-full w-full">
+              <Swiper
+                ref={swiperRef}
+                modules={[Virtual]}
+                spaceBetween={50}
+                slidesPerView={1}
+                virtual
+                noSwiping={true}
+                noSwipingClass="swiper-no-swiping"
+                noSwipingSelector={NON_SWIPING}
+                onSlideChange={onSlideChange}
+                initialSlide={slideIndex !== undefined ? slideIndex : initialSlide}
+                className="h-full w-full overscroll-x-contain"
               >
-                {infoContent}
-              </SidePanel>
-            ) : null
-          }
-          footer={footer}
-        >
-          <div className="relative h-full w-full">
-            <Swiper
-              ref={swiperRef}
-              modules={[Virtual]}
-              spaceBetween={50}
-              slidesPerView={1}
-              virtual
-              noSwiping={true}
-              noSwipingClass="swiper-no-swiping"
-              noSwipingSelector={NON_SWIPING}
-              onSlideChange={onSlideChange}
-              initialSlide={slideIndex !== undefined ? slideIndex : initialSlide}
-              className="h-full w-full overscroll-x-contain"
-            >
-              {slides.map((slide, index) => (
-                <SwiperSlide key={slide.assetId} virtualIndex={index} className="h-full">
-                  {({ isActive }) => (
-                    <ErrorBoundary
-                      fallback={
-                        <div className="flex h-full w-full flex-col items-start justify-center gap-2 p-6 text-on-media-muted">
-                          <ImageOff className="size-5" aria-hidden />
-                          <p className="text-body">{t("assets.mediaViewer.media_not_available")}</p>
-                        </div>
-                      }
-                    >
-                      <MediaViewer
-                        asset={slide.asset}
-                        isActive={isActive}
-                        selectedAssetId={isActive ? activeComponentId : slide.asset.asset_id}
-                        onSelectedAssetChange={isActive ? setActiveComponentId : undefined}
-                        imageRef={isActive ? setActiveImage : undefined}
-                        onImageLoad={
-                          isActive && slide.assetId === openedAssetIdRef.current
-                            ? handleImageLoad
-                            : undefined
+                {slides.map((slide, index) => (
+                  <SwiperSlide key={slide.assetId} virtualIndex={index} className="h-full">
+                    {({ isActive }) => (
+                      <ErrorBoundary
+                        fallback={
+                          <div className="flex h-full w-full flex-col items-start justify-center gap-2 p-6 text-on-media-muted">
+                            <ImageOff className="size-5" aria-hidden />
+                            <p className="text-body">
+                              {t("assets.mediaViewer.media_not_available")}
+                            </p>
+                          </div>
                         }
-                      />
-                    </ErrorBoundary>
-                  )}
-                </SwiperSlide>
-              ))}
-            </Swiper>
+                      >
+                        <MediaViewer
+                          asset={slide.asset}
+                          isActive={isActive}
+                          selectedAssetId={isActive ? activeComponentId : slide.asset.asset_id}
+                          onSelectedAssetChange={isActive ? setActiveComponentId : undefined}
+                          imageRef={isActive ? setActiveImage : undefined}
+                          onImageLoad={
+                            isActive && slide.assetId === openedAssetIdRef.current
+                              ? handleImageLoad
+                              : undefined
+                          }
+                        />
+                      </ErrorBoundary>
+                    )}
+                  </SwiperSlide>
+                ))}
+              </Swiper>
 
-            {hasPrev && (
-              <div className="absolute inset-y-0 left-0 z-10 flex w-20 items-center justify-start pl-3 opacity-0 transition-opacity duration-base ease-enter focus-within:opacity-100 hover:opacity-100 pointer-coarse:hidden">
-                <IconButton
-                  onMedia
-                  size="lg"
-                  label={t("common.previous")}
-                  icon={<ChevronLeft />}
-                  className="bg-scrim"
-                  onClick={() => slideBy(-1)}
-                />
-              </div>
-            )}
-            {hasNext && (
-              <div className="absolute inset-y-0 right-0 z-10 flex w-20 items-center justify-end pr-3 opacity-0 transition-opacity duration-base ease-enter focus-within:opacity-100 hover:opacity-100 pointer-coarse:hidden">
-                <IconButton
-                  onMedia
-                  size="lg"
-                  label={t("common.next")}
-                  icon={<ChevronRight />}
-                  className="bg-scrim"
-                  onClick={() => slideBy(1)}
-                />
-              </div>
-            )}
-          </div>
-        </WorkbenchPage>
+              {hasPrev && (
+                <div className="absolute inset-y-0 left-0 z-10 flex w-20 items-center justify-start pl-3 opacity-0 transition-opacity duration-base ease-enter focus-within:opacity-100 hover:opacity-100 pointer-coarse:hidden">
+                  <IconButton
+                    onMedia
+                    size="lg"
+                    label={t("common.previous")}
+                    icon={<ChevronLeft />}
+                    className="bg-scrim"
+                    onClick={() => slideBy(-1)}
+                  />
+                </div>
+              )}
+              {hasNext && (
+                <div className="absolute inset-y-0 right-0 z-10 flex w-20 items-center justify-end pr-3 opacity-0 transition-opacity duration-base ease-enter focus-within:opacity-100 hover:opacity-100 pointer-coarse:hidden">
+                  <IconButton
+                    onMedia
+                    size="lg"
+                    label={t("common.next")}
+                    icon={<ChevronRight />}
+                    className="bg-scrim"
+                    onClick={() => slideBy(1)}
+                  />
+                </div>
+              )}
+            </div>
+          </WorkbenchPage>
 
-        <Drawer
-          open={showInfo && narrow && Boolean(infoContent)}
-          onOpenChange={setShowInfo}
-          side="bottom"
-          title={t("assets.viewer.info", "Info")}
-        >
-          {infoContent}
-        </Drawer>
-      </div>
+          <Drawer
+            open={showInfo && narrow && Boolean(infoContent)}
+            onOpenChange={setShowInfo}
+            side="bottom"
+            title={t("assets.viewer.info", "Info")}
+          >
+            {infoContent}
+          </Drawer>
+        </div>
+      </ThemeScopeProvider>
     </OverlayLayer>
   );
 };

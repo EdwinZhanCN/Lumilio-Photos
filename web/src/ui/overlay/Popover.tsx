@@ -1,6 +1,6 @@
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import type { ReactElement, ReactNode } from "react";
-import { floatingLayerClass, useOverlayLevel } from "./layer";
+import { floatingLayerClass, useOverlayLevel, useThemeScopeProps } from "./layer";
 
 export interface PopoverProps {
   trigger: ReactElement;
@@ -40,7 +40,7 @@ export function Popover({
       onOpenChange={onOpenChange ? (next) => onOpenChange(next) : undefined}
     >
       <BasePopover.Trigger render={trigger as ReactElement<Record<string, unknown>>} />
-      <BasePopover.Portal>
+      <BasePopover.Portal {...useThemeScopeProps()}>
         <BasePopover.Positioner
           side={side}
           align={align}

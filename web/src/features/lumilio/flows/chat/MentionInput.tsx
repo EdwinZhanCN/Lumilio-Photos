@@ -382,7 +382,6 @@ export function MentionInput({
 
   const canStop = isGenerating || awaitingConfirmation;
   const canSend = !disabled && !canStop && value.trim().length > 0;
-  const typeLabel = (type: MentionType) => mentionTypes.find((m) => m.type === type)?.label;
 
   return (
     <div className="relative flex flex-col gap-2">
@@ -442,12 +441,7 @@ export function MentionInput({
                     : item.kind === "entity"
                       ? item.entity.label
                       : item.macro.label;
-                const caption =
-                  item.kind === "macro"
-                    ? item.macro.description
-                    : item.kind === "entity"
-                      ? typeLabel(item.entity.type)
-                      : null;
+                const caption = item.kind === "macro" ? item.macro.description : null;
                 return (
                   <li key={key}>
                     <button
