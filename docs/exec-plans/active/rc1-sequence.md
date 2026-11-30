@@ -28,7 +28,7 @@ it changed the catalog baseline again, so `.local/dev` needs another rebuild.
 Section-SC4 full run done 2026-11-29 on the Radxa at `e292aec1` (Server gate,
 all 9 Docker E2E slices including the extended `storage-recovery` slice with
 no flaky result, and Desktop tests). B3 done 2026-11-29 (#298). B3a done
-2026-11-30 (#299). Next step: **B4**.
+2026-11-30 (#299). B4 done 2026-11-30 (#300). Next step: **B5**.
 Update the row of each step in the PR that lands it.
 
 Goal: every open plan lands on `dev` in the order below, then the
@@ -123,7 +123,7 @@ the plan it names.
 | SC4 | **Done 2026-11-29 (#296).** Sidecars Phases 4–5: lifecycle integration; copy, docs, and the superseding decision | [decision](../../../.agents/decisions/2026-11-29-portable-asset-sidecars.md) | SC3 | User-visible: release notes and adopt/open disclosures |
 | B3 | **Done 2026-11-29 (#298).** `music`, `species` | [server-structure.md](server-structure.md) | SC4 | Capability moves start once the storage code is settled |
 | B3a | **Done 2026-11-30 (#299).** BioCLIP Species Recognition only for photos in a bio album; species predictions cleared when a photo leaves its last bio album | — | B3 | Owner's BioCLIP/bio-album fix, reviewed and landed with the owner's agreement 2026-11-30 |
-| B4 | `auth` | [server-structure.md](server-structure.md) | B3a | |
+| B4 | **Done 2026-11-30 (#300).** `auth` | [server-structure.md](server-structure.md) | B3a | |
 | B5 | `system`, `lumen` | [server-structure.md](server-structure.md) | B4 | |
 | B6 | `places`, `people` | [server-structure.md](server-structure.md) | B5 | Moves the face code RA3 fixed |
 | B7 | `search/indexing` | [server-structure.md](server-structure.md) | B6 | |
