@@ -33,8 +33,6 @@ const labels = [
 ] as const;
 
 describe("SideBar", () => {
-  // First in the file: it asserts on the signed-in name, and a session seeded by an
-  // earlier test can still be settling when the next one renders.
   it("offers the same destinations to members and administrators", async () => {
     seedSession(member);
     serveHealth(true);
