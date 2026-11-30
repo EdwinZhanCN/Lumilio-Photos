@@ -1,6 +1,8 @@
 # Design
 
-Adopted 2026-11-30. This replaces the earlier design guidance in full; it
+Adopted 2026-11-30 and closed the same day: from here a change to this
+document goes through a decision record. It replaces the earlier design
+guidance in full; it
 describes the product Lumilio Photos is being rebuilt into, not the current
 implementation. The evidence, the alternatives that lost, and the audit of
 the current app are in
@@ -242,37 +244,100 @@ sizes, no arbitrary values, no display typeface.
 - Structure is drawn with hairlines and spacing. Shadows exist at two levels
   only, both for floating layers: `overlay` (menus, popovers, tooltips) and
   `modal` (dialogs). Nothing in the page flow has a shadow.
-- Icons: Lucide, 16 px in controls, 18 px in navigation, 1.75 stroke, always
-  the text colour. No filled or coloured icon tiles.
+- Icons come in two tiers (see Icons below). Neither sits on a filled or
+  coloured tile.
 - Focus: a 2 px `accent` ring with a 2 px offset on every interactive
   element, the same everywhere.
 
+### Icons
+
+Two tiers, split by what the icon stands for.
+
+| | Tier one | Tier two |
+| --- | --- | --- |
+| Stands for | a noun of the product: a place you go or a kind of thing you keep | a verb or a control |
+| Examples | Assets, Events, People, Places, Albums, Folders, Tags, Favourites, Music, Utilities, Trash, Settings, Storage, Processing, Lumen Intelligence, Repository, Storage Location, the asset types, the four capabilities, the assistant glyph | search, upload, download, share, edit, close, more, sort, filter, chevrons, checks |
+| Drawn | by this project, in the layered style: filled rounded silhouettes on a 16-unit grid, two or three translucent planes and an inset rim, no strokes | Lucide line icons, 1.75 stroke |
+| Appears | navigation, section and row labels in Ledgers, kind badges, one per empty state | inside buttons and menus |
+| Sizes | 16 px, and 32 px for an empty state; whole multiples only, so edges stay sharp | 16 px |
+
+- **Tier one has no hue of its own.** Every plane is the current text colour
+  at a different opacity (about 0.34 for a body, 0.62 for a front plane, 1
+  for the key mark, and a 0.16 rim), so one drawing serves both themes and
+  inherits its state from the text around it. It is `fg-muted` at rest and
+  `accent-text` when it marks where you are. This is what lets it add
+  material to the surface without breaking rule 3: its depth is light
+  passing through layers, not a palette. The layered-svg-icons skill is the
+  drawing procedure; its paired colour palette is not used.
+- **The tier follows the meaning, not the place.** A noun is never used as a
+  button's action icon and a verb is never drawn in the layered style. A
+  favourite toggle is a verb (a Lucide heart that fills); the Favourites
+  entry is a noun.
+- **The set is closed and small**, about thirty. A new noun earns an icon
+  only when it gains a place in navigation or a kind badge. Everything else
+  is a word.
+- **An empty state may carry one tier-one icon** at 32 px in `fg-faint`, above
+  its title. This replaces illustration; it is never boxed.
+- Tier-one icons are generated from editable source into `@lumilio/ui`, each
+  layer a separate path so that a layer can move (see Feedback). The
+  generated files are not edited by hand.
+
 ### Motion
+
+Motion has two jobs. **Feedback** is small and everywhere: it tells the hand
+that the interface felt it. **Moments** (section 3) are few and are where
+the product is allowed to be remarkable.
 
 | Token | Enter | Exit | Use |
 | --- | --- | --- | --- |
 | `fast` | 120 ms | 100 ms | hover, press, toggle |
-| `base` | 180 ms | 120 ms | menu, popover, tooltip |
-| `slow` | 240 ms | 160 ms | dialog, side panel, viewer |
+| `base` | 180 ms | 120 ms | menu, popover, tooltip, a state changing colour |
+| `slow` | 240 ms | 160 ms | dialog, side panel, viewer, an icon arriving |
 
 Enter with `cubic-bezier(0.2, 0, 0, 1)`, exit with `cubic-bezier(0.4, 0, 1,
 1)`, transform and opacity only. Under reduced motion every transition is an
-opacity change. No animation runs longer than 240 ms or repeats, except a
-spinner on a control that is waiting and the assistant glyph while it works.
+opacity change or nothing.
+
+### Feedback
+
+| When | What moves | Token |
+| --- | --- | --- |
+| Pointer over a control | its background fades in; nothing changes position | `fast` |
+| Pressing a button, a tile, a row action | it shrinks by 3% (6% for an icon button) and returns on release | `fast` |
+| Toggling a switch or checkbox | the thumb slides; the tick is drawn | `fast` |
+| Selecting a thumbnail | it insets and gains the accent ring | `fast` |
+| Favouriting | the heart fills and pops once | `slow` |
+| Arriving at a navigation entry | its tier-one icon takes the accent, and one layer moves once in a way that belongs to that icon (a lid lifts, a pin drops, sliders slide, a page settles) | `slow` |
+| A count changing while you watch | the number is replaced with a short vertical slide | `fast` |
+| Picking something up to drag | it lifts onto the `overlay` shadow; on drop it settles | `base` |
+| A list reordering or an item leaving | neighbours close the gap | `base` |
+| Content arriving | it appears; a skeleton does not shimmer | — |
+| An error | colour and words; nothing shakes | — |
+
+- Feedback answers something the person just did, or a state that just
+  changed in front of them. It never plays on its own, on hover alone, or to
+  draw attention.
+- One thing moves per action: the thing that was touched.
+- Every state is readable without the motion. The motion only confirms it.
+- Nothing runs longer than 240 ms or repeats, except a spinner on a control
+  that is waiting, the assistant glyph while it works, and a Moment whose
+  movement is the information.
 
 ## 5. Shell and navigation
 
 - **Sidebar** (220 px, `bg-sunken`): the mark and name; Assets; then
   *Explore*: Events, People, Places; then *Collections*: Albums, Folders,
   Tags, Favourites; then Music; then at the foot Utilities, Trash, Settings,
-  a one-line system status, and the account menu. Rows are 32 px. The active
+  a one-line system status, and the account menu. Rows are 32 px, each with
+  its tier-one icon at 16 px. The active
   row has a 2 px accent bar and `accent-soft` background.
 - **Top bar** (48 px): breadcrumb on the left; one search field in the
   centre (`Ctrl/Cmd+K`); Upload, the assistant toggle (`Ctrl/Cmd+J`), and
   notifications on the right. A count badge appears only when the count is
   above zero.
 - **Page header**: the title in `page` type, optionally one line of facts,
-  actions on the right. No icon beside the title.
+  actions on the right. No icon beside the title; the navigation already
+  shows it.
 - **Assets is the home page.** There is no dashboard. The system status line
   in the sidebar is the only ambient operational signal; it reads "Up to
   date", "Processing 12 files", or "1 item needs attention" and links to
@@ -354,7 +419,8 @@ Phase 6 reaches them.
 
 All Ledger. The current Settings page is the model: keep its two-column
 sections and grouped rows, move its tabs to the left sub-navigation, and
-replace the coloured icon tiles with plain icons.
+replace the coloured icon tiles with tier-one icons where the row is one of
+the product's nouns, and with nothing otherwise.
 
 | Section | Verdict | Target |
 | --- | --- | --- |
@@ -388,8 +454,8 @@ replace the coloured icon tiles with plain icons.
 | The large pyramid, the pulsing live dot, looping entrance effects | Rule 5. The glyph stays, static. |
 | The stock theme gallery | Section 4. |
 | Blue and purple in controls and badges | Rule 3. |
-| Dashed empty-state boxes with icon tiles | One empty state everywhere: a title, one sentence, at most one action, left-aligned in the content column. |
-| Coloured icon tiles in Settings rows | Rule 2 and rule 3. |
+| Dashed empty-state boxes with icon tiles | One empty state everywhere: optionally one tier-one icon, a title, one sentence, at most one action, left-aligned in the content column. |
+| Coloured icon tiles in Settings rows | Rule 3. Their successor is the tier-one icon: the same presence from layered planes in one colour, with no tile. |
 
 ## 8. Building it
 
@@ -413,6 +479,9 @@ replace the coloured icon tiles with plain icons.
 - Loading, empty, filtered-empty, and error are each designed, and no
   control changes size while it waits.
 - Every size, colour, radius, and duration is a token from section 4.
+- Nouns carry layered icons in one colour; verbs carry line icons; nothing
+  else is an icon.
+- Everything you touched answered, once, and nothing else moved.
 - It reads correctly in Light and Dark, in English and Chinese, at 1280 px
   and at 390 px.
 - Nothing is moving.
