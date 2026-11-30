@@ -152,13 +152,7 @@ export function Combobox(props: ComboboxProps) {
     </BaseCombobox.Portal>
   );
 
-  const shell = cx(
-    controlSurface,
-    controlBorder(isInvalid),
-    wrapperFocusRing,
-    "px-2.5",
-    className,
-  );
+  const shell = cx(controlSurface, controlBorder(isInvalid), wrapperFocusRing, "px-2.5", className);
 
   if (props.multiple === true) {
     const selected = (props.value ?? []).map(resolve);

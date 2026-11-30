@@ -35,6 +35,7 @@ export function Tabs({
   return (
     <BaseTabs.Root value={value} onValueChange={(next) => onValueChange(String(next))}>
       <BaseTabs.List
+        activateOnFocus
         aria-label={ariaLabel}
         className={cx("flex gap-5 border-b border-border", className)}
       >

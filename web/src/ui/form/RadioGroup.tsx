@@ -89,10 +89,7 @@ export function RadioGroup({
               />
             </Radio.Root>
             <span className="flex min-w-0 flex-col">
-              <span
-                id={labelId}
-                className={cx("text-fg", option.disabled && "text-fg-faint")}
-              >
+              <span id={labelId} className={cx("text-fg", option.disabled && "text-fg-faint")}>
                 {option.label}
               </span>
               {option.description ? (

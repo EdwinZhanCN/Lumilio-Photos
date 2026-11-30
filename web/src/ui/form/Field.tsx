@@ -73,14 +73,14 @@ export function Field({
     <label
       id={labelId}
       htmlFor={id}
-      className={cx("text-body font-medium text-fg", disabled && "text-fg-faint")}
+      className={cx(
+        "text-body font-medium text-fg",
+        disabled && "text-fg-faint",
+        // The asterisk is generated content: it stays out of the label's accessible name.
+        required && "after:ml-0.5 after:font-normal after:text-fg-subtle after:content-['*']",
+      )}
     >
       {label}
-      {required ? (
-        <span aria-hidden="true" className="ml-0.5 font-normal text-fg-subtle">
-          *
-        </span>
-      ) : null}
     </label>
   ) : null;
 
@@ -103,7 +103,12 @@ export function Field({
   return (
     <FieldContext.Provider value={control}>
       {orientation === "horizontal" ? (
-        <div className={cx("grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)] gap-x-4 gap-y-1", className)}>
+        <div
+          className={cx(
+            "grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)] gap-x-4 gap-y-1",
+            className,
+          )}
+        >
           <div className="pt-1.5">{labelNode}</div>
           <div className="flex min-w-0 flex-col gap-1">
             {children}

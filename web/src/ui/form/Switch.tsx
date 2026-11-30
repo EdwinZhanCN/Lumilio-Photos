@@ -50,7 +50,9 @@ export function Switch(props: SwitchProps) {
       disabled={isDisabled}
       required={required ?? field.required}
       aria-label={ariaLabel}
-      aria-labelledby={label ? labelId : (ariaLabelledBy ?? (ariaLabel ? undefined : field.labelId))}
+      aria-labelledby={
+        label ? labelId : (ariaLabelledBy ?? (ariaLabel ? undefined : field.labelId))
+      }
       aria-describedby={describedBy}
       className={cx(
         "relative mt-px inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-border-strong p-0",

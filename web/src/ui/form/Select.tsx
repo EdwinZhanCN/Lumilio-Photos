@@ -61,7 +61,9 @@ export function Select({
       items={options}
       value={value}
       defaultValue={defaultValue}
-      onValueChange={onValueChange ? (next) => next !== null && onValueChange(String(next)) : undefined}
+      onValueChange={
+        onValueChange ? (next) => next !== null && onValueChange(String(next)) : undefined
+      }
       disabled={isDisabled}
       required={field.required}
       name={name}
@@ -90,11 +92,7 @@ export function Select({
         </BaseSelect.Icon>
       </BaseSelect.Trigger>
       <BaseSelect.Portal>
-        <BaseSelect.Positioner
-          sideOffset={4}
-          alignItemWithTrigger={false}
-          className={popupLayer}
-        >
+        <BaseSelect.Positioner sideOffset={4} alignItemWithTrigger={false} className={popupLayer}>
           <BaseSelect.Popup className={popupSurface}>
             <BaseSelect.List className="outline-none">
               {options.map((option) => (

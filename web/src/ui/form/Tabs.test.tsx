@@ -38,10 +38,9 @@ describe("Tabs", () => {
     expect(screen.getByText("Faces panel").elements()).toHaveLength(0);
     (all.element() as HTMLElement).focus();
     await userEvent.keyboard("{ArrowRight}");
-    await expect.element(screen.getByRole("tab", { name: "Faces" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await expect
+      .element(screen.getByRole("tab", { name: "Faces" }))
+      .toHaveAttribute("aria-selected", "true");
     await expect.element(screen.getByRole("tabpanel")).toHaveTextContent("Faces panel");
     expect(screen.getByText("All panel").elements()).toHaveLength(0);
   });
@@ -51,7 +50,7 @@ describe("Tabs", () => {
     const panel = screen.getByRole("tabpanel");
     const tab = screen.getByRole("tab", { name: /^All/ });
     await expect.element(panel).toHaveAttribute("aria-labelledby", tab.element().id);
-    await expect.element(tab).toHaveTextContent("12");
-    await expect.element(screen.getByRole("tab", { name: "Faces" })).not.toHaveTextContent("0");
+    expect(tab.element().textContent).toContain("12");
+    expect(screen.getByRole("tab", { name: "Faces" }).element().textContent).not.toMatch(/\d/);
   });
 });

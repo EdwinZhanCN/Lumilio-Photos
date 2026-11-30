@@ -1,5 +1,8 @@
 import { afterAll, afterEach, beforeAll, vi } from "vite-plus/test";
 import { worker } from "./msw";
+// Component tests render the real tokens: positioning, stacking and sizes are
+// part of what they assert.
+import "../src/styles/App.css";
 
 // Integration tests run in real Chromium, so localStorage, CSS and browser APIs
 // are the real implementations — no polyfills. vitest-browser-react cleans up

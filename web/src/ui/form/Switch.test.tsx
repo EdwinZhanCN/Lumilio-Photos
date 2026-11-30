@@ -24,7 +24,7 @@ describe("Switch", () => {
     const screen = await render(<Controlled onChange={onChange} />);
     const toggle = screen.getByRole("switch", { name: "Auto backup" });
     await expect.element(toggle).not.toBeChecked();
-    await toggle.click();
+    (toggle.element() as HTMLElement).click();
     await expect.element(toggle).toBeChecked();
     expect(onChange).toHaveBeenLastCalledWith(true);
     (toggle.element() as HTMLElement).focus();

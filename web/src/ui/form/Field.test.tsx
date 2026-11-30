@@ -23,9 +23,9 @@ describe("Field", () => {
       </Field>,
     );
     const input = screen.getByLabelText("Name");
-    const error = screen.getByText("Name is taken.");
+    const error = screen.getByText("Name is taken.").element().closest("p") as HTMLElement;
     await expect.element(input).toHaveAttribute("aria-invalid", "true");
-    await expect.element(input).toHaveAttribute("aria-describedby", error.element().id);
+    await expect.element(input).toHaveAttribute("aria-describedby", error.id);
     expect(screen.getByText("A hint.").elements()).toHaveLength(0);
   });
 

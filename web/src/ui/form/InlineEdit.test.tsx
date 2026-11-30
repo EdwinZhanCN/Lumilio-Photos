@@ -6,7 +6,9 @@ import { InlineEdit } from "@lumilio/ui";
 describe("InlineEdit", () => {
   it("commits on Enter", async () => {
     const onCommit = vi.fn();
-    const screen = await render(<InlineEdit aria-label="Album name" value="Trip" onCommit={onCommit} />);
+    const screen = await render(
+      <InlineEdit aria-label="Album name" value="Trip" onCommit={onCommit} />,
+    );
     await screen.getByRole("button", { name: "Album name" }).click();
     const input = screen.getByRole("textbox", { name: "Album name" });
     await expect.element(input).toHaveFocus();
@@ -53,10 +55,9 @@ describe("InlineEdit", () => {
     await userEvent.keyboard("{Enter}");
     expect(onCommit).not.toHaveBeenCalled();
     await expect.element(screen.getByText("Name cannot be empty.")).toBeVisible();
-    await expect.element(screen.getByRole("textbox", { name: "Name" })).toHaveAttribute(
-      "aria-invalid",
-      "true",
-    );
+    await expect
+      .element(screen.getByRole("textbox", { name: "Name" }))
+      .toHaveAttribute("aria-invalid", "true");
   });
 
   it("is disabled with a spinner while pending and shows a rejection inline", async () => {

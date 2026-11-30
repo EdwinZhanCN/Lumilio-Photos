@@ -15,8 +15,7 @@ export interface InlineEditProps {
 }
 
 // Display and editor share these metrics so entering edit mode shifts nothing.
-const frame =
-  "flex h-8 w-full min-w-0 items-center gap-2 rounded-md border px-2 text-body text-fg";
+const frame = "flex h-8 w-full min-w-0 items-center gap-2 rounded-md border px-2 text-body text-fg";
 
 /** Change one short value where it is shown. */
 export function InlineEdit({

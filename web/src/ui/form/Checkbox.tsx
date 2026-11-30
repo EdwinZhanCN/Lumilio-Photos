@@ -65,7 +65,9 @@ export function Checkbox(props: CheckboxProps) {
       disabled={disabled ?? field.disabled}
       required={required ?? field.required}
       aria-label={ariaLabel}
-      aria-labelledby={label ? labelId : (ariaLabelledBy ?? (ariaLabel ? undefined : field.labelId))}
+      aria-labelledby={
+        label ? labelId : (ariaLabelledBy ?? (ariaLabel ? undefined : field.labelId))
+      }
       aria-describedby={describedBy}
       aria-invalid={field["aria-invalid"]}
       className={cx(
@@ -111,7 +113,10 @@ export function Checkbox(props: CheckboxProps) {
     >
       {box}
       <span className="flex min-w-0 flex-col">
-        <span id={labelId} className={cx("text-fg", (disabled ?? field.disabled) && "text-fg-faint")}>
+        <span
+          id={labelId}
+          className={cx("text-fg", (disabled ?? field.disabled) && "text-fg-faint")}
+        >
           {label}
         </span>
         {description ? (

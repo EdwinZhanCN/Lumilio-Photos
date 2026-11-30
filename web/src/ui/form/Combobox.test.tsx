@@ -65,11 +65,11 @@ describe("Combobox", () => {
       <Combobox aria-label="Remote" options={options} onInputValueChange={onInput} loading />,
     );
     const input = screen.getByRole("combobox", { name: "Remote" });
+    await expect.element(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
     await input.click();
     await userEvent.keyboard("zz");
     expect(onInput).toHaveBeenCalled();
     await expect.element(screen.getByRole("option", { name: "Ada Lovelace" })).toBeVisible();
-    await expect.element(screen.getByRole("status")).toBeVisible();
   });
 
   it("adds and removes chips in multiple mode", async () => {

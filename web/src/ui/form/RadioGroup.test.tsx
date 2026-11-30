@@ -45,6 +45,8 @@ describe("RadioGroup", () => {
     await expect
       .element(screen.getByRole("radio", { name: "Copy" }))
       .toHaveAccessibleDescription("Keep the original.");
-    await expect.element(screen.getByRole("radio", { name: "Link" })).toHaveAttribute("data-disabled");
+    await expect
+      .element(screen.getByRole("radio", { name: "Link" }))
+      .toHaveAttribute("data-disabled");
   });
 });

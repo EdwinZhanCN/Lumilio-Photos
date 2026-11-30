@@ -13,18 +13,7 @@
  *
  * Regenerate with `node src/ui/icon/generate.ts` (from web/).
  */
-import {
-  bar,
-  bracket,
-  circ,
-  ellipse,
-  heart,
-  rpoly,
-  rr,
-  ring,
-  ringCirc,
-  star4,
-} from "./shapes.ts";
+import { bar, bracket, circ, ellipse, heart, rpoly, rr, ring, ringCirc, star4 } from "./shapes.ts";
 
 export type Plane = "body" | "front" | "mark" | "rim";
 
@@ -222,11 +211,7 @@ export const iconSource = {
       ].join(""),
     ),
   ],
-  lumen: [
-    body(star4(7, 9, 6, 1)),
-    front(star4(7, 9, 3.5, 0.6)),
-    mark(star4(12.5, 3.5, 2.5, 0.4)),
-  ],
+  lumen: [body(star4(7, 9, 6, 1)), front(star4(7, 9, 3.5, 0.6)), mark(star4(12.5, 3.5, 2.5, 0.4))],
   repository: [
     front(rr(1, 2, 14, 4, 1.5)),
     body(rr(2, 7, 12, 8, [0, 0, 3, 3])),
@@ -382,22 +367,20 @@ export const iconSource = {
 
   // ---- derived views -------------------------------------------------------
   duplicates: [
-    body("M8 1H12.5A2.5 2.5 0 0 1 15 3.5V9.5A2.5 2.5 0 0 1 12.5 12H11V4H6V3.5A2.5 2.5 0 0 1 8.5 1Z"),
+    body(
+      "M8.5 1H12.5A2.5 2.5 0 0 1 15 3.5V9.5A2.5 2.5 0 0 1 12.5 12H12V3H6V3.5A2.5 2.5 0 0 1 8.5 1Z",
+    ),
     front(rr(1, 4, 10, 11, 2.5)),
     rim(ring(1, 4, 10, 11, 2.5)),
     mark(rr(3.5, 8, 5, 1, 0.5)),
     mark(rr(3.5, 10.5, 5, 1, 0.5)),
   ],
   "shared-links": [
-    front(ring(1, 5, 9, 6, 3, 1.5)),
-    body(ring(6, 5, 9, 6, 3, 1.5)),
+    front(ring(1, 4, 9, 8, 4, 2)),
+    body(ring(6, 4, 9, 8, 4, 2)),
     mark(rr(6.5, 7.5, 3, 1, 0.5)),
   ],
-  insights: [
-    body(rr(2, 9, 3, 5, 1)),
-    front(rr(6.5, 5.5, 3, 8.5, 1)),
-    mark(rr(11, 2, 3, 12, 1)),
-  ],
+  insights: [body(rr(2, 9, 3, 5, 1)), front(rr(6.5, 5.5, 3, 8.5, 1)), mark(rr(11, 2, 3, 12, 1))],
   edited: [
     body(rr(1, 2, 14, 12, 3)),
     front(rr(8, 2, 7, 12, [0, 3, 3, 0])),

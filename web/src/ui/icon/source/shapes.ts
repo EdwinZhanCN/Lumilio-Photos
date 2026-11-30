@@ -33,14 +33,7 @@ export function rr(x: number, y: number, w: number, h: number, r: Radii = 0): st
 }
 
 /** A rounded rectangle with a hole inset by `t`: the 0.16 rim plane (evenodd). */
-export function ring(
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: Radii = 0,
-  t = 1,
-): string {
+export function ring(x: number, y: number, w: number, h: number, r: Radii = 0, t = 1): string {
   const inner = corners(r).map((radius) => Math.max(0, radius - t)) as [
     number,
     number,
@@ -66,7 +59,10 @@ export function ringCirc(cx: number, cy: number, r: number, t = 1): string {
 }
 
 /** A polygon with rounded corners; `r` is one radius or one per vertex. */
-export function rpoly(points: ReadonlyArray<readonly [number, number]>, r: number | number[]): string {
+export function rpoly(
+  points: ReadonlyArray<readonly [number, number]>,
+  r: number | number[],
+): string {
   const count = points.length;
   const at = (i: number) => points[(i + count) % count]!;
   const toward = (from: readonly [number, number], to: readonly [number, number], d: number) => {

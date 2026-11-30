@@ -51,10 +51,9 @@ describe("Checkbox", () => {
         <Checkbox aria-label="Off" disabled onCheckedChange={onChange} />
       </>,
     );
-    await expect.element(screen.getByRole("checkbox", { name: "Some" })).toHaveAttribute(
-      "aria-checked",
-      "mixed",
-    );
+    await expect
+      .element(screen.getByRole("checkbox", { name: "Some" }))
+      .toHaveAttribute("aria-checked", "mixed");
     (screen.getByRole("checkbox", { name: "Off" }).element() as HTMLElement).click();
     expect(onChange).not.toHaveBeenCalled();
   });
