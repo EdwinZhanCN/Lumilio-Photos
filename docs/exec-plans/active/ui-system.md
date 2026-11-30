@@ -29,7 +29,7 @@ rather than by convention.
 ## Decisions (frozen 2026-11-30)
 
 - **D1 — The tone is the light table; `DESIGN.md` is the specification.**
-  Tone, the five rules, the three grammars, the seven moments, the token
+  Tone, the five rules, the three grammars, the moments, the token
   values, the navigation, and the verdict and target for every page are
   there and are not restated here.
 - **D2 — Base UI (`@base-ui/react`, 1.9.0 at creation) is the one headless
