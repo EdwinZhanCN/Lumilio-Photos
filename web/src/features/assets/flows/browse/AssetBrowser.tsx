@@ -102,6 +102,11 @@ export function AssetBrowser({
   const { scopedRepositoryId } = useBrowseScope();
   const { capabilities } = useCapabilities();
   const semanticConfigured = Boolean(capabilities?.ml.tasks.semanticTextEmbed.enabled);
+  const imageEmbed = capabilities?.ml.tasks.clipImageEmbed;
+  // A picture can be a query only while Image Semantic Analysis is on and reachable.
+  const imageSearchAvailable = Boolean(imageEmbed?.enabled && imageEmbed.available);
+  // The picture chosen for "Search by image": it cannot live in the URL, so it is the page's own state.
+  const [fileQuery, setFileQuery] = useState<File | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -117,8 +122,10 @@ export function AssetBrowser({
   } = useAssetBrowseRouteState({ migrateLegacyState });
   const similarAssetId = similarFromRoute ?? "";
   const isCarouselOpen = Boolean(assetId);
+  const activeFileQuery = searchEnabled && !pinId && imageSearchAvailable ? fileQuery : null;
   const isSearchActive =
-    searchEnabled && (searchQuery.trim().length > 0 || similarAssetId.length > 0);
+    searchEnabled &&
+    (searchQuery.trim().length > 0 || similarAssetId.length > 0 || activeFileQuery !== null);
   const hasActiveFilters = countActiveAssetUserFilters(userFilter) > 0;
   const handleViewerNavigate = useCallback(
     (nextAssetId: string) => {
@@ -151,6 +158,7 @@ export function AssetBrowser({
     userFilter,
     searchQuery: searchEnabled ? searchQuery : "",
     similarAssetId: searchEnabled ? similarAssetId : "",
+    fileQuery: activeFileQuery,
     viewKey,
     disabled: isPinMode,
   });
@@ -173,6 +181,23 @@ export function AssetBrowser({
     pageInfo,
   } = activeView;
   const searchErrorKind = error ? classifySearchError(error) : null;
+
+  // The picture, a typed query, and a similar-to asset are one search each: a new one replaces the last.
+  useEffect(() => {
+    if (searchQuery.trim() || similarAssetId) setFileQuery(null);
+  }, [searchQuery, similarAssetId]);
+  const searchByImage = useCallback(
+    (file: File) => {
+      if (searchQuery.trim()) setQuery("");
+      else if (similarAssetId) setSimilarAssetId(null);
+      setFileQuery(file);
+    },
+    [searchQuery, setQuery, setSimilarAssetId, similarAssetId],
+  );
+  const clearAllNarrowing = useCallback(() => {
+    setFileQuery(null);
+    clearNarrowing();
+  }, [clearNarrowing]);
 
   const handleLoadMore = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) {
@@ -281,11 +306,13 @@ export function AssetBrowser({
   const { chips, clearAll } = useBrowseChips({
     query: searchEnabled ? searchQuery : "",
     similarAssetId: searchEnabled ? similarAssetId : "",
+    fileName: activeFileQuery?.name ?? "",
     filter: userFilter,
     onRemoveFilter: removeFilter,
     onClearQuery: () => setQuery(""),
     onClearSimilar: () => setSimilarAssetId(null),
-    onClearAll: () => clearNarrowing(),
+    onClearFile: () => setFileQuery(null),
+    onClearAll: clearAllNarrowing,
   });
 
   const histogram = useTimelineHistogram({
@@ -303,7 +330,7 @@ export function AssetBrowser({
     };
   }, [emptyStateOverride, t]);
   const filteredEmptyCopy = useMemo(() => {
-    const visual = similarAssetId.length > 0;
+    const visual = similarAssetId.length > 0 || activeFileQuery !== null;
     if (visual && searchErrorKind === "embedding_missing") {
       return {
         title: t("assets.all.emptySimilarMissingTitle", "Not analyzed yet"),
@@ -347,7 +374,7 @@ export function AssetBrowser({
       title: t("assets.all.emptyFilteredTitle"),
       sentence: t("assets.all.emptyFilteredDescription"),
     };
-  }, [isSearchActive, searchErrorKind, similarAssetId.length, t]);
+  }, [activeFileQuery, isSearchActive, searchErrorKind, similarAssetId.length, t]);
 
   // Pin expired/deleted: the metadata lookup failed (typically 404). Retry
   // can't recover a missing pin, so offer a way back to Lumilio instead.
@@ -417,7 +444,7 @@ export function AssetBrowser({
         />
       }
       filteredEmpty={{
-        onClear: () => clearNarrowing(),
+        onClear: clearAllNarrowing,
         title: filteredEmptyCopy.title,
         sentence: filteredEmptyCopy.sentence,
       }}
@@ -464,6 +491,7 @@ export function AssetBrowser({
       constraint={constraint}
       onFiltersChange={applyFilter}
       scopeHidden={constraint?.repository_id !== undefined}
+      onSearchByImage={searchEnabled && !isPinMode && imageSearchAvailable ? searchByImage : undefined}
     />
   );
   const selectionBar = selection.enabled ? (
@@ -503,6 +531,14 @@ export function AssetBrowser({
     </div>
   );
 
+  // "n of m" is shown only when the whole collection's size is known. A search's total
+  // leaves out its best matches, so it cannot place an asset there.
+  const total = pageInfo.total;
+  const viewerPosition =
+    !isSearchActive && typeof total === "number" && slideIndex >= 0 && slideIndex < total
+      ? { index: slideIndex, total }
+      : undefined;
+
   const viewer = isCarouselOpen ? (
     activeBrowseAssets.length > 0 ? (
       <>
@@ -512,6 +548,7 @@ export function AssetBrowser({
           slideIndex={slideIndex >= 0 ? slideIndex : undefined}
           onClose={closeViewer}
           onNavigate={handleViewerNavigate}
+          position={viewerPosition}
         />
         {isLocatingAsset ? (
           <div className="fixed inset-0 z-lightbox flex items-center justify-center bg-scrim">

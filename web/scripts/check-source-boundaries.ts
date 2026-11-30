@@ -12,6 +12,7 @@ import {
   compareToBaseline,
   countFindings,
   formatFinding,
+  isTestPath,
   readImports,
   serializeBaseline,
   uiAliasTargets,
@@ -390,7 +391,9 @@ for (const filename of files) {
 
   if (
     storageTransportDtoPattern.test(sourceText) &&
-    !storageTransportAdapterFiles.has(importerRelative)
+    !storageTransportAdapterFiles.has(importerRelative) &&
+    // A spec types the transport payload it mocks at the HTTP boundary.
+    !isTestPath(importerRelative)
   ) {
     violations.push(
       `${importerRelative}: storage transport DTOs must be normalized by the Repositories presentation model`,

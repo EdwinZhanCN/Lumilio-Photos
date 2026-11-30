@@ -52,7 +52,7 @@ describe("CloudSourcesModal", () => {
     await screen
       .getByRole("combobox", { name: t("cloud.sources.credential"), exact: false })
       .click();
-    await screen.getByRole("option", { name: "Family account" }).click();
+    await screen.getByRole("option", { name: "Family account", exact: false }).click();
     await screen.getByLabelText(t("cloud.sources.album"), { exact: false }).fill("Favorites");
     await screen
       .getByRole("button", { name: t("cloud.sources.connectAndImport"), exact: true })

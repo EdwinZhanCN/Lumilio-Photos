@@ -125,7 +125,7 @@ export default function Utilities() {
         label={t("collections.utilities.section", "Views")}
         description={t(
           "collections.utilities.sectionSentence",
-          "Ways of looking at your assets that the library works out for you.",
+          "Ways of looking at your assets that Lumilio works out for you.",
         )}
       >
         <Group aria-label={t("collections.sections.utilities", "Utilities")} columns={columns}>

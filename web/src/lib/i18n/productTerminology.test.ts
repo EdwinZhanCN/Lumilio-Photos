@@ -114,12 +114,13 @@ describe("canonical product terminology", () => {
     expect(en.manage.repositories.removeSafetyWarning).toBe(
       "Files on disk will be preserved, with their ratings, likes and tags, which come back if you reopen this Repository. Albums, People, Events and share links live only in the Lumilio catalog and do not come back.",
     );
-    expect(en.manage.repositories.removeAction).toBe("Remove from Lumilio");
+    // The destructive button is labelled verb plus object (lumilio-ui selection matrix).
+    expect(en.manage.repositories.removeAction).toBe("Remove {{name}}");
     expect(en.manage.repositories.removeConfirmationLabel).toBe('Type "{{name}}" to confirm');
     expect(zh.manage.repositories.removeSafetyWarning).toBe(
       "磁盘中的文件将保留，连同其评分、喜欢和标签，重新打开此资源库时会恢复。相册、人物、事件和分享链接只保存在流明集目录中，不会恢复。",
     );
-    expect(zh.manage.repositories.removeAction).toBe("从流明集中移除");
+    expect(zh.manage.repositories.removeAction).toBe("移除 {{name}}");
     expect(zh.manage.repositories.removeConfirmationLabel).toBe("输入“{{name}}”以确认");
   });
 });

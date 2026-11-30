@@ -179,7 +179,7 @@ export default function AssistantSection() {
               name={t("settings.aiSettings.capabilityTitle", "What the assistant can do")}
               description={t(
                 "settings.aiSettings.capabilityDescription",
-                "It answers questions about your Assets and finds them for you. Your library works fully without it.",
+                "It answers questions about your Assets and finds them for you. Everything else works fully without it.",
               )}
             />
             <Row

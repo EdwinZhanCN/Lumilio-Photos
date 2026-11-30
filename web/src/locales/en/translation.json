@@ -1129,7 +1129,7 @@
         "title": "Favourites"
       },
       "section": "Views",
-      "sectionSentence": "Ways of looking at your assets that the library works out for you.",
+      "sectionSentence": "Ways of looking at your assets that Lumilio works out for you.",
       "sharedLinks": {
         "sentence": "Links that let other people see your assets.",
         "title": "Shared links"
@@ -2553,7 +2553,7 @@
       "baseUrl": "Base URL",
       "baseUrlDescription": "Optional override for provider-compatible endpoints.",
       "baseUrlRequiredDescription": "Required for the selected provider.",
-      "capabilityDescription": "It answers questions about your Assets and finds them for you. Your library works fully without it.",
+      "capabilityDescription": "It answers questions about your Assets and finds them for you. Everything else works fully without it.",
       "capabilityTitle": "What the assistant can do",
       "clearStoredKey": "Clear stored API key",
       "loadError": "Failed to load AI settings.",

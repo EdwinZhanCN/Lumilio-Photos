@@ -509,7 +509,8 @@ export function MentionInput({
         }}
         placeholder={resolvedPlaceholder}
         aria-label={t("lumilio.input.label", "Message to the assistant")}
-        className="max-h-35 min-h-10 resize-none"
+        className="max-h-35 min-h-10"
+        style={{ resize: "none" }}
       />
       <div className="flex items-center gap-1">
         <IconButton

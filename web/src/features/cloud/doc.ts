@@ -60,5 +60,3 @@ import type {
 } from "./api/useRepositoryCloud.ts";
 import type CloudSourcesModal from "./flows/repository-sources/CloudSourcesModal.tsx";
 import type { createProviderTextResolver } from "./model/providerText.ts";
-
-export {};

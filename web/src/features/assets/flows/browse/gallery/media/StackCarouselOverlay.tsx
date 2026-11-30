@@ -97,6 +97,7 @@ export default function StackCarouselOverlay({
       slideIndex={slideIndex >= 0 ? slideIndex : undefined}
       onClose={onClose}
       onNavigate={setActiveAssetId}
+      stack
     />,
   );
 }

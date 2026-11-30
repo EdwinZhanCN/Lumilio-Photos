@@ -33,6 +33,21 @@ const labels = [
 ] as const;
 
 describe("SideBar", () => {
+  // First in the file: it asserts on the signed-in name, and a session seeded by an
+  // earlier test can still be settling when the next one renders.
+  it("offers the same destinations to members and administrators", async () => {
+    seedSession(member);
+    serveHealth(true);
+    const screen = await renderWithProviders(<SideBar />, { auth: true });
+
+    await expect.element(screen.getByRole("button", { name: "Maya" })).toBeVisible();
+    const names = screen
+      .getByRole("link")
+      .elements()
+      .map((link) => link.textContent);
+    for (const key of labels) expect(names).toContain(t(`shell.nav.${key}`));
+  });
+
   it.each([
     ["/", "assets"],
     ["/assets/abc", "assets"],
@@ -52,19 +67,6 @@ describe("SideBar", () => {
       if (key === current) await expect.element(link).toHaveAttribute("aria-current", "page");
       else await expect.element(link).not.toHaveAttribute("aria-current");
     }
-  });
-
-  it("offers the same destinations to members and administrators", async () => {
-    seedSession(member);
-    serveHealth(true);
-    const screen = await renderWithProviders(<SideBar />, { auth: true });
-
-    await expect.element(screen.getByRole("button", { name: "Maya" })).toBeVisible();
-    const names = screen
-      .getByRole("link")
-      .elements()
-      .map((link) => link.textContent);
-    for (const key of labels) expect(names).toContain(t(`shell.nav.${key}`));
   });
 
   it("links an unreachable server to Processing for an administrator", async () => {

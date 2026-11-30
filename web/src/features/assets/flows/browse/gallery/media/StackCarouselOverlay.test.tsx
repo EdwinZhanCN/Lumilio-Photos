@@ -8,9 +8,18 @@ import StackCarouselOverlay from "./StackCarouselOverlay";
 // exposes the slide props so the real stack-resolution chain (stack details +
 // per-member asset fetches) can be exercised through MSW and asserted on.
 vi.mock("../../../viewer/AssetViewer", () => ({
-  default: ({ initialSlide, slideIndex }: { initialSlide: number; slideIndex?: number }) => (
+  default: ({
+    initialSlide,
+    slideIndex,
+    stack,
+  }: {
+    initialSlide: number;
+    slideIndex?: number;
+    stack?: boolean;
+  }) => (
     <div
       data-testid="fullscreen-carousel"
+      data-stack={stack ? "true" : "false"}
       data-initial-slide={initialSlide}
       data-slide-index={slideIndex ?? ""}
     />
@@ -57,6 +66,18 @@ describe("StackCarouselOverlay", () => {
     await expect.element(carousel).toHaveAttribute("data-initial-slide", "1");
     await expect.element(carousel).toHaveAttribute("data-slide-index", "1");
     expect(carousel.element().parentElement).toBe(document.body);
+  });
+
+  it("opens the members as a stack so the viewer shows the filmstrip and its own count", async () => {
+    serveStack();
+    const screen = await renderWithProviders(
+      <StackCarouselOverlay asset={asset} open onClose={vi.fn()} />,
+      { router: false },
+    );
+
+    await expect
+      .element(screen.getByTestId("fullscreen-carousel"))
+      .toHaveAttribute("data-stack", "true");
   });
 
   it("falls back to the cover when no matched member focus is provided", async () => {

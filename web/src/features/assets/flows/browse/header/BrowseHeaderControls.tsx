@@ -1,11 +1,13 @@
-import { ArrowUpDown, SquareMousePointer } from "lucide-react";
-import { useMemo } from "react";
+import { ArrowUpDown, ImageUp, SquareMousePointer } from "lucide-react";
+import { useMemo, useRef } from "react";
 import {
   Button,
   Menu,
+  MenuItem,
   MenuLabel,
   MenuRadioGroup,
   MenuRadioItem,
+  MenuSeparator,
   SegmentedControl,
 } from "@lumilio/ui";
 import { BrowseScopeSelect } from "@/features/repositories";
@@ -20,6 +22,7 @@ import {
   type AssetBrowseConstraint,
   type AssetUserFilter,
 } from "../../../model/filter";
+import { isSearchByImageFile, searchByImageAccept } from "../../../model/visualSearch";
 import type { SortByType } from "../../../types";
 
 interface BrowseHeaderControlsProps {
@@ -33,6 +36,11 @@ interface BrowseHeaderControlsProps {
   scopeHidden?: boolean;
   /** Hide Select where the page offers no bulk action. */
   selectHidden?: boolean;
+  /**
+   * Runs a search with the chosen picture. Given only where Image Semantic Analysis can
+   * read a picture; without it the menu entry does not exist.
+   */
+  onSearchByImage?: (file: File) => void;
 }
 
 const TYPE_VALUES = ["all", "photo", "video", "audio"] as const;
@@ -54,8 +62,10 @@ export function BrowseHeaderControls({
   onFiltersChange,
   scopeHidden = false,
   selectHidden = false,
+  onSearchByImage,
 }: BrowseHeaderControlsProps) {
   const { t } = useI18n();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const selection = useAssetSelection();
   const lockedFields = useMemo(
     () => Array.from(getConstrainedFilterKeys(constraint)),
@@ -119,7 +129,30 @@ export function BrowseHeaderControls({
             {t("assets.assetsPageHeader.sortByOptions.recentlyAdded", "Recently Added")}
           </MenuRadioItem>
         </MenuRadioGroup>
+        {onSearchByImage ? (
+          <>
+            <MenuSeparator />
+            <MenuItem icon={<ImageUp />} onSelect={() => fileInputRef.current?.click()}>
+              {t("assets.searchByImage.entry", "Search by image…")}
+            </MenuItem>
+          </>
+        ) : null}
       </Menu>
+      {onSearchByImage ? (
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept={searchByImageAccept}
+          hidden
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file && isSearchByImageFile(file)) onSearchByImage(file);
+          }}
+        />
+      ) : null}
 
       {!scopeHidden ? <BrowseScopeSelect className="w-44" /> : null}
 

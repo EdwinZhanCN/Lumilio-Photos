@@ -92,11 +92,14 @@ function chipLabel(filter: AssetUserFilter, key: AssetUserFilterKey, t: TFunctio
 interface UseBrowseChipsOptions {
   query: string;
   similarAssetId: string;
+  /** The name of the picture chosen for "Search by image", or empty. */
+  fileName?: string;
   filter: AssetUserFilter;
   /** The type filter is the header's type switch, not a chip. */
   onRemoveFilter: (key: AssetUserFilterKey) => void;
   onClearQuery: () => void;
   onClearSimilar: () => void;
+  onClearFile?: () => void;
   /** Clears every chip in one route update. */
   onClearAll: () => void;
 }
@@ -108,10 +111,12 @@ interface UseBrowseChipsOptions {
 export function useBrowseChips({
   query,
   similarAssetId,
+  fileName = "",
   filter,
   onRemoveFilter,
   onClearQuery,
   onClearSimilar,
+  onClearFile,
   onClearAll,
 }: UseBrowseChipsOptions): { chips: FilterChip[]; clearAll: () => void } {
   const { t } = useI18n();
@@ -153,6 +158,20 @@ export function useBrowseChips({
         }),
       });
     }
+    if (fileName) {
+      result.push({
+        key: "file",
+        label: t("assets.assetsPageHeader.activeFilters.similarTo", {
+          name: fileName,
+          defaultValue: "Similar to {{name}}",
+        }),
+        onRemove: () => onClearFile?.(),
+        removeLabel: t("assets.assetsPageHeader.activeFilters.removeSimilar", {
+          name: fileName,
+          defaultValue: "Remove similar to {{name}}",
+        }),
+      });
+    }
     for (const key of ASSET_USER_FILTER_KEYS) {
       if (key === "type" || !isAssetUserFilterFieldActive(normalized, key)) continue;
       const label = chipLabel(normalized, key, t);
@@ -168,7 +187,9 @@ export function useBrowseChips({
     }
     return result;
   }, [
+    fileName,
     normalized,
+    onClearFile,
     onClearQuery,
     onClearSimilar,
     onRemoveFilter,
