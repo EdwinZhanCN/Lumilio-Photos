@@ -1,30 +1,19 @@
 // Package service holds the business logic behind the HTTP API.
 //
-// Each domain exposes a narrow interface with a constructor: first-run setup
-// and the bootstrap state machine ([BootstrapService], [NewSetupService]);
-// assets, albums, stacks, duplicates, and share links ([AssetService],
-// [AlbumService], [StackService], [DuplicateService], [ShareLinkService]);
-// people and places ([FaceService], [LocationService]); runtime settings
-// ([SettingsService]); indexing and ML adapters ([AssetIndexingService],
-// [EmbeddingService], [LumenService], [ClassifierService]); and catalog
-// backups ([BackupService]). Authentication, Music, and species are their own
-// capabilities ([server/internal/auth.Service],
-// [server/internal/music.Service], [server/internal/species.Service]).
+// Each domain exposes a narrow interface with a constructor: assets, albums,
+// stacks, duplicates, and share links ([AssetService], [AlbumService],
+// [StackService], [DuplicateService], [ShareLinkService]); people and places
+// ([FaceService], [LocationService]); and indexing and search adapters
+// ([AssetIndexingService], [EmbeddingService], [ClassifierService]).
+// Authentication, Music, species, the instance settings, setup, and backups,
+// and the Lumen ML client are their own capabilities
+// ([server/internal/auth.Service], [server/internal/music.Service],
+// [server/internal/species.Service], [server/internal/system.SettingsService],
+// [server/internal/lumen.Service]).
 //
 // Services read through catalog readers and write through named catalog
 // transactions. They never touch repository paths directly and never run
 // filesystem, media, or network work inside a write transaction.
-//
-// Lumen: the Lumen SDK owns discovery — bounded DNS-SD scans, strict service
-// correlation, transport state, and the in-band capability verdict — and the
-// Server consumes one immutable SDK runtime snapshot through [LumenService].
-// It maps every SDK field it uses from the manifest's lumen section and never
-// calls SDK defaults or environment loading. Failed scans keep prior
-// observations; only consecutive successful omissions expire a node; mDNS,
-// broker, and static sources are additive. GET /api/v1/capabilities exposes
-// only aggregate discovery state and task availability, and the
-// administrator-only GET /api/v1/admin/lumen/runtime adds bounded per-node
-// diagnostics; neither returns raw TXT metadata or resolver errors.
 //
 // Metadata re-extraction preserves descriptions marked description_edited,
 // including an empty user edit; otherwise captions follow the file. See

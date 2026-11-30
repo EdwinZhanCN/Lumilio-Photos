@@ -53,8 +53,8 @@
       "go:server/app.pipelineRuntime.enrich": "5f178616cf01ea84",
       "go:server/app.pipelineRuntime.transcode": "ddde075de23b1374",
       "go:server/app.runAssetEnrichment": "32d56296789d9c70",
+      "go:server/internal/lumen.Service": "0233558eb3eee7d9",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa",
-      "go:service.LumenService": "d27d50ffc8c59e69",
       "go:service.PublishFaceCrops": "d7782a05874d2d35"
     },
     "background-work": {
@@ -75,15 +75,15 @@
       "go:queue.assetMacroWorker.work": "ee151db46e97780a",
       "go:queue.continuationExecutor.JobSetStateIfRunningMany": "e4c9974c9dcaf914",
       "go:server/app.pipelineRuntime.analyze": "4d9d8ddb6b0ee596",
-      "go:server/app.run": "91fef65f430bd339",
+      "go:server/app.run": "ab643e32bb92802c",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa"
     },
     "bootstrap": {
-      "go:service.BootstrapPhaseAdminCreated": "abd6d821069d3256",
-      "go:service.BootstrapPhaseCatalogReady": "0caac89edd226db1",
-      "go:service.BootstrapPhaseFresh": "afb14301bbcbf103",
-      "go:service.BootstrapPhaseReady": "2d67ce100bd6829d",
-      "go:service.BootstrapService.Reconcile": "0a0362960932f5d0"
+      "go:server/internal/system.BootstrapPhaseAdminCreated": "abd6d821069d3256",
+      "go:server/internal/system.BootstrapPhaseCatalogReady": "0caac89edd226db1",
+      "go:server/internal/system.BootstrapPhaseFresh": "afb14301bbcbf103",
+      "go:server/internal/system.BootstrapPhaseReady": "2d67ce100bd6829d",
+      "go:server/internal/system.BootstrapService.Reconcile": "0a0362960932f5d0"
     },
     "desktop-runtime": {
       "go:desktop/internal/control/dto.InitialSnapshot": "584cd63c3c9bac01",
@@ -114,10 +114,10 @@
       "go:search.EmbeddingRetriever.RetrieveSet": "8f537e0bc8bd5399",
       "go:search.FuseSet": "646c4391b1acb2da",
       "go:search.NewPlaceRetriever": "1b4fdda0734ba679",
+      "go:server/internal/lumen.Service": "0233558eb3eee7d9",
+      "go:server/internal/lumen.Service.SemanticTextEmbed": "410cfc1e970907d7",
       "go:service.AssetService": "84f48ab9df02ea69",
       "go:service.AssetService.SearchBrowseItems": "191c2596bd033455",
-      "go:service.LumenService": "d27d50ffc8c59e69",
-      "go:service.LumenService.SemanticTextEmbed": "410cfc1e970907d7",
       "go:service.assetService.browseItemsForMediaRefs": "5d1fdbc893335a72",
       "go:service.assetService.resolveSemanticQueryEmbedding": "f782a29c9162dcd6",
       "ts:useAssetsSearch": "79e89f26181ccf01"
@@ -172,8 +172,8 @@
       "go:llm.NewChatModel": "e806e80b2393e8f2",
       "go:queue.Scheduler": "e7fba68eb1abd728",
       "go:server/app.Run": "246da21c04e13564",
-      "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa",
-      "go:service.LumenService": "d27d50ffc8c59e69"
+      "go:server/internal/lumen.Service": "0233558eb3eee7d9",
+      "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa"
     },
     "upload-file": {
       "go:commit.Coordinator.ApplyIngestReceipt": "b54f92b3a7236756",
@@ -188,7 +188,7 @@
     "upload-to-catalog": {
       "go:commit.Coordinator": "ee857ece1bceae17",
       "go:commit.Coordinator.ApplyIngestReceipt": "b54f92b3a7236756",
-      "go:handler.AssetHandler": "e781a54a817b3dac",
+      "go:handler.AssetHandler": "46f4130f58e33fd4",
       "go:handler.AssetHandler.PrecheckUpload": "916bdb10163993be",
       "go:handler.AssetHandler.StreamUploadOperationStatus": "324fed9fc28901f0",
       "go:handler.AssetHandler.enqueueStagingCommit": "2ba49c13279118b5",
@@ -274,9 +274,9 @@
       "server/internal/work/processing": 13
     },
     "package-size": {
-      "server/internal/api/handler": 17982,
+      "server/internal/api/handler": 17974,
       "server/internal/catalog/repo": 30677,
-      "server/internal/service": 13919,
+      "server/internal/service": 12417,
       "server/internal/storage": 14228
     }
   }

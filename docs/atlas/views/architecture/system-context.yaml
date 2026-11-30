@@ -131,7 +131,7 @@ edges:
     to: lumen
     label: inference
     style: dashed
-    anchor: go:service.LumenService
+    anchor: go:server/internal/lumen.Service
   - from: services
     to: llm
     label: agent runs

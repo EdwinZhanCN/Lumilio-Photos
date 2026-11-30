@@ -14,6 +14,7 @@ flowchart LR
         n_in_ingest[/"Ingest and execution"/]
         n_in_runtime[/"Server runtime"/]
         n_in_service[/"Services"/]
+        n_in_system[/"Instance settings and setup"/]
     end
     subgraph n_g_Storage["Storage"]
         n_server_internal_storage["storage"]
@@ -42,6 +43,7 @@ flowchart LR
     n_in_ingest -.-> n_g_Storage
     n_in_runtime -.-> n_g_Storage
     n_in_service -.-> n_g_Storage
+    n_in_system -.-> n_g_Storage
     n_server_internal_storage --> n_server_internal_storage_access
     n_server_internal_storage --> n_server_internal_storage_pathsemantics
     n_server_internal_storage --> n_server_internal_storage_repocfg
@@ -62,7 +64,7 @@ flowchart LR
     n_g_Storage -.-> n_out_foundation
     n_g_Storage -.-> n_out_media
     classDef external stroke-dasharray:4 3
-    class n_in_catalog,n_in_http,n_in_ingest,n_in_runtime,n_in_service,n_out_catalog,n_out_domain,n_out_foundation,n_out_media external
+    class n_in_catalog,n_in_http,n_in_ingest,n_in_runtime,n_in_service,n_in_system,n_out_catalog,n_out_domain,n_out_foundation,n_out_media external
 ```
 
 ## Elements
@@ -74,6 +76,7 @@ flowchart LR
 | Ingest and execution |  | `group:ingest` |
 | Server runtime |  | `group:runtime` |
 | Services |  | `group:service` |
+| Instance settings and setup |  | `group:system` |
 | storage | Package storage owns Lumilio's on-disk media layout and the lifecycle of repositories. | `mod:server/internal/storage` [`server/internal/storage/doc.go`](../../../../server/internal/storage/doc.go) |
 | storage/access | Package access is the in-process access state of every Repository and Storage Location: who may open a handle, and which lifecycle operations exclude one another. | `mod:server/internal/storage/access` [`server/internal/storage/access/doc.go`](../../../../server/internal/storage/access/doc.go) |
 | storage/artifact | Package artifact owns the one immutable publication contract for derived pipeline files inside a registered repository. | `mod:server/internal/storage/artifact` [`server/internal/storage/artifact/doc.go`](../../../../server/internal/storage/artifact/doc.go) |

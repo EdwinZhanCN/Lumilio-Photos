@@ -4,13 +4,13 @@ import (
 	"reflect"
 	"testing"
 
-	"server/internal/service"
+	"server/internal/system"
 )
 
 func TestToSystemSettingsDTOPublishesSupportedLLMProviders(t *testing.T) {
 	t.Parallel()
 
-	got := ToSystemSettingsDTO(service.SystemSettings{}).LLM.SupportedProviders
+	got := ToSystemSettingsDTO(system.Settings{}).LLM.SupportedProviders
 	want := []LLMProviderDescriptorDTO{
 		{ID: "ark", APIKeyRequired: true},
 		{ID: "openai", APIKeyRequired: true},

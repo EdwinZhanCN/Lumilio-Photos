@@ -3,8 +3,8 @@ package dto
 import (
 	"time"
 
-	"server/internal/service"
 	"server/internal/storage"
+	"server/internal/system"
 )
 
 // SetupStatusDTO reports the durable owner and primary-repository gates. It
@@ -25,7 +25,7 @@ type SetupStatusDTO struct {
 }
 
 // ToSetupStatusDTO maps a service SetupStatus to its transport DTO.
-func ToSetupStatusDTO(status service.SetupStatus) SetupStatusDTO {
+func ToSetupStatusDTO(status system.SetupStatus) SetupStatusDTO {
 	return SetupStatusDTO{
 		Initialized:                  status.Initialized,
 		AdminInitialized:             status.AdminInitialized,
@@ -106,7 +106,7 @@ type SetupPrimaryTargetDTO struct {
 }
 
 // ToSetupPrimaryTargetDTO projects the service review onto the wire.
-func ToSetupPrimaryTargetDTO(target service.SetupPrimaryTarget, nativeHost bool) SetupPrimaryTargetDTO {
+func ToSetupPrimaryTargetDTO(target system.SetupPrimaryTarget, nativeHost bool) SetupPrimaryTargetDTO {
 	result := SetupPrimaryTargetDTO{
 		SetupComplete: target.SetupComplete,
 		NativeHost:    nativeHost,

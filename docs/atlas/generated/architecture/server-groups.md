@@ -11,6 +11,7 @@ flowchart TB
     n_foundation["Foundation"]
     n_media["Media utilities"]
     n_catalog["Catalog"]
+    n_lumen["Lumen ML client"]
     n_work["Work contracts"]
     n_music["Music"]
     n_species["Species"]
@@ -18,6 +19,7 @@ flowchart TB
     n_domain["Domain semantics"]
     n_storage["Storage"]
     n_agent["Lumilio Agent"]
+    n_system["Instance settings and setup"]
     n_service["Services"]
     n_ingest["Ingest and execution"]
     n_http["HTTP API"]
@@ -30,15 +32,18 @@ flowchart TB
     n_http -->|"2"| n_ingest
     n_ingest -->|"2"| n_service
     n_ingest -->|"1"| n_species
+    n_lumen -->|"1"| n_media
     n_media -->|"3"| n_foundation
     n_music -->|"2"| n_catalog
     n_runtime -->|"5"| n_http
     n_service -->|"1"| n_agent
-    n_service -->|"1"| n_auth
+    n_service -->|"1"| n_lumen
     n_service -->|"1"| n_music
-    n_service -->|"3"| n_storage
+    n_service -->|"1"| n_system
     n_species -->|"1"| n_catalog
     n_storage -->|"3"| n_domain
+    n_system -->|"1"| n_auth
+    n_system -->|"1"| n_storage
     n_work -->|"4"| n_catalog
     linkStyle 3 stroke:#d9480f,stroke-width:1.5px
     classDef external stroke-dasharray:4 3
@@ -51,6 +56,7 @@ flowchart TB
 | Foundation | Dependency-free primitives every layer may use: the strict TOML configuration loader, runtime-mutable settings types, logging, version, catalog value types, secret sealing, memory and process helpers, and the owner-only filesystem policy. Nothing here knows about Assets, repositories, or HTTP. | `group:foundation` |
 | Media utilities | Stateless file and media mechanics: content hashing, EXIF extraction, libvips imaging, LibRaw decoding, perceptual hashes, and geohash. Pure functions over bytes and paths; no catalog access. | `group:media` |
 | Catalog | The embedded SQLite catalog and its QueueDB sibling: the single-writer runtime, named transactions, sqlc queries, the Vec1 vector index, SQLite file URIs, migrations, verified backups, and the driver conformance tests. The catalog is product truth. | `group:catalog` |
+| Lumen ML client | The ML client: Photos ML tasks (semantic embeddings, species classification, face recognition, OCR) run on Home Native nodes that the Lumen SDK discovers, plus the disabled client a Server without ML uses and the discovery snapshot behind capabilities and diagnostics. | `group:lumen` |
 | Work contracts | Catalog-owned asynchronous work vocabulary: desired/applied pipeline contracts, the closed River macro-job catalog, work QoS classes, the process-wide execution governor, and the administrator processing read model. | `group:work` |
 | Music | The owner-scoped Music projection over audio Assets: tracks, releases, artists, field-level corrections, playlists, lyrics, and bounded playback snapshots, plus the transaction-scoped track sync the metadata commit calls. | `group:music` |
 | Species | Computed species predictions of an Asset, their transaction-scoped writer for the commit coordinator, and the iNaturalist reference shown beside a species. | `group:species` |
@@ -58,7 +64,8 @@ flowchart TB
 | Domain semantics | Derived product meaning that is independent of storage and transport: Event topology, the Asset lifecycle rules, search (FTS5, vectors, OCR sidecar), zero-shot classification math, and the LLM provider adapter. | `group:domain` |
 | Storage | Storage Locations and Repositories on disk: repository lifecycle and layout, the scan index that mirrors each repository tree in repository_entries, the journaled repository trash, and immutable derived artifacts. | `group:storage` |
 | Lumilio Agent | The in-app assistant: the agent run loop, typed references and facets, pinned widgets, prompt injection of library context, and the tools the model may call over the catalog. | `group:agent` |
-| Services | Business logic behind the HTTP API not yet moved into a capability package: assets, albums, people, places, settings, setup, search orchestration, and ML adapters. | `group:service` |
+| Instance settings and setup | The instance itself: runtime-mutable settings stored in the catalog (ML, LLM, geocoding, backups), the first-run bootstrap phase and setup status, and the administrator's catalog backups and restore staging. | `group:system` |
+| Services | Business logic behind the HTTP API not yet moved into a capability package: assets, albums, people, places, search orchestration, and the indexing adapters (embeddings, OCR, classification). | `group:service` |
 | Ingest and execution | Everything that moves bytes and background results into the catalog: staged sourcing for upload and cloud import, the River workers and scheduler, media processors, and the commit coordinator that is the only writer of asynchronous results. | `group:ingest` |
 | HTTP API | The transport edge: router and auth boundaries, handlers, DTOs, RFC 9457 Problem responses, rate limiting, request-origin policy, and the plaintext/ACME listeners. | `group:http` |
 | Server runtime | Process composition: the CLI entry point, the Docker entrypoint, and server/app, the only place that wires every subsystem together and owns startup and graceful shutdown. Desktop hosts the same runtime in-process. | `group:runtime` |
@@ -85,20 +92,25 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `http` → `domain`: 2 package import(s), declared
 - `http` → `foundation`: 10 package import(s), declared
 - `http` → `ingest`: 2 package import(s), declared
+- `http` → `lumen`: 1 package import(s), declared
 - `http` → `media`: 4 package import(s), declared
 - `http` → `music`: 1 package import(s), declared
 - `http` → `service`: 2 package import(s), declared
 - `http` → `species`: 2 package import(s), declared
 - `http` → `storage`: 9 package import(s), declared
+- `http` → `system`: 2 package import(s), declared
 - `http` → `work`: 3 package import(s), declared
 - `ingest` → `catalog`: 10 package import(s), declared
 - `ingest` → `domain`: 1 package import(s), declared
 - `ingest` → `foundation`: 12 package import(s), declared
+- `ingest` → `lumen`: 1 package import(s), declared
 - `ingest` → `media`: 8 package import(s), declared
 - `ingest` → `service`: 2 package import(s), declared
 - `ingest` → `species`: 1 package import(s), declared
 - `ingest` → `storage`: 16 package import(s), declared
 - `ingest` → `work`: 7 package import(s), declared
+- `lumen` → `foundation`: 1 package import(s), declared
+- `lumen` → `media`: 1 package import(s), declared
 - `media` → `foundation`: 3 package import(s), declared
 - `music` → `catalog`: 2 package import(s), declared
 - `music` → `foundation`: 1 package import(s), declared
@@ -109,20 +121,23 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `runtime` → `foundation`: 6 package import(s), declared
 - `runtime` → `http`: 5 package import(s), declared
 - `runtime` → `ingest`: 5 package import(s), declared
+- `runtime` → `lumen`: 1 package import(s), declared
 - `runtime` → `media`: 1 package import(s), declared
 - `runtime` → `music`: 1 package import(s), declared
 - `runtime` → `service`: 1 package import(s), declared
 - `runtime` → `species`: 1 package import(s), declared
 - `runtime` → `storage`: 12 package import(s), declared
+- `runtime` → `system`: 1 package import(s), declared
 - `runtime` → `work`: 4 package import(s), declared
 - `service` → `agent`: 1 package import(s), declared
-- `service` → `auth`: 1 package import(s), declared
-- `service` → `catalog`: 4 package import(s), declared
-- `service` → `domain`: 5 package import(s), declared
-- `service` → `foundation`: 5 package import(s), declared
+- `service` → `catalog`: 3 package import(s), declared
+- `service` → `domain`: 4 package import(s), declared
+- `service` → `foundation`: 4 package import(s), declared
+- `service` → `lumen`: 1 package import(s), declared
 - `service` → `media`: 3 package import(s), declared
 - `service` → `music`: 1 package import(s), declared
 - `service` → `storage`: 3 package import(s), declared
+- `service` → `system`: 1 package import(s), declared
 - `service` → `work`: 2 package import(s), declared
 - `species` → `catalog`: 1 package import(s), declared
 - `species` → `foundation`: 1 package import(s), declared
@@ -130,4 +145,10 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `storage` → `domain`: 3 package import(s), declared
 - `storage` → `foundation`: 11 package import(s), declared
 - `storage` → `media`: 3 package import(s), declared
+- `system` → `auth`: 1 package import(s), declared
+- `system` → `catalog`: 3 package import(s), declared
+- `system` → `domain`: 1 package import(s), declared
+- `system` → `foundation`: 2 package import(s), declared
+- `system` → `storage`: 1 package import(s), declared
+- `system` → `work`: 1 package import(s), declared
 - `work` → `catalog`: 4 package import(s), declared

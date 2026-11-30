@@ -3,21 +3,21 @@ package handler
 import (
 	"server/internal/api"
 	"server/internal/api/dto"
-	"server/internal/service"
+	"server/internal/system"
 
 	"github.com/gin-gonic/gin"
 )
 
 // SetupHandler exposes the zero-config first-run bootstrapping endpoints.
 type SetupHandler struct {
-	setupService *service.SetupService
+	setupService *system.SetupService
 	// nativeHost reports a Desktop host, whose Settings choose a fresh
 	// Default Storage Location; without it the operator edits the manifest.
 	nativeHost bool
 }
 
 // NewSetupHandler creates a new setup handler.
-func NewSetupHandler(setupService *service.SetupService, nativeHost bool) *SetupHandler {
+func NewSetupHandler(setupService *system.SetupService, nativeHost bool) *SetupHandler {
 	return &SetupHandler{setupService: setupService, nativeHost: nativeHost}
 }
 

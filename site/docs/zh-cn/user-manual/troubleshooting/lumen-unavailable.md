@@ -12,7 +12,7 @@ verification_status: "verified"
 <!--
 code-evidence:
 - desktop/internal/lumen
-- server/internal/service/lumen_service.go
+- server/internal/lumen/service.go
 - deploy/compose/compose.yml
 - deploy/compose/lumi.compose.yml
 -->

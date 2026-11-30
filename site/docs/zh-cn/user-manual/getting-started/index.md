@@ -12,7 +12,7 @@ verification_status: "verified"
 <!--
 code-evidence:
 - web/src/features/auth/flows/bootstrap/BootstrapFlow.tsx
-- server/internal/service/bootstrap_service.go
+- server/internal/system/bootstrap.go
 - server/internal/storage/repo_provisioning.go
 -->
 

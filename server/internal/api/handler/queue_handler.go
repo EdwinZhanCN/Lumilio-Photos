@@ -20,7 +20,6 @@ import (
 // to the Catalog writer.
 type QueueHandler struct {
 	queue      *catalogtx.Reader
-	catalog    *catalogtx.Reader
 	processing *processing.Reader
 	retrier    *processing.Retrier
 }
@@ -29,7 +28,6 @@ type QueueHandler struct {
 func NewQueueHandler(queue, catalog *catalogtx.Reader) *QueueHandler {
 	return &QueueHandler{
 		queue:      queue,
-		catalog:    catalog,
 		processing: processing.NewReader(catalog, queue),
 	}
 }

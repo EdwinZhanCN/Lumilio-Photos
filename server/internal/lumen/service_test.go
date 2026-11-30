@@ -1,4 +1,4 @@
-package service
+package lumen
 
 import (
 	"context"
@@ -20,7 +20,7 @@ import (
 )
 
 func TestNewLumenServiceFromAppConfigDisabled(t *testing.T) {
-	svc, err := NewLumenServiceFromAppConfig(config.LumenConfig{DiscoveryEnabled: false, DiscoveryMDNSEnabled: true}, nil)
+	svc, err := NewFromAppConfig(config.LumenConfig{DiscoveryEnabled: false, DiscoveryMDNSEnabled: true}, nil)
 	if err != nil {
 		t.Fatalf("disabled config must not fail boot: %v", err)
 	}
@@ -28,16 +28,16 @@ func TestNewLumenServiceFromAppConfigDisabled(t *testing.T) {
 	if err := svc.Start(ctx); err != nil {
 		t.Fatalf("disabled Start: %v", err)
 	}
-	for _, task := range LumenTasks {
+	for _, task := range Tasks {
 		if svc.IsTaskAvailable(task) {
 			t.Fatalf("disabled service reports %s as available", task)
 		}
 	}
-	if _, err := svc.SemanticTextEmbed(ctx, "q", ""); !errors.Is(err, ErrLumenDisabled) {
-		t.Fatalf("SemanticTextEmbed error = %v, want ErrLumenDisabled", err)
+	if _, err := svc.SemanticTextEmbed(ctx, "q", ""); !errors.Is(err, ErrDisabled) {
+		t.Fatalf("SemanticTextEmbed error = %v, want ErrDisabled", err)
 	}
-	if _, err := svc.SemanticImageEmbed(ctx, nil, ""); !errors.Is(err, ErrLumenDisabled) {
-		t.Fatalf("SemanticImageEmbed error = %v, want ErrLumenDisabled", err)
+	if _, err := svc.SemanticImageEmbed(ctx, nil, ""); !errors.Is(err, ErrDisabled) {
+		t.Fatalf("SemanticImageEmbed error = %v, want ErrDisabled", err)
 	}
 	if snapshot := svc.RuntimeSnapshot(); snapshot.DiscoveryState != discovery.BackendDisabled || len(snapshot.Nodes) != 0 {
 		t.Fatalf("disabled runtime snapshot = %+v", snapshot)
@@ -165,7 +165,7 @@ func TestLumenServiceRunsPhotosTasksOnHomeNativeContracts(t *testing.T) {
 		offering(homenative.ContractFaceRecognize, "sface", map[string]string{homenative.AttrEmbeddingSpace: "sface/v1"}),
 		offering(homenative.ContractOCR, "ppocr", nil),
 	)
-	svc, err := NewLumenService(buildLumenDiscoveryConfig(config.LumenConfig{
+	svc, err := New(buildLumenDiscoveryConfig(config.LumenConfig{
 		DiscoveryEnabled: true, DiscoveryStaticNodes: []string{address}, ConnectTimeout: 5 * time.Second,
 	}), nil)
 	if err != nil {
@@ -178,8 +178,8 @@ func TestLumenServiceRunsPhotosTasksOnHomeNativeContracts(t *testing.T) {
 	}
 
 	for task, want := range map[string]bool{
-		LumenTaskSemanticImageEmbed: true, LumenTaskSemanticTextEmbed: false, LumenTaskSpeciesClassify: true,
-		LumenTaskOCR: true, LumenTaskFaceRecognition: true,
+		TaskSemanticImageEmbed: true, TaskSemanticTextEmbed: false, TaskSpeciesClassify: true,
+		TaskOCR: true, TaskFaceRecognition: true,
 	} {
 		if got := svc.IsTaskAvailable(task); got != want {
 			t.Errorf("IsTaskAvailable(%s) = %v, want %v", task, got, want)
@@ -213,9 +213,9 @@ func TestLumenServiceRunsPhotosTasksOnHomeNativeContracts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("FaceRecognition: %v", err)
 	}
-	box, err := faceBoundingBox(faces.Faces[0].Box)
-	if err != nil || box.X1 != 10 || box.Y1 != 20 || box.X2 != 40 || box.Y2 != 60 || faces.Space != "sface/v1" {
-		t.Fatalf("face box = %+v (%v) in space %q", box, err, faces.Space)
+	box := faces.Faces[0].Box
+	if box != (homenative.Box{X: 10, Y: 20, Width: 30, Height: 40}) || faces.Space != "sface/v1" {
+		t.Fatalf("face box = %+v in space %q", box, faces.Space)
 	}
 
 	text, err := svc.OCR(ctx, image)
@@ -238,13 +238,13 @@ func TestLumenServiceRunsPhotosTasksOnHomeNativeContracts(t *testing.T) {
 func TestLumenOfferingTaskMatchesTheSelector(t *testing.T) {
 	species := &pb.Offering{Contract: homenative.ContractClassifyImage, Attributes: map[string]string{homenative.AttrClassifyDomain: "species"}}
 	objects := &pb.Offering{Contract: homenative.ContractClassifyImage, Attributes: map[string]string{homenative.AttrClassifyDomain: "objects"}}
-	if got := LumenOfferingTask(species); got != LumenTaskSpeciesClassify {
+	if got := OfferingTask(species); got != TaskSpeciesClassify {
 		t.Fatalf("species offering task = %q", got)
 	}
-	if got := LumenOfferingTask(objects); got != "" {
+	if got := OfferingTask(objects); got != "" {
 		t.Fatalf("object classifier offering task = %q, want none", got)
 	}
-	if got := LumenOfferingTask(&pb.Offering{Contract: homenative.ContractOpenAIEmbeddings}); got != "" {
+	if got := OfferingTask(&pb.Offering{Contract: homenative.ContractOpenAIEmbeddings}); got != "" {
 		t.Fatalf("openai embeddings offering task = %q, want none", got)
 	}
 }

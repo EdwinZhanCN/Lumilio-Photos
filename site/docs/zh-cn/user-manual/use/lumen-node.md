@@ -14,7 +14,7 @@ code-evidence:
 - desktop/internal/lumen
 - deploy/compose/compose.yml
 - deploy/compose/lumi.compose.yml
-- server/internal/service/lumen_service.go
+- server/internal/lumen/service.go
 -->
 
 # 连接或运行 Lumen Intelligence 节点

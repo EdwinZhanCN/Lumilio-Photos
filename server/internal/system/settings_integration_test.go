@@ -1,4 +1,4 @@
-package service
+package system
 
 import (
 	"context"
@@ -36,7 +36,7 @@ func TestSettingsServiceUpdatesFreshSQLiteCatalog(t *testing.T) {
 	)
 	semanticEnabled := true
 	videoSemanticEnabled := true
-	updated, err := service.UpdateSystemSettings(ctx, UpdateSystemSettingsInput{
+	updated, err := service.UpdateSystemSettings(ctx, UpdateSettingsInput{
 		ML: &UpdateMLSettingsInput{
 			SemanticEnabled:      &semanticEnabled,
 			VideoSemanticEnabled: &videoSemanticEnabled,
@@ -71,7 +71,7 @@ func TestSettingsServiceDoesNotReuseCredentialAcrossProviders(t *testing.T) {
 	provider := "openai"
 	model := "gpt-4.1-mini"
 	key := "openai-secret"
-	_, err = settingsService.UpdateSystemSettings(ctx, UpdateSystemSettingsInput{LLM: &UpdateLLMSettingsInput{
+	_, err = settingsService.UpdateSystemSettings(ctx, UpdateSettingsInput{LLM: &UpdateLLMSettingsInput{
 		Provider:  &provider,
 		ModelName: &model,
 		APIKey:    &key,
@@ -79,7 +79,7 @@ func TestSettingsServiceDoesNotReuseCredentialAcrossProviders(t *testing.T) {
 	require.NoError(t, err)
 
 	provider = "deepseek"
-	updated, err := settingsService.UpdateSystemSettings(ctx, UpdateSystemSettingsInput{LLM: &UpdateLLMSettingsInput{
+	updated, err := settingsService.UpdateSystemSettings(ctx, UpdateSettingsInput{LLM: &UpdateLLMSettingsInput{
 		Provider: &provider,
 	}})
 	require.NoError(t, err)
@@ -92,7 +92,7 @@ func TestSettingsServiceDoesNotReuseCredentialAcrossProviders(t *testing.T) {
 
 	provider = "ollama"
 	baseURL := "http://127.0.0.1:11434"
-	updated, err = settingsService.UpdateSystemSettings(ctx, UpdateSystemSettingsInput{LLM: &UpdateLLMSettingsInput{
+	updated, err = settingsService.UpdateSystemSettings(ctx, UpdateSettingsInput{LLM: &UpdateLLMSettingsInput{
 		Provider: &provider,
 		BaseURL:  &baseURL,
 	}})
@@ -106,7 +106,7 @@ func TestSettingsServiceDoesNotReuseCredentialAcrossProviders(t *testing.T) {
 	require.Empty(t, config.APIKey)
 
 	unknownProvider := "future-provider"
-	_, err = settingsService.UpdateSystemSettings(ctx, UpdateSystemSettingsInput{LLM: &UpdateLLMSettingsInput{
+	_, err = settingsService.UpdateSystemSettings(ctx, UpdateSettingsInput{LLM: &UpdateLLMSettingsInput{
 		Provider: &unknownProvider,
 	}})
 	require.ErrorContains(t, err, "unsupported llm provider")
@@ -139,7 +139,7 @@ func TestSettingsServiceRejectsEnablingIncompleteAgentConfiguration(t *testing.T
 	enabled := true
 	provider := "openai"
 	model := "gpt-4.1-mini"
-	_, err = settingsService.UpdateSystemSettings(ctx, UpdateSystemSettingsInput{LLM: &UpdateLLMSettingsInput{
+	_, err = settingsService.UpdateSystemSettings(ctx, UpdateSettingsInput{LLM: &UpdateLLMSettingsInput{
 		AgentEnabled: &enabled,
 		Provider:     &provider,
 		ModelName:    &model,
@@ -171,7 +171,7 @@ func TestSettingsServiceClearsAgentFieldsWhenProviderIsUnset(t *testing.T) {
 	model := "gpt-4.1-mini"
 	baseURL := "https://api.openai.com/v1"
 	key := "secret"
-	_, err = settingsService.UpdateSystemSettings(ctx, UpdateSystemSettingsInput{LLM: &UpdateLLMSettingsInput{
+	_, err = settingsService.UpdateSystemSettings(ctx, UpdateSettingsInput{LLM: &UpdateLLMSettingsInput{
 		Provider:  &provider,
 		ModelName: &model,
 		BaseURL:   &baseURL,
@@ -181,7 +181,7 @@ func TestSettingsServiceClearsAgentFieldsWhenProviderIsUnset(t *testing.T) {
 
 	provider = "none"
 	enabled := true
-	updated, err := settingsService.UpdateSystemSettings(ctx, UpdateSystemSettingsInput{LLM: &UpdateLLMSettingsInput{
+	updated, err := settingsService.UpdateSystemSettings(ctx, UpdateSettingsInput{LLM: &UpdateLLMSettingsInput{
 		Provider:     &provider,
 		AgentEnabled: &enabled,
 		ModelName:    &model,
@@ -223,7 +223,7 @@ func TestSettingsServiceGeocodingTransitionsAndAtomicEnqueue(t *testing.T) {
 	endpoint := "HTTP://127.0.0.1:8080/reverse"
 	language := " ZH "
 	userAgent := " Test-Agent/1.0 "
-	updated, err := settingsService.UpdateSystemSettings(ctx, UpdateSystemSettingsInput{
+	updated, err := settingsService.UpdateSystemSettings(ctx, UpdateSettingsInput{
 		Geocoding: &UpdateGeocodingSettingsInput{
 			Provider:          &provider,
 			NominatimEndpoint: &endpoint,
@@ -249,7 +249,7 @@ func TestSettingsServiceGeocodingTransitionsAndAtomicEnqueue(t *testing.T) {
 	endpoint = "http://127.0.0.1:8080/reverse"
 	language = "zh"
 	userAgent = "Test-Agent/1.0"
-	_, err = settingsService.UpdateSystemSettings(ctx, UpdateSystemSettingsInput{
+	_, err = settingsService.UpdateSystemSettings(ctx, UpdateSettingsInput{
 		Geocoding: &UpdateGeocodingSettingsInput{
 			Provider:          &provider,
 			NominatimEndpoint: &endpoint,
@@ -263,14 +263,14 @@ func TestSettingsServiceGeocodingTransitionsAndAtomicEnqueue(t *testing.T) {
 	require.Equal(t, int64(2), row.GeocodingRevision)
 
 	userAgent = "Test-Agent/2.0"
-	_, err = settingsService.UpdateSystemSettings(ctx, UpdateSystemSettingsInput{
+	_, err = settingsService.UpdateSystemSettings(ctx, UpdateSettingsInput{
 		Geocoding: &UpdateGeocodingSettingsInput{UserAgent: &userAgent},
 	})
 	require.NoError(t, err)
 	assertSettingsProjectionRequestCount(t, database.SQL, 2)
 
 	provider = "disabled"
-	_, err = settingsService.UpdateSystemSettings(ctx, UpdateSystemSettingsInput{
+	_, err = settingsService.UpdateSystemSettings(ctx, UpdateSettingsInput{
 		Geocoding: &UpdateGeocodingSettingsInput{Provider: &provider},
 	})
 	require.NoError(t, err)
@@ -280,17 +280,17 @@ func TestSettingsServiceGeocodingTransitionsAndAtomicEnqueue(t *testing.T) {
 	require.Equal(t, "disabled", row.GeocodingProvider)
 
 	invalidEndpoint := "not-a-url"
-	_, err = settingsService.UpdateSystemSettings(ctx, UpdateSystemSettingsInput{
+	_, err = settingsService.UpdateSystemSettings(ctx, UpdateSettingsInput{
 		Geocoding: &UpdateGeocodingSettingsInput{NominatimEndpoint: &invalidEndpoint},
 	})
-	require.ErrorIs(t, err, ErrInvalidSystemSettings)
+	require.ErrorIs(t, err, ErrInvalidSettings)
 	rowAfterInvalid, err := database.Queries.GetSettings(ctx)
 	require.NoError(t, err)
 	require.Equal(t, row.GeocodingRevision, rowAfterInvalid.GeocodingRevision)
 	require.Equal(t, row.GeocodingNominatimEndpoint, rowAfterInvalid.GeocodingNominatimEndpoint)
 
 	provider = "nominatim"
-	_, err = settingsService.UpdateSystemSettings(ctx, UpdateSystemSettingsInput{
+	_, err = settingsService.UpdateSystemSettings(ctx, UpdateSettingsInput{
 		Geocoding: &UpdateGeocodingSettingsInput{Provider: &provider},
 	})
 	require.NoError(t, err)

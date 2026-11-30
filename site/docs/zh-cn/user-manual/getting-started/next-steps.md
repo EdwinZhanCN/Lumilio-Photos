@@ -14,7 +14,7 @@ code-evidence:
 - web/src/features/collections
 - desktop/internal/storage/controller.go
 - server/internal/api/handler/capabilities_handler.go
-- server/internal/service/settings_service.go
+- server/internal/system/settings.go
 -->
 
 # 接下来可以做什么

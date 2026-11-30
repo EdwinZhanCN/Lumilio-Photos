@@ -15,6 +15,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/event"
+	"server/internal/lumen"
 	"server/internal/media/geohash"
 	"server/internal/music"
 	aggregatesearch "server/internal/search"
@@ -297,7 +298,7 @@ type assetService struct {
 	writer                 *catalogtx.Writer
 	readQueries            *repo.Queries
 	reader                 *catalogtx.Reader
-	lumen                  LumenService
+	lumen                  lumen.Service
 	embeddingService       EmbeddingService
 	aggregateSearch        aggregatesearch.Service
 	semanticRetriever      *aggregatesearch.EmbeddingRetriever
@@ -320,7 +321,7 @@ func NewAssetService(
 	writer *catalogtx.Writer,
 	readQueries *repo.Queries,
 	reader *catalogtx.Reader,
-	l LumenService,
+	l lumen.Service,
 	e EmbeddingService,
 	ocrIndex *bleveocr.Index,
 	loggers ...*zap.Logger,

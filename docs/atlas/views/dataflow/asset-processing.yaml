@@ -35,7 +35,7 @@ nodes:
     note: pHash, semantic embedding, BioCLIP (bio albums only), OCR, faces, zero-shot tags, video frames.
   - id: lumen
     label: Home Native nodes
-    anchor: go:service.LumenService
+    anchor: go:server/internal/lumen.Service
     shape: external
     note: Each stage sends the encoded medium derivative; the node decodes and preprocesses it.
   - id: artifacts

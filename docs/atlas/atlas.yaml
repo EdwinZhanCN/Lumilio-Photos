@@ -178,22 +178,43 @@ groups:
       roles and permissions; and the user accounts an administrator manages,
       including the operator's break-glass reset.
 
+  - id: lumen
+    title: Lumen ML client
+    side: server
+    match: [server/internal/lumen/**]
+    uses: [foundation, media]
+    summary: >-
+      The ML client: Photos ML tasks (semantic embeddings, species
+      classification, face recognition, OCR) run on Home Native nodes that the
+      Lumen SDK discovers, plus the disabled client a Server without ML uses
+      and the discovery snapshot behind capabilities and diagnostics.
+
+  - id: system
+    title: Instance settings and setup
+    side: server
+    match: [server/internal/system/**]
+    uses: [foundation, catalog, work, domain, storage, auth]
+    summary: >-
+      The instance itself: runtime-mutable settings stored in the catalog
+      (ML, LLM, geocoding, backups), the first-run bootstrap phase and setup
+      status, and the administrator's catalog backups and restore staging.
+
   - id: service
     title: Services
     side: server
     match:
       - server/internal/service
-    uses: [foundation, media, catalog, work, domain, storage, agent, music, auth]
+    uses: [foundation, media, catalog, work, domain, storage, agent, music, lumen, system]
     summary: >-
       Business logic behind the HTTP API not yet moved into a capability
-      package: assets, albums, people, places, settings, setup, search
-      orchestration, and ML adapters.
+      package: assets, albums, people, places, search orchestration, and
+      the indexing adapters (embeddings, OCR, classification).
 
   - id: ingest
     title: Ingest and execution
     side: server
     match: [server/internal/ingest/**]
-    uses: [foundation, media, catalog, work, domain, storage, species, service]
+    uses: [foundation, media, catalog, work, domain, storage, species, lumen, service]
     summary: >-
       Everything that moves bytes and background results into the catalog:
       staged sourcing for upload and cloud import, the River workers and
@@ -204,7 +225,7 @@ groups:
     title: HTTP API
     side: server
     match: [server/internal/api/**]
-    uses: [foundation, media, catalog, work, domain, storage, agent, music, species, auth, service, ingest]
+    uses: [foundation, media, catalog, work, domain, storage, agent, music, species, auth, lumen, system, service, ingest]
     summary: >-
       The transport edge: router and auth boundaries, handlers, DTOs, RFC 9457
       Problem responses, rate limiting, request-origin policy, and the
@@ -217,7 +238,7 @@ groups:
       - server
       - server/app
       - server/cmd
-    uses: [foundation, media, catalog, work, domain, storage, agent, music, species, auth, service, ingest, http]
+    uses: [foundation, media, catalog, work, domain, storage, agent, music, species, auth, lumen, system, service, ingest, http]
     summary: >-
       Process composition: the CLI entry point, the Docker entrypoint, and
       server/app, the only place that wires every subsystem together and owns
@@ -463,8 +484,8 @@ rules:
       types:
         - "*database/sql.DB"
         - "*server/internal/catalog/repo.Queries"
-        - server/internal/service.SettingsService
-        - server/internal/service.LumenService
+        - server/internal/system.SettingsService
+        - server/internal/lumen.Service
         - server/internal/service.ClassifierService
         - server/internal/service.LocationService
         - server/internal/service.AssetIndexingService
@@ -706,7 +727,7 @@ invariants:
       enforced_by:
         - go:server/internal/service.TestSearchAssets_FusedSet_SemanticDegradedStillReturnsResults
         - go:server/internal/api/handler.TestAssetHandlerSearchAssets_ReturnsDegradedResultsWithout503
-        - go:server/internal/service.TestNewLumenServiceFromAppConfigDisabled
+        - go:server/internal/lumen.TestNewLumenServiceFromAppConfigDisabled
     - title: The Desktop App supervises, it does not reimplement.
       enforced_by:
         - rule:group-dependencies

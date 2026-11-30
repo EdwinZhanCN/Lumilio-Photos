@@ -6,21 +6,22 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/dto"
-	"server/internal/service"
+	"server/internal/lumen"
+	"server/internal/system"
 
 	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
 	"github.com/gin-gonic/gin"
 )
 
 type capabilitiesHandler struct {
-	settingsService service.SettingsService
-	lumenService    service.LumenService
+	settingsService system.SettingsService
+	lumenService    lumen.Service
 }
 
 // NewCapabilitiesHandler creates a new read-only public capabilities handler.
 func NewCapabilitiesHandler(
-	settingsService service.SettingsService,
-	lumenService service.LumenService,
+	settingsService system.SettingsService,
+	lumenService lumen.Service,
 ) *capabilitiesHandler {
 	return &capabilitiesHandler{
 		settingsService: settingsService,
@@ -49,11 +50,11 @@ func (h *capabilitiesHandler) GetCapabilities(c *gin.Context) {
 		return
 	}
 
-	runtimeSnapshot := service.NewDisabledLumenService().RuntimeSnapshot()
-	taskAvailability := make(map[string]bool, len(service.LumenTasks))
+	runtimeSnapshot := lumen.NewDisabled().RuntimeSnapshot()
+	taskAvailability := make(map[string]bool, len(lumen.Tasks))
 	if h.lumenService != nil {
 		runtimeSnapshot = h.lumenService.RuntimeSnapshot()
-		for _, task := range service.LumenTasks {
+		for _, task := range lumen.Tasks {
 			taskAvailability[task] = h.lumenService.IsTaskAvailable(task)
 		}
 	}
@@ -79,23 +80,23 @@ func (h *capabilitiesHandler) GetCapabilities(c *gin.Context) {
 			Tasks: dto.MLTaskSetDTO{
 				SemanticImageEmbed: dto.MLTaskCapabilityDTO{
 					Enabled:   effectiveMLConfig.SemanticEnabled,
-					Available: taskAvailability[service.LumenTaskSemanticImageEmbed],
+					Available: taskAvailability[lumen.TaskSemanticImageEmbed],
 				},
 				SemanticTextEmbed: dto.MLTaskCapabilityDTO{
 					Enabled:   effectiveMLConfig.SemanticEnabled,
-					Available: taskAvailability[service.LumenTaskSemanticTextEmbed],
+					Available: taskAvailability[lumen.TaskSemanticTextEmbed],
 				},
 				BioClipClassify: dto.MLTaskCapabilityDTO{
 					Enabled:   effectiveMLConfig.BioCLIPEnabled,
-					Available: taskAvailability[service.LumenTaskSpeciesClassify],
+					Available: taskAvailability[lumen.TaskSpeciesClassify],
 				},
 				OCR: dto.MLTaskCapabilityDTO{
 					Enabled:   effectiveMLConfig.OCREnabled,
-					Available: taskAvailability[service.LumenTaskOCR],
+					Available: taskAvailability[lumen.TaskOCR],
 				},
 				FaceRecognition: dto.MLTaskCapabilityDTO{
 					Enabled:   effectiveMLConfig.FaceEnabled,
-					Available: taskAvailability[service.LumenTaskFaceRecognition],
+					Available: taskAvailability[lumen.TaskFaceRecognition],
 				},
 			},
 		},
@@ -122,14 +123,14 @@ func (h *capabilitiesHandler) GetCapabilities(c *gin.Context) {
 // @Success 200 {object} dto.LumenRuntimeDTO "Lumen runtime diagnostics retrieved successfully"
 // @Router /api/v1/admin/lumen/runtime [get]
 func (h *capabilitiesHandler) GetLumenRuntime(c *gin.Context) {
-	snapshot := service.NewDisabledLumenService().RuntimeSnapshot()
+	snapshot := lumen.NewDisabled().RuntimeSnapshot()
 	if h.lumenService != nil {
 		snapshot = h.lumenService.RuntimeSnapshot()
 	}
 	api.JSONOK(c, lumenRuntimeDTO(snapshot))
 }
 
-func lumenRuntimeDTO(snapshot service.LumenRuntimeSnapshot) dto.LumenRuntimeDTO {
+func lumenRuntimeDTO(snapshot lumen.RuntimeSnapshot) dto.LumenRuntimeDTO {
 	result := dto.LumenRuntimeDTO{
 		CapturedAt:     snapshot.CapturedAt,
 		DiscoveryState: string(snapshot.DiscoveryState),
@@ -226,7 +227,7 @@ func lumenNodeTasks(node homenative.Node) []dto.LumenNodeTaskDTO {
 	}
 	seen := make(map[dto.LumenNodeTaskDTO]struct{})
 	for _, offering := range node.Descriptor.GetOfferings() {
-		task := dto.LumenNodeTaskDTO{Task: service.LumenOfferingTask(offering), Model: offering.GetModel().GetId()}
+		task := dto.LumenNodeTaskDTO{Task: lumen.OfferingTask(offering), Model: offering.GetModel().GetId()}
 		if task.Task == "" {
 			continue
 		}

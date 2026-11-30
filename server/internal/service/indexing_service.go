@@ -14,7 +14,9 @@ import (
 	"server/internal/catalog/repo"
 	"server/internal/foundation/logging"
 	"server/internal/foundation/settings"
+	"server/internal/lumen"
 	"server/internal/storage"
+	"server/internal/system"
 	"server/internal/work/pipeline"
 	"server/internal/work/qos"
 
@@ -135,8 +137,8 @@ type PreparedReindex struct {
 
 type assetIndexingService struct {
 	queries         *repo.Queries
-	settingsService SettingsService
-	runtimeChecker  LumenService
+	settingsService system.SettingsService
+	runtimeChecker  lumen.Service
 	writer          *catalogtx.Writer
 	reader          *catalogtx.Reader
 	logger          *zap.Logger
@@ -153,8 +155,8 @@ type reindexCandidate struct {
 // reads their status through the query-only reader.
 func NewAssetIndexingService(
 	queries *repo.Queries,
-	settingsService SettingsService,
-	runtimeChecker LumenService,
+	settingsService system.SettingsService,
+	runtimeChecker lumen.Service,
 	writer *catalogtx.Writer,
 	reader *catalogtx.Reader,
 	logger *zap.Logger,

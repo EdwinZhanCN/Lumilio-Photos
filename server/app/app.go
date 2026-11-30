@@ -39,6 +39,7 @@ import (
 	"server/internal/ingest/processors"
 	"server/internal/ingest/queue"
 	"server/internal/ingest/sourcing"
+	"server/internal/lumen"
 	"server/internal/media/imaging"
 	"server/internal/music"
 	"server/internal/search/bleveocr"
@@ -53,6 +54,7 @@ import (
 	"server/internal/storage/recovery"
 	"server/internal/storage/scan"
 	"server/internal/storage/trash"
+	"server/internal/system"
 	"server/internal/work/execution"
 
 	"github.com/google/uuid"
@@ -408,7 +410,7 @@ func run(
 	if err != nil {
 		return fmt.Errorf("initialize queue: %w", err)
 	}
-	settingsService := service.NewSettingsService(
+	settingsService := system.NewSettingsService(
 		queries,
 		settings.Default(appConfig.Environment),
 		appConfig.Auth.SecretKeyFile,
@@ -420,7 +422,7 @@ func run(
 
 	// Single source of truth for first-run bootstrap progress. Reconcile at boot
 	// so the cached phase reflects the current gates.
-	bootstrapService := service.NewBootstrapServiceWithReader(queries, database.ReaderQueries)
+	bootstrapService := system.NewBootstrapServiceWithReader(queries, database.ReaderQueries)
 	if phase, err := bootstrapService.Reconcile(ctx); err != nil {
 		appLogger.Warn("failed to reconcile bootstrap phase", zap.Error(err))
 	} else {
@@ -786,7 +788,7 @@ func run(
 	// Admin backup surface (list/trigger/download/delete/restore). Restore only
 	// stages a validated snapshot here; the generation loop drains and closes
 	// this runtime before replacing the active database.
-	backupService := service.NewBackupService(service.BackupRuntime{
+	backupService := system.NewBackupService(system.BackupRuntime{
 		ActivePath:     database.Path,
 		Dir:            appConfig.StorageConfig.BackupsDir(),
 		Metadata:       snapshotMetadata,
@@ -844,7 +846,7 @@ func run(
 	assetController.SetLocationResolver(assetLocationResolver)
 	assetController.StartCleanupTasks(ctx)
 	authController := handler.NewAuthHandler(authService, authRateLimiter, appConfig.Auth.RefreshTokenTTL, originPolicy)
-	setupController := handler.NewSetupHandler(service.NewSetupService(bootstrapService, repoManager, appConfig.StorageConfig.Path), controls.RepositoryManagerReady != nil)
+	setupController := handler.NewSetupHandler(system.NewSetupService(bootstrapService, repoManager, appConfig.StorageConfig.Path), controls.RepositoryManagerReady != nil)
 	albumController := handler.NewAlbumHandler(&albumService, queries, database.Writer, settingsService, lumenService)
 	musicController := handler.NewMusicHandler(musicService)
 	peopleController := handler.NewPeopleHandler(assetService, faceService, authService, repoManager, repositoryFiles)
@@ -1462,10 +1464,10 @@ func initMLServices(
 	queries *repo.Queries,
 	appLogger *zap.Logger,
 	lumenLogger *zap.Logger,
-) (service.LumenService, service.EmbeddingService, service.ClassifierService, error) {
+) (lumen.Service, service.EmbeddingService, service.ClassifierService, error) {
 	appLogger.Info("initializing ML services", zap.String("operation", "ml.init"))
 
-	lumenService, err := service.NewLumenServiceFromAppConfig(appConfig.Lumen, lumenLogger)
+	lumenService, err := lumen.NewFromAppConfig(appConfig.Lumen, lumenLogger)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("configure lumen service: %w", err)
 	}
@@ -1500,7 +1502,7 @@ func initMLServices(
 // its capability contract to become available, then builds/refreshes classifier
 // prototypes. Task availability can become visible just before the full
 // capability snapshot, so failed builds are retried within the startup window.
-func buildClassifierPrototypes(lumenService service.LumenService, classifierService service.ClassifierService, logger *zap.Logger) {
+func buildClassifierPrototypes(lumenService lumen.Service, classifierService service.ClassifierService, logger *zap.Logger) {
 	buildCtx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 

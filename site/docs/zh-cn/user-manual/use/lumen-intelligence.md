@@ -11,7 +11,7 @@ verification_status: "verified"
 
 <!--
 code-evidence:
-- server/internal/service/lumen_service.go
+- server/internal/lumen/service.go
 - server/internal/api/handler/capabilities_handler.go
 - desktop/internal/lumen
 - deploy/compose/compose.yml

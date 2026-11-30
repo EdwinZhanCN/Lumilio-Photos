@@ -14,9 +14,11 @@ import (
 	"server/internal/catalog/repo"
 	"server/internal/foundation/memory"
 	"server/internal/ingest/upload"
+	"server/internal/lumen"
 	"server/internal/service"
 	"server/internal/storage"
 	roelocations "server/internal/storage/locations"
+	"server/internal/system"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -37,8 +39,8 @@ type AssetHandler struct {
 	stagingManager     storage.StagingManager
 	files              *storage.RepositoryFSFactory
 	locationResolver   *roelocations.Resolver
-	settingsService    service.SettingsService
-	runtimeChecker     service.LumenService
+	settingsService    system.SettingsService
+	runtimeChecker     lumen.Service
 	memoryMonitor      *memory.MemoryMonitor
 	sessionManager     *upload.SessionManager
 	chunkMerger        *upload.ChunkMerger
@@ -57,8 +59,8 @@ func NewAssetHandler(
 	reader *catalogtx.Reader,
 	repoManager storage.RepositoryManager,
 	stagingManager storage.StagingManager,
-	settingsService service.SettingsService,
-	runtimeChecker service.LumenService,
+	settingsService system.SettingsService,
+	runtimeChecker lumen.Service,
 	files *storage.RepositoryFSFactory,
 ) *AssetHandler {
 	memoryMonitor := memory.NewMemoryMonitor()

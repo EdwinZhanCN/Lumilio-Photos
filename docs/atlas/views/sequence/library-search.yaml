@@ -22,7 +22,7 @@ nodes:
     anchor: go:search.EmbeddingRetriever
   - id: lumen
     label: Home Native node
-    anchor: go:service.LumenService
+    anchor: go:server/internal/lumen.Service
   - id: vec
     label: Vec1 vector index
     anchor: sql:search_embeddings_vec
@@ -54,7 +54,7 @@ steps:
       - from: semantic
         to: lumen
         label: embed query text in the default index's embedding space
-        anchor: go:service.LumenService.SemanticTextEmbed
+        anchor: go:server/internal/lumen.Service.SemanticTextEmbed
         via: [go:service.assetService.resolveSemanticQueryEmbedding]
       - from: semantic
         to: vec

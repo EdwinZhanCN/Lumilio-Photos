@@ -10,7 +10,7 @@ Every Go package and Web module, its group, and its one-line purpose. The full d
 
 Process composition: the CLI entry point, the Docker entrypoint, and server/app, the only place that wires every subsystem together and owns startup and graceful shutdown. Desktop hosts the same runtime in-process.
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `auth`, `service`, `ingest`, `http`
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `auth`, `lumen`, `system`, `service`, `ingest`, `http`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `m
 
 The transport edge: router and auth boundaries, handlers, DTOs, RFC 9457 Problem responses, rate limiting, request-origin policy, and the plaintext/ACME listeners.
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `auth`, `service`, `ingest`
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `auth`, `lumen`, `system`, `service`, `ingest`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `m
 
 Everything that moves bytes and background results into the catalog: staged sourcing for upload and cloud import, the River workers and scheduler, media processors, and the commit coordinator that is the only writer of asynchronous results.
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `species`, `service`
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `species`, `lumen`, `service`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -52,13 +52,23 @@ Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `species`, 
 
 ### Services (`service`)
 
-Business logic behind the HTTP API not yet moved into a capability package: assets, albums, people, places, settings, setup, search orchestration, and ML adapters.
+Business logic behind the HTTP API not yet moved into a capability package: assets, albums, people, places, search orchestration, and the indexing adapters (embeddings, OCR, classification).
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `auth`
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `lumen`, `system`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
 | `server/internal/service` | Package service holds the business logic behind the HTTP API. | [`server/internal/service/doc.go`](../../../server/internal/service/doc.go) |
+
+### Instance settings and setup (`system`)
+
+The instance itself: runtime-mutable settings stored in the catalog (ML, LLM, geocoding, backups), the first-run bootstrap phase and setup status, and the administrator's catalog backups and restore staging.
+
+Uses: `foundation`, `catalog`, `work`, `domain`, `storage`, `auth`
+
+| Module | Purpose | Doc |
+| --- | --- | --- |
+| `server/internal/system` | Package system is the instance capability: runtime settings, first-run setup and the bootstrap phase, and catalog backups. | [`server/internal/system/doc.go`](../../../server/internal/system/doc.go) |
 
 ### Storage (`storage`)
 
@@ -174,6 +184,16 @@ Uses: `foundation`, `media`
 | `server/internal/catalog/vec1ext` | Package vec1ext statically registers the vendored SQLite Vec1 extension. | [`server/internal/catalog/vec1ext/doc.go`](../../../server/internal/catalog/vec1ext/doc.go) |
 | `server/internal/catalog/vectorindex` | Package vectorindex owns the rebuildable Vec1 semantic index. | [`server/internal/catalog/vectorindex/doc.go`](../../../server/internal/catalog/vectorindex/doc.go) |
 | `server/migrations` | Package migrations embeds the catalog baseline (000001_storage_baseline.up.sql, schema version 1, the v26.1.0-rc.1 compatibility baseline) and its numbered forward steps, so they apply without depending on the working directory — the Desktop bundle has no repository checkout and an unpredictable CWD. | [`server/migrations/doc.go`](../../../server/migrations/doc.go) |
+
+### Lumen ML client (`lumen`)
+
+The ML client: Photos ML tasks (semantic embeddings, species classification, face recognition, OCR) run on Home Native nodes that the Lumen SDK discovers, plus the disabled client a Server without ML uses and the discovery snapshot behind capabilities and diagnostics.
+
+Uses: `foundation`, `media`
+
+| Module | Purpose | Doc |
+| --- | --- | --- |
+| `server/internal/lumen` | Package lumen is the ML client: it runs the Photos ML tasks on Home Native nodes that the Lumen SDK discovers. | [`server/internal/lumen/doc.go`](../../../server/internal/lumen/doc.go) |
 
 ### Media utilities (`media`)
 

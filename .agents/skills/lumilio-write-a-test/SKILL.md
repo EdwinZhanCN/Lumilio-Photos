@@ -90,7 +90,7 @@ Generated config examples are protected by a golden test — change
 Reproduce the CI Server gate with `task server:test:ci` (clean caches).
 
 Lumen inference is never live in unit tests. Queue/service tests stub
-`LumenService`; the isolated E2E stack talks to `fakelumen`
+`lumen.Service`; the isolated E2E stack talks to `fakelumen`
 ([lumilio-lumen-fixtures](../lumilio-lumen-fixtures/SKILL.md)). The tensor
 conformance test is opt-in (`LUMILIO_LUMEN_CONFORMANCE_ADDR`) and is not a CI
 gate.

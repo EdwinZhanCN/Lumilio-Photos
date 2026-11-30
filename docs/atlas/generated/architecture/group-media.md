@@ -13,6 +13,7 @@ flowchart LR
         n_in_catalog[/"Catalog"/]
         n_in_http[/"HTTP API"/]
         n_in_ingest[/"Ingest and execution"/]
+        n_in_lumen[/"Lumen ML client"/]
         n_in_runtime[/"Server runtime"/]
         n_in_service[/"Services"/]
         n_in_storage[/"Storage"/]
@@ -34,6 +35,7 @@ flowchart LR
     n_in_catalog -.-> n_g_Media_utilities
     n_in_http -.-> n_g_Media_utilities
     n_in_ingest -.-> n_g_Media_utilities
+    n_in_lumen -.-> n_g_Media_utilities
     n_in_runtime -.-> n_g_Media_utilities
     n_in_service -.-> n_g_Media_utilities
     n_in_storage -.-> n_g_Media_utilities
@@ -42,7 +44,7 @@ flowchart LR
     n_server_internal_media_raw --> n_server_internal_media_imaging
     n_g_Media_utilities -.-> n_out_foundation
     classDef external stroke-dasharray:4 3
-    class n_in_agent,n_in_catalog,n_in_http,n_in_ingest,n_in_runtime,n_in_service,n_in_storage,n_out_foundation external
+    class n_in_agent,n_in_catalog,n_in_http,n_in_ingest,n_in_lumen,n_in_runtime,n_in_service,n_in_storage,n_out_foundation external
 ```
 
 ## Elements
@@ -53,6 +55,7 @@ flowchart LR
 | Catalog |  | `group:catalog` |
 | HTTP API |  | `group:http` |
 | Ingest and execution |  | `group:ingest` |
+| Lumen ML client |  | `group:lumen` |
 | Server runtime |  | `group:runtime` |
 | Services |  | `group:service` |
 | Storage |  | `group:storage` |

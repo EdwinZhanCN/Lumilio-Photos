@@ -1,4 +1,4 @@
-package service
+package system
 
 import (
 	"context"
@@ -18,9 +18,9 @@ import (
 	"server/internal/work/pipeline"
 )
 
-var ErrInvalidSystemSettings = errors.New("invalid system settings")
+var ErrInvalidSettings = errors.New("invalid system settings")
 
-type SystemSettings struct {
+type Settings struct {
 	LLM       LLMSettings
 	ML        MLSettings
 	Backup    BackupSettings
@@ -80,7 +80,7 @@ type MLSettings struct {
 	VideoSceneThreshold       float64
 }
 
-type UpdateSystemSettingsInput struct {
+type UpdateSettingsInput struct {
 	LLM       *UpdateLLMSettingsInput
 	ML        *UpdateMLSettingsInput
 	Backup    *UpdateBackupSettingsInput
@@ -130,8 +130,8 @@ type UpdateMLSettingsInput struct {
 
 type SettingsService interface {
 	EnsureInitialized(ctx context.Context) error
-	GetSystemSettings(ctx context.Context) (SystemSettings, error)
-	UpdateSystemSettings(ctx context.Context, input UpdateSystemSettingsInput) (SystemSettings, error)
+	GetSystemSettings(ctx context.Context) (Settings, error)
+	UpdateSystemSettings(ctx context.Context, input UpdateSettingsInput) (Settings, error)
 	GetLLMConfig(ctx context.Context) (settings.LLM, error)
 	GetMLConfig(ctx context.Context) (settings.ML, error)
 	GetBackupConfig(ctx context.Context) (settings.Backup, error)
@@ -176,19 +176,19 @@ func (s *settingsService) EnsureInitialized(ctx context.Context) error {
 	return s.seedFromDefaults(ctx)
 }
 
-func (s *settingsService) GetSystemSettings(ctx context.Context) (SystemSettings, error) {
+func (s *settingsService) GetSystemSettings(ctx context.Context) (Settings, error) {
 	row, err := s.getSettingsRow(ctx)
 	if err != nil {
-		return SystemSettings{}, err
+		return Settings{}, err
 	}
 
 	return mapSystemSettings(row), nil
 }
 
-func (s *settingsService) UpdateSystemSettings(ctx context.Context, input UpdateSystemSettingsInput) (SystemSettings, error) {
+func (s *settingsService) UpdateSystemSettings(ctx context.Context, input UpdateSettingsInput) (Settings, error) {
 	row, err := s.getSettingsRow(ctx)
 	if err != nil {
-		return SystemSettings{}, err
+		return Settings{}, err
 	}
 
 	params := repo.UpsertSettingsParams{
@@ -218,9 +218,9 @@ func (s *settingsService) UpdateSystemSettings(ctx context.Context, input Update
 		UpdatedBy:                   input.UpdatedBy,
 	}
 
-	currentGeocoding, err := normalizeStoredGeocoding(row)
+	currentGeocoding, err := NormalizeStoredGeocoding(row)
 	if err != nil {
-		return SystemSettings{}, fmt.Errorf("%w: stored geocoding settings: %v", ErrInvalidSystemSettings, err)
+		return Settings{}, fmt.Errorf("%w: stored geocoding settings: %v", ErrInvalidSettings, err)
 	}
 	candidateGeocoding := currentGeocoding
 	geocodingChanged := false
@@ -232,7 +232,7 @@ func (s *settingsService) UpdateSystemSettings(ctx context.Context, input Update
 		if input.LLM.Provider != nil {
 			rawProvider := strings.ToLower(strings.TrimSpace(*input.LLM.Provider))
 			if rawProvider != "none" && !settings.IsSupportedLLMProvider(rawProvider) {
-				return SystemSettings{}, fmt.Errorf("unsupported llm provider %q", rawProvider)
+				return Settings{}, fmt.Errorf("unsupported llm provider %q", rawProvider)
 			}
 			previousProvider := params.LlmProvider
 			params.LlmProvider = normalizeStoredLLMProvider(rawProvider)
@@ -258,7 +258,7 @@ func (s *settingsService) UpdateSystemSettings(ctx context.Context, input Update
 			} else {
 				ciphertext, err := s.encrypt(apiKey)
 				if err != nil {
-					return SystemSettings{}, err
+					return Settings{}, err
 				}
 				params.LlmApiKeyCiphertext = ciphertext
 				params.LlmApiKeyConfigured = true
@@ -328,7 +328,7 @@ func (s *settingsService) UpdateSystemSettings(ctx context.Context, input Update
 		}
 		normalized, normalizeErr := candidate.Normalize()
 		if normalizeErr != nil {
-			return SystemSettings{}, fmt.Errorf("%w: %v", ErrInvalidSystemSettings, normalizeErr)
+			return Settings{}, fmt.Errorf("%w: %v", ErrInvalidSettings, normalizeErr)
 		}
 		candidateGeocoding = normalized
 		geocodingChanged = candidateGeocoding != currentGeocoding
@@ -349,7 +349,7 @@ func (s *settingsService) UpdateSystemSettings(ctx context.Context, input Update
 		APIKeyConfigured: params.LlmApiKeyConfigured,
 	}
 	if candidateLLM.AgentEnabled && !candidateLLM.IsConfigured() {
-		return SystemSettings{}, errors.New("cannot enable Lumilio Agent until an explicit provider, model, and credential have been configured")
+		return Settings{}, errors.New("cannot enable Lumilio Agent until an explicit provider, model, and credential have been configured")
 	}
 
 	if geocodingChanged {
@@ -358,7 +358,7 @@ func (s *settingsService) UpdateSystemSettings(ctx context.Context, input Update
 
 	updated, err := s.queries.UpsertSettings(ctx, params)
 	if err != nil {
-		return SystemSettings{}, fmt.Errorf("update settings: %w", err)
+		return Settings{}, fmt.Errorf("update settings: %w", err)
 	}
 
 	return mapSystemSettings(updated), nil
@@ -427,7 +427,7 @@ func (s *settingsService) GetGeocodingConfig(ctx context.Context) (settings.Geoc
 	if err != nil {
 		return settings.Geocoding{}, err
 	}
-	return normalizeStoredGeocoding(row)
+	return NormalizeStoredGeocoding(row)
 }
 
 func (s *settingsService) updateGeocodingSettings(
@@ -435,21 +435,21 @@ func (s *settingsService) updateGeocodingSettings(
 	params repo.UpsertSettingsParams,
 	previous settings.Geocoding,
 	candidate settings.Geocoding,
-) (SystemSettings, error) {
+) (Settings, error) {
 	if s.writer == nil {
-		return SystemSettings{}, errors.New("geocoding settings runtime dependencies are not configured")
+		return Settings{}, errors.New("geocoding settings runtime dependencies are not configured")
 	}
 
 	tx, err := s.writer.BeginTx(ctx, catalogtx.OperationSettingsGeocodingUpdate, nil)
 	if err != nil {
-		return SystemSettings{}, fmt.Errorf("begin geocoding settings update: %w", err)
+		return Settings{}, fmt.Errorf("begin geocoding settings update: %w", err)
 	}
 	defer tx.Rollback()
 	qtx := s.queries.WithTx(tx.Raw())
 
 	updated, err := qtx.UpsertSettings(ctx, params)
 	if err != nil {
-		return SystemSettings{}, fmt.Errorf("update settings: %w", err)
+		return Settings{}, fmt.Errorf("update settings: %w", err)
 	}
 
 	previousEnabled := previous.IsEnabled()
@@ -459,26 +459,26 @@ func (s *settingsService) updateGeocodingSettings(
 	switch {
 	case !candidateEnabled && previousEnabled:
 		if err := qtx.DisableUnresolvedLocationClusters(ctx); err != nil {
-			return SystemSettings{}, fmt.Errorf("disable unresolved location clusters: %w", err)
+			return Settings{}, fmt.Errorf("disable unresolved location clusters: %w", err)
 		}
 	case candidateEnabled && sourceChanged:
 		if err := qtx.ResetLocationClustersForGeocodingSource(ctx); err != nil {
-			return SystemSettings{}, fmt.Errorf("reset location clusters for geocoding source: %w", err)
+			return Settings{}, fmt.Errorf("reset location clusters for geocoding source: %w", err)
 		}
 	case candidateEnabled && userAgentChanged:
 		if err := qtx.ResetLocationClustersForGeocodingUserAgent(ctx); err != nil {
-			return SystemSettings{}, fmt.Errorf("reset location clusters for geocoding user agent: %w", err)
+			return Settings{}, fmt.Errorf("reset location clusters for geocoding user agent: %w", err)
 		}
 	}
 
 	if candidateEnabled {
 		if err := pipeline.RequestLocationResolutionTx(ctx, tx.Raw(), uint64(params.GeocodingRevision)); err != nil {
-			return SystemSettings{}, fmt.Errorf("enqueue location cluster resolution: %w", err)
+			return Settings{}, fmt.Errorf("enqueue location cluster resolution: %w", err)
 		}
 	}
 
 	if err := tx.Commit(); err != nil {
-		return SystemSettings{}, fmt.Errorf("commit geocoding settings update: %w", err)
+		return Settings{}, fmt.Errorf("commit geocoding settings update: %w", err)
 	}
 	return mapSystemSettings(updated), nil
 }
@@ -573,13 +573,13 @@ func (s *settingsService) getSettingsRow(ctx context.Context) (repo.Setting, err
 	return row, nil
 }
 
-func mapSystemSettings(row repo.Setting) SystemSettings {
+func mapSystemSettings(row repo.Setting) Settings {
 	var updatedAt time.Time
 	if row.UpdatedAt.Valid {
 		updatedAt = row.UpdatedAt.Time
 	}
 
-	return SystemSettings{
+	return Settings{
 		LLM: LLMSettings{
 			AgentEnabled:     row.LlmAgentEnabled,
 			Provider:         normalizeStoredLLMProvider(row.LlmProvider),
@@ -613,7 +613,9 @@ func mapSystemSettings(row repo.Setting) SystemSettings {
 	}
 }
 
-func normalizeStoredGeocoding(row repo.Setting) (settings.Geocoding, error) {
+// NormalizeStoredGeocoding returns the normalized geocoding settings stored in
+// the settings row. Places reads them inside its own catalog transactions.
+func NormalizeStoredGeocoding(row repo.Setting) (settings.Geocoding, error) {
 	return (settings.Geocoding{
 		Provider:          row.GeocodingProvider,
 		NominatimEndpoint: row.GeocodingNominatimEndpoint,

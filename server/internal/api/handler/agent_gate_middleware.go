@@ -4,12 +4,12 @@ import (
 	"errors"
 
 	"server/internal/api"
-	"server/internal/service"
+	"server/internal/system"
 
 	"github.com/gin-gonic/gin"
 )
 
-func RequireLLMAgentEnabled(settingsService service.SettingsService) gin.HandlerFunc {
+func RequireLLMAgentEnabled(settingsService system.SettingsService) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		settings, err := settingsService.GetSystemSettings(c.Request.Context())
 		if err != nil {
