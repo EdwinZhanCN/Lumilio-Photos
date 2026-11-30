@@ -147,31 +147,238 @@ function MapAutoFitBounds({ bounds, enabled, fitKey }: MapAutoFitBoundsProps) {
   return null;
 }
 
-interface ClusterMarkerProps {
-  cluster: MapCluster;
-  clusterIndex: Supercluster<ClusterPointProperties, Record<string, never>>;
-  maxZoom: number;
+type ClusterIndex = Supercluster<ClusterPointProperties, Record<string, never>>;
+
+/** True when a marker sits where the selected marker sat, within a few pixels. */
+function isSelectedPosition(
+  map: L.Map,
+  selection: MapSelection | null | undefined,
+  position: LatLngTuple,
+  assetCount: number,
+): boolean {
+  if (!selection || selection.assetIds.length !== assetCount) return false;
+  const selected = map.latLngToContainerPoint(selection.position);
+  const candidate = map.latLngToContainerPoint(position);
+  return selected.distanceTo(candidate) < 8;
 }
 
-function ClusterMarker({ cluster, clusterIndex, maxZoom }: ClusterMarkerProps) {
+interface ClusterMarkerProps {
+  cluster: MapCluster;
+  clusterIndex: ClusterIndex;
+  locationById: Map<string, PhotoLocation>;
+  selection?: MapSelection | null;
+  label: (count: number) => string;
+  onSelect: (selection: MapSelection) => void;
+}
+
+function ClusterMarker({
+  cluster,
+  clusterIndex,
+  locationById,
+  selection,
+  label,
+  onSelect,
+}: ClusterMarkerProps) {
   const map = useMap();
   const [lng, lat] = cluster.geometry.coordinates;
   const count = cluster.properties.point_count;
   const clusterId = cluster.properties.cluster_id;
+  const selected = isSelectedPosition(map, selection, [lat, lng], count);
+
+  const thumbnailUrl = useMemo(() => {
+    const leaf = clusterIndex.getLeaves(clusterId, 1)[0];
+    return leaf ? locationById.get(leaf.properties.locationId)?.thumbnailUrl : undefined;
+  }, [clusterId, clusterIndex, locationById]);
+
+  const text = label(count);
+  const icon = useMemo(
+    () =>
+      createMarkerIcon({
+        thumbnailUrl,
+        count,
+        label: text,
+        selected,
+        size: count < 100 ? 44 : 52,
+      }),
+    [count, selected, text, thumbnailUrl],
+  );
 
   return (
     <Marker
       position={[lat, lng]}
-      icon={createClusterMarkerIcon(count)}
+      icon={icon}
       eventHandlers={{
         click: () => {
-          const expansionZoom = Math.min(clusterIndex.getClusterExpansionZoom(clusterId), maxZoom);
-          map.flyTo([lat, lng], expansionZoom, { duration: 0.35 });
+          const ids = clusterIndex
+            .getLeaves(clusterId, Infinity)
+            .map((leaf) => leaf.properties.locationId);
+          onSelect(buildSelection(ids, locationById, [lat, lng]));
         },
       }}
     />
   );
 }
+
+interface PhotoMarkerProps {
+  location: PhotoLocation;
+  selection?: MapSelection | null;
+  size: number;
+  label: (count: number) => string;
+  onActivate: (location: PhotoLocation) => void;
+}
+
+function PhotoMarker({ location, selection, size, label, onActivate }: PhotoMarkerProps) {
+  const map = useMap();
+  const position = location.position as LatLngTuple;
+  const selected = isSelectedPosition(map, selection, position, 1);
+  const thumbnailUrl =
+    location.thumbnailUrl ??
+    (location.asset?.asset_id ? assetUrls.getThumbnailUrl(location.asset.asset_id, "small") : undefined);
+  const text = location.title || label(1);
+  const icon = useMemo(
+    () => createMarkerIcon({ thumbnailUrl, label: text, selected, size }),
+    [selected, size, text, thumbnailUrl],
+  );
+
+  return (
+    <Marker position={position} icon={icon} eventHandlers={{ click: () => onActivate(location) }} />
+  );
+}
+
+function buildSelection(
+  ids: string[],
+  locationById: Map<string, PhotoLocation>,
+  position: LatLngTuple,
+): MapSelection {
+  let south = Infinity;
+  let north = -Infinity;
+  let west = Infinity;
+  let east = -Infinity;
+  ids.forEach((id) => {
+    const location = locationById.get(id);
+    if (!location) return;
+    const [lat, lng] = location.position as LatLngTuple;
+    south = Math.min(south, lat);
+    north = Math.max(north, lat);
+    west = Math.min(west, lng);
+    east = Math.max(east, lng);
+  });
+  return {
+    assetIds: ids,
+    position,
+    bounds: [
+      [south, west],
+      [north, east],
+    ],
+    center: [(south + north) / 2, (west + east) / 2],
+  };
+}
+
+/** A click on the bare map clears the selection. */
+function MapClickClear({ onClear }: { onClear: () => void }) {
+  useMapEvents({ click: onClear });
+  return null;
+}
+
+/** Hands the Leaflet map to the page so its bar can zoom and fit it. */
+function MapReady({ onMapReady }: { onMapReady: (map: L.Map | null) => void }) {
+  const map = useMap();
+  useEffect(() => {
+    onMapReady(map);
+    return () => onMapReady(null);
+  }, [map, onMapReady]);
+  return null;
+}
+
+/**
+ * The map is drawn to the page's tokens: a muted tile layer (a CSS filter on
+ * the tile pane only, so markers keep their own pictures), neutral control
+ * chrome, and photograph markers. Popups never open over the map.
+ */
+const mapStyles = `
+  .lm-map .leaflet-container {
+    background: var(--lm-bg-sunken);
+    font-family: inherit;
+    outline: none;
+  }
+  .lm-map .leaflet-tile-pane {
+    filter: grayscale(0.85) contrast(0.95);
+  }
+  [data-theme="dark"] .lm-map .leaflet-tile-pane {
+    filter: invert(1) grayscale(1) brightness(0.72) contrast(0.9);
+  }
+  .lm-map .leaflet-bar {
+    border: 1px solid var(--lm-border-strong);
+    border-radius: 6px;
+    box-shadow: none;
+    overflow: hidden;
+  }
+  .lm-map .leaflet-bar a {
+    background: var(--lm-bg-raised);
+    border-bottom: 1px solid var(--lm-border);
+    color: var(--lm-fg);
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+  }
+  .lm-map .leaflet-bar a:last-child { border-bottom: 0; }
+  .lm-map .leaflet-bar a:hover { background: var(--lm-bg-sunken); color: var(--lm-fg); }
+  .lm-map .leaflet-bar a.leaflet-disabled { color: var(--lm-fg-faint); background: var(--lm-bg-raised); }
+  .lm-map .leaflet-control-attribution {
+    background: color-mix(in oklch, var(--lm-bg) 88%, transparent);
+    color: var(--lm-fg-subtle);
+    font-size: 11px;
+    line-height: 16px;
+    padding: 0 6px;
+  }
+  .lm-map .leaflet-control-attribution a { color: var(--lm-fg-muted); }
+  .lm-map .leaflet-bounds { stroke: var(--lm-accent); stroke-width: 1.5; fill: var(--lm-accent); fill-opacity: 0.08; }
+  .lm-map .lm-marker-container { background: none; border: 0; }
+  .lm-map .lm-marker { position: relative; cursor: pointer; }
+  .lm-map .lm-marker-image {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    box-sizing: border-box;
+    border: 2px solid var(--lm-bg);
+    border-radius: 4px;
+    background: var(--lm-bg-sunken);
+    outline: 1px solid var(--lm-border-strong);
+  }
+  .lm-map .lm-marker-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .lm-map .lm-marker-selected .lm-marker-image,
+  .lm-map .leaflet-marker-icon:focus-visible .lm-marker-image {
+    outline: 2px solid var(--lm-accent);
+    outline-offset: 1px;
+  }
+  .lm-map .leaflet-marker-icon:focus-visible { outline: none; }
+  .lm-map .lm-marker-count {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    border: 1px solid var(--lm-border-strong);
+    border-radius: 4px;
+    background: var(--lm-bg-raised);
+    color: var(--lm-fg);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 18px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .lm-map .lm-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+`;
 
 function MapComponent({
   photoLocations = [],
@@ -184,6 +391,10 @@ function MapComponent({
   showSinglePhoto = false,
   boundsOverlay,
   onViewportChange,
+  selection,
+  onSelect,
+  zoomControl = true,
+  onMapReady,
 }: MapComponentProps) {
   const [region] = usePreference("region");
   const { t } = useI18n();
@@ -193,6 +404,12 @@ function MapComponent({
   // Determine which map provider to use based on region setting
   const mapConfig = mapConfigs[region];
   const isChina = region === "china";
+
+  const markerLabel = useCallback(
+    (count: number) =>
+      t("assets.map.markerLabel", { count, defaultValue: "{{count}} assets" }),
+    [t],
+  );
 
   // Convert photo locations coordinates for the appropriate map system
   const convertedPhotoLocations = useMemo(
@@ -273,6 +490,14 @@ function MapComponent({
     });
     return lookup;
   }, [convertedPhotoLocations]);
+
+  const originalById = useMemo(() => {
+    const lookup = new Map<string, PhotoLocation>();
+    photoLocations.forEach((location) => {
+      lookup.set(location.id, location);
+    });
+    return lookup;
+  }, [photoLocations]);
 
   const points = useMemo<ClusterPoint[]>(
     () =>
@@ -359,153 +584,52 @@ function MapComponent({
     viewport?.zoom,
   ]);
 
-  const renderPopup = (location: PhotoLocation) => {
-    const thumbnailUrl = location.asset?.asset_id
-      ? assetUrls.getThumbnailUrl(location.asset.asset_id, "small")
-      : undefined;
-
-    return (
-      <Popup closeButton={false} autoPan={false} className="photo-preview-popup">
-        <div className="photo-popup">
-          {(location.thumbnailUrl || thumbnailUrl) && (
-            <img
-              src={location.thumbnailUrl || thumbnailUrl}
-              alt={location.title}
-              className="photo-popup-image"
-              onError={(e) => {
-                const target = e.target as HTMLImageElement;
-                target.style.display = "none";
-              }}
-            />
-          )}
-          <div className="photo-popup-body">
-            <div className="photo-popup-kicker">Preview</div>
-            <h3>{location.title}</h3>
-            {location.description && <p>{location.description}</p>}
-          </div>
-          {location.asset && (
-            <div className="photo-popup-meta">
-              {location.asset.original_filename}
-              {location.asset.upload_time && (
-                <div>
-                  {t("common.uploaded", {
-                    defaultValue: "Uploaded",
-                  })}
-                  : {new Date(location.asset.upload_time).toLocaleDateString()}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </Popup>
-    );
-  };
-
-  const createPhotoMarkerHandlers = useCallback(
-    (locationId: string) => ({
-      mouseover: (event: any) => {
-        event.target.openPopup();
-      },
-      mouseout: (event: any) => {
-        event.target.closePopup();
-      },
-      click: () => {
-        onPointClick?.(locationId);
-      },
-    }),
-    [onPointClick],
+  // Selecting reports the selection in map coordinates; the centre is
+  // reported in the coordinates stored with the assets.
+  const select = useCallback(
+    (next: MapSelection) => {
+      if (!onSelect) return;
+      const originals = next.assetIds
+        .map((id) => originalById.get(id)?.position as LatLngTuple | undefined)
+        .filter((position): position is LatLngTuple => Boolean(position));
+      const south = Math.min(...originals.map((p) => p[0]));
+      const north = Math.max(...originals.map((p) => p[0]));
+      const west = Math.min(...originals.map((p) => p[1]));
+      const east = Math.max(...originals.map((p) => p[1]));
+      onSelect({
+        ...next,
+        center: originals.length > 0 ? [(south + north) / 2, (west + east) / 2] : next.center,
+      });
+    },
+    [onSelect, originalById],
   );
 
+  const activatePhoto = useCallback(
+    (location: PhotoLocation) => {
+      if (onSelect) {
+        select(buildSelection([location.id], locationById, location.position as LatLngTuple));
+        return;
+      }
+      onPointClick?.(location.id);
+    },
+    [locationById, onPointClick, onSelect, select],
+  );
+
+  const clearSelection = useCallback(() => {
+    if (selection) onSelect?.(null);
+  }, [onSelect, selection]);
+
   return (
-    <div className={`map-container ${className}`} style={{ height }}>
-      <style>{`
-        .photo-marker-container .photo-marker:hover {
-          transform: scale(1.1);
-        }
-        .photo-cluster-marker {
-          border-radius: 999px;
-          border: 3px solid #ffffff;
-          background: radial-gradient(circle at 30% 30%, #38bdf8, #2563eb);
-          box-shadow: 0 6px 14px rgba(0, 0, 0, 0.26);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: transform 0.2s ease;
-          color: #ffffff;
-          font-weight: 700;
-          font-size: 13px;
-          line-height: 1;
-          cursor: pointer;
-        }
-        .photo-cluster-marker:hover {
-          transform: scale(1.08);
-        }
-        .photo-preview-popup .leaflet-popup-content-wrapper {
-          border-radius: 18px;
-          padding: 0;
-          box-shadow: 0 22px 44px -24px rgba(15, 23, 42, 0.45);
-          background: rgba(255, 255, 255, 0.94);
-          backdrop-filter: blur(18px);
-        }
-        .photo-preview-popup .leaflet-popup-tip {
-          background: rgba(255, 255, 255, 0.94);
-          box-shadow: none;
-        }
-        .leaflet-container {
-          border-radius: ${rounded ? "8px" : "0"};
-        }
-        .leaflet-popup-content {
-          margin: 0;
-          line-height: 1.4;
-        }
-        .photo-popup {
-          overflow: hidden;
-          min-width: 220px;
-        }
-        .photo-popup-body {
-          padding: 12px 14px 10px;
-        }
-        .photo-popup-kicker {
-          margin: 0 0 6px 0;
-          color: rgba(71, 85, 105, 0.9);
-          font-size: 10px;
-          font-weight: 700;
-          letter-spacing: 0.16em;
-          text-transform: uppercase;
-        }
-        .leaflet-popup-content h3 {
-          margin: 0 0 6px 0;
-          font-size: 16px;
-          font-weight: 600;
-          color: #0f172a;
-        }
-        .leaflet-popup-content p {
-          margin: 0;
-          color: #475569;
-          font-size: 13px;
-        }
-        .photo-popup-image {
-          display: block;
-          width: 100%;
-          height: 132px;
-          object-fit: cover;
-          margin: 0;
-        }
-        .photo-popup-meta {
-          border-top: 1px solid rgba(148, 163, 184, 0.18);
-          padding: 10px 14px 12px;
-          color: #64748b;
-          font-size: 11px;
-          line-height: 1.45;
-        }
-      `}</style>
+    <div className={`map-container lm-map ${className}`} style={{ height }}>
+      <style>{`${mapStyles}
+        .lm-map .leaflet-container { border-radius: ${rounded ? "6px" : "0"}; }`}</style>
 
       <MapContainer
         key={mapKey}
         center={initialCenter}
         zoom={initialZoom}
         style={{ height: "100%", width: "100%" }}
-        zoomControl={true}
+        zoomControl={zoomControl}
         scrollWheelZoom={true}
       >
         <TileLayer
@@ -517,36 +641,24 @@ function MapComponent({
 
         <MapViewportWatcher onViewportChange={handleViewportChange} />
         <MapAutoFitBounds bounds={fitBounds} enabled={!showSinglePhoto} fitKey={mapKey} />
+        {onMapReady ? <MapReady onMapReady={onMapReady} /> : null}
+        {onSelect ? <MapClickClear onClear={clearSelection} /> : null}
 
         {overlayBounds && (
-          <Rectangle
-            bounds={overlayBounds}
-            pathOptions={{
-              color: "#2563eb",
-              fillColor: "#38bdf8",
-              fillOpacity: 0.18,
-              weight: 2,
-            }}
-          />
+          <Rectangle bounds={overlayBounds} pathOptions={{ className: "leaflet-bounds" }} />
         )}
 
         {showSinglePhoto
-          ? convertedPhotoLocations.map((location) => {
-              const thumbnailUrl = location.asset?.asset_id
-                ? assetUrls.getThumbnailUrl(location.asset.asset_id, "small")
-                : undefined;
-
-              return (
-                <Marker
-                  key={location.id}
-                  position={location.position}
-                  icon={createPhotoMarkerIcon(location.thumbnailUrl || thumbnailUrl, 50)}
-                  eventHandlers={createPhotoMarkerHandlers(location.id)}
-                >
-                  {renderPopup(location)}
-                </Marker>
-              );
-            })
+          ? convertedPhotoLocations.map((location) => (
+              <PhotoMarker
+                key={location.id}
+                location={location}
+                selection={selection}
+                size={48}
+                label={markerLabel}
+                onActivate={activatePhoto}
+              />
+            ))
           : visibleFeatures.map((feature) => {
               if (isClusterResult(feature)) {
                 return (
@@ -554,7 +666,10 @@ function MapComponent({
                     key={`cluster-${feature.properties.cluster_id}`}
                     cluster={feature}
                     clusterIndex={clusterIndex}
-                    maxZoom={mapConfig.maxZoom}
+                    locationById={locationById}
+                    selection={selection}
+                    label={markerLabel}
+                    onSelect={select}
                   />
                 );
               }
@@ -564,19 +679,15 @@ function MapComponent({
                 return null;
               }
 
-              const thumbnailUrl = location.asset?.asset_id
-                ? assetUrls.getThumbnailUrl(location.asset.asset_id, "small")
-                : undefined;
-
               return (
-                <Marker
+                <PhotoMarker
                   key={location.id}
-                  position={location.position}
-                  icon={createPhotoMarkerIcon(location.thumbnailUrl || thumbnailUrl, 40)}
-                  eventHandlers={createPhotoMarkerHandlers(location.id)}
-                >
-                  {renderPopup(location)}
-                </Marker>
+                  location={location}
+                  selection={selection}
+                  size={40}
+                  label={markerLabel}
+                  onActivate={activatePhoto}
+                />
               );
             })}
       </MapContainer>
