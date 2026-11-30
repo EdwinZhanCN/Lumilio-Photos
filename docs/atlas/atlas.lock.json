@@ -75,7 +75,7 @@
       "go:queue.assetMacroWorker.work": "ee151db46e97780a",
       "go:queue.continuationExecutor.JobSetStateIfRunningMany": "e4c9974c9dcaf914",
       "go:server/app.pipelineRuntime.analyze": "4d9d8ddb6b0ee596",
-      "go:server/app.run": "f5ef44216907a276",
+      "go:server/app.run": "9a3878a9922328ed",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa"
     },
     "bootstrap": {
@@ -119,7 +119,7 @@
       "go:service.AssetService": "84f48ab9df02ea69",
       "go:service.AssetService.SearchBrowseItems": "191c2596bd033455",
       "go:service.assetService.browseItemsForMediaRefs": "5d1fdbc893335a72",
-      "go:service.assetService.resolveSemanticQueryEmbedding": "f782a29c9162dcd6",
+      "go:service.assetService.resolveSemanticQueryEmbedding": "71efd43c2a02ac26",
       "ts:useAssetsSearch": "79e89f26181ccf01"
     },
     "repository-scan": {
@@ -188,7 +188,7 @@
     "upload-to-catalog": {
       "go:commit.Coordinator": "ee857ece1bceae17",
       "go:commit.Coordinator.ApplyIngestReceipt": "b54f92b3a7236756",
-      "go:handler.AssetHandler": "46f4130f58e33fd4",
+      "go:handler.AssetHandler": "eaebfbb55416a7a3",
       "go:handler.AssetHandler.PrecheckUpload": "916bdb10163993be",
       "go:handler.AssetHandler.StreamUploadOperationStatus": "324fed9fc28901f0",
       "go:handler.AssetHandler.enqueueStagingCommit": "2ba49c13279118b5",
@@ -239,7 +239,7 @@
       "(*server/internal/search.EmbeddingRetriever).Retrieve executes non-constant SQL",
       "(*server/internal/search.EmbeddingRetriever).retrieveExactWithinCutoff executes non-constant SQL",
       "(*server/internal/search.TextRetriever).retrievePlace executes non-constant SQL",
-      "(*server/internal/service.classifierService).loadDefinitions executes non-constant SQL",
+      "(*server/internal/search/indexing.classifierService).loadDefinitions executes non-constant SQL",
       "(*server/internal/work/processing.Reader).Items executes non-constant SQL",
       "(*server/internal/work/processing.Reader).catalogCounts executes non-constant SQL",
       "server/internal/catalog.applyCatalogBaseline executes non-constant SQL",
@@ -267,7 +267,8 @@
       "server/internal/people": 3,
       "server/internal/places": 7,
       "server/internal/search": 4,
-      "server/internal/service": 15,
+      "server/internal/search/indexing": 9,
+      "server/internal/service": 6,
       "server/internal/storage": 27,
       "server/internal/storage/artifact": 2,
       "server/internal/storage/trash": 1,
@@ -276,9 +277,9 @@
       "server/internal/work/processing": 13
     },
     "package-size": {
-      "server/internal/api/handler": 17965,
+      "server/internal/api/handler": 17959,
       "server/internal/catalog/repo": 30677,
-      "server/internal/service": 9108,
+      "server/internal/service": 6972,
       "server/internal/storage": 14228
     }
   }

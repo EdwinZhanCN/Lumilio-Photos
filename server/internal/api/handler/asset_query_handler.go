@@ -18,6 +18,7 @@ import (
 	"server/internal/auth"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/search/indexing"
 	"server/internal/service"
 	"strconv"
 	"strings"
@@ -488,7 +489,7 @@ func (h *AssetHandler) QueryAssets(c *gin.Context) {
 			return
 		}
 		// Check for semantic search unavailable error
-		if errors.Is(err, service.ErrSemanticSearchUnavailable) {
+		if errors.Is(err, indexing.ErrSemanticSearchUnavailable) {
 			api.WriteProblem(c, api.StatusProblem(503, err))
 			return
 		}
@@ -775,7 +776,7 @@ func (h *AssetHandler) respondVisualSearchError(c *gin.Context, err error) bool 
 	case errors.Is(err, service.ErrEmbeddingMissing):
 		api.WriteProblem(c, api.KnownProblem(problem.ImageEmbeddingMissing, err))
 		return false
-	case errors.Is(err, service.ErrSemanticSearchUnavailable):
+	case errors.Is(err, indexing.ErrSemanticSearchUnavailable):
 		api.WriteProblem(c, api.KnownProblem(problem.SemanticAnalysisUnavailable, err))
 		return false
 	case errors.Is(err, service.ErrInvalidImageQuery):

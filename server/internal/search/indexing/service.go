@@ -1,4 +1,4 @@
-package service
+package indexing
 
 import (
 	"context"
@@ -24,41 +24,41 @@ import (
 	"go.uber.org/zap"
 )
 
-type AssetIndexingTask string
+type Task string
 
 const (
-	AssetIndexingTaskSemanticImage   AssetIndexingTask = "semantic"
-	AssetIndexingTaskBioCLIP         AssetIndexingTask = "bioclip"
-	AssetIndexingTaskOCR             AssetIndexingTask = "ocr"
-	AssetIndexingTaskFaceRecognition AssetIndexingTask = "face"
-	AssetIndexingTaskVideoSemantic   AssetIndexingTask = "video_semantic"
+	TaskSemanticImage   Task = "semantic"
+	TaskBioCLIP         Task = "bioclip"
+	TaskOCR             Task = "ocr"
+	TaskFaceRecognition Task = "face"
+	TaskVideoSemantic   Task = "video_semantic"
 )
 
 const defaultIndexingBatchSize = 200
 const maxIndexingBatchSize = 500
 
-type AssetIndexingTaskStats struct {
+type TaskStats struct {
 	IndexedCount int64
 	QueuedJobs   int64
 	TotalCount   int64
 }
 
-type AssetIndexingStats struct {
+type Stats struct {
 	PhotoTotal  int64
 	VideoTotal  int64
 	ReindexJobs int64
 	Tasks       struct {
-		Semantic      AssetIndexingTaskStats
-		BioCLIP       AssetIndexingTaskStats
-		OCR           AssetIndexingTaskStats
-		Face          AssetIndexingTaskStats
-		VideoSemantic AssetIndexingTaskStats
+		Semantic      TaskStats
+		BioCLIP       TaskStats
+		OCR           TaskStats
+		Face          TaskStats
+		VideoSemantic TaskStats
 	}
 }
 
 type ReindexAssetsInput struct {
 	RepositoryID *string
-	Tasks        []AssetIndexingTask
+	Tasks        []Task
 	Limit        int
 	Offset       int
 	MissingOnly  bool
@@ -68,7 +68,7 @@ type ReindexAssetsInput struct {
 	ResetSemantic bool
 }
 
-func containsIndexingTask(tasks []AssetIndexingTask, target AssetIndexingTask) bool {
+func containsIndexingTask(tasks []Task, target Task) bool {
 	for _, t := range tasks {
 		if t == target {
 			return true
@@ -79,15 +79,15 @@ func containsIndexingTask(tasks []AssetIndexingTask, target AssetIndexingTask) b
 
 type ReindexAssetsJobResult struct {
 	ReceiptID    uuid.UUID
-	Requested    []AssetIndexingTask
-	Disabled     []AssetIndexingTask
+	Requested    []Task
+	Disabled     []Task
 	Limit        int
 	MissingOnly  bool
 	RepositoryID *string
 }
 
-type AssetIndexingService interface {
-	GetIndexingStats(ctx context.Context, repositoryID *string) (AssetIndexingStats, error)
+type Service interface {
+	GetIndexingStats(ctx context.Context, repositoryID *string) (Stats, error)
 	EnqueueReindexAssets(ctx context.Context, input ReindexAssetsInput) (ReindexAssetsJobResult, error)
 	// ProcessReindexReceipt advances one bounded page. The boolean reports that
 	// another page was scheduled in the same catalog transaction, allowing the
@@ -148,12 +148,12 @@ type assetIndexingService struct {
 
 type reindexCandidate struct {
 	asset repo.Asset
-	tasks map[AssetIndexingTask]bool
+	tasks map[Task]bool
 }
 
-// NewAssetIndexingService records reindex requests through the writer and
+// New records reindex requests through the writer and
 // reads their status through the query-only reader.
-func NewAssetIndexingService(
+func New(
 	queries *repo.Queries,
 	settingsService system.SettingsService,
 	runtimeChecker lumen.Service,
@@ -162,7 +162,7 @@ func NewAssetIndexingService(
 	logger *zap.Logger,
 	auditProvider logging.RepositoryAuditProvider,
 	files *storage.RepositoryFSFactory,
-) AssetIndexingService {
+) Service {
 	if logger == nil {
 		logger = zap.NewNop()
 	}
@@ -192,7 +192,7 @@ func normalizeReindexAssetsInput(input ReindexAssetsInput) ReindexAssetsInput {
 		input.Offset = 0
 	}
 	if input.Tasks == nil {
-		input.Tasks = []AssetIndexingTask{}
+		input.Tasks = []Task{}
 	}
 	if !input.MissingOnly {
 		input.MissingOnly = false
@@ -200,21 +200,21 @@ func normalizeReindexAssetsInput(input ReindexAssetsInput) ReindexAssetsInput {
 	return input
 }
 
-func normalizeRequestedIndexingTasks(tasks []AssetIndexingTask) []AssetIndexingTask {
+func normalizeRequestedIndexingTasks(tasks []Task) []Task {
 	if len(tasks) == 0 {
-		return []AssetIndexingTask{
-			AssetIndexingTaskSemanticImage,
-			AssetIndexingTaskOCR,
-			AssetIndexingTaskFaceRecognition,
-			AssetIndexingTaskVideoSemantic,
+		return []Task{
+			TaskSemanticImage,
+			TaskOCR,
+			TaskFaceRecognition,
+			TaskVideoSemantic,
 		}
 	}
 
-	seen := make(map[AssetIndexingTask]bool, len(tasks))
-	result := make([]AssetIndexingTask, 0, len(tasks))
+	seen := make(map[Task]bool, len(tasks))
+	result := make([]Task, 0, len(tasks))
 	for _, task := range tasks {
 		switch task {
-		case AssetIndexingTaskSemanticImage, AssetIndexingTaskOCR, AssetIndexingTaskFaceRecognition, AssetIndexingTaskVideoSemantic:
+		case TaskSemanticImage, TaskOCR, TaskFaceRecognition, TaskVideoSemantic:
 			if seen[task] {
 				continue
 			}
@@ -229,11 +229,11 @@ func normalizeRequestedIndexingTasks(tasks []AssetIndexingTask) []AssetIndexingT
 	return result
 }
 
-func expandSemanticResetTasks(tasks []AssetIndexingTask) []AssetIndexingTask {
-	if !containsIndexingTask(tasks, AssetIndexingTaskSemanticImage) || containsIndexingTask(tasks, AssetIndexingTaskVideoSemantic) {
+func expandSemanticResetTasks(tasks []Task) []Task {
+	if !containsIndexingTask(tasks, TaskSemanticImage) || containsIndexingTask(tasks, TaskVideoSemantic) {
 		return tasks
 	}
-	tasks = append(append([]AssetIndexingTask(nil), tasks...), AssetIndexingTaskVideoSemantic)
+	tasks = append(append([]Task(nil), tasks...), TaskVideoSemantic)
 	sort.Slice(tasks, func(i, j int) bool {
 		return tasks[i] < tasks[j]
 	})
@@ -252,21 +252,21 @@ func parseRepositoryUUID(repositoryID *string) (uuid.NullUUID, error) {
 	return uuid.NullUUID{UUID: parsed, Valid: true}, nil
 }
 
-func (s *assetIndexingService) GetIndexingStats(ctx context.Context, repositoryID *string) (AssetIndexingStats, error) {
+func (s *assetIndexingService) GetIndexingStats(ctx context.Context, repositoryID *string) (Stats, error) {
 	repositoryUUID, err := parseRepositoryUUID(repositoryID)
 	if err != nil {
-		return AssetIndexingStats{}, err
+		return Stats{}, err
 	}
 
-	stats := AssetIndexingStats{}
+	stats := Stats{}
 
 	stats.PhotoTotal, err = s.queries.CountPhotoAssetsForIndexing(ctx, repositoryUUID)
 	if err != nil {
-		return AssetIndexingStats{}, fmt.Errorf("count photo assets: %w", err)
+		return Stats{}, fmt.Errorf("count photo assets: %w", err)
 	}
 	stats.VideoTotal, err = s.queries.CountVideoAssetsForIndexing(ctx, repositoryUUID)
 	if err != nil {
-		return AssetIndexingStats{}, fmt.Errorf("count video assets: %w", err)
+		return Stats{}, fmt.Errorf("count video assets: %w", err)
 	}
 	stats.Tasks.Semantic.TotalCount = stats.PhotoTotal
 	stats.Tasks.OCR.TotalCount = stats.PhotoTotal
@@ -275,32 +275,32 @@ func (s *assetIndexingService) GetIndexingStats(ctx context.Context, repositoryI
 
 	stats.Tasks.Semantic.IndexedCount, err = s.queries.CountPhotoAssetsWithSemanticEmbedding(ctx, repositoryUUID)
 	if err != nil {
-		return AssetIndexingStats{}, fmt.Errorf("count semantic coverage: %w", err)
+		return Stats{}, fmt.Errorf("count semantic coverage: %w", err)
 	}
 
 	stats.Tasks.BioCLIP.TotalCount, err = s.queries.CountBioAlbumPhotoAssets(ctx, repositoryUUID)
 	if err != nil {
-		return AssetIndexingStats{}, fmt.Errorf("count bio album photos: %w", err)
+		return Stats{}, fmt.Errorf("count bio album photos: %w", err)
 	}
 
 	stats.Tasks.BioCLIP.IndexedCount, err = s.queries.CountBioAlbumPhotoAssetsWithSpeciesPredictions(ctx, repositoryUUID)
 	if err != nil {
-		return AssetIndexingStats{}, fmt.Errorf("count bioclip coverage: %w", err)
+		return Stats{}, fmt.Errorf("count bioclip coverage: %w", err)
 	}
 
 	stats.Tasks.OCR.IndexedCount, err = s.queries.CountPhotoAssetsWithOCRResults(ctx, repositoryUUID)
 	if err != nil {
-		return AssetIndexingStats{}, fmt.Errorf("count ocr coverage: %w", err)
+		return Stats{}, fmt.Errorf("count ocr coverage: %w", err)
 	}
 
 	stats.Tasks.Face.IndexedCount, err = s.queries.CountPhotoAssetsWithFaceResults(ctx, repositoryUUID)
 	if err != nil {
-		return AssetIndexingStats{}, fmt.Errorf("count face coverage: %w", err)
+		return Stats{}, fmt.Errorf("count face coverage: %w", err)
 	}
 
 	stats.Tasks.VideoSemantic.IndexedCount, err = s.queries.CountVideoAssetsWithSemanticFrames(ctx, repositoryUUID)
 	if err != nil {
-		return AssetIndexingStats{}, fmt.Errorf("count video semantic coverage: %w", err)
+		return Stats{}, fmt.Errorf("count video semantic coverage: %w", err)
 	}
 
 	// QueueDB is disposable control state, so backlog reporting is derived from
@@ -443,9 +443,9 @@ func (s *assetIndexingService) PrepareReindexReceipt(ctx context.Context, receip
 	if err := json.Unmarshal([]byte(tasksJSON), &requestedNames); err != nil {
 		return PreparedReindex{}, fmt.Errorf("decode reindex tasks: %w", err)
 	}
-	requestedTasks := make([]AssetIndexingTask, 0, len(requestedNames))
+	requestedTasks := make([]Task, 0, len(requestedNames))
 	for _, task := range requestedNames {
-		requestedTasks = append(requestedTasks, AssetIndexingTask(task))
+		requestedTasks = append(requestedTasks, Task(task))
 	}
 	effectiveConfig, err := s.settingsService.GetEffectiveMLConfig(ctx)
 	if err != nil {
@@ -484,7 +484,7 @@ func (s *assetIndexingService) PrepareReindexReceipt(ctx context.Context, receip
 		}
 		requestedRepositoryID = &parsed
 	}
-	prepared := PreparedReindex{ReceiptID: receiptID, RequestedRevision: expectedRevision, RepositoryID: requestedRepositoryID, Tasks: requestedNames, Limit: limit, Cursor: cursor.String, MissingOnly: missingOnly, HasMore: hasMore, ResetSemantic: resetSemantic && offset == 0 && containsIndexingTask(enabledTasks, AssetIndexingTaskSemanticImage)}
+	prepared := PreparedReindex{ReceiptID: receiptID, RequestedRevision: expectedRevision, RepositoryID: requestedRepositoryID, Tasks: requestedNames, Limit: limit, Cursor: cursor.String, MissingOnly: missingOnly, HasMore: hasMore, ResetSemantic: resetSemantic && offset == 0 && containsIndexingTask(enabledTasks, TaskSemanticImage)}
 	if hasMore {
 		prepared.NextCursor = strconv.Itoa(nextOffset)
 	}
@@ -541,13 +541,13 @@ func nextReindexPageOffset(missingOnly bool, candidateCount, limit, currentOffse
 func (s *assetIndexingService) collectReindexCandidates(
 	ctx context.Context,
 	repositoryUUID uuid.NullUUID,
-	tasks []AssetIndexingTask,
+	tasks []Task,
 	input ReindexAssetsInput,
 ) ([]reindexCandidate, error) {
 	candidateMap := make(map[string]*reindexCandidate)
 	orderedIDs := make([]string, 0, input.Limit)
 
-	addCandidate := func(asset repo.Asset, task AssetIndexingTask) {
+	addCandidate := func(asset repo.Asset, task Task) {
 		assetID := asset.AssetID.String()
 		candidate, exists := candidateMap[assetID]
 		if !exists {
@@ -556,20 +556,20 @@ func (s *assetIndexingService) collectReindexCandidates(
 			}
 			candidate = &reindexCandidate{
 				asset: asset,
-				tasks: map[AssetIndexingTask]bool{},
+				tasks: map[Task]bool{},
 			}
 			candidateMap[assetID] = candidate
 			orderedIDs = append(orderedIDs, assetID)
 		}
 		candidate.tasks[task] = true
 	}
-	addCandidateUnbounded := func(asset repo.Asset, task AssetIndexingTask) {
+	addCandidateUnbounded := func(asset repo.Asset, task Task) {
 		assetID := asset.AssetID.String()
 		candidate, exists := candidateMap[assetID]
 		if !exists {
 			candidate = &reindexCandidate{
 				asset: asset,
-				tasks: map[AssetIndexingTask]bool{},
+				tasks: map[Task]bool{},
 			}
 			candidateMap[assetID] = candidate
 			orderedIDs = append(orderedIDs, assetID)
@@ -640,29 +640,29 @@ func (s *assetIndexingService) collectReindexCandidates(
 func (s *assetIndexingService) listMissingAssetsForTask(
 	ctx context.Context,
 	repositoryUUID uuid.NullUUID,
-	task AssetIndexingTask,
+	task Task,
 	limit int,
 ) ([]repo.Asset, error) {
 	switch task {
-	case AssetIndexingTaskSemanticImage:
+	case TaskSemanticImage:
 		return s.queries.ListPhotoAssetsMissingSemanticEmbedding(ctx, repo.ListPhotoAssetsMissingSemanticEmbeddingParams{
 			RepositoryID: repositoryUUID,
 			Limit:        int64(limit),
 			Offset:       0,
 		})
-	case AssetIndexingTaskOCR:
+	case TaskOCR:
 		return s.queries.ListPhotoAssetsMissingOCRResults(ctx, repo.ListPhotoAssetsMissingOCRResultsParams{
 			RepositoryID: repositoryUUID,
 			Limit:        int64(limit),
 			Offset:       0,
 		})
-	case AssetIndexingTaskFaceRecognition:
+	case TaskFaceRecognition:
 		return s.queries.ListPhotoAssetsMissingFaceResults(ctx, repo.ListPhotoAssetsMissingFaceResultsParams{
 			RepositoryID: repositoryUUID,
 			Limit:        int64(limit),
 			Offset:       0,
 		})
-	case AssetIndexingTaskVideoSemantic:
+	case TaskVideoSemantic:
 		return s.queries.ListVideoAssetsMissingSemanticFrames(ctx, repo.ListVideoAssetsMissingSemanticFramesParams{
 			RepositoryID: repositoryUUID,
 			Limit:        int64(limit),
@@ -726,12 +726,12 @@ func (s *assetIndexingService) audit(repositoryID *string, repoPath string) logg
 	return s.auditProvider.ForPath(repository.Path)
 }
 
-func computeDisabledIndexingTasks(requested, enabled []AssetIndexingTask) []AssetIndexingTask {
-	enabledSet := make(map[AssetIndexingTask]bool, len(enabled))
+func computeDisabledIndexingTasks(requested, enabled []Task) []Task {
+	enabledSet := make(map[Task]bool, len(enabled))
 	for _, t := range enabled {
 		enabledSet[t] = true
 	}
-	disabled := make([]AssetIndexingTask, 0, len(requested))
+	disabled := make([]Task, 0, len(requested))
 	for _, t := range requested {
 		if !enabledSet[t] {
 			disabled = append(disabled, t)
@@ -740,28 +740,28 @@ func computeDisabledIndexingTasks(requested, enabled []AssetIndexingTask) []Asse
 	return disabled
 }
 
-func filterEnabledIndexingTasks(tasks []AssetIndexingTask, cfg settings.ML) []AssetIndexingTask {
-	enabled := make([]AssetIndexingTask, 0, len(tasks))
+func filterEnabledIndexingTasks(tasks []Task, cfg settings.ML) []Task {
+	enabled := make([]Task, 0, len(tasks))
 
 	for _, task := range tasks {
 		switch task {
-		case AssetIndexingTaskSemanticImage:
+		case TaskSemanticImage:
 			if cfg.SemanticEnabled {
 				enabled = append(enabled, task)
 			}
-		case AssetIndexingTaskBioCLIP:
+		case TaskBioCLIP:
 			if cfg.BioCLIPEnabled {
 				enabled = append(enabled, task)
 			}
-		case AssetIndexingTaskOCR:
+		case TaskOCR:
 			if cfg.OCREnabled {
 				enabled = append(enabled, task)
 			}
-		case AssetIndexingTaskFaceRecognition:
+		case TaskFaceRecognition:
 			if cfg.FaceEnabled {
 				enabled = append(enabled, task)
 			}
-		case AssetIndexingTaskVideoSemantic:
+		case TaskVideoSemantic:
 			if cfg.SemanticEnabled && cfg.VideoSemanticEnabled {
 				enabled = append(enabled, task)
 			}
@@ -771,28 +771,28 @@ func filterEnabledIndexingTasks(tasks []AssetIndexingTask, cfg settings.ML) []As
 	return enabled
 }
 
-func photoIndexingTasks(tasks []AssetIndexingTask) []AssetIndexingTask {
-	out := make([]AssetIndexingTask, 0, len(tasks))
+func photoIndexingTasks(tasks []Task) []Task {
+	out := make([]Task, 0, len(tasks))
 	for _, task := range tasks {
 		switch task {
-		case AssetIndexingTaskSemanticImage, AssetIndexingTaskOCR, AssetIndexingTaskFaceRecognition, AssetIndexingTaskBioCLIP:
+		case TaskSemanticImage, TaskOCR, TaskFaceRecognition, TaskBioCLIP:
 			out = append(out, task)
 		}
 	}
 	return out
 }
 
-func videoIndexingTasks(tasks []AssetIndexingTask) []AssetIndexingTask {
-	out := make([]AssetIndexingTask, 0, len(tasks))
+func videoIndexingTasks(tasks []Task) []Task {
+	out := make([]Task, 0, len(tasks))
 	for _, task := range tasks {
-		if task == AssetIndexingTaskVideoSemantic {
+		if task == TaskVideoSemantic {
 			out = append(out, task)
 		}
 	}
 	return out
 }
 
-func indexingTasksToStrings(tasks []AssetIndexingTask) []string {
+func indexingTasksToStrings(tasks []Task) []string {
 	result := make([]string, 0, len(tasks))
 	for _, task := range tasks {
 		result = append(result, string(task))

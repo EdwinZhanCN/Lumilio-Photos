@@ -20,7 +20,7 @@ import (
 	"server/internal/media/imagesource"
 	"server/internal/media/phash"
 	"server/internal/people"
-	"server/internal/service"
+	"server/internal/search/indexing"
 	"server/internal/storage"
 	"server/internal/work/jobs"
 )
@@ -88,7 +88,7 @@ type EnrichmentInference interface {
 }
 
 type EnrichmentClassifier interface {
-	Classify(context.Context, service.PrimaryEmbedding) ([]service.ClassifierHit, error)
+	Classify(context.Context, indexing.PrimaryEmbedding) ([]indexing.ClassifierHit, error)
 }
 
 // EnrichmentRunner executes the complete enrichment DAG for one asset fence.
@@ -203,10 +203,10 @@ func (r *EnrichmentRunner) Run(ctx context.Context, args jobs.EnrichAssetArgs) (
 		// Zero-shot classification consumes the semantic embedding and is
 		// therefore attempted after semantic work when that capability exists.
 		if cfg.SemanticEnabled && output.Semantic != nil {
-			var tags []service.AIGeneratedTag
+			var tags []indexing.AIGeneratedTag
 			tagErr := r.executeStep(ctx, EnrichmentStepZeroShot, func(stepCtx context.Context) error {
 				var stepErr error
-				tags, stepErr = r.runZeroShot(stepCtx, args, service.PrimaryEmbedding{Vector: output.Semantic.Vector, Model: output.Semantic.Model, Dimensions: len(output.Semantic.Vector)})
+				tags, stepErr = r.runZeroShot(stepCtx, args, indexing.PrimaryEmbedding{Vector: output.Semantic.Vector, Model: output.Semantic.Model, Dimensions: len(output.Semantic.Vector)})
 				return stepErr
 			})
 			if tagErr != nil {
@@ -298,7 +298,7 @@ func (r *EnrichmentRunner) runPHash(ctx context.Context, asset repo.Asset) (*Emb
 		}
 		return nil, err
 	}
-	return &EmbeddingResult{Type: service.EmbeddingTypePHash, Model: phash.ModelDCTPHashV1, Vector: phash.ToVector(hash), IsPrimary: true}, nil
+	return &EmbeddingResult{Type: indexing.EmbeddingTypePHash, Model: phash.ModelDCTPHashV1, Vector: phash.ToVector(hash), IsPrimary: true}, nil
 }
 
 type semanticResult struct {
@@ -331,7 +331,7 @@ func (r *EnrichmentRunner) runSemantic(ctx context.Context, loader MLImageLoader
 	if embedding == nil || len(embedding.Vector) == 0 {
 		return nil, errors.New("semantic embedding is empty")
 	}
-	result := &semanticResult{Embedding: &EmbeddingResult{Type: service.EmbeddingTypeSemantic, Model: embedding.Space, Vector: embedding.Vector, IsPrimary: true}}
+	result := &semanticResult{Embedding: &EmbeddingResult{Type: indexing.EmbeddingTypeSemantic, Model: embedding.Space, Vector: embedding.Vector, IsPrimary: true}}
 	if score, ok := lumen.AestheticScore(embedding); ok {
 		result.Aesthetic = &AestheticResult{Score: score, Model: embedding.Model.GetId()}
 	}
@@ -432,7 +432,7 @@ func (r *EnrichmentRunner) publishFaceCrops(ctx context.Context, args jobs.Enric
 	return people.PublishFaceCrops(ctx, r.Files, repository, args.SourceFence, result, imageData)
 }
 
-func (r *EnrichmentRunner) runZeroShot(ctx context.Context, args jobs.EnrichAssetArgs, embedding service.PrimaryEmbedding) ([]service.AIGeneratedTag, error) {
+func (r *EnrichmentRunner) runZeroShot(ctx context.Context, args jobs.EnrichAssetArgs, embedding indexing.PrimaryEmbedding) ([]indexing.AIGeneratedTag, error) {
 	if r.Classifier == nil || len(embedding.Vector) == 0 {
 		return nil, nil
 	}
@@ -446,9 +446,9 @@ func (r *EnrichmentRunner) runZeroShot(ctx context.Context, args jobs.EnrichAsse
 		}
 		return nil, err
 	}
-	tags := make([]service.AIGeneratedTag, 0, len(hits))
+	tags := make([]indexing.AIGeneratedTag, 0, len(hits))
 	for _, hit := range hits {
-		tags = append(tags, service.AIGeneratedTag{Name: hit.TagName, Confidence: float32(hit.Confidence), Source: service.AssetTagSourceZeroshot, Category: hit.Category})
+		tags = append(tags, indexing.AIGeneratedTag{Name: hit.TagName, Confidence: float32(hit.Confidence), Source: indexing.AssetTagSourceZeroshot, Category: hit.Category})
 	}
 	return tags, nil
 }

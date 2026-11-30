@@ -172,7 +172,6 @@ jobs:
                           - 'server/internal/ingest/processors/video*.go'
                           - 'server/internal/ingest/processors/*transcode*.go'
                           - 'server/internal/search/**'
-                          - 'server/internal/service/indexing_service.go'
                           - 'server/internal/ingest/queue/ml_config_provider.go'
                           - 'server/internal/work/jobs/types.go'
                           - 'web/e2e/specs/video-semantic*.spec.ts'

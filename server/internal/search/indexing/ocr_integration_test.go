@@ -1,6 +1,6 @@
 //go:build sqlite_fts5
 
-package service
+package indexing
 
 import (
 	"context"

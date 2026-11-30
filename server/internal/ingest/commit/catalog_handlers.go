@@ -14,6 +14,7 @@ import (
 	"server/internal/event"
 	"server/internal/people"
 	"server/internal/places"
+	"server/internal/search/indexing"
 	"server/internal/service"
 	"server/internal/species"
 	storageartifact "server/internal/storage/artifact"
@@ -84,7 +85,7 @@ type VideoFrameEmbeddingsApplied struct {
 }
 
 type EnrichmentEmbedding struct {
-	Type      service.EmbeddingType
+	Type      indexing.EmbeddingType
 	Model     string
 	Vector    []float32
 	IsPrimary bool
@@ -110,7 +111,7 @@ type EnrichmentFace struct {
 }
 
 type EnrichmentTags struct {
-	Tags []service.AIGeneratedTag
+	Tags []indexing.AIGeneratedTag
 }
 
 // EnrichmentApplied carries all optional enrichment facts computed for one
@@ -190,7 +191,7 @@ type AssetSidecarProjectionApplied struct {
 // requests, cursor advancement, and receipt completion are committed together
 // by the coordinator.
 type ReindexProjectionApplied struct {
-	Prepared          service.PreparedReindex
+	Prepared          indexing.PreparedReindex
 	ProjectionVersion uint64
 }
 
@@ -210,7 +211,7 @@ type CatalogDependencies struct {
 	Face     people.Service
 	Event    *event.Service
 	Location places.Service
-	Indexing service.AssetIndexingService
+	Indexing indexing.Service
 }
 
 func applyAssetStack(ctx context.Context, tx *sql.Tx, payload AssetStackApplied) (Outcome, error) {
@@ -261,17 +262,17 @@ func applyEnrichment(ctx context.Context, tx *sql.Tx, payload EnrichmentApplied,
 		return OutcomeDuplicate, nil
 	}
 	if payload.PHash != nil {
-		if err := service.ApplyEmbeddingTx(ctx, queries, payload.AssetID, payload.PHash.Type, payload.PHash.Model, payload.PHash.Vector, payload.PHash.IsPrimary); err != nil {
+		if err := indexing.ApplyEmbeddingTx(ctx, queries, payload.AssetID, payload.PHash.Type, payload.PHash.Model, payload.PHash.Vector, payload.PHash.IsPrimary); err != nil {
 			return 0, err
 		}
 	}
 	if payload.Semantic != nil {
-		if err := service.ApplyEmbeddingTx(ctx, queries, payload.AssetID, payload.Semantic.Type, payload.Semantic.Model, payload.Semantic.Vector, payload.Semantic.IsPrimary); err != nil {
+		if err := indexing.ApplyEmbeddingTx(ctx, queries, payload.AssetID, payload.Semantic.Type, payload.Semantic.Model, payload.Semantic.Vector, payload.Semantic.IsPrimary); err != nil {
 			return 0, err
 		}
 	}
 	if payload.Aesthetic != nil {
-		if err := service.ApplyAestheticScoreTx(ctx, queries, payload.AssetID, payload.Aesthetic.Score, payload.Aesthetic.Model); err != nil {
+		if err := indexing.ApplyAestheticScoreTx(ctx, queries, payload.AssetID, payload.Aesthetic.Score, payload.Aesthetic.Model); err != nil {
 			return 0, err
 		}
 	}
@@ -281,12 +282,12 @@ func applyEnrichment(ctx context.Context, tx *sql.Tx, payload EnrichmentApplied,
 		}
 	}
 	if payload.OCR != nil {
-		if err := service.ApplyOCRResultsTx(ctx, tx, queries, payload.AssetID, payload.OCR, 0); err != nil {
+		if err := indexing.ApplyOCRResultsTx(ctx, tx, queries, payload.AssetID, payload.OCR, 0); err != nil {
 			return 0, err
 		}
 	}
 	if payload.AITags != nil {
-		if err := service.ApplyAIGeneratedTagsTx(ctx, queries, payload.AssetID, payload.AITags.Tags, []string{service.AssetTagSourceZeroshot}); err != nil {
+		if err := indexing.ApplyAIGeneratedTagsTx(ctx, queries, payload.AssetID, payload.AITags.Tags, []string{indexing.AssetTagSourceZeroshot}); err != nil {
 			return 0, err
 		}
 	}
@@ -321,11 +322,11 @@ func applyVideoFrameEmbeddings(ctx context.Context, tx *sql.Tx, payload VideoFra
 	if applied >= desired {
 		return OutcomeDuplicate, nil
 	}
-	frames := make([]service.VideoFrameEmbedding, 0, len(payload.Frames))
+	frames := make([]indexing.VideoFrameEmbedding, 0, len(payload.Frames))
 	for _, frame := range payload.Frames {
-		frames = append(frames, service.VideoFrameEmbedding{FrameTsMs: frame.FrameTsMs, Vector: frame.Vector})
+		frames = append(frames, indexing.VideoFrameEmbedding{FrameTsMs: frame.FrameTsMs, Vector: frame.Vector})
 	}
-	if err := service.ApplyVideoFrameEmbeddingsTx(ctx, queries, payload.AssetID, payload.ModelID, frames); err != nil {
+	if err := indexing.ApplyVideoFrameEmbeddingsTx(ctx, queries, payload.AssetID, payload.ModelID, frames); err != nil {
 		return 0, err
 	}
 	return OutcomeApplied, nil
@@ -449,7 +450,7 @@ type projectionCommit struct {
 	AssetSidecar       *AssetSidecarProjectionApplied
 }
 
-func applyProjections(ctx context.Context, tx *sql.Tx, payload projectionCommit, eventService *event.Service, locationService places.Service, indexingService service.AssetIndexingService) (Outcome, error) {
+func applyProjections(ctx context.Context, tx *sql.Tx, payload projectionCommit, eventService *event.Service, locationService places.Service, indexingService indexing.Service) (Outcome, error) {
 	now := time.Now().UTC().UnixMicro()
 	if payload.Location != nil {
 		value := payload.Location
@@ -575,7 +576,7 @@ func applyProjections(ctx context.Context, tx *sql.Tx, payload projectionCommit,
 			return OutcomeDuplicate, nil
 		}
 		if err := indexingService.ApplyPreparedReindexTx(ctx, tx, value.Prepared); err != nil {
-			if errors.Is(err, service.ErrReindexProjectionStale) {
+			if errors.Is(err, indexing.ErrReindexProjectionStale) {
 				return OutcomeStale, nil
 			}
 			return 0, err

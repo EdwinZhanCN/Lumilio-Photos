@@ -10,7 +10,7 @@ Every Go package and Web module, its group, and its one-line purpose. The full d
 
 Process composition: the CLI entry point, the Docker entrypoint, and server/app, the only place that wires every subsystem together and owns startup and graceful shutdown. Desktop hosts the same runtime in-process.
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `auth`, `lumen`, `system`, `people`, `places`, `service`, `ingest`, `http`
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `auth`, `lumen`, `system`, `people`, `places`, `search`, `service`, `ingest`, `http`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `m
 
 The transport edge: router and auth boundaries, handlers, DTOs, RFC 9457 Problem responses, rate limiting, request-origin policy, and the plaintext/ACME listeners.
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `auth`, `lumen`, `system`, `people`, `places`, `service`, `ingest`
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `auth`, `lumen`, `system`, `people`, `places`, `search`, `service`, `ingest`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `m
 
 Everything that moves bytes and background results into the catalog: staged sourcing for upload and cloud import, the River workers and scheduler, media processors, and the commit coordinator that is the only writer of asynchronous results.
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `species`, `lumen`, `people`, `places`, `service`
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `species`, `lumen`, `people`, `places`, `search`, `service`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -50,6 +50,31 @@ Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `species`, 
 | `server/internal/ingest/sourcing` | Package sourcing materializes staged uploads and cloud imports into a repository without losing them to a crash. | [`server/internal/ingest/sourcing/doc.go`](../../../server/internal/ingest/sourcing/doc.go) |
 | `server/internal/ingest/upload` | Package upload implements the HTTP upload wire protocol for batch and chunked transfers. | [`server/internal/ingest/upload/doc.go`](../../../server/internal/ingest/upload/doc.go) |
 
+### Services (`service`)
+
+Business logic behind the HTTP API not yet moved into a capability package: assets, albums, stacks, duplicates, share links, and search orchestration.
+
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `lumen`, `search`
+
+| Module | Purpose | Doc |
+| --- | --- | --- |
+| `server/internal/service` | Package service holds the business logic behind the HTTP API. | [`server/internal/service/doc.go`](../../../server/internal/service/doc.go) |
+
+### Lumilio Agent (`agent`)
+
+The in-app assistant: the agent run loop, typed references and facets, pinned widgets, prompt injection of library context, and the tools the model may call over the catalog.
+
+Uses: `foundation`, `media`, `catalog`, `domain`, `search`
+
+| Module | Purpose | Doc |
+| --- | --- | --- |
+| `server/internal/agent/core` | Package core runs the Lumilio Agent. | [`server/internal/agent/core/doc.go`](../../../server/internal/agent/core/doc.go) |
+| `server/internal/agent/facets` | Package facets computes ref.FacetSummary aggregates over a ref snapshot. | [`server/internal/agent/facets/doc.go`](../../../server/internal/agent/facets/doc.go) |
+| `server/internal/agent/inject` | Package inject materializes ask-time context and mention bindings into the session ref ledger and a fixed-schema, explicitly untrusted data message. | [`server/internal/agent/inject/doc.go`](../../../server/internal/agent/inject/doc.go) |
+| `server/internal/agent/pins` | Package pins promotes session refs to durable widgets. | [`server/internal/agent/pins/doc.go`](../../../server/internal/agent/pins/doc.go) |
+| `server/internal/agent/ref` | Package ref implements the server-side handle store for the agent ref system. | [`server/internal/agent/ref/doc.go`](../../../server/internal/agent/ref/doc.go) |
+| `server/internal/agent/tools` | Package tools defines every tool the Lumilio Agent may call. | [`server/internal/agent/tools/doc.go`](../../../server/internal/agent/tools/doc.go) |
+
 ### Places (`places`)
 
 Geohash location clusters of photos with GPS and their reverse-geocoded labels, maintained as a catalog projection whose bounded rebuild and geocoding batches the commit coordinator applies.
@@ -60,15 +85,17 @@ Uses: `foundation`, `catalog`, `work`, `system`
 | --- | --- | --- |
 | `server/internal/places` | Package places is the location capability: owner- and repository-scoped geohash clusters of photos with GPS, and their reverse-geocoded labels. | [`server/internal/places/doc.go`](../../../server/internal/places/doc.go) |
 
-### Services (`service`)
+### Search (`search`)
 
-Business logic behind the HTTP API not yet moved into a capability package: assets, albums, stacks, duplicates, share links, search orchestration, and the indexing adapters (embeddings, OCR, classification).
+Library search and the indexes it reads: retrievers over Vec1 semantic vectors, places, and the OCR sidecar fused by reciprocal rank, the zero-shot classification math, and indexing, which stores embeddings, OCR text, and classifier tags through transaction-scoped writers the commit coordinator calls and queues the bounded rebuilds that refill them.
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `lumen`, `system`
+Uses: `foundation`, `catalog`, `work`, `storage`, `lumen`, `system`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
-| `server/internal/service` | Package service holds the business logic behind the HTTP API. | [`server/internal/service/doc.go`](../../../server/internal/service/doc.go) |
+| `server/internal/search` | Package search answers library queries by fusing independent retrievers. | [`server/internal/search/doc.go`](../../../server/internal/search/doc.go) |
+| `server/internal/search/bleveocr` | Package bleveocr maintains the rebuildable Bleve full-text index over OCR text, stored beside the catalog at [PathForDatabase]. | [`server/internal/search/bleveocr/doc.go`](../../../server/internal/search/bleveocr/doc.go) |
+| `server/internal/search/indexing` | Package indexing builds and maintains what library search reads: semantic embeddings, OCR text, zero-shot classifier tags, and the rebuild requests that refill them. | [`server/internal/search/indexing/doc.go`](../../../server/internal/search/indexing/doc.go) |
 
 ### Instance settings and setup (`system`)
 
@@ -113,35 +140,17 @@ Uses: `foundation`, `media`, `catalog`, `domain`
 | `server/internal/storage/testfixture` | Package testfixture builds deterministic Storage Location and Repository trees for tests. | [`server/internal/storage/testfixture/doc.go`](../../../server/internal/storage/testfixture/doc.go) |
 | `server/internal/storage/trash` | Package trash moves deleted Assets' files into their repository's trash and back. | [`server/internal/storage/trash/doc.go`](../../../server/internal/storage/trash/doc.go) |
 
-### Lumilio Agent (`agent`)
-
-The in-app assistant: the agent run loop, typed references and facets, pinned widgets, prompt injection of library context, and the tools the model may call over the catalog.
-
-Uses: `foundation`, `media`, `catalog`, `domain`
-
-| Module | Purpose | Doc |
-| --- | --- | --- |
-| `server/internal/agent/core` | Package core runs the Lumilio Agent. | [`server/internal/agent/core/doc.go`](../../../server/internal/agent/core/doc.go) |
-| `server/internal/agent/facets` | Package facets computes ref.FacetSummary aggregates over a ref snapshot. | [`server/internal/agent/facets/doc.go`](../../../server/internal/agent/facets/doc.go) |
-| `server/internal/agent/inject` | Package inject materializes ask-time context and mention bindings into the session ref ledger and a fixed-schema, explicitly untrusted data message. | [`server/internal/agent/inject/doc.go`](../../../server/internal/agent/inject/doc.go) |
-| `server/internal/agent/pins` | Package pins promotes session refs to durable widgets. | [`server/internal/agent/pins/doc.go`](../../../server/internal/agent/pins/doc.go) |
-| `server/internal/agent/ref` | Package ref implements the server-side handle store for the agent ref system. | [`server/internal/agent/ref/doc.go`](../../../server/internal/agent/ref/doc.go) |
-| `server/internal/agent/tools` | Package tools defines every tool the Lumilio Agent may call. | [`server/internal/agent/tools/doc.go`](../../../server/internal/agent/tools/doc.go) |
-
 ### Domain semantics (`domain`)
 
-Derived product meaning that is independent of storage and transport: Event topology, the Asset lifecycle rules, search (FTS5, vectors, OCR sidecar), zero-shot classification math, and the LLM provider adapter.
+Derived product meaning that is independent of storage and transport: Event topology, the Asset lifecycle rules, and the LLM provider adapter.
 
 Uses: `foundation`, `catalog`, `work`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
-| `server/internal/classify` | Package classify holds the pure, dependency-free math for zero-shot classification: prompt-ensemble prototypes, contrastive scoring against L2-normalized embeddings, and confidence calibration. | [`server/internal/classify/doc.go`](../../../server/internal/classify/doc.go) |
 | `server/internal/event` | Package event owns deterministic media Event semantics: owner-scoped Event candidates, the events-v1 segmentation and reconciliation, user corrections, and resolution. | [`server/internal/event/doc.go`](../../../server/internal/event/doc.go) |
 | `server/internal/lifecycle` | Package lifecycle holds the Asset lifecycle's catalog rules. | [`server/internal/lifecycle/doc.go`](../../../server/internal/lifecycle/doc.go) |
 | `server/internal/llm` | Package llm adapts the configured chat-model provider for the Lumilio Agent. | [`server/internal/llm/doc.go`](../../../server/internal/llm/doc.go) |
-| `server/internal/search` | Package search answers library queries by fusing independent retrievers. | [`server/internal/search/doc.go`](../../../server/internal/search/doc.go) |
-| `server/internal/search/bleveocr` | Package bleveocr maintains the rebuildable Bleve full-text index over OCR text, stored beside the catalog at [PathForDatabase]. | [`server/internal/search/bleveocr/doc.go`](../../../server/internal/search/bleveocr/doc.go) |
 
 ### Work contracts (`work`)
 

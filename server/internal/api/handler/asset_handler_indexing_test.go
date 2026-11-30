@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"server/internal/api/dto"
-	"server/internal/service"
+	"server/internal/search/indexing"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -17,21 +17,21 @@ import (
 )
 
 type stubAssetIndexingService struct {
-	service.AssetIndexingService
-	getIndexingStatsFn   func(ctx context.Context, repositoryID *string) (service.AssetIndexingStats, error)
-	enqueueReindexAssets func(ctx context.Context, input service.ReindexAssetsInput) (service.ReindexAssetsJobResult, error)
-	getReindexReceipt    func(ctx context.Context, receiptID uuid.UUID) (service.ReindexReceiptStatus, error)
+	indexing.Service
+	getIndexingStatsFn   func(ctx context.Context, repositoryID *string) (indexing.Stats, error)
+	enqueueReindexAssets func(ctx context.Context, input indexing.ReindexAssetsInput) (indexing.ReindexAssetsJobResult, error)
+	getReindexReceipt    func(ctx context.Context, receiptID uuid.UUID) (indexing.ReindexReceiptStatus, error)
 }
 
-func (s stubAssetIndexingService) GetReindexReceipt(ctx context.Context, receiptID uuid.UUID) (service.ReindexReceiptStatus, error) {
+func (s stubAssetIndexingService) GetReindexReceipt(ctx context.Context, receiptID uuid.UUID) (indexing.ReindexReceiptStatus, error) {
 	return s.getReindexReceipt(ctx, receiptID)
 }
 
-func (s stubAssetIndexingService) GetIndexingStats(ctx context.Context, repositoryID *string) (service.AssetIndexingStats, error) {
+func (s stubAssetIndexingService) GetIndexingStats(ctx context.Context, repositoryID *string) (indexing.Stats, error) {
 	return s.getIndexingStatsFn(ctx, repositoryID)
 }
 
-func (s stubAssetIndexingService) EnqueueReindexAssets(ctx context.Context, input service.ReindexAssetsInput) (service.ReindexAssetsJobResult, error) {
+func (s stubAssetIndexingService) EnqueueReindexAssets(ctx context.Context, input indexing.ReindexAssetsInput) (indexing.ReindexAssetsJobResult, error) {
 	return s.enqueueReindexAssets(ctx, input)
 }
 
@@ -41,18 +41,18 @@ func TestAssetHandlerGetIndexingStats_ReturnsStats(t *testing.T) {
 	repositoryID := "550e8400-e29b-41d4-a716-446655440000"
 	handler := &AssetHandler{
 		indexingService: stubAssetIndexingService{
-			getIndexingStatsFn: func(ctx context.Context, requestRepositoryID *string) (service.AssetIndexingStats, error) {
+			getIndexingStatsFn: func(ctx context.Context, requestRepositoryID *string) (indexing.Stats, error) {
 				require.NotNil(t, requestRepositoryID)
 				require.Equal(t, repositoryID, *requestRepositoryID)
 
-				stats := service.AssetIndexingStats{
+				stats := indexing.Stats{
 					PhotoTotal:  240,
 					ReindexJobs: 2,
 				}
-				stats.Tasks.Semantic = service.AssetIndexingTaskStats{IndexedCount: 120, QueuedJobs: 4, TotalCount: 240}
-				stats.Tasks.BioCLIP = service.AssetIndexingTaskStats{IndexedCount: 80, QueuedJobs: 5, TotalCount: 90}
-				stats.Tasks.OCR = service.AssetIndexingTaskStats{IndexedCount: 110, QueuedJobs: 3, TotalCount: 240}
-				stats.Tasks.Face = service.AssetIndexingTaskStats{IndexedCount: 60, QueuedJobs: 1, TotalCount: 240}
+				stats.Tasks.Semantic = indexing.TaskStats{IndexedCount: 120, QueuedJobs: 4, TotalCount: 240}
+				stats.Tasks.BioCLIP = indexing.TaskStats{IndexedCount: 80, QueuedJobs: 5, TotalCount: 90}
+				stats.Tasks.OCR = indexing.TaskStats{IndexedCount: 110, QueuedJobs: 3, TotalCount: 240}
+				stats.Tasks.Face = indexing.TaskStats{IndexedCount: 60, QueuedJobs: 1, TotalCount: 240}
 				return stats, nil
 			},
 		},
@@ -89,9 +89,9 @@ func TestAssetHandlerGetIndexingStats_RejectsInvalidRepositoryID(t *testing.T) {
 
 	handler := &AssetHandler{
 		indexingService: stubAssetIndexingService{
-			getIndexingStatsFn: func(ctx context.Context, repositoryID *string) (service.AssetIndexingStats, error) {
+			getIndexingStatsFn: func(ctx context.Context, repositoryID *string) (indexing.Stats, error) {
 				t.Fatal("service should not be called for invalid repository IDs")
-				return service.AssetIndexingStats{}, nil
+				return indexing.Stats{}, nil
 			},
 		},
 	}
@@ -111,15 +111,15 @@ func TestAssetHandlerRebuildAssetIndexes_QueuesDefaultBatch(t *testing.T) {
 
 	handler := &AssetHandler{
 		indexingService: stubAssetIndexingService{
-			enqueueReindexAssets: func(ctx context.Context, input service.ReindexAssetsInput) (service.ReindexAssetsJobResult, error) {
+			enqueueReindexAssets: func(ctx context.Context, input indexing.ReindexAssetsInput) (indexing.ReindexAssetsJobResult, error) {
 				require.Nil(t, input.RepositoryID)
 				require.Nil(t, input.Tasks)
 				require.Equal(t, 200, input.Limit)
 				require.True(t, input.MissingOnly)
 
-				return service.ReindexAssetsJobResult{
+				return indexing.ReindexAssetsJobResult{
 					ReceiptID:   receiptID,
-					Requested:   []service.AssetIndexingTask{service.AssetIndexingTaskSemanticImage, service.AssetIndexingTaskOCR},
+					Requested:   []indexing.Task{indexing.TaskSemanticImage, indexing.TaskOCR},
 					Limit:       input.Limit,
 					MissingOnly: input.MissingOnly,
 				}, nil
@@ -160,17 +160,17 @@ func TestAssetHandlerRebuildAssetIndexes_NormalizesTasksAndLimit(t *testing.T) {
 
 	handler := &AssetHandler{
 		indexingService: stubAssetIndexingService{
-			enqueueReindexAssets: func(ctx context.Context, input service.ReindexAssetsInput) (service.ReindexAssetsJobResult, error) {
+			enqueueReindexAssets: func(ctx context.Context, input indexing.ReindexAssetsInput) (indexing.ReindexAssetsJobResult, error) {
 				require.NotNil(t, input.RepositoryID)
 				require.Equal(t, repositoryID, *input.RepositoryID)
-				require.Equal(t, []service.AssetIndexingTask{
-					service.AssetIndexingTaskSemanticImage,
-					service.AssetIndexingTaskOCR,
+				require.Equal(t, []indexing.Task{
+					indexing.TaskSemanticImage,
+					indexing.TaskOCR,
 				}, input.Tasks)
 				require.Equal(t, 500, input.Limit)
 				require.False(t, input.MissingOnly)
 
-				return service.ReindexAssetsJobResult{
+				return indexing.ReindexAssetsJobResult{
 					ReceiptID:    receiptID,
 					Requested:    input.Tasks,
 					Limit:        input.Limit,
@@ -209,9 +209,9 @@ func TestAssetHandlerRebuildAssetIndexes_RejectsInvalidTask(t *testing.T) {
 
 	handler := &AssetHandler{
 		indexingService: stubAssetIndexingService{
-			enqueueReindexAssets: func(ctx context.Context, input service.ReindexAssetsInput) (service.ReindexAssetsJobResult, error) {
+			enqueueReindexAssets: func(ctx context.Context, input indexing.ReindexAssetsInput) (indexing.ReindexAssetsJobResult, error) {
 				t.Fatal("service should not be called for invalid tasks")
-				return service.ReindexAssetsJobResult{}, nil
+				return indexing.ReindexAssetsJobResult{}, nil
 			},
 		},
 	}
@@ -236,9 +236,9 @@ func TestAssetHandlerRebuildAssetIndexes_RejectsBioClipTask(t *testing.T) {
 
 	handler := &AssetHandler{
 		indexingService: stubAssetIndexingService{
-			enqueueReindexAssets: func(ctx context.Context, input service.ReindexAssetsInput) (service.ReindexAssetsJobResult, error) {
+			enqueueReindexAssets: func(ctx context.Context, input indexing.ReindexAssetsInput) (indexing.ReindexAssetsJobResult, error) {
 				t.Fatal("service should not be called for album-scoped BioCLIP tasks")
-				return service.ReindexAssetsJobResult{}, nil
+				return indexing.ReindexAssetsJobResult{}, nil
 			},
 		},
 	}
@@ -265,8 +265,8 @@ func TestAssetHandlerRebuildAssetIndexes_RejectsRepositoryScopedSemanticReset(t 
 
 	handler := &AssetHandler{
 		indexingService: stubAssetIndexingService{
-			enqueueReindexAssets: func(context.Context, service.ReindexAssetsInput) (service.ReindexAssetsJobResult, error) {
-				return service.ReindexAssetsJobResult{}, service.ErrSemanticResetRequiresGlobalScope
+			enqueueReindexAssets: func(context.Context, indexing.ReindexAssetsInput) (indexing.ReindexAssetsJobResult, error) {
+				return indexing.ReindexAssetsJobResult{}, indexing.ErrSemanticResetRequiresGlobalScope
 			},
 		},
 	}
@@ -289,11 +289,11 @@ func TestAssetHandlerGetAssetIndexRebuild_ReportsReceiptState(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	receiptID := uuid.New()
 	handler := &AssetHandler{indexingService: stubAssetIndexingService{
-		getReindexReceipt: func(_ context.Context, requested uuid.UUID) (service.ReindexReceiptStatus, error) {
+		getReindexReceipt: func(_ context.Context, requested uuid.UUID) (indexing.ReindexReceiptStatus, error) {
 			if requested != receiptID {
-				return service.ReindexReceiptStatus{}, service.ErrReindexReceiptNotFound
+				return indexing.ReindexReceiptStatus{}, indexing.ErrReindexReceiptNotFound
 			}
-			return service.ReindexReceiptStatus{ReceiptID: receiptID, State: "completed"}, nil
+			return indexing.ReindexReceiptStatus{ReceiptID: receiptID, State: "completed"}, nil
 		},
 	}}
 	get := func(id string) *httptest.ResponseRecorder {

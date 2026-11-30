@@ -14,7 +14,7 @@ code-evidence:
 - server/internal/work/jobs/types.go
 - server/internal/system/settings.go
 - server/internal/api/dto/settings_dto.go
-- server/internal/service/embedding_service.go
+- server/internal/search/indexing/embedding.go
 -->
 
 # 图像语义分析搜索

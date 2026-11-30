@@ -5,6 +5,7 @@ import (
 	"log"
 	"server/internal/api"
 	"server/internal/api/dto"
+	"server/internal/search/indexing"
 	"server/internal/service"
 	"strconv"
 	"strings"
@@ -263,7 +264,7 @@ func (h *AssetHandler) AddAssetTag(c *gin.Context) {
 		return
 	}
 
-	source := service.AssetTagSourceUser
+	source := indexing.AssetTagSourceUser
 	resp := dto.AssetTagDTO{
 		TagID:   tag.TagID,
 		TagName: tag.TagName,

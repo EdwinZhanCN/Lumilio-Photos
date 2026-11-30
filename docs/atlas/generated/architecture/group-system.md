@@ -12,7 +12,7 @@ flowchart LR
         n_in_http[/"HTTP API"/]
         n_in_places[/"Places"/]
         n_in_runtime[/"Server runtime"/]
-        n_in_service[/"Services"/]
+        n_in_search[/"Search"/]
     end
     subgraph n_g_Instance_settings_and_setup["Instance settings and setup"]
         n_server_internal_system["system"]
@@ -28,7 +28,7 @@ flowchart LR
     n_in_http -.-> n_g_Instance_settings_and_setup
     n_in_places -.-> n_g_Instance_settings_and_setup
     n_in_runtime -.-> n_g_Instance_settings_and_setup
-    n_in_service -.-> n_g_Instance_settings_and_setup
+    n_in_search -.-> n_g_Instance_settings_and_setup
     n_g_Instance_settings_and_setup -.-> n_out_auth
     n_g_Instance_settings_and_setup -.-> n_out_catalog
     n_g_Instance_settings_and_setup -.-> n_out_domain
@@ -36,7 +36,7 @@ flowchart LR
     n_g_Instance_settings_and_setup -.-> n_out_storage
     n_g_Instance_settings_and_setup -.-> n_out_work
     classDef external stroke-dasharray:4 3
-    class n_in_http,n_in_places,n_in_runtime,n_in_service,n_out_auth,n_out_catalog,n_out_domain,n_out_foundation,n_out_storage,n_out_work external
+    class n_in_http,n_in_places,n_in_runtime,n_in_search,n_out_auth,n_out_catalog,n_out_domain,n_out_foundation,n_out_storage,n_out_work external
 ```
 
 ## Elements
@@ -46,7 +46,7 @@ flowchart LR
 | HTTP API |  | `group:http` |
 | Places |  | `group:places` |
 | Server runtime |  | `group:runtime` |
-| Services |  | `group:service` |
+| Search |  | `group:search` |
 | system | Package system is the instance capability: runtime settings, first-run setup and the bootstrap phase, and catalog backups. | `mod:server/internal/system` [`server/internal/system/doc.go`](../../../../server/internal/system/doc.go) |
 | Authentication |  | `group:auth` |
 | Catalog |  | `group:catalog` |

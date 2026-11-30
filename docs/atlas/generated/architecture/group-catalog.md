@@ -18,6 +18,7 @@ flowchart LR
         n_in_people[/"People"/]
         n_in_places[/"Places"/]
         n_in_runtime[/"Server runtime"/]
+        n_in_search[/"Search"/]
         n_in_service[/"Services"/]
         n_in_species[/"Species"/]
         n_in_storage[/"Storage"/]
@@ -49,6 +50,7 @@ flowchart LR
     n_in_people -.-> n_g_Catalog
     n_in_places -.-> n_g_Catalog
     n_in_runtime -.-> n_g_Catalog
+    n_in_search -.-> n_g_Catalog
     n_in_service -.-> n_g_Catalog
     n_in_species -.-> n_g_Catalog
     n_in_storage -.-> n_g_Catalog
@@ -68,7 +70,7 @@ flowchart LR
     n_g_Catalog -.-> n_out_media
     n_g_Catalog -.-> n_out_storage
     classDef external stroke-dasharray:4 3
-    class n_in_agent,n_in_auth,n_in_domain,n_in_http,n_in_ingest,n_in_music,n_in_people,n_in_places,n_in_runtime,n_in_service,n_in_species,n_in_storage,n_in_system,n_in_work,n_out_foundation,n_out_media,n_out_storage external
+    class n_in_agent,n_in_auth,n_in_domain,n_in_http,n_in_ingest,n_in_music,n_in_people,n_in_places,n_in_runtime,n_in_search,n_in_service,n_in_species,n_in_storage,n_in_system,n_in_work,n_out_foundation,n_out_media,n_out_storage external
 ```
 
 ## Elements
@@ -84,6 +86,7 @@ flowchart LR
 | People |  | `group:people` |
 | Places |  | `group:places` |
 | Server runtime |  | `group:runtime` |
+| Search |  | `group:search` |
 | Services |  | `group:service` |
 | Species |  | `group:species` |
 | Storage |  | `group:storage` |

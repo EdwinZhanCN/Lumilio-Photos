@@ -9,6 +9,7 @@ import (
 	"server/internal/lumen"
 	"server/internal/media/imagesource"
 	aggregatesearch "server/internal/search"
+	"server/internal/search/indexing"
 
 	"github.com/google/uuid"
 )
@@ -23,7 +24,7 @@ func queryImageProvided(params SearchAssetsParams) bool {
 
 func (s *assetService) searchVisualSimilarBrowseItems(ctx context.Context, params SearchAssetsParams) (SearchBrowseResult, error) {
 	if s.semanticRetriever == nil {
-		return SearchBrowseResult{}, ErrSemanticSearchUnavailable
+		return SearchBrowseResult{}, indexing.ErrSemanticSearchUnavailable
 	}
 
 	embedding, excludeMediaItem, err := s.resolveVisualQuery(ctx, params)
@@ -46,7 +47,7 @@ func (s *assetService) searchVisualSimilarBrowseItems(ctx context.Context, param
 		TopK:           topK,
 	})
 	if err != nil {
-		return SearchBrowseResult{}, fmt.Errorf("%w: %v", ErrSemanticSearchUnavailable, err)
+		return SearchBrowseResult{}, fmt.Errorf("%w: %v", indexing.ErrSemanticSearchUnavailable, err)
 	}
 
 	candidates = aggregatesearch.FilterByCosineFloor(candidates, aggregatesearch.ImageQueryCosineFloor)
@@ -142,7 +143,7 @@ func (s *assetService) resolveVisualQuery(ctx context.Context, params SearchAsse
 	}
 
 	if s.embeddingService == nil {
-		return aggregatesearch.QueryEmbedding{}, uuid.Nil, fmt.Errorf("%w: embedding service not available", ErrSemanticSearchUnavailable)
+		return aggregatesearch.QueryEmbedding{}, uuid.Nil, fmt.Errorf("%w: embedding service not available", indexing.ErrSemanticSearchUnavailable)
 	}
 
 	primary, err := s.embeddingService.GetSearchQueryEmbedding(ctx, *params.SimilarToAssetID)
@@ -175,7 +176,7 @@ func (s *assetService) resolveVisualQuery(ctx context.Context, params SearchAsse
 
 func (s *assetService) embedQueryImage(ctx context.Context, params SearchAssetsParams) (aggregatesearch.QueryEmbedding, error) {
 	if s.lumen == nil || !s.lumen.IsTaskAvailable(lumen.TaskSemanticImageEmbed) {
-		return aggregatesearch.QueryEmbedding{}, ErrSemanticSearchUnavailable
+		return aggregatesearch.QueryEmbedding{}, indexing.ErrSemanticSearchUnavailable
 	}
 
 	thumbnail, err := prepareQueryImageThumbnail(ctx, params)
@@ -194,15 +195,15 @@ func (s *assetService) embedQueryImage(ctx context.Context, params SearchAssetsP
 
 	result, err := s.lumen.SemanticImageEmbed(ctx, mlImage, space)
 	if err != nil {
-		return aggregatesearch.QueryEmbedding{}, fmt.Errorf("%w: %v", ErrSemanticSearchUnavailable, err)
+		return aggregatesearch.QueryEmbedding{}, fmt.Errorf("%w: %v", indexing.ErrSemanticSearchUnavailable, err)
 	}
 	if result == nil || len(result.Vector) == 0 {
-		return aggregatesearch.QueryEmbedding{}, fmt.Errorf("%w: semantic_image_embed returned empty embedding", ErrSemanticSearchUnavailable)
+		return aggregatesearch.QueryEmbedding{}, fmt.Errorf("%w: semantic_image_embed returned empty embedding", indexing.ErrSemanticSearchUnavailable)
 	}
 
 	return aggregatesearch.QueryEmbedding{
 		Model:  result.Space,
-		Vector: canonicalizeSemanticVector(result.Vector),
+		Vector: indexing.CanonicalizeSemanticVector(result.Vector),
 	}, nil
 }
 

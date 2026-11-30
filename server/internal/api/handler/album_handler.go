@@ -16,6 +16,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/lumen"
+	"server/internal/search/indexing"
 	"server/internal/service"
 	"server/internal/species"
 	"server/internal/system"
@@ -891,7 +892,7 @@ func bioClipRuntimeAvailable(ctx context.Context, settingsService system.Setting
 	if err != nil {
 		return false, fmt.Errorf("load ML settings: %w", err)
 	}
-	return mlConfig.BioCLIPEnabled && service.IsIndexingTaskRuntimeAvailable(lumenService, service.AssetIndexingTaskBioCLIP), nil
+	return mlConfig.BioCLIPEnabled && indexing.IsTaskRuntimeAvailable(lumenService, indexing.TaskBioCLIP), nil
 }
 
 func enqueueBioClipForAddedAlbumAsset(ctx context.Context, writer *catalogtx.Writer, settingsService system.SettingsService, runtimeChecker lumen.Service, album repo.Album, asset repo.Asset) {

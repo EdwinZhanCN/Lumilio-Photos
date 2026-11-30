@@ -24,7 +24,7 @@ import (
 	"server/internal/ingest/queue"
 	"server/internal/places"
 	"server/internal/search/bleveocr"
-	"server/internal/service"
+	"server/internal/search/indexing"
 	"server/internal/storage"
 	"server/internal/storage/assetsidecar"
 	"server/internal/storage/recovery"
@@ -161,7 +161,7 @@ type locationProjectionPreparer interface {
 }
 
 type reindexProjectionPreparer interface {
-	PrepareReindexReceipt(context.Context, uuid.UUID, uint64) (service.PreparedReindex, error)
+	PrepareReindexReceipt(context.Context, uuid.UUID, uint64) (indexing.PreparedReindex, error)
 }
 
 type ocrProjectionPreparer interface {
@@ -577,7 +577,7 @@ func (runtime *pipelineRuntime) prepareProjection(ctx context.Context, args jobs
 			return nil, false, 0, false, err
 		}
 		prepared, err := runtime.reindexProjection.PrepareReindexReceipt(ctx, receiptID, args.SourceRevision)
-		if errors.Is(err, service.ErrReindexProjectionStale) {
+		if errors.Is(err, indexing.ErrReindexProjectionStale) {
 			return nil, false, 0, true, nil
 		}
 		if err != nil {

@@ -11,7 +11,7 @@ verification_status: "verified"
 
 <!--
 code-evidence:
-- server/internal/service/ocr_service.go
+- server/internal/search/indexing/ocr.go
 - server/internal/work/jobs/types.go
 - server/app/app.go
 - web/src/features/settings

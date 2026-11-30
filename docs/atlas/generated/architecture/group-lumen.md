@@ -12,6 +12,7 @@ flowchart LR
         n_in_http[/"HTTP API"/]
         n_in_ingest[/"Ingest and execution"/]
         n_in_runtime[/"Server runtime"/]
+        n_in_search[/"Search"/]
         n_in_service[/"Services"/]
     end
     subgraph n_g_Lumen_ML_client["Lumen ML client"]
@@ -24,11 +25,12 @@ flowchart LR
     n_in_http -.-> n_g_Lumen_ML_client
     n_in_ingest -.-> n_g_Lumen_ML_client
     n_in_runtime -.-> n_g_Lumen_ML_client
+    n_in_search -.-> n_g_Lumen_ML_client
     n_in_service -.-> n_g_Lumen_ML_client
     n_g_Lumen_ML_client -.-> n_out_foundation
     n_g_Lumen_ML_client -.-> n_out_media
     classDef external stroke-dasharray:4 3
-    class n_in_http,n_in_ingest,n_in_runtime,n_in_service,n_out_foundation,n_out_media external
+    class n_in_http,n_in_ingest,n_in_runtime,n_in_search,n_in_service,n_out_foundation,n_out_media external
 ```
 
 ## Elements
@@ -38,6 +40,7 @@ flowchart LR
 | HTTP API |  | `group:http` |
 | Ingest and execution |  | `group:ingest` |
 | Server runtime |  | `group:runtime` |
+| Search |  | `group:search` |
 | Services |  | `group:service` |
 | lumen | Package lumen is the ML client: it runs the Photos ML tasks on Home Native nodes that the Lumen SDK discovers. | `mod:server/internal/lumen` [`server/internal/lumen/doc.go`](../../../../server/internal/lumen/doc.go) |
 | Foundation |  | `group:foundation` |

@@ -20,6 +20,7 @@ import (
 	"server/internal/media/imagesource"
 	"server/internal/media/imaging"
 	aggregatesearch "server/internal/search"
+	"server/internal/search/indexing"
 
 	"github.com/google/uuid"
 )
@@ -27,7 +28,7 @@ import (
 func TestSemanticTextQueryIsPinnedToTheDefaultIndexSpace(t *testing.T) {
 	catalog := openVisualSearchCatalog(t)
 	lumen := &semanticTestLumenStub{available: true, modelID: "fixture", vector: unitVector768(0)}
-	svc, err := NewAssetService(catalog.Queries, catalog.Writer, catalog.Queries, catalog.Reader, lumen, NewEmbeddingService(catalog.Queries, catalog.Writer, catalog.Reader), nil)
+	svc, err := NewAssetService(catalog.Queries, catalog.Writer, catalog.Queries, catalog.Reader, lumen, indexing.NewEmbeddingService(catalog.Queries, catalog.Writer, catalog.Reader), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +44,7 @@ func TestSearchVisualSimilar_RanksExcludesAndSkipsLumen(t *testing.T) {
 	ctx := context.Background()
 	catalog := openVisualSearchCatalog(t)
 	lumen := &semanticTestLumenStub{available: true, modelID: "fixture", vector: unitVector768(0)}
-	svc, err := NewAssetService(catalog.Queries, catalog.Writer, catalog.Queries, catalog.Reader, lumen, NewEmbeddingService(catalog.Queries, catalog.Writer, catalog.Reader), nil)
+	svc, err := NewAssetService(catalog.Queries, catalog.Writer, catalog.Queries, catalog.Reader, lumen, indexing.NewEmbeddingService(catalog.Queries, catalog.Writer, catalog.Reader), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +121,7 @@ func TestSearchByImage_ThumbnailsBeforeLumen(t *testing.T) {
 		modelID:             "fixture",
 		vector:              unitVector768(0),
 	}
-	svc, err := NewAssetService(catalog.Queries, catalog.Writer, catalog.Queries, catalog.Reader, lumen, NewEmbeddingService(catalog.Queries, catalog.Writer, catalog.Reader), nil)
+	svc, err := NewAssetService(catalog.Queries, catalog.Writer, catalog.Queries, catalog.Reader, lumen, indexing.NewEmbeddingService(catalog.Queries, catalog.Writer, catalog.Reader), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
