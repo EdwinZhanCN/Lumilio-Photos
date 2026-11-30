@@ -24,12 +24,14 @@ import (
 	"server/internal/api/handler"
 	"server/internal/api/httporigin"
 	"server/internal/api/servertransport"
+	"server/internal/assets"
 	"server/internal/auth"
 	"server/internal/catalog"
 	dbbackup "server/internal/catalog/backup"
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/duplicates"
 	"server/internal/event"
 	"server/internal/foundation/logging"
 	"server/internal/foundation/settings"
@@ -46,8 +48,9 @@ import (
 	"server/internal/places"
 	"server/internal/search/bleveocr"
 	"server/internal/search/indexing"
-	"server/internal/service"
+	"server/internal/sharing"
 	"server/internal/species"
+	"server/internal/stacks"
 	"server/internal/storage"
 	"server/internal/storage/access"
 	"server/internal/storage/artifact"
@@ -520,7 +523,7 @@ func run(
 		}
 	}()
 
-	assetService, err := service.NewAssetService(
+	assetService, err := assets.New(
 		queries,
 		database.Writer,
 		database.ReaderQueries,
@@ -536,8 +539,8 @@ func run(
 	locationService := places.New(queries, database.Writer, database.Reader)
 	speciesReferenceService := species.NewReferenceService()
 	indexingService := indexing.New(queries, settingsService, lumenService, database.Writer, database.Reader, indexingLogger, repoAuditProvider, repositoryFiles)
-	stackService := service.NewStackService(queries, database.Writer, database.Reader, appLogger.Named("stack"), repoAuditProvider)
-	duplicateService := service.NewDuplicateService(queries, database.Writer, appLogger.Named("duplicate"), assetService)
+	stackService := stacks.New(queries, database.Writer, database.Reader, appLogger.Named("stack"), repoAuditProvider)
+	duplicateService := duplicates.New(queries, database.Writer, appLogger.Named("duplicate"), assetService)
 	authService, err := auth.New(
 		queries,
 		database.ReaderQueries,
@@ -553,7 +556,7 @@ func run(
 	if err != nil {
 		return fmt.Errorf("initialize auth rate limiter: %w", err)
 	}
-	albumService := service.NewAlbumService(queries)
+	albumService := assets.NewAlbumService(queries)
 	musicService := music.New(queries, database.ReaderQueries, database.Writer)
 	go func() {
 		if err := musicService.BackfillAll(ctx, 500); err != nil {
@@ -586,9 +589,9 @@ func run(
 	appLogger.Info("agent service initialized", zap.String("operation", "agent.init"))
 
 	// Share links reuse the same asset-set-source query path pins use
-	// (resolveSourceAssetIDs -> AssetService.QueryAssets / agentPins.AssetIDs),
+	// (resolveSourceAssetIDs -> assets.Service.QueryAssets / agentPins.AssetIDs),
 	// so it's constructed here once both dependencies exist.
-	shareLinkService, err := service.NewShareLinkService(queries, assetService, agentPins, appConfig.Auth.SecretKeyFile)
+	shareLinkService, err := sharing.New(queries, assetService, agentPins, appConfig.Auth.SecretKeyFile)
 	if err != nil {
 		return fmt.Errorf("initialize share link service: %w", err)
 	}
@@ -661,7 +664,7 @@ func run(
 	repositoryScanner, err := scan.New(database.ReaderQueries, commitCoordinator.ScanWriter(), repositoryFiles, scan.Config{
 		Settle: time.Duration(appConfig.RepositoryScan.SettleSeconds) * time.Second,
 		Activate: func(ctx context.Context, tx *sql.Tx, queries *repo.Queries, repositoryID, entryID, assetID, contentID uuid.UUID) error {
-			return service.ApplyAssetActivationTx(ctx, tx, queries, repositoryID, entryID, assetID, contentID)
+			return assets.ApplyAssetActivationTx(ctx, tx, queries, repositoryID, entryID, assetID, contentID)
 		},
 		Logger: appLogger.Named("scan"),
 	})
@@ -693,7 +696,7 @@ func run(
 	}
 	go runTrashMaintenanceLoop(ctx, assetTrash, privateRecovery,
 		time.Duration(appConfig.RepositoryTrash.RetentionDays)*24*time.Hour, appLogger.Named("trash"))
-	if err := service.BindAssetTrash(assetService, assetTrash); err != nil {
+	if err := assets.BindAssetTrash(assetService, assetTrash); err != nil {
 		return err
 	}
 	assetLocationResolver := locations.NewResolver(database.ReaderQueries, repositoryFiles)

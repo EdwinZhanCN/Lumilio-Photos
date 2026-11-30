@@ -26,15 +26,3 @@ func IsTaskRuntimeAvailable(svc lumen.Service, task Task) bool {
 	}
 	return true
 }
-
-// FilterRuntimeAvailableTasks filters the list to only tasks that
-// have at least one healthy node supporting all required runtime tasks.
-func FilterRuntimeAvailableTasks(tasks []Task, svc lumen.Service) []Task {
-	available := make([]Task, 0, len(tasks))
-	for _, task := range tasks {
-		if IsTaskRuntimeAvailable(svc, task) {
-			available = append(available, task)
-		}
-	}
-	return available
-}

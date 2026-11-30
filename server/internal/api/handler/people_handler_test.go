@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"server/internal/api/dto"
+	"server/internal/assets"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/people"
-	"server/internal/service"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -195,7 +195,7 @@ func TestPeopleHandlerListPersonAssetsInjectsPersonScope(t *testing.T) {
 	asset := testHandlerAsset(t, "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "person-photo.jpg")
 	handler := NewPeopleHandler(
 		stubAssetService{
-			queryFn: func(_ context.Context, params service.QueryAssetsParams) ([]repo.Asset, int64, error) {
+			queryFn: func(_ context.Context, params assets.QueryAssetsParams) ([]repo.Asset, int64, error) {
 				require.NotNil(t, params.PersonID)
 				require.Equal(t, int32(12), *params.PersonID)
 				require.NotNil(t, params.RepositoryID)
@@ -254,25 +254,25 @@ func TestPeopleHandlerListPersonAssets_StackModeCollapsed_ReturnsBrowseContract(
 	cover := testBrowseMediaItem(t, "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "person-cover.jpg")
 	member := testBrowseMediaItem(t, "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", "person-member.jpg")
 
-	members := []service.BrowseStackMember{
+	members := []assets.BrowseStackMember{
 		{MediaItemID: cover.MediaItemID, PrimaryAssetID: cover.PrimaryAsset.AssetID},
 		{MediaItemID: member.MediaItemID, PrimaryAssetID: member.PrimaryAsset.AssetID},
 	}
 
 	handler := NewPeopleHandler(
 		stubAssetService{
-			queryBrowseFn: func(_ context.Context, params service.QueryAssetsParams) (service.BrowseQueryResult, error) {
+			queryBrowseFn: func(_ context.Context, params assets.QueryAssetsParams) (assets.BrowseQueryResult, error) {
 				require.NotNil(t, params.PersonID)
 				require.Equal(t, int32(12), *params.PersonID)
-				require.Equal(t, service.StackModeCollapsed, params.StackMode)
-				return service.BrowseQueryResult{
-					Items: []service.BrowseItem{
+				require.Equal(t, assets.StackModeCollapsed, params.StackMode)
+				return assets.BrowseQueryResult{
+					Items: []assets.BrowseItem{
 						testBrowseStackItem(t, stackID, dbtypes.StackKindBurst, cover, members, members[1:]),
 					},
 					TotalVisible:    1,
 					TotalMediaItems: 2,
 					TotalFiles:      2,
-					StackMode:       service.StackModeCollapsed,
+					StackMode:       assets.StackModeCollapsed,
 				}, nil
 			},
 		},
@@ -302,7 +302,7 @@ func TestPeopleHandlerListPersonAssets_StackModeCollapsed_ReturnsBrowseContract(
 		},
 		Pagination: dto.PaginationDTO{Limit: 20, Offset: 0},
 		SortBy:     "date_captured",
-		StackMode:  service.StackModeCollapsed,
+		StackMode:  assets.StackModeCollapsed,
 	})
 	require.NoError(t, err)
 

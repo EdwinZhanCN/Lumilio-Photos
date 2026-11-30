@@ -14,9 +14,9 @@ nodes:
   - id: handler
     label: AssetHandler
     anchor: go:handler.AssetHandler.SearchAssets
-  - id: service
-    label: AssetService
-    anchor: go:service.AssetService
+  - id: assets
+    label: assets.Service
+    anchor: go:assets.Service
   - id: semantic
     label: Embedding retriever
     anchor: go:search.EmbeddingRetriever
@@ -41,13 +41,13 @@ steps:
     label: POST /assets/search {query, filter}
     anchor: api:POST /api/v1/assets/search
   - from: handler
-    to: service
+    to: assets
     label: SearchBrowseItems
-    anchor: go:service.AssetService.SearchBrowseItems
+    anchor: go:assets.Service.SearchBrowseItems
   - block: par
     label: every channel is self-thresholded
     steps:
-      - from: service
+      - from: assets
         to: semantic
         label: RetrieveSet (calibrated cutoff)
         anchor: go:search.EmbeddingRetriever.RetrieveSet
@@ -55,37 +55,37 @@ steps:
         to: lumen
         label: embed query text in the default index's embedding space
         anchor: go:server/internal/lumen.Service.SemanticTextEmbed
-        via: [go:service.assetService.resolveSemanticQueryEmbedding]
+        via: [go:assets.assetService.resolveSemanticQueryEmbedding]
       - from: semantic
         to: vec
         label: KNN in the active embedding space, cosine floor
     else:
       - label: OCR
         steps:
-          - from: service
+          - from: assets
             to: ocr
             label: strict-then-relaxed Bleve match
             anchor: go:search.BleveOCRRetriever.Retrieve
       - label: place
         steps:
-          - from: service
+          - from: assets
             to: place
             label: FTS match on place names
             anchor: go:search.NewPlaceRetriever
       - label: filename
         steps:
-          - from: service
+          - from: assets
             to: catalog
             label: filename match, one primary per media item
             anchor: go:repo.Queries.GetMediaItemRefsUnified
-  - from: service
-    to: service
+  - from: assets
+    to: assets
     label: weighted RRF (semantic 1.0, place 0.8, OCR 0.7, filename 0.6)
     anchor: go:search.FuseSet
-  - from: service
+  - from: assets
     to: catalog
     label: hydrate the ranked media items in the requested lifecycle state
-    anchor: go:service.assetService.browseItemsForMediaRefs
+    anchor: go:assets.assetService.browseItemsForMediaRefs
   - from: handler
     to: web
     label: best results (top-N by confidence) + full set under the chosen sort

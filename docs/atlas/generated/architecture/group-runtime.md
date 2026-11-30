@@ -18,9 +18,11 @@ flowchart LR
     end
     subgraph n_g_Depends_on["Depends on"]
         n_out_agent[/"Lumilio Agent"/]
+        n_out_assets[/"Assets"/]
         n_out_auth[/"Authentication"/]
         n_out_catalog[/"Catalog"/]
         n_out_domain[/"Domain semantics"/]
+        n_out_duplicates[/"Duplicates"/]
         n_out_foundation[/"Foundation"/]
         n_out_http[/"HTTP API"/]
         n_out_ingest[/"Ingest and execution"/]
@@ -30,8 +32,9 @@ flowchart LR
         n_out_people[/"People"/]
         n_out_places[/"Places"/]
         n_out_search[/"Search"/]
-        n_out_service[/"Services"/]
+        n_out_sharing[/"Sharing"/]
         n_out_species[/"Species"/]
+        n_out_stacks[/"Stacks"/]
         n_out_storage[/"Storage"/]
         n_out_system[/"Instance settings and setup"/]
         n_out_work[/"Work contracts"/]
@@ -39,9 +42,11 @@ flowchart LR
     n_in_desktop_runtime -.-> n_g_Server_runtime
     n_server_cmd --> n_server_app
     n_g_Server_runtime -.-> n_out_agent
+    n_g_Server_runtime -.-> n_out_assets
     n_g_Server_runtime -.-> n_out_auth
     n_g_Server_runtime -.-> n_out_catalog
     n_g_Server_runtime -.-> n_out_domain
+    n_g_Server_runtime -.-> n_out_duplicates
     n_g_Server_runtime -.-> n_out_foundation
     n_g_Server_runtime -.-> n_out_http
     n_g_Server_runtime -.-> n_out_ingest
@@ -51,13 +56,14 @@ flowchart LR
     n_g_Server_runtime -.-> n_out_people
     n_g_Server_runtime -.-> n_out_places
     n_g_Server_runtime -.-> n_out_search
-    n_g_Server_runtime -.-> n_out_service
+    n_g_Server_runtime -.-> n_out_sharing
     n_g_Server_runtime -.-> n_out_species
+    n_g_Server_runtime -.-> n_out_stacks
     n_g_Server_runtime -.-> n_out_storage
     n_g_Server_runtime -.-> n_out_system
     n_g_Server_runtime -.-> n_out_work
     classDef external stroke-dasharray:4 3
-    class n_in_desktop_runtime,n_out_agent,n_out_auth,n_out_catalog,n_out_domain,n_out_foundation,n_out_http,n_out_ingest,n_out_lumen,n_out_media,n_out_music,n_out_people,n_out_places,n_out_search,n_out_service,n_out_species,n_out_storage,n_out_system,n_out_work external
+    class n_in_desktop_runtime,n_out_agent,n_out_assets,n_out_auth,n_out_catalog,n_out_domain,n_out_duplicates,n_out_foundation,n_out_http,n_out_ingest,n_out_lumen,n_out_media,n_out_music,n_out_people,n_out_places,n_out_search,n_out_sharing,n_out_species,n_out_stacks,n_out_storage,n_out_system,n_out_work external
 ```
 
 ## Elements
@@ -69,9 +75,11 @@ flowchart LR
 | app | Package app is the only Server runtime: [Run] wires configuration, logging, libvips, the catalog and QueueDB, migrations, settings, repository storage, the River client and workers, ML services, processors, handlers, and the router, then serves until the context is cancelled. | `mod:server/app` [`server/app/doc.go`](../../../../server/app/doc.go) |
 | cmd | Command server is the standalone Server entry point. | `mod:server/cmd` [`server/cmd/doc.go`](../../../../server/cmd/doc.go) |
 | Lumilio Agent |  | `group:agent` |
+| Assets |  | `group:assets` |
 | Authentication |  | `group:auth` |
 | Catalog |  | `group:catalog` |
 | Domain semantics |  | `group:domain` |
+| Duplicates |  | `group:duplicates` |
 | Foundation |  | `group:foundation` |
 | HTTP API |  | `group:http` |
 | Ingest and execution |  | `group:ingest` |
@@ -81,8 +89,9 @@ flowchart LR
 | People |  | `group:people` |
 | Places |  | `group:places` |
 | Search |  | `group:search` |
-| Services |  | `group:service` |
+| Sharing |  | `group:sharing` |
 | Species |  | `group:species` |
+| Stacks |  | `group:stacks` |
 | Storage |  | `group:storage` |
 | Instance settings and setup |  | `group:system` |
 | Work contracts |  | `group:work` |

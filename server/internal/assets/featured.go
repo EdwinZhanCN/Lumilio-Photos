@@ -1,4 +1,4 @@
-package service
+package assets
 
 import (
 	"crypto/sha256"

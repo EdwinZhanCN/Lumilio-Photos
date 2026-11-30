@@ -10,10 +10,10 @@ Library search and the indexes it reads: retrievers over Vec1 semantic vectors, 
 flowchart LR
     subgraph n_g_Used_by["Used by"]
         n_in_agent[/"Lumilio Agent"/]
+        n_in_assets[/"Assets"/]
         n_in_http[/"HTTP API"/]
         n_in_ingest[/"Ingest and execution"/]
         n_in_runtime[/"Server runtime"/]
-        n_in_service[/"Services"/]
     end
     subgraph n_g_Search["Search"]
         n_server_internal_search["search"]
@@ -29,10 +29,10 @@ flowchart LR
         n_out_work[/"Work contracts"/]
     end
     n_in_agent -.-> n_g_Search
+    n_in_assets -.-> n_g_Search
     n_in_http -.-> n_g_Search
     n_in_ingest -.-> n_g_Search
     n_in_runtime -.-> n_g_Search
-    n_in_service -.-> n_g_Search
     n_server_internal_search --> n_server_internal_search_bleveocr
     n_server_internal_search_indexing --> n_server_internal_search
     n_g_Search -.-> n_out_catalog
@@ -42,7 +42,7 @@ flowchart LR
     n_g_Search -.-> n_out_system
     n_g_Search -.-> n_out_work
     classDef external stroke-dasharray:4 3
-    class n_in_agent,n_in_http,n_in_ingest,n_in_runtime,n_in_service,n_out_catalog,n_out_foundation,n_out_lumen,n_out_storage,n_out_system,n_out_work external
+    class n_in_agent,n_in_assets,n_in_http,n_in_ingest,n_in_runtime,n_out_catalog,n_out_foundation,n_out_lumen,n_out_storage,n_out_system,n_out_work external
 ```
 
 ## Elements
@@ -50,10 +50,10 @@ flowchart LR
 | Element | Description | Anchor |
 | --- | --- | --- |
 | Lumilio Agent |  | `group:agent` |
+| Assets |  | `group:assets` |
 | HTTP API |  | `group:http` |
 | Ingest and execution |  | `group:ingest` |
 | Server runtime |  | `group:runtime` |
-| Services |  | `group:service` |
 | search | Package search answers library queries by fusing independent retrievers. | `mod:server/internal/search` [`server/internal/search/doc.go`](../../../../server/internal/search/doc.go) |
 | search/bleveocr | Package bleveocr maintains the rebuildable Bleve full-text index over OCR text, stored beside the catalog at [PathForDatabase]. | `mod:server/internal/search/bleveocr` [`server/internal/search/bleveocr/doc.go`](../../../../server/internal/search/bleveocr/doc.go) |
 | search/indexing | Package indexing builds and maintains what library search reads: semantic embeddings, OCR text, zero-shot classifier tags, and the rebuild requests that refill them. | `mod:server/internal/search/indexing` [`server/internal/search/indexing/doc.go`](../../../../server/internal/search/indexing/doc.go) |

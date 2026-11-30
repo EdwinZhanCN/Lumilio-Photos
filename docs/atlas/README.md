@@ -12,7 +12,7 @@ task atlas:check      # fail if anything is out of sync (also in task test and C
 task atlas:generate   # rewrite docs/atlas/generated after editing views or docs
 task atlas:lock       # mark views verified — only after re-reading stale ones
 task atlas:baseline -- <rule-id>   # record a NEW rule's existing violations (owner approves)
-task atlas:split-report -- internal/service [--clusters file]   # plan a package split
+task atlas:split-report -- internal/storage [--clusters file]   # plan a package split
 task atlas:movecheck -- --base origin/dev   # behaviour evidence for a move PR
 ```
 
@@ -129,7 +129,7 @@ doc. Web features follow [docts.md](../docts.md).
 | `ts:[<module>#]<Name>` | an exported Web declaration; scope it when the name is not unique | `ts:useAssetsSearch`, `ts:features/upload#runUploadProcess` |
 | `api:<METHOD> <path>` | an operation in `server/docs/swagger.yaml` | `api:POST /api/v1/assets/batch` |
 | `sql:<table>` | a `CREATE TABLE` in the catalog baseline | `sql:repository_entries` |
-| `mod:<module id>` | a whole package or Web module | `mod:server/internal/service` |
+| `mod:<module id>` | a whole package or Web module | `mod:server/internal/assets` |
 | `group:<id>` | an `atlas.yaml` group | `group:storage` |
 | `file:<path>` | a checked-in file | `file:deploy/compose/compose.yml` |
 | `ext:<name>` | something outside the repository (drawn dashed) | `ext:Home Native node` |
@@ -302,7 +302,7 @@ facts.
   files form the remainder) it adds the edges between clusters, the
   unexported symbols a cut along them would have to export, and the cycles
   that block it. The package is a directory relative to the repository or a
-  Go module (`internal/service`).
+  Go module (`internal/storage`).
 - **`task atlas:movecheck -- --base <ref>`** indexes every function of the
   Server and Desktop at `ref` and in the working tree by receiver type and
   name, drops package qualifiers, and folds export capitalization, so a

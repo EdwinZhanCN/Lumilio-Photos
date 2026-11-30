@@ -1,4 +1,4 @@
-package service
+package assets
 
 import (
 	"context"
@@ -32,14 +32,6 @@ type NewAlbumRequest struct {
 	Description *string `json:"description,omitempty"`
 	// Accept UUID as string and validate format.
 	CoverAssetID string `json:"cover_asset_id" binding:"required,uuid4"`
-}
-
-func (r NewAlbumRequest) CoverAssetAsUUID() (uuid.UUID, error) {
-	u, err := uuid.Parse(r.CoverAssetID)
-	if err != nil {
-		return uuid.Nil, err
-	}
-	return u, nil
 }
 
 func NewAlbumService(q *repo.Queries) AlbumService {

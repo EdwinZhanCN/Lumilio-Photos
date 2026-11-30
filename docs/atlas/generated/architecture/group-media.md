@@ -10,12 +10,13 @@ Stateless file and media mechanics: content hashing, EXIF extraction, libvips im
 flowchart LR
     subgraph n_g_Used_by["Used by"]
         n_in_agent[/"Lumilio Agent"/]
+        n_in_assets[/"Assets"/]
         n_in_catalog[/"Catalog"/]
+        n_in_duplicates[/"Duplicates"/]
         n_in_http[/"HTTP API"/]
         n_in_ingest[/"Ingest and execution"/]
         n_in_lumen[/"Lumen ML client"/]
         n_in_runtime[/"Server runtime"/]
-        n_in_service[/"Services"/]
         n_in_storage[/"Storage"/]
     end
     subgraph n_g_Media_utilities["Media utilities"]
@@ -32,19 +33,20 @@ flowchart LR
         n_out_foundation[/"Foundation"/]
     end
     n_in_agent -.-> n_g_Media_utilities
+    n_in_assets -.-> n_g_Media_utilities
     n_in_catalog -.-> n_g_Media_utilities
+    n_in_duplicates -.-> n_g_Media_utilities
     n_in_http -.-> n_g_Media_utilities
     n_in_ingest -.-> n_g_Media_utilities
     n_in_lumen -.-> n_g_Media_utilities
     n_in_runtime -.-> n_g_Media_utilities
-    n_in_service -.-> n_g_Media_utilities
     n_in_storage -.-> n_g_Media_utilities
     n_server_internal_media_imagesource --> n_server_internal_media_raw
     n_server_internal_media_raw --> n_server_internal_media_file
     n_server_internal_media_raw --> n_server_internal_media_imaging
     n_g_Media_utilities -.-> n_out_foundation
     classDef external stroke-dasharray:4 3
-    class n_in_agent,n_in_catalog,n_in_http,n_in_ingest,n_in_lumen,n_in_runtime,n_in_service,n_in_storage,n_out_foundation external
+    class n_in_agent,n_in_assets,n_in_catalog,n_in_duplicates,n_in_http,n_in_ingest,n_in_lumen,n_in_runtime,n_in_storage,n_out_foundation external
 ```
 
 ## Elements
@@ -52,12 +54,13 @@ flowchart LR
 | Element | Description | Anchor |
 | --- | --- | --- |
 | Lumilio Agent |  | `group:agent` |
+| Assets |  | `group:assets` |
 | Catalog |  | `group:catalog` |
+| Duplicates |  | `group:duplicates` |
 | HTTP API |  | `group:http` |
 | Ingest and execution |  | `group:ingest` |
 | Lumen ML client |  | `group:lumen` |
 | Server runtime |  | `group:runtime` |
-| Services |  | `group:service` |
 | Storage |  | `group:storage` |
 | media/exif | Package exif extracts photo, video, and audio metadata by streaming file bytes through an external exiftool process. | `mod:server/internal/media/exif` [`server/internal/media/exif/doc.go`](../../../../server/internal/media/exif/doc.go) |
 | media/file | Package file classifies media files: it maps filenames and MIME types to a catalog Asset type ([DetermineAssetType], [DetermineAssetTypeWithFilename]), owns the supported-extension registry ([IsSupported], [GetSupportedExtensions]), and validates uploads ([ValidateFile]). | `mod:server/internal/media/file` [`server/internal/media/file/doc.go`](../../../../server/internal/media/file/doc.go) |

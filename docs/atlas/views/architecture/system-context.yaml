@@ -35,9 +35,10 @@ nodes:
     group: Server process
     note: Auth, origin, setup, and rate-limit boundaries; RFC 9457 Problems.
   - id: services
-    label: Services
-    anchor: mod:server/internal/service
+    label: Business capabilities
+    anchor: mod:server/internal/assets
     group: Server process
+    note: One package per capability (assets, stacks, duplicates, sharing, search, people, places, music, species, auth, system, agent).
   - id: work
     label: Scheduler, River workers, commit coordinator
     anchor: go:queue.Scheduler

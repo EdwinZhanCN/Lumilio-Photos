@@ -12,7 +12,7 @@ verification_status: "verified"
 <!--
 code-evidence:
 - server/internal/auth/service.go
-- server/internal/service/share_link_service.go
+- server/internal/sharing/service.go
 - server/internal/api/handler/share_link_handler.go
 - server/internal/ingest/cloud
 - server/internal/agent

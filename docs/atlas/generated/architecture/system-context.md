@@ -18,7 +18,7 @@ flowchart LR
     subgraph n_g_Server_process["Server process"]
         n_manifest[("TOML manifest")]
         n_http["HTTP API + SPA"]
-        n_services["Services"]
+        n_services["Business capabilities"]
         n_work["Scheduler, River workers, commit coordinator"]
         n_runtime["server/app.Run"]
     end
@@ -59,7 +59,7 @@ flowchart LR
 | Desktop App (tray + Settings) | Supervises one in-process Server generation; the product UI stays in the browser. | `go:desktop/internal/runtime.Controller` [`desktop/internal/runtime/controller.go`](../../../../desktop/internal/runtime/controller.go) |
 | TOML manifest | Complete, schema-versioned, runtime-immutable configuration. | `go:config.LoadAppConfig` [`server/config/config.go`](../../../../server/config/config.go) |
 | HTTP API + SPA | Auth, origin, setup, and rate-limit boundaries; RFC 9457 Problems. | `go:api.NewRouter` [`server/internal/api/router.go`](../../../../server/internal/api/router.go) |
-| Services |  | `mod:server/internal/service` [`server/internal/service/doc.go`](../../../../server/internal/service/doc.go) |
+| Business capabilities | One package per capability (assets, stacks, duplicates, sharing, search, people, places, music, species, auth, system, agent). | `mod:server/internal/assets` [`server/internal/assets/doc.go`](../../../../server/internal/assets/doc.go) |
 | Scheduler, River workers, commit coordinator |  | `go:queue.Scheduler` [`server/internal/ingest/queue/scheduler.go`](../../../../server/internal/ingest/queue/scheduler.go) |
 | server/app.Run | The only composition root; owns startup and graceful shutdown. | `go:server/app.Run` [`server/app/app.go`](../../../../server/app/app.go) |
 | Catalog (SQLite + FTS5 + Vec1) | Product truth. One writer, bounded query-only readers. | `go:catalog.DB` [`server/internal/catalog/db.go`](../../../../server/internal/catalog/db.go) |

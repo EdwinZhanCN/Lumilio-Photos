@@ -14,7 +14,7 @@ import (
 	"server/internal/api/dto"
 	"server/internal/catalog/catalogtx"
 	"server/internal/event"
-	"server/internal/service"
+	"server/internal/sharing"
 	"server/internal/work/pipeline"
 
 	"github.com/gin-gonic/gin"
@@ -25,13 +25,13 @@ type EventHandler struct {
 	service   *event.Service
 	writer    *catalogtx.Writer
 	reader    *catalogtx.Reader
-	shares    service.ResolvedSnapshotShareService
+	shares    sharing.ResolvedSnapshotShareService
 	relations *event.RelationService
 }
 
 // NewEventHandler serves Events, writing user state through writer and
 // reading lists and relations through the query-only reader.
-func NewEventHandler(eventService *event.Service, writer *catalogtx.Writer, reader *catalogtx.Reader, shares service.ResolvedSnapshotShareService) *EventHandler {
+func NewEventHandler(eventService *event.Service, writer *catalogtx.Writer, reader *catalogtx.Reader, shares sharing.ResolvedSnapshotShareService) *EventHandler {
 	return &EventHandler{
 		service: eventService, writer: writer, reader: reader, shares: shares,
 		relations: event.NewRelationService(reader),
@@ -580,13 +580,13 @@ func (h *EventHandler) ShareEvent(c *gin.Context) {
 		h.respondError(c, err)
 		return
 	}
-	assets, _, err := event.OrderedAssetsTx(c, tx.Raw(), ownerID, summary.EventID, service.ShareLinkMaxAssets+1)
+	assets, _, err := event.OrderedAssetsTx(c, tx.Raw(), ownerID, summary.EventID, sharing.ShareLinkMaxAssets+1)
 	if err != nil {
 		h.respondError(c, err)
 		return
 	}
-	if len(assets) > service.ShareLinkMaxAssets {
-		eventConflict(c, service.ErrShareLinkTooLarge, "event_share_too_large")
+	if len(assets) > sharing.ShareLinkMaxAssets {
+		eventConflict(c, sharing.ErrShareLinkTooLarge, "event_share_too_large")
 		return
 	}
 	ids := make([]uuid.UUID, 0, len(assets))
@@ -598,13 +598,13 @@ func (h *EventHandler) ShareEvent(c *gin.Context) {
 		}
 		ids = append(ids, id)
 	}
-	link, token, err := h.shares.CreateResolvedSnapshotTx(c, tx.Raw(), service.ShareLinkCreateParams{
+	link, token, err := h.shares.CreateResolvedSnapshotTx(c, tx.Raw(), sharing.ShareLinkCreateParams{
 		OwnerID: ownerID, OwnerScope: &ownerID, Title: request.Title,
 		Description: request.Description, ExpiresInDays: request.ExpiresInDays,
 		AllowDownload: request.AllowDownload, IncludeOriginals: request.IncludeOriginals,
 	}, ids, "event:"+summary.EventID)
 	if err != nil {
-		if errors.Is(err, service.ErrShareLinkTooLarge) {
+		if errors.Is(err, sharing.ErrShareLinkTooLarge) {
 			eventConflict(c, err, "event_share_too_large")
 		} else {
 			api.WriteProblem(c, api.Internal(err))

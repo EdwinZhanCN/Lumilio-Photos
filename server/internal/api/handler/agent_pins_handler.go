@@ -11,10 +11,10 @@ import (
 	"server/internal/agent/ref"
 	"server/internal/api"
 	"server/internal/api/dto"
+	"server/internal/assets"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/search/indexing"
-	"server/internal/service"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -202,7 +202,7 @@ func (h *AgentHandler) GetPinAssets(c *gin.Context) {
 	})
 }
 
-func (h *AgentHandler) resolvePinAssetSource(c *gin.Context) (*service.AssetSetSource, bool) {
+func (h *AgentHandler) resolvePinAssetSource(c *gin.Context) (*assets.AssetSetSource, bool) {
 	user, ok := requireCurrentUser(c)
 	if !ok {
 		return nil, false
@@ -219,8 +219,8 @@ func (h *AgentHandler) resolvePinAssetSource(c *gin.Context) (*service.AssetSetS
 		return nil, false
 	}
 
-	return &service.AssetSetSource{
-		Kind:                  service.AssetSetSourcePin,
+	return &assets.AssetSetSource{
+		Kind:                  assets.AssetSetSourcePin,
 		AssetIDs:              ids,
 		PreserveSnapshotOrder: true,
 	}, true
@@ -285,7 +285,7 @@ func (h *AgentHandler) QueryPinAssets(c *gin.Context) {
 
 	result, err := h.assetService.QueryBrowseItems(c.Request.Context(), params)
 	if err != nil {
-		if errors.Is(err, service.ErrInvalidBrowseFilter) {
+		if errors.Is(err, assets.ErrInvalidBrowseFilter) {
 			api.WriteProblem(c, api.BadRequest(err))
 			return
 		}
@@ -346,7 +346,7 @@ func (h *AgentHandler) SearchPinAssets(c *gin.Context) {
 		return
 	}
 	if req.EnhancementMode == "" {
-		req.EnhancementMode = string(service.SearchEnhancementModeAuto)
+		req.EnhancementMode = string(assets.SearchEnhancementModeAuto)
 	}
 	if req.SimilarToAssetID != nil && strings.TrimSpace(*req.SimilarToAssetID) != "" {
 		api.WriteProblem(c, api.BadRequest(errors.New("similar_to_asset_id is not supported for pin search")))
@@ -361,14 +361,14 @@ func (h *AgentHandler) SearchPinAssets(c *gin.Context) {
 	params = applyAssetOwnershipScope(c, params)
 	params.Source = source
 
-	result, err := h.assetService.SearchBrowseItems(c.Request.Context(), service.SearchAssetsParams{
+	result, err := h.assetService.SearchBrowseItems(c.Request.Context(), assets.SearchAssetsParams{
 		QueryAssetsParams: params,
-		EnhancementMode:   service.SearchEnhancementMode(req.EnhancementMode),
+		EnhancementMode:   assets.SearchEnhancementMode(req.EnhancementMode),
 		TopResultsLimit:   req.TopResultsLimit,
 		Debug:             req.Debug,
 	})
 	if err != nil {
-		if errors.Is(err, service.ErrInvalidBrowseFilter) {
+		if errors.Is(err, assets.ErrInvalidBrowseFilter) {
 			api.WriteProblem(c, api.BadRequest(err))
 			return
 		}

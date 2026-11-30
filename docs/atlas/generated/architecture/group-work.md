@@ -9,13 +9,13 @@ Catalog-owned asynchronous work vocabulary: desired/applied pipeline contracts, 
 ```mermaid
 flowchart LR
     subgraph n_g_Used_by["Used by"]
+        n_in_assets[/"Assets"/]
         n_in_domain[/"Domain semantics"/]
         n_in_http[/"HTTP API"/]
         n_in_ingest[/"Ingest and execution"/]
         n_in_places[/"Places"/]
         n_in_runtime[/"Server runtime"/]
         n_in_search[/"Search"/]
-        n_in_service[/"Services"/]
         n_in_system[/"Instance settings and setup"/]
     end
     subgraph n_g_Work_contracts["Work contracts"]
@@ -28,13 +28,13 @@ flowchart LR
     subgraph n_g_Depends_on["Depends on"]
         n_out_catalog[/"Catalog"/]
     end
+    n_in_assets -.-> n_g_Work_contracts
     n_in_domain -.-> n_g_Work_contracts
     n_in_http -.-> n_g_Work_contracts
     n_in_ingest -.-> n_g_Work_contracts
     n_in_places -.-> n_g_Work_contracts
     n_in_runtime -.-> n_g_Work_contracts
     n_in_search -.-> n_g_Work_contracts
-    n_in_service -.-> n_g_Work_contracts
     n_in_system -.-> n_g_Work_contracts
     n_server_internal_work_execution --> n_server_internal_work_qos
     n_server_internal_work_pipeline --> n_server_internal_work_qos
@@ -42,20 +42,20 @@ flowchart LR
     n_server_internal_work_processing --> n_server_internal_work_pipeline
     n_g_Work_contracts -.-> n_out_catalog
     classDef external stroke-dasharray:4 3
-    class n_in_domain,n_in_http,n_in_ingest,n_in_places,n_in_runtime,n_in_search,n_in_service,n_in_system,n_out_catalog external
+    class n_in_assets,n_in_domain,n_in_http,n_in_ingest,n_in_places,n_in_runtime,n_in_search,n_in_system,n_out_catalog external
 ```
 
 ## Elements
 
 | Element | Description | Anchor |
 | --- | --- | --- |
+| Assets |  | `group:assets` |
 | Domain semantics |  | `group:domain` |
 | HTTP API |  | `group:http` |
 | Ingest and execution |  | `group:ingest` |
 | Places |  | `group:places` |
 | Server runtime |  | `group:runtime` |
 | Search |  | `group:search` |
-| Services |  | `group:service` |
 | Instance settings and setup |  | `group:system` |
 | work/execution | Package execution owns process-wide admission for fine-grained pipeline work. | `mod:server/internal/work/execution` [`server/internal/work/execution/doc.go`](../../../../server/internal/work/execution/doc.go) |
 | work/jobs | Package jobs is the closed River macro-job catalog. | `mod:server/internal/work/jobs` [`server/internal/work/jobs/doc.go`](../../../../server/internal/work/jobs/doc.go) |

@@ -22,6 +22,7 @@ flowchart LR
         n_server_internal_ingest_upload["ingest/upload"]
     end
     subgraph n_g_Depends_on["Depends on"]
+        n_out_assets[/"Assets"/]
         n_out_catalog[/"Catalog"/]
         n_out_domain[/"Domain semantics"/]
         n_out_foundation[/"Foundation"/]
@@ -30,8 +31,8 @@ flowchart LR
         n_out_people[/"People"/]
         n_out_places[/"Places"/]
         n_out_search[/"Search"/]
-        n_out_service[/"Services"/]
         n_out_species[/"Species"/]
+        n_out_stacks[/"Stacks"/]
         n_out_storage[/"Storage"/]
         n_out_work[/"Work contracts"/]
     end
@@ -43,6 +44,7 @@ flowchart LR
     n_server_internal_ingest_queue --> n_server_internal_ingest_processors
     n_server_internal_ingest_sourcing --> n_server_internal_ingest_commit
     n_server_internal_ingest_upload --> n_server_internal_ingest_sourcing
+    n_g_Ingest_and_execution -.-> n_out_assets
     n_g_Ingest_and_execution -.-> n_out_catalog
     n_g_Ingest_and_execution -.-> n_out_domain
     n_g_Ingest_and_execution -.-> n_out_foundation
@@ -51,12 +53,12 @@ flowchart LR
     n_g_Ingest_and_execution -.-> n_out_people
     n_g_Ingest_and_execution -.-> n_out_places
     n_g_Ingest_and_execution -.-> n_out_search
-    n_g_Ingest_and_execution -.-> n_out_service
     n_g_Ingest_and_execution -.-> n_out_species
+    n_g_Ingest_and_execution -.-> n_out_stacks
     n_g_Ingest_and_execution -.-> n_out_storage
     n_g_Ingest_and_execution -.-> n_out_work
     classDef external stroke-dasharray:4 3
-    class n_in_http,n_in_runtime,n_out_catalog,n_out_domain,n_out_foundation,n_out_lumen,n_out_media,n_out_people,n_out_places,n_out_search,n_out_service,n_out_species,n_out_storage,n_out_work external
+    class n_in_http,n_in_runtime,n_out_assets,n_out_catalog,n_out_domain,n_out_foundation,n_out_lumen,n_out_media,n_out_people,n_out_places,n_out_search,n_out_species,n_out_stacks,n_out_storage,n_out_work external
 ```
 
 ## Elements
@@ -72,6 +74,7 @@ flowchart LR
 | ingest/queue | Package queue adapts River to Lumilio's catalog-owned work model. | `mod:server/internal/ingest/queue` [`server/internal/ingest/queue/doc.go`](../../../../server/internal/ingest/queue/doc.go) |
 | ingest/sourcing | Package sourcing materializes staged uploads and cloud imports into a repository without losing them to a crash. | `mod:server/internal/ingest/sourcing` [`server/internal/ingest/sourcing/doc.go`](../../../../server/internal/ingest/sourcing/doc.go) |
 | ingest/upload | Package upload implements the HTTP upload wire protocol for batch and chunked transfers. | `mod:server/internal/ingest/upload` [`server/internal/ingest/upload/doc.go`](../../../../server/internal/ingest/upload/doc.go) |
+| Assets |  | `group:assets` |
 | Catalog |  | `group:catalog` |
 | Domain semantics |  | `group:domain` |
 | Foundation |  | `group:foundation` |
@@ -80,7 +83,7 @@ flowchart LR
 | People |  | `group:people` |
 | Places |  | `group:places` |
 | Search |  | `group:search` |
-| Services |  | `group:service` |
 | Species |  | `group:species` |
+| Stacks |  | `group:stacks` |
 | Storage |  | `group:storage` |
 | Work contracts |  | `group:work` |

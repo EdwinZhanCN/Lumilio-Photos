@@ -1,4 +1,4 @@
-package service
+package stacks
 
 import (
 	"context"
@@ -15,6 +15,7 @@ import (
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/duplicates"
 	"server/internal/event"
 	"server/internal/foundation/logging"
 
@@ -53,7 +54,7 @@ type MediaItemComponentInfo struct {
 	Position int32
 }
 
-type StackService interface {
+type Service interface {
 	// AutoDetectStacks reconciles component relations, merges structural
 	// components (RAW/JPEG and edited iterations) into logical media items,
 	// re-checks live photo consistency, and creates burst presentation stacks,
@@ -75,9 +76,9 @@ type stackService struct {
 	auditProvider logging.RepositoryAuditProvider
 }
 
-// NewStackService groups assets through the writer and reads stack ownership
+// New groups assets through the writer and reads stack ownership
 // through the query-only reader.
-func NewStackService(queries *repo.Queries, writer *catalogtx.Writer, reader *catalogtx.Reader, logger *zap.Logger, auditProvider logging.RepositoryAuditProvider) StackService {
+func New(queries *repo.Queries, writer *catalogtx.Writer, reader *catalogtx.Reader, logger *zap.Logger, auditProvider logging.RepositoryAuditProvider) Service {
 	return &stackService{queries: queries, writer: writer, reader: reader, logger: logger, auditProvider: auditProvider}
 }
 
@@ -147,11 +148,11 @@ func timeCluster(candidates []repo.FindCandidatesForStackingByNameRow) []structu
 	// scan-002.jpg from collapsing into one logical media item.
 	stems := make(map[key]struct{}, len(candidates))
 	for _, candidate := range candidates {
-		stems[key{owner: detectionOwnerKey(candidate.OwnerID), name: filenameStem(candidate.OriginalFilename)}] = struct{}{}
+		stems[key{owner: duplicates.DetectionOwnerKey(candidate.OwnerID), name: filenameStem(candidate.OriginalFilename)}] = struct{}{}
 	}
 	groups := make(map[key][]repo.FindCandidatesForStackingByNameRow)
 	for _, candidate := range candidates {
-		groupKey := key{owner: detectionOwnerKey(candidate.OwnerID), name: filenameStem(candidate.OriginalFilename)}
+		groupKey := key{owner: duplicates.DetectionOwnerKey(candidate.OwnerID), name: filenameStem(candidate.OriginalFilename)}
 		if iterationBase, ok := iterationBaseName(candidate.OriginalFilename); ok {
 			anchoredKey := key{owner: groupKey.owner, name: iterationBase}
 			if _, anchored := stems[anchoredKey]; anchored {
@@ -586,7 +587,7 @@ func burstClusters(candidates []repo.FindMediaItemsForBurstDetectionRow) []burst
 		if strings.TrimSpace(candidate.BurstID) == "" {
 			continue
 		}
-		key := fmt.Sprintf("%d:%s", detectionOwnerKey(candidate.OwnerID), strings.TrimSpace(candidate.BurstID))
+		key := fmt.Sprintf("%d:%s", duplicates.DetectionOwnerKey(candidate.OwnerID), strings.TrimSpace(candidate.BurstID))
 		exact[key] = append(exact[key], candidate)
 	}
 	var result []burstCluster
@@ -612,7 +613,7 @@ func burstClusters(candidates []repo.FindMediaItemsForBurstDetectionRow) []burst
 		if !ok {
 			continue
 		}
-		key := fallbackKey{owner: detectionOwnerKey(candidate.OwnerID), camera: strings.ToLower(candidate.CameraModel), prefix: prefix}
+		key := fallbackKey{owner: duplicates.DetectionOwnerKey(candidate.OwnerID), camera: strings.ToLower(candidate.CameraModel), prefix: prefix}
 		fallback[key] = append(fallback[key], candidate)
 	}
 	for key, group := range fallback {

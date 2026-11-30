@@ -10,10 +10,12 @@ Dependency-free primitives every layer may use: the strict TOML configuration lo
 flowchart LR
     subgraph n_g_Used_by["Used by"]
         n_in_agent[/"Lumilio Agent"/]
+        n_in_assets[/"Assets"/]
         n_in_auth[/"Authentication"/]
         n_in_catalog[/"Catalog"/]
         n_in_desktop_runtime[/"Desktop runtime"/]
         n_in_domain[/"Domain semantics"/]
+        n_in_duplicates[/"Duplicates"/]
         n_in_http[/"HTTP API"/]
         n_in_ingest[/"Ingest and execution"/]
         n_in_lumen[/"Lumen ML client"/]
@@ -23,8 +25,9 @@ flowchart LR
         n_in_places[/"Places"/]
         n_in_runtime[/"Server runtime"/]
         n_in_search[/"Search"/]
-        n_in_service[/"Services"/]
+        n_in_sharing[/"Sharing"/]
         n_in_species[/"Species"/]
+        n_in_stacks[/"Stacks"/]
         n_in_storage[/"Storage"/]
         n_in_system[/"Instance settings and setup"/]
     end
@@ -41,10 +44,12 @@ flowchart LR
         n_server_internal_foundation_version["foundation/version"]
     end
     n_in_agent -.-> n_g_Foundation
+    n_in_assets -.-> n_g_Foundation
     n_in_auth -.-> n_g_Foundation
     n_in_catalog -.-> n_g_Foundation
     n_in_desktop_runtime -.-> n_g_Foundation
     n_in_domain -.-> n_g_Foundation
+    n_in_duplicates -.-> n_g_Foundation
     n_in_http -.-> n_g_Foundation
     n_in_ingest -.-> n_g_Foundation
     n_in_lumen -.-> n_g_Foundation
@@ -54,14 +59,15 @@ flowchart LR
     n_in_places -.-> n_g_Foundation
     n_in_runtime -.-> n_g_Foundation
     n_in_search -.-> n_g_Foundation
-    n_in_service -.-> n_g_Foundation
+    n_in_sharing -.-> n_g_Foundation
     n_in_species -.-> n_g_Foundation
+    n_in_stacks -.-> n_g_Foundation
     n_in_storage -.-> n_g_Foundation
     n_in_system -.-> n_g_Foundation
     n_server_internal_foundation_logging --> n_server_internal_foundation_fsprivacy
     n_server_internal_foundation_secretbox --> n_server_internal_foundation_fsprivacy
     classDef external stroke-dasharray:4 3
-    class n_in_agent,n_in_auth,n_in_catalog,n_in_desktop_runtime,n_in_domain,n_in_http,n_in_ingest,n_in_lumen,n_in_media,n_in_music,n_in_people,n_in_places,n_in_runtime,n_in_search,n_in_service,n_in_species,n_in_storage,n_in_system external
+    class n_in_agent,n_in_assets,n_in_auth,n_in_catalog,n_in_desktop_runtime,n_in_domain,n_in_duplicates,n_in_http,n_in_ingest,n_in_lumen,n_in_media,n_in_music,n_in_people,n_in_places,n_in_runtime,n_in_search,n_in_sharing,n_in_species,n_in_stacks,n_in_storage,n_in_system external
 ```
 
 ## Elements
@@ -69,10 +75,12 @@ flowchart LR
 | Element | Description | Anchor |
 | --- | --- | --- |
 | Lumilio Agent |  | `group:agent` |
+| Assets |  | `group:assets` |
 | Authentication |  | `group:auth` |
 | Catalog |  | `group:catalog` |
 | Desktop runtime |  | `group:desktop-runtime` |
 | Domain semantics |  | `group:domain` |
+| Duplicates |  | `group:duplicates` |
 | HTTP API |  | `group:http` |
 | Ingest and execution |  | `group:ingest` |
 | Lumen ML client |  | `group:lumen` |
@@ -82,8 +90,9 @@ flowchart LR
 | Places |  | `group:places` |
 | Server runtime |  | `group:runtime` |
 | Search |  | `group:search` |
-| Services |  | `group:service` |
+| Sharing |  | `group:sharing` |
 | Species |  | `group:species` |
+| Stacks |  | `group:stacks` |
 | Storage |  | `group:storage` |
 | Instance settings and setup |  | `group:system` |
 | config | Package config is the strict runtime-immutable configuration boundary. | `mod:server/config` [`server/config/doc.go`](../../../../server/config/doc.go) |

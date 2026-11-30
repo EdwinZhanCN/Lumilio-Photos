@@ -10,7 +10,7 @@
       "go:core.EffectRuntime.Reject": "d18f3d585e3a81ea",
       "go:core.SideChannelEvent": "e88de19b6495dc46",
       "go:core.ToolDependencies.CreateRef": "8c942f89fca056a3",
-      "go:handler.AgentHandler": "16f278fcb527b5c4",
+      "go:handler.AgentHandler": "8bec36b4e56efde0",
       "go:tools.RefToolOutput": "19870da638030d1b",
       "go:tools.RegisterAddToAlbum": "59c7977675f25bec",
       "go:tools.RegisterAll": "7771df343edb5bc2",
@@ -75,7 +75,7 @@
       "go:queue.assetMacroWorker.work": "ee151db46e97780a",
       "go:queue.continuationExecutor.JobSetStateIfRunningMany": "e4c9974c9dcaf914",
       "go:server/app.pipelineRuntime.analyze": "4d9d8ddb6b0ee596",
-      "go:server/app.run": "9a3878a9922328ed",
+      "go:server/app.run": "785c100328f5081b",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa"
     },
     "bootstrap": {
@@ -105,7 +105,11 @@
       "go:runtimeconfig.TransactionController.Save": "4ecf9441662f6d92"
     },
     "library-search": {
-      "go:handler.AssetHandler.SearchAssets": "5367bfbdd172fcc3",
+      "go:assets.Service": "2ac9604c130b6778",
+      "go:assets.Service.SearchBrowseItems": "191c2596bd033455",
+      "go:assets.assetService.browseItemsForMediaRefs": "5d1fdbc893335a72",
+      "go:assets.assetService.resolveSemanticQueryEmbedding": "71efd43c2a02ac26",
+      "go:handler.AssetHandler.SearchAssets": "aab5bddf96a90b41",
       "go:repo.Queries": "b5241d595e0f537e",
       "go:repo.Queries.GetMediaItemRefsUnified": "76745874ebf9ece1",
       "go:search.BleveOCRRetriever": "7c57c92ca399e989",
@@ -116,13 +120,10 @@
       "go:search.NewPlaceRetriever": "1b4fdda0734ba679",
       "go:server/internal/lumen.Service": "0233558eb3eee7d9",
       "go:server/internal/lumen.Service.SemanticTextEmbed": "410cfc1e970907d7",
-      "go:service.AssetService": "84f48ab9df02ea69",
-      "go:service.AssetService.SearchBrowseItems": "191c2596bd033455",
-      "go:service.assetService.browseItemsForMediaRefs": "5d1fdbc893335a72",
-      "go:service.assetService.resolveSemanticQueryEmbedding": "71efd43c2a02ac26",
       "ts:useAssetsSearch": "79e89f26181ccf01"
     },
     "repository-scan": {
+      "go:assets.ApplyAssetActivationTx": "10d3c590d9a5d898",
       "go:commit.ScanWriter": "75ec693bf7c35538",
       "go:handler.RepositoryScanHandler": "66d39b6666843e94",
       "go:jobs.ScanRepositoryBatchArgs": "6f570109e078bbe8",
@@ -142,7 +143,6 @@
       "go:server/app.pipelineRuntime.scanRepository": "1a4357a7c336e765",
       "go:server/app.runRepositoryScanBatch": "c762dc4f3a5365d7",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa",
-      "go:service.ApplyAssetActivationTx": "10d3c590d9a5d898",
       "ts:features/repositories#useRepositoryScan": "e49995664278ffd7"
     },
     "sign-in": {
@@ -186,9 +186,10 @@
       "ts:waitForUploadOperations": "2ad797f93c13bee5"
     },
     "upload-to-catalog": {
+      "go:assets.ApplyAssetActivationTx": "10d3c590d9a5d898",
       "go:commit.Coordinator": "ee857ece1bceae17",
       "go:commit.Coordinator.ApplyIngestReceipt": "b54f92b3a7236756",
-      "go:handler.AssetHandler": "eaebfbb55416a7a3",
+      "go:handler.AssetHandler": "80b4ca4753366db6",
       "go:handler.AssetHandler.PrecheckUpload": "916bdb10163993be",
       "go:handler.AssetHandler.StreamUploadOperationStatus": "324fed9fc28901f0",
       "go:handler.AssetHandler.enqueueStagingCommit": "2ba49c13279118b5",
@@ -203,7 +204,6 @@
       "go:server/app.pipelineRuntime.ingest": "745e062a84c34021",
       "go:server/internal/storage.StagingManager": "cffdad737285cbbe",
       "go:server/internal/storage.StagingManager.CreateSessionFile": "816da958cc1b53d9",
-      "go:service.ApplyAssetActivationTx": "10d3c590d9a5d898",
       "go:sourcing.SourceMaterializer": "243ce2a1c34f50e2",
       "go:sourcing.SourceMaterializer.MaterializeCommit": "befe3604ac56aca5",
       "go:upload.StagePart": "c6d5ca6e7607ab3d",
@@ -259,6 +259,8 @@
       "server/app": 3,
       "server/internal/agent/core": 9,
       "server/internal/api/handler": 18,
+      "server/internal/assets": 1,
+      "server/internal/duplicates": 3,
       "server/internal/event": 60,
       "server/internal/ingest/commit": 30,
       "server/internal/ingest/queue": 10,
@@ -268,7 +270,7 @@
       "server/internal/places": 7,
       "server/internal/search": 4,
       "server/internal/search/indexing": 9,
-      "server/internal/service": 6,
+      "server/internal/stacks": 2,
       "server/internal/storage": 27,
       "server/internal/storage/artifact": 2,
       "server/internal/storage/trash": 1,
@@ -277,9 +279,8 @@
       "server/internal/work/processing": 13
     },
     "package-size": {
-      "server/internal/api/handler": 17959,
+      "server/internal/api/handler": 17948,
       "server/internal/catalog/repo": 30677,
-      "server/internal/service": 6972,
       "server/internal/storage": 14228
     }
   }

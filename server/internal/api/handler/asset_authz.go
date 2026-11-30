@@ -6,16 +6,16 @@ import (
 	"strings"
 
 	"server/internal/api"
+	"server/internal/assets"
 	"server/internal/auth"
 	"server/internal/catalog/repo"
 	"server/internal/places"
-	"server/internal/service"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )
 
-func applyAssetOwnershipScope(c *gin.Context, params service.QueryAssetsParams) service.QueryAssetsParams {
+func applyAssetOwnershipScope(c *gin.Context, params assets.QueryAssetsParams) assets.QueryAssetsParams {
 	user, ok := currentUserFromContext(c)
 	if !ok {
 		return params
@@ -33,7 +33,7 @@ func applyAssetOwnershipScope(c *gin.Context, params service.QueryAssetsParams) 
 	return params
 }
 
-func applyMapPointOwnershipScope(c *gin.Context, params service.QueryPhotoMapPointsParams) service.QueryPhotoMapPointsParams {
+func applyMapPointOwnershipScope(c *gin.Context, params assets.QueryPhotoMapPointsParams) assets.QueryPhotoMapPointsParams {
 	user, ok := currentUserFromContext(c)
 	if !ok || auth.IsAdminRole(user.Role) {
 		return params

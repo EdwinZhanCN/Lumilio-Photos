@@ -14,11 +14,11 @@ import (
 	"server/internal/api"
 	"server/internal/api/dto"
 	"server/internal/api/problem"
+	"server/internal/assets"
 	"server/internal/auth"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/search/indexing"
-	"server/internal/service"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -26,11 +26,11 @@ import (
 )
 
 type stubAssetService struct {
-	service.AssetService
-	queryFn        func(ctx context.Context, params service.QueryAssetsParams) ([]repo.Asset, int64, error)
-	searchFn       func(ctx context.Context, params service.SearchAssetsParams) (service.SearchAssetsResult, error)
-	queryBrowseFn  func(ctx context.Context, params service.QueryAssetsParams) (service.BrowseQueryResult, error)
-	searchBrowseFn func(ctx context.Context, params service.SearchAssetsParams) (service.SearchBrowseResult, error)
+	assets.Service
+	queryFn        func(ctx context.Context, params assets.QueryAssetsParams) ([]repo.Asset, int64, error)
+	searchFn       func(ctx context.Context, params assets.SearchAssetsParams) (assets.SearchAssetsResult, error)
+	queryBrowseFn  func(ctx context.Context, params assets.QueryAssetsParams) (assets.BrowseQueryResult, error)
+	searchBrowseFn func(ctx context.Context, params assets.SearchAssetsParams) (assets.SearchBrowseResult, error)
 	getAssetFn     func(ctx context.Context, id uuid.UUID) (*repo.Asset, error)
 }
 
@@ -48,37 +48,37 @@ func (s stubAssetService) GetAssetAny(ctx context.Context, id uuid.UUID) (*repo.
 	return s.getAssetFn(ctx, id)
 }
 
-func (s stubAssetService) QueryAssets(ctx context.Context, params service.QueryAssetsParams) ([]repo.Asset, int64, error) {
+func (s stubAssetService) QueryAssets(ctx context.Context, params assets.QueryAssetsParams) ([]repo.Asset, int64, error) {
 	return s.queryFn(ctx, params)
 }
 
-func (s stubAssetService) SearchAssets(ctx context.Context, params service.SearchAssetsParams) (service.SearchAssetsResult, error) {
+func (s stubAssetService) SearchAssets(ctx context.Context, params assets.SearchAssetsParams) (assets.SearchAssetsResult, error) {
 	return s.searchFn(ctx, params)
 }
 
-func (s stubAssetService) QueryBrowseItems(ctx context.Context, params service.QueryAssetsParams) (service.BrowseQueryResult, error) {
+func (s stubAssetService) QueryBrowseItems(ctx context.Context, params assets.QueryAssetsParams) (assets.BrowseQueryResult, error) {
 	if s.queryBrowseFn != nil {
 		return s.queryBrowseFn(ctx, params)
 	}
-	assets, total, err := s.queryFn(ctx, params)
+	rows, total, err := s.queryFn(ctx, params)
 	if err != nil {
-		return service.BrowseQueryResult{}, err
+		return assets.BrowseQueryResult{}, err
 	}
-	items := testMediaItemBrowseItems(assets)
-	return service.BrowseQueryResult{
+	items := testMediaItemBrowseItems(rows)
+	return assets.BrowseQueryResult{
 		Items:           items,
 		TotalVisible:    total,
 		TotalMediaItems: total,
 		TotalFiles:      total,
-		StackMode:       service.StackModeCollapsed,
+		StackMode:       assets.StackModeCollapsed,
 	}, nil
 }
 
 // testMediaItemBrowseItems models the plain case: one media item per asset,
 // with the asset as its own primary component.
-func testMediaItemBrowseItems(assets []repo.Asset) []service.BrowseItem {
-	items := make([]service.BrowseItem, 0, len(assets))
-	for _, asset := range assets {
+func testMediaItemBrowseItems(rows []repo.Asset) []assets.BrowseItem {
+	items := make([]assets.BrowseItem, 0, len(rows))
+	for _, asset := range rows {
 		if asset.AssetID == uuid.Nil {
 			continue
 		}
@@ -87,31 +87,31 @@ func testMediaItemBrowseItems(assets []repo.Asset) []service.BrowseItem {
 	return items
 }
 
-func testMediaItemBrowseItem(asset repo.Asset) service.BrowseItem {
-	media := service.BrowseMediaItem{
+func testMediaItemBrowseItem(asset repo.Asset) assets.BrowseItem {
+	media := assets.BrowseMediaItem{
 		MediaItemID:    asset.AssetID,
 		MediaKind:      "photo",
 		PrimaryAsset:   asset,
 		ComponentCount: 1,
 		HasJPEG:        true,
 	}
-	return service.BrowseItem{
-		Type:      service.BrowseItemTypeMediaItem,
+	return assets.BrowseItem{
+		Type:      assets.BrowseItemTypeMediaItem,
 		ID:        "media:" + asset.AssetID.String(),
 		MediaItem: &media,
 	}
 }
 
-func (s stubAssetService) SearchBrowseItems(ctx context.Context, params service.SearchAssetsParams) (service.SearchBrowseResult, error) {
+func (s stubAssetService) SearchBrowseItems(ctx context.Context, params assets.SearchAssetsParams) (assets.SearchBrowseResult, error) {
 	if s.searchBrowseFn != nil {
 		return s.searchBrowseFn(ctx, params)
 	}
 	result, err := s.searchFn(ctx, params)
 	if err != nil {
-		return service.SearchBrowseResult{}, err
+		return assets.SearchBrowseResult{}, err
 	}
 
-	return service.SearchBrowseResult{
+	return assets.SearchBrowseResult{
 		TopResults:             testMediaItemBrowseItems(result.TopResults),
 		TopResultsMeta:         result.TopResultsMeta,
 		Results:                testMediaItemBrowseItems(result.Results),
@@ -141,12 +141,12 @@ func TestAssetHandlerSearchAssets_ReturnsDegradedResultsWithout503(t *testing.T)
 	filenameResult := testHandlerAsset(t, "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "filename.jpg")
 	handler := &AssetHandler{
 		assetService: stubAssetService{
-			searchFn: func(ctx context.Context, params service.SearchAssetsParams) (service.SearchAssetsResult, error) {
+			searchFn: func(ctx context.Context, params assets.SearchAssetsParams) (assets.SearchAssetsResult, error) {
 				require.Equal(t, "sunset", params.Query)
-				require.Equal(t, service.SearchEnhancementModeAuto, params.EnhancementMode)
-				return service.SearchAssetsResult{
+				require.Equal(t, assets.SearchEnhancementModeAuto, params.EnhancementMode)
+				return assets.SearchAssetsResult{
 					TopResults: []repo.Asset{},
-					TopResultsMeta: service.SearchTopResultsMeta{
+					TopResultsMeta: assets.SearchTopResultsMeta{
 						Enabled:     true,
 						Degraded:    true,
 						Reason:      "runtime_unavailable",
@@ -193,13 +193,13 @@ func TestAssetHandlerSearchAssets_ReturnsTopResultsAndResults(t *testing.T) {
 	filenameResult := testHandlerAsset(t, "cccccccc-cccc-cccc-cccc-cccccccccccc", "filename.jpg")
 	handler := &AssetHandler{
 		assetService: stubAssetService{
-			searchFn: func(ctx context.Context, params service.SearchAssetsParams) (service.SearchAssetsResult, error) {
+			searchFn: func(ctx context.Context, params assets.SearchAssetsParams) (assets.SearchAssetsResult, error) {
 				require.Equal(t, "date_captured", params.SortBy)
 				require.Equal(t, "America/New_York", params.ViewerTimeZone)
-				require.Equal(t, service.SearchEnhancementModeOnly, params.EnhancementMode)
-				return service.SearchAssetsResult{
+				require.Equal(t, assets.SearchEnhancementModeOnly, params.EnhancementMode)
+				return assets.SearchAssetsResult{
 					TopResults: []repo.Asset{topResult},
-					TopResultsMeta: service.SearchTopResultsMeta{
+					TopResultsMeta: assets.SearchTopResultsMeta{
 						Enabled:     true,
 						SourceTypes: []string{"semantic"},
 					},
@@ -324,8 +324,8 @@ func TestAssetHandlerSearchAssets_SimilarMissingEmbeddingIs409(t *testing.T) {
 			getAssetFn: func(context.Context, uuid.UUID) (*repo.Asset, error) {
 				return &queryAsset, nil
 			},
-			searchBrowseFn: func(context.Context, service.SearchAssetsParams) (service.SearchBrowseResult, error) {
-				return service.SearchBrowseResult{}, service.ErrEmbeddingMissing
+			searchBrowseFn: func(context.Context, assets.SearchAssetsParams) (assets.SearchBrowseResult, error) {
+				return assets.SearchBrowseResult{}, assets.ErrEmbeddingMissing
 			},
 		},
 	}
@@ -359,8 +359,8 @@ func TestAssetHandlerSearchAssets_SimilarUnavailableIs503(t *testing.T) {
 			getAssetFn: func(context.Context, uuid.UUID) (*repo.Asset, error) {
 				return &queryAsset, nil
 			},
-			searchBrowseFn: func(context.Context, service.SearchAssetsParams) (service.SearchBrowseResult, error) {
-				return service.SearchBrowseResult{}, indexing.ErrSemanticSearchUnavailable
+			searchBrowseFn: func(context.Context, assets.SearchAssetsParams) (assets.SearchBrowseResult, error) {
+				return assets.SearchBrowseResult{}, indexing.ErrSemanticSearchUnavailable
 			},
 		},
 	}
@@ -401,11 +401,11 @@ func TestAssetHandlerSearchAssetsByImage_UnavailableIs503(t *testing.T) {
 
 	handler := &AssetHandler{
 		assetService: stubAssetService{
-			searchBrowseFn: func(_ context.Context, params service.SearchAssetsParams) (service.SearchBrowseResult, error) {
+			searchBrowseFn: func(_ context.Context, params assets.SearchAssetsParams) (assets.SearchBrowseResult, error) {
 				require.NotEmpty(t, params.QueryImage)
 				require.Equal(t, "query.jpg", params.QueryImageFilename)
 				require.Nil(t, params.SimilarToAssetID)
-				return service.SearchBrowseResult{}, indexing.ErrSemanticSearchUnavailable
+				return assets.SearchBrowseResult{}, indexing.ErrSemanticSearchUnavailable
 			},
 		},
 	}

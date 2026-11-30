@@ -5,8 +5,8 @@ import (
 	"log"
 	"server/internal/api"
 	"server/internal/api/dto"
+	"server/internal/assets"
 	"server/internal/search/indexing"
-	"server/internal/service"
 	"strconv"
 	"strings"
 
@@ -482,7 +482,7 @@ func (h *AssetHandler) GetFolderSummary(c *gin.Context) {
 	api.JSONOK(c, folderSummaryToDTO(summary))
 }
 
-func folderSummaryToDTO(summary service.FolderSummary) dto.FolderSummaryDTO {
+func folderSummaryToDTO(summary assets.FolderSummary) dto.FolderSummaryDTO {
 	return dto.FolderSummaryDTO{
 		RepositoryID:   summary.RepositoryID,
 		RepositoryName: summary.RepositoryName,

@@ -1,4 +1,4 @@
-package service
+package duplicates
 
 import (
 	"bytes"
@@ -57,9 +57,9 @@ var ErrDuplicateGroupAlreadyResolved = errors.New("duplicate group already resol
 // the group, or the keeper/duplicates sets overlap.
 var ErrDuplicateKeeperInvalid = errors.New("invalid keeper or duplicate selection")
 
-// DuplicateService groups perceptual hash + exact hash duplicate detection and
+// Service groups perceptual hash + exact hash duplicate detection and
 // the metadata-preserving merge flow used by the Utilities Rail.
-type DuplicateService interface {
+type Service interface {
 	// DetectForRepository rebuilds the pending duplicate graph for a repository
 	// by combining exact-hash and pHash edges, running union-find over them,
 	// and persisting one duplicate_group per connected component.
@@ -188,13 +188,13 @@ type duplicateService struct {
 	assetDeleter AssetDeleter
 }
 
-// NewDuplicateService constructs the default DuplicateService implementation.
-func NewDuplicateService(
+// New constructs the default Service implementation.
+func New(
 	queries *repo.Queries,
 	writer *catalogtx.Writer,
 	logger *zap.Logger,
 	assetDeleter AssetDeleter,
-) DuplicateService {
+) Service {
 	if logger == nil {
 		logger = zap.NewNop()
 	}
@@ -221,9 +221,9 @@ type detectionAsset struct {
 	hasPHash   bool
 }
 
-// detectionOwnerKey collapses a nullable owner into a comparable grouping key.
+// DetectionOwnerKey collapses a nullable owner into a comparable grouping key.
 // NULL owners group together (and the resulting group stays admin-only).
-func detectionOwnerKey(owner *int32) int64 {
+func DetectionOwnerKey(owner *int32) int64 {
 	if owner == nil {
 		return -1
 	}
@@ -262,7 +262,7 @@ type duplicateDetectionGroup struct {
 	Edges             []duplicateDetectionEvidence `json:"edges"`
 }
 
-// DetectForRepository implements DuplicateService.
+// DetectForRepository implements Service.
 func (s *duplicateService) DetectForRepository(ctx context.Context, repositoryID uuid.UUID) (DuplicateDetectionResult, error) {
 	logger := s.logger.With(zap.String("repository_id", repositoryID.String()))
 	pgRepoID := uuidToPG(repositoryID)
@@ -515,7 +515,7 @@ func buildPHashEdges(rows []repo.ListPHashEmbeddingsForRepositoryRow, stackOf ma
 		if !ok {
 			continue
 		}
-		items = append(items, item{id: pgToUUID(r.AssetID), owner: detectionOwnerKey(r.OwnerID), hash: h})
+		items = append(items, item{id: pgToUUID(r.AssetID), owner: DetectionOwnerKey(r.OwnerID), hash: h})
 	}
 	if len(items) < 2 {
 		return nil
@@ -1138,13 +1138,6 @@ func sqliteOptionalTime(value any) *time.Time {
 	}
 	copied := timestamp.Time
 	return &copied
-}
-
-func derefString(p *string) string {
-	if p == nil {
-		return ""
-	}
-	return *p
 }
 
 // descriptionFromMetadata extracts the top-level "description" field from any

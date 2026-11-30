@@ -9,11 +9,11 @@ The ML client: Photos ML tasks (semantic embeddings, species classification, fac
 ```mermaid
 flowchart LR
     subgraph n_g_Used_by["Used by"]
+        n_in_assets[/"Assets"/]
         n_in_http[/"HTTP API"/]
         n_in_ingest[/"Ingest and execution"/]
         n_in_runtime[/"Server runtime"/]
         n_in_search[/"Search"/]
-        n_in_service[/"Services"/]
     end
     subgraph n_g_Lumen_ML_client["Lumen ML client"]
         n_server_internal_lumen["lumen"]
@@ -22,26 +22,26 @@ flowchart LR
         n_out_foundation[/"Foundation"/]
         n_out_media[/"Media utilities"/]
     end
+    n_in_assets -.-> n_g_Lumen_ML_client
     n_in_http -.-> n_g_Lumen_ML_client
     n_in_ingest -.-> n_g_Lumen_ML_client
     n_in_runtime -.-> n_g_Lumen_ML_client
     n_in_search -.-> n_g_Lumen_ML_client
-    n_in_service -.-> n_g_Lumen_ML_client
     n_g_Lumen_ML_client -.-> n_out_foundation
     n_g_Lumen_ML_client -.-> n_out_media
     classDef external stroke-dasharray:4 3
-    class n_in_http,n_in_ingest,n_in_runtime,n_in_search,n_in_service,n_out_foundation,n_out_media external
+    class n_in_assets,n_in_http,n_in_ingest,n_in_runtime,n_in_search,n_out_foundation,n_out_media external
 ```
 
 ## Elements
 
 | Element | Description | Anchor |
 | --- | --- | --- |
+| Assets |  | `group:assets` |
 | HTTP API |  | `group:http` |
 | Ingest and execution |  | `group:ingest` |
 | Server runtime |  | `group:runtime` |
 | Search |  | `group:search` |
-| Services |  | `group:service` |
 | lumen | Package lumen is the ML client: it runs the Photos ML tasks on Home Native nodes that the Lumen SDK discovers. | `mod:server/internal/lumen` [`server/internal/lumen/doc.go`](../../../../server/internal/lumen/doc.go) |
 | Foundation |  | `group:foundation` |
 | Media utilities |  | `group:media` |

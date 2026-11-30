@@ -12,11 +12,11 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/dto"
+	"server/internal/assets"
 	"server/internal/auth"
 	"server/internal/catalog/repo"
 	"server/internal/people"
 	"server/internal/search/indexing"
-	"server/internal/service"
 	"server/internal/storage"
 
 	"github.com/gin-gonic/gin"
@@ -24,7 +24,7 @@ import (
 )
 
 type PeopleHandler struct {
-	assetService service.AssetService
+	assetService assets.Service
 	faceService  people.Service
 	authService  *auth.Service
 	repoResolver peopleRepositoryResolver
@@ -36,7 +36,7 @@ type peopleRepositoryResolver interface {
 }
 
 func NewPeopleHandler(
-	assetService service.AssetService,
+	assetService assets.Service,
 	faceService people.Service,
 	authService *auth.Service,
 	repoResolver peopleRepositoryResolver,
@@ -284,7 +284,7 @@ func (h *PeopleHandler) ListPersonAssets(c *gin.Context) {
 
 	result, err := h.assetService.QueryBrowseItems(c.Request.Context(), params)
 	if err != nil {
-		if errors.Is(err, service.ErrInvalidBrowseFilter) {
+		if errors.Is(err, assets.ErrInvalidBrowseFilter) {
 			api.WriteProblem(c, api.BadRequest(err))
 			return
 		}

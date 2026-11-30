@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"server/internal/api"
 	"server/internal/api/dto"
-	"server/internal/service"
+	"server/internal/stacks"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -78,7 +78,7 @@ func (h *AssetHandler) GetAssetStack(c *gin.Context) {
 
 	stackInfo, err := h.stackService.GetStackByAssetAny(c.Request.Context(), assetID, ownerScopeID(c))
 	if err != nil {
-		if errors.Is(err, service.ErrStackNotFound) {
+		if errors.Is(err, stacks.ErrStackNotFound) {
 			api.WriteProblem(c, api.NotFound(err))
 			return
 		}
@@ -151,7 +151,7 @@ func (h *AssetHandler) CreateManualStack(c *gin.Context) {
 
 	stackInfo, err := h.stackService.CreateManualStack(c.Request.Context(), assetIDs)
 	if err != nil {
-		if errors.Is(err, service.ErrAssetAlreadyStacked) {
+		if errors.Is(err, stacks.ErrAssetAlreadyStacked) {
 			api.WriteProblem(c, api.StatusProblem(http.StatusConflict, err))
 			return
 		}

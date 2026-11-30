@@ -110,7 +110,7 @@ steps:
   - from: scanner
     to: catalog
     label: repository entry + Asset, request analyze/derivatives/transcode/enrich
-    anchor: go:service.ApplyAssetActivationTx
+    anchor: go:assets.ApplyAssetActivationTx
   - from: river
     to: commits
     label: acknowledge the ingest receipt

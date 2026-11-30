@@ -160,7 +160,7 @@ tasks:
         vars: { ATLAS_ARGS: 'baseline {{.CLI_ARGS}}' }
 
   atlas:split-report:
-    desc: File-to-file dependencies of one Go package, and the edges, crossing unexported symbols, and cycles of a proposed cut (task atlas:split-report -- internal/service [--clusters file])
+    desc: File-to-file dependencies of one Go package, and the edges, crossing unexported symbols, and cycles of a proposed cut (task atlas:split-report -- internal/storage [--clusters file])
     requires:
       vars: [CLI_ARGS]
     cmds:

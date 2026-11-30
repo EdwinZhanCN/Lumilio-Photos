@@ -28,8 +28,9 @@ configuration that boots and diagnoses cleanly.
   entry point; bootstrap lives in `server/app`, configuration in
   `server/config`, business logic in `server/internal`, and migrations in
   `server/migrations`. `server/internal` is layered, lowest first:
-  `foundation`, `media`, `catalog` (SQLite), `work`, the business packages,
-  `ingest`, and `api`.
+  `foundation`, `media`, `catalog` (SQLite), `work`, one package per business
+  capability (such as `assets`, `stacks`, `duplicates`, `sharing`, `search`,
+  `people`, and `storage`), `ingest`, and `api`.
 - `web/`: React 19 and TypeScript on Vite+. Feature code lives in
   `web/src/features`; shared runtime code belongs in `web/src/lib`,
   `web/src/components`, or `web/src/contexts`.

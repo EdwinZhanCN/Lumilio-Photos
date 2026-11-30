@@ -11,7 +11,7 @@ verification_status: "verified"
 
 <!--
 code-evidence:
-- server/internal/service/duplicate_service.go
+- server/internal/duplicates/service.go
 - server/internal/storage/trash
 - server/internal/storage/scan/lifecycle.go
 - server/config/config.go
