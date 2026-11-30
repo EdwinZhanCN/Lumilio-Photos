@@ -31,14 +31,10 @@ describe("Asset delete confirmation", () => {
     await expect
       .element(screen.getByText(t("assets.lifecycle.retention", { days: 17 })))
       .toBeVisible();
-    await expect
-      .element(
-        screen.getByText(t("assets.lifecycle.impact", { assets: 2, files: 3, bytes: "300 Bytes" })),
-      )
-      .toBeVisible();
-    await expect
-      .element(screen.getByText(t("assets.lifecycle.repositories", { names: "First, Second" })))
-      .toBeVisible();
+    // Facts are separate slots, not one joined line.
+    await expect.element(screen.getByText(t("assets.lifecycle.impactAssets"))).toBeVisible();
+    await expect.element(screen.getByText("300 Bytes")).toBeVisible();
+    await expect.element(screen.getByText("First, Second")).toBeVisible();
     expect(requests).toEqual([{ asset_ids: ["a", "b"] }]);
     expect(ready).toHaveBeenLastCalledWith(true);
   });

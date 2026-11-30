@@ -104,9 +104,9 @@
   "assets": {
     "all": {
       "asset_not_available": "Asset may not be available in the current view.",
-      "emptyDescription": "Photos and videos you add will appear here.",
-      "emptyFilteredDescription": "Try adjusting or clearing your filters to see more photos.",
-      "emptyFilteredTitle": "No photos match your filters",
+      "emptyDescription": "Assets you add will appear here.",
+      "emptyFilteredDescription": "Try adjusting or clearing your filters to see more assets.",
+      "emptyFilteredTitle": "No assets match your filters",
       "emptySearchDescription": "Try a different search term or clear the search.",
       "emptySearchTitle": "No search results",
       "emptySimilarDescription": "Nothing similar enough was found.",
@@ -117,9 +117,9 @@
       "emptySimilarTitle": "No similar media",
       "emptySimilarUnavailableDescription": "Visual search is temporarily unavailable.",
       "emptySimilarUnavailableTitle": "Image Semantic Analysis unavailable",
-      "emptyTitle": "No photos yet",
+      "emptyTitle": "No assets yet",
       "end_of_results": "No more results.",
-      "load_error": "Failed to load photos. Check your connection and try again.",
+      "load_error": "Failed to load assets. Check your connection and try again.",
       "loading_assets": "Loading assets...",
       "loading_more_data": "Loading more data to find the asset...",
       "locating_asset": "Locating asset...",
@@ -156,18 +156,18 @@
         "apply_other": "Apply {{count}} tags",
         "create": "Create \"{{name}}\"",
         "loading": "Loading tags…",
-        "message_one": "Add tags to {{count}} selected items.",
-        "message_other": "Add tags to {{count}} selected items.",
+        "message_one": "Add tags to {{count}} selected asset.",
+        "message_other": "Add tags to {{count}} selected assets.",
         "noResults": "No matching tags",
         "searchPlaceholder": "Search or create tags…",
         "title": "Add tags"
       },
       "addToAlbumModal": {
         "add": "Add",
-        "itemCount_one": "assets.assetsPageHeader.addToAlbumModal.itemCount",
-        "itemCount_other": "assets.assetsPageHeader.addToAlbumModal.itemCount",
-        "message_one": "assets.assetsPageHeader.addToAlbumModal.message",
-        "message_other": "assets.assetsPageHeader.addToAlbumModal.message",
+        "itemCount_one": "{{count}} asset",
+        "itemCount_other": "{{count}} assets",
+        "message_one": "Add {{count}} asset to album?",
+        "message_other": "Add {{count}} assets to album?",
         "noAlbumsFound": "No albums found",
         "title": "Add to Album"
       },
@@ -246,8 +246,7 @@
         "title": "Camera Make"
       },
       "common": {
-        "all": "All",
-        "clear_choice": "Clear this filter"
+        "all": "All"
       },
       "compositionSection": {
         "contains_raw": "Contains RAW",
@@ -387,15 +386,14 @@
       "actionFailed": "The lifecycle action could not be completed.",
       "allRepositories": "All Repositories",
       "deletePermanently": "Delete permanently",
-      "deleteTitle_one": "Delete {{count}} assets permanently?",
+      "deleteTitle_one": "Delete {{count}} asset permanently?",
       "deleteTitle_other": "Delete {{count}} assets permanently?",
-      "emptyConfirm_one": "Delete {{count}} assets",
+      "emptyConfirm_one": "Delete {{count}} asset",
       "emptyConfirm_other": "Delete {{count}} assets",
-      "emptyTitle_one": "Delete {{count}} assets permanently?",
+      "emptyTitle_one": "Delete {{count}} asset permanently?",
       "emptyTitle_other": "Delete {{count}} assets permanently?",
       "emptyTrash": "Empty trash",
       "emptyWarning": "All trashed files in this scope will be permanently deleted, including trashed copies of active assets. Other copies are kept. Assets with no remaining entry and their metadata are removed. This cannot be undone.",
-      "impact": "{{assets}} assets · {{files}} files · {{bytes}}",
       "impactAssets": "Assets",
       "impactFiles": "Files",
       "impactSize": "Size",
@@ -407,11 +405,10 @@
       "permanentWarning": "All trashed copies of the selected assets will be permanently deleted from disk. Assets with no remaining copy and their metadata will be removed. This cannot be undone.",
       "previewFailed": "The deletion preview could not be loaded.",
       "removeMissing": "Remove missing items",
-      "removeMissingConfirm_one": "Remove {{count}} assets",
+      "removeMissingConfirm_one": "Remove {{count}} asset",
       "removeMissingConfirm_other": "Remove {{count}} assets",
-      "removeMissingTitle_one": "Remove {{count}} missing assets?",
+      "removeMissingTitle_one": "Remove {{count}} missing asset?",
       "removeMissingTitle_other": "Remove {{count}} missing assets?",
-      "repositories": "Repositories: {{names}}",
       "repositoriesLabel": "Repositories",
       "restore": "Restore",
       "restoredNames": "Occupied paths were preserved. Restored files: {{paths}}",
@@ -497,14 +494,14 @@
       "backToLumilio": "Back to Lumilio Agent",
       "defaultTitle": "Agent result",
       "expired": "This result has expired. Ask Lumilio Agent to re-run the query.",
-      "factsFrozen_one": "A frozen result of {{count}} assets.",
+      "factsFrozen_one": "A frozen result of {{count}} asset.",
       "factsFrozen_other": "A frozen result of {{count}} assets.",
-      "factsLive_one": "A live result of {{count}} assets.",
+      "factsLive_one": "A live result of {{count}} asset.",
       "factsLive_other": "A live result of {{count}} assets."
     },
     "pinTrailLabel": "Selection",
     "ruler": {
-      "count_one": "{{count}} assets",
+      "count_one": "{{count}} asset",
       "count_other": "{{count}} assets"
     },
     "searchByImageChipFallback": "Selected photo",
@@ -540,7 +537,7 @@
           "label_other": "Restore {{count}} assets"
         }
       },
-      "emptyDescription": "Items you move to Trash will appear here.",
+      "emptyDescription": "Assets you move to Trash will appear here.",
       "emptyTitle": "Trash is empty",
       "holds": {
         "acceptAll": "Keep with normal retention",
@@ -1242,7 +1239,6 @@
     "editAction": "Edit name and visibility",
     "emptyDescription": "Rebuild to organize your assets by time and place.",
     "emptyTitle": "No Events yet",
-    "generatedTitle": "Event",
     "hiddenBadge": "Hidden",
     "hiddenFilter": "Events shown",
     "hiddenSentence": "Hidden from the Events list.",
@@ -1690,20 +1686,10 @@
     }
   },
   "monitor": {
-    "adminOnlyDescription": "Processing activity and runtime diagnostics are only available to administrators.",
-    "adminOnlyTitle": "Admin access required",
     "capabilities": {
-      "capabilityPending": "Checking supported capabilities",
-      "compatibility": "Compatibility",
-      "consecutiveFailures_one": "{{count}} consecutive failures",
-      "consecutiveFailures_other": "{{count}} consecutive failures",
       "discovery": {
-        "degraded": "Lumen discovery is degraded",
-        "disabled": "Lumen discovery is disabled",
-        "starting": "Lumen discovery is starting"
+        "degraded": "Lumen discovery is degraded"
       },
-      "discoveryBackends": "Discovery backends",
-      "endpoint": "Address",
       "errors": {
         "capabilityUnimplemented": "Capability exchange is not implemented",
         "incompatible": "Node is incompatible",
@@ -1718,19 +1704,6 @@
         "watchClosed": "Discovery backend stopped unexpectedly",
         "watchStartFailed": "Discovery backend could not start"
       },
-      "lastObserved": "Last observed",
-      "lastSuccess": "Last successful scan",
-      "nextScan": "Next scan",
-      "noAdvertisedTasks": "No supported capabilities reported",
-      "nodeDetails": "Connection details",
-      "nodePages": "Node pages",
-      "noNodes": "No Lumen nodes found",
-      "orbitLabel": "Lumilio Photos and Lumen nodes",
-      "scanCancelled": "Last scan cancelled",
-      "scanFailed": "Last scan failed",
-      "scanResults": "Matched / rejected",
-      "scanTimedOut": "Last scan timed out",
-      "source": "Source",
       "states": {
         "active": "active",
         "compatible": "compatible",
@@ -1744,9 +1717,7 @@
         "starting": "starting",
         "unavailable": "unavailable",
         "unknown": "unknown"
-      },
-      "transport": "Transport",
-      "version": "Version"
+      }
     },
     "delivery": {
       "active": "Active deliveries",
@@ -1858,26 +1829,6 @@
         "rename": "Rename",
         "show": "Show name",
         "unavailable": "Subjects can be renamed or hidden once the Server provides the map."
-      }
-    },
-    "ml": {
-      "bioAlbumCoverage": "Bio album species coverage",
-      "loadError": "Failed to load ML indexing stats.",
-      "noApplicable": "No applicable content",
-      "rebuildFailed": "Rebuild could not be started. Try again.",
-      "reindex": "Reindex",
-      "reindexModal": {
-        "cancel": "Cancel",
-        "confirm": "Start reindex",
-        "descriptionAll_one": "Reindex all {{count}} asset.",
-        "descriptionAll_other": "Reindex all {{count}} assets.",
-        "descriptionMissing_one": "Reindex {{count}} missing asset.",
-        "descriptionMissing_other": "Reindex {{count}} missing assets.",
-        "disabledTasksWarning": "Some tasks were disabled in ML settings: {{tasks}}",
-        "existingJobsWarning_one": "{{count}} reindex job already queued.",
-        "existingJobsWarning_other": "{{count}} reindex jobs already queued.",
-        "reindexAllCheckbox": "Reindex all (not just missing)",
-        "title": "Reindex — {{task}}"
       }
     },
     "processing": {
@@ -2043,18 +1994,7 @@
         "minutesAgo_other": "{{count}} minutes ago",
         "never": "never"
       }
-    },
-    "snapshot": {
-      "missing": "No snapshot is available.",
-      "selection": "Selected detail",
-      "stale": "Refresh failed. Showing the last successful snapshot; current state is unknown.",
-      "updated": "Last success {{time}}"
-    },
-    "tabs": {
-      "capabilities": "Capabilities",
-      "ml": "ML"
-    },
-    "title": "System Status"
+    }
   },
   "music": {
     "actions": {
@@ -2749,7 +2689,6 @@
         "false": "No",
         "true": "Yes"
       },
-      "capabilitiesError": "Failed to load capabilities.",
       "geocoding": {
         "description": "Enabling a provider sends photo coordinates to the configured endpoint; Disabled keeps them local.",
         "endpointDescription": "Use an absolute HTTP(S) URL. Loopback and private-network endpoints are allowed.",
@@ -2769,7 +2708,6 @@
       },
       "healthCheckDescription": "Control how often the app pings the server for health status. Lower values update more frequently but may increase network usage.",
       "healthCheckInterval": "Health check interval",
-      "refresh": "Refresh",
       "reset": "Reset",
       "runtimeFields": {
         "acme_certificate_expires_at": "Certificate expires",
@@ -2791,9 +2729,6 @@
       "runtimeInfoDescription": "Effective server configuration. Change these values in TOML and restart the server.",
       "runtimeInfoLoadError": "Runtime configuration is temporarily unavailable.",
       "runtimeInfoTitle": "Runtime configuration",
-      "taskNames": {
-        "bioClipClassify": "BioCLIP Species Recognition"
-      },
       "workingRepositoryHint": "This scope is used by assets, home, map, stats, upload, and ML indexing tools when they support Repository filtering.",
       "workingRepositoryUnavailable": "Repository options are temporarily unavailable."
     },
@@ -3124,7 +3059,6 @@
       "recovery": "Recovery",
       "recoveryItems_one": "{{count}} files await a decision",
       "recoveryItems_other": "{{count}} files await a decision",
-      "repository": "Repository",
       "state": "State",
       "storage": "Storage",
       "trashHeld": "Held in Trash",
@@ -3283,18 +3217,12 @@
     }
   },
   "studio": {
-    "asset": {
-      "dim": "Dimensions",
-      "exif": "Capture · EXIF",
-      "file": "File",
-      "name": "Name",
-      "size": "Size",
-      "type": "Type"
-    },
     "backToStudio": "Back to Studio",
     "crop": {
       "aspect": "Aspect ratio",
+      "free": "Free",
       "hint": "Drag the handles on the photo to set the crop.",
+      "original": "Original",
       "reset": "Reset crop"
     },
     "depth": {
@@ -3317,6 +3245,8 @@
       "contrast": "Contrast",
       "detail": "Detail",
       "exposure": "Exposure",
+      "flipHorizontal": "Flip horizontal",
+      "flipVertical": "Flip vertical",
       "geometry": "Geometry",
       "highlights": "Highlights",
       "hint": "Double-click to reset",
@@ -3324,6 +3254,8 @@
       "noiseReduction": "Noise Reduction",
       "reset": "Reset",
       "resetAll": "Reset all adjustments",
+      "rotateLeft": "Rotate left",
+      "rotateRight": "Rotate right",
       "rotation": "Rotation",
       "saturation": "Saturation",
       "shadows": "Shadows",
@@ -3366,6 +3298,7 @@
       "title": "EXIF Metadata"
     },
     "frame": {
+      "background": "Background",
       "blur": "Blur",
       "border": "Border",
       "bottomExtra": "Extra at bottom",
@@ -3419,36 +3352,10 @@
       "templates": "Presets",
       "vignette": "Vignette"
     },
-    "home": {
-      "adjust": {
-        "body": "Exposure, color, and detail with a lightweight color panel.",
-        "title": "Adjust"
-      },
-      "clear": "Clear",
-      "crop": {
-        "body": "Reframe with aspect presets, rotate, and flip.",
-        "title": "Crop"
-      },
-      "empty": {
-        "body": "Open a photo from a Repository to start editing. Your latest work shows up here.",
-        "title": "No recent edits yet"
-      },
-      "frame": {
-        "body": "Frame a photo with a camera-branded preset, or build your own border and captions.",
-        "title": "Add a Frame"
-      },
-      "openEditor": "Open editor",
-      "recent": "Recent Edits",
-      "resume": "Resume",
-      "text": {
-        "body": "Add captions on the photo, with depth-aware placement.",
-        "title": "Text"
-      },
-      "tools": "Tools"
-    },
     "panel": {
       "edit": "Editor",
-      "info": "Info panel"
+      "info": "Info panel",
+      "modified": "Changed"
     },
     "pickPhoto": "Pick a photo to edit",
     "tab": {
@@ -3457,7 +3364,6 @@
       "frame": "Frame",
       "text": "Text"
     },
-    "tagline": "Quick, non-destructive edits for photos already in a Repository.",
     "text": {
       "add": "Add text",
       "caseLower": "aa",
@@ -3483,8 +3389,7 @@
       "tracking": "Letter spacing",
       "untitled": "Empty text",
       "weight": "Weight"
-    },
-    "title": "Studio"
+    }
   },
   "ui": {
     "cancel": "Cancel",

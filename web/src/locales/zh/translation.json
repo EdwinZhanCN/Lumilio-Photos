@@ -103,9 +103,9 @@
   "assets": {
     "all": {
       "asset_not_available": "资源可能在当前视图中不可用。",
-      "emptyDescription": "你添加的照片和视频会显示在这里。",
-      "emptyFilteredDescription": "尝试调整或清除筛选条件以查看更多照片。",
-      "emptyFilteredTitle": "没有符合筛选条件的照片",
+      "emptyDescription": "你添加的资源会显示在这里。",
+      "emptyFilteredDescription": "尝试调整或清除筛选条件以查看更多资源。",
+      "emptyFilteredTitle": "没有符合筛选条件的资源",
       "emptySearchDescription": "尝试其他搜索词或清除搜索。",
       "emptySearchTitle": "没有搜索结果",
       "emptySimilarDescription": "没有足够相似的内容。",
@@ -116,13 +116,13 @@
       "emptySimilarTitle": "没有相似内容",
       "emptySimilarUnavailableDescription": "图片搜索暂时不可用。",
       "emptySimilarUnavailableTitle": "图像语义分析不可用",
-      "emptyTitle": "暂无照片",
+      "emptyTitle": "暂无资源",
       "end_of_results": "已无更多结果。",
-      "load_error": "加载照片失败。请检查你的网络连接后重试。",
+      "load_error": "加载资源失败。请检查你的网络连接后重试。",
       "loading_assets": "正在加载资源...",
       "loading_more_data": "正在加载更多数据以查找资源...",
       "locating_asset": "正在定位资源...",
-      "title": ""
+      "title": "资源"
     },
     "assetsPageHeader": {
       "actions": {
@@ -142,27 +142,27 @@
         "unrated": ""
       },
       "activeFilters": {
-        "dateBetween": "",
-        "dateFrom": "",
-        "dateTo": "",
-        "removeNamed": "",
-        "removeQuery": "",
-        "removeSimilar": "",
-        "similarTo": ""
+        "dateBetween": "{{from}} 至 {{to}}",
+        "dateFrom": "自 {{from}}",
+        "dateTo": "截至 {{to}}",
+        "removeNamed": "移除筛选：{{label}}",
+        "removeQuery": "移除搜索：{{query}}",
+        "removeSimilar": "移除与 {{name}} 相似",
+        "similarTo": "与 {{name}} 相似"
       },
       "addTagsModal": {
         "apply_other": "",
         "create": "",
         "loading": "",
-        "message_other": "",
+        "message_other": "为 {{count}} 个所选资源添加标签。",
         "noResults": "",
         "searchPlaceholder": "",
         "title": ""
       },
       "addToAlbumModal": {
-        "add": "",
-        "itemCount_other": "",
-        "message_other": "",
+        "add": "添加",
+        "itemCount_other": "{{count}} 个资源",
+        "message_other": "将 {{count}} 个资源添加到相册？",
         "noAlbumsFound": "未找到相册",
         "title": "添加到相册"
       },
@@ -201,8 +201,8 @@
         "dateCaptured": "",
         "recentlyAdded": ""
       },
-      "sortLabel": "",
-      "undo": ""
+      "sortLabel": "排序",
+      "undo": "撤销"
     },
     "audioInfoView": {
       "audio_badge": "音频",
@@ -241,8 +241,7 @@
         "title": "相机品牌"
       },
       "common": {
-        "all": "全部",
-        "clear_choice": "清除此筛选"
+        "all": "全部"
       },
       "compositionSection": {
         "contains_raw": "含 RAW",
@@ -382,15 +381,14 @@
       "actionFailed": "无法完成此操作。",
       "allRepositories": "所有资源库",
       "deletePermanently": "永久删除",
-      "deleteTitle_other": "",
-      "emptyConfirm_other": "",
-      "emptyTitle_other": "",
+      "deleteTitle_other": "永久删除 {{count}} 个资源？",
+      "emptyConfirm_other": "删除 {{count}} 个资源",
+      "emptyTitle_other": "永久删除 {{count}} 个资源？",
       "emptyTrash": "清空回收站",
       "emptyWarning": "此范围内的所有回收站文件将永久删除，包括活跃资源的回收站副本。其他副本将保留。没有剩余条目的资源及其元数据将被移除。此操作无法撤销。",
-      "impact": "{{assets}} 个资源 · {{files}} 个文件 · {{bytes}}",
-      "impactAssets": "",
-      "impactFiles": "",
-      "impactSize": "",
+      "impactAssets": "资源",
+      "impactFiles": "文件",
+      "impactSize": "大小",
       "missing": "缺失",
       "missingEmpty": "没有缺失资源",
       "missingEmptyHelp": "扫描再次发现文件时，资源将自动恢复。",
@@ -399,14 +397,13 @@
       "permanentWarning": "所选资源的所有回收站副本将从磁盘永久删除。没有剩余副本的资源及其元数据也将被移除。此操作无法撤销。",
       "previewFailed": "无法加载删除预览。",
       "removeMissing": "移除缺失项",
-      "removeMissingConfirm_other": "",
-      "removeMissingTitle_other": "",
-      "repositories": "资源库：{{names}}",
-      "repositoriesLabel": "",
+      "removeMissingConfirm_other": "移除 {{count}} 个资源",
+      "removeMissingTitle_other": "移除 {{count}} 个缺失资源？",
+      "repositoriesLabel": "资源库",
       "restore": "恢复",
       "restoredNames": "已保留被占用的路径。恢复后的文件：{{paths}}",
       "retention": "文件将移入回收站，可在 {{days}} 天内恢复。期限过后将永久删除。",
-      "trashRetention": "",
+      "trashRetention": "回收站中的资源可在保留期结束前恢复，之后将被永久删除。",
       "unavailable": "原文件当前不可用。"
     },
     "livePhoto": {
@@ -486,12 +483,12 @@
       "backToLumilio": "返回 Lumilio Agent",
       "defaultTitle": "智能助手结果",
       "expired": "该结果已过期。请让 Lumilio Agent 重新运行查询。",
-      "factsFrozen_other": "",
-      "factsLive_other": ""
+      "factsFrozen_other": "包含 {{count}} 个资源的冻结结果。",
+      "factsLive_other": "包含 {{count}} 个资源的实时结果。"
     },
     "pinTrailLabel": "所选内容",
     "ruler": {
-      "count_other": ""
+      "count_other": "{{count}} 个资源"
     },
     "searchByImageChipFallback": "已选照片",
     "stackCarousel": {
@@ -503,7 +500,7 @@
       "burstKind": "连拍",
       "close": "关闭堆叠详情",
       "manualKind": "手动堆叠",
-      "matchedOfTotal": "",
+      "matchedOfTotal": "{{total}} 项中的 {{matched}} 项",
       "openButton_one": "查看堆叠详情",
       "openButton_other": "查看 {{count}} 个相关资源",
       "partialMatch": "{{kind}}：{{total}} 项中有 {{matched}} 项符合当前筛选"
@@ -526,7 +523,7 @@
           "label_other": "恢复 {{count}} 个资源"
         }
       },
-      "emptyDescription": "移入回收站的项目会显示在这里。",
+      "emptyDescription": "移入回收站的资源会显示在这里。",
       "emptyTitle": "回收站为空",
       "holds": {
         "acceptAll": "按正常保留期保留",
@@ -544,9 +541,9 @@
       "title": "回收站"
     },
     "typeSwitch": {
-      "audio": "",
-      "photos": "",
-      "videos": ""
+      "audio": "音频",
+      "photos": "照片",
+      "videos": "视频"
     },
     "videoInfoView": {
       "recording_location": "录制地点",
@@ -1217,7 +1214,6 @@
     "editAction": "编辑名称和可见性",
     "emptyDescription": "重新构建以按时间和地点整理资源。",
     "emptyTitle": "还没有事件",
-    "generatedTitle": "",
     "hiddenBadge": "已隐藏",
     "hiddenFilter": "显示的事件",
     "hiddenSentence": "已从事件列表中隐藏。",
@@ -1658,20 +1654,10 @@
     }
   },
   "monitor": {
-    "adminOnlyDescription": "处理活动与运行时诊断仅对管理员开放。",
-    "adminOnlyTitle": "需要管理员权限",
     "capabilities": {
-      "capabilityPending": "正在检查支持的能力",
-      "compatibility": "兼容性",
-      "consecutiveFailures_one": "连续失败 {{count}} 次",
-      "consecutiveFailures_other": "连续失败 {{count}} 次",
       "discovery": {
-        "degraded": "Lumen 发现服务状态异常",
-        "disabled": "Lumen 发现服务已禁用",
-        "starting": "Lumen 发现服务正在启动"
+        "degraded": "Lumen 发现服务状态异常"
       },
-      "discoveryBackends": "发现后端",
-      "endpoint": "地址",
       "errors": {
         "capabilityUnimplemented": "节点未实现能力交换接口",
         "incompatible": "节点不兼容",
@@ -1686,19 +1672,6 @@
         "watchClosed": "发现后端意外停止",
         "watchStartFailed": "发现后端无法启动"
       },
-      "lastObserved": "最近发现时间",
-      "lastSuccess": "最近成功扫描",
-      "nextScan": "下次扫描",
-      "noAdvertisedTasks": "未报告支持的能力",
-      "nodeDetails": "连接详情",
-      "nodePages": "节点分页",
-      "noNodes": "未发现 Lumen 节点",
-      "orbitLabel": "Lumilio Photos 与 Lumen 节点",
-      "scanCancelled": "上次扫描已取消",
-      "scanFailed": "上次扫描失败",
-      "scanResults": "匹配 / 拒绝",
-      "scanTimedOut": "上次扫描超时",
-      "source": "来源",
       "states": {
         "active": "活跃",
         "compatible": "兼容",
@@ -1712,9 +1685,7 @@
         "starting": "启动中",
         "unavailable": "不可用",
         "unknown": "未知"
-      },
-      "transport": "传输状态",
-      "version": "版本"
+      }
     },
     "delivery": {
       "active": "活跃投递",
@@ -1818,26 +1789,6 @@
         "rename": "重命名",
         "show": "显示名称",
         "unavailable": "服务器提供地图后，即可重命名或隐藏主题。"
-      }
-    },
-    "ml": {
-      "bioAlbumCoverage": "生物图鉴相册覆盖率",
-      "loadError": "加载 ML 索引统计失败。",
-      "noApplicable": "暂无适用内容",
-      "rebuildFailed": "无法启动索引重建，请重试。",
-      "reindex": "重建索引",
-      "reindexModal": {
-        "cancel": "取消",
-        "confirm": "开始重建",
-        "descriptionAll_one": "重新索引全部 {{count}} 个资源。",
-        "descriptionAll_other": "重新索引全部 {{count}} 个资源。",
-        "descriptionMissing_one": "重新索引 {{count}} 个缺失的资源。",
-        "descriptionMissing_other": "重新索引 {{count}} 个缺失的资源。",
-        "disabledTasksWarning": "以下任务在 ML 设置中被禁用：{{tasks}}",
-        "existingJobsWarning_one": "已有 {{count}} 个重新索引任务在队列中。",
-        "existingJobsWarning_other": "已有 {{count}} 个重新索引任务在队列中。",
-        "reindexAllCheckbox": "全量重建（而非仅补缺）",
-        "title": "重建索引 — {{task}}"
       }
     },
     "processing": {
@@ -1986,18 +1937,7 @@
         "minutesAgo_other": "{{count}} 分钟前",
         "never": "从未"
       }
-    },
-    "snapshot": {
-      "missing": "暂无可用快照。",
-      "selection": "所选详情",
-      "stale": "刷新失败。当前显示上次成功快照，最新状态未知。",
-      "updated": "上次成功：{{time}}"
-    },
-    "tabs": {
-      "capabilities": "能力",
-      "ml": "ML"
-    },
-    "title": "系统状态"
+    }
   },
   "music": {
     "actions": {
@@ -2680,7 +2620,6 @@
         "false": "否",
         "true": "是"
       },
-      "capabilitiesError": "加载能力状态失败。",
       "geocoding": {
         "description": "启用提供方后，照片坐标会发送到配置的端点；禁用时坐标保留在本地。",
         "endpointDescription": "请输入绝对 HTTP(S) URL。允许回环地址和私有网络地址。",
@@ -2700,7 +2639,6 @@
       },
       "healthCheckDescription": "控制应用程序检测服务器健康状态的频率。较低的数值会更频繁地更新，但可能增加网络使用量。",
       "healthCheckInterval": "健康检查间隔",
-      "refresh": "刷新",
       "reset": "重置",
       "runtimeFields": {
         "acme_certificate_expires_at": "证书到期时间",
@@ -2722,9 +2660,6 @@
       "runtimeInfoDescription": "当前生效的服务器配置。请在 TOML 中修改这些值并重启服务器。",
       "runtimeInfoLoadError": "运行时配置暂时不可用。",
       "runtimeInfoTitle": "运行时配置",
-      "taskNames": {
-        "bioClipClassify": "BioCLIP物种识别"
-      },
       "workingRepositoryHint": "素材、首页、地图、统计、上传和 ML 索引工具在支持资源库过滤时都会默认使用这个范围。",
       "workingRepositoryUnavailable": "资源库选项暂时不可用。"
     },
@@ -3049,7 +2984,6 @@
       "mountPath": "挂载点",
       "recovery": "恢复",
       "recoveryItems_other": "{{count}} 个文件等待决定",
-      "repository": "资源库",
       "state": "状态",
       "storage": "存储",
       "trashHeld": "回收站中保留的文件",
@@ -3151,7 +3085,7 @@
     },
     "status": {
       "assetsMissing_other": "有 {{count}} 个资源缺失。",
-      "checked": "{{time}}检查。",
+      "checked": "检查时间：{{time}}。",
       "checking": "正在检查存储。",
       "locationsUnreachable_other": "{{count}} 个存储位置无法访问。",
       "none": "还没有注册任何存储位置。",
@@ -3202,18 +3136,12 @@
     }
   },
   "studio": {
-    "asset": {
-      "dim": "尺寸",
-      "exif": "拍摄参数 · EXIF",
-      "file": "文件",
-      "name": "名称",
-      "size": "大小",
-      "type": "类型"
-    },
     "backToStudio": "返回工作室",
     "crop": {
       "aspect": "宽高比",
+      "free": "",
       "hint": "拖动照片上的手柄来设置裁剪区域。",
+      "original": "",
       "reset": "重置裁剪"
     },
     "depth": {
@@ -3236,6 +3164,8 @@
       "contrast": "对比度",
       "detail": "细节",
       "exposure": "曝光",
+      "flipHorizontal": "",
+      "flipVertical": "",
       "geometry": "几何",
       "highlights": "高光",
       "hint": "双击任意滑块重置",
@@ -3243,6 +3173,8 @@
       "noiseReduction": "降噪",
       "reset": "重置",
       "resetAll": "重置所有调整",
+      "rotateLeft": "",
+      "rotateRight": "",
       "rotation": "旋转",
       "saturation": "饱和度",
       "shadows": "阴影",
@@ -3285,6 +3217,7 @@
       "title": "EXIF 元数据"
     },
     "frame": {
+      "background": "",
       "blur": "模糊",
       "border": "边框",
       "bottomExtra": "底部加宽",
@@ -3338,36 +3271,10 @@
       "templates": "预设",
       "vignette": "暗角"
     },
-    "home": {
-      "adjust": {
-        "body": "曝光、色彩和细节，使用轻量级调色面板。",
-        "title": "调整"
-      },
-      "clear": "清除",
-      "crop": {
-        "body": "使用宽高比预设重新构图，旋转和翻转。",
-        "title": "裁剪"
-      },
-      "empty": {
-        "body": "从资源库中打开一张照片开始编辑。最近的作品会显示在这里。",
-        "title": "暂无最近的编辑"
-      },
-      "frame": {
-        "body": "用相机品牌预设为照片加框，或自己搭配边框与文字。",
-        "title": "添加边框"
-      },
-      "openEditor": "打开编辑器",
-      "recent": "最近的编辑",
-      "resume": "继续",
-      "text": {
-        "body": "在照片上添加文字说明，支持深度感知定位。",
-        "title": "文字"
-      },
-      "tools": "工具"
-    },
     "panel": {
       "edit": "编辑器",
-      "info": "信息面板"
+      "info": "信息面板",
+      "modified": ""
     },
     "pickPhoto": "选择要编辑的照片",
     "tab": {
@@ -3376,7 +3283,6 @@
       "frame": "边框",
       "text": "文字"
     },
-    "tagline": "对资源库中的照片进行快速、无损的编辑。",
     "text": {
       "add": "添加文字",
       "caseLower": "aa",
@@ -3402,8 +3308,7 @@
       "tracking": "字距",
       "untitled": "空文字",
       "weight": "字重"
-    },
-    "title": "工作室"
+    }
   },
   "ui": {
     "cancel": "取消",

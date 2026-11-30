@@ -32,6 +32,7 @@ export async function runBulkAction(
   endpoint: string,
   { menu = false, confirmKey }: BulkActionOptions = {},
 ) {
+  // The bundle is read without plural rules: pass the singular key (`..._one`) of a counted label.
   const name = t(actionKey, { count: 1 });
   if (menu) {
     await page

@@ -27,7 +27,7 @@ export interface IconButtonProps extends Omit<
 }
 
 const base =
-  "relative inline-flex shrink-0 items-center justify-center rounded-md border select-none cursor-pointer " +
+  "inline-flex shrink-0 items-center justify-center rounded-md border select-none cursor-pointer " +
   "transition-[background-color,border-color,color,transform] duration-fast ease-enter " +
   "active:scale-[0.94] [&_svg]:size-4 [&_svg]:shrink-0 " +
   "disabled:cursor-default disabled:opacity-50 disabled:active:scale-100 aria-busy:cursor-default";

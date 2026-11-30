@@ -202,6 +202,7 @@ const PersonAssetsContent = () => {
           title={displayName}
           viewKey={`person:${personId}`}
           constraint={{ person_id: personIdNumber }}
+          embedded
           bulkActions={bulkActions}
         />
       </CollectionState>

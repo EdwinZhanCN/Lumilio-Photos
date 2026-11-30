@@ -133,6 +133,7 @@ function EventGallery({
               constraint={{ event_id: event.event_id }}
               bulkActions={bulkActions}
               hiddenBulkActions={["delete-assets"]}
+              embedded
               viewKey={`event:${event.event_id}`}
             />
           </div>

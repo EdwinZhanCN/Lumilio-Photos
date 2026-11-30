@@ -1,8 +1,8 @@
-import { MapContainer, Marker, Popup, Rectangle, TileLayer, useMap } from "react-leaflet";
+import { MapContainer, Marker, Rectangle, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L, { DivIcon, LatLngTuple } from "leaflet";
 import Supercluster, { type BBox, type ClusterFeature, type PointFeature } from "supercluster";
-import type { MapComponentProps, MapViewport, PhotoLocation } from "./types";
+import type { MapComponentProps, MapSelection, MapViewport, PhotoLocation } from "./types";
 import {
   autoConvertCoordinates,
   convertFromGaodeCoordinates,
@@ -11,16 +11,6 @@ import { useI18n } from "@/lib/i18n.tsx";
 import { usePreference } from "@/lib/preferences/preferences";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { assetUrls } from "@/lib/assets/assetUrls";
-
-// Fix Leaflet default icon issue
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-expect-error
-delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: "https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon-2x.png",
-  iconUrl: "https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon.png",
-  shadowUrl: "https://unpkg.com/leaflet@1.7.1/dist/images/marker-shadow.png",
-});
 
 type ClusterPointProperties = {
   locationId: string;
@@ -45,62 +35,42 @@ const isClusterResult = (feature: ClusterResult): feature is MapCluster => {
 const isSameBBox = (left: BBox, right: BBox): boolean =>
   left.every((value, index) => Math.abs(value - right[index]) < 1e-6);
 
-// Create custom photo marker icon
-const createPhotoMarkerIcon = (thumbnailUrl?: string, size: number = 40): DivIcon => {
-  return L.divIcon({
-    html: `
-      <div class="photo-marker" style="
-        width: ${size}px;
-        height: ${size}px;
-        border-radius: 8px;
-        border: 3px solid #ffffff;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-        overflow: hidden;
-        background: #f0f0f0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        transition: transform 0.2s ease;
-      ">
-        ${
-          thumbnailUrl
-            ? `<img src="${thumbnailUrl}" alt="Photo" style="
-              width: 100%;
-              height: 100%;
-              object-fit: cover;
-            "/>`
-            : `<div style="
-              width: 100%;
-              height: 100%;
-              background: linear-gradient(145deg, #2563eb, #0ea5e9);
-            "></div>`
-        }
-      </div>
-    `,
-    className: "photo-marker-container",
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size],
-    popupAnchor: [0, -size],
-  });
+const escapeHtml = (value: string): string =>
+  value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+type MarkerIconOptions = {
+  thumbnailUrl?: string;
+  /** Drawn in the badge; omitted for a single photograph. */
+  count?: number;
+  /** Visually hidden text that names the marker for keyboard and screen reader users. */
+  label: string;
+  selected: boolean;
+  size: number;
 };
 
-const createClusterMarkerIcon = (count: number): DivIcon => {
-  const size = count < 10 ? 36 : count < 100 ? 44 : 52;
-  return L.divIcon({
-    html: `
-      <div class="photo-cluster-marker" style="
-        width: ${size}px;
-        height: ${size}px;
-      ">
-        <span>${count}</span>
-      </div>
-    `,
-    className: "photo-cluster-marker-container",
+/**
+ * A marker is the person's own photograph: a small square thumbnail with a
+ * 4 px radius and a 2 px page-coloured border, a neutral count badge for a
+ * cluster, and the accent ring when selected. Styles live in the component's
+ * scoped CSS so they follow the theme tokens.
+ */
+const createMarkerIcon = ({ thumbnailUrl, count, label, selected, size }: MarkerIconOptions) =>
+  L.divIcon({
+    html: `<div class="lm-marker${selected ? " lm-marker-selected" : ""}" style="width:${size}px;height:${size}px">
+      <div class="lm-marker-image">${
+        thumbnailUrl ? `<img src="${escapeHtml(thumbnailUrl)}" alt="" draggable="false" />` : ""
+      }</div>
+      ${count !== undefined ? `<span class="lm-marker-count">${count.toLocaleString()}</span>` : ""}
+      <span class="lm-sr">${escapeHtml(label)}</span>
+    </div>`,
+    className: "lm-marker-container",
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
   });
-};
 
 // Map tile layer configurations
 const mapConfigs = {

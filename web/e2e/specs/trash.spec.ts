@@ -106,7 +106,7 @@ test("@smoke Trash restores album membership and permanently deletes the file", 
   const firstTrashPath = await deleteFromGallery();
   await page.goto(`/storage/${workspace.repositoryId}/trash`);
   await selectAsset(page, workspace.scanFilename);
-  await runBulkAction(page, "assets.trash.bulkActions.restore.label", "/api/v1/assets/restore");
+  await runBulkAction(page, "assets.trash.bulkActions.restore.label_one", "/api/v1/assets/restore");
   expect(container("sha256sum", original).split(" ")[0]).toBe(checksum);
   container("test", "!", "-e", firstTrashPath);
   expect((await list("active")).items?.[0].media_item?.primary_asset?.asset_id).toBe(assetId);

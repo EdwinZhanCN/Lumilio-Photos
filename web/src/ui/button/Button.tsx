@@ -22,7 +22,7 @@ export interface ButtonProps extends Omit<ComponentPropsWithRef<"button">, "chil
 }
 
 const base =
-  "relative inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border " +
+  "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border " +
   "text-body font-medium select-none cursor-pointer " +
   "transition-[background-color,border-color,color,transform] duration-fast ease-enter " +
   "active:scale-[0.97] [&_svg]:size-4 [&_svg]:shrink-0 " +

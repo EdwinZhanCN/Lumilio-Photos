@@ -1,8 +1,9 @@
 import React, { useCallback } from "react";
+import { cx, Input, Slider } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n";
 
 type ValueSliderProps = {
-  /** Already translated — this component does no key lookup. */
+  /** Already translated: this component does no key lookup. */
   label: string;
   value: number;
   defaultValue: number;
@@ -10,24 +11,22 @@ type ValueSliderProps = {
   max: number;
   step: number;
   unit?: string;
-  /** Shows the modified dot. Callers decide what "modified" means. */
+  /** Marks the control as changed from its default. Callers decide what that means. */
   modified?: boolean;
   disabled?: boolean;
   onChange: (value: number) => void;
 };
 
 function clamp(value: number, min: number, max: number): number {
-  if (Number.isNaN(value)) return min;
   return Math.min(max, Math.max(min, value));
 }
 
 /**
- * Label, numeric input, and range track. Double-clicking the row resets it.
+ * Label, numeric value, and slider track. Double-clicking the row resets it.
  *
- * Shared by the develop sliders and the frame border controls, which have
- * unrelated value models but the identical interaction — so the widget takes
- * plain numbers and a translated label rather than either feature's config
- * type.
+ * Shared by the develop sliders, the frame border controls and the text
+ * layer controls, which have unrelated value models but the identical
+ * interaction, so the widget takes plain numbers and a translated label.
  */
 export function ValueSlider({
   label,
@@ -47,25 +46,25 @@ export function ValueSlider({
 
   return (
     <div
-      className="py-1.5"
+      className="flex flex-col py-1"
       onDoubleClick={reset}
       title={t("studio.develop.hint", { defaultValue: "Double-click to reset" })}
     >
-      <div className="mb-1 flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <span
-            className={`truncate text-[13px] ${
-              modified ? "font-medium text-base-content" : "text-base-content/70"
-            }`}
-          >
-            {label}
-          </span>
-          {modified && (
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-label="modified" />
+      <div className="flex items-center justify-between gap-2">
+        <span
+          className={cx(
+            "flex min-w-0 items-center gap-1.5 truncate text-body",
+            modified ? "font-medium text-fg" : "text-fg-muted",
           )}
-        </div>
-        <div className="flex items-center gap-1">
-          <input
+        >
+          {label}
+          {modified ? (
+            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-fg-muted" />
+          ) : null}
+        </span>
+        <div className="flex shrink-0 items-center gap-1">
+          <Input
+            size="sm"
             type="number"
             value={format(value)}
             min={min}
@@ -73,22 +72,23 @@ export function ValueSlider({
             step={step}
             disabled={disabled}
             aria-label={label}
-            onChange={(e) => onChange(clamp(parseFloat(e.target.value), min, max))}
-            className="input input-xs input-bordered h-6 w-[58px] bg-base-100 px-1.5 text-right font-mono text-[11px] tabular-nums focus:border-primary/60 focus:outline-none focus:ring-1 focus:ring-primary/60"
+            className="w-20 tabular-nums [&_input]:text-right"
+            onChange={(event) => {
+              const next = parseFloat(event.target.value);
+              if (!Number.isNaN(next)) onChange(clamp(next, min, max));
+            }}
           />
-          {unit && <span className="w-3 text-[10px] text-base-content/40">{unit}</span>}
+          {unit ? <span className="w-3 text-caption text-fg-subtle">{unit}</span> : null}
         </div>
       </div>
-      <input
-        type="range"
+      <Slider
         min={min}
         max={max}
         step={step}
         value={value}
         disabled={disabled}
         aria-label={label}
-        onChange={(e) => onChange(parseFloat(e.target.value))}
-        className="range range-xs range-primary"
+        onValueChange={onChange}
       />
     </div>
   );

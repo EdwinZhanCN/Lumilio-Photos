@@ -1,5 +1,6 @@
 import { useRef } from "react";
-import { describe, expect, it } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 import { renderWithProviders } from "@test/render";
 import type { BrowseGroup } from "../../../types";
 import type { TimelineHistogram } from "../../../api/useTimelineHistogram";
@@ -53,6 +54,11 @@ const hover = (rail: HTMLElement, fraction: number, type = "pointermove", button
 };
 
 describe("TimeRuler", () => {
+  // The ruler is drawn from the small breakpoint up.
+  beforeEach(async () => {
+    await page.viewport(1000, 800);
+  });
+
   it("labels the years of the loaded wall while month counts are unavailable", async () => {
     const screen = await renderWithProviders(<Harness histogram={{ status: "unavailable" }} />, {
       router: false,

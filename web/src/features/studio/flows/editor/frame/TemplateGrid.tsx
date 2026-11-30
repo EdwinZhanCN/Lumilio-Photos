@@ -1,6 +1,6 @@
 import React from "react";
 import type { TFunction } from "i18next";
-import { Frame } from "lucide-react";
+import { cx } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n";
 import type { FrameTemplate, TemplateFamily } from "../../../modules/frame/frameTemplate";
 import { templateName } from "./templateName";
@@ -44,8 +44,8 @@ const FAMILY_ORDER: TemplateFamily[] = [
  * Templates grouped by family, each showing a rendered preview of this photo.
  *
  * A name alone cannot convey what a preset does, and these presets differ
- * mostly in layout — so the preview is the control, and the label is the
- * caption.
+ * mostly in layout, so the preview is the control and the label is the caption.
+ * The selected preset takes the accent ring.
  */
 export function TemplateGrid({
   templates,
@@ -64,54 +64,54 @@ export function TemplateGrid({
   }
 
   return (
-    <div className="space-y-3">
-      {FAMILY_ORDER.filter((family) => byFamily.has(family)).map((family) => (
-        <div key={family}>
-          <h4 className="mb-1.5 px-0.5 text-[10px] font-semibold uppercase tracking-wider text-base-content/40">
-            {familyLabel(t, family)}
-          </h4>
-          <div className="grid grid-cols-2 gap-1.5">
-            {byFamily.get(family)!.map((template) => {
-              const preview = previews.get(template.id);
-              const active = template.id === activeTemplateId;
-              return (
-                <button
-                  key={template.id}
-                  type="button"
-                  onClick={() => onSelect(template.id)}
-                  disabled={disabled}
-                  aria-pressed={active}
-                  className={`group overflow-hidden rounded-lg border bg-base-100 text-left transition ${
-                    active
-                      ? "border-primary ring-1 ring-primary/40"
-                      : "border-base-300 hover:border-base-content/25"
-                  }`}
-                >
-                  <div className="grid aspect-[4/3] place-items-center overflow-hidden bg-base-200">
-                    {preview ? (
-                      <img
-                        src={preview}
-                        alt=""
-                        className="h-full w-full object-contain"
-                        draggable={false}
-                      />
-                    ) : (
-                      <Frame className="h-4 w-4 text-base-content/25" />
+    <div className="flex flex-col gap-4">
+      {FAMILY_ORDER.filter((family) => byFamily.has(family)).map((family) => {
+        const label = familyLabel(t, family);
+        return (
+          <div key={family} role="group" aria-label={label} className="flex flex-col gap-2">
+            <h4 className="text-label text-fg-subtle">{label}</h4>
+            <div className="grid grid-cols-2 gap-2">
+              {byFamily.get(family)!.map((template) => {
+                const preview = previews.get(template.id);
+                const active = template.id === activeTemplateId;
+                return (
+                  <button
+                    key={template.id}
+                    type="button"
+                    onClick={() => onSelect(template.id)}
+                    disabled={disabled}
+                    aria-pressed={active}
+                    className={cx(
+                      "flex cursor-pointer flex-col gap-1 rounded-sm text-left disabled:cursor-default disabled:opacity-50",
+                      "transition-[box-shadow] duration-fast ease-enter",
+                      active ? "ring-2 ring-accent ring-offset-2 ring-offset-media-panel" : "",
                     )}
-                  </div>
-                  <div
-                    className={`truncate px-1.5 py-1 text-[10px] ${
-                      active ? "text-primary" : "text-base-content/60"
-                    }`}
                   >
-                    {templateName(t, template)}
-                  </div>
-                </button>
-              );
-            })}
+                    <span className="grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-sm bg-media-surround">
+                      {preview ? (
+                        <img
+                          src={preview}
+                          alt=""
+                          className="size-full object-contain"
+                          draggable={false}
+                        />
+                      ) : null}
+                    </span>
+                    <span
+                      className={cx(
+                        "truncate text-caption",
+                        active ? "font-medium text-fg" : "text-fg-muted",
+                      )}
+                    >
+                      {templateName(t, template)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

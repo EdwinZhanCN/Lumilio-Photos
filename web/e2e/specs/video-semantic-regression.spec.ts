@@ -456,7 +456,6 @@ test("@video-regression pinned videos cover semantic indexing lifecycle", async 
 
       await new LoginPage(page).signIn(workspace.username, workspace.password);
       await new GalleryPage(page).scopeTo(repository.name);
-      await page.getByRole("button", { name: t("assets.searchAriaLabel") }).click();
       const uiSearchCompleted = page.waitForResponse(
         (response) =>
           new URL(response.url()).pathname === "/api/v1/assets/search" &&
@@ -464,7 +463,10 @@ test("@video-regression pinned videos cover semantic indexing lifecycle", async 
           response.ok(),
         { timeout: 30_000 },
       );
-      await page.getByRole("searchbox", { name: t("assets.searchAriaLabel") }).fill("ocean waves");
+      // Search is the top bar's one field; submitting opens Assets with the query in the URL.
+      const searchField = page.getByRole("searchbox", { name: t("shell.search.assets") });
+      await searchField.fill("ocean waves");
+      await searchField.press("Enter");
       await uiSearchCompleted;
       await expect(page.getByLabel(new RegExp(expectedFilename, "i"))).toBeVisible({
         timeout: 30_000,

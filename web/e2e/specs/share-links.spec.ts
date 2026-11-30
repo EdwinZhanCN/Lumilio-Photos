@@ -98,11 +98,10 @@ test("@smoke owner shares a photo, a logged-out recipient opens it, and revoke c
     .filter({ visible: true })
     .click();
   await page
-    .getByRole("button", {
+    .getByRole("menuitem", {
       name: t("assets.assetsPageHeader.bulkActions.share.label"),
       exact: true,
     })
-    .filter({ visible: true })
     .click();
 
   const shareDialog = page.getByRole("dialog", { name: t("share.create.title") });
