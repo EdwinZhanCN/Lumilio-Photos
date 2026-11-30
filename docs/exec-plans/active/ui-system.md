@@ -187,6 +187,50 @@ where a field is missing.
 | Best matches | search results in relevance order with a marked cut between best matches and the rest |
 | The map of meaning | a two-dimensional position per asset derived from its Image Semantic Analysis embedding, stable between visits, with a new asset placed from its nearest neighbours so the map does not reshuffle; subject names for regions; an average colour and a small thumbnail per asset, served as atlases; nearest neighbours per asset; the list of assets not yet read; a feed of finished inferences scoped to the viewer; per-capability coverage and per-node rate. Rendering needs WebGL with level of detail for collections of 100,000 assets. Today the runtime is polled every five seconds and exposes none of these. |
 
+## The map of meaning: regions and their names
+
+Frozen 2026-11-30 as the starting design; the numbers are starting values to
+tune on real collections, since no real embeddings were available when this
+was written.
+
+- **Regions come from the collection, not from a fixed taxonomy.** Assets are
+  clustered in the embedding space (reduced by PCA), hierarchically, two or
+  three levels deep, by bisecting k-means in the Server so that no Python
+  dependency is added. A fixed list of categories was rejected: it gives every
+  collection the same map and a large "other".
+- **A name is chosen by distinctiveness, not by similarity alone.** For a
+  cluster and a candidate term, the score is the mean similarity of the
+  cluster's assets to the term minus the mean similarity of the comparison
+  set (the rest of the collection for a top-level cluster, the sibling
+  clusters for a child). Raw similarity favours generic terms; the difference
+  cancels that bias and the model's own offset.
+- **Candidates, in priority order:** the person's own words where a term
+  covers most of the cluster and is rare outside it (tags, album names,
+  recognised people, place names), then BioCLIP species, then a shipped
+  vocabulary of a few thousand everyday concepts embedded with the existing
+  classifier prototype machinery and carrying its own English and Chinese
+  display names. A configured LLM may rephrase a chosen name; nothing depends
+  on it.
+- **No name is better than a wrong one.** A cluster is named only when its
+  best term clears a score threshold and a margin over the runner-up.
+  Unnamed regions stay unnamed; there is no "Other". Two regions with the
+  same name are merged when adjacent and otherwise told apart by a second
+  term.
+- **How many.** At most nine names on screen at once, five to nine at the
+  overview. A name is drawn only when its region spans at least 140 px and
+  holds at least 20 visible assets; larger and more stable regions win
+  collisions. The top-level count is chosen by the data within five to nine.
+  Below about 150 embedded assets the map shows no names.
+- **Names hold still.** Clustering is recomputed on a schedule or after the
+  collection grows by a tenth, never per asset. New clusters are matched to
+  old ones by overlap and keep the old name and position; a name changes only
+  when the new term wins by a margin. Assets arriving in between join the
+  nearest existing cluster.
+- **The person can correct it.** A region can be renamed or its name hidden;
+  the override follows the cluster through recomputation. A region's centroid
+  is a prototype vector, so a region can be saved as a classifier-backed view
+  in Utilities.
+
 ## Execution phases
 
 Every PR targets `dev` and passes `task web:test` plus the Playwright slices
