@@ -12,9 +12,9 @@ verification_status: "verified"
 <!--
 code-evidence:
 - server/internal/api/router.go
-- server/internal/service/album_service.go
-- server/internal/service/stack_service.go
-- server/internal/service/share_link_service.go
+- server/internal/assets/album.go
+- server/internal/stacks/service.go
+- server/internal/sharing/service.go
 -->
 
 # 相册与堆叠

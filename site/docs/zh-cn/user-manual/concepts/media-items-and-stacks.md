@@ -11,8 +11,8 @@ verification_status: "verified"
 
 <!--
 code-evidence:
-- server/internal/service/asset_service.go
-- server/internal/service/stack_service.go
+- server/internal/assets/service.go
+- server/internal/stacks/service.go
 - web/src/features/assets
 -->
 

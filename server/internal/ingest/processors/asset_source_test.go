@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"server/config"
+	"server/internal/assets"
 	"server/internal/catalog"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
-	"server/internal/service"
 	"server/internal/storage"
 	"server/internal/storage/access"
 	"server/internal/storage/layout"
@@ -118,7 +118,7 @@ func TestQueuedAssetSourceFallsThroughToCurrentExactLocation(t *testing.T) {
 	}
 	scanner, err := scan.New(catalog.ReaderQueries, catalog, files, scan.Config{
 		Activate: func(ctx context.Context, tx *sql.Tx, queries *repo.Queries, repositoryID, entryID, assetID, contentID uuid.UUID) error {
-			return service.ApplyAssetActivationTx(ctx, tx, queries, repositoryID, entryID, assetID, contentID)
+			return assets.ApplyAssetActivationTx(ctx, tx, queries, repositoryID, entryID, assetID, contentID)
 		},
 	})
 	if err != nil {

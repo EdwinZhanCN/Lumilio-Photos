@@ -12,9 +12,10 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/dto"
+	"server/internal/assets"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
-	"server/internal/service"
+	"server/internal/sharing"
 	"server/internal/storage"
 	"server/internal/storage/artifact"
 	roelocations "server/internal/storage/locations"
@@ -26,10 +27,10 @@ import (
 // ShareLinkHandler serves both the authenticated share-link management API
 // and the public (token-authorized) share viewer API. Public endpoints never
 // require authController middleware; the share token itself is the
-// capability, validated via service.ResolvePublic on every request.
+// capability, validated via sharing.Service.ResolvePublic on every request.
 type ShareLinkHandler struct {
-	service      service.ShareLinkService
-	assetService service.AssetService
+	service      sharing.Service
+	assetService assets.Service
 	queries      *repo.Queries
 	files        *storage.RepositoryFSFactory
 	locations    *roelocations.Resolver
@@ -42,7 +43,7 @@ func (h *ShareLinkHandler) SetLocationResolver(resolver *roelocations.Resolver) 
 }
 
 // NewShareLinkHandler constructs the share link handler.
-func NewShareLinkHandler(shareService service.ShareLinkService, assetService service.AssetService, queries *repo.Queries, files *storage.RepositoryFSFactory) *ShareLinkHandler {
+func NewShareLinkHandler(shareService sharing.Service, assetService assets.Service, queries *repo.Queries, files *storage.RepositoryFSFactory) *ShareLinkHandler {
 	return &ShareLinkHandler{service: shareService, assetService: assetService, queries: queries, files: files}
 }
 
@@ -83,7 +84,7 @@ func (h *ShareLinkHandler) NewShareLink(c *gin.Context) {
 		explicitIDs = append(explicitIDs, id)
 	}
 
-	link, rawToken, err := h.service.Create(c.Request.Context(), service.ShareLinkCreateParams{
+	link, rawToken, err := h.service.Create(c.Request.Context(), sharing.ShareLinkCreateParams{
 		OwnerID:          int32(user.UserID),
 		OwnerScope:       ownerScopeID(c),
 		Title:            req.Title,
@@ -190,7 +191,7 @@ func (h *ShareLinkHandler) UpdateShareLink(c *gin.Context) {
 		api.WriteProblem(c, api.NotFound(err))
 		return
 	}
-	link, err := h.service.UpdateSettings(c.Request.Context(), int32(user.UserID), shareID, service.ShareLinkUpdateParams{
+	link, err := h.service.UpdateSettings(c.Request.Context(), int32(user.UserID), shareID, sharing.ShareLinkUpdateParams{
 		Title:            req.Title,
 		Description:      req.Description,
 		AllowDownload:    req.AllowDownload,
@@ -258,9 +259,9 @@ func (h *ShareLinkHandler) DeleteShareLink(c *gin.Context) {
 	}
 	if err := h.service.Delete(c.Request.Context(), int32(user.UserID), shareID); err != nil {
 		switch {
-		case errors.Is(err, service.ErrShareLinkNotFound):
+		case errors.Is(err, sharing.ErrShareLinkNotFound):
 			api.WriteProblem(c, api.NotFound(err))
-		case errors.Is(err, service.ErrShareLinkNotDeletable):
+		case errors.Is(err, sharing.ErrShareLinkNotDeletable):
 			api.WriteProblem(c, api.BadRequest(err))
 		default:
 			api.WriteProblem(c, api.Internal(err))
@@ -272,9 +273,9 @@ func (h *ShareLinkHandler) DeleteShareLink(c *gin.Context) {
 
 func writeShareLinkCreateError(c *gin.Context, err error) {
 	switch {
-	case errors.Is(err, service.ErrShareLinkTooLarge),
-		errors.Is(err, service.ErrShareLinkSourceEmpty),
-		errors.Is(err, service.ErrShareLinkInvalidSource):
+	case errors.Is(err, sharing.ErrShareLinkTooLarge),
+		errors.Is(err, sharing.ErrShareLinkSourceEmpty),
+		errors.Is(err, sharing.ErrShareLinkInvalidSource):
 		api.WriteProblem(c, api.BadRequest(err))
 	default:
 		api.WriteProblem(c, api.Internal(err))
@@ -282,7 +283,7 @@ func writeShareLinkCreateError(c *gin.Context, err error) {
 }
 
 func writeShareLinkLookupError(c *gin.Context, err error) {
-	if errors.Is(err, service.ErrShareLinkNotFound) {
+	if errors.Is(err, sharing.ErrShareLinkNotFound) {
 		api.WriteProblem(c, api.NotFound(err))
 		return
 	}
@@ -379,9 +380,9 @@ func (h *ShareLinkHandler) ListPublicShareAssets(c *gin.Context) {
 		offset = 0
 	}
 
-	result, err := h.assetService.QueryBrowseItems(c.Request.Context(), service.QueryAssetsParams{
+	result, err := h.assetService.QueryBrowseItems(c.Request.Context(), assets.QueryAssetsParams{
 		Source:    h.service.PublicAssetSource(link),
-		StackMode: service.StackModeExpanded,
+		StackMode: assets.StackModeExpanded,
 		SortBy:    "date_captured",
 		Limit:     limit,
 		Offset:    offset,

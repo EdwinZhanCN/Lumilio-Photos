@@ -96,7 +96,7 @@ func loadSplitReport(root string, config *Config, target string) (*splitReport, 
 }
 
 // splitTarget resolves a package directory given relative to the
-// repository root or to a Go module (internal/service).
+// repository root or to a Go module (internal/storage).
 func splitTarget(root string, config *Config, target string) (string, string, error) {
 	target = filepath.ToSlash(filepath.Clean(target))
 	isDir := func(path string) bool {

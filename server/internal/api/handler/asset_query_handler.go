@@ -15,11 +15,11 @@ import (
 	"server/internal/api"
 	"server/internal/api/dto"
 	"server/internal/api/problem"
+	"server/internal/assets"
 	"server/internal/auth"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/search/indexing"
-	"server/internal/service"
 	"strconv"
 	"strings"
 	"time"
@@ -82,7 +82,7 @@ func validateSearchEnhancementMode(mode string) error {
 
 func validateStackMode(mode string) error {
 	switch strings.ToLower(strings.TrimSpace(mode)) {
-	case "", service.StackModeCollapsed, service.StackModeExpanded:
+	case "", assets.StackModeCollapsed, assets.StackModeExpanded:
 		return nil
 	default:
 		return errors.New("invalid stack mode")
@@ -152,26 +152,26 @@ func assetQueryDateLocation(viewerTimeZone string) *time.Location {
 // blocks: unknown enum values are rejected, empty kinds arrays normalize to
 // unset, and unstacked+kinds is contradictory (mirrors the service check so
 // the request fails fast with a 400).
-func browseFilterFromDTO(filter dto.AssetFilterDTO) (service.MediaComposition, service.StackMembership, []string, error) {
-	var composition service.MediaComposition
+func browseFilterFromDTO(filter dto.AssetFilterDTO) (assets.MediaComposition, assets.StackMembership, []string, error) {
+	var composition assets.MediaComposition
 	if filter.MediaItem != nil && filter.MediaItem.Composition != nil {
-		switch service.MediaComposition(*filter.MediaItem.Composition) {
-		case service.MediaCompositionContainsRAW, service.MediaCompositionJPEGRAW,
-			service.MediaCompositionRAWUnpaired, service.MediaCompositionNoRAW,
-			service.MediaCompositionLivePhoto:
-			composition = service.MediaComposition(*filter.MediaItem.Composition)
+		switch assets.MediaComposition(*filter.MediaItem.Composition) {
+		case assets.MediaCompositionContainsRAW, assets.MediaCompositionJPEGRAW,
+			assets.MediaCompositionRAWUnpaired, assets.MediaCompositionNoRAW,
+			assets.MediaCompositionLivePhoto:
+			composition = assets.MediaComposition(*filter.MediaItem.Composition)
 		default:
 			return "", "", nil, fmt.Errorf("unknown media_item.composition: %q", string(*filter.MediaItem.Composition))
 		}
 	}
 
-	var membership service.StackMembership
+	var membership assets.StackMembership
 	var kinds []string
 	if filter.Stack != nil {
 		if filter.Stack.Membership != nil {
-			switch service.StackMembership(*filter.Stack.Membership) {
-			case service.StackMembershipStacked, service.StackMembershipUnstacked:
-				membership = service.StackMembership(*filter.Stack.Membership)
+			switch assets.StackMembership(*filter.Stack.Membership) {
+			case assets.StackMembershipStacked, assets.StackMembershipUnstacked:
+				membership = assets.StackMembership(*filter.Stack.Membership)
 			default:
 				return "", "", nil, fmt.Errorf("unknown stack.membership: %q", string(*filter.Stack.Membership))
 			}
@@ -186,17 +186,17 @@ func browseFilterFromDTO(filter dto.AssetFilterDTO) (service.MediaComposition, s
 			}
 			kinds = append(kinds, kind)
 		}
-		if membership == service.StackMembershipUnstacked && len(kinds) > 0 {
+		if membership == assets.StackMembershipUnstacked && len(kinds) > 0 {
 			return "", "", nil, fmt.Errorf("stack.membership=unstacked excludes stack.kinds")
 		}
 	}
 	return composition, membership, kinds, nil
 }
 
-func buildQueryAssetsParams(query, searchType, sortBy, viewerTimeZone, stackMode string, filter dto.AssetFilterDTO, pagination dto.PaginationDTO) (service.QueryAssetsParams, error) {
+func buildQueryAssetsParams(query, searchType, sortBy, viewerTimeZone, stackMode string, filter dto.AssetFilterDTO, pagination dto.PaginationDTO) (assets.QueryAssetsParams, error) {
 	mediaComposition, stackMembership, stackKinds, err := browseFilterFromDTO(filter)
 	if err != nil {
-		return service.QueryAssetsParams{}, err
+		return assets.QueryAssetsParams{}, err
 	}
 
 	var dateFrom, dateTo *time.Time
@@ -248,7 +248,7 @@ func buildQueryAssetsParams(query, searchType, sortBy, viewerTimeZone, stackMode
 		folderPath = &normalized
 	}
 
-	return service.QueryAssetsParams{
+	return assets.QueryAssetsParams{
 		Query:            query,
 		SearchType:       searchType,
 		ViewerTimeZone:   viewerTimeZone,
@@ -287,7 +287,7 @@ func buildQueryAssetsParams(query, searchType, sortBy, viewerTimeZone, stackMode
 	}, nil
 }
 
-func toBrowseMediaItemDTO(media service.BrowseMediaItem) dto.BrowseMediaItemDTO {
+func toBrowseMediaItemDTO(media assets.BrowseMediaItem) dto.BrowseMediaItemDTO {
 	item := dto.BrowseMediaItemDTO{
 		MediaItemID:  media.MediaItemID.String(),
 		MediaKind:    media.MediaKind,
@@ -309,7 +309,7 @@ func toBrowseMediaItemDTO(media service.BrowseMediaItem) dto.BrowseMediaItemDTO 
 	return item
 }
 
-func toBrowseStackMemberDTOs(members []service.BrowseStackMember) []dto.BrowseStackMemberDTO {
+func toBrowseStackMemberDTOs(members []assets.BrowseStackMember) []dto.BrowseStackMemberDTO {
 	items := make([]dto.BrowseStackMemberDTO, 0, len(members))
 	for _, member := range members {
 		items = append(items, dto.BrowseStackMemberDTO{
@@ -320,10 +320,10 @@ func toBrowseStackMemberDTOs(members []service.BrowseStackMember) []dto.BrowseSt
 	return items
 }
 
-func toBrowseItemDTOs(items []service.BrowseItem) []dto.BrowseItemDTO {
+func toBrowseItemDTOs(items []assets.BrowseItem) []dto.BrowseItemDTO {
 	dtos := make([]dto.BrowseItemDTO, 0, len(items))
 	for _, item := range items {
-		if item.Type == service.BrowseItemTypeStack && item.Stack != nil {
+		if item.Type == assets.BrowseItemTypeStack && item.Stack != nil {
 			cover := toBrowseMediaItemDTO(item.Stack.Cover)
 			stackSize := len(item.Stack.Members)
 			cover.Stack = &dto.StackPreviewDTO{
@@ -333,7 +333,7 @@ func toBrowseItemDTOs(items []service.BrowseItem) []dto.BrowseItemDTO {
 				StackSize:  &stackSize,
 			}
 			dtos = append(dtos, dto.BrowseItemDTO{
-				Type:     service.BrowseItemTypeStack,
+				Type:     assets.BrowseItemTypeStack,
 				ID:       item.ID,
 				BestTsMs: item.BestTsMs,
 				Stack: &dto.BrowseStackDTO{
@@ -352,7 +352,7 @@ func toBrowseItemDTOs(items []service.BrowseItem) []dto.BrowseItemDTO {
 		}
 		media := toBrowseMediaItemDTO(*item.MediaItem)
 		dtos = append(dtos, dto.BrowseItemDTO{
-			Type:      service.BrowseItemTypeMediaItem,
+			Type:      assets.BrowseItemTypeMediaItem,
 			ID:        item.ID,
 			MediaItem: &media,
 			BestTsMs:  item.BestTsMs,
@@ -361,7 +361,7 @@ func toBrowseItemDTOs(items []service.BrowseItem) []dto.BrowseItemDTO {
 	return dtos
 }
 
-func toQueryBrowseResponseDTO(result service.BrowseQueryResult, limit, offset int) dto.QueryAssetsResponseDTO {
+func toQueryBrowseResponseDTO(result assets.BrowseQueryResult, limit, offset int) dto.QueryAssetsResponseDTO {
 	totalVisible := int(result.TotalVisible)
 	totalMediaItems := int(result.TotalMediaItems)
 	totalFiles := int(result.TotalFiles)
@@ -377,7 +377,7 @@ func toQueryBrowseResponseDTO(result service.BrowseQueryResult, limit, offset in
 	}
 }
 
-func toSearchBrowseResponseDTO(result service.SearchBrowseResult, limit, offset int) dto.SearchAssetsResponseDTO {
+func toSearchBrowseResponseDTO(result assets.SearchBrowseResult, limit, offset int) dto.SearchAssetsResponseDTO {
 	resultsTotalVisible := int(result.ResultsTotalVisible)
 	resultsTotalMediaItems := int(result.ResultsTotalMediaItems)
 	topItemDTOs := toBrowseItemDTOs(result.TopResults)
@@ -402,7 +402,7 @@ func toSearchBrowseResponseDTO(result service.SearchBrowseResult, limit, offset 
 	}
 }
 
-func toSearchSourceMetaDTOs(sources []service.SearchSourceMeta) []dto.SearchSourceMetaDTO {
+func toSearchSourceMetaDTOs(sources []assets.SearchSourceMeta) []dto.SearchSourceMetaDTO {
 	items := make([]dto.SearchSourceMetaDTO, 0, len(sources))
 	for _, source := range sources {
 		items = append(items, dto.SearchSourceMetaDTO{
@@ -416,7 +416,7 @@ func toSearchSourceMetaDTOs(sources []service.SearchSourceMeta) []dto.SearchSour
 	return items
 }
 
-func toSearchDebugItemDTOs(debug []service.SearchDebugItem) []dto.SearchDebugItemDTO {
+func toSearchDebugItemDTOs(debug []assets.SearchDebugItem) []dto.SearchDebugItemDTO {
 	items := make([]dto.SearchDebugItemDTO, 0, len(debug))
 	for _, item := range debug {
 		contributions := make(map[string]dto.SearchDebugContributionDTO, len(item.Contributions))
@@ -484,7 +484,7 @@ func (h *AssetHandler) QueryAssets(c *gin.Context) {
 
 	browseResult, err := h.assetService.QueryBrowseItems(c.Request.Context(), params)
 	if err != nil {
-		if errors.Is(err, service.ErrInvalidBrowseFilter) {
+		if errors.Is(err, assets.ErrInvalidBrowseFilter) {
 			api.WriteProblem(c, api.BadRequest(err))
 			return
 		}
@@ -541,7 +541,7 @@ func (h *AssetHandler) SearchAssets(c *gin.Context) {
 		return
 	}
 	if strings.TrimSpace(req.EnhancementMode) == "" {
-		req.EnhancementMode = string(service.SearchEnhancementModeAuto)
+		req.EnhancementMode = string(assets.SearchEnhancementModeAuto)
 	}
 
 	similarID, err := parseSimilarToAssetID(req.SimilarToAssetID)
@@ -567,9 +567,9 @@ func (h *AssetHandler) SearchAssets(c *gin.Context) {
 	}
 	params = applyAssetOwnershipScope(c, params)
 
-	result, err := h.assetService.SearchBrowseItems(c.Request.Context(), service.SearchAssetsParams{
+	result, err := h.assetService.SearchBrowseItems(c.Request.Context(), assets.SearchAssetsParams{
 		QueryAssetsParams: params,
-		EnhancementMode:   service.SearchEnhancementMode(req.EnhancementMode),
+		EnhancementMode:   assets.SearchEnhancementMode(req.EnhancementMode),
 		TopResultsLimit:   req.TopResultsLimit,
 		Debug:             req.Debug,
 		SimilarToAssetID:  similarID,
@@ -578,7 +578,7 @@ func (h *AssetHandler) SearchAssets(c *gin.Context) {
 		if !h.respondVisualSearchError(c, err) {
 			return
 		}
-		if errors.Is(err, service.ErrInvalidBrowseFilter) {
+		if errors.Is(err, assets.ErrInvalidBrowseFilter) {
 			api.WriteProblem(c, api.BadRequest(err))
 			return
 		}
@@ -619,7 +619,7 @@ func (h *AssetHandler) SearchAssetsByImage(c *gin.Context) {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxImageSearchUploadBytes+imageSearchMultipartOverheadBytes)
 	if err := c.Request.ParseMultipartForm(imageSearchMultipartMemoryBytes); err != nil {
 		if isImageSearchTooLarge(err) {
-			api.WriteProblem(c, api.BadRequest(service.ErrAssetFileTooLarge))
+			api.WriteProblem(c, api.BadRequest(assets.ErrAssetFileTooLarge))
 			return
 		}
 		api.WriteProblem(c, api.BadRequest(err))
@@ -633,7 +633,7 @@ func (h *AssetHandler) SearchAssetsByImage(c *gin.Context) {
 	}
 	defer file.Close()
 	if header.Size > maxImageSearchUploadBytes {
-		api.WriteProblem(c, api.BadRequest(service.ErrAssetFileTooLarge))
+		api.WriteProblem(c, api.BadRequest(assets.ErrAssetFileTooLarge))
 		return
 	}
 
@@ -644,7 +644,7 @@ func (h *AssetHandler) SearchAssetsByImage(c *gin.Context) {
 	queryPath, queryBytes, err := readImageSearchUpload(file, header)
 	if err != nil {
 		if isImageSearchTooLarge(err) {
-			api.WriteProblem(c, api.BadRequest(service.ErrAssetFileTooLarge))
+			api.WriteProblem(c, api.BadRequest(assets.ErrAssetFileTooLarge))
 			return
 		}
 		api.WriteProblem(c, api.BadRequest(err))
@@ -674,9 +674,9 @@ func (h *AssetHandler) SearchAssetsByImage(c *gin.Context) {
 	}
 	params = applyAssetOwnershipScope(c, params)
 
-	result, err := h.assetService.SearchBrowseItems(c.Request.Context(), service.SearchAssetsParams{
+	result, err := h.assetService.SearchBrowseItems(c.Request.Context(), assets.SearchAssetsParams{
 		QueryAssetsParams:  params,
-		EnhancementMode:    service.SearchEnhancementModeOnly,
+		EnhancementMode:    assets.SearchEnhancementModeOnly,
 		TopResultsLimit:    topResultsLimit,
 		QueryImage:         queryBytes,
 		QueryImagePath:     queryPath,
@@ -686,7 +686,7 @@ func (h *AssetHandler) SearchAssetsByImage(c *gin.Context) {
 		if !h.respondVisualSearchError(c, err) {
 			return
 		}
-		if errors.Is(err, service.ErrInvalidBrowseFilter) {
+		if errors.Is(err, assets.ErrInvalidBrowseFilter) {
 			api.WriteProblem(c, api.BadRequest(err))
 			return
 		}
@@ -773,13 +773,13 @@ func (h *AssetHandler) loadVisibleSearchQueryAsset(c *gin.Context, assetID uuid.
 
 func (h *AssetHandler) respondVisualSearchError(c *gin.Context, err error) bool {
 	switch {
-	case errors.Is(err, service.ErrEmbeddingMissing):
+	case errors.Is(err, assets.ErrEmbeddingMissing):
 		api.WriteProblem(c, api.KnownProblem(problem.ImageEmbeddingMissing, err))
 		return false
 	case errors.Is(err, indexing.ErrSemanticSearchUnavailable):
 		api.WriteProblem(c, api.KnownProblem(problem.SemanticAnalysisUnavailable, err))
 		return false
-	case errors.Is(err, service.ErrInvalidImageQuery):
+	case errors.Is(err, assets.ErrInvalidImageQuery):
 		api.WriteProblem(c, api.BadRequest(err))
 		return false
 	default:
@@ -866,8 +866,8 @@ func (h *AssetHandler) GetFeaturedAssets(c *gin.Context) {
 		dateFrom = &from
 	}
 
-	photoType := service.AssetTypePhoto
-	params := service.QueryAssetsParams{
+	photoType := assets.AssetTypePhoto
+	params := assets.QueryAssetsParams{
 		SearchType:   "filename",
 		RepositoryID: repositoryID,
 		AssetType:    &photoType,
@@ -877,20 +877,20 @@ func (h *AssetHandler) GetFeaturedAssets(c *gin.Context) {
 	}
 	params = applyAssetOwnershipScope(c, params)
 
-	assets, _, err := h.assetService.QueryAssets(c.Request.Context(), params)
+	candidateAssets, _, err := h.assetService.QueryAssets(c.Request.Context(), params)
 	if err != nil {
 		log.Printf("Failed to query featured candidate assets: %v", err)
 		api.WriteProblem(c, api.Internal(err))
 		return
 	}
 
-	selected := service.SelectFeaturedPhotos(assets, service.FeaturedSelectionOptions{
+	selected := assets.SelectFeaturedPhotos(candidateAssets, assets.FeaturedSelectionOptions{
 		Count: count,
 		Seed:  seed,
 		Now:   now,
 	})
 
-	uniqueCandidates := countUniqueAssets(assets)
+	uniqueCandidates := countUniqueAssets(candidateAssets)
 
 	dtos := make([]dto.AssetDTO, len(selected))
 	for i, a := range selected {
@@ -953,7 +953,7 @@ func (h *AssetHandler) GetPhotoMapPoints(c *gin.Context) {
 		return
 	}
 
-	points, total, err := h.assetService.QueryPhotoMapPoints(c.Request.Context(), applyMapPointOwnershipScope(c, service.QueryPhotoMapPointsParams{
+	points, total, err := h.assetService.QueryPhotoMapPoints(c.Request.Context(), applyMapPointOwnershipScope(c, assets.QueryPhotoMapPointsParams{
 		RepositoryID: repositoryID,
 		South:        south,
 		North:        north,

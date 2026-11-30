@@ -78,7 +78,7 @@ sequenceDiagram
 | 13 | river → materializer | run under the execution governor | `go:server/app.pipelineRuntime.ingest` [`server/app/pipeline_runtime.go`](../../../../server/app/pipeline_runtime.go) |
 | 14 | materializer → staging | claim commit, verify bytes, move staging file into inbox/ | `go:sourcing.SourceMaterializer.MaterializeCommit` [`server/internal/ingest/sourcing/materializer.go`](../../../../server/internal/ingest/sourcing/materializer.go) |
 | 15 | materializer → scanner | bind the on-disk file as known content | `go:scan.Scanner.BindKnownContent` [`server/internal/storage/scan/known.go`](../../../../server/internal/storage/scan/known.go) |
-| 16 | scanner → catalog | repository entry + Asset, request analyze/derivatives/transcode/enrich | `go:service.ApplyAssetActivationTx` [`server/internal/service/asset_activation.go`](../../../../server/internal/service/asset_activation.go) |
+| 16 | scanner → catalog | repository entry + Asset, request analyze/derivatives/transcode/enrich | `go:assets.ApplyAssetActivationTx` [`server/internal/assets/activation.go`](../../../../server/internal/assets/activation.go) |
 | 17 | river → commits | acknowledge the ingest receipt | `go:commit.Coordinator.ApplyIngestReceipt` [`server/internal/ingest/commit/typed_catalog.go`](../../../../server/internal/ingest/commit/typed_catalog.go) |
 | 18 | commits → catalog | receipt becomes terminal; wake the scheduler |  |
 | 19 | api → web | terminal status for every receipt — refresh asset queries | `go:handler.AssetHandler.StreamUploadOperationStatus` [`server/internal/api/handler/asset_upload_handler.go`](../../../../server/internal/api/handler/asset_upload_handler.go) |

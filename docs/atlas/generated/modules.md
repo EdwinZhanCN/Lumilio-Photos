@@ -10,7 +10,7 @@ Every Go package and Web module, its group, and its one-line purpose. The full d
 
 Process composition: the CLI entry point, the Docker entrypoint, and server/app, the only place that wires every subsystem together and owns startup and graceful shutdown. Desktop hosts the same runtime in-process.
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `auth`, `lumen`, `system`, `people`, `places`, `search`, `service`, `ingest`, `http`
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `auth`, `lumen`, `system`, `people`, `places`, `search`, `assets`, `duplicates`, `stacks`, `sharing`, `ingest`, `http`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `m
 
 The transport edge: router and auth boundaries, handlers, DTOs, RFC 9457 Problem responses, rate limiting, request-origin policy, and the plaintext/ACME listeners.
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `auth`, `lumen`, `system`, `people`, `places`, `search`, `service`, `ingest`
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `auth`, `lumen`, `system`, `people`, `places`, `search`, `assets`, `duplicates`, `stacks`, `sharing`, `ingest`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -34,11 +34,21 @@ Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `m
 | `server/internal/api/ratelimit` | Package ratelimit provides the bounded, in-memory fixed-window [Limiter] with lockout used for authentication endpoints. | [`server/internal/api/ratelimit/doc.go`](../../../server/internal/api/ratelimit/doc.go) |
 | `server/internal/api/servertransport` | Package servertransport owns the HTTP/TLS listeners for one application runtime generation. | [`server/internal/api/servertransport/doc.go`](../../../server/internal/api/servertransport/doc.go) |
 
+### Sharing (`sharing`)
+
+Share links: owner-scoped Asset snapshots resolved from an album, person, tag query, explicit selection, or pinned Agent widget, served publicly to whoever holds the hashed, expiring token.
+
+Uses: `foundation`, `catalog`, `agent`, `assets`
+
+| Module | Purpose | Doc |
+| --- | --- | --- |
+| `server/internal/sharing` | Package sharing owns share links: public, token-authorized snapshots of a set of Assets. | [`server/internal/sharing/doc.go`](../../../server/internal/sharing/doc.go) |
+
 ### Ingest and execution (`ingest`)
 
 Everything that moves bytes and background results into the catalog: staged sourcing for upload and cloud import, the River workers and scheduler, media processors, and the commit coordinator that is the only writer of asynchronous results.
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `species`, `lumen`, `people`, `places`, `search`, `service`
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `species`, `lumen`, `people`, `places`, `search`, `assets`, `stacks`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -49,16 +59,6 @@ Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `species`, 
 | `server/internal/ingest/queue` | Package queue adapts River to Lumilio's catalog-owned work model. | [`server/internal/ingest/queue/doc.go`](../../../server/internal/ingest/queue/doc.go) |
 | `server/internal/ingest/sourcing` | Package sourcing materializes staged uploads and cloud imports into a repository without losing them to a crash. | [`server/internal/ingest/sourcing/doc.go`](../../../server/internal/ingest/sourcing/doc.go) |
 | `server/internal/ingest/upload` | Package upload implements the HTTP upload wire protocol for batch and chunked transfers. | [`server/internal/ingest/upload/doc.go`](../../../server/internal/ingest/upload/doc.go) |
-
-### Services (`service`)
-
-Business logic behind the HTTP API not yet moved into a capability package: assets, albums, stacks, duplicates, share links, and search orchestration.
-
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `lumen`, `search`
-
-| Module | Purpose | Doc |
-| --- | --- | --- |
-| `server/internal/service` | Package service holds the business logic behind the HTTP API. | [`server/internal/service/doc.go`](../../../server/internal/service/doc.go) |
 
 ### Lumilio Agent (`agent`)
 
@@ -74,6 +74,16 @@ Uses: `foundation`, `media`, `catalog`, `domain`, `search`
 | `server/internal/agent/pins` | Package pins promotes session refs to durable widgets. | [`server/internal/agent/pins/doc.go`](../../../server/internal/agent/pins/doc.go) |
 | `server/internal/agent/ref` | Package ref implements the server-side handle store for the agent ref system. | [`server/internal/agent/ref/doc.go`](../../../server/internal/agent/ref/doc.go) |
 | `server/internal/agent/tools` | Package tools defines every tool the Lumilio Agent may call. | [`server/internal/agent/tools/doc.go`](../../../server/internal/agent/tools/doc.go) |
+
+### Assets (`assets`)
+
+Assets as the user sees them: reads, browse items grouped into media items and stacks, user metadata (rating, liked, description, tags), albums, Delete and Restore through the repository trash, folder and tag summaries, featured photos, and library search orchestration, plus the activation and extracted-metadata writers the commit coordinator calls.
+
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `music`, `lumen`, `search`
+
+| Module | Purpose | Doc |
+| --- | --- | --- |
+| `server/internal/assets` | Package assets owns Assets as the user sees them: reading and browsing them, their user metadata (rating, liked, description, tags, albums), Delete and Restore through the repository trash, folder and tag summaries, the featured-photo selection, and library search orchestration. | [`server/internal/assets/doc.go`](../../../server/internal/assets/doc.go) |
 
 ### Places (`places`)
 
@@ -97,6 +107,16 @@ Uses: `foundation`, `catalog`, `work`, `storage`, `lumen`, `system`
 | `server/internal/search/bleveocr` | Package bleveocr maintains the rebuildable Bleve full-text index over OCR text, stored beside the catalog at [PathForDatabase]. | [`server/internal/search/bleveocr/doc.go`](../../../server/internal/search/bleveocr/doc.go) |
 | `server/internal/search/indexing` | Package indexing builds and maintains what library search reads: semantic embeddings, OCR text, zero-shot classifier tags, and the rebuild requests that refill them. | [`server/internal/search/indexing/doc.go`](../../../server/internal/search/indexing/doc.go) |
 
+### Stacks (`stacks`)
+
+Logical media items and presentation stacks: RAW/JPEG pairs, edited iterations, live photos, bursts, and manual stacks, detected per owner and normalized after every membership change.
+
+Uses: `foundation`, `catalog`, `domain`, `duplicates`
+
+| Module | Purpose | Doc |
+| --- | --- | --- |
+| `server/internal/stacks` | Package stacks groups Assets into logical media items and presentation stacks: RAW/JPEG pairs and edited iterations become one media item, live photos pair their still and motion components, and bursts and manual selections become stacks. | [`server/internal/stacks/doc.go`](../../../server/internal/stacks/doc.go) |
+
 ### Instance settings and setup (`system`)
 
 The instance itself: runtime-mutable settings stored in the catalog (ML, LLM, geocoding, backups), the first-run bootstrap phase and setup status, and the administrator's catalog backups and restore staging.
@@ -116,6 +136,16 @@ Uses: `foundation`, `catalog`, `storage`
 | Module | Purpose | Doc |
 | --- | --- | --- |
 | `server/internal/people` | Package people is the face capability: detected faces of an Asset, their crops, and the face clusters a person sees as People. | [`server/internal/people/doc.go`](../../../server/internal/people/doc.go) |
+
+### Duplicates (`duplicates`)
+
+Duplicate detection over exact content and perceptual hashes, one pending group per connected component and owner, and the merge that keeps one Asset, unions the chosen metadata onto it, and moves the rest into repository trash.
+
+Uses: `foundation`, `media`, `catalog`, `storage`
+
+| Module | Purpose | Doc |
+| --- | --- | --- |
+| `server/internal/duplicates` | Package duplicates finds and resolves duplicate Assets within a repository. | [`server/internal/duplicates/doc.go`](../../../server/internal/duplicates/doc.go) |
 
 ### Storage (`storage`)
 

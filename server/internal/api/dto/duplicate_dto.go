@@ -73,7 +73,7 @@ type DetectDuplicatesResponseDTO struct {
 	GeneratedAt    time.Time `json:"generated_at" example:"2026-05-12T08:23:45Z"`
 }
 
-// MergeDuplicatePolicyDTO mirrors service.MergeMetadataPolicy. Each flag is
+// MergeDuplicatePolicyDTO mirrors duplicates.MergeMetadataPolicy. Each flag is
 // optional and defaults to the Apple Photos-style "union safe metadata" set.
 type MergeDuplicatePolicyDTO struct {
 	Albums      *bool `json:"albums,omitempty" example:"true"`

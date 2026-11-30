@@ -14,7 +14,7 @@ code-evidence:
 - server/internal/storage/directory_manager.go
 - server/internal/system/settings.go
 - server/internal/ingest/processors/transcode_task.go
-- server/internal/service/asset_service.go
+- server/internal/assets/service.go
 -->
 
 # 磁盘空间不足或性能下降

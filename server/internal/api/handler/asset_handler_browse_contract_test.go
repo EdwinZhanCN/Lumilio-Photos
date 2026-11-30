@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"server/internal/api/dto"
+	"server/internal/assets"
 	"server/internal/catalog/dbtypes"
-	"server/internal/service"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -61,18 +61,18 @@ func testBrowseStackItem(
 	t *testing.T,
 	stackID uuid.UUID,
 	kind dbtypes.StackKind,
-	cover service.BrowseMediaItem,
-	members []service.BrowseStackMember,
-	matched []service.BrowseStackMember,
-) service.BrowseItem {
+	cover assets.BrowseMediaItem,
+	members []assets.BrowseStackMember,
+	matched []assets.BrowseStackMember,
+) assets.BrowseItem {
 	t.Helper()
 
 	cover.StackID = stackID
 	cover.StackKind = kind
-	return service.BrowseItem{
-		Type: service.BrowseItemTypeStack,
+	return assets.BrowseItem{
+		Type: assets.BrowseItemTypeStack,
 		ID:   "stack:" + stackID.String(),
-		Stack: &service.BrowseStack{
+		Stack: &assets.BrowseStack{
 			StackID:        stackID,
 			Kind:           kind,
 			Cover:          cover,
@@ -82,11 +82,11 @@ func testBrowseStackItem(
 	}
 }
 
-func testBrowseMediaItem(t *testing.T, rawID, filename string) service.BrowseMediaItem {
+func testBrowseMediaItem(t *testing.T, rawID, filename string) assets.BrowseMediaItem {
 	t.Helper()
 
 	asset := testHandlerAsset(t, rawID, filename)
-	return service.BrowseMediaItem{
+	return assets.BrowseMediaItem{
 		MediaItemID:    asset.AssetID,
 		MediaKind:      "photo",
 		PrimaryAsset:   asset,
@@ -102,7 +102,7 @@ func TestAssetHandlerQueryAssets_StackModeCollapsed_ReturnsStackRows(t *testing.
 	cover := testBrowseMediaItem(t, "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "cover.jpg")
 	member := testBrowseMediaItem(t, "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", "member.jpg")
 
-	members := []service.BrowseStackMember{
+	members := []assets.BrowseStackMember{
 		{MediaItemID: cover.MediaItemID, PrimaryAssetID: cover.PrimaryAsset.AssetID},
 		{MediaItemID: member.MediaItemID, PrimaryAssetID: member.PrimaryAsset.AssetID},
 	}
@@ -110,21 +110,21 @@ func TestAssetHandlerQueryAssets_StackModeCollapsed_ReturnsStackRows(t *testing.
 
 	handler := &AssetHandler{
 		assetService: stubAssetService{
-			queryBrowseFn: func(_ context.Context, params service.QueryAssetsParams) (service.BrowseQueryResult, error) {
-				require.Equal(t, service.StackModeCollapsed, params.StackMode)
-				return service.BrowseQueryResult{
-					Items:           []service.BrowseItem{testBrowseStackItem(t, stackID, dbtypes.StackKindBurst, cover, members, matched)},
+			queryBrowseFn: func(_ context.Context, params assets.QueryAssetsParams) (assets.BrowseQueryResult, error) {
+				require.Equal(t, assets.StackModeCollapsed, params.StackMode)
+				return assets.BrowseQueryResult{
+					Items:           []assets.BrowseItem{testBrowseStackItem(t, stackID, dbtypes.StackKindBurst, cover, members, matched)},
 					TotalVisible:    1,
 					TotalMediaItems: 2,
 					TotalFiles:      3,
-					StackMode:       service.StackModeCollapsed,
+					StackMode:       assets.StackModeCollapsed,
 				}, nil
 			},
 		},
 	}
 
 	recorder := postJSON(t, "/api/v1/assets/list",
-		queryAssetsRequest(service.StackModeCollapsed, dto.AssetFilterDTO{}), handler.QueryAssets)
+		queryAssetsRequest(assets.StackModeCollapsed, dto.AssetFilterDTO{}), handler.QueryAssets)
 	require.Equal(t, http.StatusOK, recorder.Code)
 
 	var response dto.QueryAssetsResponseDTO
@@ -154,7 +154,7 @@ func TestAssetHandlerQueryAssets_StackModeCollapsed_ReturnsStackRows(t *testing.
 	require.Equal(t, 2, *response.TotalMediaItems)
 	require.NotNil(t, response.TotalFiles)
 	require.Equal(t, 3, *response.TotalFiles)
-	require.Equal(t, service.StackModeCollapsed, response.StackMode)
+	require.Equal(t, assets.StackModeCollapsed, response.StackMode)
 }
 
 func TestAssetHandlerQueryAssets_StackModeExpanded_ReturnsMediaItemRows(t *testing.T) {
@@ -170,24 +170,24 @@ func TestAssetHandlerQueryAssets_StackModeExpanded_ReturnsMediaItemRows(t *testi
 
 	handler := &AssetHandler{
 		assetService: stubAssetService{
-			queryBrowseFn: func(_ context.Context, params service.QueryAssetsParams) (service.BrowseQueryResult, error) {
-				require.Equal(t, service.StackModeExpanded, params.StackMode)
-				return service.BrowseQueryResult{
-					Items: []service.BrowseItem{
-						{Type: service.BrowseItemTypeMediaItem, ID: "media:" + first.MediaItemID.String(), MediaItem: &first},
-						{Type: service.BrowseItemTypeMediaItem, ID: "media:" + second.MediaItemID.String(), MediaItem: &second},
+			queryBrowseFn: func(_ context.Context, params assets.QueryAssetsParams) (assets.BrowseQueryResult, error) {
+				require.Equal(t, assets.StackModeExpanded, params.StackMode)
+				return assets.BrowseQueryResult{
+					Items: []assets.BrowseItem{
+						{Type: assets.BrowseItemTypeMediaItem, ID: "media:" + first.MediaItemID.String(), MediaItem: &first},
+						{Type: assets.BrowseItemTypeMediaItem, ID: "media:" + second.MediaItemID.String(), MediaItem: &second},
 					},
 					TotalVisible:    2,
 					TotalMediaItems: 2,
 					TotalFiles:      2,
-					StackMode:       service.StackModeExpanded,
+					StackMode:       assets.StackModeExpanded,
 				}, nil
 			},
 		},
 	}
 
 	recorder := postJSON(t, "/api/v1/assets/list",
-		queryAssetsRequest(service.StackModeExpanded, dto.AssetFilterDTO{}), handler.QueryAssets)
+		queryAssetsRequest(assets.StackModeExpanded, dto.AssetFilterDTO{}), handler.QueryAssets)
 	require.Equal(t, http.StatusOK, recorder.Code)
 
 	var response dto.QueryAssetsResponseDTO
@@ -209,7 +209,7 @@ func TestAssetHandlerQueryAssets_StackModeExpanded_ReturnsMediaItemRows(t *testi
 	require.Equal(t, 2, *response.TotalVisible)
 	require.NotNil(t, response.TotalMediaItems)
 	require.Equal(t, 2, *response.TotalMediaItems)
-	require.Equal(t, service.StackModeExpanded, response.StackMode)
+	require.Equal(t, assets.StackModeExpanded, response.StackMode)
 }
 
 func TestAssetHandlerQueryAssets_ReturnsCompositionFactsForBadges(t *testing.T) {
@@ -222,20 +222,20 @@ func TestAssetHandlerQueryAssets_ReturnsCompositionFactsForBadges(t *testing.T) 
 
 	handler := &AssetHandler{
 		assetService: stubAssetService{
-			queryBrowseFn: func(context.Context, service.QueryAssetsParams) (service.BrowseQueryResult, error) {
-				return service.BrowseQueryResult{
-					Items:           []service.BrowseItem{{Type: service.BrowseItemTypeMediaItem, ID: "media:" + pair.MediaItemID.String(), MediaItem: &pair}},
+			queryBrowseFn: func(context.Context, assets.QueryAssetsParams) (assets.BrowseQueryResult, error) {
+				return assets.BrowseQueryResult{
+					Items:           []assets.BrowseItem{{Type: assets.BrowseItemTypeMediaItem, ID: "media:" + pair.MediaItemID.String(), MediaItem: &pair}},
 					TotalVisible:    1,
 					TotalMediaItems: 1,
 					TotalFiles:      2,
-					StackMode:       service.StackModeCollapsed,
+					StackMode:       assets.StackModeCollapsed,
 				}, nil
 			},
 		},
 	}
 
 	recorder := postJSON(t, "/api/v1/assets/list",
-		queryAssetsRequest(service.StackModeCollapsed, dto.AssetFilterDTO{}), handler.QueryAssets)
+		queryAssetsRequest(assets.StackModeCollapsed, dto.AssetFilterDTO{}), handler.QueryAssets)
 	require.Equal(t, http.StatusOK, recorder.Code)
 
 	var response dto.QueryAssetsResponseDTO
@@ -255,24 +255,24 @@ func TestAssetHandlerQueryAssets_AcceptsCompositionAndStackFilters(t *testing.T)
 	composition := dto.MediaCompositionJPEGRAW
 	membership := dto.StackMembershipStacked
 
-	var captured service.QueryAssetsParams
+	var captured assets.QueryAssetsParams
 	handler := &AssetHandler{
 		assetService: stubAssetService{
-			queryBrowseFn: func(_ context.Context, params service.QueryAssetsParams) (service.BrowseQueryResult, error) {
+			queryBrowseFn: func(_ context.Context, params assets.QueryAssetsParams) (assets.BrowseQueryResult, error) {
 				captured = params
-				return service.BrowseQueryResult{Items: []service.BrowseItem{}, StackMode: params.StackMode}, nil
+				return assets.BrowseQueryResult{Items: []assets.BrowseItem{}, StackMode: params.StackMode}, nil
 			},
 		},
 	}
 
-	recorder := postJSON(t, "/api/v1/assets/list", queryAssetsRequest(service.StackModeCollapsed, dto.AssetFilterDTO{
+	recorder := postJSON(t, "/api/v1/assets/list", queryAssetsRequest(assets.StackModeCollapsed, dto.AssetFilterDTO{
 		MediaItem: &dto.MediaItemFilterDTO{Composition: &composition},
 		Stack:     &dto.StackFilterDTO{Membership: &membership, Kinds: []string{"burst", "manual"}},
 	}), handler.QueryAssets)
 
 	require.Equal(t, http.StatusOK, recorder.Code)
-	require.Equal(t, service.MediaCompositionJPEGRAW, captured.MediaComposition)
-	require.Equal(t, service.StackMembershipStacked, captured.StackMembership)
+	require.Equal(t, assets.MediaCompositionJPEGRAW, captured.MediaComposition)
+	require.Equal(t, assets.StackMembershipStacked, captured.StackMembership)
 	require.Equal(t, []string{"burst", "manual"}, captured.StackKinds)
 }
 
@@ -295,14 +295,14 @@ func TestAssetHandlerQueryAssets_RejectsInvalidBrowseFilters(t *testing.T) {
 	for name, filter := range cases {
 		t.Run(name, func(t *testing.T) {
 			handler := &AssetHandler{assetService: stubAssetService{
-				queryBrowseFn: func(context.Context, service.QueryAssetsParams) (service.BrowseQueryResult, error) {
+				queryBrowseFn: func(context.Context, assets.QueryAssetsParams) (assets.BrowseQueryResult, error) {
 					t.Fatal("service must not be called for an invalid filter")
-					return service.BrowseQueryResult{}, nil
+					return assets.BrowseQueryResult{}, nil
 				},
 			}}
 
 			recorder := postJSON(t, "/api/v1/assets/list",
-				queryAssetsRequest(service.StackModeCollapsed, filter), handler.QueryAssets)
+				queryAssetsRequest(assets.StackModeCollapsed, filter), handler.QueryAssets)
 			require.Equal(t, http.StatusBadRequest, recorder.Code)
 		})
 	}
@@ -324,15 +324,15 @@ func TestAssetHandlerSearchAssets_ReturnsFlatMediaItemRows(t *testing.T) {
 	first := testBrowseMediaItem(t, "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "a.jpg")
 	second := testBrowseMediaItem(t, "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", "b.jpg")
 
-	items := []service.BrowseItem{
-		{Type: service.BrowseItemTypeMediaItem, ID: "media:" + first.MediaItemID.String(), MediaItem: &first},
-		{Type: service.BrowseItemTypeMediaItem, ID: "media:" + second.MediaItemID.String(), MediaItem: &second},
+	items := []assets.BrowseItem{
+		{Type: assets.BrowseItemTypeMediaItem, ID: "media:" + first.MediaItemID.String(), MediaItem: &first},
+		{Type: assets.BrowseItemTypeMediaItem, ID: "media:" + second.MediaItemID.String(), MediaItem: &second},
 	}
 
 	handler := &AssetHandler{
 		assetService: stubAssetService{
-			searchBrowseFn: func(context.Context, service.SearchAssetsParams) (service.SearchBrowseResult, error) {
-				return service.SearchBrowseResult{
+			searchBrowseFn: func(context.Context, assets.SearchAssetsParams) (assets.SearchBrowseResult, error) {
+				return assets.SearchBrowseResult{
 					TopResults:             items[:1],
 					Results:                items,
 					ResultsTotalVisible:    2,
@@ -370,9 +370,9 @@ func TestAssetHandlerSearchAssets_RejectsStackModeInRequestBody(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	handler := &AssetHandler{assetService: stubAssetService{
-		searchBrowseFn: func(context.Context, service.SearchAssetsParams) (service.SearchBrowseResult, error) {
+		searchBrowseFn: func(context.Context, assets.SearchAssetsParams) (assets.SearchBrowseResult, error) {
 			t.Fatal("service must not be called for a request carrying stack_mode")
-			return service.SearchBrowseResult{}, nil
+			return assets.SearchBrowseResult{}, nil
 		},
 	}}
 
@@ -396,9 +396,9 @@ func TestAssetHandlerSearchAssets_ResponseOmitsStackMode(t *testing.T) {
 
 	handler := &AssetHandler{
 		assetService: stubAssetService{
-			searchBrowseFn: func(context.Context, service.SearchAssetsParams) (service.SearchBrowseResult, error) {
-				return service.SearchBrowseResult{
-					Results:                []service.BrowseItem{{Type: service.BrowseItemTypeMediaItem, ID: "media:" + item.MediaItemID.String(), MediaItem: &item}},
+			searchBrowseFn: func(context.Context, assets.SearchAssetsParams) (assets.SearchBrowseResult, error) {
+				return assets.SearchBrowseResult{
+					Results:                []assets.BrowseItem{{Type: assets.BrowseItemTypeMediaItem, ID: "media:" + item.MediaItemID.String(), MediaItem: &item}},
 					ResultsTotalVisible:    1,
 					ResultsTotalMediaItems: 1,
 				}, nil
@@ -421,9 +421,9 @@ func TestAssetHandlerSearchAssets_RejectsInvalidBrowseFilters(t *testing.T) {
 
 	unstacked := dto.StackMembershipUnstacked
 	handler := &AssetHandler{assetService: stubAssetService{
-		searchBrowseFn: func(context.Context, service.SearchAssetsParams) (service.SearchBrowseResult, error) {
+		searchBrowseFn: func(context.Context, assets.SearchAssetsParams) (assets.SearchBrowseResult, error) {
 			t.Fatal("service must not be called for an invalid filter")
-			return service.SearchBrowseResult{}, nil
+			return assets.SearchBrowseResult{}, nil
 		},
 	}}
 

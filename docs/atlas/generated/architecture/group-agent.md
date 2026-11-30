@@ -11,7 +11,7 @@ flowchart LR
     subgraph n_g_Used_by["Used by"]
         n_in_http[/"HTTP API"/]
         n_in_runtime[/"Server runtime"/]
-        n_in_service[/"Services"/]
+        n_in_sharing[/"Sharing"/]
     end
     subgraph n_g_Lumilio_Agent["Lumilio Agent"]
         n_server_internal_agent_core["agent/core"]
@@ -30,7 +30,7 @@ flowchart LR
     end
     n_in_http -.-> n_g_Lumilio_Agent
     n_in_runtime -.-> n_g_Lumilio_Agent
-    n_in_service -.-> n_g_Lumilio_Agent
+    n_in_sharing -.-> n_g_Lumilio_Agent
     n_server_internal_agent_core --> n_server_internal_agent_facets
     n_server_internal_agent_facets --> n_server_internal_agent_ref
     n_server_internal_agent_inject --> n_server_internal_agent_pins
@@ -42,7 +42,7 @@ flowchart LR
     n_g_Lumilio_Agent -.-> n_out_media
     n_g_Lumilio_Agent -.-> n_out_search
     classDef external stroke-dasharray:4 3
-    class n_in_http,n_in_runtime,n_in_service,n_out_catalog,n_out_domain,n_out_foundation,n_out_media,n_out_search external
+    class n_in_http,n_in_runtime,n_in_sharing,n_out_catalog,n_out_domain,n_out_foundation,n_out_media,n_out_search external
 ```
 
 ## Elements
@@ -51,7 +51,7 @@ flowchart LR
 | --- | --- | --- |
 | HTTP API |  | `group:http` |
 | Server runtime |  | `group:runtime` |
-| Services |  | `group:service` |
+| Sharing |  | `group:sharing` |
 | agent/core | Package core runs the Lumilio Agent. | `mod:server/internal/agent/core` [`server/internal/agent/core/doc.go`](../../../../server/internal/agent/core/doc.go) |
 | agent/facets | Package facets computes ref.FacetSummary aggregates over a ref snapshot. | `mod:server/internal/agent/facets` [`server/internal/agent/facets/doc.go`](../../../../server/internal/agent/facets/doc.go) |
 | agent/inject | Package inject materializes ask-time context and mention bindings into the session ref ledger and a fixed-schema, explicitly untrusted data message. | `mod:server/internal/agent/inject` [`server/internal/agent/inject/doc.go`](../../../../server/internal/agent/inject/doc.go) |

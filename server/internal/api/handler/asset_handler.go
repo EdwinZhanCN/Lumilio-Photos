@@ -9,6 +9,7 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/dto"
+	"server/internal/assets"
 	"server/internal/auth"
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/repo"
@@ -16,7 +17,7 @@ import (
 	"server/internal/ingest/upload"
 	"server/internal/lumen"
 	"server/internal/search/indexing"
-	"server/internal/service"
+	"server/internal/stacks"
 	"server/internal/storage"
 	roelocations "server/internal/storage/locations"
 	"server/internal/system"
@@ -27,11 +28,11 @@ import (
 
 // AssetHandler handles HTTP requests for asset management
 type AssetHandler struct {
-	assetService       service.AssetService
+	assetService       assets.Service
 	trashRetentionDays int
 	authService        *auth.Service
 	indexingService    indexing.Service
-	stackService       service.StackService
+	stackService       stacks.Service
 	queries            *repo.Queries
 	readQueries        *repo.Queries
 	reader             *catalogtx.Reader
@@ -50,10 +51,10 @@ type AssetHandler struct {
 
 // NewAssetHandler creates a new AssetHandler instance
 func NewAssetHandler(
-	assetService service.AssetService,
+	assetService assets.Service,
 	authService *auth.Service,
 	indexingService indexing.Service,
-	stackService service.StackService,
+	stackService stacks.Service,
 	queries *repo.Queries,
 	writer *catalogtx.Writer,
 	readQueries *repo.Queries,

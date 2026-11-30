@@ -15,13 +15,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"server/config"
+	"server/internal/assets"
 	"server/internal/auth"
 	"server/internal/catalog"
 	"server/internal/catalog/repo"
 	"server/internal/foundation/settings"
 	"server/internal/foundation/testutil"
 	"server/internal/lumen"
-	"server/internal/service"
 )
 
 type albumBioClipTestFixture struct {
@@ -50,7 +50,7 @@ func newAlbumBioClipTestFixture(t *testing.T) *albumBioClipTestFixture {
 	)
 	require.NoError(t, err)
 
-	albumSvc := service.NewAlbumService(database.Queries)
+	albumSvc := assets.NewAlbumService(database.Queries)
 	handler := NewAlbumHandler(
 		&albumSvc,
 		database.Queries,

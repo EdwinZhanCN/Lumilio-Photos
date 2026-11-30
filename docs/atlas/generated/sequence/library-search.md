@@ -11,7 +11,7 @@ sequenceDiagram
     autonumber
     participant n_web as Assets search (Web)
     participant n_handler as AssetHandler
-    participant n_service as AssetService
+    participant n_assets as assets.Service
     participant n_semantic as Embedding retriever
     participant n_lumen as Home Native node
     participant n_vec as Vec1 vector index
@@ -19,20 +19,20 @@ sequenceDiagram
     participant n_place as Place retriever (FTS5)
     participant n_catalog as Catalog reader
     n_web->>n_handler: POST /assets/search {query, filter}
-    n_handler->>n_service: SearchBrowseItems
+    n_handler->>n_assets: SearchBrowseItems
     par every channel is self-thresholded
-        n_service->>n_semantic: RetrieveSet (calibrated cutoff)
+        n_assets->>n_semantic: RetrieveSet (calibrated cutoff)
         n_semantic->>n_lumen: embed query text in the default index's embedding space
         n_semantic->>n_vec: KNN in the active embedding space, cosine floor
     and OCR
-        n_service->>n_ocr: strict-then-relaxed Bleve match
+        n_assets->>n_ocr: strict-then-relaxed Bleve match
     and place
-        n_service->>n_place: FTS match on place names
+        n_assets->>n_place: FTS match on place names
     and filename
-        n_service->>n_catalog: filename match, one primary per media item
+        n_assets->>n_catalog: filename match, one primary per media item
     end
-    n_service->>n_service: weighted RRF (semantic 1.0, place 0.8, OCR 0.7, filename 0.6)
-    n_service->>n_catalog: hydrate the ranked media items in the requested lifecycle state
+    n_assets->>n_assets: weighted RRF (semantic 1.0, place 0.8, OCR 0.7, filename 0.6)
+    n_assets->>n_catalog: hydrate the ranked media items in the requested lifecycle state
     n_handler-->>n_web: best results (top-N by confidence) + full set under the chosen sort
 ```
 
@@ -42,7 +42,7 @@ sequenceDiagram
 | --- | --- |
 | Assets search (Web) | `ts:useAssetsSearch` [`web/src/features/assets/api/useAssetsSearch.ts`](../../../../web/src/features/assets/api/useAssetsSearch.ts) |
 | AssetHandler | `go:handler.AssetHandler.SearchAssets` [`server/internal/api/handler/asset_query_handler.go`](../../../../server/internal/api/handler/asset_query_handler.go) |
-| AssetService | `go:service.AssetService` [`server/internal/service/asset_service.go`](../../../../server/internal/service/asset_service.go) |
+| assets.Service | `go:assets.Service` [`server/internal/assets/service.go`](../../../../server/internal/assets/service.go) |
 | Embedding retriever | `go:search.EmbeddingRetriever` [`server/internal/search/retrievers.go`](../../../../server/internal/search/retrievers.go) |
 | Home Native node | `go:server/internal/lumen.Service` [`server/internal/lumen/service.go`](../../../../server/internal/lumen/service.go) |
 | Vec1 vector index | `sql:search_embeddings_vec` [`server/migrations/000001_storage_baseline.up.sql`](../../../../server/migrations/000001_storage_baseline.up.sql) |
@@ -55,15 +55,15 @@ sequenceDiagram
 | # | From → To | Message | Anchor |
 | --- | --- | --- | --- |
 | 1 | web → handler | POST /assets/search {query, filter} | `api:POST /api/v1/assets/search` [`server/docs/swagger.yaml`](../../../../server/docs/swagger.yaml) |
-| 2 | handler → service | SearchBrowseItems | `go:service.AssetService.SearchBrowseItems` [`server/internal/service/asset_service.go`](../../../../server/internal/service/asset_service.go) |
-| 3 | service → semantic | _par every channel is self-thresholded_ — RetrieveSet (calibrated cutoff) | `go:search.EmbeddingRetriever.RetrieveSet` [`server/internal/search/setretrieve.go`](../../../../server/internal/search/setretrieve.go) |
+| 2 | handler → assets | SearchBrowseItems | `go:assets.Service.SearchBrowseItems` [`server/internal/assets/service.go`](../../../../server/internal/assets/service.go) |
+| 3 | assets → semantic | _par every channel is self-thresholded_ — RetrieveSet (calibrated cutoff) | `go:search.EmbeddingRetriever.RetrieveSet` [`server/internal/search/setretrieve.go`](../../../../server/internal/search/setretrieve.go) |
 | 4 | semantic → lumen | _par every channel is self-thresholded_ — embed query text in the default index's embedding space | `go:server/internal/lumen.Service.SemanticTextEmbed` [`server/internal/lumen/service.go`](../../../../server/internal/lumen/service.go) |
 | 5 | semantic → vec | _par every channel is self-thresholded_ — KNN in the active embedding space, cosine floor |  |
-| 6 | service → ocr | _else OCR_ — strict-then-relaxed Bleve match | `go:search.BleveOCRRetriever.Retrieve` [`server/internal/search/retrievers.go`](../../../../server/internal/search/retrievers.go) |
-| 7 | service → place | _else place_ — FTS match on place names | `go:search.NewPlaceRetriever` [`server/internal/search/retrievers.go`](../../../../server/internal/search/retrievers.go) |
-| 8 | service → catalog | _else filename_ — filename match, one primary per media item | `go:repo.Queries.GetMediaItemRefsUnified` [`server/internal/catalog/repo/assets_01.sql.go`](../../../../server/internal/catalog/repo/assets_01.sql.go) |
-| 9 | service → service | weighted RRF (semantic 1.0, place 0.8, OCR 0.7, filename 0.6) | `go:search.FuseSet` [`server/internal/search/setretrieve.go`](../../../../server/internal/search/setretrieve.go) |
-| 10 | service → catalog | hydrate the ranked media items in the requested lifecycle state | `go:service.assetService.browseItemsForMediaRefs` [`server/internal/service/asset_browse_service.go`](../../../../server/internal/service/asset_browse_service.go) |
+| 6 | assets → ocr | _else OCR_ — strict-then-relaxed Bleve match | `go:search.BleveOCRRetriever.Retrieve` [`server/internal/search/retrievers.go`](../../../../server/internal/search/retrievers.go) |
+| 7 | assets → place | _else place_ — FTS match on place names | `go:search.NewPlaceRetriever` [`server/internal/search/retrievers.go`](../../../../server/internal/search/retrievers.go) |
+| 8 | assets → catalog | _else filename_ — filename match, one primary per media item | `go:repo.Queries.GetMediaItemRefsUnified` [`server/internal/catalog/repo/assets_01.sql.go`](../../../../server/internal/catalog/repo/assets_01.sql.go) |
+| 9 | assets → assets | weighted RRF (semantic 1.0, place 0.8, OCR 0.7, filename 0.6) | `go:search.FuseSet` [`server/internal/search/setretrieve.go`](../../../../server/internal/search/setretrieve.go) |
+| 10 | assets → catalog | hydrate the ranked media items in the requested lifecycle state | `go:assets.assetService.browseItemsForMediaRefs` [`server/internal/assets/browse.go`](../../../../server/internal/assets/browse.go) |
 | 11 | handler → web | best results (top-N by confidence) + full set under the chosen sort |  |
 
 ## No TopK anywhere

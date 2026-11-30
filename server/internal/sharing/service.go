@@ -1,4 +1,4 @@
-package service
+package sharing
 
 import (
 	"context"
@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"server/internal/agent/pins"
+	"server/internal/assets"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/foundation/secretbox"
@@ -31,7 +32,7 @@ const (
 	ShareLinkMaxAssets = 5000
 )
 
-// Errors returned by ShareLinkService. Handlers map these to HTTP responses;
+// Errors returned by Service. Handlers map these to HTTP responses;
 // ResolvePublic intentionally collapses "expired"/"revoked"/"unknown token"
 // into the same ErrShareLinkNotFound so public probing can't distinguish them.
 var (
@@ -73,10 +74,10 @@ type ShareLinkUpdateParams struct {
 	ExtendDays       *int
 }
 
-// ShareLinkService resolves share sources into asset snapshots, issues and
+// Service resolves share sources into asset snapshots, issues and
 // validates share tokens, and serves both owner-facing management operations
 // and public (token-authorized) share operations.
-type ShareLinkService interface {
+type Service interface {
 	Create(ctx context.Context, params ShareLinkCreateParams) (repo.ShareLink, string, error)
 	List(ctx context.Context, ownerID int32) ([]repo.ShareLink, error)
 	Get(ctx context.Context, ownerID int32, shareID uuid.UUID) (repo.ShareLink, error)
@@ -89,8 +90,8 @@ type ShareLinkService interface {
 	ResolvePublic(ctx context.Context, rawToken string) (repo.ShareLink, error)
 	RecordView(ctx context.Context, shareID uuid.UUID) error
 	// PublicAssetSource wraps a resolved share's asset snapshot for reuse with
-	// AssetService.QueryBrowseItems, the same source-scoping mechanism pins use.
-	PublicAssetSource(link repo.ShareLink) *AssetSetSource
+	// assets.Service.QueryBrowseItems, the same source-scoping mechanism pins use.
+	PublicAssetSource(link repo.ShareLink) *assets.AssetSetSource
 	// AssetInShare is the membership check every public media handler must
 	// pass before serving a specific asset's thumbnail/video/audio/original.
 	AssetInShare(link repo.ShareLink, assetID uuid.UUID) bool
@@ -138,19 +139,19 @@ func (s *shareLinkService) CreateResolvedSnapshotTx(ctx context.Context, tx *sql
 
 type shareLinkService struct {
 	queries      *repo.Queries
-	assetService AssetService
+	assetService assets.Service
 	pins         *pins.Service
 	hmacKey      []byte
 }
 
-// NewShareLinkService constructs the share link service. secretKeyPath is the
+// New constructs the share link service. secretKeyPath is the
 // configured auth.secret_key_file path;
 // the token-hashing key is derived from the same root secret used for
 // JWT/media-token signing (see server/internal/auth.New), under its
 // own scope so a leaked share-hashing key can't be used to forge auth tokens
 // and vice versa. A secret key initialization failure is returned, matching
 // auth.New, so startup reports a diagnosable error instead of panicking.
-func NewShareLinkService(queries *repo.Queries, assetService AssetService, pinService *pins.Service, secretKeyPath string) (*shareLinkService, error) {
+func New(queries *repo.Queries, assetService assets.Service, pinService *pins.Service, secretKeyPath string) (*shareLinkService, error) {
 	rootSecret, err := secretbox.LoadOrCreateLumilioSecretKey(strings.TrimSpace(secretKeyPath))
 	if err != nil {
 		return nil, fmt.Errorf("initialize share link root secret key: %w", err)
@@ -191,7 +192,7 @@ func parseInt32Ref(ref *string) (int32, error) {
 // resolveSourceAssetIDs materializes a source into a concrete snapshot of
 // asset IDs at creation time (the doc's "snapshot, not live query" decision).
 // Every kind reuses the same authorization-scoped query paths the rest of the
-// app already uses (AssetService.QueryAssets / pins.Service.AssetIDs) so a
+// app already uses (assets.Service.QueryAssets / pins.Service.AssetIDs) so a
 // share can never see more than its owner already could.
 func (s *shareLinkService) resolveSourceAssetIDs(ctx context.Context, ownerID int32, ownerScope *int32, kind string, ref *string, explicitIDs []uuid.UUID) ([]uuid.UUID, error) {
 	switch kind {
@@ -202,19 +203,19 @@ func (s *shareLinkService) resolveSourceAssetIDs(ctx context.Context, ownerID in
 		if err != nil {
 			return nil, err
 		}
-		return s.resolveByQuery(ctx, QueryAssetsParams{OwnerID: ownerScope, AlbumID: &albumID, SortBy: "date_captured", Limit: ShareLinkMaxAssets})
+		return s.resolveByQuery(ctx, assets.QueryAssetsParams{OwnerID: ownerScope, AlbumID: &albumID, SortBy: "date_captured", Limit: ShareLinkMaxAssets})
 	case "person":
 		personID, err := parseInt32Ref(ref)
 		if err != nil {
 			return nil, err
 		}
-		return s.resolveByQuery(ctx, QueryAssetsParams{OwnerID: ownerScope, PersonID: &personID, SortBy: "date_captured", Limit: ShareLinkMaxAssets})
+		return s.resolveByQuery(ctx, assets.QueryAssetsParams{OwnerID: ownerScope, PersonID: &personID, SortBy: "date_captured", Limit: ShareLinkMaxAssets})
 	case "utility_query":
 		if ref == nil || strings.TrimSpace(*ref) == "" {
 			return nil, fmt.Errorf("%w: utility_query source requires source_ref (tag name)", ErrShareLinkInvalidSource)
 		}
 		tagSource := "zeroshot"
-		return s.resolveByQuery(ctx, QueryAssetsParams{OwnerID: ownerScope, TagName: ref, TagSource: &tagSource, SortBy: "date_captured", Limit: ShareLinkMaxAssets})
+		return s.resolveByQuery(ctx, assets.QueryAssetsParams{OwnerID: ownerScope, TagName: ref, TagSource: &tagSource, SortBy: "date_captured", Limit: ShareLinkMaxAssets})
 	case "pin":
 		if ref == nil || strings.TrimSpace(*ref) == "" {
 			return nil, fmt.Errorf("%w: pin source requires source_ref (pin id)", ErrShareLinkInvalidSource)
@@ -244,7 +245,7 @@ func (s *shareLinkService) resolveSourceAssetIDs(ctx context.Context, ownerID in
 	}
 }
 
-func (s *shareLinkService) resolveByQuery(ctx context.Context, params QueryAssetsParams) ([]uuid.UUID, error) {
+func (s *shareLinkService) resolveByQuery(ctx context.Context, params assets.QueryAssetsParams) ([]uuid.UUID, error) {
 	assets, total, err := s.assetService.QueryAssets(ctx, params)
 	if err != nil {
 		return nil, err
@@ -475,9 +476,9 @@ func (s *shareLinkService) RecordView(ctx context.Context, shareID uuid.UUID) er
 	return s.queries.IncrementShareLinkView(ctx, shareID)
 }
 
-func (s *shareLinkService) PublicAssetSource(link repo.ShareLink) *AssetSetSource {
-	return &AssetSetSource{
-		Kind:                  AssetSetSourceShareLink,
+func (s *shareLinkService) PublicAssetSource(link repo.ShareLink) *assets.AssetSetSource {
+	return &assets.AssetSetSource{
+		Kind:                  assets.AssetSetSourceShareLink,
 		AssetIDs:              append([]uuid.UUID(nil), link.AssetIds...),
 		PreserveSnapshotOrder: true,
 	}

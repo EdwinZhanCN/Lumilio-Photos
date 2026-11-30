@@ -12,12 +12,12 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/dto"
+	"server/internal/assets"
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/lumen"
 	"server/internal/search/indexing"
-	"server/internal/service"
 	"server/internal/species"
 	"server/internal/system"
 	"server/internal/work/pipeline"
@@ -172,7 +172,7 @@ func toScopedAlbumListItemDTO(row repo.GetAlbumsByUserScopedRow) dto.GetAlbumRes
 }
 
 type AlbumHandler struct {
-	albumService    *service.AlbumService
+	albumService    *assets.AlbumService
 	queries         *repo.Queries
 	writer          *catalogtx.Writer
 	settingsService system.SettingsService
@@ -181,7 +181,7 @@ type AlbumHandler struct {
 
 // NewAlbumHandler creates a new album handler
 func NewAlbumHandler(
-	albumService *service.AlbumService,
+	albumService *assets.AlbumService,
 	queries *repo.Queries,
 	writer *catalogtx.Writer,
 	settingsService system.SettingsService,

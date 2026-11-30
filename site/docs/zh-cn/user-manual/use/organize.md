@@ -13,7 +13,7 @@ verification_status: "verified-with-todo"
 code-evidence:
 - web/src/features/collections
 - server/internal/catalog/repo/queries/albums.sql
-- server/internal/service/asset_service.go
+- server/internal/assets/service.go
 -->
 
 # 组织媒体

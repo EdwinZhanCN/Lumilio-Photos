@@ -19,8 +19,8 @@ import (
 	"server/internal/api"
 	"server/internal/api/dto"
 	"server/internal/api/problem"
+	"server/internal/assets"
 	"server/internal/catalog/catalogtx"
-	"server/internal/service"
 
 	"github.com/cloudwego/eino/adk"
 	"github.com/gin-gonic/gin"
@@ -38,11 +38,11 @@ type AgentHandler struct {
 	refStore     ref.Store
 	libraries    *core.AuthorizedLibraryFactory
 	pins         *pins.Service
-	assetService service.AssetService
+	assetService assets.Service
 }
 
 // NewAgentHandler creates a new agent handler
-func NewAgentHandler(agentService core.AgentService, refStore ref.Store, libraries *core.AuthorizedLibraryFactory, pinService *pins.Service, assetService service.AssetService) *AgentHandler {
+func NewAgentHandler(agentService core.AgentService, refStore ref.Store, libraries *core.AuthorizedLibraryFactory, pinService *pins.Service, assetService assets.Service) *AgentHandler {
 	return &AgentHandler{
 		agentService: agentService,
 		refStore:     refStore,

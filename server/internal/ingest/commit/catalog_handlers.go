@@ -9,14 +9,15 @@ import (
 	"strings"
 	"time"
 
+	"server/internal/assets"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/event"
 	"server/internal/people"
 	"server/internal/places"
 	"server/internal/search/indexing"
-	"server/internal/service"
 	"server/internal/species"
+	"server/internal/stacks"
 	storageartifact "server/internal/storage/artifact"
 	"server/internal/storage/assetsidecar"
 	"server/internal/work/pipeline"
@@ -235,7 +236,7 @@ func applyAssetStack(ctx context.Context, tx *sql.Tx, payload AssetStackApplied)
 	if err != nil {
 		return 0, err
 	}
-	if _, err := service.ApplyAutoDetectStacksTx(ctx, tx, queries, occurrence.RepositoryID); err != nil {
+	if _, err := stacks.ApplyAutoDetectStacksTx(ctx, tx, queries, occurrence.RepositoryID); err != nil {
 		return 0, err
 	}
 	return OutcomeApplied, nil
@@ -396,7 +397,7 @@ func applyAssetMetadata(ctx context.Context, tx *sql.Tx, payload AssetMetadataAp
 	if applied >= desired {
 		return OutcomeDuplicate, nil
 	}
-	if err := service.ApplyAssetExtractedMetadataTx(ctx, tx, repo.New(tx), payload.AssetID, payload.Metadata, payload.Common, json.RawMessage(payload.ExifRaw), payload.ComponentRelation); err != nil {
+	if err := assets.ApplyAssetExtractedMetadataTx(ctx, tx, repo.New(tx), payload.AssetID, payload.Metadata, payload.Common, json.RawMessage(payload.ExifRaw), payload.ComponentRelation); err != nil {
 		return 0, err
 	}
 	return OutcomeApplied, nil

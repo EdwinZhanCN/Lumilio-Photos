@@ -10,7 +10,7 @@ import (
 	"server/internal/api"
 	"server/internal/api/dto"
 	"server/internal/catalog/repo"
-	"server/internal/service"
+	"server/internal/duplicates"
 	"server/internal/storage/trash"
 
 	"github.com/gin-gonic/gin"
@@ -20,12 +20,12 @@ import (
 // DuplicateHandler exposes the Utilities Rail "Duplicates" feature: detection,
 // review, merge, and dismiss endpoints used by the frontend Duplicates page.
 type DuplicateHandler struct {
-	duplicateService service.DuplicateService
+	duplicateService duplicates.Service
 	queries          *repo.Queries
 }
 
 // NewDuplicateHandler builds the handler with its required collaborators.
-func NewDuplicateHandler(duplicateService service.DuplicateService, queries *repo.Queries) *DuplicateHandler {
+func NewDuplicateHandler(duplicateService duplicates.Service, queries *repo.Queries) *DuplicateHandler {
 	return &DuplicateHandler{
 		duplicateService: duplicateService,
 		queries:          queries,
@@ -81,7 +81,7 @@ func (h *DuplicateHandler) ListDuplicateGroups(c *gin.Context) {
 
 	status := strings.TrimSpace(c.Query("status"))
 	if status == "" {
-		status = service.DuplicateStatusPending
+		status = duplicates.DuplicateStatusPending
 	}
 	if !isValidDuplicateStatus(status) {
 		api.WriteProblem(c, api.BadRequest(errors.New("invalid status")))
@@ -90,7 +90,7 @@ func (h *DuplicateHandler) ListDuplicateGroups(c *gin.Context) {
 
 	limit, offset := parseDuplicatePagination(c)
 
-	result, err := h.duplicateService.ListGroups(c.Request.Context(), service.ListDuplicateGroupsParams{
+	result, err := h.duplicateService.ListGroups(c.Request.Context(), duplicates.ListDuplicateGroupsParams{
 		RepositoryID: repoID,
 		OwnerID:      ownerScopeID(c),
 		Status:       status,
@@ -136,7 +136,7 @@ func (h *DuplicateHandler) GetDuplicateGroup(c *gin.Context) {
 	}
 	detail, err := h.duplicateService.GetGroup(c.Request.Context(), groupID, ownerScopeID(c))
 	if err != nil {
-		if errors.Is(err, service.ErrDuplicateGroupNotFound) {
+		if errors.Is(err, duplicates.ErrDuplicateGroupNotFound) {
 			api.WriteProblem(c, api.NotFound(err))
 			return
 		}
@@ -144,7 +144,7 @@ func (h *DuplicateHandler) GetDuplicateGroup(c *gin.Context) {
 		api.WriteProblem(c, api.Internal(err))
 		return
 	}
-	groups, err := h.materializeGroups(c.Request.Context(), []service.DuplicateGroupDetail{detail}, true)
+	groups, err := h.materializeGroups(c.Request.Context(), []duplicates.DuplicateGroupDetail{detail}, true)
 	if err != nil {
 		log.Printf("materialize duplicate group failed: %v", err)
 		api.WriteProblem(c, api.Internal(err))
@@ -226,17 +226,17 @@ func (h *DuplicateHandler) MergeDuplicateGroup(c *gin.Context) {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
 	}
-	duplicates := make([]uuid.UUID, 0, len(req.DuplicateAssetIDs))
+	duplicateIDs := make([]uuid.UUID, 0, len(req.DuplicateAssetIDs))
 	for _, raw := range req.DuplicateAssetIDs {
 		id, parseErr := uuid.Parse(raw)
 		if parseErr != nil {
 			api.WriteProblem(c, api.BadRequest(parseErr))
 			return
 		}
-		duplicates = append(duplicates, id)
+		duplicateIDs = append(duplicateIDs, id)
 	}
 
-	policy := service.DefaultMergePolicy()
+	policy := duplicates.DefaultMergePolicy()
 	if req.Policy != nil {
 		applyPolicyFlag(&policy.Albums, req.Policy.Albums)
 		applyPolicyFlag(&policy.Tags, req.Policy.Tags)
@@ -246,10 +246,10 @@ func (h *DuplicateHandler) MergeDuplicateGroup(c *gin.Context) {
 		applyPolicyFlag(&policy.Faces, req.Policy.Faces)
 	}
 
-	result, err := h.duplicateService.MergeGroup(c.Request.Context(), service.MergeGroupParams{
+	result, err := h.duplicateService.MergeGroup(c.Request.Context(), duplicates.MergeGroupParams{
 		GroupID:           groupID,
 		KeeperAssetID:     keeperID,
-		DuplicateAssetIDs: duplicates,
+		DuplicateAssetIDs: duplicateIDs,
 		Policy:            policy,
 		RequireOwner:      ownerScopeID(c),
 		Trash:             trashRequestFrom(c),
@@ -258,11 +258,11 @@ func (h *DuplicateHandler) MergeDuplicateGroup(c *gin.Context) {
 		switch {
 		case errors.Is(err, trash.ErrRejected):
 			writeTrashProblem(c, err)
-		case errors.Is(err, service.ErrDuplicateGroupNotFound):
+		case errors.Is(err, duplicates.ErrDuplicateGroupNotFound):
 			api.WriteProblem(c, api.NotFound(err))
-		case errors.Is(err, service.ErrDuplicateGroupAlreadyResolved):
+		case errors.Is(err, duplicates.ErrDuplicateGroupAlreadyResolved):
 			api.WriteProblem(c, api.StatusProblem(409, err))
-		case errors.Is(err, service.ErrDuplicateKeeperInvalid):
+		case errors.Is(err, duplicates.ErrDuplicateKeeperInvalid):
 			api.WriteProblem(c, api.BadRequest(err))
 		default:
 			log.Printf("merge duplicate group failed: %v", err)
@@ -302,9 +302,9 @@ func (h *DuplicateHandler) DismissDuplicateGroup(c *gin.Context) {
 	}
 	if err := h.duplicateService.DismissGroup(c.Request.Context(), groupID, ownerScopeID(c)); err != nil {
 		switch {
-		case errors.Is(err, service.ErrDuplicateGroupNotFound):
+		case errors.Is(err, duplicates.ErrDuplicateGroupNotFound):
 			api.WriteProblem(c, api.NotFound(err))
-		case errors.Is(err, service.ErrDuplicateGroupAlreadyResolved):
+		case errors.Is(err, duplicates.ErrDuplicateGroupAlreadyResolved):
 			api.WriteProblem(c, api.StatusProblem(409, err))
 		default:
 			log.Printf("dismiss duplicate group failed: %v", err)
@@ -324,7 +324,7 @@ func (h *DuplicateHandler) DismissDuplicateGroup(c *gin.Context) {
 // attached when includeEdges is true (the list endpoint omits it).
 func (h *DuplicateHandler) materializeGroups(
 	ctx context.Context,
-	details []service.DuplicateGroupDetail,
+	details []duplicates.DuplicateGroupDetail,
 	includeEdges bool,
 ) ([]dto.DuplicateGroupDTO, error) {
 	if len(details) == 0 {
@@ -362,7 +362,7 @@ func (h *DuplicateHandler) materializeGroups(
 	return out, nil
 }
 
-func toDuplicateSummaryDTO(s service.DuplicateSummary) dto.DuplicateSummaryDTO {
+func toDuplicateSummaryDTO(s duplicates.DuplicateSummary) dto.DuplicateSummaryDTO {
 	return dto.DuplicateSummaryDTO{
 		PendingGroups:     s.PendingGroups,
 		MergedGroups:      s.MergedGroups,
@@ -375,7 +375,7 @@ func toDuplicateSummaryDTO(s service.DuplicateSummary) dto.DuplicateSummaryDTO {
 }
 
 func toDuplicateGroupDTO(
-	d service.DuplicateGroupDetail,
+	d duplicates.DuplicateGroupDetail,
 	assets map[uuid.UUID]repo.Asset,
 	includeEdges bool,
 ) dto.DuplicateGroupDTO {
@@ -477,9 +477,9 @@ func parseDuplicatePagination(c *gin.Context) (int, int) {
 
 func isValidDuplicateStatus(status string) bool {
 	switch status {
-	case service.DuplicateStatusPending,
-		service.DuplicateStatusMerged,
-		service.DuplicateStatusDismissed:
+	case duplicates.DuplicateStatusPending,
+		duplicates.DuplicateStatusMerged,
+		duplicates.DuplicateStatusDismissed:
 		return true
 	default:
 		return false

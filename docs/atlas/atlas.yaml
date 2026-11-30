@@ -140,8 +140,7 @@ groups:
       model may call over the catalog.
 
   # Business capabilities (server-structure plan): one group per capability
-  # package, with a declared, acyclic graph between them. The service group
-  # is the remainder until B8 deletes it.
+  # package, with a declared, acyclic graph between them.
   - id: music
     title: Music
     side: server
@@ -230,22 +229,54 @@ groups:
       commit coordinator calls and queues the bounded rebuilds that refill
       them.
 
-  - id: service
-    title: Services
+  - id: assets
+    title: Assets
     side: server
-    match:
-      - server/internal/service
-    uses: [foundation, media, catalog, work, domain, storage, agent, music, lumen, search]
+    match: [server/internal/assets/**]
+    uses: [foundation, media, catalog, work, domain, storage, music, lumen, search]
     summary: >-
-      Business logic behind the HTTP API not yet moved into a capability
-      package: assets, albums, stacks, duplicates, share links, and search
-      orchestration.
+      Assets as the user sees them: reads, browse items grouped into media
+      items and stacks, user metadata (rating, liked, description, tags),
+      albums, Delete and Restore through the repository trash, folder and tag
+      summaries, featured photos, and library search orchestration, plus the
+      activation and extracted-metadata writers the commit coordinator calls.
+
+  - id: duplicates
+    title: Duplicates
+    side: server
+    match: [server/internal/duplicates/**]
+    uses: [foundation, media, catalog, storage]
+    summary: >-
+      Duplicate detection over exact content and perceptual hashes, one
+      pending group per connected component and owner, and the merge that
+      keeps one Asset, unions the chosen metadata onto it, and moves the rest
+      into repository trash.
+
+  - id: stacks
+    title: Stacks
+    side: server
+    match: [server/internal/stacks/**]
+    uses: [foundation, catalog, domain, duplicates]
+    summary: >-
+      Logical media items and presentation stacks: RAW/JPEG pairs, edited
+      iterations, live photos, bursts, and manual stacks, detected per owner
+      and normalized after every membership change.
+
+  - id: sharing
+    title: Sharing
+    side: server
+    match: [server/internal/sharing/**]
+    uses: [foundation, catalog, agent, assets]
+    summary: >-
+      Share links: owner-scoped Asset snapshots resolved from an album,
+      person, tag query, explicit selection, or pinned Agent widget, served
+      publicly to whoever holds the hashed, expiring token.
 
   - id: ingest
     title: Ingest and execution
     side: server
     match: [server/internal/ingest/**]
-    uses: [foundation, media, catalog, work, domain, storage, species, lumen, people, places, search, service]
+    uses: [foundation, media, catalog, work, domain, storage, species, lumen, people, places, search, assets, stacks]
     summary: >-
       Everything that moves bytes and background results into the catalog:
       staged sourcing for upload and cloud import, the River workers and
@@ -256,7 +287,7 @@ groups:
     title: HTTP API
     side: server
     match: [server/internal/api/**]
-    uses: [foundation, media, catalog, work, domain, storage, agent, music, species, auth, lumen, system, people, places, search, service, ingest]
+    uses: [foundation, media, catalog, work, domain, storage, agent, music, species, auth, lumen, system, people, places, search, assets, duplicates, stacks, sharing, ingest]
     summary: >-
       The transport edge: router and auth boundaries, handlers, DTOs, RFC 9457
       Problem responses, rate limiting, request-origin policy, and the
@@ -269,7 +300,7 @@ groups:
       - server
       - server/app
       - server/cmd
-    uses: [foundation, media, catalog, work, domain, storage, agent, music, species, auth, lumen, system, people, places, search, service, ingest, http]
+    uses: [foundation, media, catalog, work, domain, storage, agent, music, species, auth, lumen, system, people, places, search, assets, duplicates, stacks, sharing, ingest, http]
     summary: >-
       Process composition: the CLI entry point, the Docker entrypoint, and
       server/app, the only place that wires every subsystem together and owns
@@ -756,7 +787,7 @@ invariants:
         - go:server/internal/event.TestMixedEventResolutionAndRebuildExcludeAudio
     - title: ML and LLM are optional.
       enforced_by:
-        - go:server/internal/service.TestSearchAssets_FusedSet_SemanticDegradedStillReturnsResults
+        - go:server/internal/assets.TestSearchAssets_FusedSet_SemanticDegradedStillReturnsResults
         - go:server/internal/api/handler.TestAssetHandlerSearchAssets_ReturnsDegradedResultsWithout503
         - go:server/internal/lumen.TestNewLumenServiceFromAppConfigDisabled
     - title: The Desktop App supervises, it does not reimplement.

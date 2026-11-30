@@ -1,4 +1,4 @@
-package service
+package assets
 
 import (
 	"context"
@@ -47,8 +47,8 @@ var (
 	ErrInvalidImageQuery    = errors.New("invalid image query")
 )
 
-// AssetService defines the interface for asset-related operations
-type AssetService interface {
+// Service defines the interface for asset-related operations
+type Service interface {
 	GetAsset(ctx context.Context, id uuid.UUID) (*repo.Asset, error)
 	GetAssetAny(ctx context.Context, id uuid.UUID) (*repo.Asset, error)
 	GetAssetRelations(ctx context.Context, id uuid.UUID) (repo.GetAssetWithRelationsRow, error)
@@ -311,12 +311,12 @@ type assetService struct {
 	trash                  AssetTrash
 }
 
-// NewAssetService is the runtime constructor with explicit SQLite roles:
+// New is the runtime constructor with explicit SQLite roles:
 // mutations use the sole writer while library and search reads use the
 // bounded query-only WAL reader and its queries. An OCR index change is
 // written to the Catalog outbox in the same transaction as the asset
 // mutation, and the commit wakes the catalog scheduler.
-func NewAssetService(
+func New(
 	q *repo.Queries,
 	writer *catalogtx.Writer,
 	readQueries *repo.Queries,
@@ -325,7 +325,7 @@ func NewAssetService(
 	e indexing.EmbeddingService,
 	ocrIndex *bleveocr.Index,
 	loggers ...*zap.Logger,
-) (AssetService, error) {
+) (Service, error) {
 	logger := zap.NewNop()
 	if len(loggers) > 0 && loggers[0] != nil {
 		logger = loggers[0]
@@ -731,7 +731,7 @@ var ErrAssetTrashUnavailable = errors.New("the repository trash is not available
 
 // BindAssetTrash installs the repository trash once the scanner it commits
 // through exists.
-func BindAssetTrash(service AssetService, assetTrash AssetTrash) error {
+func BindAssetTrash(service Service, assetTrash AssetTrash) error {
 	concrete, ok := service.(*assetService)
 	if !ok {
 		return errors.New("asset service does not accept a repository trash")
@@ -919,19 +919,6 @@ func (s *assetService) GetOrCreateTagByName(ctx context.Context, name, category 
 // Utility Functions
 // ================================
 
-// Business logic helpers
-func IsPhoto(assetType string) bool {
-	return assetType == AssetTypePhoto
-}
-
-func IsVideo(assetType string) bool {
-	return assetType == AssetTypeVideo
-}
-
-func IsAudio(assetType string) bool {
-	return assetType == AssetTypeAudio
-}
-
 // Helper functions for type conversions
 func int32PtrFromIntPtr(i *int) *int32 {
 	if i == nil {
@@ -939,31 +926,6 @@ func int32PtrFromIntPtr(i *int) *int32 {
 	}
 	i32 := int32(*i)
 	return &i32
-}
-
-func intPtrFromInt32Ptr(i32 *int32) *int {
-	if i32 == nil {
-		return nil
-	}
-	i := int(*i32)
-	return &i
-}
-
-// Helper function for filename matching
-func matchFilename(filename, pattern, mode string) bool {
-	switch mode {
-	case "contains":
-		return strings.Contains(strings.ToLower(filename), strings.ToLower(pattern))
-	case "startswith":
-		return strings.HasPrefix(strings.ToLower(filename), strings.ToLower(pattern))
-	case "endswith":
-		return strings.HasSuffix(strings.ToLower(filename), strings.ToLower(pattern))
-	case "matches":
-		// Could implement regex matching here if needed
-		return strings.Contains(strings.ToLower(filename), strings.ToLower(pattern))
-	default:
-		return strings.Contains(strings.ToLower(filename), strings.ToLower(pattern))
-	}
 }
 
 func (s *assetService) GetDistinctCameraModels(ctx context.Context) ([]string, error) {
@@ -1641,18 +1603,6 @@ func (s *assetService) defaultSemanticSpace(ctx context.Context) (string, error)
 	default:
 		return "", fmt.Errorf("read the semantic search space: %w", err)
 	}
-}
-
-func (s *assetService) searchAssetsInResolvedSpace(ctx context.Context, params QueryAssetsParams, model string, vector []float32, limit, offset int, includeCount bool) ([]repo.Asset, int64, error) {
-	_ = model
-	_ = vector
-	params.Limit = limit
-	params.Offset = offset
-	assets, total, err := s.queryAssetsVector(ctx, params)
-	if !includeCount {
-		total = 0
-	}
-	return assets, total, err
 }
 
 func (s *assetService) QueryPhotoMapPoints(ctx context.Context, params QueryPhotoMapPointsParams) ([]PhotoMapPoint, int64, error) {
