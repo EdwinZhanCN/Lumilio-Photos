@@ -663,48 +663,6 @@ func (q *Queries) GetStackByAssetID(ctx context.Context, assetID uuid.UUID) (Get
 	return i, err
 }
 
-const getStackMemberCount = `-- name: GetStackMemberCount :one
-SELECT COUNT(*) AS count
-FROM asset_stack_members asm
-JOIN media_items mi ON mi.media_item_id = asm.media_item_id
-JOIN assets a ON a.asset_id = mi.primary_asset_id
-WHERE asm.stack_id = ?1
-  AND a.lifecycle_state = 'active'
-  AND (?2 IS NULL OR mi.owner_id = ?2)
-`
-
-type GetStackMemberCountParams struct {
-	StackID uuid.UUID   `db:"stack_id" json:"stack_id"`
-	OwnerID interface{} `db:"owner_id" json:"owner_id"`
-}
-
-func (q *Queries) GetStackMemberCount(ctx context.Context, arg GetStackMemberCountParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, getStackMemberCount, arg.StackID, arg.OwnerID)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
-const getStackMemberCountAny = `-- name: GetStackMemberCountAny :one
-SELECT COUNT(*) AS count
-FROM asset_stack_members asm
-JOIN media_items mi ON mi.media_item_id = asm.media_item_id
-WHERE asm.stack_id = ?1
-  AND (?2 IS NULL OR mi.owner_id = ?2)
-`
-
-type GetStackMemberCountAnyParams struct {
-	StackID uuid.UUID   `db:"stack_id" json:"stack_id"`
-	OwnerID interface{} `db:"owner_id" json:"owner_id"`
-}
-
-func (q *Queries) GetStackMemberCountAny(ctx context.Context, arg GetStackMemberCountAnyParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, getStackMemberCountAny, arg.StackID, arg.OwnerID)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
 const getStackMembers = `-- name: GetStackMembers :many
 SELECT asm.media_item_id, mi.primary_asset_id AS asset_id, asm.position, asm.created_at
 FROM asset_stack_members asm

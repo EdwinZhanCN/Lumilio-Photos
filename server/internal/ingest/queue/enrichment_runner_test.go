@@ -51,9 +51,12 @@ func (r *stubEnrichmentReader) GetRepository(context.Context, uuid.UUID) (repo.R
 	return r.repository, nil
 }
 
-func (r *stubEnrichmentReader) IsAssetInBioAlbum(context.Context, uuid.UUID) (bool, error) {
+func (r *stubEnrichmentReader) IsAssetInBioAlbum(context.Context, uuid.UUID) (int64, error) {
 	r.bioCheckCalls++
-	return r.inBioAlbum, r.bioCheckErr
+	if r.inBioAlbum {
+		return 1, r.bioCheckErr
+	}
+	return 0, r.bioCheckErr
 }
 
 type stubMLConfigProvider struct {

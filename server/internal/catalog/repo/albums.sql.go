@@ -127,32 +127,6 @@ func (q *Queries) GetAlbumAssetCount(ctx context.Context, albumID int32) (int64,
 	return count, err
 }
 
-const getAlbumAssetCountScoped = `-- name: GetAlbumAssetCountScoped :one
-SELECT COUNT(*) as count
-FROM album_assets aa
-JOIN assets a ON aa.asset_id = a.asset_id
-WHERE aa.album_id = ?1
-  AND a.lifecycle_state = 'active'
-  AND (
-    ?2 IS NULL
-    OR EXISTS (SELECT 1 FROM active_asset_occurrences occurrence
-      WHERE occurrence.asset_id = a.asset_id
-        AND occurrence.repository_id = ?2)
-  )
-`
-
-type GetAlbumAssetCountScopedParams struct {
-	AlbumID      int32       `db:"album_id" json:"album_id"`
-	RepositoryID interface{} `db:"repository_id" json:"repository_id"`
-}
-
-func (q *Queries) GetAlbumAssetCountScoped(ctx context.Context, arg GetAlbumAssetCountScopedParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, getAlbumAssetCountScoped, arg.AlbumID, arg.RepositoryID)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
 const getAlbumAssets = `-- name: GetAlbumAssets :many
 SELECT a.asset_id, a.owner_id, a.content_id, a.type, a.original_filename, a.mime_type, a.width, a.height, a.duration, a.upload_time, a.taken_time, a.capture_offset_minutes, a.lifecycle_state, a.specific_metadata, a.rating, a.liked, a.status, a.updated_at, a.gps_latitude, a.gps_longitude, a.gps_geohash_5, a.gps_geohash_7, a.exif_raw, aa.position, aa.added_time
 FROM assets a

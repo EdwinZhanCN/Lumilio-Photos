@@ -74,7 +74,8 @@ type EnrichmentReader interface {
 	MLImageReader
 	GetAssetByIDAny(context.Context, uuid.UUID) (repo.Asset, error)
 	GetPreferredActiveAssetOccurrence(context.Context, uuid.UUID) (repo.ActiveAssetOccurrence, error)
-	IsAssetInBioAlbum(context.Context, uuid.UUID) (bool, error)
+	// IsAssetInBioAlbum is non-zero while the asset belongs to a bio album.
+	IsAssetInBioAlbum(context.Context, uuid.UUID) (int64, error)
 }
 
 type EnrichmentInference interface {
@@ -152,10 +153,11 @@ func (r *EnrichmentRunner) Run(ctx context.Context, args jobs.EnrichAssetArgs) (
 				output.Aesthetic = semanticResult.Aesthetic
 			}
 		}
-		inBioAlbum, bioCheckErr := r.Reader.IsAssetInBioAlbum(ctx, args.AssetID)
+		bioMembership, bioCheckErr := r.Reader.IsAssetInBioAlbum(ctx, args.AssetID)
 		if bioCheckErr != nil {
 			return output, fmt.Errorf("check asset bio album membership: %w", bioCheckErr)
 		}
+		inBioAlbum := bioMembership != 0
 		if inBioAlbum && cfg.BioCLIPEnabled {
 			var species []dbtypes.SpeciesPredictionMeta
 			speciesErr := r.executeStep(ctx, EnrichmentStepBioCLIP, func(stepCtx context.Context) error {

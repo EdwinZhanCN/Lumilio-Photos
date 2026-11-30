@@ -6,6 +6,13 @@
 // classification result is applied. [Service] (built by [New]) reads and
 // edits predictions through catalog queries.
 //
+// Predictions exist only for an Asset in a bio album. [ApplyPredictionsTx]
+// re-checks membership inside its transaction and writes nothing for an Asset
+// that left its last bio album after enrichment read it.
+// [DeletePredictionsLeavingBioAlbumTx] and
+// [DeletePredictionsOutsideBioAlbumsTx] clear predictions in the same
+// transaction as the album change that removes the last bio membership.
+//
 // [ReferenceService] (built by [NewReferenceService]) fetches a
 // [Reference] for a [ReferenceQuery] from iNaturalist: the taxon's names, a
 // Wikipedia summary, and a reference image with its attribution and

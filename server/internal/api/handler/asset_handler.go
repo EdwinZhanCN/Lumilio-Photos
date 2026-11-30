@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"log"
@@ -358,13 +357,9 @@ func (h *AssetHandler) AddAssetToAlbum(c *gin.Context) {
 		api.WriteProblem(c, api.Internal(err))
 		return
 	}
-	h.enqueueBioClipForAddedAsset(c.Request.Context(), album, *asset)
+	enqueueBioClipForAddedAlbumAsset(c.Request.Context(), h.writer, h.settingsService, h.runtimeChecker, album, *asset)
 
 	api.JSONOK(c, dto.MessageResponseDTO{Message: "Asset added to album successfully"})
-}
-
-func (h *AssetHandler) enqueueBioClipForAddedAsset(ctx context.Context, album repo.Album, asset repo.Asset) {
-	enqueueBioClipForAddedAlbumAsset(ctx, h.writer, h.settingsService, h.runtimeChecker, album, asset)
 }
 
 // stringPtr returns a pointer to a string

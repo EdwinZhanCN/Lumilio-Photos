@@ -248,19 +248,6 @@ FROM album_assets aa
 JOIN assets a ON aa.asset_id = a.asset_id
 WHERE aa.album_id = ?1 AND a.lifecycle_state = 'active';
 
--- name: GetAlbumAssetCountScoped :one
-SELECT COUNT(*) as count
-FROM album_assets aa
-JOIN assets a ON aa.asset_id = a.asset_id
-WHERE aa.album_id = sqlc.arg('album_id')
-  AND a.lifecycle_state = 'active'
-  AND (
-    sqlc.narg('repository_id') IS NULL
-    OR EXISTS (SELECT 1 FROM active_asset_occurrences occurrence
-      WHERE occurrence.asset_id = a.asset_id
-        AND occurrence.repository_id = sqlc.narg('repository_id'))
-  );
-
 -- name: ListBioAlbumAssetsMissingSpeciesPredictions :many
 SELECT a.*
 FROM album_assets aa

@@ -1,7 +1,7 @@
 package handler
 
 import (
-	"context"
+	"database/sql"
 	"errors"
 	"log"
 	"net/http"
@@ -10,11 +10,11 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/dto"
-	"server/internal/catalog"
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/service"
+	"server/internal/species"
 	"server/internal/work/pipeline"
 
 	"github.com/gin-gonic/gin"
@@ -448,7 +448,13 @@ func (h *AlbumHandler) UpdateAlbum(c *gin.Context) {
 	ctx := c.Request.Context()
 	demotedFromBio := existingAlbum.AlbumType == repo.AlbumTypeBio && updateParams.AlbumType != repo.AlbumTypeBio
 	promotedToBio := existingAlbum.AlbumType != repo.AlbumTypeBio && updateParams.AlbumType == repo.AlbumTypeBio
-	updatedAlbum, err := catalog.UpdateAlbumWithBioCleanup(ctx, h.writer, h.queries, updateParams, demotedFromBio)
+	var updatedAlbum repo.Album
+	err = h.writer.Transact(ctx, catalogtx.OperationAlbumMutation, nil, func(tx *sql.Tx) (txErr error) {
+		if updatedAlbum, txErr = repo.New(tx).UpdateAlbum(ctx, updateParams); txErr != nil || !demotedFromBio {
+			return txErr
+		}
+		return species.DeletePredictionsLeavingBioAlbumTx(ctx, tx, updateParams.AlbumID)
+	})
 	if err != nil {
 		log.Printf("Failed to update album %d: %v", albumID, err)
 		api.WriteProblem(c, api.Internal(err))
@@ -503,11 +509,14 @@ func (h *AlbumHandler) DeleteAlbum(c *gin.Context) {
 	}
 
 	ctx := c.Request.Context()
-	if h.writer != nil {
-		err = catalog.DeleteAlbumWithBioCleanup(ctx, h.writer, album.AlbumID, album.AlbumType == repo.AlbumTypeBio)
-	} else {
-		err = (*h.albumService).DeleteAlbum(ctx, int32(albumID))
-	}
+	err = h.writer.Transact(ctx, catalogtx.OperationAlbumMutation, nil, func(tx *sql.Tx) error {
+		if album.AlbumType == repo.AlbumTypeBio {
+			if err := species.DeletePredictionsLeavingBioAlbumTx(ctx, tx, album.AlbumID); err != nil {
+				return err
+			}
+		}
+		return repo.New(tx).DeleteAlbum(ctx, album.AlbumID)
+	})
 	if err != nil {
 		log.Printf("Failed to delete album %d: %v", albumID, err)
 		api.WriteProblem(c, api.Internal(err))
@@ -636,7 +645,7 @@ func (h *AlbumHandler) AddAssetToAlbum(c *gin.Context) {
 		api.WriteProblem(c, api.Internal(err))
 		return
 	}
-	h.enqueueBioClipForAddedAsset(c.Request.Context(), *album, asset)
+	enqueueBioClipForAddedAlbumAsset(c.Request.Context(), h.writer, h.settingsService, h.runtimeChecker, *album, asset)
 
 	api.JSONOK(c, api.SuccessResponse{Message: "Asset added to album successfully"})
 }
@@ -705,10 +714,6 @@ func (h *AlbumHandler) RebuildAlbumBioClip(c *gin.Context) {
 	})
 }
 
-func (h *AlbumHandler) enqueueBioClipForAddedAsset(ctx context.Context, album repo.Album, asset repo.Asset) {
-	enqueueBioClipForAddedAlbumAsset(ctx, h.writer, h.settingsService, h.runtimeChecker, album, asset)
-}
-
 // RemoveAssetFromAlbum removes an asset from an album
 // @Summary Remove asset from album
 // @Description Remove an asset from a specific album
@@ -747,7 +752,13 @@ func (h *AlbumHandler) RemoveAssetFromAlbum(c *gin.Context) {
 		return
 	}
 
-	err = catalog.RemoveAssetFromAlbumWithBioCleanup(c.Request.Context(), h.writer, h.queries, params, album.AlbumType == repo.AlbumTypeBio)
+	ctx := c.Request.Context()
+	err = h.writer.Transact(ctx, catalogtx.OperationAlbumMutation, nil, func(tx *sql.Tx) error {
+		if err := repo.New(tx).RemoveAssetFromAlbum(ctx, params); err != nil || album.AlbumType != repo.AlbumTypeBio {
+			return err
+		}
+		return species.DeletePredictionsOutsideBioAlbumsTx(ctx, tx, params.AssetID)
+	})
 	if err != nil {
 		log.Printf("Failed to remove asset %s from album %d: %v", assetID, albumID, err)
 		api.WriteProblem(c, api.Internal(err))

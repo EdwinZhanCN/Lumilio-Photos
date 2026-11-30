@@ -74,7 +74,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `domain` → `foundation`: 3 package import(s), declared
 - `domain` → `work`: 1 package import(s), declared
 - `http` → `agent`: 5 package import(s), declared
-- `http` → `catalog`: 4 package import(s), declared
+- `http` → `catalog`: 3 package import(s), declared
 - `http` → `domain`: 2 package import(s), declared
 - `http` → `foundation`: 10 package import(s), declared
 - `http` → `ingest`: 2 package import(s), declared

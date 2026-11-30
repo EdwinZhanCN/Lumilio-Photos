@@ -45,6 +45,45 @@ func (q *Queries) DeleteSpeciesPredictionsByAsset(ctx context.Context, assetID u
 	return err
 }
 
+const deleteSpeciesPredictionsLeavingBioAlbum = `-- name: DeleteSpeciesPredictionsLeavingBioAlbum :exec
+DELETE FROM species_predictions
+WHERE asset_id IN (
+    SELECT aa.asset_id
+    FROM album_assets aa
+    WHERE aa.album_id = ?1
+  )
+  AND NOT EXISTS (
+    SELECT 1
+    FROM album_assets other
+    JOIN albums al ON al.album_id = other.album_id
+    WHERE other.asset_id = species_predictions.asset_id
+      AND other.album_id <> ?1
+      AND al.album_type = 'bio'
+  )
+`
+
+func (q *Queries) DeleteSpeciesPredictionsLeavingBioAlbum(ctx context.Context, albumID int32) error {
+	_, err := q.db.ExecContext(ctx, deleteSpeciesPredictionsLeavingBioAlbum, albumID)
+	return err
+}
+
+const deleteSpeciesPredictionsOutsideBioAlbums = `-- name: DeleteSpeciesPredictionsOutsideBioAlbums :exec
+DELETE FROM species_predictions
+WHERE asset_id = ?1
+  AND NOT EXISTS (
+    SELECT 1
+    FROM album_assets aa
+    JOIN albums al ON al.album_id = aa.album_id
+    WHERE aa.asset_id = species_predictions.asset_id
+      AND al.album_type = 'bio'
+  )
+`
+
+func (q *Queries) DeleteSpeciesPredictionsOutsideBioAlbums(ctx context.Context, assetID uuid.UUID) error {
+	_, err := q.db.ExecContext(ctx, deleteSpeciesPredictionsOutsideBioAlbums, assetID)
+	return err
+}
+
 const getSpeciesPredictionsByAsset = `-- name: GetSpeciesPredictionsByAsset :many
 SELECT prediction_id, asset_id, label, score, created_at FROM species_predictions
 WHERE asset_id = ?1
@@ -220,6 +259,23 @@ func (q *Queries) GetTopSpeciesLabels(ctx context.Context, limit int64) ([]GetTo
 		return nil, err
 	}
 	return items, nil
+}
+
+const isAssetInBioAlbum = `-- name: IsAssetInBioAlbum :one
+SELECT EXISTS (
+  SELECT 1
+  FROM album_assets aa
+  JOIN albums al ON al.album_id = aa.album_id
+  WHERE aa.asset_id = ?1
+    AND al.album_type = 'bio'
+)
+`
+
+func (q *Queries) IsAssetInBioAlbum(ctx context.Context, assetID uuid.UUID) (int64, error) {
+	row := q.db.QueryRowContext(ctx, isAssetInBioAlbum, assetID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const searchAssetsBySpecies = `-- name: SearchAssetsBySpecies :many

@@ -17,9 +17,7 @@ import (
 	"github.com/riverqueue/river"
 	"go.uber.org/zap"
 
-	"server/internal/catalog"
 	"server/internal/catalog/dbtypes"
-	"server/internal/catalog/repo"
 	"server/internal/event"
 	"server/internal/ingest/commit"
 	"server/internal/ingest/processors"
@@ -97,15 +95,6 @@ func runRepositoryScanBatch(
 		}
 	}
 	return true, nil
-}
-
-type enrichmentCatalogReader struct {
-	*repo.Queries
-	db *catalog.DB
-}
-
-func (r enrichmentCatalogReader) IsAssetInBioAlbum(ctx context.Context, assetID uuid.UUID) (bool, error) {
-	return r.db.IsAssetInBioAlbum(ctx, assetID)
 }
 
 // runAssetEnrichment keeps all optional enrichment work behind the one

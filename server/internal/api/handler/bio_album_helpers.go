@@ -13,25 +13,18 @@ import (
 )
 
 func bioClipRuntimeAvailable(ctx context.Context, settingsService service.SettingsService, lumenService service.LumenService) (bool, error) {
-	if settingsService == nil {
+	if settingsService == nil || lumenService == nil {
 		return false, nil
 	}
 	mlConfig, err := settingsService.GetEffectiveMLConfig(ctx)
 	if err != nil {
 		return false, fmt.Errorf("load ML settings: %w", err)
 	}
-	if !mlConfig.BioCLIPEnabled || lumenService == nil {
-		return false, nil
-	}
-	return service.IsIndexingTaskRuntimeAvailable(lumenService, service.AssetIndexingTaskBioCLIP), nil
-}
-
-func shouldQueueBioClipForAlbumAsset(album repo.Album, asset repo.Asset) bool {
-	return album.AlbumType == repo.AlbumTypeBio && asset.Type == string(dbtypes.AssetTypePhoto)
+	return mlConfig.BioCLIPEnabled && service.IsIndexingTaskRuntimeAvailable(lumenService, service.AssetIndexingTaskBioCLIP), nil
 }
 
 func enqueueBioClipForAddedAlbumAsset(ctx context.Context, writer *catalogtx.Writer, settingsService service.SettingsService, runtimeChecker service.LumenService, album repo.Album, asset repo.Asset) {
-	if !shouldQueueBioClipForAlbumAsset(album, asset) || writer == nil {
+	if album.AlbumType != repo.AlbumTypeBio || asset.Type != string(dbtypes.AssetTypePhoto) || writer == nil {
 		return
 	}
 	available, err := bioClipRuntimeAvailable(ctx, settingsService, runtimeChecker)
