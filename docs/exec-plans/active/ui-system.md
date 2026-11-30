@@ -104,7 +104,7 @@ gate produces the real baselines.
   `outline`, `ghost`, `danger`, `link`. `size`: `sm` 28 px, `md` 32 px,
   `lg` 40 px. `pending` disables a second activation and keeps the width.
 - **Pattern catalogue.** `TablePage`, `LedgerPage`, `Section`, `Group`,
-  `Row`, `StatusSentence`, `AttentionGroup`, `CapacityBar`, `WorkbenchPage`,
+  `Row`, `Facts`, `StatusSentence`, `AttentionGroup`, `CapacityBar`, `WorkbenchPage`,
   `SidePanel`, `PageHeader`, `CoverTile`, `PersonTile`, `SelectionBar`,
   `EmptyState`, `CollectionState`. The media grid stays in
   `features/assets` behind its public entry.

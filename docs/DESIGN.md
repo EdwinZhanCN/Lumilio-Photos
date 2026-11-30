@@ -93,6 +93,14 @@ page that exists today is the model.
   shows its name and a dash, not a badge.
 - State is a word with an icon. It takes a colour only when it is a warning
   or a failure. "Idle", "Available", "Active" are plain muted text.
+- A status sentence is a real sentence, with a verb and a full stop. It is
+  never a run of fragments joined by a separator.
+- A middle dot joins at most three short facts of the same kind in a caption
+  ("301 items · scanned 2 h ago"), and nothing else: not a label and its
+  value, not a title, not a button, not a sentence. The `Facts` pattern draws
+  it between separately translated items and hides it from assistive
+  technology; it is never typed into a translation string, where in Chinese
+  it would read as the name-separating interpunct and may render full-width.
 - Technical strings (paths, hosts, identifiers) are monospace and are shown
   only where a person needs to copy or recognise them. Internal action names
   and actor identifiers are never shown; history reads as sentences.
@@ -255,7 +263,7 @@ Verdicts: **keep** (the structure is right; restyle to tokens), **rebuild**
 | Home (`/`) | — | retire | Featured photographs become Events. The map becomes Places. Statistics become Insights. Assistant pins move into the assistant panel. |
 | Collections hub | — | retire | The sidebar lists collections directly; a page of rails repeats it. |
 | Albums | Table | rebuild | Cover tiles, title and count below. "New album" is the one header action. Detail: typographic header, then the grid. |
-| Events | Table | rebuild | Cover tiles titled by date range and place ("12–14 Jun 2025 · Kyoto"), never the word "Event". Detail as Albums. |
+| Events | Table | rebuild | Cover tiles titled by date range and place ("12–14 Jun 2025, Kyoto"), never the word "Event". Detail as Albums. |
 | People | Table | rebuild | Circles, name and count below. Detail: a 64 px circle, name, count, then the grid. Unavailable without Person Recognition: one sentence and a link to Processing. |
 | Places | Workbench | rebuild | A muted, low-saturation map with photograph clusters on the left; the grid of the visible area in a right panel. Selecting a cluster filters the panel. Place names are human names, never geohashes. |
 | Folders | Ledger then Table | rebuild | A tree of rows (name, path, count) grouped by Repository. A folder opens as a Table. |
@@ -263,7 +271,7 @@ Verdicts: **keep** (the structure is right; restyle to tokens), **rebuild**
 | Favourites | Table | keep | Photos filtered. |
 | Trash | Table | rebuild | One sentence states the retention period. "Empty trash" is a quiet destructive control in the header, present only when the trash holds something, confirmed by a dialog that states the count. |
 | Utilities | Ledger | rebuild | One group of rows, each a derived view with its count: Duplicates, Documents, Receipts, Illustrations, Edited, Shared links, Insights. No tiles. |
-| Duplicates | Workbench | rebuild | One sentence ("14 sets · 1.2 GB reclaimable"). Each set is a row of the candidates side by side at equal height with their differing facts beneath; keep one, or dismiss the set. |
+| Duplicates | Workbench | rebuild | One sentence ("14 sets could free 1.2 GB."). Each set is a row of the candidates side by side at equal height with their differing facts beneath; keep one, or dismiss the set. |
 | Insights | Ledger | rebuild | Shooting statistics as groups of rows with one straight bar each (focal lengths, bodies and lenses, hours, years). One neutral bar colour. No rings, no heat map. |
 | Shared links | Ledger | rebuild | A table: what is shared, link, expiry, state; Copy as the row action, Revoke in the overflow. State filters above the table carry counts. |
 | Public share (`/s/:token`) | Table | rebuild | Title, owner, count, Download; then the grid; the mark, small, in the footer. No sidebar, no sign-in prompt. |
@@ -289,8 +297,8 @@ replace the coloured icon tiles with plain icons.
 | Account | keep | Profile, then Security rows (Password, Authenticator app, Passkeys) each opening a dialog. |
 | Appearance | rebuild | Theme (Light, Dark, System), Language, Region. Three rows. The theme gallery is retired. |
 | Assistant | keep | Enablement, provider, model. The first row says what the assistant can do and that the library works without it. |
-| Storage (`/storage`) | rebuild | Status sentence ("All storage is reachable · 53.1 GB free · checked 05:18"). An attention group when a location is unreachable or a Repository has missing files. Then one group per Storage Location: name, path in monospace, a capacity bar with used, total, and free. Its Repositories are rows: name; "301 items · scanned 2 h ago"; a state word only when not normal; one contextual action (Scan, Review missing, Reconnect); the rest in the overflow. Missing and trash counts appear only when above zero and link to their views. "Add Repository" is the page action and stays a four-step dialog. History is an Activity section written as sentences. |
-| Processing (`/server-monitor`) | rebuild | Status sentence ("Up to date · 301 items · last activity just now", or "1 file needs attention · 12 waiting"). An attention group listing each failed or stalled item with its error in plain words, Retry, and Details. Then a Pipeline table: stage; waiting, running, failed as tabular numbers with zeros muted; last activity. Then Indexing: one row per capability with a straight bar, "0 of 260", and Reindex; a capability without a node says "Needs a Lumen node" instead of a bar. Then Lumen nodes: a table of name, address, state, capabilities. Diagnostics is a header action. The tray animation, the overview tiles, the grid charts, and the orbit are retired. |
+| Storage (`/storage`) | rebuild | Status sentence ("All storage is reachable, with 53.1 GB free."), with the time of the last check as a caption. An attention group when a location is unreachable or a Repository has missing files. Then one group per Storage Location: name, path in monospace, a capacity bar with used, total, and free. Its Repositories are rows: name; "301 items · scanned 2 h ago"; a state word only when not normal; one contextual action (Scan, Review missing, Reconnect); the rest in the overflow. Missing and trash counts appear only when above zero and link to their views. "Add Repository" is the page action and stays a four-step dialog. History is an Activity section written as sentences. |
+| Processing (`/server-monitor`) | rebuild | Status sentence ("Everything is processed." or "1 file needs attention and 12 are waiting."). An attention group listing each failed or stalled item with its error in plain words, Retry, and Details. Then a Pipeline table: stage; waiting, running, failed as tabular numbers with zeros muted; last activity. Then Indexing: one row per capability with a straight bar, "0 of 260", and Reindex; a capability without a node says "Needs a Lumen node" instead of a bar. Then Lumen nodes: a table of name, address, state, capabilities. Diagnostics is a header action. The tray animation, the overview tiles, the grid charts, and the orbit are retired. |
 | Cloud import | keep | Sources as rows with state and one action. |
 | Users | keep | A table (name, role, state, last sign-in); a row opens the detail as today. |
 | Server | keep | Grouped rows. The unencrypted-connection notice is an Alert with `fg` text and a warning icon. |
