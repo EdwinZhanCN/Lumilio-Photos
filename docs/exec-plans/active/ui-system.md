@@ -206,11 +206,48 @@ was written.
   cancels that bias and the model's own offset.
 - **Candidates, in priority order:** the person's own words where a term
   covers most of the cluster and is rare outside it (tags, album names,
-  recognised people, place names), then BioCLIP species, then a shipped
-  vocabulary of a few thousand everyday concepts embedded with the existing
-  classifier prototype machinery and carrying its own English and Chinese
-  display names. A configured LLM may rephrase a chosen name; nothing depends
-  on it.
+  recognised people, place names), then BioCLIP species, then the shipped
+  vocabulary below. A configured LLM may rephrase a chosen name; nothing
+  depends on it.
+- **The shipped vocabulary is small, curated, and lives in Photos.** About
+  1,000 concepts in two tiers: roughly 150 broad ones that may name a
+  top-level region, and the rest as their children. Zero-shot accuracy falls
+  as the candidate set grows and abstract words do the most damage, so the
+  list is pruned, not accumulated. Synonyms are prompts of one concept, never
+  competing concepts. Sources, as candidates to curate from: the Recognize
+  Anything tag list (4,585 tags with an aligned Chinese file) with its verbs,
+  adjectives, and abstractions removed; Places365 for scenes, merged to
+  coarser ones; the event types of the photo-album event datasets; and the
+  document-like classes the product already has. Excluded: species (BioCLIP
+  names them), brands, and any attribute of a person (age, gender, ethnicity,
+  body, emotion); people appear only as occasions and compositions (portrait,
+  group, selfie). Licences of each source list are confirmed before a term
+  ships, with attribution.
+- **Storage and scoring reuse the classifier mechanism.** A concept is a row
+  like a classifier definition: slug, parent, English and Chinese display
+  names, three to seven prompts, an optional threshold. Prototypes are built
+  through the node's text embedding task, cached per model and dimension, and
+  scored in the Server against stored image vectors, so no asset is
+  re-inferred and names keep working with the node offline. Prompts are
+  lower-cased English in the form the model documents ("this is a photo of
+  …"); Chinese is display only. Lumi stays a generic node: a vocabulary
+  belongs in a model package only when it is the model's own label universe
+  and too large to embed by request, as BioCLIP's is.
+- **No new index.** A thousand prototypes are scored by plain matrix product.
+  Neighbours for hovering and for placing a new asset use the existing Vec1
+  table with its owner filter. HNSW was rejected: it would be a second derived
+  index beside Vec1, and its deletes, filtered recall, and persistence outside
+  SQLite transactions are the documented weak points at this scale.
+- **The vocabulary is tuned by measurement.** Each concept's wins, margins,
+  and collisions are logged per recomputation on a set of real collections
+  held for this; a concept that never wins, or wins only narrowly against a
+  sibling, is merged or removed. Thresholds are calibrated on the stored
+  (truncated) vectors, since the model's sigmoid scores are not calibrated
+  for a fixed cut-off. The centroid-difference score is checked against a
+  per-term z-score across clusters before either is fixed.
+- **To verify first:** whether text reaches the SigLIP 2 text tower
+  lower-cased. Neither the Server nor Lumi lower-cases it in code; the
+  bundled tokenizer may. The model was trained on lower-cased text.
 - **No name is better than a wrong one.** A cluster is named only when its
   best term clears a score threshold and a margin over the runner-up.
   Unnamed regions stay unnamed; there is no "Other". Two regions with the
