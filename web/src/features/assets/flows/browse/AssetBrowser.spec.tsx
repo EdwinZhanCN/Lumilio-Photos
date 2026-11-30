@@ -64,9 +64,7 @@ function serve({
         top_results_meta: { enabled: true, degraded: false },
       });
     }),
-    http.get("*/api/v1/assets/:id/availability", () =>
-      HttpResponse.json({ message: "available" }),
-    ),
+    http.get("*/api/v1/assets/:id/availability", () => HttpResponse.json({ message: "available" })),
     http.get("*/api/v1/assets/:id/media-item", ({ params }) =>
       HttpResponse.json({
         asset_id: params.id,
@@ -285,7 +283,9 @@ describe("Assets page", () => {
       .element(screen.getByRole("heading", { name: t("assets.all.title") }))
       .toBeVisible();
 
-    await screen.getByRole("button", { name: t("assets.assetsPageHeader.sortByOptions.dateCaptured") }).click();
+    await screen
+      .getByRole("button", { name: t("assets.assetsPageHeader.sortByOptions.dateCaptured") })
+      .click();
     await expect
       .element(screen.getByRole("menuitem", { name: t("assets.searchByImage.entry") }))
       .not.toBeInTheDocument();
@@ -298,17 +298,22 @@ describe("Assets page", () => {
     // The entry exists once the capabilities say a picture can be read.
     await expect.poll(fileInput).not.toBeNull();
 
-    await screen.getByRole("button", { name: t("assets.assetsPageHeader.sortByOptions.dateCaptured") }).click();
+    await screen
+      .getByRole("button", { name: t("assets.assetsPageHeader.sortByOptions.dateCaptured") })
+      .click();
     await expect
       .element(screen.getByRole("menuitem", { name: t("assets.searchByImage.entry") }))
       .toBeVisible();
 
+    await screen.getByRole("menuitem", { name: t("assets.searchByImage.entry") }).click();
     await userEvent.upload(fileInput()!, new File(["x"], "query.jpg", { type: "image/jpeg" }));
 
     await expect.poll(() => searches).toContainEqual({ byImage: "query.jpg" });
     await expect
       .element(
-        screen.getByText(t("assets.assetsPageHeader.activeFilters.similarTo", { name: "query.jpg" })),
+        screen.getByText(
+          t("assets.assetsPageHeader.activeFilters.similarTo", { name: "query.jpg" }),
+        ),
       )
       .toBeVisible();
 
@@ -319,7 +324,9 @@ describe("Assets page", () => {
       .click();
     await expect
       .element(
-        screen.getByText(t("assets.assetsPageHeader.activeFilters.similarTo", { name: "query.jpg" })),
+        screen.getByText(
+          t("assets.assetsPageHeader.activeFilters.similarTo", { name: "query.jpg" }),
+        ),
       )
       .not.toBeInTheDocument();
   });

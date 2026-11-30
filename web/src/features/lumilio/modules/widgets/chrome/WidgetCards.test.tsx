@@ -145,9 +145,7 @@ describe("PinCard", () => {
     await page.getByRole("menuitem", { name: t("lumilio.widgets.menu.rename") }).click();
     const input = page.getByRole("textbox", { name: t("lumilio.widgets.menu.rename") });
     await input.fill("Kyoto 2025");
-    await input
-      .element()
-      .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    input.element().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     expect(renamed).toBe("Kyoto 2025");
 
     await page.getByRole("button", { name: t("lumilio.widgets.menu.more") }).click();

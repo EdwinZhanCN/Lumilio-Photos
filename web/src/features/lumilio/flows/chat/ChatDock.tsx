@@ -30,8 +30,7 @@ export function AssistantPanel() {
   );
 }
 
-/** The panel's long-standing export name; the shell mounts it as `<ChatDock />`.
- * `variant` is ignored: there is one panel now. */
-export function ChatDock(_props: { variant?: "fab" | "embedded" }) {
+/** The panel's long-standing export name; the shell mounts it as `<ChatDock />`. */
+export function ChatDock() {
   return <AssistantPanel />;
 }

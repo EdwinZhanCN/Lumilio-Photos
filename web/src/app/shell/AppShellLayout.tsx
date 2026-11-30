@@ -30,9 +30,6 @@ function AppShellContent(): ReactNode {
   const { current, isLoading, error } = useMusicPlayer();
   const narrow = useNarrow();
   const [menuOpen, setMenuOpen] = useState(false);
-  // The /lumilio board embeds its own dock; everywhere else gets the global
-  // agent drawer (launched from the top bar, see AgentDockLauncher).
-  const showAgentDock = pathname !== "/lumilio";
   const hasPlayer = Boolean(current || isLoading || error);
 
   // Choosing a destination closes the narrow-screen drawer.
@@ -56,20 +53,23 @@ function AppShellContent(): ReactNode {
         )}
         <div className="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden">
           <NavBar narrow={narrow} onOpenMenu={() => setMenuOpen(true)} />
-          <div
-            id="app-scroll-container"
-            className={`flex min-h-0 flex-1 flex-col overflow-hidden ${hasPlayer ? "pb-16" : ""}`}
-          >
-            <div className="min-h-0 flex-1 overflow-hidden">
-              <Outlet />
+          {/* The assistant docks beside the page and pushes it; it never floats over it. */}
+          <div className={`flex min-h-0 flex-1 ${hasPlayer ? "pb-16" : ""}`}>
+            <div
+              id="app-scroll-container"
+              className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+            >
+              <div className="min-h-0 flex-1 overflow-hidden">
+                <Outlet />
+              </div>
             </div>
+            <ChatDock />
           </div>
           <MusicPlayerDock />
           <UploadTray
             bottomOffset={hasPlayer ? 64 : 0}
             historyHref={user?.role === "admin" ? "/settings/processing" : null}
           />
-          {showAgentDock && <ChatDock variant="fab" />}
         </div>
       </div>
     </UploadDropTarget>

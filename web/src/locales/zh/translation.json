@@ -957,6 +957,15 @@
         }
       }
     },
+    "edited": {
+      "clear": "清除列表",
+      "clearConfirm": "清除列表",
+      "clearDescription": "此浏览器将忘记该列表，你的资源及其编辑不会改变。",
+      "clearTitle": "清除编辑列表？",
+      "emptySentence": "你在此浏览器中用 Studio 编辑过的资源会显示在这里。",
+      "emptyTitle": "还没有编辑",
+      "facts": "在此浏览器中所做的编辑。"
+    },
     "emptyAlbums": "还没有相册",
     "emptyAlbumsSentence": "你创建的相册会显示在这里，每个相册使用你选的封面。",
     "emptyFolders": "还没有文件夹",
@@ -1085,7 +1094,7 @@
         "title": "重复照片"
       },
       "edited": {
-        "sentence": "你在 Studio 中编辑过的资源。",
+        "sentence": "你在此浏览器中用 Studio 编辑过的资源。",
         "title": "已编辑"
       },
       "insights": {

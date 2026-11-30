@@ -68,8 +68,9 @@
  * opened. {@link useTagSummaries} groups tag usage by name and source, and
  * {@link useTagAssetCount} reads one tag's count for its page header.
  * {@link useUtilityCounts} gathers the counts the Utilities rows show, and only
- * those the API provides: Edited and Insights have none, so their rows draw a
- * dash. {@link UTILITY_CLASSIFIERS} defines the saved classifier constraints.
+ * those the API provides: Insights has none, so its row draws a dash. Edited
+ * counts the list Studio keeps in this browser, and its page lists those edits as
+ * cover tiles that open Studio, saying plainly that the list is browser-local. {@link UTILITY_CLASSIFIERS} defines the saved classifier constraints.
  * Favourites is the ordinary asset browse contract constrained by
  * `liked: true`.
  *

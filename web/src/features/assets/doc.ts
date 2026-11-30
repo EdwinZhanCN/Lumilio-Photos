@@ -19,7 +19,10 @@
  * control of its own on the page: the top bar's one field navigates to `?q=`,
  * and the query is shown as the first removable chip, so text and semantic
  * search share one field and the Server decides by capability whether the
- * query is matched by meaning or by names, tags, and text. {@link FilterTool}
+ * query is matched by meaning or by names, tags, and text. A picture is the one query that
+ * cannot live in the URL: "Search by image…" in the Sort menu, present only while
+ * Image Semantic Analysis is on and reachable, holds the chosen file in the page's
+ * state and shows it as a removable chip named by the file. {@link FilterTool}
  * is a popover that keeps an unapplied draft in a local reducer and commits
  * normalized values to that route state; the type switch in
  * {@link BrowseHeaderControls} writes the same route state. Page constraints

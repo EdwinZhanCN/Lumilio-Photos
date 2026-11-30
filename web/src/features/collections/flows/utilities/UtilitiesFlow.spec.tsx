@@ -65,6 +65,30 @@ describe("Utilities", () => {
       .toHaveAttribute("href", "/collections/utilities/insights");
   });
 
+  it("counts the edits this browser remembers and links Edited and Shared links", async () => {
+    localStorage.setItem(
+      "lumilio.studio.recent_edits.v1",
+      JSON.stringify([{ assetId: "a1", name: "x.jpg", editedAt: new Date().toISOString() }]),
+    );
+    try {
+      worker.use(
+        http.get("*/api/v1/storage/targets", () => HttpResponse.json({ targets: [] })),
+        http.get("*/api/v1/duplicates/summary", () => HttpResponse.json({ pending_groups: 0 })),
+        http.get("*/api/v1/share-links", () => HttpResponse.json({ items: [] })),
+        http.get("*/api/v1/assets/tag-summaries", () => HttpResponse.json({ tags: [] })),
+      );
+      const screen = await renderUtilities();
+
+      const edited = screen.getByRole("link", { name: t("collections.utilities.edited.title") });
+      await expect.element(edited).toHaveAttribute("href", "/collections/utilities/edited");
+      await expect
+        .element(screen.getByText(t("collections.utilities.units.assets", { count: 1 })))
+        .toBeVisible();
+    } finally {
+      localStorage.removeItem("lumilio.studio.recent_edits.v1");
+    }
+  });
+
   it("draws a dash instead of a count while the Server has not answered", async () => {
     worker.use(
       http.get("*/api/v1/storage/targets", () => HttpResponse.json({ targets: [] })),

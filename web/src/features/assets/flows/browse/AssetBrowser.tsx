@@ -491,7 +491,9 @@ export function AssetBrowser({
       constraint={constraint}
       onFiltersChange={applyFilter}
       scopeHidden={constraint?.repository_id !== undefined}
-      onSearchByImage={searchEnabled && !isPinMode && imageSearchAvailable ? searchByImage : undefined}
+      onSearchByImage={
+        searchEnabled && !isPinMode && imageSearchAvailable ? searchByImage : undefined
+      }
     />
   );
   const selectionBar = selection.enabled ? (

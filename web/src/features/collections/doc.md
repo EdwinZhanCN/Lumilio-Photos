@@ -67,8 +67,9 @@ repository storage paths and load a folder's subfolders only when its row is
 opened. [useTagSummaries](./api/useTagSummaries.ts) groups tag usage by name and source, and
 [useTagAssetCount](./api/useTagSummaries.ts) reads one tag's count for its page header.
 [useUtilityCounts](./api/useUtilityCounts.ts) gathers the counts the Utilities rows show, and only
-those the API provides: Edited and Insights have none, so their rows draw a
-dash. [UTILITY_CLASSIFIERS](./model/utilityClassifiers.ts) defines the saved classifier constraints.
+those the API provides: Insights has none, so its row draws a dash. Edited
+counts the list Studio keeps in this browser, and its page lists those edits as
+cover tiles that open Studio, saying plainly that the list is browser-local. [UTILITY_CLASSIFIERS](./model/utilityClassifiers.ts) defines the saved classifier constraints.
 Favourites is the ordinary asset browse contract constrained by
 `liked: true`.
 

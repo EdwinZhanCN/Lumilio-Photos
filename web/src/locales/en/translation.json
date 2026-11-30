@@ -975,6 +975,15 @@
         }
       }
     },
+    "edited": {
+      "clear": "Clear list",
+      "clearConfirm": "Clear list",
+      "clearDescription": "The list is forgotten by this browser. Your assets and their edits are not changed.",
+      "clearTitle": "Clear the list of edits?",
+      "emptySentence": "Assets you edit in Studio in this browser appear here.",
+      "emptyTitle": "No edits yet",
+      "facts": "Edits made in this browser."
+    },
     "emptyAlbums": "No albums yet",
     "emptyAlbumsSentence": "Albums you make appear here, each with the cover you chose.",
     "emptyFolders": "No folders yet",
@@ -1103,7 +1112,7 @@
         "title": "Duplicates"
       },
       "edited": {
-        "sentence": "Assets you edited in Studio.",
+        "sentence": "Assets you edited in Studio in this browser.",
         "title": "Edited"
       },
       "insights": {

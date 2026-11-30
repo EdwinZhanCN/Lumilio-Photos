@@ -70,7 +70,10 @@ export const SETTINGS_REGISTRY: readonly SettingRegistryEntry[] = [
   },
 ] as const;
 
-export type LocalSettingsOwner = "preferences_store" | "assets_legacy_migration";
+export type LocalSettingsOwner =
+  | "preferences_store"
+  | "assets_legacy_migration"
+  | "assistant_panel";
 
 export interface LocalStorageRegistryEntry {
   key: string;
@@ -94,5 +97,13 @@ export const LOCAL_STORAGE_REGISTRY: readonly LocalStorageRegistryEntry[] = [
     owner: "assets_legacy_migration",
     legacyKeys: [LEGACY_ASSETS_STATE_STORAGE_KEY],
     description: "Retired Assets store read once to migrate browse state into the URL",
+  },
+  {
+    // Owned by features/lumilio/state/panelStore.ts, which repeats this key and version.
+    key: "lumilio.assistant.panel",
+    version: 1,
+    owner: "assistant_panel",
+    legacyKeys: [],
+    description: "Assistant panel width, the per-device layout preference of the docked panel",
   },
 ] as const;

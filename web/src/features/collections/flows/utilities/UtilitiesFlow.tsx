@@ -3,6 +3,7 @@ import { LedgerPage, PageHeader, Section } from "@/components/page";
 import { Group, Row, type GroupColumn } from "@/components/ledger";
 import { useBreadcrumbs } from "@/components/breadcrumbs";
 import { useBrowseScope } from "@/features/repositories";
+import { useRecentEdits } from "@/features/studio";
 import type { IconName } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n.tsx";
 import { useUtilityCounts, type UtilityCount } from "../../api/useUtilityCounts";
@@ -12,8 +13,8 @@ import { ScopeSelect } from "../../components/ScopeSelect";
 interface UtilityView {
   key: string;
   to: string;
-  /** A tier-one noun, or none when the product has not drawn one for this view. */
-  icon?: IconName;
+  /** The tier-one noun that stands for this view. */
+  icon: IconName;
   name: string;
   description: string;
   /** The count cell: already phrased with its unit, or null for a dash. */
@@ -30,6 +31,7 @@ export default function Utilities() {
   const { t } = useI18n();
   const { scopedRepositoryId } = useBrowseScope();
   const counts = useUtilityCounts(scopedRepositoryId);
+  const { edits } = useRecentEdits();
 
   useBreadcrumbs([{ label: t("collections.sections.utilities", "Utilities") }]);
 
@@ -76,18 +78,21 @@ export default function Utilities() {
       count: cell(counts.classifiers[classifier.slug], assets),
     })),
     {
-      // The Server keeps no list of edits today, so there is no count and the
-      // route below is the one this view needs.
+      // The Server keeps no list of edits today: the count is this browser's own list.
       key: "edited",
       to: "/collections/utilities/edited",
       icon: "edited",
       name: t("collections.utilities.edited.title", "Edited"),
-      description: t("collections.utilities.edited.sentence", "Assets you edited in Studio."),
-      count: null,
+      description: t(
+        "collections.utilities.edited.sentence",
+        "Assets you edited in Studio in this browser.",
+      ),
+      count: cell(edits.length, assets),
     },
     {
       key: "shared-links",
       to: "/collections/shared-links",
+      icon: "shared-links",
       name: t("collections.utilities.sharedLinks.title", "Shared links"),
       description: t(
         "collections.utilities.sharedLinks.sentence",
@@ -134,7 +139,6 @@ export default function Utilities() {
               key={view.key}
               to={view.to}
               icon={view.icon}
-              leading={view.icon ? undefined : <span className="size-4 shrink-0" />}
               name={view.name}
               description={view.description}
               cells={[view.count]}

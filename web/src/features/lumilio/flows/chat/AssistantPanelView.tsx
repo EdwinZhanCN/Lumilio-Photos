@@ -532,19 +532,21 @@ export function AssistantPanelView({ onClose }: AssistantPanelViewProps) {
             >
               <PinsView wide={maximised} onOpenPin={narrow ? onClose : undefined} />
             </TabPanel>
-            <div className="flex shrink-0 flex-col gap-2 border-t border-border p-3">
-              <ContextChips contributions={activeContributions} leading={modeChip} />
-              <MentionInput
-                isGenerating={isGenerating}
-                awaitingConfirmation={awaitingConfirmation}
-                isStopping={isStopping}
-                disabled={Boolean(unavailableReason)}
-                placeholder={unavailableReason ?? undefined}
-                activeMode={activeMode}
-                onSetMode={setActiveMode}
-                onSubmit={handleSubmit}
-                onStop={() => void stopGeneration()}
-              />
+            <div className="shrink-0 border-t border-border p-3">
+              <div className="mx-auto flex w-full max-w-3xl flex-col gap-2">
+                <ContextChips contributions={activeContributions} leading={modeChip} />
+                <MentionInput
+                  isGenerating={isGenerating}
+                  awaitingConfirmation={awaitingConfirmation}
+                  isStopping={isStopping}
+                  disabled={Boolean(unavailableReason)}
+                  placeholder={unavailableReason ?? undefined}
+                  activeMode={activeMode}
+                  onSetMode={setActiveMode}
+                  onSubmit={handleSubmit}
+                  onStop={() => void stopGeneration()}
+                />
+              </div>
             </div>
           </>
         )}
