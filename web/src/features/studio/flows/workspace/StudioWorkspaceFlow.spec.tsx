@@ -29,8 +29,6 @@ describe("Studio without an asset", () => {
     expect(screen.getByRole("button").elements()).toHaveLength(1);
 
     await screen.getByRole("button", { name: t("studio.empty.action"), exact: true }).click();
-    await expect
-      .element(screen.getByRole("dialog", { name: t("studio.pickPhoto") }))
-      .toBeVisible();
+    await expect.element(screen.getByRole("dialog", { name: t("studio.pickPhoto") })).toBeVisible();
   });
 });

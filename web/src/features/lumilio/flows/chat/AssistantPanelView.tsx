@@ -195,18 +195,24 @@ export function AssistantPanelView({ onClose }: AssistantPanelViewProps) {
   useEffect(() => {
     restoreFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const frame = window.requestAnimationFrame(() => {
-      const panel = panelRef.current;
-      const target = panel?.querySelector<HTMLElement>("textarea:not([disabled])");
-      (target ?? panel)?.focus();
-    });
+    panelRef.current?.focus();
     return () => {
-      window.cancelAnimationFrame(frame);
       const restore = restoreFocusRef.current;
       restoreFocusRef.current = null;
       if (restore?.isConnected) restore.focus();
     };
   }, []);
+
+  // The composer is disabled until availability is known; once it can take
+  // text and focus has not gone elsewhere, it takes the focus.
+  const canType = unavailableReason === null;
+  useEffect(() => {
+    if (!canType) return;
+    const panel = panelRef.current;
+    const active = document.activeElement;
+    if (active && active !== document.body && active !== panel) return;
+    panel?.querySelector<HTMLElement>("textarea:not([disabled])")?.focus();
+  }, [canType]);
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
     const panel = panelRef.current;
@@ -254,8 +260,9 @@ export function AssistantPanelView({ onClose }: AssistantPanelViewProps) {
     setDragWidth(null);
   };
   const onResizeKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "ArrowLeft") setWidth(width + KEY_STEP);
-    else if (event.key === "ArrowRight") setWidth(width - KEY_STEP);
+    const current = usePanelStore.getState().width;
+    if (event.key === "ArrowLeft") setWidth(current + KEY_STEP);
+    else if (event.key === "ArrowRight") setWidth(current - KEY_STEP);
     else return;
     event.preventDefault();
   };
@@ -411,7 +418,7 @@ export function AssistantPanelView({ onClose }: AssistantPanelViewProps) {
             <p className="flex items-center gap-2 text-body text-fg-muted">
               {availability === "checking" && <Spinner size={16} label={null} />}
               <span>
-                {unavailableReason} {settingsLink}
+                <span>{unavailableReason}</span> {settingsLink}
               </span>
             </p>
           </div>
@@ -435,7 +442,7 @@ export function AssistantPanelView({ onClose }: AssistantPanelViewProps) {
                 {unavailableReason && (
                   <div className="p-4 pb-0">
                     <Alert tone="warning">
-                      {unavailableReason} {settingsLink}
+                      <span>{unavailableReason}</span> {settingsLink}
                     </Alert>
                   </div>
                 )}

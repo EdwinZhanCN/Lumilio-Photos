@@ -98,7 +98,7 @@ export function StatusBar({
             onClick={() => zoom.zoomTo(zoom.scale * 1.25)}
           />
         </div>
-        <span className="hidden sm:inline">
+        <span>
           <Fact label={t("studio.editor.dimensions", { defaultValue: "Dimensions" })}>
             {dimensions ?? "—"}
           </Fact>

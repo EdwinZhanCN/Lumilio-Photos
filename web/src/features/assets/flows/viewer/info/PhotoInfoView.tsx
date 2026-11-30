@@ -4,7 +4,7 @@ import { useI18n } from "@/lib/i18n.tsx";
 import { useAssetLocationCluster } from "../../../api/useAssetLocationCluster";
 import { MapComponent } from "../../../map";
 import { assetToPhotoLocation } from "../../../map/assetLocation";
-import { formatCaptureTime } from "@/lib/format/dateTime";
+import { formatCaptureStamp } from "../formatCapture";
 import { formatBytes } from "@/lib/utils/formatters";
 import type { Asset, PhotoSpecificMetadata } from "@/lib/http-commons";
 import { isPhotoMetadata } from "@/lib/http-commons";
@@ -50,7 +50,7 @@ export default function PhotoInfoView({
   ocrError,
   onRetryOCR,
 }: PhotoInfoViewProps) {
-  const { t } = useI18n();
+  const { t, i18n } = useI18n();
   const edits = useAssetEdits(asset, onAssetUpdate);
   const metadata = isPhotoMetadata(asset.type, asset.specific_metadata)
     ? ((asset.specific_metadata ?? {}) as PhotoSpecificMetadata)
@@ -66,7 +66,9 @@ export default function PhotoInfoView({
   const placement = readAssetPlacement(asset);
 
   const takenTime = asset.taken_time || asset.upload_time;
-  const takenDisplay = takenTime ? formatCaptureTime(takenTime, asset.capture_offset_minutes) : "";
+  const takenDisplay = takenTime
+    ? formatCaptureStamp(takenTime, asset.capture_offset_minutes, i18n.resolvedLanguage, "medium")
+    : "";
   const { width, height } = asset;
   const format = formatFromMime(asset.mime_type);
   const photoLocation = hasGPS ? assetToPhotoLocation(asset) : null;

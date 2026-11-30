@@ -76,9 +76,6 @@ export function PlacesPanel({
 
   const facts = [
     { label: t("collections.places.panel.assets", "Assets"), value: count.toLocaleString() },
-    ...(selection && placeName
-      ? [{ label: t("collections.places.panel.place", "Place"), value: placeName }]
-      : []),
     ...(selection
       ? [
           {

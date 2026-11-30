@@ -1,7 +1,7 @@
 import { Badge } from "@lumilio/ui";
 import { DefinitionList, SpecStrip } from "@/components/ledger";
 import { useI18n } from "@/lib/i18n.tsx";
-import { formatCaptureTime } from "@/lib/format/dateTime";
+import { formatCaptureStamp } from "../formatCapture";
 import { formatBytes } from "@/lib/utils/formatters";
 import type { Asset, VideoSpecificMetadata } from "@/lib/http-commons";
 import { isVideoMetadata } from "@/lib/http-commons";
@@ -26,14 +26,16 @@ interface VideoInfoViewProps {
 
 /** A video's facts: its measurements as spec strips, the rest as definition lists. */
 export default function VideoInfoView({ asset, onAssetUpdate }: VideoInfoViewProps) {
-  const { t } = useI18n();
+  const { t, i18n } = useI18n();
   const edits = useAssetEdits(asset, onAssetUpdate);
   const metadata = isVideoMetadata(asset.type, asset.specific_metadata)
     ? ((asset.specific_metadata ?? {}) as VideoSpecificMetadata)
     : ({} as VideoSpecificMetadata);
   const placement = readAssetPlacement(asset);
   const recorded = asset.taken_time || asset.upload_time;
-  const recordedDisplay = recorded ? formatCaptureTime(recorded, asset.capture_offset_minutes) : "";
+  const recordedDisplay = recorded
+    ? formatCaptureStamp(recorded, asset.capture_offset_minutes, i18n.resolvedLanguage, "medium")
+    : "";
   const { width, height } = asset;
   const format = formatFromMime(asset.mime_type);
   const hasGPS = typeof asset.gps_latitude === "number" && typeof asset.gps_longitude === "number";

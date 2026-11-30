@@ -22,6 +22,8 @@ export interface JobActions {
   onStop: (id: string) => void;
   onRetry: (id: string) => void;
   onDismiss: (id: string) => void;
+  /** Where the history of finished uploads lives; `null` hides the link (Processing is admin-only). */
+  historyHref?: string | null;
 }
 
 interface JobCardProps extends JobActions {
@@ -29,7 +31,11 @@ interface JobCardProps extends JobActions {
 }
 
 /** One job in the tray: a single line, or the detailed view with the speed graph. */
-export default function JobCard({ job, ...actions }: JobCardProps) {
+export default function JobCard({
+  job,
+  historyHref = "/settings/processing",
+  ...actions
+}: JobCardProps) {
   const { t, i18n } = useI18n();
   const [expanded, setExpanded] = useState(false);
   // Controls follow the live job; the numbers follow it twice a second.
@@ -223,9 +229,9 @@ export default function JobCard({ job, ...actions }: JobCardProps) {
         </Alert>
       ) : null}
 
-      {settled ? (
+      {settled && historyHref ? (
         <Link
-          to="/processing"
+          to={historyHref}
           className="text-caption text-accent-text underline-offset-2 hover:underline"
         >
           {t("upload.tray.history", "History is in Processing")}
@@ -298,7 +304,7 @@ function HeaderSentence({ job, phase }: { job: UploadJob; phase: UploadJob["phas
     );
   }
   return (
-    <p className="truncate text-body font-medium">
+    <p className="text-body font-medium break-words">
       {job.repositoryName
         ? t("upload.tray.uploadingTo", "Uploading {{count, number}} files to {{repository}}.", {
             count: summary.totalFiles,

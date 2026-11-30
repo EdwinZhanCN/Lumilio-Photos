@@ -282,22 +282,30 @@ function TextLayerEditor({
       />
 
       <div className="flex gap-2">
-        <Select
-          className="min-w-0 flex-1"
-          value={layer.font.family}
-          disabled={disabled}
-          onValueChange={(family) => patchFont({ family })}
-          aria-label={t("studio.text.font", { defaultValue: "Font" })}
-          options={STUDIO_FONTS.map((option) => ({ value: option.family, label: option.family }))}
-        />
-        <Select
-          className="w-24"
-          value={String(layer.font.weight)}
-          disabled={disabled}
-          onValueChange={(weight) => patchFont({ weight: Number(weight) })}
-          aria-label={t("studio.text.weight", { defaultValue: "Weight" })}
-          options={font.weights.map((weight) => ({ value: String(weight), label: String(weight) }))}
-        />
+        <div className="min-w-0 flex-1">
+          <Select
+            value={layer.font.family}
+            disabled={disabled}
+            onValueChange={(family) => patchFont({ family })}
+            aria-label={t("studio.text.font", { defaultValue: "Font" })}
+            options={STUDIO_FONTS.map((option) => ({
+              value: option.family,
+              label: option.family,
+            }))}
+          />
+        </div>
+        <div className="w-24 shrink-0">
+          <Select
+            value={String(layer.font.weight)}
+            disabled={disabled}
+            onValueChange={(weight) => patchFont({ weight: Number(weight) })}
+            aria-label={t("studio.text.weight", { defaultValue: "Weight" })}
+            options={font.weights.map((weight) => ({
+              value: String(weight),
+              label: String(weight),
+            }))}
+          />
+        </div>
         <IconButton
           variant="outline"
           icon={<Italic />}

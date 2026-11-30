@@ -7,7 +7,6 @@ import "swiper/css";
 import { Drawer, IconButton, OverlayLayer } from "@lumilio/ui";
 import { SidePanel, WorkbenchPage } from "@/components/page";
 import { useI18n } from "@/lib/i18n.tsx";
-import { formatCaptureTime } from "@/lib/format/dateTime";
 import type { Asset } from "@/lib/http-commons";
 import { $api } from "@/lib/http-commons/queryClient";
 import FullScreenBasicInfo from "./info/FullScreenBasicInfo";
@@ -20,6 +19,7 @@ import { AssetViewerActions } from "./AssetViewerActions";
 import { ViewerBar, type ViewerPosition } from "./ViewerBar";
 import { ViewerFilmstrip } from "./ViewerFilmstrip";
 import { NARROW_QUERY, REDUCED_MOTION_QUERY, useMediaQuery } from "./useMediaQuery";
+import { formatCaptureStamp } from "./formatCapture";
 import { findTile, playClose, playOpenFade, playOpenFlight } from "./viewerTransition";
 
 export interface AssetViewerProps {
@@ -100,7 +100,7 @@ const AssetViewer = ({
       ? currentAsset
       : (activeComponentQuery.data ?? null);
   useViewerContextContributor(activeAsset?.asset_id ?? currentAsset?.asset_id);
-  const { t } = useI18n();
+  const { t, i18n } = useI18n();
   const fieldGuideAssetQuery = $api.useQuery(
     "get",
     "/api/v1/assets/{id}",
@@ -286,7 +286,12 @@ const AssetViewer = ({
 
   const takenTime = currentAsset?.taken_time || currentAsset?.upload_time;
   const title = takenTime
-    ? formatCaptureTime(takenTime, currentAsset?.capture_offset_minutes)
+    ? formatCaptureStamp(
+        takenTime,
+        currentAsset?.capture_offset_minutes,
+        i18n.resolvedLanguage || i18n.language,
+        "short",
+      )
     : (currentAsset?.original_filename ?? "");
   const resolvedPosition: ViewerPosition | undefined =
     position ??

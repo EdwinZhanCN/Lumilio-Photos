@@ -566,10 +566,12 @@ export function AssetBrowser({
             title={isPinMode ? pinHeader.title : (title ?? t("assets.all.title", "Assets"))}
             count={pageInfo.total}
             actions={
-              <>
+              // On a phone the controls take the page's width and wrap; from the small
+              // breakpoint up they sit on the right of the title.
+              <div className="flex w-[calc(100vw-2rem)] flex-wrap items-center gap-1.5 sm:w-auto">
                 {controls}
                 {headerActions}
-              </>
+              </div>
             }
           />
         }

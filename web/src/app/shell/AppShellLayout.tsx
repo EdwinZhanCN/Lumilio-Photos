@@ -4,6 +4,7 @@ import { Drawer } from "@lumilio/ui";
 import { BreadcrumbProvider } from "@/components/breadcrumbs";
 import { useAuth } from "@/features/auth";
 import { ChatDock } from "@/features/lumilio";
+import { UploadDropTarget, UploadTray } from "@/features/upload";
 import { MusicPlayerDock, MusicPlayerProvider, useMusicPlayer } from "@/features/music";
 import { useI18n } from "@/lib/i18n.tsx";
 import NavBar from "@/app/shell/NavBar";
@@ -24,6 +25,7 @@ export default function AppShellLayout(): ReactNode {
 
 function AppShellContent(): ReactNode {
   const { t } = useI18n();
+  const { user } = useAuth();
   const { pathname } = useLocation();
   const { current, isLoading, error } = useMusicPlayer();
   const narrow = useNarrow();
@@ -37,33 +39,39 @@ function AppShellContent(): ReactNode {
   useEffect(() => setMenuOpen(false), [pathname]);
 
   return (
-    <div className="grid h-dvh grid-cols-1 bg-bg lg:grid-cols-[220px_minmax(0,1fr)]">
-      {narrow ? (
-        <Drawer open={menuOpen} onOpenChange={setMenuOpen} side="left" title={t("app.name")}>
-          <div className="-mx-4 -mb-4 h-[calc(100%+1rem)] pt-1">
-            <SideBar withBrand={false} />
+    <UploadDropTarget>
+      <div className="grid h-dvh grid-cols-1 bg-bg lg:grid-cols-[220px_minmax(0,1fr)]">
+        {narrow ? (
+          <Drawer open={menuOpen} onOpenChange={setMenuOpen} side="left" title={t("app.name")}>
+            <div className="-mx-4 -mb-4 h-[calc(100%+1rem)] pt-1">
+              <SideBar withBrand={false} />
+            </div>
+          </Drawer>
+        ) : (
+          <aside
+            className={`min-h-0 border-r border-border bg-bg-sunken ${hasPlayer ? "pb-16" : ""}`}
+          >
+            <SideBar />
+          </aside>
+        )}
+        <div className="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden">
+          <NavBar narrow={narrow} onOpenMenu={() => setMenuOpen(true)} />
+          <div
+            id="app-scroll-container"
+            className={`flex min-h-0 flex-1 flex-col overflow-hidden ${hasPlayer ? "pb-16" : ""}`}
+          >
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <Outlet />
+            </div>
           </div>
-        </Drawer>
-      ) : (
-        <aside
-          className={`min-h-0 border-r border-border bg-bg-sunken ${hasPlayer ? "pb-16" : ""}`}
-        >
-          <SideBar />
-        </aside>
-      )}
-      <div className="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden">
-        <NavBar narrow={narrow} onOpenMenu={() => setMenuOpen(true)} />
-        <div
-          id="app-scroll-container"
-          className={`flex min-h-0 flex-1 flex-col overflow-hidden ${hasPlayer ? "pb-16" : ""}`}
-        >
-          <div className="min-h-0 flex-1 overflow-hidden">
-            <Outlet />
-          </div>
+          <MusicPlayerDock />
+          <UploadTray
+            bottomOffset={hasPlayer ? 64 : 0}
+            historyHref={user?.role === "admin" ? "/settings/processing" : null}
+          />
+          {showAgentDock && <ChatDock variant="fab" />}
         </div>
-        <MusicPlayerDock />
-        {showAgentDock && <ChatDock variant="fab" />}
       </div>
-    </div>
+    </UploadDropTarget>
   );
 }

@@ -1,7 +1,7 @@
 import { Badge } from "@lumilio/ui";
 import { DefinitionList, SpecStrip } from "@/components/ledger";
 import { useI18n } from "@/lib/i18n.tsx";
-import { formatCaptureTime } from "@/lib/format/dateTime";
+import { formatCaptureStamp } from "../formatCapture";
 import { formatBytes } from "@/lib/utils/formatters";
 import type { Asset, AudioSpecificMetadata } from "@/lib/http-commons";
 import { isAudioMetadata } from "@/lib/http-commons";
@@ -25,13 +25,15 @@ interface AudioInfoViewProps {
 
 /** A track's facts: its measurements as spec strips, its credits as a definition list. */
 export default function AudioInfoView({ asset, onAssetUpdate }: AudioInfoViewProps) {
-  const { t } = useI18n();
+  const { t, i18n } = useI18n();
   const edits = useAssetEdits(asset, onAssetUpdate);
   const metadata = isAudioMetadata(asset.type, asset.specific_metadata)
     ? ((asset.specific_metadata ?? {}) as AudioSpecificMetadata)
     : ({} as AudioSpecificMetadata);
   const placement = readAssetPlacement(asset);
-  const uploadDisplay = asset.upload_time ? formatCaptureTime(asset.upload_time) : "";
+  const uploadDisplay = asset.upload_time
+    ? formatCaptureStamp(asset.upload_time, null, i18n.resolvedLanguage, "medium")
+    : "";
   const format = formatFromMime(asset.mime_type);
   const channels = metadata.channels
     ? metadata.channels === 1
