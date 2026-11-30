@@ -130,7 +130,7 @@ gate produces the real baselines.
   | learn that a section has a problem | `Alert` at the top of that section | a toast |
   | learn that an action finished | toast, 5 s | an alert |
   | follow background work | the upload tray, the sidebar status line, Processing | a toast |
-  | look at photographs | the media grid | a table |
+  | look at assets | the media grid | a table |
   | list entities that share one or more facts | `Row`s with cells in a `Group`; a header row from two cells up | cards, facts joined in a line |
   | show several measurements of one object | `SpecStrip` | a joined line |
   | show properties and their values | `DefinitionList` | a joined line |
@@ -247,13 +247,16 @@ changes in this phase.
 ### Phase 5 — Shell and navigation
 
 The sidebar, the top bar with the single search field, the sidebar status
-line, the upload dialog and tray, the assistant panel. Photos becomes `/`.
+line, the upload dialog and tray, the assistant panel. Assets is served at
+`/`. Add Asset (资源) to the terminology registry and change the Chinese
+sidebar label for Assets from 资源库, which names a Repository, to 资源.
 Retire the Home board and the Collections hub with redirects. Register the
 new navigation labels in the terminology registry.
 
 ### Phase 6 — The Table pages
 
-Photos (header controls, scrubber, selection bar), search results, Albums,
+Assets (type switch, header controls, scrubber, selection bar, video and
+audio tiles), search results, Albums,
 Events, People, Favourites, Trash, tag and folder detail, the public share,
 Music.
 

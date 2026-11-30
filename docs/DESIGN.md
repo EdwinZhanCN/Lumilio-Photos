@@ -32,9 +32,10 @@ Anyone can check a screen against these without design training.
 
 1. **One grammar per page.** Every page is a Table, a Ledger, or a Workbench
    (section 3). A page that mixes them, or follows none, is wrong.
-2. **Photographs are the only pictures.** No illustrations, gradients, 3D
-   objects, decorative charts, or icon tiles. A tile, cover, or hero shows a
-   photograph or it does not exist.
+2. **The person's media are the only pictures.** Photographs, video frames,
+   and album artwork. No illustrations, gradients, 3D objects, decorative
+   charts, or icon tiles. A tile, cover, or hero shows the person's media or
+   it does not exist.
 3. **Orange means "here".** The accent marks the selected item, the focused
    control, the active navigation entry, and work in progress. It is never a
    background, a heading colour, or a decoration. Primary buttons are ink,
@@ -48,9 +49,9 @@ Anyone can check a screen against these without design training.
 
 ## 3. Three grammars
 
-### Table: pages made of photographs
+### Table: pages made of media
 
-Photos, an album, an event, a person, a place, a tag, a folder, favourites,
+Assets, an album, an event, a person, a place, a tag, a folder, favourites,
 trash, search results, a public share.
 
 - The media grid runs edge to edge inside the content column. Justified
@@ -58,6 +59,10 @@ trash, search results, a public share.
 - One header row: title and item count on the left, at most four quiet
   controls on the right (sort, scope, filter, select). Nothing else sits
   above the first photograph.
+- The grid holds every kind of asset. A video shows its poster frame with
+  its duration at the bottom right. An audio asset shows its embedded artwork
+  as a square tile; without artwork it is a `bg-sunken` square carrying the
+  title and duration in text. No icon stands in for a picture.
 - Date headers are archive labels: 11 px, medium weight, muted. A scrubber
   on the right edge carries year labels.
 - Selecting replaces the header row with a selection bar: count, the bulk
@@ -109,7 +114,7 @@ Decide the relation and use its form.
 | The relation | Its form |
 | --- | --- |
 | A name and what qualifies it | two lines: the name, then the qualifier in `caption` beneath (the viewer shows the date, then "7,735 of 7,766") |
-| A count that belongs to a title | the number after the title, muted, set apart by space and weight ("Photos 301") |
+| A count that belongs to a title | the number after the title, muted, set apart by space and weight ("Assets 301") |
 | Facts every item of a list has | a column each (see Ledger) |
 | Several measurements of one object | a **spec strip**: equal fixed slots on one line, a dash in the slot of a missing value, so the eye learns where each measurement lives |
 | A property and its value | a **definition list**: a label column in `fg-subtle`, a value column |
@@ -137,7 +142,7 @@ Expression is allowed in exactly these places and nowhere else:
 
 | Moment | What it is |
 | --- | --- |
-| The wall | The Photos grid itself, with its scrubber. The product's signature is how good a large library looks and how fast it moves. |
+| The wall | The Assets grid itself, with its scrubber. The product's signature is how good a large library looks and how fast it moves. |
 | Opening a photograph | One 200 ms transition from thumbnail to viewer and back. |
 | Covers | Album, event, and place tiles: the person's own photographs, large. |
 | The mark | The colour-fan logo, shown in the sidebar, on sign-in, and on public shares. It is the only multi-colour element in the interface. |
@@ -240,7 +245,7 @@ spinner on a control that is waiting and the assistant glyph while it works.
 
 ## 5. Shell and navigation
 
-- **Sidebar** (220 px, `bg-sunken`): the mark and name; Photos; then
+- **Sidebar** (220 px, `bg-sunken`): the mark and name; Assets; then
   *Explore*: Events, People, Places; then *Collections*: Albums, Folders,
   Tags, Favourites; then Music; then at the foot Utilities, Trash, Settings,
   a one-line system status, and the account menu. Rows are 32 px. The active
@@ -251,7 +256,7 @@ spinner on a control that is waiting and the assistant glyph while it works.
   above zero.
 - **Page header**: the title in `page` type, optionally one line of facts,
   actions on the right. No icon beside the title.
-- **Photos is the home page.** There is no dashboard. The system status line
+- **Assets is the home page.** There is no dashboard. The system status line
   in the sidebar is the only ambient operational signal; it reads "Up to
   date", "Processing 12 files", or "1 item needs attention" and links to
   Processing.
@@ -259,8 +264,15 @@ spinner on a control that is waiting and the assistant glyph while it works.
   left sub-navigation: *Personal* (Account, Appearance, Assistant), *Library*
   (Storage, Processing, Cloud import), *Server* (Users, Server, About). The
   last two groups are visible to administrators only.
-- New navigation labels (Photos, Processing, Favourites, Insights) are
-  registered in the terminology registry before they ship.
+- **An asset is called an asset.** The system's noun for a managed file is
+  Asset (资源), kept in a Repository (资源库); every count and message uses
+  it, never "item" or "photo" as a stand-in. Music is the listening view of
+  audio assets, with its own nouns (Track, Music Album, Artist, Playlist).
+  Asset is added to the terminology registry, and the Chinese sidebar label
+  for Assets, today 资源库, becomes 资源 so that it no longer names a
+  Repository.
+- New navigation labels (Processing, Favourites, Insights) are registered in
+  the terminology registry before they ship.
 
 ## 6. Pages
 
@@ -272,8 +284,8 @@ Verdicts: **keep** (the structure is right; restyle to tokens), **rebuild**
 
 | Page | Grammar | Verdict | Target |
 | --- | --- | --- | --- |
-| Photos (`/assets`, becomes `/`) | Table | keep | The model Table. Header: "Photos", count; Sort, Repository scope, Filter, Select as quiet controls. Scanning a Repository moves to Storage. Search moves to the top bar and the floating search button goes. Add the right-edge scrubber. |
-| Search results | Table | rebuild | The same grid as Photos under a row of removable filter chips. Text and semantic search share one field; when the semantic capability is unavailable the field still searches names, tags, and text. |
+| Assets (`/assets`, also served at `/`) | Table | keep | The model Table. Header: "Assets", count; a type switch (All, Photos, Videos, Audio) as a segmented control; Sort, Repository scope, Filter, Select as quiet controls. Scanning a Repository moves to Storage. Search moves to the top bar and the floating search button goes. Add the right-edge scrubber. |
+| Search results | Table | rebuild | The same grid as Assets under a row of removable filter chips. Text and semantic search share one field; when the semantic capability is unavailable the field still searches names, tags, and text. |
 | Asset viewer | Workbench | rebuild | Solid black. One top bar: close on the left; favourite, share, edit, download, info, more on the right. Info is a 360 px right panel that pushes the image. Previous and next appear at the edges on hover. A filmstrip appears for stacks only. No floating buttons. |
 | Home (`/`) | — | retire | Featured photographs become Events. The map becomes Places. Statistics become Insights. Assistant pins move into the assistant panel. |
 | Collections hub | — | retire | The sidebar lists collections directly; a page of rails repeats it. |
@@ -283,14 +295,33 @@ Verdicts: **keep** (the structure is right; restyle to tokens), **rebuild**
 | Places | Workbench | rebuild | A muted, low-saturation map with photograph clusters on the left; the grid of the visible area in a right panel. Selecting a cluster filters the panel. Place names are human names, never geohashes. |
 | Folders | Ledger then Table | rebuild | A tree of rows (name, path, count) grouped by Repository. A folder opens as a Table. |
 | Tags | Ledger then Table | rebuild | Rows (tag, count), sortable. A tag opens as a Table. |
-| Favourites | Table | keep | Photos filtered. |
+| Favourites | Table | keep | Assets filtered. |
 | Trash | Table | rebuild | One sentence states the retention period. "Empty trash" is a quiet destructive control in the header, present only when the trash holds something, confirmed by a dialog that states the count. |
 | Utilities | Ledger | rebuild | One group of rows, each a derived view with its count: Duplicates, Documents, Receipts, Illustrations, Edited, Shared links, Insights. No tiles. |
 | Duplicates | Workbench | rebuild | One sentence ("14 sets could free 1.2 GB."). Each set is a row of the candidates side by side at equal height with their differing facts beneath; keep one, or dismiss the set. |
 | Insights | Ledger | rebuild | Shooting statistics as groups of rows with one straight bar each (focal lengths, bodies and lenses, hours, years). One neutral bar colour. No rings, no heat map. |
 | Shared links | Ledger | rebuild | A table: what is shared, link, expiry, state; Copy as the row action, Revoke in the overflow. State filters above the table carry counts. |
 | Public share (`/s/:token`) | Table | rebuild | Title, owner, count, Download; then the grid; the mark, small, in the footer. No sidebar, no sign-in prompt. |
-| Music | Table and Ledger | rebuild | Tabs: Albums and Artists as cover tiles, Tracks and a playlist as a table (title, artist, album, duration). A 64 px player bar is docked at the bottom and reserves its space. No hero card. The expanded player is a Moment. |
+| Music | Table and Ledger | keep | The structure is right: four tabs, a track table, album tiles, a docked player. Changes are listed under "Music" below. |
+
+### Music
+
+Reviewed with data on 2026-11-30 (albums, artists, tracks, an album, the
+player bar). Not reviewed: the expanded player, a playlist, an artist page,
+and a track page; their targets follow the rules below and are confirmed when
+Phase 6 reaches them.
+
+| Part | Verdict | Target |
+| --- | --- | --- |
+| Tabs (Playlists, Albums, Artists, Tracks) | keep | `Tabs` under the page header. The top-bar search field searches music while in Music; the page's own search field goes. |
+| "Liked tracks" card above the tabs | retire | Liked is the first row of Playlists. |
+| Albums | keep | Cover tiles: artwork, 4 px radius, title and artist beneath. Play appears on hover as an `on-media` control. |
+| Artists | rebuild | A table (artist, albums, tracks). A local library has no artist photographs, so a grid of circles holds only placeholder icons. |
+| Tracks, and the tracks of a playlist | keep | A table: 32 px artwork, title with artist beneath, album, liked, duration. The playing row takes `accent-soft` and `accent-text`; nothing is blue. |
+| Playlists | rebuild | A table (name, tracks, total time, updated). "New playlist" is the page action. |
+| Music Album page | rebuild | The artwork at 200 px beside a typographic header: the label "Music Album", the title in `page` type, artist, year, one ink Play button. This is the one detail page with a picture in its header, because its list has none. Tracks are a table numbered by track number and grouped by disc, without a thumbnail per row. |
+| Player bar | keep | 64 px, docked, full width, reserves its space. Progress is the accent line along its top edge. Controls are plain icons; the volume slider is neutral. |
+| Expanded player | rebuild | The Now playing moment: artwork large, a background taken from the artwork with a contrast guard, queue as a table. |
 
 ### Tools
 
@@ -312,7 +343,7 @@ replace the coloured icon tiles with plain icons.
 | Account | keep | Profile, then Security rows (Password, Authenticator app, Passkeys) each opening a dialog. |
 | Appearance | rebuild | Theme (Light, Dark, System), Language, Region. Three rows. The theme gallery is retired. |
 | Assistant | keep | Enablement, provider, model. The first row says what the assistant can do and that the library works without it. |
-| Storage (`/storage`) | rebuild | Status sentence ("All storage is reachable, with 53.1 GB free."), with the time of the last check as a caption. An attention group when a location is unreachable or a Repository has missing files. Then one group per Storage Location: name, path in monospace beneath it, a capacity bar, and a spec strip of used, free, and total. Its Repositories are a table: name, items, last scan, a state badge only when not normal, and one contextual action (Scan, Review missing, Reconnect) with the rest in the overflow. Missing and trash counts appear only when above zero and link to their views. "Add Repository" is the page action and stays a four-step dialog. History is an Activity section written as sentences. |
+| Storage (`/storage`) | rebuild | Status sentence ("All storage is reachable, with 53.1 GB free."), with the time of the last check as a caption. An attention group when a location is unreachable or a Repository has missing files. Then one group per Storage Location: name, path in monospace beneath it, a capacity bar, and a spec strip of used, free, and total. Its Repositories are a table: name, assets, last scan, a state badge only when not normal, and one contextual action (Scan, Review missing, Reconnect) with the rest in the overflow. Missing and trash counts appear only when above zero and link to their views. "Add Repository" is the page action and stays a four-step dialog. History is an Activity section written as sentences. |
 | Processing (`/server-monitor`) | rebuild | Status sentence ("Everything is processed." or "1 file needs attention and 12 are waiting."). An attention group listing each failed or stalled item with its error in plain words, Retry, and Details. Then a Pipeline table: stage; waiting, running, failed as tabular numbers with zeros muted; last activity. Then Indexing: one row per capability with a straight bar, "0 of 260", and Reindex; a capability without a node says "Needs a Lumen node" instead of a bar. Then Lumen nodes: a table of name, address, state, capabilities. Diagnostics is a header action. The tray animation, the overview tiles, the grid charts, and the orbit are retired. |
 | Cloud import | keep | Sources as rows with state and one action. |
 | Users | keep | A table (name, role, state, last sign-in); a row opens the detail as today. |
@@ -357,7 +388,7 @@ replace the coloured icon tiles with plain icons.
 ## 9. Before calling a screen done
 
 - It is one grammar, and you can say which.
-- Remove every photograph: what is left is neutral, with orange only on the
+- Hide the media: what is left is neutral, with orange only on the
   selected, focused, or active thing.
 - A status page answers "does anything need me?" in its first sentence.
 - Loading, empty, filtered-empty, and error are each designed, and no

@@ -17,7 +17,7 @@ good.
 
 ## Evidence
 
-### The running app (2026-11-30, `dev` at 3a11ad1, demo seed of 301 items)
+### The running app (2026-11-30, `dev` at 3a11ad1, demo seed of 301 assets)
 
 Every main route was rendered and reviewed in Light and Dark.
 
@@ -130,7 +130,7 @@ an assistant.
 3. **Seven moments** hold all expression: the wall, opening a photograph,
    covers, the mark, first run, the assistant glyph, now playing. They are
    photograph-driven or mark-driven; none is an illustration.
-4. **Information architecture.** Photos is the home page. The Home board and
+4. **Information architecture.** Assets is the home page. The Home board and
    the Collections hub are retired. Storage and Processing become sections
    of Settings, in the Ledger grammar. Upload becomes a dialog and a tray.
    The assistant becomes a right panel. Studio is entered from a photograph.
@@ -145,6 +145,28 @@ an assistant.
    component classes make awkward; and the theme gallery, daisyUI's main
    remaining value, is itself retired.
 7. **Two themes.** Light and Dark, plus follow-system.
+
+## Amended 2026-11-30
+
+Two parts of the first version were decided without enough evidence and were
+corrected the same day after the owner questioned them.
+
+- **The timeline stays "Assets".** The first version renamed it "Photos",
+  copied from consumer photo apps. The page holds every asset type (the demo
+  catalog has 260 photographs, 6 videos, and 35 audio files, and the grid has
+  an audio tile), the system's nouns are Asset (资源) and Repository
+  (资源库), and 86 English strings already say "asset". A page label that is
+  false for a third of what it can show breaks the tone's own rule that every
+  label is exact. The same reflex had replaced "assets" with "items" in
+  counts; that is reverted. The review also found that Asset is missing from
+  the terminology registry and that the Chinese sidebar label for Assets is
+  资源库, the registered word for Repository.
+- **Music is kept, not rebuilt.** The first verdict rested on the empty
+  Playlists tab, a 479-line stylesheet, and other products' conventions. Seen
+  with data, the album tiles, track table, and docked player already follow
+  the Table and Ledger grammars. What changes is listed in `DESIGN.md`.
+- **Rule 2 now says "the person's media"**, so that album artwork and video
+  frames are pictures and an audio asset has a defined tile.
 
 ## Alternatives that lost
 
@@ -182,7 +204,7 @@ an assistant.
   [stage grid](2026-09-22-processing-stage-grid.md)) are superseded for
   presentation when the plan's Processing phase lands. Their data contracts
   (the processing snapshot API, what counts as a stage) stand.
-- Navigation labels change (Photos, Processing, Favourites, Insights) and go
+- Navigation labels change (Processing, Favourites, Insights) and go
   through the terminology registry.
 - Route changes need redirects: `/assets` to `/`, `/storage` and
   `/server-monitor` into Settings, `/collections` to Albums.
