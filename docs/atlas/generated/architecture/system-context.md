@@ -78,7 +78,7 @@ flowchart LR
 | desktop → runtime | in-process | `go:desktop/internal/runtime.Controller.Start` [`desktop/internal/runtime/controller.go`](../../../../desktop/internal/runtime/controller.go) |
 | work → catalog | commit coordinator | `go:commit.Coordinator` [`server/internal/ingest/commit/coordinator.go`](../../../../server/internal/ingest/commit/coordinator.go) |
 | catalog → ocr | outbox | `go:bleveocr.Writer` [`server/internal/search/bleveocr/writer.go`](../../../../server/internal/search/bleveocr/writer.go) |
-| work → lumen | inference | `go:service.LumenService` [`server/internal/service/lumen_service.go`](../../../../server/internal/service/lumen_service.go) |
+| work → lumen | inference | `go:server/internal/lumen.Service` [`server/internal/lumen/service.go`](../../../../server/internal/lumen/service.go) |
 | services → llm | agent runs | `go:llm.NewChatModel` [`server/internal/llm/chat_model.go`](../../../../server/internal/llm/chat_model.go) |
 | services → icloud | import | `go:icloud.NewClient` [`server/internal/ingest/cloud/icloud/client.go`](../../../../server/internal/ingest/cloud/icloud/client.go) |
 

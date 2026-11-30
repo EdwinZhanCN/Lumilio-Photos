@@ -13,7 +13,7 @@ verification_status: "verified"
 code-evidence:
 - lumen.lock.json
 - taskfile.yml
-- server/internal/service/lumen_service.go
+- server/internal/lumen/service.go
 - desktop/internal/lumen/release_catalog.go
 - deploy/compose
 -->

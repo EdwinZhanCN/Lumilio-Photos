@@ -22,6 +22,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/foundation/settings"
+	"server/internal/system"
 	"server/internal/work/pipeline"
 )
 
@@ -436,7 +437,7 @@ func (s *locationService) ApplyPreparedLocationRebuildTx(ctx context.Context, tx
 	if err != nil {
 		return fmt.Errorf("read geocoding settings for location publish: %w", err)
 	}
-	geocoding, err := normalizeStoredGeocoding(settingsRow)
+	geocoding, err := system.NormalizeStoredGeocoding(settingsRow)
 	if err != nil {
 		return fmt.Errorf("normalize geocoding settings for location publish: %w", err)
 	}
@@ -700,7 +701,7 @@ func locationTopologyGeocodingState(ctx context.Context, qtx *repo.Queries) (*st
 	if err != nil {
 		return nil, "", fmt.Errorf("read geocoding settings for location topology: %w", err)
 	}
-	geocoding, err := normalizeStoredGeocoding(settingsRow)
+	geocoding, err := system.NormalizeStoredGeocoding(settingsRow)
 	if err != nil {
 		return nil, "", fmt.Errorf("normalize geocoding settings for location topology: %w", err)
 	}
@@ -778,7 +779,7 @@ func (s *locationService) PrepareLocationResolution(ctx context.Context, geocodi
 	if err != nil {
 		return PreparedLocationResolution{}, fmt.Errorf("load geocoding settings: %w", err)
 	}
-	geocoding, err := normalizeStoredGeocoding(settingsRow)
+	geocoding, err := system.NormalizeStoredGeocoding(settingsRow)
 	if err != nil {
 		return PreparedLocationResolution{}, fmt.Errorf("load geocoding settings: %w", err)
 	}
@@ -891,7 +892,7 @@ func (s *locationService) ApplyPreparedLocationResolutionTx(ctx context.Context,
 	if settingsRow.GeocodingRevision != prepared.Revision {
 		return errLocationClusterSnapshotChanged
 	}
-	geocoding, err := normalizeStoredGeocoding(settingsRow)
+	geocoding, err := system.NormalizeStoredGeocoding(settingsRow)
 	if err != nil {
 		return fmt.Errorf("normalize geocoding settings before publication: %w", err)
 	}

@@ -13,7 +13,7 @@ verification_status: "verified"
 code-evidence:
 - server/internal/search
 - server/internal/service/ocr_service.go
-- server/internal/service/lumen_service.go
+- server/internal/lumen/service.go
 - server/internal/service/face_service.go
 - server/internal/event
 -->

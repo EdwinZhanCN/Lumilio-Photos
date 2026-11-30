@@ -5,7 +5,7 @@ import (
 
 	"server/config"
 	settingsdomain "server/internal/foundation/settings"
-	"server/internal/service"
+	"server/internal/system"
 )
 
 type SystemSettingsDTO struct {
@@ -116,8 +116,8 @@ type ValidateLLMSettingsResponseDTO struct {
 	Valid bool `json:"valid"`
 }
 
-func (dto ValidateLLMSettingsRequestDTO) ToServiceInput() service.ValidateLLMDraftInput {
-	return service.ValidateLLMDraftInput{
+func (dto ValidateLLMSettingsRequestDTO) ToServiceInput() system.ValidateLLMDraftInput {
+	return system.ValidateLLMDraftInput{
 		Provider:        dto.Provider,
 		ModelName:       dto.ModelName,
 		BaseURL:         dto.BaseURL,
@@ -176,7 +176,7 @@ func (info *RuntimeInfoDTO) ApplyCertificateRuntime(certificate CertificateRunti
 	info.ACMELastManagedAt = certificate.LastManagedAt
 }
 
-func ToSystemSettingsDTO(settings service.SystemSettings) SystemSettingsDTO {
+func ToSystemSettingsDTO(settings system.Settings) SystemSettingsDTO {
 	providers := settingsdomain.SupportedLLMProviders()
 	providerDTOs := make([]LLMProviderDescriptorDTO, 0, len(providers))
 	for _, provider := range providers {
@@ -222,13 +222,13 @@ func ToSystemSettingsDTO(settings service.SystemSettings) SystemSettingsDTO {
 	}
 }
 
-func (dto UpdateSystemSettingsDTO) ToServiceInput(updatedBy *int32) (service.UpdateSystemSettingsInput, error) {
-	input := service.UpdateSystemSettingsInput{
+func (dto UpdateSystemSettingsDTO) ToServiceInput(updatedBy *int32) (system.UpdateSettingsInput, error) {
+	input := system.UpdateSettingsInput{
 		UpdatedBy: updatedBy,
 	}
 
 	if dto.LLM != nil {
-		input.LLM = &service.UpdateLLMSettingsInput{
+		input.LLM = &system.UpdateLLMSettingsInput{
 			AgentEnabled: dto.LLM.AgentEnabled,
 			Provider:     dto.LLM.Provider,
 			ModelName:    dto.LLM.ModelName,
@@ -238,7 +238,7 @@ func (dto UpdateSystemSettingsDTO) ToServiceInput(updatedBy *int32) (service.Upd
 	}
 
 	if dto.ML != nil {
-		input.ML = &service.UpdateMLSettingsInput{
+		input.ML = &system.UpdateMLSettingsInput{
 			SemanticEnabled:           dto.ML.SemanticEnabled,
 			BioCLIPEnabled:            dto.ML.BioCLIPEnabled,
 			OCREnabled:                dto.ML.OCREnabled,
@@ -251,7 +251,7 @@ func (dto UpdateSystemSettingsDTO) ToServiceInput(updatedBy *int32) (service.Upd
 	}
 
 	if dto.Backup != nil {
-		input.Backup = &service.UpdateBackupSettingsInput{
+		input.Backup = &system.UpdateBackupSettingsInput{
 			Enabled:       dto.Backup.Enabled,
 			IntervalHours: dto.Backup.IntervalHours,
 			KeepLast:      dto.Backup.KeepLast,
@@ -259,7 +259,7 @@ func (dto UpdateSystemSettingsDTO) ToServiceInput(updatedBy *int32) (service.Upd
 	}
 
 	if dto.Geocoding != nil {
-		input.Geocoding = &service.UpdateGeocodingSettingsInput{
+		input.Geocoding = &system.UpdateGeocodingSettingsInput{
 			Provider:          dto.Geocoding.Provider,
 			NominatimEndpoint: dto.Geocoding.NominatimEndpoint,
 			Language:          dto.Geocoding.Language,

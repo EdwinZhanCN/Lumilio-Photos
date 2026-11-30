@@ -16,6 +16,7 @@ import (
 	"server/internal/foundation/settings"
 	"server/internal/ingest/commit"
 	"server/internal/ingest/processors"
+	"server/internal/lumen"
 	"server/internal/media/imagesource"
 	"server/internal/media/phash"
 	"server/internal/service"
@@ -330,7 +331,7 @@ func (r *EnrichmentRunner) runSemantic(ctx context.Context, loader MLImageLoader
 		return nil, errors.New("semantic embedding is empty")
 	}
 	result := &semanticResult{Embedding: &EmbeddingResult{Type: service.EmbeddingTypeSemantic, Model: embedding.Space, Vector: embedding.Vector, IsPrimary: true}}
-	if score, ok := service.AestheticScore(embedding); ok {
+	if score, ok := lumen.AestheticScore(embedding); ok {
 		result.Aesthetic = &AestheticResult{Score: score, Model: embedding.Model.GetId()}
 	}
 	return result, nil

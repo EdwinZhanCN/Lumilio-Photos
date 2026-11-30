@@ -17,8 +17,8 @@ import (
 	"server/internal/auth"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
-	"server/internal/service"
 	"server/internal/storage"
+	"server/internal/system"
 )
 
 type adoptPrimaryManagerStub struct {
@@ -65,9 +65,9 @@ type setupBootstrapStub struct{ ready bool }
 
 func (s setupBootstrapStub) Phase(context.Context) (string, error) {
 	if s.ready {
-		return service.BootstrapPhaseReady, nil
+		return system.BootstrapPhaseReady, nil
 	}
-	return service.BootstrapPhaseAdminCreated, nil
+	return system.BootstrapPhaseAdminCreated, nil
 }
 func (s setupBootstrapStub) Reconcile(ctx context.Context) (string, error) { return s.Phase(ctx) }
 func (s setupBootstrapStub) IsReady(context.Context) (bool, error)         { return s.ready, nil }
@@ -99,7 +99,7 @@ func TestSetupStatusIsPhaseOnlyAndThePrimaryTargetCarriesTheReview(t *testing.T)
 			}},
 		},
 	}
-	handler := NewSetupHandler(service.NewSetupService(setupBootstrapStub{}, manager, "/Volumes/Photos"), true)
+	handler := NewSetupHandler(system.NewSetupService(setupBootstrapStub{}, manager, "/Volumes/Photos"), true)
 
 	ctx, recorder := setupGetContext("/api/v1/setup/status")
 	handler.GetSetupStatus(ctx)
@@ -141,7 +141,7 @@ func TestSetupStatusIsPhaseOnlyAndThePrimaryTargetCarriesTheReview(t *testing.T)
 	}
 
 	// Once setup is complete the review is not computed at all.
-	done := NewSetupHandler(service.NewSetupService(setupBootstrapStub{ready: true}, manager, "/Volumes/Photos"), false)
+	done := NewSetupHandler(system.NewSetupService(setupBootstrapStub{ready: true}, manager, "/Volumes/Photos"), false)
 	ctx, recorder = setupGetContext("/api/v1/setup/primary-target")
 	done.GetSetupPrimaryTarget(ctx)
 	var completed dto.SetupPrimaryTargetDTO

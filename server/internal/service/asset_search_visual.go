@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 
+	"server/internal/lumen"
 	"server/internal/media/imagesource"
 	aggregatesearch "server/internal/search"
 
@@ -173,7 +174,7 @@ func (s *assetService) resolveVisualQuery(ctx context.Context, params SearchAsse
 }
 
 func (s *assetService) embedQueryImage(ctx context.Context, params SearchAssetsParams) (aggregatesearch.QueryEmbedding, error) {
-	if s.lumen == nil || !s.lumen.IsTaskAvailable(LumenTaskSemanticImageEmbed) {
+	if s.lumen == nil || !s.lumen.IsTaskAvailable(lumen.TaskSemanticImageEmbed) {
 		return aggregatesearch.QueryEmbedding{}, ErrSemanticSearchUnavailable
 	}
 

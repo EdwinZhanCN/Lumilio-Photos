@@ -10,19 +10,19 @@ direction: LR
 nodes:
   - id: fresh
     label: fresh
-    anchor: go:service.BootstrapPhaseFresh
+    anchor: go:server/internal/system.BootstrapPhaseFresh
     note: The catalog row exists but no reconciliation has run yet.
   - id: catalog_ready
     label: catalog_ready
-    anchor: go:service.BootstrapPhaseCatalogReady
+    anchor: go:server/internal/system.BootstrapPhaseCatalogReady
     note: SQLite is open and migrated; owner registration is pending.
   - id: admin_created
     label: admin_created
-    anchor: go:service.BootstrapPhaseAdminCreated
+    anchor: go:server/internal/system.BootstrapPhaseAdminCreated
     note: The owner account exists; the primary repository is not set up.
   - id: ready
     label: ready
-    anchor: go:service.BootstrapPhaseReady
+    anchor: go:server/internal/system.BootstrapPhaseReady
     note: Terminal and durable. Request paths trust the cached value.
 transitions:
   - from: "[*]"
@@ -32,7 +32,7 @@ transitions:
   - from: fresh
     to: catalog_ready
     label: startup Reconcile finds no admin
-    anchor: go:service.BootstrapService.Reconcile
+    anchor: go:server/internal/system.BootstrapService.Reconcile
   - from: catalog_ready
     to: admin_created
     label: the owner registers (first account becomes admin)

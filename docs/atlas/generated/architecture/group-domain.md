@@ -15,6 +15,7 @@ flowchart LR
         n_in_runtime[/"Server runtime"/]
         n_in_service[/"Services"/]
         n_in_storage[/"Storage"/]
+        n_in_system[/"Instance settings and setup"/]
     end
     subgraph n_g_Domain_semantics["Domain semantics"]
         n_server_internal_classify["classify"]
@@ -35,13 +36,14 @@ flowchart LR
     n_in_runtime -.-> n_g_Domain_semantics
     n_in_service -.-> n_g_Domain_semantics
     n_in_storage -.-> n_g_Domain_semantics
+    n_in_system -.-> n_g_Domain_semantics
     n_server_internal_lifecycle --> n_server_internal_event
     n_server_internal_search --> n_server_internal_search_bleveocr
     n_g_Domain_semantics -.-> n_out_catalog
     n_g_Domain_semantics -.-> n_out_foundation
     n_g_Domain_semantics -.-> n_out_work
     classDef external stroke-dasharray:4 3
-    class n_in_agent,n_in_http,n_in_ingest,n_in_runtime,n_in_service,n_in_storage,n_out_catalog,n_out_foundation,n_out_work external
+    class n_in_agent,n_in_http,n_in_ingest,n_in_runtime,n_in_service,n_in_storage,n_in_system,n_out_catalog,n_out_foundation,n_out_work external
 ```
 
 ## Elements
@@ -54,6 +56,7 @@ flowchart LR
 | Server runtime |  | `group:runtime` |
 | Services |  | `group:service` |
 | Storage |  | `group:storage` |
+| Instance settings and setup |  | `group:system` |
 | classify | Package classify holds the pure, dependency-free math for zero-shot classification: prompt-ensemble prototypes, contrastive scoring against L2-normalized embeddings, and confidence calibration. | `mod:server/internal/classify` [`server/internal/classify/doc.go`](../../../../server/internal/classify/doc.go) |
 | event | Package event owns deterministic media Event semantics: owner-scoped Event candidates, the events-v1 segmentation and reconciliation, user corrections, and resolution. | `mod:server/internal/event` [`server/internal/event/doc.go`](../../../../server/internal/event/doc.go) |
 | lifecycle | Package lifecycle holds the Asset lifecycle's catalog rules. | `mod:server/internal/lifecycle` [`server/internal/lifecycle/doc.go`](../../../../server/internal/lifecycle/doc.go) |

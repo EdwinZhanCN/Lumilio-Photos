@@ -10,7 +10,8 @@ import (
 
 	"server/internal/api/dto"
 	"server/internal/foundation/settings"
-	"server/internal/service"
+	"server/internal/lumen"
+	"server/internal/system"
 
 	"github.com/edwinzhancn/lumen-sdk/pkg/discovery"
 	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
@@ -20,12 +21,12 @@ import (
 )
 
 type stubSettingsService struct {
-	service.SettingsService
-	getSystemSettingsFn func(ctx context.Context) (service.SystemSettings, error)
+	system.SettingsService
+	getSystemSettingsFn func(ctx context.Context) (system.Settings, error)
 	getEffectiveMLFn    func(ctx context.Context) (settings.ML, error)
 }
 
-func (s stubSettingsService) GetSystemSettings(ctx context.Context) (service.SystemSettings, error) {
+func (s stubSettingsService) GetSystemSettings(ctx context.Context) (system.Settings, error) {
 	return s.getSystemSettingsFn(ctx)
 }
 
@@ -34,12 +35,12 @@ func (s stubSettingsService) GetEffectiveMLConfig(ctx context.Context) (settings
 }
 
 type stubLumenService struct {
-	service.LumenService
-	runtime       service.LumenRuntimeSnapshot
+	lumen.Service
+	runtime       lumen.RuntimeSnapshot
 	isTaskAvailFn func(string) bool
 }
 
-func (s stubLumenService) RuntimeSnapshot() service.LumenRuntimeSnapshot {
+func (s stubLumenService) RuntimeSnapshot() lumen.RuntimeSnapshot {
 	if s.runtime.CapturedAt.IsZero() {
 		s.runtime.CapturedAt = time.Now().UTC()
 		s.runtime.DiscoveryState = discovery.BackendHealthy
@@ -70,7 +71,7 @@ func TestCapabilitiesHandlerCountsNodesByState(t *testing.T) {
 	incompatible := describedNode("old-node", imageEmbedOffering("siglip2"))
 	incompatible.Problem = "unsupported protocol version 3.0"
 	idle := describedNode("idle-node")
-	runtime := service.LumenRuntimeSnapshot{
+	runtime := lumen.RuntimeSnapshot{
 		CapturedAt:     time.Now().UTC(),
 		DiscoveryState: discovery.BackendDegraded,
 		Nodes: []homenative.Node{
@@ -83,8 +84,8 @@ func TestCapabilitiesHandlerCountsNodesByState(t *testing.T) {
 	}
 	handler := NewCapabilitiesHandler(
 		stubSettingsService{
-			getSystemSettingsFn: func(context.Context) (service.SystemSettings, error) {
-				return service.SystemSettings{}, nil
+			getSystemSettingsFn: func(context.Context) (system.Settings, error) {
+				return system.Settings{}, nil
 			},
 			getEffectiveMLFn: func(context.Context) (settings.ML, error) { return settings.ML{}, nil },
 		},
@@ -117,7 +118,7 @@ func TestLumenRuntimeProjectionIsTypedAndDropsRawDiagnostics(t *testing.T) {
 	node := describedNode("lab-node-1", imageEmbedOffering("siglip2"), species, imageEmbedOffering("siglip2"), unusedByPhotos)
 	node.LastObserved = now
 	down := homenative.Node{ID: "lab-node-2", LastError: "raw dial detail that must not cross the API"}
-	runtime := service.LumenRuntimeSnapshot{
+	runtime := lumen.RuntimeSnapshot{
 		CapturedAt:     now,
 		DiscoveryState: discovery.BackendHealthy,
 		Backends: []discovery.ResolverStatus{{
@@ -142,8 +143,8 @@ func TestLumenRuntimeProjectionIsTypedAndDropsRawDiagnostics(t *testing.T) {
 	require.Equal(t, "compatible", ready.Compatibility)
 	require.Equal(t, "lumi 0.3.0", ready.Version)
 	require.Equal(t, []dto.LumenNodeTaskDTO{
-		{Task: service.LumenTaskSpeciesClassify, Model: "bioclip-2"},
-		{Task: service.LumenTaskSemanticImageEmbed, Model: "siglip2"},
+		{Task: lumen.TaskSpeciesClassify, Model: "bioclip-2"},
+		{Task: lumen.TaskSemanticImageEmbed, Model: "siglip2"},
 	}, ready.Tasks)
 	require.Equal(t, "unavailable", response.Nodes[1].Transport)
 	require.Equal(t, "transport_unavailable", response.Nodes[1].ErrorCode)
@@ -163,15 +164,15 @@ func TestCapabilitiesHandlerGetCapabilities_IncludesSemanticCapabilities(t *test
 
 	handler := NewCapabilitiesHandler(
 		stubSettingsService{
-			getSystemSettingsFn: func(ctx context.Context) (service.SystemSettings, error) {
-				return service.SystemSettings{
-					LLM: service.LLMSettings{
+			getSystemSettingsFn: func(ctx context.Context) (system.Settings, error) {
+				return system.Settings{
+					LLM: system.LLMSettings{
 						AgentEnabled:     true,
 						Provider:         "openai",
 						ModelName:        "gpt-4.1-mini",
 						APIKeyConfigured: true,
 					},
-					ML: service.MLSettings{
+					ML: system.MLSettings{
 						SemanticEnabled: true,
 					},
 				}, nil
@@ -216,18 +217,18 @@ func TestCapabilitiesHandlerReportsTruthfulAgentAvailability(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	tests := []struct {
 		name string
-		llm  service.LLMSettings
+		llm  system.LLMSettings
 		want string
 	}{
-		{name: "disabled", llm: service.LLMSettings{}, want: "disabled"},
+		{name: "disabled", llm: system.LLMSettings{}, want: "disabled"},
 		{
 			name: "enabled but incomplete",
-			llm:  service.LLMSettings{AgentEnabled: true, Provider: "openai", ModelName: "gpt-4.1-mini"},
+			llm:  system.LLMSettings{AgentEnabled: true, Provider: "openai", ModelName: "gpt-4.1-mini"},
 			want: "not_configured",
 		},
 		{
 			name: "ready",
-			llm: service.LLMSettings{
+			llm: system.LLMSettings{
 				AgentEnabled: true, Provider: "openai", ModelName: "gpt-4.1-mini", APIKeyConfigured: true,
 			},
 			want: "ready",
@@ -238,8 +239,8 @@ func TestCapabilitiesHandlerReportsTruthfulAgentAvailability(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			handler := NewCapabilitiesHandler(
 				stubSettingsService{
-					getSystemSettingsFn: func(context.Context) (service.SystemSettings, error) {
-						return service.SystemSettings{LLM: tt.llm}, nil
+					getSystemSettingsFn: func(context.Context) (system.Settings, error) {
+						return system.Settings{LLM: tt.llm}, nil
 					},
 					getEffectiveMLFn: func(context.Context) (settings.ML, error) {
 						return settings.ML{}, nil

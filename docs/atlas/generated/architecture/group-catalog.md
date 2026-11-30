@@ -19,6 +19,7 @@ flowchart LR
         n_in_service[/"Services"/]
         n_in_species[/"Species"/]
         n_in_storage[/"Storage"/]
+        n_in_system[/"Instance settings and setup"/]
         n_in_work[/"Work contracts"/]
     end
     subgraph n_g_Catalog["Catalog"]
@@ -47,6 +48,7 @@ flowchart LR
     n_in_service -.-> n_g_Catalog
     n_in_species -.-> n_g_Catalog
     n_in_storage -.-> n_g_Catalog
+    n_in_system -.-> n_g_Catalog
     n_in_work -.-> n_g_Catalog
     n_server_internal_catalog --> n_server_internal_catalog_repo
     n_server_internal_catalog --> n_server_internal_catalog_sqliteuri
@@ -62,7 +64,7 @@ flowchart LR
     n_g_Catalog -.-> n_out_media
     n_g_Catalog -.-> n_out_storage
     classDef external stroke-dasharray:4 3
-    class n_in_agent,n_in_auth,n_in_domain,n_in_http,n_in_ingest,n_in_music,n_in_runtime,n_in_service,n_in_species,n_in_storage,n_in_work,n_out_foundation,n_out_media,n_out_storage external
+    class n_in_agent,n_in_auth,n_in_domain,n_in_http,n_in_ingest,n_in_music,n_in_runtime,n_in_service,n_in_species,n_in_storage,n_in_system,n_in_work,n_out_foundation,n_out_media,n_out_storage external
 ```
 
 ## Elements
@@ -79,6 +81,7 @@ flowchart LR
 | Services |  | `group:service` |
 | Species |  | `group:species` |
 | Storage |  | `group:storage` |
+| Instance settings and setup |  | `group:system` |
 | Work contracts |  | `group:work` |
 | catalog | Package catalog owns the catalog and queue SQLite runtimes, and is the only place their *sql.DB pools and the go-sqlite3 and riversqlite drivers appear. | `mod:server/internal/catalog` [`server/internal/catalog/doc.go`](../../../../server/internal/catalog/doc.go) |
 | catalog/backup | Package backup creates, validates, retains, and restores consistent SQLite catalog snapshots. | `mod:server/internal/catalog/backup` [`server/internal/catalog/backup/doc.go`](../../../../server/internal/catalog/backup/doc.go) |

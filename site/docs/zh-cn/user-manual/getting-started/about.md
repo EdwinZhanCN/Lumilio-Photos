@@ -13,7 +13,7 @@ verification_status: "verified-with-todo"
 code-evidence:
 - README.md
 - desktop/README.md
-- server/internal/service/lumen_service.go
+- server/internal/lumen/service.go
 - server/internal/api/router.go
 - web/src/app/router/routes.tsx
 -->

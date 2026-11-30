@@ -11,7 +11,7 @@ flowchart LR
     subgraph n_g_Used_by["Used by"]
         n_in_http[/"HTTP API"/]
         n_in_runtime[/"Server runtime"/]
-        n_in_service[/"Services"/]
+        n_in_system[/"Instance settings and setup"/]
     end
     subgraph n_g_Authentication["Authentication"]
         n_server_internal_auth["auth"]
@@ -22,11 +22,11 @@ flowchart LR
     end
     n_in_http -.-> n_g_Authentication
     n_in_runtime -.-> n_g_Authentication
-    n_in_service -.-> n_g_Authentication
+    n_in_system -.-> n_g_Authentication
     n_g_Authentication -.-> n_out_catalog
     n_g_Authentication -.-> n_out_foundation
     classDef external stroke-dasharray:4 3
-    class n_in_http,n_in_runtime,n_in_service,n_out_catalog,n_out_foundation external
+    class n_in_http,n_in_runtime,n_in_system,n_out_catalog,n_out_foundation external
 ```
 
 ## Elements
@@ -35,7 +35,7 @@ flowchart LR
 | --- | --- | --- |
 | HTTP API |  | `group:http` |
 | Server runtime |  | `group:runtime` |
-| Services |  | `group:service` |
+| Instance settings and setup |  | `group:system` |
 | auth | Package auth is the authentication and account capability: sign-in, sessions, MFA, passkeys, roles, and user management. | `mod:server/internal/auth` [`server/internal/auth/doc.go`](../../../../server/internal/auth/doc.go) |
 | Catalog |  | `group:catalog` |
 | Foundation |  | `group:foundation` |

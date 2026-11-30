@@ -12,11 +12,11 @@ verification_status: "verified-with-todo"
 <!--
 code-evidence:
 - server/internal/catalog/backup/backup.go
-- server/internal/service/settings_service.go
+- server/internal/system/settings.go
 - server/internal/api/dto/settings_dto.go
 - server/config/config.go
 - server/internal/api/handler/backup_handler.go
-- server/internal/service/backup_service.go
+- server/internal/system/backup.go
 -->
 
 # 创建第一份完整备份

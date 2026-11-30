@@ -106,10 +106,10 @@ failures.
 
 ## Unit tests vs E2E
 
-Queue and service tests stub `LumenService` in-process — they do not talk to
+Queue and service tests stub `lumen.Service` in-process — they do not talk to
 fakelumen. Do not replace those stubs with recorded gRPC fixtures; the
 record/replay boundary is the external Home Native contract, not the Go
-interface. `server/internal/service/lumen_service_test.go` runs the service
+interface. `server/internal/lumen/service_test.go` runs the service
 against an in-test Home Native node to pin the contract mapping.
 
 ## Verify

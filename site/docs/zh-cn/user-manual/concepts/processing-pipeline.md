@@ -14,7 +14,7 @@ code-evidence:
 - server/internal/ingest/sourcing
 - server/internal/work/jobs
 - server/internal/ingest/processors/transcode_task.go
-- server/internal/service/lumen_service.go
+- server/internal/lumen/service.go
 -->
 
 # 后台处理流水线

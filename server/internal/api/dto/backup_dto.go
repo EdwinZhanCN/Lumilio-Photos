@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"server/internal/api/problem"
-	"server/internal/service"
+	"server/internal/system"
 )
 
 // BackupEntryDTO is one SQLite snapshot with manifest provenance.
@@ -22,7 +22,7 @@ type BackupListDTO struct {
 	Backups []BackupEntryDTO `json:"backups"`
 }
 
-func ToBackupListDTO(entries []service.BackupEntry) BackupListDTO {
+func ToBackupListDTO(entries []system.BackupEntry) BackupListDTO {
 	out := BackupListDTO{Backups: make([]BackupEntryDTO, 0, len(entries))}
 	for _, e := range entries {
 		out.Backups = append(out.Backups, BackupEntryDTO{
@@ -50,7 +50,7 @@ type RestoreOperationDTO struct {
 	CompletedAt  *time.Time         `json:"completed_at,omitempty"`
 }
 
-func ToRestoreOperationDTO(operation service.RestoreOperation) RestoreOperationDTO {
+func ToRestoreOperationDTO(operation system.RestoreOperation) RestoreOperationDTO {
 	var operationProblem *problem.Reference
 	if operation.Status == "failed" || operation.Status == "rolled_back" {
 		value := problem.ReferenceFor(problem.BackupRestoreFailed, operation.ID, false)

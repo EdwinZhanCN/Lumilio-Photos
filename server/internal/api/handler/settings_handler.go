@@ -6,20 +6,20 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/dto"
-	"server/internal/service"
+	"server/internal/system"
 
 	"github.com/gin-gonic/gin"
 )
 
 type SettingsHandler struct {
-	settingsService service.SettingsService
-	backupService   service.BackupService
+	settingsService system.SettingsService
+	backupService   system.BackupService
 	runtimeInfo     dto.RuntimeInfoDTO
 	runtimeInfoMu   sync.RWMutex
 	certificateInfo func() dto.CertificateRuntimeInfo
 }
 
-func NewSettingsHandler(settingsService service.SettingsService, backupService service.BackupService, runtimeInfo dto.RuntimeInfoDTO) *SettingsHandler {
+func NewSettingsHandler(settingsService system.SettingsService, backupService system.BackupService, runtimeInfo dto.RuntimeInfoDTO) *SettingsHandler {
 	return &SettingsHandler{settingsService: settingsService, backupService: backupService, runtimeInfo: runtimeInfo}
 }
 
@@ -106,7 +106,7 @@ func (h *SettingsHandler) UpdateSystemSettings(c *gin.Context) {
 
 	settings, err := h.settingsService.UpdateSystemSettings(c.Request.Context(), input)
 	if err != nil {
-		if errors.Is(err, service.ErrInvalidSystemSettings) {
+		if errors.Is(err, system.ErrInvalidSettings) {
 			api.WriteProblem(c, api.BadRequest(err))
 			return
 		}

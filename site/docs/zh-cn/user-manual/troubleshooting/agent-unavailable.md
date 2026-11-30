@@ -12,7 +12,7 @@ verification_status: "verified"
 <!--
 code-evidence:
 - server/internal/api/handler/capabilities_handler.go
-- server/internal/service/settings_service.go
+- server/internal/system/settings.go
 - server/internal/agent
 - server/internal/agent/core/effect_runtime.go
 - web/src/features/lumilio

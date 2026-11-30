@@ -8,7 +8,7 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/dto"
-	"server/internal/service"
+	"server/internal/system"
 
 	"github.com/gin-gonic/gin"
 )
@@ -92,7 +92,7 @@ func (h *SettingsHandler) DownloadBackup(c *gin.Context) {
 func (h *SettingsHandler) DeleteBackup(c *gin.Context) {
 	name := c.Param("name")
 	if err := h.backupService.Delete(c.Request.Context(), name); err != nil {
-		if errors.Is(err, service.ErrInvalidBackupName) {
+		if errors.Is(err, system.ErrInvalidBackupName) {
 			api.WriteProblem(c, api.BadRequest(err))
 			return
 		}
@@ -121,9 +121,9 @@ func (h *SettingsHandler) RestoreBackup(c *gin.Context) {
 	operation, err := h.backupService.Restore(c.Request.Context(), name)
 	if err != nil {
 		switch {
-		case errors.Is(err, service.ErrInvalidBackupName):
+		case errors.Is(err, system.ErrInvalidBackupName):
 			api.WriteProblem(c, api.BadRequest(err))
-		case errors.Is(err, service.ErrRestoreInProgress):
+		case errors.Is(err, system.ErrRestoreInProgress):
 			api.WriteProblem(c, api.StatusProblem(http.StatusConflict, err))
 		default:
 			api.WriteProblem(c, api.Internal(err))

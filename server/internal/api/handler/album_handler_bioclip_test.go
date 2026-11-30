@@ -20,6 +20,7 @@ import (
 	"server/internal/catalog/repo"
 	"server/internal/foundation/settings"
 	"server/internal/foundation/testutil"
+	"server/internal/lumen"
 	"server/internal/service"
 )
 
@@ -61,7 +62,7 @@ func newAlbumBioClipTestFixture(t *testing.T) *albumBioClipTestFixture {
 		},
 		stubLumenService{
 			isTaskAvailFn: func(task string) bool {
-				return task == service.LumenTaskSpeciesClassify
+				return task == lumen.TaskSpeciesClassify
 			},
 		},
 	)

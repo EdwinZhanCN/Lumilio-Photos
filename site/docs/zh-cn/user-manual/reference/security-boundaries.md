@@ -16,7 +16,7 @@ code-evidence:
 - server/internal/api/handler/share_link_handler.go
 - server/internal/ingest/cloud
 - server/internal/agent
-- server/internal/service/lumen_service.go
+- server/internal/lumen/service.go
 -->
 
 # 安全边界

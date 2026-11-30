@@ -10,6 +10,7 @@ import (
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
 	"server/internal/classify"
+	"server/internal/lumen"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -78,7 +79,7 @@ type ClassifierService interface {
 type classifierService struct {
 	reader     *catalogtx.Reader
 	writer     *catalogtx.Writer
-	lumen      LumenService
+	lumen      lumen.Service
 	embeddings EmbeddingService
 	logger     *zap.Logger
 
@@ -91,21 +92,21 @@ type classifierService struct {
 
 // NewClassifierService reads classifier definitions and previews through the
 // query-only reader and saves prototypes through the writer.
-func NewClassifierService(reader *catalogtx.Reader, writer *catalogtx.Writer, lumen LumenService, embeddings EmbeddingService, logger *zap.Logger) ClassifierService {
+func NewClassifierService(reader *catalogtx.Reader, writer *catalogtx.Writer, lumenService lumen.Service, embeddings EmbeddingService, logger *zap.Logger) ClassifierService {
 	if logger == nil {
 		logger = zap.NewNop()
 	}
 	return &classifierService{
 		reader:     reader,
 		writer:     writer,
-		lumen:      lumen,
+		lumen:      lumenService,
 		embeddings: embeddings,
 		logger:     logger,
 	}
 }
 
 func (s *classifierService) textEmbedReady() bool {
-	return s.lumen != nil && s.lumen.IsTaskAvailable(LumenTaskSemanticTextEmbed)
+	return s.lumen != nil && s.lumen.IsTaskAvailable(lumen.TaskSemanticTextEmbed)
 }
 
 // buildPrototype embeds each prompt with semantic and ensembles them into a single

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"server/internal/catalog/repo"
+	"server/internal/lumen"
 	"server/internal/media/imagesource"
 
 	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
@@ -50,9 +51,9 @@ func (s *semanticTestLumenStub) OCR(context.Context, *imagesource.MLImage) (*hom
 
 func (s *semanticTestLumenStub) IsTaskAvailable(taskName string) bool {
 	switch taskName {
-	case LumenTaskSemanticImageEmbed:
+	case lumen.TaskSemanticImageEmbed:
 		return s.imageEmbedAvailable
-	case LumenTaskSemanticTextEmbed:
+	case lumen.TaskSemanticTextEmbed:
 		return s.available
 	default:
 		return false
@@ -67,8 +68,8 @@ func (s *semanticTestLumenStub) Close() error {
 	panic("not implemented")
 }
 
-func (s *semanticTestLumenStub) RuntimeSnapshot() LumenRuntimeSnapshot {
-	return NewDisabledLumenService().RuntimeSnapshot()
+func (s *semanticTestLumenStub) RuntimeSnapshot() lumen.RuntimeSnapshot {
+	return lumen.NewDisabled().RuntimeSnapshot()
 }
 
 type semanticTestEmbeddingStub struct {
@@ -114,13 +115,13 @@ func (s *semanticTestEmbeddingStub) GetSearchQueryEmbedding(context.Context, uui
 func TestResolveSemanticQueryEmbeddingReturnsTheEmbeddingSpace(t *testing.T) {
 	t.Parallel()
 
-	lumen := &semanticTestLumenStub{
+	lumenStub := &semanticTestLumenStub{
 		available: true,
 		modelID:   "siglip2-base-patch16-224/v1",
 		vector:    []float32{0.1, 0.2, 0.3},
 	}
 	svc := &assetService{
-		lumen:            lumen,
+		lumen:            lumenStub,
 		embeddingService: &semanticTestEmbeddingStub{},
 	}
 
@@ -128,8 +129,8 @@ func TestResolveSemanticQueryEmbeddingReturnsTheEmbeddingSpace(t *testing.T) {
 	if err != nil {
 		t.Fatalf("resolveSemanticQueryEmbedding returned error: %v", err)
 	}
-	if lumen.textCalls != 1 || lumen.lastSpace != "" {
-		t.Fatalf("text embed calls = %d with space %q, want one unpinned call", lumen.textCalls, lumen.lastSpace)
+	if lumenStub.textCalls != 1 || lumenStub.lastSpace != "" {
+		t.Fatalf("text embed calls = %d with space %q, want one unpinned call", lumenStub.textCalls, lumenStub.lastSpace)
 	}
 	if len(embedding.Vector) != 3 || embedding.Space != "siglip2-base-patch16-224/v1" {
 		t.Fatalf("embedding = %d values in space %q", len(embedding.Vector), embedding.Space)

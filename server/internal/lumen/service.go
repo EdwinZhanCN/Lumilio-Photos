@@ -1,4 +1,4 @@
-package service
+package lumen
 
 import (
 	"context"
@@ -20,17 +20,17 @@ import (
 // Photos ML tasks, as the capabilities API names them. Each runs one Home
 // Native contract with the selector in lumenTasks.
 const (
-	LumenTaskSemanticImageEmbed = "semantic_image_embed"
-	LumenTaskSemanticTextEmbed  = "semantic_text_embed"
-	LumenTaskSpeciesClassify    = "bioclip_classify"
-	LumenTaskOCR                = "ocr"
-	LumenTaskFaceRecognition    = "face_recognition"
+	TaskSemanticImageEmbed = "semantic_image_embed"
+	TaskSemanticTextEmbed  = "semantic_text_embed"
+	TaskSpeciesClassify    = "bioclip_classify"
+	TaskOCR                = "ocr"
+	TaskFaceRecognition    = "face_recognition"
 )
 
-// LumenTasks lists every Photos ML task.
-var LumenTasks = []string{
-	LumenTaskSemanticImageEmbed, LumenTaskSemanticTextEmbed, LumenTaskSpeciesClassify,
-	LumenTaskOCR, LumenTaskFaceRecognition,
+// Tasks lists every Photos ML task.
+var Tasks = []string{
+	TaskSemanticImageEmbed, TaskSemanticTextEmbed, TaskSpeciesClassify,
+	TaskOCR, TaskFaceRecognition,
 }
 
 const (
@@ -48,20 +48,20 @@ type lumenTask struct {
 }
 
 var lumenTasks = map[string]lumenTask{
-	LumenTaskSemanticImageEmbed: {contract: homenative.ContractEmbedImage},
-	LumenTaskSemanticTextEmbed:  {contract: homenative.ContractEmbedText},
-	LumenTaskSpeciesClassify: {
+	TaskSemanticImageEmbed: {contract: homenative.ContractEmbedImage},
+	TaskSemanticTextEmbed:  {contract: homenative.ContractEmbedText},
+	TaskSpeciesClassify: {
 		contract: homenative.ContractClassifyImage,
 		selector: homenative.Selector{Attributes: map[string]string{homenative.AttrClassifyDomain: speciesClassifyDomain}},
 	},
-	LumenTaskOCR:             {contract: homenative.ContractOCR},
-	LumenTaskFaceRecognition: {contract: homenative.ContractFaceRecognize},
+	TaskOCR:             {contract: homenative.ContractOCR},
+	TaskFaceRecognition: {contract: homenative.ContractFaceRecognize},
 }
 
-// LumenOfferingTask names the Photos task an offering serves, or "" when
+// OfferingTask names the Photos task an offering serves, or "" when
 // Photos does not use the offering.
-func LumenOfferingTask(offering *pb.Offering) string {
-	for _, name := range LumenTasks {
+func OfferingTask(offering *pb.Offering) string {
+	for _, name := range Tasks {
 		task := lumenTasks[name]
 		if offering.GetContract() != task.contract {
 			continue
@@ -89,20 +89,20 @@ func AestheticScore(embedding *homenative.Embedding) (float32, bool) {
 	return score, ok
 }
 
-// LumenRuntimeSnapshot is the diagnostic view of Home Native discovery.
-type LumenRuntimeSnapshot struct {
+// RuntimeSnapshot is the diagnostic view of Home Native discovery.
+type RuntimeSnapshot struct {
 	CapturedAt     time.Time
 	DiscoveryState discovery.BackendState
 	Backends       []discovery.ResolverStatus
 	Nodes          []homenative.Node
 }
 
-// LumenService runs Photos ML tasks on Home Native nodes.
+// Service runs Photos ML tasks on Home Native nodes.
 //
 // It keeps no cache and adds no retry beyond the client's move to another
 // node: when no node offers a task, the call fails at once, and River's
 // backoff retries the job.
-type LumenService interface {
+type Service interface {
 	// SemanticTextEmbed embeds text. A non-empty space pins the result to
 	// that embedding space; an empty one takes a default text embedder.
 	SemanticTextEmbed(ctx context.Context, text, space string) (*homenative.Embedding, error)
@@ -116,26 +116,26 @@ type LumenService interface {
 	Start(ctx context.Context) error
 	Close() error
 
-	RuntimeSnapshot() LumenRuntimeSnapshot
+	RuntimeSnapshot() RuntimeSnapshot
 	// IsTaskAvailable reports whether a usable node offers a task named by
-	// one of the LumenTask constants.
+	// one of the Task constants.
 	IsTaskAvailable(task string) bool
 }
 
-// NewLumenServiceFromAppConfig builds the LumenService from the app-level
+// NewFromAppConfig builds the Service from the app-level
 // [lumen] configuration. A disabled integration (discovery off, or no backend
 // configured) yields a no-op service whose inference methods return
-// ErrLumenDisabled, so the server boots and media management degrades
+// ErrDisabled, so the server boots and media management degrades
 // gracefully without external ML.
-func NewLumenServiceFromAppConfig(cfg config.LumenConfig, logger *zap.Logger) (LumenService, error) {
+func NewFromAppConfig(cfg config.LumenConfig, logger *zap.Logger) (Service, error) {
 	if logger == nil {
 		logger = zap.NewNop()
 	}
 	if !cfg.Enabled() {
 		logger.Info("lumen ML integration disabled by config; media management runs without external ML")
-		return NewDisabledLumenService(), nil
+		return NewDisabled(), nil
 	}
-	return NewLumenService(buildLumenDiscoveryConfig(cfg), logger)
+	return New(buildLumenDiscoveryConfig(cfg), logger)
 }
 
 // buildLumenDiscoveryConfig maps the complete Photos-owned Lumen manifest
@@ -150,9 +150,9 @@ func buildLumenDiscoveryConfig(cfg config.LumenConfig) lumenconfig.DiscoveryConf
 	}
 }
 
-// NewLumenService builds a LumenService over the discovery sources cfg
+// New builds a Service over the discovery sources cfg
 // enables.
-func NewLumenService(cfg lumenconfig.DiscoveryConfig, logger *zap.Logger) (LumenService, error) {
+func New(cfg lumenconfig.DiscoveryConfig, logger *zap.Logger) (Service, error) {
 	client, err := homenative.NewClient(cfg, logger)
 	if err != nil {
 		return nil, fmt.Errorf("create lumen client: %w", err)
@@ -160,46 +160,46 @@ func NewLumenService(cfg lumenconfig.DiscoveryConfig, logger *zap.Logger) (Lumen
 	return &lumenService{client: client}, nil
 }
 
-// ErrLumenDisabled is returned by the disabled LumenService. Callers already
+// ErrDisabled is returned by the disabled Service. Callers already
 // treat any inference error as "ML unavailable", so it flows through the same
 // degradation paths as a missing node.
-var ErrLumenDisabled = errors.New("lumen ML integration is disabled")
+var ErrDisabled = errors.New("lumen ML integration is disabled")
 
 // disabledLumenService keeps the server bootable when the Lumen integration is
-// disabled by configuration: inference fails with ErrLumenDisabled and no task
+// disabled by configuration: inference fails with ErrDisabled and no task
 // is ever available.
 type disabledLumenService struct{}
 
-// NewDisabledLumenService returns the no-op LumenService used when the Lumen
+// NewDisabled returns the no-op Service used when the Lumen
 // integration is disabled by configuration.
-func NewDisabledLumenService() LumenService { return disabledLumenService{} }
+func NewDisabled() Service { return disabledLumenService{} }
 
 func (disabledLumenService) SemanticTextEmbed(context.Context, string, string) (*homenative.Embedding, error) {
-	return nil, ErrLumenDisabled
+	return nil, ErrDisabled
 }
 
 func (disabledLumenService) SemanticImageEmbed(context.Context, *imagesource.MLImage, string) (*homenative.Embedding, error) {
-	return nil, ErrLumenDisabled
+	return nil, ErrDisabled
 }
 
 func (disabledLumenService) SpeciesClassify(context.Context, *imagesource.MLImage, int) (*homenative.Classification, error) {
-	return nil, ErrLumenDisabled
+	return nil, ErrDisabled
 }
 
 func (disabledLumenService) FaceRecognition(context.Context, *imagesource.MLImage) (*homenative.Faces, error) {
-	return nil, ErrLumenDisabled
+	return nil, ErrDisabled
 }
 
 func (disabledLumenService) OCR(context.Context, *imagesource.MLImage) (*homenative.TextRegions, error) {
-	return nil, ErrLumenDisabled
+	return nil, ErrDisabled
 }
 
 func (disabledLumenService) Start(context.Context) error { return nil }
 
 func (disabledLumenService) Close() error { return nil }
 
-func (disabledLumenService) RuntimeSnapshot() LumenRuntimeSnapshot {
-	return LumenRuntimeSnapshot{
+func (disabledLumenService) RuntimeSnapshot() RuntimeSnapshot {
+	return RuntimeSnapshot{
 		CapturedAt:     time.Now().UTC(),
 		DiscoveryState: discovery.BackendDisabled,
 		Backends:       []discovery.ResolverStatus{{Source: "lumen", State: discovery.BackendDisabled}},
@@ -217,9 +217,9 @@ func (s *lumenService) Start(ctx context.Context) error { return s.client.Start(
 
 func (s *lumenService) Close() error { return s.client.Close() }
 
-func (s *lumenService) RuntimeSnapshot() LumenRuntimeSnapshot {
+func (s *lumenService) RuntimeSnapshot() RuntimeSnapshot {
 	backends := s.client.DiscoveryStatuses()
-	return LumenRuntimeSnapshot{
+	return RuntimeSnapshot{
 		CapturedAt: time.Now().UTC(), Backends: backends,
 		DiscoveryState: discoveryState(backends), Nodes: s.client.Nodes(),
 	}
@@ -273,7 +273,7 @@ func (s *lumenService) SpeciesClassify(ctx context.Context, image *imagesource.M
 	if err := checkMLImage(image); err != nil {
 		return nil, err
 	}
-	return s.client.ClassifyImage(ctx, image.EncodedSource, image.ContentType, topK, lumenTasks[LumenTaskSpeciesClassify].selector)
+	return s.client.ClassifyImage(ctx, image.EncodedSource, image.ContentType, topK, lumenTasks[TaskSpeciesClassify].selector)
 }
 
 func (s *lumenService) FaceRecognition(ctx context.Context, image *imagesource.MLImage) (*homenative.Faces, error) {

@@ -12,9 +12,9 @@ verification_status: "verified"
 <!--
 code-evidence:
 - server/internal/catalog/backup/backup.go
-- server/internal/service/settings_service.go
+- server/internal/system/settings.go
 - server/internal/api/dto/settings_dto.go
-- server/internal/service/backup_service.go
+- server/internal/system/backup.go
 - server/internal/api/handler/backup_handler.go
 -->
 
