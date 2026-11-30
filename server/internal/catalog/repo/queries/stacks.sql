@@ -134,22 +134,6 @@ FROM media_item_assets mia
 JOIN asset_stack_members asm ON asm.media_item_id = mia.media_item_id
 WHERE mia.asset_id IN (sqlc.slice('asset_ids'));
 
--- name: GetStackMemberCount :one
-SELECT COUNT(*) AS count
-FROM asset_stack_members asm
-JOIN media_items mi ON mi.media_item_id = asm.media_item_id
-JOIN assets a ON a.asset_id = mi.primary_asset_id
-WHERE asm.stack_id = sqlc.arg('stack_id')
-  AND a.lifecycle_state = 'active'
-  AND (sqlc.narg('owner_id') IS NULL OR mi.owner_id = sqlc.narg('owner_id'));
-
--- name: GetStackMemberCountAny :one
-SELECT COUNT(*) AS count
-FROM asset_stack_members asm
-JOIN media_items mi ON mi.media_item_id = asm.media_item_id
-WHERE asm.stack_id = sqlc.arg('stack_id')
-  AND (sqlc.narg('owner_id') IS NULL OR mi.owner_id = sqlc.narg('owner_id'));
-
 -- name: GetStackScope :one
 SELECT owner_id, repository_id, cover_media_item_id
 FROM asset_stacks

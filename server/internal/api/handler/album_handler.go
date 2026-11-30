@@ -1,7 +1,7 @@
 package handler
 
 import (
-	"context"
+	"database/sql"
 	"errors"
 	"log"
 	"net/http"
@@ -14,6 +14,8 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/service"
+	"server/internal/species"
+	"server/internal/work/pipeline"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -443,11 +445,23 @@ func (h *AlbumHandler) UpdateAlbum(c *gin.Context) {
 		updateParams.CoverAssetID = uuid.NullUUID{UUID: coverAssetUUID, Valid: true}
 	}
 
-	updatedAlbum, err := h.queries.UpdateAlbum(c.Request.Context(), updateParams)
+	ctx := c.Request.Context()
+	demotedFromBio := existingAlbum.AlbumType == repo.AlbumTypeBio && updateParams.AlbumType != repo.AlbumTypeBio
+	promotedToBio := existingAlbum.AlbumType != repo.AlbumTypeBio && updateParams.AlbumType == repo.AlbumTypeBio
+	var updatedAlbum repo.Album
+	err = h.writer.Transact(ctx, catalogtx.OperationAlbumMutation, nil, func(tx *sql.Tx) (txErr error) {
+		if updatedAlbum, txErr = repo.New(tx).UpdateAlbum(ctx, updateParams); txErr != nil || !demotedFromBio {
+			return txErr
+		}
+		return species.DeletePredictionsLeavingBioAlbumTx(ctx, tx, updateParams.AlbumID)
+	})
 	if err != nil {
 		log.Printf("Failed to update album %d: %v", albumID, err)
 		api.WriteProblem(c, api.Internal(err))
 		return
+	}
+	if promotedToBio {
+		enqueueMissingBioClipForAlbum(ctx, h.queries, h.writer, h.settingsService, h.runtimeChecker, updatedAlbum)
 	}
 
 	// Get asset count for the updated album
@@ -489,11 +503,20 @@ func (h *AlbumHandler) DeleteAlbum(c *gin.Context) {
 		return
 	}
 
-	if _, ok := h.getAuthorizedAlbum(c, int32(albumID), "Authentication required to delete this album", "You don't have permission to delete this album"); !ok {
+	album, ok := h.getAuthorizedAlbum(c, int32(albumID), "Authentication required to delete this album", "You don't have permission to delete this album")
+	if !ok {
 		return
 	}
 
-	err = (*h.albumService).DeleteAlbum(c.Request.Context(), int32(albumID))
+	ctx := c.Request.Context()
+	err = h.writer.Transact(ctx, catalogtx.OperationAlbumMutation, nil, func(tx *sql.Tx) error {
+		if album.AlbumType == repo.AlbumTypeBio {
+			if err := species.DeletePredictionsLeavingBioAlbumTx(ctx, tx, album.AlbumID); err != nil {
+				return err
+			}
+		}
+		return repo.New(tx).DeleteAlbum(ctx, album.AlbumID)
+	})
 	if err != nil {
 		log.Printf("Failed to delete album %d: %v", albumID, err)
 		api.WriteProblem(c, api.Internal(err))
@@ -622,7 +645,7 @@ func (h *AlbumHandler) AddAssetToAlbum(c *gin.Context) {
 		api.WriteProblem(c, api.Internal(err))
 		return
 	}
-	h.enqueueBioClipForAddedAsset(c.Request.Context(), *album, asset)
+	enqueueBioClipForAddedAlbumAsset(c.Request.Context(), h.writer, h.settingsService, h.runtimeChecker, *album, asset)
 
 	api.JSONOK(c, api.SuccessResponse{Message: "Asset added to album successfully"})
 }
@@ -678,13 +701,10 @@ func (h *AlbumHandler) RebuildAlbumBioClip(c *gin.Context) {
 		return
 	}
 
-	queued := 0
-	for _, asset := range assets {
-		if err := requestBioClipAsset(c.Request.Context(), h.writer, asset); err != nil {
-			api.WriteProblem(c, api.Internal(err))
-			return
-		}
-		queued++
+	queued, err := pipeline.RequestEnrichForAssets(c.Request.Context(), h.writer, assets)
+	if err != nil {
+		api.WriteProblem(c, api.Internal(err))
+		return
 	}
 
 	api.JSONOK(c, dto.RebuildAlbumBioClipResponseDTO{
@@ -692,23 +712,6 @@ func (h *AlbumHandler) RebuildAlbumBioClip(c *gin.Context) {
 		Message:      "BioCLIP processing queued successfully",
 		QueuedAssets: queued,
 	})
-}
-
-func (h *AlbumHandler) enqueueBioClipForAddedAsset(ctx context.Context, album repo.Album, asset repo.Asset) {
-	if !shouldQueueBioClipForAlbumAsset(album, asset) {
-		return
-	}
-	available, err := bioClipRuntimeAvailable(ctx, h.settingsService, h.runtimeChecker)
-	if err != nil {
-		log.Printf("Failed to check BioCLIP availability for album %d asset %s: %v", album.AlbumID, asset.AssetID.String(), err)
-		return
-	}
-	if !available {
-		return
-	}
-	if err := requestBioClipAsset(ctx, h.writer, asset); err != nil {
-		log.Printf("Failed to queue BioCLIP for album %d asset %s: %v", album.AlbumID, asset.AssetID.String(), err)
-	}
 }
 
 // RemoveAssetFromAlbum removes an asset from an album
@@ -744,11 +747,18 @@ func (h *AlbumHandler) RemoveAssetFromAlbum(c *gin.Context) {
 		AlbumID: int32(albumID),
 	}
 
-	if _, ok := h.getAuthorizedAlbum(c, int32(albumID), "Authentication required to modify this album", "You don't have permission to modify this album"); !ok {
+	album, ok := h.getAuthorizedAlbum(c, int32(albumID), "Authentication required to modify this album", "You don't have permission to modify this album")
+	if !ok {
 		return
 	}
 
-	err = h.queries.RemoveAssetFromAlbum(c.Request.Context(), params)
+	ctx := c.Request.Context()
+	err = h.writer.Transact(ctx, catalogtx.OperationAlbumMutation, nil, func(tx *sql.Tx) error {
+		if err := repo.New(tx).RemoveAssetFromAlbum(ctx, params); err != nil || album.AlbumType != repo.AlbumTypeBio {
+			return err
+		}
+		return species.DeletePredictionsOutsideBioAlbumsTx(ctx, tx, params.AssetID)
+	})
 	if err != nil {
 		log.Printf("Failed to remove asset %s from album %d: %v", assetID, albumID, err)
 		api.WriteProblem(c, api.Internal(err))

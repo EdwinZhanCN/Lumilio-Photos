@@ -253,6 +253,8 @@ type Querier interface {
 	DeleteSearchEmbeddingsByAsset(ctx context.Context, assetID uuid.UUID) error
 	DeleteShareLink(ctx context.Context, arg DeleteShareLinkParams) (int64, error)
 	DeleteSpeciesPredictionsByAsset(ctx context.Context, assetID uuid.UUID) error
+	DeleteSpeciesPredictionsLeavingBioAlbum(ctx context.Context, albumID int32) error
+	DeleteSpeciesPredictionsOutsideBioAlbums(ctx context.Context, assetID uuid.UUID) error
 	// Presentation stacks ------------------------------------------------------
 	DeleteStack(ctx context.Context, stackID uuid.UUID) error
 	DeleteTag(ctx context.Context, tagID int32) error
@@ -299,7 +301,6 @@ type Querier interface {
 	GetAgentRun(ctx context.Context, arg GetAgentRunParams) (AgentRun, error)
 	GetAgentThread(ctx context.Context, arg GetAgentThreadParams) (AgentThread, error)
 	GetAlbumAssetCount(ctx context.Context, albumID int32) (int64, error)
-	GetAlbumAssetCountScoped(ctx context.Context, arg GetAlbumAssetCountScopedParams) (int64, error)
 	GetAlbumAssets(ctx context.Context, albumID int32) ([]GetAlbumAssetsRow, error)
 	GetAlbumAssetsScoped(ctx context.Context, arg GetAlbumAssetsScopedParams) ([]GetAlbumAssetsScopedRow, error)
 	GetAlbumByID(ctx context.Context, albumID int32) (Album, error)
@@ -505,8 +506,6 @@ type Querier interface {
 	GetSpeciesStats(ctx context.Context) (GetSpeciesStatsRow, error)
 	GetStackByAssetID(ctx context.Context, assetID uuid.UUID) (GetStackByAssetIDRow, error)
 	GetStackKindsByIDs(ctx context.Context, stackIds []uuid.UUID) ([]GetStackKindsByIDsRow, error)
-	GetStackMemberCount(ctx context.Context, arg GetStackMemberCountParams) (int64, error)
-	GetStackMemberCountAny(ctx context.Context, arg GetStackMemberCountAnyParams) (int64, error)
 	GetStackMembers(ctx context.Context, arg GetStackMembersParams) ([]GetStackMembersRow, error)
 	GetStackMembersAny(ctx context.Context, arg GetStackMembersAnyParams) ([]GetStackMembersAnyRow, error)
 	// ============================================================================
@@ -573,6 +572,7 @@ type Querier interface {
 	// The trashed file's entry was dropped by a scan before the trash commit (a
 	// move that found another copy); the trash keeps a row for it.
 	InsertTrashedRepositoryEntry(ctx context.Context, arg InsertTrashedRepositoryEntryParams) error
+	IsAssetInBioAlbum(ctx context.Context, assetID uuid.UUID) (int64, error)
 	ListAgentPins(ctx context.Context, userID int32) ([]AgentPin, error)
 	ListAgentRefs(ctx context.Context, arg ListAgentRefsParams) ([]AgentRef, error)
 	ListAssetEmbeddings(ctx context.Context, assetIds []uuid.UUID) ([]ListAssetEmbeddingsRow, error)

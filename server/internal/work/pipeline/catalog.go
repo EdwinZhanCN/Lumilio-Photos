@@ -11,8 +11,39 @@ import (
 
 	"github.com/google/uuid"
 
+	"server/internal/catalog/catalogtx"
+	"server/internal/catalog/repo"
 	"server/internal/work/qos"
 )
+
+const enrichRequestBatchSize = 64
+
+// RequestEnrichForAssets requests interactive enrichment in bounded writer batches.
+func RequestEnrichForAssets(ctx context.Context, writer *catalogtx.Writer, assets []repo.Asset) (int, error) {
+	if len(assets) == 0 {
+		return 0, nil
+	}
+	if writer == nil {
+		return 0, errors.New("catalog writer is not configured")
+	}
+	queued := 0
+	for start := 0; start < len(assets); start += enrichRequestBatchSize {
+		end := min(start+enrichRequestBatchSize, len(assets))
+		batch := assets[start:end]
+		if err := writer.Transact(ctx, catalogtx.OperationAssetReprocess, nil, func(tx *sql.Tx) error {
+			for _, asset := range batch {
+				if err := RequestAssetStagesTx(ctx, tx, asset.AssetID, asset.ContentID, []Stage{StageEnrich}, AssetPipelineVersion, qos.Interactive, uuid.New()); err != nil {
+					return err
+				}
+			}
+			return nil
+		}); err != nil {
+			return queued, fmt.Errorf("request asset enrichment: %w", err)
+		}
+		queued += len(batch)
+	}
+	return queued, nil
+}
 
 func RequestIngestTx(ctx context.Context, tx *sql.Tx, commitID, receiptID uuid.UUID) error {
 	if tx == nil || commitID == uuid.Nil || receiptID == uuid.Nil {

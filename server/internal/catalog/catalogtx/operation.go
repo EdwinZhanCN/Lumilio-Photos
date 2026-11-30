@@ -91,6 +91,7 @@ const (
 	OperationProcessingStageRetry
 	OperationAssetUserStateMutate
 	OperationMusicMutation
+	OperationAlbumMutation
 	OperationEventInitializeBackfill
 	OperationEventRebuildSnapshot
 	OperationEventPublishOwnerSnapshot
@@ -387,6 +388,11 @@ var operationCatalog = [operationCount]OperationDescriptor{
 	OperationMusicMutation: {
 		Operation: OperationMusicMutation,
 		Name:      "music.mutation",
+		Role:      RoleWriter,
+	},
+	OperationAlbumMutation: {
+		Operation: OperationAlbumMutation,
+		Name:      "album.mutation",
 		Role:      RoleWriter,
 	},
 	OperationEventInitializeBackfill: {

@@ -139,6 +139,8 @@ func enrichmentStepDemand(demand execution.DemandCatalog, step queue.EnrichmentS
 	switch step {
 	case queue.EnrichmentStepPHash:
 		return demand.Demand(execution.StepEnrichComputePHash, execution.MediaPhoto)
+	case queue.EnrichmentStepBioCLIP:
+		return demand.Demand(execution.StepEnrichComputeBioClip, execution.MediaPhoto)
 	case queue.EnrichmentStepVideoFrames:
 		return demand.Demand(execution.StepEnrichComputeSemantic, execution.MediaVideo)
 	case queue.EnrichmentStepZeroShot:

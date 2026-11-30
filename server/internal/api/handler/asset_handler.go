@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"log"
@@ -358,26 +357,9 @@ func (h *AssetHandler) AddAssetToAlbum(c *gin.Context) {
 		api.WriteProblem(c, api.Internal(err))
 		return
 	}
-	h.enqueueBioClipForAddedAsset(c.Request.Context(), album, *asset)
+	enqueueBioClipForAddedAlbumAsset(c.Request.Context(), h.writer, h.settingsService, h.runtimeChecker, album, *asset)
 
 	api.JSONOK(c, dto.MessageResponseDTO{Message: "Asset added to album successfully"})
-}
-
-func (h *AssetHandler) enqueueBioClipForAddedAsset(ctx context.Context, album repo.Album, asset repo.Asset) {
-	if !shouldQueueBioClipForAlbumAsset(album, asset) {
-		return
-	}
-	available, err := bioClipRuntimeAvailable(ctx, h.settingsService, h.runtimeChecker)
-	if err != nil {
-		log.Printf("Failed to check BioCLIP availability for album %d asset %s: %v", album.AlbumID, asset.AssetID.String(), err)
-		return
-	}
-	if !available {
-		return
-	}
-	if err := requestBioClipAsset(ctx, h.writer, asset); err != nil {
-		log.Printf("Failed to queue BioCLIP for album %d asset %s: %v", album.AlbumID, asset.AssetID.String(), err)
-	}
 }
 
 // stringPtr returns a pointer to a string
