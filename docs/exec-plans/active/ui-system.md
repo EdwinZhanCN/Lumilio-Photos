@@ -196,8 +196,8 @@ where a field is missing.
 | Sidebar status line | one summarised processing state |
 | Storage activity | events that can be rendered as sentences (actor display name, verb, object name) |
 | The time ruler | asset counts per month for the current scope and filter |
-| Arriving, on the wall | a compact colour placeholder per asset, computed at ingest and delivered with the asset list before its thumbnail exists; an asset must be listable before processing finishes |
-| Arriving, in the upload tray | client-side only: a running total of files and bytes finished, a smoothed rate and time left, and a half-minute throughput history, none of which the upload process keeps today (it tracks per-file progress and status); files ordered so that small and on-screen ones go first; local previews, which exist, with a neutral frame for formats the browser cannot decode |
+| Arriving | a compact colour placeholder per asset, computed at ingest and delivered with the asset list before its thumbnail exists; an asset must be listable before processing finishes |
+| Upload tray | client-side only: a running total of files and bytes finished, the throughput sampled against progress for the graph, a smoothed rate, and a rounded time left. The upload process keeps none of these today; it tracks per-file progress and status. No thumbnails are generated in the browser. |
 | Contact sheets | four frames per Event chosen for spread and quality (the quality scores exist); located assets in capture order for the route |
 | Best matches | search results in relevance order with a marked cut between best matches and the rest |
 | The map of meaning | a two-dimensional position per asset derived from its Image Semantic Analysis embedding, stable between visits, with a new asset placed from its nearest neighbours so the map does not reshuffle; subject names for regions; an average colour and a small thumbnail per asset, served as atlases; nearest neighbours per asset; the list of assets not yet read; a feed of finished inferences scoped to the viewer; per-capability coverage and per-node rate. Rendering needs WebGL with level of detail for collections of 100,000 assets. Today the runtime is polled every five seconds and exposes none of these. |
@@ -374,8 +374,7 @@ The asset viewer, Places, Studio, Duplicates.
 
 Sign-in, registration, MFA, password change, first-run setup, and the
 moments of `DESIGN.md` section 3: the time ruler, into an asset and back,
-Arriving (the wall and the upload tray), contact sheets with the route
-strip, best matches, the map of
+Arriving, contact sheets with the route strip, best matches, the map of
 meaning for Lumen Intelligence, the assistant glyph, the expanded music
 player, and the per-icon hover motions. Register Lumen Intelligence in the
 terminology registry. Each moment lands with a component test

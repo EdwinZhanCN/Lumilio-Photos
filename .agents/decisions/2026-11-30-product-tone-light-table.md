@@ -193,14 +193,16 @@ corrected the same day after the owner questioned them.
   icons confirmed it reads well in neutral and in the accent. Semantic hues
   per icon were rejected because the sidebar would become the most colourful
   thing beside the photographs.
-- **Upload shows its speed with true things.** A strip of the photographs
-  just sent runs through the tray at the rate files finish, beside live
-  numbers and a throughput trace, and the finished state reports the elapsed
-  time. Perceptual tricks that make a bar seem faster were rejected: the
-  tone's second word is "exact". What makes it feel fast is real: it starts
-  on the drop without a confirmation, the pictures are on the wall from the
-  browser's own copy, and files already present are counted without being
-  sent.
+- **Upload shows its speed with one graph, copied from a proven design.** A
+  first design ran a strip of just-sent thumbnails through the tray with four
+  numbers changing every frame. The owner found it dizzying and impractical:
+  it needed thumbnails made in the browser, which cannot decode RAW or most
+  HEIC. It was replaced by the detailed view of the Windows file copy dialog:
+  a graph that fills as the job completes, whose height is the throughput at
+  each point, with a line for the speed now. Microsoft's own account of that
+  dialog gives the reasoning adopted here: show what is known with
+  confidence, treat time remaining as a low-confidence estimate, remove
+  confirmations, and keep every job in one place.
 - **Motion gained a second job.** Besides the moments, Feedback is specified
   as small confirmations on every control, including one layer of a
   navigation icon moving once when the pointer rests on it. It was first
