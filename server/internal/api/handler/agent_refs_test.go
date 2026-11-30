@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"server/internal/agent/ref"
-	"server/internal/service"
+	"server/internal/auth"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -20,7 +20,7 @@ func refTestContext(t *testing.T, userID int, url string) (*gin.Context, *httpte
 	recorder := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(recorder)
 	c.Request = httptest.NewRequest("GET", url, nil)
-	c.Set("current_user", &service.UserResponse{UserID: userID, Username: "tester"})
+	c.Set("current_user", &auth.UserResponse{UserID: userID, Username: "tester"})
 	return c, recorder
 }
 

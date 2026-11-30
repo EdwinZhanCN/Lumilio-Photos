@@ -10,6 +10,7 @@ Dependency-free primitives every layer may use: the strict TOML configuration lo
 flowchart LR
     subgraph n_g_Used_by["Used by"]
         n_in_agent[/"Lumilio Agent"/]
+        n_in_auth[/"Authentication"/]
         n_in_catalog[/"Catalog"/]
         n_in_desktop_runtime[/"Desktop runtime"/]
         n_in_domain[/"Domain semantics"/]
@@ -35,6 +36,7 @@ flowchart LR
         n_server_internal_foundation_version["foundation/version"]
     end
     n_in_agent -.-> n_g_Foundation
+    n_in_auth -.-> n_g_Foundation
     n_in_catalog -.-> n_g_Foundation
     n_in_desktop_runtime -.-> n_g_Foundation
     n_in_domain -.-> n_g_Foundation
@@ -49,7 +51,7 @@ flowchart LR
     n_server_internal_foundation_logging --> n_server_internal_foundation_fsprivacy
     n_server_internal_foundation_secretbox --> n_server_internal_foundation_fsprivacy
     classDef external stroke-dasharray:4 3
-    class n_in_agent,n_in_catalog,n_in_desktop_runtime,n_in_domain,n_in_http,n_in_ingest,n_in_media,n_in_music,n_in_runtime,n_in_service,n_in_species,n_in_storage external
+    class n_in_agent,n_in_auth,n_in_catalog,n_in_desktop_runtime,n_in_domain,n_in_http,n_in_ingest,n_in_media,n_in_music,n_in_runtime,n_in_service,n_in_species,n_in_storage external
 ```
 
 ## Elements
@@ -57,6 +59,7 @@ flowchart LR
 | Element | Description | Anchor |
 | --- | --- | --- |
 | Lumilio Agent |  | `group:agent` |
+| Authentication |  | `group:auth` |
 | Catalog |  | `group:catalog` |
 | Desktop runtime |  | `group:desktop-runtime` |
 | Domain semantics |  | `group:domain` |

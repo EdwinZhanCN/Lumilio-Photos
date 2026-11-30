@@ -6,21 +6,21 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/problem"
-	"server/internal/service"
+	"server/internal/auth"
 
 	"github.com/gin-gonic/gin"
 )
 
-func currentUserFromContext(c *gin.Context) (*service.UserResponse, bool) {
+func currentUserFromContext(c *gin.Context) (*auth.UserResponse, bool) {
 	value, exists := c.Get("current_user")
 	if !exists {
 		return nil, false
 	}
 
 	switch user := value.(type) {
-	case *service.UserResponse:
+	case *auth.UserResponse:
 		return user, user != nil
-	case service.UserResponse:
+	case auth.UserResponse:
 		return &user, true
 	default:
 		return nil, false
@@ -56,20 +56,20 @@ func currentUserIDFromContext(c *gin.Context) (*int32, error) {
 
 func currentUserIsAdmin(c *gin.Context) bool {
 	user, ok := currentUserFromContext(c)
-	return ok && service.IsAdminRole(user.Role)
+	return ok && auth.IsAdminRole(user.Role)
 }
 
 // adminIDFromContext returns the current admin user's ID, or nil if not an admin.
 func adminIDFromContext(c *gin.Context) *int32 {
 	user, ok := currentUserFromContext(c)
-	if !ok || !service.IsAdminRole(user.Role) {
+	if !ok || !auth.IsAdminRole(user.Role) {
 		return nil
 	}
 	id := int32(user.UserID)
 	return &id
 }
 
-func requireCurrentUser(c *gin.Context) (*service.UserResponse, bool) {
+func requireCurrentUser(c *gin.Context) (*auth.UserResponse, bool) {
 	user, ok := currentUserFromContext(c)
 	if !ok {
 		api.WriteProblem(c, api.KnownProblem(problem.AuthenticationRequired, errors.New("user not found in context")))
@@ -78,12 +78,12 @@ func requireCurrentUser(c *gin.Context) (*service.UserResponse, bool) {
 	return user, true
 }
 
-func requireAdminUser(c *gin.Context) (*service.UserResponse, bool) {
+func requireAdminUser(c *gin.Context) (*auth.UserResponse, bool) {
 	user, ok := requireCurrentUser(c)
 	if !ok {
 		return nil, false
 	}
-	if !service.IsAdminRole(user.Role) {
+	if !auth.IsAdminRole(user.Role) {
 		api.WriteProblem(c, api.KnownProblem(problem.PermissionDenied, errors.New("admin access required")))
 		return nil, false
 	}
@@ -101,7 +101,7 @@ func ensureOwnerAccess(c *gin.Context, ownerID *int32, unauthorizedMessage, forb
 		return false
 	}
 
-	if service.IsAdminRole(user.Role) || int32(user.UserID) == *ownerID {
+	if auth.IsAdminRole(user.Role) || int32(user.UserID) == *ownerID {
 		return true
 	}
 	api.WriteProblem(c, api.KnownProblem(problem.PermissionDenied, errors.New("access denied")))

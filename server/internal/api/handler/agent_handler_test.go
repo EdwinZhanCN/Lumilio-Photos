@@ -12,8 +12,8 @@ import (
 
 	"server/internal/agent/core"
 	"server/internal/api"
+	"server/internal/auth"
 	"server/internal/catalog/repo"
-	"server/internal/service"
 
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/schema"
@@ -67,7 +67,7 @@ func TestChatRequiresKnownExplicitMode(t *testing.T) {
 			c, _ := gin.CreateTestContext(recorder)
 			c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/agent/chat", bytes.NewBufferString(body))
 			c.Request.Header.Set("Content-Type", "application/json")
-			c.Set("current_user", &service.UserResponse{UserID: 1, Username: "tester"})
+			c.Set("current_user", &auth.UserResponse{UserID: 1, Username: "tester"})
 
 			NewAgentHandler(nil, nil, nil, nil, nil).Chat(c)
 			require.Equal(t, http.StatusBadRequest, recorder.Code)
@@ -91,7 +91,7 @@ func TestResumeChatClassifiesOnlyMissingOrStaleIdentityAsNotFound(t *testing.T) 
 				"thread_id":"thread-1","targets":{}
 			}`))
 			c.Request.Header.Set("Content-Type", "application/json")
-			c.Set("current_user", &service.UserResponse{UserID: 1, Username: "tester"})
+			c.Set("current_user", &auth.UserResponse{UserID: 1, Username: "tester"})
 
 			NewAgentHandler(streamTestAgentService{resumeErr: testCase.err}, nil, nil, nil, nil).ResumeChat(c)
 			require.Equal(t, testCase.status, recorder.Code)

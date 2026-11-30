@@ -14,6 +14,7 @@ flowchart TB
     n_work["Work contracts"]
     n_music["Music"]
     n_species["Species"]
+    n_auth["Authentication"]
     n_domain["Domain semantics"]
     n_storage["Storage"]
     n_agent["Lumilio Agent"]
@@ -22,6 +23,7 @@ flowchart TB
     n_http["HTTP API"]
     n_runtime["Server runtime"]
     n_agent -->|"5"| n_domain
+    n_auth -->|"2"| n_catalog
     n_catalog -->|"1"| n_media
     n_catalog -.->|"2"| n_storage
     n_domain -->|"1"| n_work
@@ -32,12 +34,13 @@ flowchart TB
     n_music -->|"2"| n_catalog
     n_runtime -->|"5"| n_http
     n_service -->|"1"| n_agent
+    n_service -->|"1"| n_auth
     n_service -->|"1"| n_music
     n_service -->|"3"| n_storage
     n_species -->|"1"| n_catalog
     n_storage -->|"3"| n_domain
     n_work -->|"4"| n_catalog
-    linkStyle 2 stroke:#d9480f,stroke-width:1.5px
+    linkStyle 3 stroke:#d9480f,stroke-width:1.5px
     classDef external stroke-dasharray:4 3
 ```
 
@@ -51,10 +54,11 @@ flowchart TB
 | Work contracts | Catalog-owned asynchronous work vocabulary: desired/applied pipeline contracts, the closed River macro-job catalog, work QoS classes, the process-wide execution governor, and the administrator processing read model. | `group:work` |
 | Music | The owner-scoped Music projection over audio Assets: tracks, releases, artists, field-level corrections, playlists, lyrics, and bounded playback snapshots, plus the transaction-scoped track sync the metadata commit calls. | `group:music` |
 | Species | Computed species predictions of an Asset, their transaction-scoped writer for the commit coordinator, and the iNaturalist reference shown beside a species. | `group:species` |
+| Authentication | Sign-in and sessions: signed access, refresh, CSRF, and media tokens; optional TOTP MFA and passkeys behind purpose-bound security proofs; roles and permissions; and the user accounts an administrator manages, including the operator's break-glass reset. | `group:auth` |
 | Domain semantics | Derived product meaning that is independent of storage and transport: Event topology, the Asset lifecycle rules, search (FTS5, vectors, OCR sidecar), zero-shot classification math, and the LLM provider adapter. | `group:domain` |
 | Storage | Storage Locations and Repositories on disk: repository lifecycle and layout, the scan index that mirrors each repository tree in repository_entries, the journaled repository trash, and immutable derived artifacts. | `group:storage` |
 | Lumilio Agent | The in-app assistant: the agent run loop, typed references and facets, pinned widgets, prompt injection of library context, and the tools the model may call over the catalog. | `group:agent` |
-| Services | Business logic behind the HTTP API not yet moved into a capability package: authentication and MFA, assets, albums, people, places, settings, setup, search orchestration, and ML adapters. | `group:service` |
+| Services | Business logic behind the HTTP API not yet moved into a capability package: assets, albums, people, places, settings, setup, search orchestration, and ML adapters. | `group:service` |
 | Ingest and execution | Everything that moves bytes and background results into the catalog: staged sourcing for upload and cloud import, the River workers and scheduler, media processors, and the commit coordinator that is the only writer of asynchronous results. | `group:ingest` |
 | HTTP API | The transport edge: router and auth boundaries, handlers, DTOs, RFC 9457 Problem responses, rate limiting, request-origin policy, and the plaintext/ACME listeners. | `group:http` |
 | Server runtime | Process composition: the CLI entry point, the Docker entrypoint, and server/app, the only place that wires every subsystem together and owns startup and graceful shutdown. Desktop hosts the same runtime in-process. | `group:runtime` |
@@ -67,6 +71,8 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `agent` → `domain`: 5 package import(s), declared
 - `agent` → `foundation`: 6 package import(s), declared
 - `agent` → `media`: 1 package import(s), declared
+- `auth` → `catalog`: 2 package import(s), declared
+- `auth` → `foundation`: 3 package import(s), declared
 - `catalog` → `foundation`: 5 package import(s), declared
 - `catalog` → `media`: 1 package import(s), declared
 - `catalog` → `storage`: 2 package import(s), reviewed exception
@@ -74,6 +80,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `domain` → `foundation`: 3 package import(s), declared
 - `domain` → `work`: 1 package import(s), declared
 - `http` → `agent`: 5 package import(s), declared
+- `http` → `auth`: 2 package import(s), declared
 - `http` → `catalog`: 3 package import(s), declared
 - `http` → `domain`: 2 package import(s), declared
 - `http` → `foundation`: 10 package import(s), declared
@@ -96,6 +103,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `music` → `catalog`: 2 package import(s), declared
 - `music` → `foundation`: 1 package import(s), declared
 - `runtime` → `agent`: 5 package import(s), declared
+- `runtime` → `auth`: 1 package import(s), declared
 - `runtime` → `catalog`: 4 package import(s), declared
 - `runtime` → `domain`: 2 package import(s), declared
 - `runtime` → `foundation`: 6 package import(s), declared
@@ -108,6 +116,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `runtime` → `storage`: 12 package import(s), declared
 - `runtime` → `work`: 4 package import(s), declared
 - `service` → `agent`: 1 package import(s), declared
+- `service` → `auth`: 1 package import(s), declared
 - `service` → `catalog`: 4 package import(s), declared
 - `service` → `domain`: 5 package import(s), declared
 - `service` → `foundation`: 5 package import(s), declared

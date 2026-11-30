@@ -1,4 +1,4 @@
-package service
+package auth
 
 import (
 	"context"
@@ -90,15 +90,15 @@ type VerifyMFARequest struct {
 }
 
 type RecoveryCodesResponse struct {
-	RecoveryCodes []string      `json:"recovery_codes"`
-	GeneratedAt   time.Time     `json:"generated_at"`
-	Status        MFAStatus     `json:"status"`
-	Session       *AuthResponse `json:"session,omitempty"`
+	RecoveryCodes []string  `json:"recovery_codes"`
+	GeneratedAt   time.Time `json:"generated_at"`
+	Status        MFAStatus `json:"status"`
+	Session       *Response `json:"session,omitempty"`
 }
 
 type MFAStatusResponse struct {
-	Status  MFAStatus     `json:"status"`
-	Session *AuthResponse `json:"session,omitempty"`
+	Status  MFAStatus `json:"status"`
+	Session *Response `json:"session,omitempty"`
 }
 
 type mfaClaims struct {
@@ -110,7 +110,7 @@ type mfaClaims struct {
 	jwt.RegisteredClaims
 }
 
-func (s *AuthService) GetMFAStatus(ctx context.Context, userID int) (MFAStatus, error) {
+func (s *Service) GetMFAStatus(ctx context.Context, userID int) (MFAStatus, error) {
 	if _, err := s.getActiveUserByID(ctx, userID); err != nil {
 		return MFAStatus{}, err
 	}
@@ -118,7 +118,7 @@ func (s *AuthService) GetMFAStatus(ctx context.Context, userID int) (MFAStatus, 
 	return s.getMFAStatusByUserID(ctx, int32(userID))
 }
 
-func (s *AuthService) BeginTOTPSetup(ctx context.Context, userID int, securityToken string) (TOTPSetupResponse, error) {
+func (s *Service) BeginTOTPSetup(ctx context.Context, userID int, securityToken string) (TOTPSetupResponse, error) {
 	user, err := s.getActiveUserByID(ctx, userID)
 	if err != nil {
 		return TOTPSetupResponse{}, err
@@ -169,7 +169,7 @@ func (s *AuthService) BeginTOTPSetup(ctx context.Context, userID int, securityTo
 	}, nil
 }
 
-func (s *AuthService) EnableTOTP(ctx context.Context, userID int, input EnableTOTPInput) (RecoveryCodesResponse, error) {
+func (s *Service) EnableTOTP(ctx context.Context, userID int, input EnableTOTPInput) (RecoveryCodesResponse, error) {
 	user, err := s.getActiveUserByID(ctx, userID)
 	if err != nil {
 		return RecoveryCodesResponse{}, err
@@ -278,7 +278,7 @@ func (s *AuthService) EnableTOTP(ctx context.Context, userID int, input EnableTO
 	}, nil
 }
 
-func (s *AuthService) DisableTOTP(ctx context.Context, userID int, securityToken string) (MFAStatusResponse, error) {
+func (s *Service) DisableTOTP(ctx context.Context, userID int, securityToken string) (MFAStatusResponse, error) {
 	user, err := s.getActiveUserByID(ctx, userID)
 	if err != nil {
 		return MFAStatusResponse{}, err
@@ -332,7 +332,7 @@ func (s *AuthService) DisableTOTP(ctx context.Context, userID int, securityToken
 	return MFAStatusResponse{Status: status, Session: session}, nil
 }
 
-func (s *AuthService) RegenerateRecoveryCodes(ctx context.Context, userID int, securityToken string) (RecoveryCodesResponse, error) {
+func (s *Service) RegenerateRecoveryCodes(ctx context.Context, userID int, securityToken string) (RecoveryCodesResponse, error) {
 	user, err := s.getActiveUserByID(ctx, userID)
 	if err != nil {
 		return RecoveryCodesResponse{}, err
@@ -412,7 +412,7 @@ const (
 	securityPurposePasskeyMutation    = "passkey_mutation"
 )
 
-func (s *AuthService) VerifySecurity(ctx context.Context, userID int, input SecurityVerificationInput) (SecurityVerificationResponse, error) {
+func (s *Service) VerifySecurity(ctx context.Context, userID int, input SecurityVerificationInput) (SecurityVerificationResponse, error) {
 	user, err := s.getActiveUserByID(ctx, userID)
 	if err != nil {
 		return SecurityVerificationResponse{}, err
@@ -492,7 +492,7 @@ func validSecurityPurpose(purpose string) bool {
 	}
 }
 
-func (s *AuthService) consumeSecurityVerification(ctx context.Context, q *repo.Queries, user repo.User, token, purpose string) error {
+func (s *Service) consumeSecurityVerification(ctx context.Context, q *repo.Queries, user repo.User, token, purpose string) error {
 	if !validSecurityPurpose(purpose) || strings.TrimSpace(token) == "" {
 		return ErrInvalidSecurityProof
 	}
@@ -524,7 +524,7 @@ func (s *AuthService) consumeSecurityVerification(ctx context.Context, q *repo.Q
 	return nil
 }
 
-func (s *AuthService) VerifyLoginMFA(ctx context.Context, req VerifyMFARequest) (*AuthResponse, error) {
+func (s *Service) VerifyLoginMFA(ctx context.Context, req VerifyMFARequest) (*Response, error) {
 	claims, err := s.parseMFAClaims(req.MFAToken, mfaTokenPurposeLogin)
 	if err != nil {
 		return nil, err
@@ -581,7 +581,7 @@ func (s *AuthService) VerifyLoginMFA(ctx context.Context, req VerifyMFARequest) 
 	return s.generateAuthResponseWithAssurance(ctx, currentUser, "mfa")
 }
 
-func (s *AuthService) issueLoginMFAChallenge(user repo.User, status MFAStatus) (*AuthResponse, error) {
+func (s *Service) issueLoginMFAChallenge(user repo.User, status MFAStatus) (*Response, error) {
 	methods := append([]string(nil), status.AvailableMethods...)
 	token, err := s.issueMFAClaims(mfaClaims{
 		UserID:      int(user.UserID),
@@ -594,7 +594,7 @@ func (s *AuthService) issueLoginMFAChallenge(user repo.User, status MFAStatus) (
 		return nil, err
 	}
 
-	return &AuthResponse{
+	return &Response{
 		User:        ptr(ConvertUserToResponse(user)),
 		RequiresMFA: true,
 		MFAToken:    token,
@@ -602,7 +602,7 @@ func (s *AuthService) issueLoginMFAChallenge(user repo.User, status MFAStatus) (
 	}, nil
 }
 
-func (s *AuthService) getMFAStatusByUserID(ctx context.Context, userID int32) (MFAStatus, error) {
+func (s *Service) getMFAStatusByUserID(ctx context.Context, userID int32) (MFAStatus, error) {
 	row, err := s.readQueries.GetUserMFAStatus(ctx, userID)
 	if err != nil {
 		return MFAStatus{}, fmt.Errorf("get mfa status: %w", err)
@@ -663,7 +663,7 @@ func optionalDBTimestamp(value dbtypes.Timestamp) *time.Time {
 	return &copied
 }
 
-func (s *AuthService) getActiveUserByID(ctx context.Context, userID int) (repo.User, error) {
+func (s *Service) getActiveUserByID(ctx context.Context, userID int) (repo.User, error) {
 	user, err := s.readQueries.GetUserByID(ctx, int32(userID))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -679,13 +679,13 @@ func (s *AuthService) getActiveUserByID(ctx context.Context, userID int) (repo.U
 	return user, nil
 }
 
-func (s *AuthService) verifyUserTOTP(ctx context.Context, userID int32, code string) error {
+func (s *Service) verifyUserTOTP(ctx context.Context, userID int32, code string) error {
 	return s.withTx(ctx, func(q *repo.Queries) error {
 		return s.verifyUserTOTPWithQueries(ctx, q, userID, code)
 	})
 }
 
-func (s *AuthService) verifyUserTOTPWithQueries(ctx context.Context, q *repo.Queries, userID int32, code string) error {
+func (s *Service) verifyUserTOTPWithQueries(ctx context.Context, q *repo.Queries, userID int32, code string) error {
 	credential, err := q.GetUserTOTPCredential(ctx, userID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -713,7 +713,7 @@ func (s *AuthService) verifyUserTOTPWithQueries(ctx context.Context, q *repo.Que
 	return nil
 }
 
-func (s *AuthService) consumeRecoveryCode(ctx context.Context, userID int32, code string) error {
+func (s *Service) consumeRecoveryCode(ctx context.Context, userID int32, code string) error {
 	return s.withTx(ctx, func(q *repo.Queries) error {
 		return consumeRecoveryCodeWithQueries(ctx, q, userID, code)
 	})
@@ -738,7 +738,7 @@ func consumeRecoveryCodeWithQueries(ctx context.Context, q *repo.Queries, userID
 	return nil
 }
 
-func (s *AuthService) issueMFAClaims(claims mfaClaims, ttl time.Duration) (string, error) {
+func (s *Service) issueMFAClaims(claims mfaClaims, ttl time.Duration) (string, error) {
 	now := time.Now()
 	claims.RegisteredClaims = jwt.RegisteredClaims{
 		ExpiresAt: jwt.NewNumericDate(now.Add(ttl)),
@@ -752,7 +752,7 @@ func (s *AuthService) issueMFAClaims(claims mfaClaims, ttl time.Duration) (strin
 	return token.SignedString(s.mfaTokenSecret)
 }
 
-func (s *AuthService) parseMFAClaims(tokenString string, expectedPurpose string) (*mfaClaims, error) {
+func (s *Service) parseMFAClaims(tokenString string, expectedPurpose string) (*mfaClaims, error) {
 	token, err := jwt.ParseWithClaims(tokenString, &mfaClaims{}, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
@@ -803,7 +803,7 @@ func buildTOTPAuthURI(issuer string, accountName string, secret string) string {
 	}).String()
 }
 
-func (s *AuthService) encryptMFASecret(plaintext string) ([]byte, error) {
+func (s *Service) encryptMFASecret(plaintext string) ([]byte, error) {
 	block, err := aes.NewCipher(s.mfaEncryptKey)
 	if err != nil {
 		return nil, fmt.Errorf("create cipher: %w", err)
@@ -822,7 +822,7 @@ func (s *AuthService) encryptMFASecret(plaintext string) ([]byte, error) {
 	return aead.Seal(nonce, nonce, []byte(plaintext), nil), nil
 }
 
-func (s *AuthService) decryptMFASecret(ciphertext []byte) (string, error) {
+func (s *Service) decryptMFASecret(ciphertext []byte) (string, error) {
 	block, err := aes.NewCipher(s.mfaEncryptKey)
 	if err != nil {
 		return "", fmt.Errorf("create cipher: %w", err)
@@ -848,7 +848,7 @@ func (s *AuthService) decryptMFASecret(ciphertext []byte) (string, error) {
 	return string(plaintext), nil
 }
 
-func (s *AuthService) withTx(ctx context.Context, fn func(*repo.Queries) error) error {
+func (s *Service) withTx(ctx context.Context, fn func(*repo.Queries) error) error {
 	if s.writer == nil {
 		return fn(s.queries)
 	}

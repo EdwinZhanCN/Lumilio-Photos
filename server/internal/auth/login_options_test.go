@@ -1,4 +1,4 @@
-package service
+package auth
 
 import (
 	"context"
@@ -68,7 +68,7 @@ func TestGetLoginOptions_InvalidUsername(t *testing.T) {
 	t.Parallel()
 
 	keyFile := filepath.Join(t.TempDir(), "lumilio_secret_key")
-	svc, err := NewAuthService(nil, nil, nil, config.AuthConfig{SecretKeyFile: keyFile})
+	svc, err := New(nil, nil, nil, config.AuthConfig{SecretKeyFile: keyFile})
 	require.NoError(t, err)
 
 	_, err = svc.GetLoginOptions(context.Background(), "ab")

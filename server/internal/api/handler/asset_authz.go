@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"server/internal/api"
+	"server/internal/auth"
 	"server/internal/catalog/repo"
 	"server/internal/service"
 
@@ -22,7 +23,7 @@ func applyAssetOwnershipScope(c *gin.Context, params service.QueryAssetsParams) 
 	// Event membership is an owner-scoped topology. Event routes resolve the
 	// current user's Event identity, so an Event-filtered asset query must carry
 	// that same owner instead of treating nil as an all-owner scope.
-	if service.IsAdminRole(user.Role) && (params.EventID == nil || strings.TrimSpace(*params.EventID) == "") {
+	if auth.IsAdminRole(user.Role) && (params.EventID == nil || strings.TrimSpace(*params.EventID) == "") {
 		return params
 	}
 
@@ -33,7 +34,7 @@ func applyAssetOwnershipScope(c *gin.Context, params service.QueryAssetsParams) 
 
 func applyMapPointOwnershipScope(c *gin.Context, params service.QueryPhotoMapPointsParams) service.QueryPhotoMapPointsParams {
 	user, ok := currentUserFromContext(c)
-	if !ok || service.IsAdminRole(user.Role) {
+	if !ok || auth.IsAdminRole(user.Role) {
 		return params
 	}
 
@@ -44,7 +45,7 @@ func applyMapPointOwnershipScope(c *gin.Context, params service.QueryPhotoMapPoi
 
 func applyLocationClusterOwnershipScope(c *gin.Context, params service.ListLocationClustersParams) service.ListLocationClustersParams {
 	user, ok := currentUserFromContext(c)
-	if !ok || service.IsAdminRole(user.Role) {
+	if !ok || auth.IsAdminRole(user.Role) {
 		return params
 	}
 
@@ -58,7 +59,7 @@ func applyLocationClusterOwnershipScope(c *gin.Context, params service.ListLocat
 // (no scope applied).
 func ownerScopeID(c *gin.Context) *int32 {
 	user, ok := currentUserFromContext(c)
-	if !ok || service.IsAdminRole(user.Role) {
+	if !ok || auth.IsAdminRole(user.Role) {
 		return nil
 	}
 	ownerID := int32(user.UserID)
@@ -143,7 +144,7 @@ func (h *AssetHandler) ensureOwnerAccessForMedia(c *gin.Context, ownerID *int32,
 
 	user, hasUser := currentUserFromContext(c)
 	if hasUser {
-		if service.IsAdminRole(user.Role) || int32(user.UserID) == *ownerID {
+		if auth.IsAdminRole(user.Role) || int32(user.UserID) == *ownerID {
 			return true
 		}
 		api.WriteProblem(c, api.Forbidden(errors.New("access denied")))
@@ -166,7 +167,7 @@ func (h *AssetHandler) ensureOwnerAccessForMedia(c *gin.Context, ownerID *int32,
 		return false
 	}
 
-	if service.IsAdminRole(claims.Role) || int32(claims.UserID) == *ownerID {
+	if auth.IsAdminRole(claims.Role) || int32(claims.UserID) == *ownerID {
 		return true
 	}
 	api.WriteProblem(c, api.Forbidden(errors.New("access denied")))

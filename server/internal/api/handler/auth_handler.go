@@ -10,21 +10,21 @@ import (
 	"server/internal/api/dto"
 	"server/internal/api/httporigin"
 	"server/internal/api/problem"
-	"server/internal/service"
+	"server/internal/auth"
 
 	"github.com/gin-gonic/gin"
 )
 
 // AuthHandler handles authentication-related HTTP requests
 type AuthHandler struct {
-	authService     *service.AuthService
+	authService     *auth.Service
 	rateLimiter     *AuthRateLimiter
 	refreshTokenTTL time.Duration
 	originPolicy    *httporigin.Policy
 }
 
 // NewAuthHandler creates a new authentication handler
-func NewAuthHandler(authService *service.AuthService, rateLimiter *AuthRateLimiter, refreshTokenTTL time.Duration, originPolicy *httporigin.Policy) *AuthHandler {
+func NewAuthHandler(authService *auth.Service, rateLimiter *AuthRateLimiter, refreshTokenTTL time.Duration, originPolicy *httporigin.Policy) *AuthHandler {
 	return &AuthHandler{
 		authService:     authService,
 		rateLimiter:     rateLimiter,
@@ -52,17 +52,17 @@ func (h *AuthHandler) StartRegistration(c *gin.Context) {
 		return
 	}
 
-	response, err := h.authService.StartRegistration(c.Request.Context(), service.RegistrationStartRequest{
+	response, err := h.authService.StartRegistration(c.Request.Context(), auth.RegistrationStartRequest{
 		Username: req.Username,
 		Password: req.Password,
 	})
 	if err != nil {
 		switch {
-		case errors.Is(err, service.ErrInvalidUsernameFormat),
-			errors.Is(err, service.ErrWeakPassword):
+		case errors.Is(err, auth.ErrInvalidUsernameFormat),
+			errors.Is(err, auth.ErrWeakPassword):
 			api.WriteProblem(c, api.BadRequest(err))
 			return
-		case errors.Is(err, service.ErrUserAlreadyExists):
+		case errors.Is(err, auth.ErrUserAlreadyExists):
 			api.WriteProblem(c, api.StatusProblem(http.StatusConflict, err))
 			return
 		}
@@ -98,7 +98,7 @@ func (h *AuthHandler) GetLoginOptions(c *gin.Context) {
 
 	options, err := h.authService.GetLoginOptions(c.Request.Context(), req.Username)
 	if err != nil {
-		if errors.Is(err, service.ErrInvalidUsernameFormat) {
+		if errors.Is(err, auth.ErrInvalidUsernameFormat) {
 			api.WriteProblem(c, api.BadRequest(err))
 			return
 		}
@@ -168,12 +168,12 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
-	authResponse, err := h.authService.Login(c.Request.Context(), service.LoginRequest{
+	authResponse, err := h.authService.Login(c.Request.Context(), auth.LoginRequest{
 		Username: req.Username,
 		Password: req.Password,
 	})
 	if err != nil {
-		if errors.Is(err, service.ErrUserNotFound) || errors.Is(err, service.ErrInvalidPassword) {
+		if errors.Is(err, auth.ErrUserNotFound) || errors.Is(err, auth.ErrInvalidPassword) {
 			api.WriteProblem(c, api.KnownProblem(problem.InvalidCredentials, err))
 			return
 		}
@@ -207,9 +207,9 @@ func (h *AuthHandler) CompleteRequiredPasswordChange(c *gin.Context) {
 	response, err := h.authService.CompleteRequiredPasswordChange(c.Request.Context(), req.PasswordChangeToken, req.NewPassword)
 	if err != nil {
 		switch {
-		case errors.Is(err, service.ErrWeakPassword):
+		case errors.Is(err, auth.ErrWeakPassword):
 			api.WriteProblem(c, api.BadRequest(err))
-		case errors.Is(err, service.ErrInvalidPasswordChangeToken):
+		case errors.Is(err, auth.ErrInvalidPasswordChangeToken):
 			api.WriteProblem(c, api.Unauthorized(err))
 		default:
 			api.WriteProblem(c, api.Internal(err))
@@ -247,10 +247,10 @@ func (h *AuthHandler) RefreshToken(c *gin.Context) {
 
 	authResponse, err := h.authService.RefreshToken(c.Request.Context(), refreshToken)
 	if err != nil {
-		if errors.Is(err, service.ErrTokenNotFound) ||
-			errors.Is(err, service.ErrInvalidToken) ||
-			errors.Is(err, service.ErrExpiredToken) ||
-			errors.Is(err, service.ErrPasswordChangeRequired) {
+		if errors.Is(err, auth.ErrTokenNotFound) ||
+			errors.Is(err, auth.ErrInvalidToken) ||
+			errors.Is(err, auth.ErrExpiredToken) ||
+			errors.Is(err, auth.ErrPasswordChangeRequired) {
 			h.clearAuthCookies(c)
 			api.WriteProblem(c, api.KnownProblem(problem.SessionExpired, err))
 			return
@@ -289,7 +289,7 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 
 	err = h.authService.RevokeRefreshToken(c.Request.Context(), refreshToken)
 	if err != nil {
-		if !errors.Is(err, service.ErrTokenNotFound) {
+		if !errors.Is(err, auth.ErrTokenNotFound) {
 			api.WriteProblem(c, api.Internal(err))
 			return
 		}
@@ -394,7 +394,7 @@ func (h *AuthHandler) RequireAdmin() gin.HandlerFunc {
 	}
 }
 
-func (h *AuthHandler) authenticateRequest(c *gin.Context) (*service.UserResponse, error) {
+func (h *AuthHandler) authenticateRequest(c *gin.Context) (*auth.UserResponse, error) {
 	authHeader := c.GetHeader("Authorization")
 	if authHeader == "" {
 		return nil, errors.New("authorization header is required")
@@ -408,7 +408,7 @@ func (h *AuthHandler) authenticateRequest(c *gin.Context) (*service.UserResponse
 	return h.authService.AuthenticateAccessToken(c.Request.Context(), tokenParts[1])
 }
 
-func (h *AuthHandler) setUserContext(c *gin.Context, user *service.UserResponse) {
+func (h *AuthHandler) setUserContext(c *gin.Context, user *auth.UserResponse) {
 	c.Set("current_user", user)
 	c.Set("user_id", user.UserID)
 	c.Set("username", user.Username)

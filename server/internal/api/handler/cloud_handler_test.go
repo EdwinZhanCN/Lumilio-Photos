@@ -6,9 +6,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"server/internal/auth"
 	"server/internal/catalog/repo"
 	"server/internal/ingest/cloud"
-	"server/internal/service"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -42,7 +42,7 @@ func TestListCloudCredentialsUsesOwnerScopeForRegularUser(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	ctx, _ := gin.CreateTestContext(recorder)
 	ctx.Request = httptest.NewRequest(http.MethodGet, "/api/v1/cloud/credentials", nil)
-	ctx.Set("current_user", &service.UserResponse{UserID: 7, Role: "user"})
+	ctx.Set("current_user", &auth.UserResponse{UserID: 7, Role: "user"})
 
 	handler.ListCredentials(ctx)
 
@@ -61,7 +61,7 @@ func TestListCloudCredentialsAllowsAdministratorScope(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	ctx, _ := gin.CreateTestContext(recorder)
 	ctx.Request = httptest.NewRequest(http.MethodGet, "/api/v1/cloud/credentials", nil)
-	ctx.Set("current_user", &service.UserResponse{UserID: 1, Role: "admin"})
+	ctx.Set("current_user", &auth.UserResponse{UserID: 1, Role: "admin"})
 
 	handler.ListCredentials(ctx)
 
@@ -81,7 +81,7 @@ func TestCloudCredentialIDOperationRejectsDifferentOwner(t *testing.T) {
 	ctx, _ := gin.CreateTestContext(recorder)
 	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/v1/cloud/credentials/550e8400-e29b-41d4-a716-446655440000/disconnect", nil)
 	ctx.Params = gin.Params{{Key: "id", Value: "550e8400-e29b-41d4-a716-446655440000"}}
-	ctx.Set("current_user", &service.UserResponse{UserID: 8, Role: "user"})
+	ctx.Set("current_user", &auth.UserResponse{UserID: 8, Role: "user"})
 
 	handler.DisconnectCredential(ctx)
 

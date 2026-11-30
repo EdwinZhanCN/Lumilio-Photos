@@ -3,7 +3,7 @@ package dto
 import (
 	"time"
 
-	"server/internal/service"
+	"server/internal/auth"
 )
 
 type RegistrationStartRequestDTO struct {
@@ -58,14 +58,14 @@ type PasskeyListResponseDTO struct {
 	Total       int                           `json:"total"`
 }
 
-func ToPasskeyOptionsResponseDTO(response service.PasskeyOptionsResponse) PasskeyOptionsResponseDTO {
+func ToPasskeyOptionsResponseDTO(response auth.PasskeyOptionsResponse) PasskeyOptionsResponseDTO {
 	return PasskeyOptionsResponseDTO{
 		Options:        response.Options,
 		ChallengeToken: response.ChallengeToken,
 	}
 }
 
-func ToPasskeyCredentialSummaryDTO(summary service.PasskeyCredentialSummary) PasskeyCredentialSummaryDTO {
+func ToPasskeyCredentialSummaryDTO(summary auth.PasskeyCredentialSummary) PasskeyCredentialSummaryDTO {
 	return PasskeyCredentialSummaryDTO{
 		PasskeyID:  summary.PasskeyID,
 		Label:      summary.Label,
@@ -75,7 +75,7 @@ func ToPasskeyCredentialSummaryDTO(summary service.PasskeyCredentialSummary) Pas
 	}
 }
 
-func ToPasskeyEnrollmentResponseDTO(response service.PasskeyEnrollmentResponse) PasskeyEnrollmentResponseDTO {
+func ToPasskeyEnrollmentResponseDTO(response auth.PasskeyEnrollmentResponse) PasskeyEnrollmentResponseDTO {
 	var session *AuthResponseDTO
 	if response.Session != nil {
 		session = ToAuthResponseDTO(response.Session)
@@ -86,7 +86,7 @@ func ToPasskeyEnrollmentResponseDTO(response service.PasskeyEnrollmentResponse) 
 	}
 }
 
-func ToPasskeyMutationResponseDTO(response service.MFAStatusResponse) PasskeyMutationResponseDTO {
+func ToPasskeyMutationResponseDTO(response auth.MFAStatusResponse) PasskeyMutationResponseDTO {
 	var session *AuthResponseDTO
 	if response.Session != nil {
 		session = ToAuthResponseDTO(response.Session)
@@ -94,7 +94,7 @@ func ToPasskeyMutationResponseDTO(response service.MFAStatusResponse) PasskeyMut
 	return PasskeyMutationResponseDTO{Status: ToMFAStatusDTO(response.Status), Session: session}
 }
 
-func ToPasskeyListResponseDTO(response service.PasskeyListResponse) PasskeyListResponseDTO {
+func ToPasskeyListResponseDTO(response auth.PasskeyListResponse) PasskeyListResponseDTO {
 	items := make([]PasskeyCredentialSummaryDTO, 0, len(response.Credentials))
 	for _, credential := range response.Credentials {
 		items = append(items, ToPasskeyCredentialSummaryDTO(credential))

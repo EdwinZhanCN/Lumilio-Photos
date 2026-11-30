@@ -12,10 +12,10 @@ import (
 	"server/internal/api"
 	"server/internal/api/dto"
 	"server/internal/api/problem"
+	"server/internal/auth"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/ingest/cloud"
-	"server/internal/service"
 )
 
 // CloudHandler handles cloud credential and import endpoints.
@@ -674,10 +674,10 @@ func toRepositoryCloudStatusDTO(status cloud.RepositoryCloudStatus, cloudService
 	return result
 }
 
-func cloudCredentialAccess(user *service.UserResponse) cloud.CredentialAccess {
+func cloudCredentialAccess(user *auth.UserResponse) cloud.CredentialAccess {
 	return cloud.CredentialAccess{
 		UserID:  int32(user.UserID),
-		IsAdmin: service.IsAdminRole(user.Role),
+		IsAdmin: auth.IsAdminRole(user.Role),
 	}
 }
 

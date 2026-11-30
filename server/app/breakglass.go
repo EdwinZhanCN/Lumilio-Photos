@@ -3,7 +3,7 @@ package app
 import (
 	"context"
 
-	"server/internal/service"
+	"server/internal/auth"
 
 	"go.uber.org/zap"
 )
@@ -13,7 +13,7 @@ import (
 // factors, writing the password once to the isolated security log. Host control
 // interpretation belongs to the standalone or desktop entry point, not this
 // application package.
-func runBreakGlassIfRequested(ctx context.Context, userService service.UserService, enabled bool, username string, logger *zap.Logger) {
+func runBreakGlassIfRequested(ctx context.Context, userService auth.UserService, enabled bool, username string, logger *zap.Logger) {
 	if !enabled {
 		return
 	}

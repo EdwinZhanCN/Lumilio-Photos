@@ -11,8 +11,8 @@ verification_status: "verified"
 
 <!--
 code-evidence:
-- server/internal/service/auth_mfa.go
-- server/internal/service/auth_passkeys.go
+- server/internal/auth/mfa.go
+- server/internal/auth/passkeys.go
 - server/internal/api/httporigin/policy.go
 - web/src/features/auth/components/ui/SecurityPanels.tsx
 -->

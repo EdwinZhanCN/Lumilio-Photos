@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"server/internal/auth"
 	"server/internal/catalog/repo"
 )
 
@@ -94,7 +95,7 @@ func (s *bootstrapService) Reconcile(ctx context.Context) (string, error) {
 // compute derives the phase from the setup gates. It is the only place these
 // gates are evaluated.
 func (s *bootstrapService) compute(ctx context.Context) (string, error) {
-	admins, err := s.readQueries.CountActiveUsersByRole(ctx, string(UserRoleAdmin))
+	admins, err := s.readQueries.CountActiveUsersByRole(ctx, string(auth.UserRoleAdmin))
 	if err != nil {
 		return "", fmt.Errorf("count admin users: %w", err)
 	}

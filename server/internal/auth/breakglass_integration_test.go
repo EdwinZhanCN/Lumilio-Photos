@@ -1,4 +1,4 @@
-package service
+package auth
 
 import (
 	"context"
@@ -87,7 +87,7 @@ func TestBreakGlassSQLiteIntegration(t *testing.T) {
 	require.ErrorIs(t, err, ErrUserNotFound)
 
 	queries := database.Queries
-	auth, err := NewAuthService(queries, nil, database.Writer, config.AuthConfig{
+	auth, err := New(queries, nil, database.Writer, config.AuthConfig{
 		SecretKeyFile:   filepath.Join(t.TempDir(), "secret"),
 		AccessTokenTTL:  time.Hour,
 		RefreshTokenTTL: 24 * time.Hour,

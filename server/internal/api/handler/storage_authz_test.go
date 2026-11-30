@@ -8,9 +8,9 @@ import (
 	"testing"
 
 	"server/internal/api/dto"
+	"server/internal/auth"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
-	"server/internal/service"
 	"server/internal/storage"
 
 	"github.com/gin-gonic/gin"
@@ -45,7 +45,7 @@ func TestStorageTargetsJSONOmitsSensitiveFields(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	ctx, _ := gin.CreateTestContext(recorder)
 	ctx.Request = httptest.NewRequest(http.MethodGet, "/api/v1/storage/targets", nil)
-	ctx.Set("current_user", &service.UserResponse{UserID: 2, Role: "user"})
+	ctx.Set("current_user", &auth.UserResponse{UserID: 2, Role: "user"})
 
 	handler.GetStorageTargets(ctx)
 	if recorder.Code != http.StatusOK {
@@ -79,7 +79,7 @@ func TestNonAdminForbiddenOnStorageViewAndDetach(t *testing.T) {
 	repositoryID := uuid.NewString()
 
 	authStub := &authMiddlewareStub{
-		user: &service.UserResponse{UserID: 2, Role: "user"},
+		user: &auth.UserResponse{UserID: 2, Role: "user"},
 	}
 	router := gin.New()
 	router.Use(authStub.AuthMiddleware(), authStub.RequireAdmin())
@@ -103,7 +103,7 @@ func TestNonAdminForbiddenOnStorageViewAndDetach(t *testing.T) {
 }
 
 type authMiddlewareStub struct {
-	user *service.UserResponse
+	user *auth.UserResponse
 }
 
 func (stub *authMiddlewareStub) AuthMiddleware() gin.HandlerFunc {
@@ -122,7 +122,7 @@ func (stub *authMiddlewareStub) RequireAdmin() gin.HandlerFunc {
 			c.AbortWithStatus(http.StatusUnauthorized)
 			return
 		}
-		current, ok := user.(*service.UserResponse)
+		current, ok := user.(*auth.UserResponse)
 		if !ok || current.Role != "admin" {
 			c.AbortWithStatus(http.StatusForbidden)
 			return

@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"server/config"
+	"server/internal/auth"
 	"server/internal/catalog"
 	"server/internal/catalog/repo"
 	"server/internal/foundation/settings"
@@ -138,7 +139,7 @@ func (f *albumBioClipTestFixture) enrichDesiredVersion(t *testing.T, assetID uui
 func albumHandlerTestContext(method, path, body string, params gin.Params) (*gin.Context, *httptest.ResponseRecorder) {
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
-	c.Set("current_user", &service.UserResponse{UserID: 1, Role: "user"})
+	c.Set("current_user", &auth.UserResponse{UserID: 1, Role: "user"})
 	c.Params = params
 	c.Request = httptest.NewRequest(method, path, bytes.NewBufferString(body))
 	c.Request.Header.Set("Content-Type", "application/json")

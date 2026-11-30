@@ -14,9 +14,9 @@ import (
 
 	"server/internal/api/dto"
 	"server/internal/api/problem"
+	"server/internal/auth"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
-	"server/internal/service"
 	"server/internal/storage"
 	"server/internal/storage/scan"
 
@@ -255,7 +255,7 @@ func TestCreateRepositoryUsesHostOwnerNotActingAdmin(t *testing.T) {
 	ctx, _ := gin.CreateTestContext(recorder)
 	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/v1/storage/repositories", strings.NewReader(`{"name":"Family Media","directory_name":"family-media"}`))
 	ctx.Request.Header.Set("Content-Type", "application/json")
-	ctx.Set("current_user", &service.UserResponse{UserID: 99, Role: "admin"})
+	ctx.Set("current_user", &auth.UserResponse{UserID: 99, Role: "admin"})
 
 	handler.CreateRepository(ctx)
 
@@ -285,7 +285,7 @@ func TestCreateRepositoryRejectsInvalidNameBeforeManagerCall(t *testing.T) {
 	ctx, _ := gin.CreateTestContext(recorder)
 	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/v1/storage/repositories", strings.NewReader(`{"name":" Family","directory_name":"family"}`))
 	ctx.Request.Header.Set("Content-Type", "application/json")
-	ctx.Set("current_user", &service.UserResponse{UserID: 99, Role: "admin"})
+	ctx.Set("current_user", &auth.UserResponse{UserID: 99, Role: "admin"})
 
 	handler.CreateRepository(ctx)
 
@@ -306,7 +306,7 @@ func TestCreateRepositoryRejectsMissingRegularStorageFolder(t *testing.T) {
 	ctx, _ := gin.CreateTestContext(recorder)
 	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/v1/storage/repositories", strings.NewReader(`{"name":"Family Media"}`))
 	ctx.Request.Header.Set("Content-Type", "application/json")
-	ctx.Set("current_user", &service.UserResponse{UserID: 99, Role: "admin"})
+	ctx.Set("current_user", &auth.UserResponse{UserID: 99, Role: "admin"})
 
 	handler.CreateRepository(ctx)
 
@@ -333,7 +333,7 @@ func TestCreateRepositoryReturnsExistingMarkerAsStructuredRecoveryFact(t *testin
 	ctx, _ := gin.CreateTestContext(recorder)
 	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/v1/storage/repositories", strings.NewReader(`{"name":"Family Media","directory_name":"family-media"}`))
 	ctx.Request.Header.Set("Content-Type", "application/json")
-	ctx.Set("current_user", &service.UserResponse{UserID: 99, Role: "admin"})
+	ctx.Set("current_user", &auth.UserResponse{UserID: 99, Role: "admin"})
 
 	handler.CreateRepository(ctx)
 
@@ -367,7 +367,7 @@ func TestCreateRepositoryReturnsInvalidMarkerAsStructuredRecoveryFact(t *testing
 	ctx, _ := gin.CreateTestContext(recorder)
 	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/v1/storage/repositories", strings.NewReader(`{"name":"Family Media","directory_name":"family-media"}`))
 	ctx.Request.Header.Set("Content-Type", "application/json")
-	ctx.Set("current_user", &service.UserResponse{UserID: 99, Role: "admin"})
+	ctx.Set("current_user", &auth.UserResponse{UserID: 99, Role: "admin"})
 
 	handler.CreateRepository(ctx)
 
@@ -399,7 +399,7 @@ func TestCreateRepositoryReturnsRegisteredIdentityAsMoveOrCopyConflict(t *testin
 	ctx, _ := gin.CreateTestContext(recorder)
 	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/v1/storage/repositories", strings.NewReader(`{"name":"Family Media","directory_name":"family-media"}`))
 	ctx.Request.Header.Set("Content-Type", "application/json")
-	ctx.Set("current_user", &service.UserResponse{UserID: 99, Role: "admin"})
+	ctx.Set("current_user", &auth.UserResponse{UserID: 99, Role: "admin"})
 
 	handler.CreateRepository(ctx)
 
@@ -437,7 +437,7 @@ func postStorageJSON(t *testing.T, handle func(*gin.Context), path, body string)
 	ctx, _ := gin.CreateTestContext(recorder)
 	ctx.Request = httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
 	ctx.Request.Header.Set("Content-Type", "application/json")
-	ctx.Set("current_user", &service.UserResponse{UserID: 99, Role: "admin"})
+	ctx.Set("current_user", &auth.UserResponse{UserID: 99, Role: "admin"})
 	handle(ctx)
 	return recorder
 }

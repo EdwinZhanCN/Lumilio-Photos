@@ -9,7 +9,7 @@ import (
 	"server/internal/api"
 	"server/internal/api/dto"
 	"server/internal/api/problem"
-	"server/internal/service"
+	"server/internal/auth"
 
 	"github.com/gin-gonic/gin"
 )
@@ -52,8 +52,8 @@ func (h *AuthHandler) BeginPasskeyLogin(c *gin.Context) {
 	response, err := h.authService.BeginPasskeyLogin(c.Request.Context(), req.Username, origin)
 	if err != nil {
 		switch {
-		case errors.Is(err, service.ErrPasskeyNotConfigured),
-			errors.Is(err, service.ErrUserNotFound):
+		case errors.Is(err, auth.ErrPasskeyNotConfigured),
+			errors.Is(err, auth.ErrUserNotFound):
 			api.WriteProblem(c, api.KnownProblem(problem.InvalidCredentials, err))
 		default:
 			api.WriteProblem(c, api.Internal(err))
@@ -105,10 +105,10 @@ func (h *AuthHandler) VerifyPasskeyLogin(c *gin.Context) {
 	response, err := h.authService.VerifyPasskeyLogin(c.Request.Context(), req.ChallengeToken, credentialJSON, origin)
 	if err != nil {
 		switch {
-		case errors.Is(err, service.ErrInvalidPasskeyChallenge),
-			errors.Is(err, service.ErrExpiredPasskeyChallenge),
-			errors.Is(err, service.ErrPasskeyNotConfigured),
-			errors.Is(err, service.ErrUserNotFound):
+		case errors.Is(err, auth.ErrInvalidPasskeyChallenge),
+			errors.Is(err, auth.ErrExpiredPasskeyChallenge),
+			errors.Is(err, auth.ErrPasskeyNotConfigured),
+			errors.Is(err, auth.ErrUserNotFound):
 			api.WriteProblem(c, api.KnownProblem(problem.InvalidCredentials, err))
 		default:
 			api.WriteProblem(c, api.Internal(err))
@@ -170,7 +170,7 @@ func (h *AuthHandler) BeginPasskeyEnrollment(c *gin.Context) {
 	response, err := h.authService.BeginPasskeyEnrollment(c.Request.Context(), user.UserID, origin)
 	if err != nil {
 		switch {
-		case errors.Is(err, service.ErrTOTPRequiredForPasskey):
+		case errors.Is(err, auth.ErrTOTPRequiredForPasskey):
 			api.WriteProblem(c, api.BadRequest(err))
 		default:
 			api.WriteProblem(c, api.Internal(err))
@@ -219,12 +219,12 @@ func (h *AuthHandler) VerifyPasskeyEnrollment(c *gin.Context) {
 	response, err := h.authService.VerifyPasskeyEnrollment(c.Request.Context(), user.UserID, req.ChallengeToken, credentialJSON, req.SecurityToken, origin)
 	if err != nil {
 		switch {
-		case errors.Is(err, service.ErrInvalidPasskeyChallenge),
-			errors.Is(err, service.ErrExpiredPasskeyChallenge):
+		case errors.Is(err, auth.ErrInvalidPasskeyChallenge),
+			errors.Is(err, auth.ErrExpiredPasskeyChallenge):
 			api.WriteProblem(c, api.BadRequest(err))
-		case errors.Is(err, service.ErrTOTPRequiredForPasskey):
+		case errors.Is(err, auth.ErrTOTPRequiredForPasskey):
 			api.WriteProblem(c, api.BadRequest(err))
-		case errors.Is(err, service.ErrInvalidSecurityProof):
+		case errors.Is(err, auth.ErrInvalidSecurityProof):
 			api.WriteProblem(c, api.Unauthorized(err))
 		default:
 			api.WriteProblem(c, api.Internal(err))
@@ -270,9 +270,9 @@ func (h *AuthHandler) DeletePasskey(c *gin.Context) {
 	response, err := h.authService.DeletePasskey(c.Request.Context(), user.UserID, passkeyID, req.SecurityToken)
 	if err != nil {
 		switch {
-		case errors.Is(err, service.ErrPasskeyCredentialNotFound):
+		case errors.Is(err, auth.ErrPasskeyCredentialNotFound):
 			api.WriteProblem(c, api.NotFound(err))
-		case errors.Is(err, service.ErrInvalidSecurityProof):
+		case errors.Is(err, auth.ErrInvalidSecurityProof):
 			api.WriteProblem(c, api.Unauthorized(err))
 		default:
 			api.WriteProblem(c, api.Internal(err))

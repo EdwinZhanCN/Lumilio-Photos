@@ -1,4 +1,4 @@
-package service
+package auth
 
 import (
 	"context"
@@ -15,7 +15,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-func newMFAIntegrationService(t *testing.T) (context.Context, *catalog.DB, *AuthService, repo.User, string, string) {
+func newMFAIntegrationService(t *testing.T) (context.Context, *catalog.DB, *Service, repo.User, string, string) {
 	t.Helper()
 	ctx := context.Background()
 	catalog, err := catalog.Open(ctx, config.DatabaseConfig{Path: filepath.Join(t.TempDir(), "app-state", "library.sqlite3")})
@@ -36,7 +36,7 @@ func newMFAIntegrationService(t *testing.T) (context.Context, *catalog.DB, *Auth
 	require.NoError(t, err)
 
 	secretPath := filepath.Join(t.TempDir(), "secret")
-	auth, err := NewAuthService(catalog.Queries, nil, catalog.Writer, config.AuthConfig{
+	auth, err := New(catalog.Queries, nil, catalog.Writer, config.AuthConfig{
 		SecretKeyFile:   secretPath,
 		AccessTokenTTL:  time.Hour,
 		RefreshTokenTTL: 24 * time.Hour,
@@ -131,7 +131,7 @@ func TestTOTPEnrollmentAuthoritativelyEnablesLoginMFA(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, reopened.Migrate(ctx))
 	t.Cleanup(func() { require.NoError(t, reopened.Close(context.Background())) })
-	reopenedAuth, err := NewAuthService(reopened.Queries, nil, reopened.Writer, config.AuthConfig{
+	reopenedAuth, err := New(reopened.Queries, nil, reopened.Writer, config.AuthConfig{
 		SecretKeyFile: filepath.Join(t.TempDir(), "secret-reopened"),
 	})
 	require.NoError(t, err)
@@ -207,7 +207,7 @@ func TestRecoveryRegenerationInvalidatesEveryPriorSession(t *testing.T) {
 	require.ErrorIs(t, err, ErrInvalidToken)
 }
 
-func enableIntegrationTOTP(t *testing.T, ctx context.Context, auth *AuthService, user repo.User, password string) RecoveryCodesResponse {
+func enableIntegrationTOTP(t *testing.T, ctx context.Context, auth *Service, user repo.User, password string) RecoveryCodesResponse {
 	t.Helper()
 	security, err := auth.VerifySecurity(ctx, int(user.UserID), SecurityVerificationInput{
 		CurrentPassword: password,
@@ -245,7 +245,7 @@ func TestPendingTOTPEnrollmentSurvivesRestartAndExpiryIsNonDestructive(t *testin
 		reopened, err := catalog.Open(ctx, config.DatabaseConfig{Path: path})
 		require.NoError(t, err)
 		t.Cleanup(func() { require.NoError(t, reopened.Close(context.Background())) })
-		reopenedAuth, err := NewAuthService(reopened.Queries, nil, reopened.Writer, config.AuthConfig{
+		reopenedAuth, err := New(reopened.Queries, nil, reopened.Writer, config.AuthConfig{
 			SecretKeyFile: secretPath,
 		})
 		require.NoError(t, err)

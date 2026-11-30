@@ -146,10 +146,10 @@ type shareLinkService struct {
 // NewShareLinkService constructs the share link service. secretKeyPath is the
 // configured auth.secret_key_file path;
 // the token-hashing key is derived from the same root secret used for
-// JWT/media-token signing (see auth_service.go's NewAuthService), under its
+// JWT/media-token signing (see server/internal/auth.New), under its
 // own scope so a leaked share-hashing key can't be used to forge auth tokens
 // and vice versa. A secret key initialization failure is returned, matching
-// NewAuthService, so startup reports a diagnosable error instead of panicking.
+// auth.New, so startup reports a diagnosable error instead of panicking.
 func NewShareLinkService(queries *repo.Queries, assetService AssetService, pinService *pins.Service, secretKeyPath string) (*shareLinkService, error) {
 	rootSecret, err := secretbox.LoadOrCreateLumilioSecretKey(strings.TrimSpace(secretKeyPath))
 	if err != nil {

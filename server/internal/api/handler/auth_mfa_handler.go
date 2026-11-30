@@ -7,7 +7,7 @@ import (
 	"server/internal/api"
 	"server/internal/api/dto"
 	"server/internal/api/problem"
-	"server/internal/service"
+	"server/internal/auth"
 
 	"github.com/gin-gonic/gin"
 )
@@ -44,7 +44,7 @@ func (h *AuthHandler) VerifySecurity(c *gin.Context) {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
 	}
-	response, err := h.authService.VerifySecurity(c.Request.Context(), user.UserID, service.SecurityVerificationInput{
+	response, err := h.authService.VerifySecurity(c.Request.Context(), user.UserID, auth.SecurityVerificationInput{
 		CurrentPassword: req.CurrentPassword,
 		Code:            req.Code,
 		Method:          req.Method,
@@ -52,9 +52,9 @@ func (h *AuthHandler) VerifySecurity(c *gin.Context) {
 	})
 	if err != nil {
 		switch {
-		case errors.Is(err, service.ErrInvalidCurrentSecret),
-			errors.Is(err, service.ErrInvalidSecurityProof),
-			errors.Is(err, service.ErrInvalidMFACode):
+		case errors.Is(err, auth.ErrInvalidCurrentSecret),
+			errors.Is(err, auth.ErrInvalidSecurityProof),
+			errors.Is(err, auth.ErrInvalidMFACode):
 			api.WriteProblem(c, api.KnownProblem(problem.MFAInvalid, err))
 		default:
 			api.WriteProblem(c, api.Internal(err))
@@ -92,18 +92,18 @@ func (h *AuthHandler) VerifyMFA(c *gin.Context) {
 		return
 	}
 
-	authResponse, err := h.authService.VerifyLoginMFA(c.Request.Context(), service.VerifyMFARequest{
+	authResponse, err := h.authService.VerifyLoginMFA(c.Request.Context(), auth.VerifyMFARequest{
 		MFAToken: req.MFAToken,
 		Code:     req.Code,
 		Method:   req.Method,
 	})
 	if err != nil {
 		switch {
-		case errors.Is(err, service.ErrInvalidMFAToken),
-			errors.Is(err, service.ErrExpiredMFAToken),
-			errors.Is(err, service.ErrInvalidMFACode),
-			errors.Is(err, service.ErrUserNotFound),
-			errors.Is(err, service.ErrMFANotEnabled):
+		case errors.Is(err, auth.ErrInvalidMFAToken),
+			errors.Is(err, auth.ErrExpiredMFAToken),
+			errors.Is(err, auth.ErrInvalidMFACode),
+			errors.Is(err, auth.ErrUserNotFound),
+			errors.Is(err, auth.ErrMFANotEnabled):
 			api.WriteProblem(c, api.KnownProblem(problem.MFAInvalid, err))
 		default:
 			api.WriteProblem(c, api.Internal(err))
@@ -167,7 +167,7 @@ func (h *AuthHandler) BeginTOTPSetup(c *gin.Context) {
 	response, err := h.authService.BeginTOTPSetup(c.Request.Context(), user.UserID, req.SecurityToken)
 	if err != nil {
 		switch {
-		case errors.Is(err, service.ErrInvalidSecurityProof):
+		case errors.Is(err, auth.ErrInvalidSecurityProof):
 			api.WriteProblem(c, api.Unauthorized(err))
 		default:
 			api.WriteProblem(c, api.Internal(err))
@@ -203,15 +203,15 @@ func (h *AuthHandler) EnableTOTP(c *gin.Context) {
 		return
 	}
 
-	response, err := h.authService.EnableTOTP(c.Request.Context(), user.UserID, service.EnableTOTPInput{
+	response, err := h.authService.EnableTOTP(c.Request.Context(), user.UserID, auth.EnableTOTPInput{
 		SetupToken: req.SetupToken,
 		Code:       req.Code,
 	})
 	if err != nil {
 		switch {
-		case errors.Is(err, service.ErrInvalidMFAToken),
-			errors.Is(err, service.ErrExpiredMFAToken),
-			errors.Is(err, service.ErrInvalidMFACode):
+		case errors.Is(err, auth.ErrInvalidMFAToken),
+			errors.Is(err, auth.ErrExpiredMFAToken),
+			errors.Is(err, auth.ErrInvalidMFACode):
 			api.WriteProblem(c, api.BadRequest(err))
 		default:
 			api.WriteProblem(c, api.Internal(err))
@@ -250,9 +250,9 @@ func (h *AuthHandler) DisableTOTP(c *gin.Context) {
 	status, err := h.authService.DisableTOTP(c.Request.Context(), user.UserID, req.SecurityToken)
 	if err != nil {
 		switch {
-		case errors.Is(err, service.ErrInvalidSecurityProof):
+		case errors.Is(err, auth.ErrInvalidSecurityProof):
 			api.WriteProblem(c, api.Unauthorized(err))
-		case errors.Is(err, service.ErrMFANotEnabled):
+		case errors.Is(err, auth.ErrMFANotEnabled):
 			api.WriteProblem(c, api.BadRequest(err))
 		default:
 			api.WriteProblem(c, api.Internal(err))
@@ -291,9 +291,9 @@ func (h *AuthHandler) RegenerateRecoveryCodes(c *gin.Context) {
 	response, err := h.authService.RegenerateRecoveryCodes(c.Request.Context(), user.UserID, req.SecurityToken)
 	if err != nil {
 		switch {
-		case errors.Is(err, service.ErrInvalidSecurityProof):
+		case errors.Is(err, auth.ErrInvalidSecurityProof):
 			api.WriteProblem(c, api.Unauthorized(err))
-		case errors.Is(err, service.ErrMFANotEnabled):
+		case errors.Is(err, auth.ErrMFANotEnabled):
 			api.WriteProblem(c, api.BadRequest(err))
 		default:
 			api.WriteProblem(c, api.Internal(err))
@@ -304,7 +304,7 @@ func (h *AuthHandler) RegenerateRecoveryCodes(c *gin.Context) {
 	h.writeRecoveryCodesResponse(c, response)
 }
 
-func (h *AuthHandler) writeRecoveryCodesResponse(c *gin.Context, response service.RecoveryCodesResponse) {
+func (h *AuthHandler) writeRecoveryCodesResponse(c *gin.Context, response auth.RecoveryCodesResponse) {
 	payload := dto.ToRecoveryCodesResponseDTO(response)
 	if response.Session != nil {
 		csrfToken, ok := h.installBrowserSession(c, response.Session)
@@ -318,7 +318,7 @@ func (h *AuthHandler) writeRecoveryCodesResponse(c *gin.Context, response servic
 	api.JSONOK(c, payload)
 }
 
-func (h *AuthHandler) writeMFAStatusResponse(c *gin.Context, response service.MFAStatusResponse) {
+func (h *AuthHandler) writeMFAStatusResponse(c *gin.Context, response auth.MFAStatusResponse) {
 	payload := dto.ToMFAStatusResponseDTO(response)
 	if response.Session != nil {
 		csrfToken, ok := h.installBrowserSession(c, response.Session)
@@ -332,7 +332,7 @@ func (h *AuthHandler) writeMFAStatusResponse(c *gin.Context, response service.MF
 	api.JSONOK(c, payload)
 }
 
-func (h *AuthHandler) writePasskeyEnrollmentResponse(c *gin.Context, response service.PasskeyEnrollmentResponse) {
+func (h *AuthHandler) writePasskeyEnrollmentResponse(c *gin.Context, response auth.PasskeyEnrollmentResponse) {
 	payload := dto.ToPasskeyEnrollmentResponseDTO(response)
 	if response.Session != nil {
 		csrfToken, ok := h.installBrowserSession(c, response.Session)
@@ -346,7 +346,7 @@ func (h *AuthHandler) writePasskeyEnrollmentResponse(c *gin.Context, response se
 	api.JSONOK(c, payload)
 }
 
-func (h *AuthHandler) writePasskeyMutationResponse(c *gin.Context, response service.MFAStatusResponse) {
+func (h *AuthHandler) writePasskeyMutationResponse(c *gin.Context, response auth.MFAStatusResponse) {
 	payload := dto.ToPasskeyMutationResponseDTO(response)
 	if response.Session != nil {
 		csrfToken, ok := h.installBrowserSession(c, response.Session)

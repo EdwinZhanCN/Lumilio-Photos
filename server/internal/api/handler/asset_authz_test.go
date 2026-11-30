@@ -4,6 +4,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"server/internal/auth"
 	"server/internal/service"
 
 	"github.com/gin-gonic/gin"
@@ -13,7 +14,7 @@ import (
 func TestApplyAssetOwnershipScope_AdminEventQueryUsesCurrentOwner(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	ctx, _ := gin.CreateTestContext(httptest.NewRecorder())
-	ctx.Set("current_user", &service.UserResponse{UserID: 42, Role: "admin"})
+	ctx.Set("current_user", &auth.UserResponse{UserID: 42, Role: "admin"})
 	eventID := "event-1"
 
 	params := applyAssetOwnershipScope(ctx, service.QueryAssetsParams{EventID: &eventID})
@@ -25,7 +26,7 @@ func TestApplyAssetOwnershipScope_AdminEventQueryUsesCurrentOwner(t *testing.T) 
 func TestApplyAssetOwnershipScope_AdminLibraryQueryRemainsGlobal(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	ctx, _ := gin.CreateTestContext(httptest.NewRecorder())
-	ctx.Set("current_user", &service.UserResponse{UserID: 42, Role: "admin"})
+	ctx.Set("current_user", &auth.UserResponse{UserID: 42, Role: "admin"})
 
 	params := applyAssetOwnershipScope(ctx, service.QueryAssetsParams{})
 

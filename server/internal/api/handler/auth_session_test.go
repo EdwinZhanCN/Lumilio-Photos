@@ -14,7 +14,7 @@ import (
 	"server/internal/api"
 	"server/internal/api/httporigin"
 	"server/internal/api/problem"
-	"server/internal/service"
+	"server/internal/auth"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
@@ -22,7 +22,7 @@ import (
 
 func newAuthSessionTestHandler(t *testing.T) *AuthHandler {
 	t.Helper()
-	authService, err := service.NewAuthService(nil, nil, nil, config.AuthConfig{
+	authService, err := auth.New(nil, nil, nil, config.AuthConfig{
 		SecretKeyFile: filepath.Join(t.TempDir(), "lumilio-secret"),
 	})
 	require.NoError(t, err)
@@ -38,7 +38,7 @@ func TestWriteAuthResponseUsesHttpOnlyRefreshCookieAndOmitsCredential(t *testing
 	context.Request.Header.Set("Origin", "http://192.168.1.20:6680")
 	setSessionOriginContext(context, "http://192.168.1.20:6680", "http://192.168.1.20:6680")
 
-	handler.writeAuthResponse(context, &service.AuthResponse{
+	handler.writeAuthResponse(context, &auth.Response{
 		AccessToken:  "short-lived-access",
 		RefreshToken: "long-lived-refresh",
 	})
@@ -74,7 +74,7 @@ func TestWriteAuthResponseUsesSecureNoneCookieForHTTPSCrossSiteSession(t *testin
 	context.Request.Header.Set("Origin", "https://ui.example.test")
 	setSessionOriginContext(context, "https://api.photos.example", "https://ui.example.test")
 
-	handler.writeAuthResponse(context, &service.AuthResponse{
+	handler.writeAuthResponse(context, &auth.Response{
 		AccessToken:  "short-lived-access",
 		RefreshToken: "long-lived-refresh",
 	})

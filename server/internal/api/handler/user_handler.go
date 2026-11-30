@@ -8,18 +8,18 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/dto"
-	"server/internal/service"
+	"server/internal/auth"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
 
 type UserHandler struct {
-	userService service.UserService
+	userService auth.UserService
 	securityLog *zap.Logger
 }
 
-func NewUserHandler(userService service.UserService, loggers ...*zap.Logger) *UserHandler {
+func NewUserHandler(userService auth.UserService, loggers ...*zap.Logger) *UserHandler {
 	securityLog := zap.NewNop()
 	if len(loggers) > 0 && loggers[0] != nil {
 		securityLog = loggers[0]
@@ -52,14 +52,14 @@ func (h *UserHandler) UpdateMyProfile(c *gin.Context) {
 		return
 	}
 
-	updated, err := h.userService.UpdateOwnProfile(c.Request.Context(), user.UserID, service.UpdateOwnProfileInput{
+	updated, err := h.userService.UpdateOwnProfile(c.Request.Context(), user.UserID, auth.UpdateOwnProfileInput{
 		DisplayName:   req.DisplayName,
 		AvatarAssetID: req.AvatarAssetID,
 	})
 	if err != nil {
-		if errors.Is(err, service.ErrInvalidDisplayName) ||
-			errors.Is(err, service.ErrInvalidAvatarAsset) ||
-			errors.Is(err, service.ErrAvatarAssetMustBePhoto) {
+		if errors.Is(err, auth.ErrInvalidDisplayName) ||
+			errors.Is(err, auth.ErrInvalidAvatarAsset) ||
+			errors.Is(err, auth.ErrAvatarAssetMustBePhoto) {
 			api.WriteProblem(c, api.BadRequest(err))
 			return
 		}
@@ -155,17 +155,17 @@ func (h *UserHandler) UpdateUser(c *gin.Context) {
 		return
 	}
 
-	var role *service.UserRole
+	var role *auth.UserRole
 	if req.Role != nil {
-		normalized := service.UserRole(strings.ToLower(strings.TrimSpace(*req.Role)))
-		if normalized != service.UserRoleAdmin && normalized != service.UserRoleUser {
+		normalized := auth.UserRole(strings.ToLower(strings.TrimSpace(*req.Role)))
+		if normalized != auth.UserRoleAdmin && normalized != auth.UserRoleUser {
 			api.WriteProblem(c, api.BadRequest(errors.New("invalid role")))
 			return
 		}
 		role = &normalized
 	}
 
-	updated, err := h.userService.AdminUpdateUser(c.Request.Context(), admin.UserID, userID, service.AdminUpdateUserInput{
+	updated, err := h.userService.AdminUpdateUser(c.Request.Context(), admin.UserID, userID, auth.AdminUpdateUserInput{
 		Username:      req.Username,
 		DisplayName:   req.DisplayName,
 		AvatarAssetID: req.AvatarAssetID,
@@ -174,17 +174,17 @@ func (h *UserHandler) UpdateUser(c *gin.Context) {
 	})
 	if err != nil {
 		switch {
-		case errors.Is(err, service.ErrInvalidUsernameFormat),
-			errors.Is(err, service.ErrInvalidDisplayName):
+		case errors.Is(err, auth.ErrInvalidUsernameFormat),
+			errors.Is(err, auth.ErrInvalidDisplayName):
 			api.WriteProblem(c, api.BadRequest(err))
 			return
-		case errors.Is(err, service.ErrUserNotFound):
+		case errors.Is(err, auth.ErrUserNotFound):
 			api.WriteProblem(c, api.NotFound(err))
-		case errors.Is(err, service.ErrUserAlreadyExists):
+		case errors.Is(err, auth.ErrUserAlreadyExists):
 			api.WriteProblem(c, api.StatusProblem(http.StatusConflict, err))
-		case errors.Is(err, service.ErrInsufficientPermissions):
+		case errors.Is(err, auth.ErrInsufficientPermissions):
 			api.WriteProblem(c, api.Forbidden(err))
-		case errors.Is(err, service.ErrCannotDisableLastAdmin):
+		case errors.Is(err, auth.ErrCannotDisableLastAdmin):
 			api.WriteProblem(c, api.BadRequest(err))
 		default:
 			api.WriteProblem(c, api.Internal(err))
@@ -220,15 +220,15 @@ func (h *UserHandler) ChangeMyPassword(c *gin.Context) {
 		return
 	}
 
-	if err := h.userService.ChangePassword(c.Request.Context(), user.UserID, service.ChangePasswordInput{
+	if err := h.userService.ChangePassword(c.Request.Context(), user.UserID, auth.ChangePasswordInput{
 		CurrentPassword: req.CurrentPassword,
 		NewPassword:     req.NewPassword,
 	}); err != nil {
 		switch {
-		case errors.Is(err, service.ErrWeakPassword):
+		case errors.Is(err, auth.ErrWeakPassword):
 			api.WriteProblem(c, api.BadRequest(err))
 			return
-		case errors.Is(err, service.ErrInvalidCurrentSecret):
+		case errors.Is(err, auth.ErrInvalidCurrentSecret):
 			api.WriteProblem(c, api.Unauthorized(err))
 		default:
 			api.WriteProblem(c, api.Internal(err))
@@ -276,9 +276,9 @@ func (h *UserHandler) ResetUserAccess(c *gin.Context) {
 			zap.Error(err),
 		)
 		switch {
-		case errors.Is(err, service.ErrUserNotFound):
+		case errors.Is(err, auth.ErrUserNotFound):
 			api.WriteProblem(c, api.NotFound(err))
-		case errors.Is(err, service.ErrInsufficientPermissions):
+		case errors.Is(err, auth.ErrInsufficientPermissions):
 			api.WriteProblem(c, api.Forbidden(err))
 		default:
 			api.WriteProblem(c, api.Internal(err))

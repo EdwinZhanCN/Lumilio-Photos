@@ -14,7 +14,7 @@ sequenceDiagram
     participant n_provider as AuthProvider
     participant n_handler as AuthHandler
     participant n_limiter as Rate limiter
-    participant n_service as AuthService
+    participant n_service as auth.Service
     participant n_catalog as users / refresh_tokens
     n_user->>n_flow: username, then password (or passkey)
     n_flow->>n_handler: POST /auth/login
@@ -46,7 +46,7 @@ sequenceDiagram
 | AuthProvider | `ts:AuthProvider` [`web/src/features/auth/state/AuthProvider.tsx`](../../../../web/src/features/auth/state/AuthProvider.tsx) |
 | AuthHandler | `go:handler.AuthHandler` [`server/internal/api/handler/auth_handler.go`](../../../../server/internal/api/handler/auth_handler.go) |
 | Rate limiter | `go:ratelimit.Limiter` [`server/internal/api/ratelimit/limiter.go`](../../../../server/internal/api/ratelimit/limiter.go) |
-| AuthService | `go:service.AuthService` [`server/internal/service/auth_service.go`](../../../../server/internal/service/auth_service.go) |
+| auth.Service | `go:server/internal/auth.Service` [`server/internal/auth/service.go`](../../../../server/internal/auth/service.go) |
 | users / refresh_tokens | `sql:refresh_tokens` [`server/migrations/000001_storage_baseline.up.sql`](../../../../server/migrations/000001_storage_baseline.up.sql) |
 
 ## Steps
@@ -56,13 +56,13 @@ sequenceDiagram
 | 1 | user → flow | username, then password (or passkey) |  |
 | 2 | flow → handler | POST /auth/login | `api:POST /api/v1/auth/login` [`server/docs/swagger.yaml`](../../../../server/docs/swagger.yaml) |
 | 3 | handler → limiter | per-network and per-username fixed windows | `go:handler.AuthHandler.Login` [`server/internal/api/handler/auth_handler.go`](../../../../server/internal/api/handler/auth_handler.go) |
-| 4 | handler → service | Login(username, password) | `go:service.AuthService.Login` [`server/internal/service/auth_service.go`](../../../../server/internal/service/auth_service.go) |
+| 4 | handler → service | Login(username, password) | `go:server/internal/auth.Service.Login` [`server/internal/auth/service.go`](../../../../server/internal/auth/service.go) |
 | 5 | service → catalog | user lookup, bcrypt compare, MFA status |  |
 | 6 | service → handler | _alt TOTP enabled_ — one-use MFA challenge token (no session yet) |  |
 | 7 | handler → flow | _alt TOTP enabled_ — mfa_required + challenge |  |
 | 8 | user → flow | _alt TOTP enabled_ — TOTP or recovery code |  |
 | 9 | flow → handler | _alt TOTP enabled_ — POST /auth/mfa/verify | `api:POST /api/v1/auth/mfa/verify` [`server/docs/swagger.yaml`](../../../../server/docs/swagger.yaml) |
-| 10 | handler → service | _alt TOTP enabled_ — VerifyLoginMFA | `go:service.AuthService.VerifyLoginMFA` [`server/internal/service/auth_mfa.go`](../../../../server/internal/service/auth_mfa.go) |
+| 10 | handler → service | _alt TOTP enabled_ — VerifyLoginMFA | `go:server/internal/auth.Service.VerifyLoginMFA` [`server/internal/auth/mfa.go`](../../../../server/internal/auth/mfa.go) |
 | 11 | handler → flow | _else password change required_ — password-change challenge; session issued after POST /auth/password-change/complete | `api:POST /api/v1/auth/password-change/complete` [`server/docs/swagger.yaml`](../../../../server/docs/swagger.yaml) |
 | 12 | service → catalog | store refresh session, update last login |  |
 | 13 | handler → flow | access token + CSRF in JSON, refresh token as HttpOnly cookie | `go:handler.AuthHandler.installBrowserSession` [`server/internal/api/handler/auth_session.go`](../../../../server/internal/api/handler/auth_session.go) |
