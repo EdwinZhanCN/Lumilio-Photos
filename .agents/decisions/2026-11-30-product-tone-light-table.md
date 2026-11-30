@@ -182,6 +182,20 @@ corrected the same day after the owner questioned them.
   edge and flying to their place as they are understood. This required replacing the test
   "never on an operational page" with "every movement is caused by a real
   event"; the old wording was a proxy for that.
+- **Icons were cut back too far, then given two tiers.** The first version
+  removed page-title icons and the coloured tiles in Settings and left only
+  line icons in the text colour, which contributed to the monotony. The owner
+  proposed a layered tier of the project's own icons over a stock tier. The
+  adopted split is by meaning: nouns of the product are drawn in the owner's
+  layered style, verbs are Lucide. The layered tier uses one colour at
+  several opacities instead of the style's paired palette, so it adds
+  material without adding a hue and rule 3 stands; a test drawing of twelve
+  icons confirmed it reads well in neutral and in the accent. Semantic hues
+  per icon were rejected because the sidebar would become the most colourful
+  thing beside the photographs.
+- **Motion gained a second job.** Besides the moments, Feedback is specified
+  as small confirmations on every control, including one layer of a
+  navigation icon moving once on arrival.
 - **Rule 2 now says "the person's media"**, so that album artwork and video
   frames are pictures and an audio asset has a defined tile.
 

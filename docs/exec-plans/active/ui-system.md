@@ -98,8 +98,21 @@ gate produces the real baselines.
   `Drawer` (narrow screens only); `Field`, `Input`, `Textarea`, `Checkbox`,
   `Switch`, `RadioGroup`, `Slider`, `Select`, `Combobox`,
   `SegmentedControl`, `Tabs`, `InlineEdit`; `Badge`, `Alert`, `Skeleton`,
-  `ProgressBar`, `Kbd`, `Avatar`, `Table`, `Disclosure`. Adding one amends
-  this list and the matrix in the same PR.
+  `ProgressBar`, `Kbd`, `Avatar`, `Table`, `Disclosure`; and `Icon`, which
+  renders the tier-one set. Adding one amends this list and the matrix in
+  the same PR.
+- **Icons.** Tier-one icons are the closed set in `DESIGN.md`, drawn with
+  the owner's layered-svg-icons skill under one project override: every
+  plane is `currentColor` at a set opacity, and the skill's colour palette is
+  not used. Their editable source and generator live beside `src/ui`; the
+  generated components keep one path per layer, tagged so that Feedback can
+  move it, and are covered by `task verify:generated`. Features take
+  tier-one icons only from `@lumilio/ui` and may import `lucide-react` for
+  verbs. The twelve navigation icons in the design specimen are test
+  drawings, to be redrawn, not sources.
+- **Feedback motion belongs to the primitive.** Press, toggle, tick,
+  selection, and count change are implemented once inside `@lumilio/ui`
+  from the motion tokens; a feature does not animate a control.
 - **Button vocabulary (closed).** `variant`: `ink` (the one primary),
   `outline`, `ghost`, `danger`, `link`. `size`: `sm` 28 px, `md` 32 px,
   `lg` 40 px. `pending` disables a second activation and keeps the width.
@@ -315,7 +328,10 @@ maps to what it touched.
 ### Phase 3 — Primitives and patterns
 
 Build the whole primitive catalogue and the pattern catalogue against the
-gallery, each with its component test. Turn on the daisyUI class gate, the
+gallery, each with its component test, including the Feedback motions of
+`DESIGN.md` section 4. Draw the tier-one icon set, install the icon skill
+under `.agents/skills` with the project override, and add the generator.
+Turn on the daisyUI class gate, the
 `<dialog>` gate, and the Base UI import gate, each with its baseline. No page
 changes in this phase.
 
@@ -357,8 +373,9 @@ The asset viewer, Places, Studio, Duplicates.
 Sign-in, registration, MFA, password change, first-run setup, and the
 moments of `DESIGN.md` section 3: the time ruler, into an asset and back,
 Developing, contact sheets with the route strip, best matches, the map of
-meaning for Lumen Intelligence, the assistant glyph, the expanded music player.
-Register Lumen Intelligence in the terminology registry. Each moment lands with a component test
+meaning for Lumen Intelligence, the assistant glyph, the expanded music
+player, and the per-icon arrival motions. Register Lumen Intelligence in the
+terminology registry. Each moment lands with a component test
 that it plays once and that reduced motion removes its movement.
 
 ### Phase 9 — Close
