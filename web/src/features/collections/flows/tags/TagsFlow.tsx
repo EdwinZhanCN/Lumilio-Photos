@@ -163,12 +163,12 @@ export default function Tags() {
                 <TableHeaderCell sort={sortOf("name")} onSort={() => toggleSort("name")}>
                   {t("collections.tags.nameColumn", "Tag")}
                 </TableHeaderCell>
-                <TableHeaderCell width={120}>
+                <TableHeaderCell width={120} hideBelow="sm">
                   {t("collections.tags.sourceColumn", "Source")}
                 </TableHeaderCell>
                 <TableHeaderCell
                   align="right"
-                  width={120}
+                  width={96}
                   sort={sortOf("count")}
                   onSort={() => toggleSort("count")}
                 >
@@ -190,7 +190,7 @@ export default function Tags() {
                       {tag.tag_name}
                     </Link>
                   </TableCell>
-                  <TableCell>
+                  <TableCell hideBelow="sm">
                     <Badge>
                       {tag.source === "zeroshot"
                         ? t("collections.tags.sourceAI", "AI")

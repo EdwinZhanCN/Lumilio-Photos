@@ -38,15 +38,16 @@ export const buttonVariantClass: Record<ButtonVariant, string> = {
   link: "border-transparent bg-transparent text-accent-text underline-offset-2 hover:underline",
 };
 
+// A finger gets the density step up (Material's touch density): 36 and 40 px.
 const sizeClass: Record<ButtonSize, string> = {
-  sm: "h-7 px-2.5",
-  md: "h-8 px-3",
+  sm: "h-7 px-2.5 pointer-coarse:h-9",
+  md: "h-8 px-3 pointer-coarse:h-10",
   lg: "h-10 px-4",
 };
 
 const linkSizeClass: Record<ButtonSize, string> = {
-  sm: "h-7 px-0",
-  md: "h-8 px-0",
+  sm: "h-7 px-0 pointer-coarse:h-9",
+  md: "h-8 px-0 pointer-coarse:h-10",
   lg: "h-10 px-0",
 };
 

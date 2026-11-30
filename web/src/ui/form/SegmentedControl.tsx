@@ -21,7 +21,8 @@ export interface SegmentedControlProps {
   className?: string;
 }
 
-const sizeClass = { sm: "h-5.5", md: "h-6.5" } as const;
+// A finger gets a visibly larger segment: the control is the content here.
+const sizeClass = { sm: "h-5.5 pointer-coarse:h-8", md: "h-6.5 pointer-coarse:h-9" } as const;
 
 /**
  * One of up to five always-visible options. Radio-group semantics: arrow keys

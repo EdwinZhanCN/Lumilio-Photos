@@ -95,7 +95,11 @@ export default function SettingsAreaLayout(): ReactNode {
   ]);
 
   return (
-    <AreaNavLayout aria-label={t("routes.settings", "Settings")} groups={groups}>
+    <AreaNavLayout
+      aria-label={t("routes.settings", "Settings")}
+      groups={groups}
+      atIndex={pathname === "/settings" || pathname === "/settings/"}
+    >
       <Suspense fallback={<RouteLoadingFallback />}>
         <Outlet />
       </Suspense>

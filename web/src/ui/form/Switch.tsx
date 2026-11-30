@@ -55,7 +55,7 @@ export function Switch(props: SwitchProps) {
       }
       aria-describedby={describedBy}
       className={cx(
-        "relative mt-px inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-border-strong p-0",
+        "touch-target relative mt-px inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full bg-border-strong p-0",
         "transition-[background-color] duration-fast ease-enter",
         "data-checked:bg-fg data-disabled:cursor-default data-disabled:opacity-50",
         !label && className,

@@ -75,7 +75,7 @@ export function RadioGroup({
               aria-labelledby={labelId}
               aria-describedby={option.description ? descriptionId : undefined}
               className={cx(
-                "mt-px grid size-4.5 shrink-0 cursor-pointer place-items-center rounded-full border-[1.5px] border-border-strong bg-transparent p-0",
+                "touch-target relative mt-px grid size-4.5 shrink-0 cursor-pointer place-items-center rounded-full border-[1.5px] border-border-strong bg-transparent p-0",
                 "transition-[border-color] duration-fast ease-enter",
                 "data-checked:border-fg data-disabled:cursor-default data-disabled:opacity-50",
               )}

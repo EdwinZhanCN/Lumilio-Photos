@@ -579,9 +579,9 @@ export function AssetBrowser({
             title={isPinMode ? pinHeader.title : (title ?? t("assets.all.title", "Assets"))}
             count={pageInfo.total}
             actions={
-              // On a phone the controls take the page's width and wrap; from the small
-              // breakpoint up they sit on the right of the title.
-              <div className="flex w-[calc(100vw-2rem)] flex-wrap items-center gap-1.5 sm:w-auto">
+              // On a phone the controls collapse to icons and a View menu, so the
+              // header stays one row (BrowseHeaderControls).
+              <div className="flex items-center gap-1 sm:flex-wrap sm:gap-1.5">
                 {controls}
                 {headerActions}
               </div>

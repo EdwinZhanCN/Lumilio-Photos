@@ -37,7 +37,7 @@ export function Breadcrumbs({ className, fallback }: BreadcrumbsProps): ReactNod
                   <Link
                     to={item.to}
                     state={item.state}
-                    className="rounded-sm transition-colors duration-fast hover:text-fg"
+                    className="touch-target relative rounded-sm transition-colors duration-fast hover:text-fg"
                   >
                     {item.label}
                   </Link>

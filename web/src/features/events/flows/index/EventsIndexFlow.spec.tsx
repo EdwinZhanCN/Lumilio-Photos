@@ -75,7 +75,8 @@ describe("Events index", () => {
     await expect
       .element(screen.getByRole("link", { name: "Event", exact: true }))
       .not.toBeInTheDocument();
-    await expect.element(screen.getByText("86")).toBeVisible();
+    // A count carries its unit.
+    await expect.element(screen.getByText(t("events.assetCount", { count: 86 }))).toBeVisible();
   });
 
   it("says so, with one action, when there are no Events", async () => {

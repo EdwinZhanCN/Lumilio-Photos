@@ -71,7 +71,7 @@ export function Checkbox(props: CheckboxProps) {
       aria-describedby={describedBy}
       aria-invalid={field["aria-invalid"]}
       className={cx(
-        "group relative mt-px grid size-4.5 shrink-0 cursor-pointer place-items-center rounded-sm border-[1.5px] border-border-strong bg-transparent p-0",
+        "group touch-target relative mt-px grid size-4.5 shrink-0 cursor-pointer place-items-center rounded-sm border-[1.5px] border-border-strong bg-transparent p-0",
         "transition-[background-color,border-color] duration-fast ease-enter",
         "data-checked:border-fg data-checked:bg-fg data-indeterminate:border-fg data-indeterminate:bg-fg",
         "data-disabled:cursor-default data-disabled:opacity-50",

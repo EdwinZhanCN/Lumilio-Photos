@@ -145,10 +145,13 @@ export function LumenIntelligenceView({
     );
 
   return (
-    // The map sits on the achromatic canvas and follows the app theme.
+    // The map sits on the achromatic canvas and follows the app theme. Inside
+    // the Settings area it keeps the area's inset, framed like a Group, instead
+    // of running flush against the sub-navigation.
     <>
-      <div className="h-full min-h-0">
+      <div className="h-full min-h-0 p-3 md:p-4">
         <WorkbenchPage
+          className="overflow-hidden rounded-lg border border-border"
           surround="canvas"
           panel={wide ? panel : undefined}
           footer={wide ? undefined : <div className="max-h-64 overflow-y-auto">{panel}</div>}

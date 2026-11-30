@@ -121,6 +121,27 @@
   --duration-slow-exit: 160ms;
 }
 
+/*
+ * On a coarse pointer a small control's hit area reaches 44 x 44 px (Apple's
+ * minimum, above WCAG 2.5.8's 24) without changing what is drawn. It uses
+ * ::before so a control's own ::after (a tab's underline) is untouched. The
+ * element must be positioned (`relative` or `absolute`); the utility does not
+ * set it, so it never overrides a caller's placement.
+ */
+@utility touch-target {
+  @media (pointer: coarse) {
+    &::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      translate: -50% -50%;
+    }
+  }
+}
+
 @utility duration-fast {
   transition-duration: var(--duration-fast);
 }

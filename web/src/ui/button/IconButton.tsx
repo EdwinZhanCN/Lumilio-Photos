@@ -45,8 +45,9 @@ const onMediaClass =
   "border-transparent text-on-media hover:bg-on-media-hover aria-pressed:bg-on-media-hover";
 
 const sizeClass: Record<IconButtonSize, string> = {
-  sm: "size-7",
-  md: "size-8",
+  // A finger gets the density step up (Material's touch density): 36 and 40 px.
+  sm: "size-7 pointer-coarse:size-9",
+  md: "size-8 pointer-coarse:size-10",
   lg: "size-10",
 };
 

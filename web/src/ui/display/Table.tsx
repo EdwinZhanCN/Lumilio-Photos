@@ -5,6 +5,20 @@ import { cx } from "../cx";
 export type TableDensity = "comfortable" | "compact";
 export type TableAlign = "left" | "right" | "center";
 export type TableSort = "asc" | "desc" | null;
+/**
+ * A column that steps aside when the table's container is narrower than a
+ * breakpoint (container queries: `sm` 384 px, `md` 448 px, `lg` 512 px), so
+ * a table never scrolls sideways on a phone. Give it to the header cell and
+ * to every cell of that column. The first column and the column a person
+ * reads a row by never take it.
+ */
+export type TableHideBelow = "sm" | "md" | "lg";
+
+const hideBelowClass: Record<TableHideBelow, string> = {
+  sm: "@max-sm:hidden",
+  md: "@max-md:hidden",
+  lg: "@max-lg:hidden",
+};
 
 const DensityContext = createContext<TableDensity>("comfortable");
 
@@ -24,7 +38,12 @@ export interface TableProps extends ComponentPropsWithRef<"table"> {
 export function Table({ density = "comfortable", bare = false, className, ...rest }: TableProps) {
   return (
     <DensityContext.Provider value={density}>
-      <div className={cx("max-w-full overflow-x-auto", !bare && "rounded-lg border border-border")}>
+      <div
+        className={cx(
+          "@container max-w-full overflow-x-auto",
+          !bare && "rounded-lg border border-border",
+        )}
+      >
         <table
           data-density={density}
           className={cx("w-full border-collapse text-body text-fg", className)}
@@ -82,6 +101,7 @@ export interface TableHeaderCellProps extends Omit<ComponentPropsWithRef<"th">, 
   sort?: TableSort;
   /** Makes the header a sort button. */
   onSort?: () => void;
+  hideBelow?: TableHideBelow;
 }
 
 export function TableHeaderCell({
@@ -89,6 +109,7 @@ export function TableHeaderCell({
   width,
   sort,
   onSort,
+  hideBelow,
   className,
   style,
   children,
@@ -104,6 +125,7 @@ export function TableHeaderCell({
       className={cx(
         "bg-bg-sunken px-3 py-2 text-label whitespace-nowrap font-medium text-fg-subtle",
         alignClass[align],
+        hideBelow && hideBelowClass[hideBelow],
         className,
       )}
       {...rest}
@@ -143,6 +165,9 @@ export interface TableCellProps extends Omit<ComponentPropsWithRef<"td">, "align
   mono?: boolean;
   /** A zero value: drawn in `fg-faint`. */
   zero?: boolean;
+  hideBelow?: TableHideBelow;
+  /** The cell's text may wrap: for the column that gives way when the table is narrow. */
+  wrap?: boolean;
 }
 
 export function TableCell({
@@ -151,6 +176,8 @@ export function TableCell({
   muted,
   mono,
   zero,
+  hideBelow,
+  wrap = false,
   className,
   ...rest
 }: TableCellProps) {
@@ -159,12 +186,14 @@ export function TableCell({
   return (
     <td
       className={cx(
-        "px-3 whitespace-nowrap",
+        "px-3",
+        wrap ? "whitespace-normal" : "whitespace-nowrap",
         density === "compact" ? "h-8" : "h-11",
         alignClass[resolved],
         numeric && "tabular-nums",
         mono && "font-mono text-mono",
         zero ? "text-fg-faint" : muted && "text-fg-muted",
+        hideBelow && hideBelowClass[hideBelow],
         className,
       )}
       {...rest}

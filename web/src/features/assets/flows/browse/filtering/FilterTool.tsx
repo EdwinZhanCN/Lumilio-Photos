@@ -1,6 +1,6 @@
 import { ListFilter } from "lucide-react";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { Button, Popover } from "@lumilio/ui";
+import { Button, IconButton, Popover } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n";
 import { countActiveAssetUserFilters, type AssetUserFilterKey } from "../../../model/filter";
 import {
@@ -33,6 +33,7 @@ export default function FilterTool({
   lensOptions,
   fetchCameraModels,
   fetchLenses,
+  compact = false,
 }: FilterToolProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -132,7 +133,19 @@ export default function FilterTool({
   const lensLocked = isFieldLocked("lens");
   const tagLocked = isFieldLocked("tag_names");
 
-  const trigger = (
+  const trigger = compact ? (
+    <IconButton
+      size="md"
+      tooltip={false}
+      icon={<ListFilter />}
+      pressed={enabledCount > 0}
+      label={
+        enabledCount > 0
+          ? `${t("assets.filterTool.main.filters_button_title")} (${enabledCount})`
+          : t("assets.filterTool.main.filters_button_title")
+      }
+    />
+  ) : (
     <Button
       variant="ghost"
       size="sm"
