@@ -31,8 +31,14 @@ export function StatView({ data }: ViewBodyProps) {
           label: t("lumilio.widgets.fact.images", "Images"),
           value: number(typeCount(facets?.types, "image") || data.count),
         },
-        { label: t("lumilio.widgets.fact.videos", "Videos"), value: number(typeCount(facets?.types, "video")) },
-        { label: t("lumilio.widgets.fact.liked", "Liked"), value: number(facets?.liked_count ?? 0) },
+        {
+          label: t("lumilio.widgets.fact.videos", "Videos"),
+          value: number(typeCount(facets?.types, "video")),
+        },
+        {
+          label: t("lumilio.widgets.fact.liked", "Liked"),
+          value: number(facets?.liked_count ?? 0),
+        },
       ]}
     />
   );

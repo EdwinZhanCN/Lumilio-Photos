@@ -60,7 +60,7 @@ const createMarkerIcon = ({ thumbnailUrl, count, label, selected, size }: Marker
       <div class="lm-marker-image">${
         thumbnailUrl ? `<img src="${escapeHtml(thumbnailUrl)}" alt="" draggable="false" />` : ""
       }</div>
-      ${count !== undefined ? `<span class="lm-marker-count">${count.toLocaleString()}</span>` : ""}
+      ${count !== undefined ? `<span class="lm-marker-count" aria-hidden="true">${count.toLocaleString()}</span>` : ""}
       <span class="lm-sr">${escapeHtml(label)}</span>
     </div>`,
     className: "lm-marker-container",

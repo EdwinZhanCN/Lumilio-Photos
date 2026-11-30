@@ -473,8 +473,15 @@ export function AssetBrowser({
       hiddenBulkActions={hiddenBulkActions}
     />
   ) : undefined;
+  const factsLine = isPinMode ? pinHeader.facts : facts;
+  // One sentence of facts sits under the header row, across the page's full width.
   const chipRow =
-    chips.length > 0 ? <FilterChips chips={chips} onClearAll={clearAll} /> : undefined;
+    chips.length > 0 || factsLine ? (
+      <div className="flex flex-col gap-2">
+        {factsLine ? <p className="text-body text-fg-muted">{factsLine}</p> : null}
+        {chips.length > 0 ? <FilterChips chips={chips} onClearAll={clearAll} /> : null}
+      </div>
+    ) : undefined;
 
   const body = (
     <div className="relative min-h-0 flex-1">
@@ -558,7 +565,6 @@ export function AssetBrowser({
           <PageHeader
             title={isPinMode ? pinHeader.title : (title ?? t("assets.all.title", "Assets"))}
             count={pageInfo.total}
-            facts={isPinMode ? pinHeader.facts : facts}
             actions={
               <>
                 {controls}

@@ -137,7 +137,9 @@ export function PinsView({ wide, onOpenPin }: PinsViewProps) {
     );
   }
 
-  const visible = pendingDelete ? pins.filter((pin) => pin.pin_id !== pendingDelete.pin.pin_id) : pins;
+  const visible = pendingDelete
+    ? pins.filter((pin) => pin.pin_id !== pendingDelete.pin.pin_id)
+    : pins;
 
   return (
     <div className="flex flex-col gap-3 p-4">
@@ -164,10 +166,7 @@ export function PinsView({ wide, onOpenPin }: PinsViewProps) {
         <EmptyState
           icon="assistant"
           title={t("lumilio.pins.emptyTitle", "Nothing is pinned")}
-          sentence={t(
-            "lumilio.pins.empty",
-            "Pin a result from the conversation to keep it here.",
-          )}
+          sentence={t("lumilio.pins.empty", "Pin a result from the conversation to keep it here.")}
         />
       ) : (
         <ul

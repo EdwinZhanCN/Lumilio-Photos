@@ -109,7 +109,9 @@ describe("UploadTrayView", () => {
         ),
       )
       .toBeVisible();
-    await expect.element(screen.getByText(t("upload.tray.speed", { rate: "131 MB" }))).toBeVisible();
+    await expect
+      .element(screen.getByText(t("upload.tray.speed", { rate: "131 MB" })))
+      .toBeVisible();
     await expect.element(screen.getByText("DSCF4821.RAF")).toBeVisible();
     await expect.element(screen.getByText("3,288")).toBeVisible();
     // 5240 MB at 131 MB a second is 40 seconds, said as a band, never counted down.
@@ -175,7 +177,9 @@ describe("UploadTrayView", () => {
     // No live facts, no speed hairline, no Pause.
     expect(screen.getByText(t("upload.tray.sending")).elements()).toHaveLength(0);
     expect(screen.getByRole("button", { name: t("upload.tray.pause") }).elements()).toHaveLength(0);
-    await expect.element(screen.getByRole("link", { name: t("upload.tray.history") })).toBeVisible();
+    await expect
+      .element(screen.getByRole("link", { name: t("upload.tray.history") }))
+      .toBeVisible();
     await screen.getByRole("button", { name: t("upload.tray.close") }).click();
     expect(actions.onDismiss).toHaveBeenCalledWith("job-1");
   });
@@ -186,10 +190,7 @@ describe("UploadTrayView", () => {
     const failedSummary = summary({ totalFiles: 10, sentFiles: 7, failedFiles: 3 });
 
     const duringRun = await renderWithProviders(
-      <UploadTrayView
-        jobs={[running({ summary: failedSummary })]}
-        {...actions}
-      />,
+      <UploadTrayView jobs={[running({ summary: failedSummary })]} {...actions} />,
     );
     await duringRun.getByRole("button", { name: t("upload.tray.expand") }).click();
     await expect.element(duringRun.getByText(t("upload.tray.failed", { count: 3 }))).toBeVisible();
@@ -223,9 +224,7 @@ describe("UploadTrayView", () => {
     });
     const screen = await renderWithProviders(<UploadTrayView jobs={[blocked]} {...actions} />);
 
-    await expect
-      .element(screen.getByText(t("upload.tray.notStarted", { count: 2 })))
-      .toBeVisible();
+    await expect.element(screen.getByText(t("upload.tray.notStarted", { count: 2 }))).toBeVisible();
     await expect.element(screen.getByText(t("upload.blocked.lowSpace"))).toBeVisible();
     await screen.getByRole("button", { name: t("upload.tray.retry") }).click();
     expect(actions.onRetry).toHaveBeenCalledWith("job-1");
@@ -240,10 +239,7 @@ describe("UploadTrayView", () => {
   it("holds every job in one tray, queued ones as a single line", async () => {
     const actions = handlers();
     const screen = await renderWithProviders(
-      <UploadTrayView
-        jobs={[running(), job({ id: "job-2", phase: "queued" })]}
-        {...actions}
-      />,
+      <UploadTrayView jobs={[running(), job({ id: "job-2", phase: "queued" })]} {...actions} />,
     );
     await expect.element(screen.getByText(t("upload.tray.queued"))).toBeVisible();
     await screen.getByRole("button", { name: t("upload.tray.cancel") }).click();

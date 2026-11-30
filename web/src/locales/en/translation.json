@@ -1367,10 +1367,10 @@
   },
   "lumilio": {
     "agent": {
-      "checking": "Checking Lumilio Agent availability…",
-      "disabled": "Lumilio Agent is disabled. Enable it in Settings > AI.",
-      "notConfigured": "Lumilio Agent is not configured. Complete provider, model, and API key in Settings > AI.",
-      "unreachable": "Lumilio Agent is temporarily unreachable. Check the Server connection and try again."
+      "checking": "Checking whether the assistant is available.",
+      "disabled": "The assistant is turned off, and everything else works without it.",
+      "notConfigured": "The assistant is not set up yet, and everything else works without it.",
+      "unreachable": "The assistant could not be reached, and everything else works without it."
     },
     "chat": {
       "confirmation": {
@@ -1387,12 +1387,12 @@
         "retry": "Try again",
         "title": "Confirmation required"
       },
-      "connectionFailed": "Lumilio Agent could not complete this request.",
-      "empty": "Start a conversation with Lumilio Agent!",
+      "connectionFailed": "The assistant could not complete this request.",
+      "empty": "Ask about your assets, or choose a quick action.",
       "newConversation": "New conversation",
-      "openAiSettings": "Open AI settings",
+      "openAiSettings": "Open Assistant settings",
       "retry": "Retry",
-      "sessionDisclosure": "This conversation is temporary. Pins, board widgets, and completed actions are kept."
+      "sessionDisclosure": "This conversation is temporary. Pins and completed actions are kept."
     },
     "context": {
       "remove": "Remove",
@@ -1408,14 +1408,14 @@
       "disabled": "Disabled",
       "notConfigured": "Not configured",
       "ready": "Ready",
-      "title": "Lumilio Agent",
+      "title": "Assistant",
       "unreachable": "Unavailable",
       "usageHint": "Last model call: {{prompt}} context + {{completion}} output tokens"
     },
     "input": {
       "label": "Message to the assistant",
       "modePrompt": "Continue in {{mode}} mode…",
-      "prompt": "Ask Lumilio Agent...",
+      "prompt": "Ask the assistant",
       "send": "Send",
       "stop": "Stop generation"
     },
@@ -1490,7 +1490,7 @@
     "tools": {
       "cancelled": "Stopped",
       "done": "Done.",
-      "emptyResult": "No matching photos",
+      "emptyResult": "No matching assets",
       "failed": "This step failed.",
       "resultSet": "Result set",
       "running": "Working on it."
@@ -1500,7 +1500,7 @@
       "mentionDropped": "{{label}} was not sent because it is no longer available."
     },
     "viewer": {
-      "ask": "Ask Lumilio Agent about this photo"
+      "ask": "Ask the assistant about this photo"
     },
     "widgets": {
       "fact": {
@@ -1521,16 +1521,16 @@
       "mosaic": {
         "more": "{{value}} more"
       },
-      "pin": "Pin to board",
+      "pin": "Pin",
       "pinFailed": "This result could not be pinned.",
-      "pinned": "Pinned to board",
+      "pinned": "Pinned",
       "stat": {
         "newDelta_one": "+{{count}} new",
         "newDelta_other": "+{{count}} new"
       },
       "state": {
-        "empty": "No photos here",
-        "error": "Couldn't load",
+        "empty": "No assets in this result.",
+        "error": "This result could not be loaded.",
         "retry": "Retry"
       },
       "timeline": {
@@ -1538,7 +1538,7 @@
         "byHour": "by hour",
         "byMonth": "by month",
         "byYear": "by year",
-        "noData": "No timeline data"
+        "noData": "No timeline data."
       },
       "unknown": "This result type is not supported: {{type}}",
       "untitled": "Untitled",
@@ -1547,7 +1547,7 @@
         "mosaic": "Mosaic",
         "number": "Stat",
         "spark": "Timeline",
-        "switcher": "Switch view"
+        "switcher": "View"
       }
     }
   },

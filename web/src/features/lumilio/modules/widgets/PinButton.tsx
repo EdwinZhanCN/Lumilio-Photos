@@ -30,7 +30,10 @@ export function PinButton({ refId, threadId, widget, title }: PinButtonProps) {
 
   if (pinned) {
     return (
-      <span role="status" className="inline-flex h-7 items-center gap-1.5 text-caption text-fg-muted">
+      <span
+        role="status"
+        className="inline-flex h-7 items-center gap-1.5 text-caption text-fg-muted"
+      >
         <Check className="size-3.5" aria-hidden />
         {t("lumilio.widgets.pinned", "Pinned")}
       </span>

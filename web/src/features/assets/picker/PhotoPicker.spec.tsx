@@ -48,7 +48,6 @@ describe("PhotoPickerDialog", () => {
           onSelect={onSelect}
         />
       </WorkerProvider>,
-      { router: false },
     );
 
     const dialog = screen.getByRole("dialog", { name: "Pick an avatar" });

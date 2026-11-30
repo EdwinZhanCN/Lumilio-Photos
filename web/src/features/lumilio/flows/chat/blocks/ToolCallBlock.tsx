@@ -45,11 +45,7 @@ export function ToolCallBlock({ block }: ToolCallBlockProps) {
     );
 
   const tone =
-    block.status === "error"
-      ? "text-danger"
-      : isEmptyResult
-        ? "text-warning"
-        : "text-fg-muted";
+    block.status === "error" ? "text-danger" : isEmptyResult ? "text-warning" : "text-fg-muted";
 
   const line = (
     <span className={cx("inline-flex min-w-0 items-center gap-1.5 text-caption", tone)}>

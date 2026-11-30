@@ -1328,10 +1328,10 @@
   },
   "lumilio": {
     "agent": {
-      "checking": "正在检查 Lumilio Agent 可用性…",
-      "disabled": "Lumilio Agent 已禁用。请在“设置 > AI”中启用。",
-      "notConfigured": "Lumilio Agent 尚未配置。请在“设置 > AI”中完成提供方、模型和 API Key。",
-      "unreachable": "Lumilio Agent 暂时无法连接。请检查 Server 连接后重试。"
+      "checking": "正在检查助手是否可用。",
+      "disabled": "助手已关闭，其他功能不受影响。",
+      "notConfigured": "助手尚未设置，其他功能不受影响。",
+      "unreachable": "无法连接助手，其他功能不受影响。"
     },
     "chat": {
       "confirmation": {
@@ -1348,12 +1348,12 @@
         "retry": "重试",
         "title": "需要确认"
       },
-      "connectionFailed": "Lumilio Agent 未能完成此请求。",
-      "empty": "开始与 Lumilio Agent 对话吧！",
+      "connectionFailed": "助手未能完成此请求。",
+      "empty": "询问你的资源，或选择一个快捷操作。",
       "newConversation": "新对话",
-      "openAiSettings": "打开 AI 设置",
+      "openAiSettings": "打开助手设置",
       "retry": "重试",
-      "sessionDisclosure": "本次对话是临时的；固定结果、看板卡片和已完成操作会被保留。"
+      "sessionDisclosure": "本次对话是临时的，固定项和已完成的操作会被保留。"
     },
     "context": {
       "remove": "移除",
@@ -1368,19 +1368,19 @@
       "disabled": "已禁用",
       "notConfigured": "未配置",
       "ready": "就绪",
-      "title": "Lumilio Agent",
+      "title": "助手",
       "unreachable": "不可用",
       "usageHint": "上次模型调用：{{prompt}} 上下文 + {{completion}} 输出 tokens"
     },
     "input": {
-      "label": "",
+      "label": "给助手的消息",
       "modePrompt": "在「{{mode}}」模式下继续…",
-      "prompt": "向 Lumilio Agent 提问...",
+      "prompt": "向助手提问",
       "send": "发送",
       "stop": "停止生成"
     },
     "markdown": {
-      "imageFailed": ""
+      "imageFailed": "无法加载此图片。"
     },
     "mention": {
       "album": "相册",
@@ -1406,19 +1406,19 @@
     },
     "nav": {
       "board": "看板",
-      "pins": ""
+      "pins": "固定项"
     },
     "panel": {
-      "maximise": "",
-      "resize": "",
-      "restore": ""
+      "maximise": "最大化面板",
+      "resize": "调整助手面板宽度",
+      "restore": "还原面板大小"
     },
     "pins": {
-      "changeFailed": "",
-      "empty": "",
-      "emptyTitle": "",
-      "loadFailed": "",
-      "removePending": ""
+      "changeFailed": "更改未能保存，已恢复该固定项。",
+      "empty": "把对话中的结果固定后，会保留在这里。",
+      "emptyTitle": "还没有固定项",
+      "loadFailed": "无法加载固定项。",
+      "removePending": "{{title}} 将在 5 秒后移除。"
     },
     "quickActions": {
       "analyze": {
@@ -1443,33 +1443,33 @@
       }
     },
     "tabs": {
-      "chat": "",
-      "label": "",
-      "pins": ""
+      "chat": "对话",
+      "label": "助手视图",
+      "pins": "固定项"
     },
     "tools": {
       "cancelled": "已停止",
-      "done": "",
-      "emptyResult": "没有匹配的照片",
-      "failed": "",
+      "done": "已完成。",
+      "emptyResult": "没有匹配的资源",
+      "failed": "此步骤失败。",
       "resultSet": "结果集",
-      "running": ""
+      "running": "正在处理。"
     },
     "turnScope": {
       "label": "请求范围",
       "mentionDropped": "{{label}} 已不可用，因此没有随本轮请求发送。"
     },
     "viewer": {
-      "ask": "向 Lumilio Agent 询问这张照片"
+      "ask": "向助手询问这张照片"
     },
     "widgets": {
       "fact": {
-        "assets": "",
-        "dates": "",
-        "images": "",
-        "liked": "",
-        "place": "",
-        "videos": ""
+        "assets": "资源",
+        "dates": "日期",
+        "images": "图片",
+        "liked": "喜欢",
+        "place": "地点",
+        "videos": "视频"
       },
       "frozen": "",
       "live": "",
@@ -1479,17 +1479,17 @@
         "rename": "重命名"
       },
       "mosaic": {
-        "more": ""
+        "more": "另有 {{value}} 个资源"
       },
-      "pin": "固定到看板",
-      "pinFailed": "",
-      "pinned": "已固定到看板",
+      "pin": "固定",
+      "pinFailed": "无法固定此结果。",
+      "pinned": "已固定",
       "stat": {
         "newDelta_other": "新增 {{count}} 张"
       },
       "state": {
-        "empty": "这里没有照片",
-        "error": "加载失败",
+        "empty": "此结果中没有资源。",
+        "error": "无法加载此结果。",
         "retry": "重试"
       },
       "timeline": {
@@ -1497,16 +1497,16 @@
         "byHour": "按小时",
         "byMonth": "按月",
         "byYear": "按年",
-        "noData": "暂无时间线数据"
+        "noData": "暂无时间线数据。"
       },
-      "unknown": "",
-      "untitled": "",
+      "unknown": "不支持此结果类型：{{type}}",
+      "untitled": "未命名",
       "view": {
         "cover": "封面",
         "mosaic": "拼图",
         "number": "数值",
         "spark": "时间线",
-        "switcher": "切换视图"
+        "switcher": "视图"
       }
     }
   },

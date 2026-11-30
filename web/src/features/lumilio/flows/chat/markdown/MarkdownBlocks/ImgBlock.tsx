@@ -9,7 +9,14 @@ type ImgBlockProps = ComponentPropsWithoutRef<"img"> & {
 
 /** An image in an assistant reply. Photographs are the only pictures, so it
  * sits square-cornered with a quiet caption and a plain failure line. */
-export function Img({ src, alt = "", title, className = "", node: _node, ...props }: ImgBlockProps) {
+export function Img({
+  src,
+  alt = "",
+  title,
+  className = "",
+  node: _node,
+  ...props
+}: ImgBlockProps) {
   const { t } = useI18n();
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
@@ -41,7 +48,9 @@ export function Img({ src, alt = "", title, className = "", node: _node, ...prop
         loading="lazy"
         {...props}
       />
-      {alt && !isLoading && <figcaption className="mt-1 text-caption text-fg-subtle">{alt}</figcaption>}
+      {alt && !isLoading && (
+        <figcaption className="mt-1 text-caption text-fg-subtle">{alt}</figcaption>
+      )}
     </figure>
   );
 }

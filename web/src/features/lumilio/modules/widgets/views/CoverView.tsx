@@ -29,9 +29,15 @@ export function CoverView({ data, source }: ViewBodyProps) {
       <SpecStrip
         className="shrink-0"
         items={[
-          { label: t("lumilio.widgets.fact.dates", "Dates"), value: dateRangeLabel(facets?.date_range) || null },
+          {
+            label: t("lumilio.widgets.fact.dates", "Dates"),
+            value: dateRangeLabel(facets?.date_range) || null,
+          },
           { label: t("lumilio.widgets.fact.place", "Place"), value: facets?.top_places?.[0]?.name },
-          { label: t("lumilio.widgets.fact.liked", "Liked"), value: fmt(facets?.liked_count ?? 0, locale) },
+          {
+            label: t("lumilio.widgets.fact.liked", "Liked"),
+            value: fmt(facets?.liked_count ?? 0, locale),
+          },
           { label: t("lumilio.widgets.fact.videos", "Videos"), value: fmt(videoCount, locale) },
         ]}
       />

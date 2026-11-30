@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { BatchUploadResult } from "@/lib/upload/types";
-import { matchBatchUploadResult } from "./transport.ts";
+import { createUploadControl } from "./control.ts";
+import { createUploadTransport, matchBatchUploadResult } from "./transport.ts";
 import type { FileUploadSession } from "./types.ts";
 
 const session = (name: string, sessionId: string, uploadSessionId?: string): FileUploadSession => ({
@@ -50,5 +51,58 @@ describe("matchBatchUploadResult", () => {
     );
     expect(matched).toBe(only);
     expect(byId.size).toBe(0);
+  });
+});
+
+describe("pausing and stopping a transport", () => {
+  const harness = () => {
+    const control = createUploadControl();
+    const updateFileProgress = vi.fn();
+    const batchUpload = vi.fn(() => Promise.resolve({ results: [] }));
+    const transport = createUploadTransport({
+      control,
+      config: { maxConcurrentUploads: 1, chunkConcurrency: 1, chunkSize: 1024 },
+      messages: { noResult: "no result", processFailed: "failed", uploadFailed: "failed" },
+      localizeProblem: (_problem, fallback) => fallback,
+      batchUpload,
+      chunkedUpload: vi.fn(),
+      updateFileProgress,
+      setUploadProgress: vi.fn(),
+    });
+    return { control, transport, updateFileProgress, batchUpload };
+  };
+
+  it("sends no new file while paused, and sends it after resume", async () => {
+    const { control, transport, batchUpload } = harness();
+    control.pause();
+    const sending = transport.uploadBatch([session("a.jpg", "ui-a")]);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(batchUpload).not.toHaveBeenCalled();
+
+    control.resume();
+    await sending;
+    expect(batchUpload).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks files waiting behind a pause as stopped, not failed, when stopped", async () => {
+    const { control, transport, batchUpload, updateFileProgress } = harness();
+    control.pause();
+    const sending = transport.uploadBatch([session("a.jpg", "ui-a")]);
+    control.stop();
+    await sending;
+
+    expect(batchUpload).not.toHaveBeenCalled();
+    expect(updateFileProgress).toHaveBeenCalledWith("ui-a", { status: "stopped", progress: 0 });
+    expect(transport.getResult().results).toHaveLength(0);
+  });
+
+  it("treats an aborted request as stopped rather than failed", async () => {
+    const { control, transport, batchUpload, updateFileProgress } = harness();
+    batchUpload.mockRejectedValueOnce(new DOMException("Batch upload aborted", "AbortError"));
+    await transport.uploadBatch([session("a.jpg", "ui-a")]);
+
+    expect(control.signal.aborted).toBe(false);
+    expect(updateFileProgress).toHaveBeenCalledWith("ui-a", { status: "stopped", progress: 0 });
+    expect(transport.getResult().results).toHaveLength(0);
   });
 });

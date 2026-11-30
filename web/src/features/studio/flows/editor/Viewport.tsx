@@ -103,7 +103,7 @@ export function Viewport({
   );
 
   return (
-    <div className="relative isolate flex min-w-0 flex-1">
+    <div className="absolute inset-0 isolate">
       <div
         ref={scrollRef}
         onWheel={onWheel}

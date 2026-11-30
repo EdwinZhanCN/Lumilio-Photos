@@ -68,10 +68,7 @@ function AssistantGlyph({ working }: { working: boolean }) {
   return (
     <span
       aria-hidden
-      className={cx(
-        "inline-flex shrink-0 text-fg-muted",
-        working && "motion-safe:animate-spin",
-      )}
+      className={cx("inline-flex shrink-0 text-fg-muted", working && "motion-safe:animate-spin")}
       style={working ? { animationDuration: "2.4s", transformOrigin: "50% 62.5%" } : undefined}
     >
       <Icon name="assistant" size={16} />
@@ -86,11 +83,20 @@ function useUnavailableReason(availability: AgentUIAvailability): string | null 
     case "checking":
       return t("lumilio.agent.checking", "Checking whether the assistant is available.");
     case "disabled":
-      return t("lumilio.agent.disabled", "The assistant is turned off, and everything else works without it.");
+      return t(
+        "lumilio.agent.disabled",
+        "The assistant is turned off, and everything else works without it.",
+      );
     case "not_configured":
-      return t("lumilio.agent.notConfigured", "The assistant is not set up yet, and everything else works without it.");
+      return t(
+        "lumilio.agent.notConfigured",
+        "The assistant is not set up yet, and everything else works without it.",
+      );
     case "unreachable":
-      return t("lumilio.agent.unreachable", "The assistant could not be reached, and everything else works without it.");
+      return t(
+        "lumilio.agent.unreachable",
+        "The assistant could not be reached, and everything else works without it.",
+      );
     default:
       return null;
   }
@@ -360,7 +366,8 @@ export function AssistantPanelView({ onClose }: AssistantPanelViewProps) {
             {usage ? (
               <Tooltip
                 content={t("lumilio.dock.usageHint", {
-                  defaultValue: "Last model call: {{prompt}} context + {{completion}} output tokens",
+                  defaultValue:
+                    "Last model call: {{prompt}} context + {{completion}} output tokens",
                   prompt: formatTokens(usage.promptTokens),
                   completion: formatTokens(usage.completionTokens),
                 })}
@@ -540,4 +547,3 @@ export function AssistantPanelView({ onClose }: AssistantPanelViewProps) {
 
   return narrow ? createPortal(panel, document.body) : panel;
 }
-
