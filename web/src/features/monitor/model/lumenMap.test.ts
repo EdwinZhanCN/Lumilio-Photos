@@ -9,7 +9,7 @@ describe("subject regions", () => {
     const subjects = subjectRegions(regions);
     expect(subjects.every((region) => region.level === 0 && region.name)).toBe(true);
     expect(subjects.map((region) => region.count)).toEqual(
-      [...subjects.map((region) => region.count)].sort((a, b) => b - a),
+      subjects.map((region) => region.count).sort((a, b) => b - a),
     );
     expect(subjectRegions(regions, 2)).toHaveLength(2);
   });

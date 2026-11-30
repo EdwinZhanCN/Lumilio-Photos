@@ -1,26 +1,37 @@
-import { useCallback, useState, useEffect, useMemo, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, Pin } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { useDockStore } from "@/lib/assistant";
+import { Alert, Button, Spinner } from "@lumilio/ui";
+import { EmptyState, CollectionState, FilterChips, type CollectionStatus } from "@/components/collection";
+import { PageHeader, TablePage } from "@/components/page";
 import { usePreference } from "@/lib/preferences/preferences";
-import AssetsPageHeader from "./header/AssetsPageHeader";
 import type { AssetsBulkActionId, AssetsBulkActionInput } from "@/lib/assets/bulkActions";
+import { useI18n } from "@/lib/i18n";
 import AssetViewer from "../viewer/AssetViewer";
 import JustifiedGallery from "./gallery/JustifiedGallery/JustifiedGallery";
 import SquareGallery from "./gallery/SquareGallery/SquareGallery";
 import PhotosLoadingSkeleton from "./gallery/LoadingSkeleton";
-import { SearchFAB } from "./SearchFAB";
+import { BrowseHeaderControls } from "./header/BrowseHeaderControls";
+import { AssetsSelectionBar } from "./header/AssetsSelectionBar";
+import { useBrowseChips } from "./header/useBrowseChips";
+import { TimeRuler } from "./ruler/TimeRuler";
 import { useAssetBrowserNavigation } from "./selection/AssetBrowserScope";
+import { useAssetSelection } from "./selection/useAssetSelection";
 import { useAssetBrowser } from "./useAssetBrowser";
 import { useBrowseSelectionContext } from "./useBrowseSelectionContext";
 import { usePinAssetsView } from "../../api/usePinAssetsView";
-import { useI18n } from "@/lib/i18n";
-import type { BrowseGroup } from "../../types";
-import type { AssetGalleryProps } from "./gallery/gallery.types";
+import { useTimelineHistogram } from "../../api/useTimelineHistogram";
+import { ALL_ASSET_TYPES } from "../../api/assetViewModel";
 import { findBrowseItemIndexByAssetId } from "../../model/browseItems";
-import { countActiveAssetUserFilters, type AssetBrowseConstraint } from "../../model/filter";
+import {
+  countActiveAssetUserFilters,
+  mergeAssetFilters,
+  type AssetBrowseConstraint,
+  type AssetUserFilterKey,
+} from "../../model/filter";
 import { classifySearchError } from "../../model/visualSearch";
 import { useAssetBrowseRouteState } from "./useAssetBrowseRouteState";
+import { useBrowseScope } from "@/features/repositories";
 
 type PinNavigationOrigin = {
   from?: string;
@@ -29,6 +40,7 @@ type PinNavigationOrigin = {
 
 export type AssetBrowserProps = {
   title?: string;
+  /** Retired: no icon sits beside a page title. Accepted so existing callers keep compiling. */
   icon?: ReactNode;
   constraint?: AssetBrowseConstraint;
   bulkActions?: AssetsBulkActionInput;
@@ -37,20 +49,29 @@ export type AssetBrowserProps = {
   /** When set, the gallery switches to pin-driven mode and hydrates assets
    * from the saved agent result (pin) instead of the normal browse view. */
   pinId?: string;
-  /** Custom banner rendered between the header and the gallery (album info,
-   * person cover, Event cover, etc.). Lets scoped collections reuse this page
-   * instead of hand-rolling header + carousel + search. */
+  /** Content above the wall inside its scroll area (a hold notice, an Event's route strip). */
   hero?: ReactNode;
-  /** Whether scoped search (FAB + search view) is available. Off for views
+  /** Whether search (the query chip and the search view) is available. Off for views
    * whose data source can't be searched. */
   searchEnabled?: boolean;
   /** Main-library-only bridge from the retired persisted browse store to URL state. */
   migrateLegacyState?: boolean;
+  /** One line of facts under the title (Trash states its retention here). */
+  facts?: ReactNode;
+  /** Extra quiet controls in the header row, after the browse controls. */
+  headerActions?: ReactNode;
+  /** Replaces the sentence of the empty state. */
+  emptyState?: { title: string; sentence: string };
+  /**
+   * The page already has a `TablePage` header (an Album, a Tag, a Folder): the
+   * browser then renders only its controls row and the wall, filling the page's
+   * content area, and its own title and count are not drawn.
+   */
+  embedded?: boolean;
 };
 
 export function AssetBrowser({
   title,
-  icon,
   constraint,
   bulkActions,
   hiddenBulkActions,
@@ -59,6 +80,10 @@ export function AssetBrowser({
   hero,
   searchEnabled = true,
   migrateLegacyState = false,
+  facts,
+  headerActions,
+  emptyState: emptyStateOverride,
+  embedded = false,
 }: AssetBrowserProps = {}) {
   const { assetId } = useParams<{ assetId: string }>();
   const location = useLocation();
@@ -67,9 +92,9 @@ export function AssetBrowser({
   const { t } = useI18n();
   const [assetPage] = usePreference("assetPage");
   const isPinMode = Boolean(pinId);
-
-  // Hide the search FAB while the agent dock is expanded (the panel sits over it).
-  const dockExpanded = useDockStore((s) => s.collapsedOverride) === false;
+  const selection = useAssetSelection();
+  const { scopedRepositoryId } = useBrowseScope();
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const {
     query: searchQuery,
@@ -80,36 +105,12 @@ export function AssetBrowser({
     setSimilarAssetId,
     setSort,
     applyFilter,
+    clearNarrowing,
   } = useAssetBrowseRouteState({ migrateLegacyState });
   const similarAssetId = similarFromRoute ?? "";
-  const [fileQuery, setFileQuery] = useState<File | null>(null);
   const isCarouselOpen = Boolean(assetId);
-  const handleQueryChange = useCallback(
-    (next: string) => {
-      if (next.trim()) setFileQuery(null);
-      setQuery(next);
-    },
-    [setQuery],
-  );
-  const handleSimilarChange = useCallback(
-    (next: string | null) => {
-      setFileQuery(null);
-      setSimilarAssetId(next);
-    },
-    [setSimilarAssetId],
-  );
-  const handleFileQueryChange = useCallback(
-    (next: File | null) => {
-      if (next) setSimilarAssetId(null);
-      setFileQuery(next);
-    },
-    [setSimilarAssetId],
-  );
-  const isSearchActive =
-    searchEnabled &&
-    (searchQuery.trim().length > 0 || similarAssetId.length > 0 || fileQuery !== null);
+  const isSearchActive = searchEnabled && (searchQuery.trim().length > 0 || similarAssetId.length > 0);
   const hasActiveFilters = countActiveAssetUserFilters(userFilter) > 0;
-  const isTrashView = constraint?.lifecycle_state === "trashed";
   const handleViewerNavigate = useCallback(
     (nextAssetId: string) => {
       // Swiper can emit a slide change while synchronizing its initial slide
@@ -120,38 +121,7 @@ export function AssetBrowser({
     },
     [assetId, replaceViewerAsset],
   );
-  const emptyState = useMemo(() => {
-    if (isSearchActive) {
-      return {
-        title: t("assets.all.emptySearchTitle"),
-        description: t("assets.all.emptySearchDescription"),
-      };
-    }
-    if (constraint?.lifecycle_state === "missing")
-      return {
-        title: t("assets.lifecycle.missingEmpty", "No missing assets"),
-        description: t(
-          "assets.lifecycle.missingEmptyHelp",
-          "Files found again by a scan return automatically.",
-        ),
-      };
-    if (isTrashView) {
-      return {
-        title: t("assets.trash.emptyTitle"),
-        description: t("assets.trash.emptyDescription"),
-      };
-    }
-    if (hasActiveFilters) {
-      return {
-        title: t("assets.all.emptyFilteredTitle"),
-        description: t("assets.all.emptyFilteredDescription"),
-      };
-    }
-    return {
-      title: t("assets.all.emptyTitle"),
-      description: t("assets.all.emptyDescription"),
-    };
-  }, [constraint?.lifecycle_state, hasActiveFilters, isSearchActive, isTrashView, t]);
+
   const currentLayout = assetPage.layout;
   const compactColumns = assetPage.columns;
   const GalleryComponent = currentLayout === "compact" ? SquareGallery : JustifiedGallery;
@@ -166,12 +136,12 @@ export function AssetBrowser({
   });
   const standardView = useAssetBrowser({
     withGroups: true,
+    types: ALL_ASSET_TYPES,
     sortBy,
     constraint,
     userFilter,
     searchQuery: searchEnabled ? searchQuery : "",
     similarAssetId: searchEnabled ? similarAssetId : "",
-    fileQuery: searchEnabled ? fileQuery : null,
     viewKey,
     disabled: isPinMode,
   });
@@ -179,61 +149,21 @@ export function AssetBrowser({
   // Pin mode hydrates from a saved agent result; otherwise the standard browse
   // view scoped by the page constraint.
   const activeView = isPinMode ? pinView : standardView;
-  const activeSearchView = activeView;
   const {
     assets: allAssets,
     browseGroups,
-    browseItems: flatBrowseItems,
-    browseAssets: flatAssets,
+    browseItems: activeBrowseItems,
+    browseAssets: activeBrowseAssets,
     isLoading: isFetching,
     isLoadingMore: isFetchingNextPage,
     fetchMore: fetchNextPage,
     refetch: refetchView,
     hasMore: hasNextPage,
-    isFetched,
+    isFetched: hasFetchedOnce,
     error,
+    pageInfo,
   } = activeView;
-  const [lastBrowseGroups, setLastBrowseGroups] = useState<BrowseGroup[] | null>(null);
   const searchErrorKind = error ? classifySearchError(error) : null;
-  const searchEmptyState = useMemo(() => {
-    const visual = similarAssetId.length > 0 || fileQuery !== null;
-    if (visual && searchErrorKind === "embedding_missing") {
-      return {
-        title: t("assets.all.emptySimilarMissingTitle", "Not analyzed yet"),
-        description: t(
-          "assets.all.emptySimilarMissingDescription",
-          "This photo has no Image Semantic Analysis embedding yet.",
-        ),
-      };
-    }
-    if (visual && searchErrorKind === "unavailable") {
-      return {
-        title: t("assets.all.emptySimilarUnavailableTitle", "Image Semantic Analysis unavailable"),
-        description: t(
-          "assets.all.emptySimilarUnavailableDescription",
-          "Visual search is temporarily unavailable.",
-        ),
-      };
-    }
-    if (visual && searchErrorKind === "invalid_image") {
-      return {
-        title: t("assets.all.emptySimilarInvalidTitle", "Unsupported image"),
-        description: t(
-          "assets.all.emptySimilarInvalidDescription",
-          "That file could not be used as a search image.",
-        ),
-      };
-    }
-    if (visual) {
-      return {
-        title: t("assets.all.emptySimilarTitle", "No similar media"),
-        description: t("assets.all.emptySimilarDescription", "Nothing similar enough was found."),
-      };
-    }
-    return emptyState;
-  }, [emptyState, fileQuery, searchErrorKind, similarAssetId, t]);
-
-  const hasFetchedOnce = isFetched;
 
   const handleLoadMore = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) {
@@ -241,132 +171,26 @@ export function AssetBrowser({
     }
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  const topResultsBrowseGroups = activeSearchView.topResultsBrowseGroups;
-  const searchResultBrowseGroups = activeSearchView.resultBrowseGroups;
-  const activeBrowseGroups = isSearchActive ? [] : browseGroups;
-  const activeBrowseItems = flatBrowseItems;
-  const activeBrowseAssets = flatAssets;
-
   // Gallery selection becomes agent context. Selection state stores browse item
   // ids; resolve them to asset UUIDs before the chat request snapshots context.
   useBrowseSelectionContext(activeBrowseItems);
 
-  useEffect(() => {
-    if (!isSearchActive && activeBrowseGroups.length > 0) {
-      setLastBrowseGroups(activeBrowseGroups);
-    }
-  }, [activeBrowseGroups, isSearchActive]);
-
-  const showSearchTransitionOverlay =
+  const searchView = activeView;
+  const topResultsMeta = searchView.topResultsMeta;
+  const topGroups = isSearchActive ? searchView.topResultsBrowseGroups : [];
+  // The best matches become a taller first row only when the Server marks the cut
+  // (semantic search is enabled and answered); otherwise the wall is plain.
+  const bestMatchesMarked =
     isSearchActive &&
-    isFetching &&
-    allAssets.length === 0 &&
-    lastBrowseGroups !== null &&
-    lastBrowseGroups.length > 0;
-
-  const renderSearchSections = () => {
-    if (showSearchTransitionOverlay && lastBrowseGroups) {
-      return (
-        <div className="relative">
-          <GalleryComponent
-            key={`search-transition:${currentLayout}:${compactColumns}`}
-            browseGroups={lastBrowseGroups}
-            openCarousel={openViewer}
-            onLoadMore={() => {}}
-            hasMore={false}
-            isLoadingMore={false}
-            columns={compactColumns}
-            className="pointer-events-none opacity-45 transition-opacity duration-200"
-          />
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-base-100/35 backdrop-blur-[2px]">
-            <div className="rounded-full border border-base-300/80 bg-base-100/90 px-4 py-2 shadow-sm">
-              <span className="inline-flex items-center gap-2 text-sm text-base-content/70">
-                <span className="loading loading-spinner loading-sm"></span>
-                {t("search.loading", {
-                  defaultValue: "Searching...",
-                })}
-              </span>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    if (isFetching && allAssets.length === 0) {
-      return <PhotosLoadingSkeleton />;
-    }
-
-    return (
-      <div className="space-y-6">
-        {activeSearchView.topResultsMeta.degraded && (
-          <div className="px-4">
-            <div className="alert alert-info border border-info/20 bg-info/10 text-info-content">
-              <span>
-                {t("search.semanticUnavailable", {
-                  defaultValue:
-                    "Semantic search is temporarily unavailable; results may be less complete.",
-                })}
-              </span>
-            </div>
-          </div>
-        )}
-
-        {Boolean(error) && (
-          <div className="px-4">
-            <div className="alert alert-warning">
-              <span>
-                {searchErrorKind === "embedding_missing"
-                  ? t(
-                      "assets.all.emptySimilarMissingDescription",
-                      "This photo has no Image Semantic Analysis embedding yet.",
-                    )
-                  : searchErrorKind === "unavailable"
-                    ? t(
-                        "assets.all.emptySimilarUnavailableDescription",
-                        "Visual search is temporarily unavailable.",
-                      )
-                    : searchErrorKind === "invalid_image"
-                      ? t(
-                          "assets.all.emptySimilarInvalidDescription",
-                          "That file could not be used as a search image.",
-                        )
-                      : t("search.error", {
-                          defaultValue: "Search is temporarily unavailable. Try again in a moment.",
-                        })}
-              </span>
-            </div>
-          </div>
-        )}
-
-        {activeSearchView.topResults.length > 0 && (
-          <GalleryComponent
-            key={`search-top:${currentLayout}`}
-            browseGroups={topResultsBrowseGroups}
-            openCarousel={openViewer}
-            onLoadMore={() => {}}
-            hasMore={false}
-            isLoadingMore={false}
-            columns={compactColumns}
-          />
-        )}
-
-        {(!error || activeSearchView.resultAssets.length > 0) && (
-          <GalleryComponent
-            key={`search-results:${currentLayout}`}
-            browseGroups={searchResultBrowseGroups}
-            openCarousel={openViewer}
-            onLoadMore={handleLoadMore}
-            hasMore={hasNextPage}
-            isLoadingMore={isFetchingNextPage}
-            isLoading={isFetching && activeSearchView.resultAssets.length === 0}
-            columns={compactColumns}
-            emptyStateTitle={searchEmptyState.title}
-            emptyStateDescription={searchEmptyState.description}
-          />
-        )}
-      </div>
-    );
-  };
+    topResultsMeta.enabled &&
+    !topResultsMeta.degraded &&
+    currentLayout !== "compact" &&
+    topGroups.length > 0;
+  const wallGroups = useMemo(
+    () => (isSearchActive ? [...topGroups, ...searchView.resultBrowseGroups] : browseGroups),
+    [browseGroups, isSearchActive, searchView.resultBrowseGroups, topGroups],
+  );
+  const hasItems = isSearchActive ? activeBrowseItems.length > 0 : allAssets.length > 0;
 
   // Carousel positioning logic
   const [slideIndex, setSlideIndex] = useState<number>(-1);
@@ -414,171 +238,326 @@ export function AssetBrowser({
   }, [assetId, activeBrowseAssets.length, activeBrowseItems]);
 
   const pinHeader = useMemo(() => {
-    if (!isPinMode) {
-      return { title: undefined, subtitle: undefined, icon: undefined };
-    }
-
+    if (!isPinMode) return { title: undefined, facts: undefined };
     const pin = pinView.pin;
-    const resolvedTitle =
-      pin?.title || t("assets.pin.defaultTitle", { defaultValue: "Agent result" });
-    const metaParts: string[] = [];
-
+    const sentences: string[] = [];
     if (pin?.mode) {
-      metaParts.push(pin.mode === "live" ? t("assets.pin.modeLive") : t("assets.pin.modeFrozen"));
+      sentences.push(
+        pin.mode === "live"
+          ? t("assets.pin.factsLive", {
+              count: pin.count ?? 0,
+              defaultValue: "A live result of {{count}} assets.",
+            })
+          : t("assets.pin.factsFrozen", {
+              count: pin.count ?? 0,
+              defaultValue: "A frozen result of {{count}} assets.",
+            }),
+      );
     }
-    if ((pin?.count ?? 0) > 0) {
-      metaParts.push(t("assets.pin.count", { count: pin?.count ?? 0 }));
-    }
-
-    const metaLine = metaParts.join(" · ");
     const summary = pin?.summary?.trim();
-    const resolvedSubtitle = summary
-      ? metaLine
-        ? `${metaLine} — ${summary}`
-        : summary
-      : metaLine || undefined;
-
+    if (summary) sentences.push(summary);
     return {
-      title: resolvedTitle,
-      subtitle: resolvedSubtitle,
-      icon: <Pin className="h-6 w-6 text-primary" />,
+      title: pin?.title || t("assets.pin.defaultTitle", { defaultValue: "Agent result" }),
+      facts: sentences.length > 0 ? sentences.join(" ") : undefined,
     };
   }, [isPinMode, pinView.pin, t]);
+
+  const removeFilter = useCallback(
+    (key: AssetUserFilterKey) => {
+      const { [key]: _removed, ...rest } = userFilter;
+      applyFilter(rest);
+    },
+    [applyFilter, userFilter],
+  );
+  const { chips, clearAll } = useBrowseChips({
+    query: searchEnabled ? searchQuery : "",
+    similarAssetId: searchEnabled ? similarAssetId : "",
+    filter: userFilter,
+    onRemoveFilter: removeFilter,
+    onClearQuery: () => setQuery(""),
+    onClearSimilar: () => setSimilarAssetId(null),
+    onClearAll: () => clearNarrowing(),
+  });
+
+  const histogram = useTimelineHistogram({
+    filter: mergeAssetFilters(userFilter, {
+      ...constraint,
+      repository_id: constraint?.repository_id ?? scopedRepositoryId,
+    }),
+  });
+
+  const emptyCopy = useMemo(() => {
+    if (emptyStateOverride) return emptyStateOverride;
+    return {
+      title: t("assets.all.emptyTitle"),
+      sentence: t("assets.all.emptyDescription"),
+    };
+  }, [emptyStateOverride, t]);
+  const filteredEmptyCopy = useMemo(() => {
+    const visual = similarAssetId.length > 0;
+    if (visual && searchErrorKind === "embedding_missing") {
+      return {
+        title: t("assets.all.emptySimilarMissingTitle", "Not analyzed yet"),
+        sentence: t(
+          "assets.all.emptySimilarMissingDescription",
+          "This photo has no Image Semantic Analysis embedding yet.",
+        ),
+      };
+    }
+    if (visual && searchErrorKind === "unavailable") {
+      return {
+        title: t("assets.all.emptySimilarUnavailableTitle", "Image Semantic Analysis unavailable"),
+        sentence: t(
+          "assets.all.emptySimilarUnavailableDescription",
+          "Visual search is temporarily unavailable.",
+        ),
+      };
+    }
+    if (visual && searchErrorKind === "invalid_image") {
+      return {
+        title: t("assets.all.emptySimilarInvalidTitle", "Unsupported image"),
+        sentence: t(
+          "assets.all.emptySimilarInvalidDescription",
+          "That file could not be used as a search image.",
+        ),
+      };
+    }
+    if (visual) {
+      return {
+        title: t("assets.all.emptySimilarTitle", "No similar media"),
+        sentence: t("assets.all.emptySimilarDescription", "Nothing similar enough was found."),
+      };
+    }
+    if (isSearchActive) {
+      return {
+        title: t("assets.all.emptySearchTitle"),
+        sentence: t("assets.all.emptySearchDescription"),
+      };
+    }
+    return {
+      title: t("assets.all.emptyFilteredTitle"),
+      sentence: t("assets.all.emptyFilteredDescription"),
+    };
+  }, [isSearchActive, searchErrorKind, similarAssetId.length, t]);
 
   // Pin expired/deleted: the metadata lookup failed (typically 404). Retry
   // can't recover a missing pin, so offer a way back to Lumilio instead.
   if (isPinMode && pinView.isExpired) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-4 p-16 text-center">
-        <AlertTriangle className="size-8 text-warning" />
-        <p className="max-w-md text-base-content/70">{t("assets.pin.expired")}</p>
-        <Link to={pinOrigin?.from ?? "/lumilio"} className="btn btn-sm btn-outline gap-1.5">
-          <ArrowLeft className="size-4" />
-          {pinOrigin?.fromLabel ?? t("assets.pin.backToLumilio")}
-        </Link>
-      </div>
-    );
-  }
-
-  // Render an inline error rather than throwing, so a transient API failure
-  // doesn't trigger the full-screen ErrorBoundary and lock the user out.
-  if (error && !isSearchActive) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-4 p-16 text-center">
-        <AlertTriangle className="size-8 text-warning" />
-        <p className="text-base-content/70">
-          {t("assets.all.load_error", {
-            defaultValue: "Failed to load photos. Check your connection and try again.",
-          })}
-        </p>
-        <button
-          className="btn btn-sm btn-outline"
-          onClick={() => {
-            if (isPinMode) {
-              void refetchView();
-            } else {
-              void fetchNextPage();
-            }
-          }}
-        >
-          {t("common.retry", { defaultValue: "Retry" })}
-        </button>
-      </div>
-    );
-  }
-
-  const showEndOfResults =
-    !hasNextPage &&
-    (isSearchActive ? activeSearchView.resultAssets.length > 0 : allAssets.length > 0);
-
-  const browseGalleryProps: AssetGalleryProps = {
-    browseGroups: activeBrowseGroups,
-    openCarousel: openViewer,
-    onLoadMore: handleLoadMore,
-    hasMore: hasNextPage,
-    isLoadingMore: isFetchingNextPage,
-    columns: compactColumns,
-    emptyStateTitle: emptyState.title,
-    emptyStateDescription: emptyState.description,
-  };
-
-  return (
-    <div className="flex h-full min-h-0 flex-col">
-      <AssetsPageHeader
-        sortBy={sortBy}
-        onSortByChange={setSort}
-        filter={userFilter}
-        constraint={constraint}
-        onFiltersChange={applyFilter}
-        title={isPinMode ? pinHeader.title : title}
-        subtitle={isPinMode ? pinHeader.subtitle : undefined}
-        icon={isPinMode ? pinHeader.icon : icon}
-        browseItems={activeBrowseItems}
-        bulkActions={bulkActions}
-        hiddenBulkActions={hiddenBulkActions}
-        capabilities={{ showScan: !isPinMode }}
-        scopeControlHidden={constraint?.repository_id !== undefined}
+      <EmptyState
+        className="px-6"
+        icon="assets"
+        title={t("assets.pin.expired")}
+        action={
+          <Button
+            variant="outline"
+            leadingIcon={<ArrowLeft />}
+            render={<Link to={pinOrigin?.from ?? "/lumilio"} />}
+          >
+            {pinOrigin?.fromLabel ?? t("assets.pin.backToLumilio")}
+          </Button>
+        }
       />
+    );
+  }
 
-      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+  const status: CollectionStatus =
+    error && !hasItems
+      ? "error"
+      : (isFetching || !hasFetchedOnce) && !hasItems
+        ? "loading"
+        : !hasItems
+          ? isSearchActive || hasActiveFilters
+            ? "filtered-empty"
+            : "empty"
+          : "ready";
+
+  const errorMessage =
+    searchErrorKind === "embedding_missing"
+      ? t(
+          "assets.all.emptySimilarMissingDescription",
+          "This photo has no Image Semantic Analysis embedding yet.",
+        )
+      : searchErrorKind === "unavailable"
+        ? t(
+            "assets.all.emptySimilarUnavailableDescription",
+            "Visual search is temporarily unavailable.",
+          )
+        : searchErrorKind === "invalid_image"
+          ? t(
+              "assets.all.emptySimilarInvalidDescription",
+              "That file could not be used as a search image.",
+            )
+          : isSearchActive
+            ? t("search.error", {
+                defaultValue: "Search is temporarily unavailable. Try again in a moment.",
+              })
+            : t("assets.all.load_error", {
+                defaultValue: "Failed to load photos. Check your connection and try again.",
+              });
+
+  const wall = (
+    <CollectionState
+      status={status}
+      loading={<PhotosLoadingSkeleton />}
+      empty={<EmptyState icon="assets" title={emptyCopy.title} sentence={emptyCopy.sentence} />}
+      filteredEmpty={{
+        onClear: () => clearNarrowing(),
+        title: filteredEmptyCopy.title,
+        sentence: filteredEmptyCopy.sentence,
+      }}
+      error={{
+        message: errorMessage,
+        onRetry: () => void refetchView(),
+      }}
+    >
+      {isSearchActive && topResultsMeta.degraded ? (
+        <Alert tone="warning" className="mb-4">
+          {t("search.semanticUnavailable", {
+            defaultValue:
+              "Semantic search is temporarily unavailable; results may be less complete.",
+          })}
+        </Alert>
+      ) : null}
+      {error && hasItems ? (
+        <Alert tone="warning" className="mb-4">
+          {errorMessage}
+        </Alert>
+      ) : null}
+      <GalleryComponent
+        key={`${isSearchActive ? "search" : "browse"}:${currentLayout}`}
+        browseGroups={wallGroups}
+        openCarousel={openViewer}
+        onLoadMore={handleLoadMore}
+        hasMore={hasNextPage}
+        isLoadingMore={isFetchingNextPage}
+        isLoading={isFetching && !hasItems}
+        columns={compactColumns}
+        bestMatchGroupKey={bestMatchesMarked ? "search:top_results" : undefined}
+      />
+      {!hasNextPage && hasItems ? (
+        <p className="pb-6 text-caption text-fg-subtle">{t("assets.all.end_of_results")}</p>
+      ) : null}
+    </CollectionState>
+  );
+
+  const controls = (
+    <BrowseHeaderControls
+      sortBy={sortBy}
+      onSortByChange={setSort}
+      filter={userFilter}
+      constraint={constraint}
+      onFiltersChange={applyFilter}
+      scopeHidden={constraint?.repository_id !== undefined}
+    />
+  );
+  const selectionBar = selection.enabled ? (
+    <AssetsSelectionBar
+      browseItems={activeBrowseItems}
+      bulkActions={bulkActions}
+      hiddenBulkActions={hiddenBulkActions}
+    />
+  ) : undefined;
+  const chipRow =
+    chips.length > 0 ? <FilterChips chips={chips} onClearAll={clearAll} /> : undefined;
+
+  const body = (
+    <div className="relative min-h-0 flex-1">
+      <div
+        ref={scrollRef}
+        className="h-full overflow-x-hidden overflow-y-auto pr-4 pl-4 sm:pr-14 sm:pl-6"
+        data-testid="asset-wall"
+      >
         {hero}
-
-        {isSearchActive ? (
-          renderSearchSections()
-        ) : isFetching && allAssets.length === 0 ? (
-          <PhotosLoadingSkeleton />
-        ) : (
-          <GalleryComponent key={`browse:${currentLayout}`} {...browseGalleryProps} />
-        )}
-
-        {showEndOfResults && (
-          <div className="text-center p-4 text-gray-500">{t("assets.all.end_of_results")}</div>
-        )}
+        {wall}
       </div>
+      <TimeRuler
+        scrollRef={scrollRef}
+        groups={wallGroups}
+        sortBy={sortBy}
+        histogram={histogram}
+        contentKey={activeBrowseItems.length}
+      />
+    </div>
+  );
 
-      {isCarouselOpen &&
-        (activeBrowseAssets.length > 0 ? (
-          <>
-            <AssetViewer
-              photos={activeBrowseAssets}
-              initialSlide={slideIndex >= 0 ? slideIndex : 0}
-              slideIndex={slideIndex >= 0 ? slideIndex : undefined}
-              onClose={closeViewer}
-              onNavigate={handleViewerNavigate}
-            />
-            {isLocatingAsset && (
-              <div className="fixed inset-0 z-lightbox flex items-center justify-center bg-black/70">
-                <div className="text-white text-center bg-black/50 backdrop-blur-sm rounded-2xl p-8 max-w-md">
-                  <div className="loading loading-spinner loading-lg mb-4"></div>
-                  <p className="text-lg font-medium mb-2">{t("assets.all.locating_asset")}</p>
-                  {hasNextPage && !isFetching && !isFetchingNextPage ? (
-                    <p className="text-sm text-gray-300">{t("assets.all.loading_more_data")}</p>
-                  ) : (
-                    <p className="text-sm text-gray-300">{t("assets.all.asset_not_available")}</p>
-                  )}
-                </div>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="fixed inset-0 bg-black/90 z-lightbox flex items-center justify-center">
-            <div className="text-white text-center">
-              <div className="loading loading-spinner loading-lg mb-4"></div>
-              <p>{t("assets.all.loading_assets")}</p>
+  const viewer = isCarouselOpen ? (
+    activeBrowseAssets.length > 0 ? (
+      <>
+        <AssetViewer
+          photos={activeBrowseAssets}
+          initialSlide={slideIndex >= 0 ? slideIndex : 0}
+          slideIndex={slideIndex >= 0 ? slideIndex : undefined}
+          onClose={closeViewer}
+          onNavigate={handleViewerNavigate}
+        />
+        {isLocatingAsset ? (
+          <div className="fixed inset-0 z-lightbox flex items-center justify-center bg-scrim">
+            <div className="flex flex-col items-start gap-2 text-on-media">
+              <p className="flex items-center gap-2 text-title">
+                <Spinner label={null} />
+                {t("assets.all.locating_asset")}
+              </p>
+              <p className="text-body text-on-media-muted">
+                {hasNextPage && !isFetching && !isFetchingNextPage
+                  ? t("assets.all.loading_more_data")
+                  : t("assets.all.asset_not_available")}
+              </p>
             </div>
           </div>
-        ))}
-      {!isCarouselOpen && !dockExpanded && searchEnabled && (
-        <SearchFAB
-          query={searchQuery}
-          similarAssetId={similarAssetId}
-          fileQuery={fileQuery}
-          searchError={isSearchActive ? error : null}
-          onQueryChange={handleQueryChange}
-          onSimilarChange={handleSimilarChange}
-          onFileQueryChange={handleFileQueryChange}
-        />
-      )}
-    </div>
+        ) : null}
+      </>
+    ) : (
+      <div className="fixed inset-0 z-lightbox flex items-center justify-center bg-media-black">
+        <p className="flex items-center gap-2 text-body text-on-media">
+          <Spinner label={null} />
+          {t("assets.all.loading_assets")}
+        </p>
+      </div>
+    )
+  ) : null;
+
+  if (embedded) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div className="shrink-0 px-4 pb-3 sm:px-6">
+          {selectionBar ?? (
+            <div className="flex flex-wrap items-center justify-end gap-1.5">
+              {controls}
+              {headerActions}
+            </div>
+          )}
+        </div>
+        {chipRow ? <div className="shrink-0 px-4 pb-3 sm:px-6">{chipRow}</div> : null}
+        {body}
+        {viewer}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <TablePage
+        scroll="content"
+        header={
+          <PageHeader
+            title={isPinMode ? pinHeader.title : (title ?? t("assets.all.title"))}
+            count={pageInfo.total}
+            facts={isPinMode ? pinHeader.facts : facts}
+            actions={
+              <>
+                {controls}
+                {headerActions}
+              </>
+            }
+          />
+        }
+        selection={selectionBar}
+        toolbar={chipRow}
+      >
+        {body}
+      </TablePage>
+      {viewer}
+    </>
   );
 }

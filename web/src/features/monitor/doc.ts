@@ -13,9 +13,9 @@
  * failed file's Details dialog ({@link FailedStage}). Everything else is
  * TanStack Query server state: the processing snapshot, a failing stage's
  * failed files (a bounded page, grown by Show more), and the diagnostics read,
- * which runs only while its dialog is open. The ML view's optional repository
- * scope is local to {@link MonitorOverview} and is not persisted as browse or
- * upload preference.
+ * which runs only while its dialog is open. {@link LumenIntelligenceView}
+ * holds the map's selection, search text, and chosen subject; none of it is
+ * persisted.
  *
  * ## Flows
  *
@@ -65,19 +65,16 @@
  * waiting and failed counts. It shares the snapshot query, so it adds no
  * polling, and it returns unknown without a request for non-administrators.
  *
- * ML uses equal hundred-cell coverage fields with one shared detail region.
- * A cell is approximately one percent, not a file; no-applicable-content is
- * separate from complete coverage. The five fields collapse to three, then two
- * columns at narrow container widths.
- * {@link CapabilityOrbit} shows actual Lumi node endpoints and their advertised
- * capabilities; layout encodes no hardware, latency, or performance topology.
- * Advertisements filter nodes but do not override public capability composition.
- * Agent configuration, backend and full node diagnostics remain expandable.
- * {@link MLMonitor} combines coverage, repository options, and one confirmed
- * rebuild command. It reports no job backlog, cross-tab links, or hidden
- * legend. {@link CapabilitiesMonitor} is display-only; durable ML and agent
- * settings stay in Settings. These views are the placeholder for Lumen
- * Intelligence until it replaces them.
+ * Lumen Intelligence (`/settings/lumen`) is a black Workbench: the map of
+ * meaning. {@link LumenIntelligenceView} draws a Canvas 2D map engine behind
+ * a renderer seam, fed by {@link useLumenMap}, beside a docked panel of real
+ * coverage and nodes from {@link useLumenFacts}. Its status sentence at the
+ * foot is true in every state: reading, all understood, no node connected.
+ * Until the Server serves positions, regions, colours, thumbnail atlases,
+ * neighbours, and an arrival feed, {@link useLumenMap} reports the map as
+ * unavailable: the canvas stays black under the sentence and no position is
+ * invented. The engine is exercised without the Server by a deterministic
+ * fixture used by tests and by the DEV-only `?preview=fixture`.
  *
  * Storage administration is not a Monitor tab. Storage Locations,
  * Repositories, capacity, verification, and the lifecycle audit belong to the
@@ -119,10 +116,9 @@ import type {
   useAssetIndexingStats,
   useRebuildAssetIndexes,
 } from "./api/useAssetIndexing.ts";
-import type { CapabilitiesMonitor } from "./flows/overview/CapabilitiesMonitor.tsx";
-import type { CapabilityOrbit } from "./flows/overview/CapabilityOrbit.tsx";
-import type { MLMonitor } from "./flows/overview/MLMonitor.tsx";
-import type MonitorOverview from "./flows/overview/MonitorOverview.tsx";
+import type { LumenIntelligenceView } from "./flows/lumen/LumenIntelligenceView.tsx";
+import type { useLumenMap } from "./api/useLumenMap.ts";
+import type { useLumenFacts } from "./api/useLumenFacts.ts";
 import type { DiagnosticsDialog } from "./flows/processing/DiagnosticsDialog.tsx";
 import type { FailedStage } from "./flows/processing/FailedStage.tsx";
 import type { FailureDetails } from "./flows/processing/FailureDetails.tsx";

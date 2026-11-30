@@ -94,7 +94,11 @@ export default function ActivityLog({ view }: { view: StorageView }) {
             return (
               <Row
                 key={event.event_id ?? `${event.occurred_at}-${index}`}
-                name={activitySentence(t, event.action ?? "", name)}
+                name={
+                  <span className="block whitespace-normal">
+                    {activitySentence(t, event.action ?? "", name)}
+                  </span>
+                }
                 cells={[<Timestamp key="when" value={event.occurred_at} />]}
                 state={state}
               />

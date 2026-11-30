@@ -48,7 +48,6 @@ export default function RepositoryInspector({ repository, displayName }: Props) 
         : t("storagePanel.storage.unknown", "Storage not resolved");
 
   const items: DefinitionListItem[] = [
-    { label: t("storagePanel.inspector.repository", "Repository"), value: displayName },
     { label: t("storagePanel.inspector.storage", "Storage"), value: storageName },
     {
       label: t("storagePanel.inspector.filesystem", "Filesystem"),
@@ -77,7 +76,8 @@ export default function RepositoryInspector({ repository, displayName }: Props) 
     },
   ];
 
-  items.push(
+  // Zero is quiet: Trash and recovery facts appear only when there is something to say.
+  const quiet: DefinitionListItem[] = [
     { label: trashLabel(t), value: count(repository.trashCount) },
     {
       label: t("storagePanel.inspector.trashSize", "Trash size"),
@@ -95,7 +95,8 @@ export default function RepositoryInspector({ repository, displayName }: Props) 
           })
         : null,
     },
-  );
+  ];
+  items.push(...quiet.filter((item) => item.value !== null));
 
   // Withheld actions are explained with the Server's own blockers and the
   // legal alternatives, the same copy the refused command would show.
@@ -156,7 +157,11 @@ export default function RepositoryInspector({ repository, displayName }: Props) 
     );
   }
 
-  return <DefinitionList items={items} labelWidth={144} />;
+  return (
+    <div role="group" aria-label={displayName}>
+      <DefinitionList items={items} labelWidth={144} />
+    </div>
+  );
 }
 
 /** The Details command's dialog: one Repository's facts, read-only. */

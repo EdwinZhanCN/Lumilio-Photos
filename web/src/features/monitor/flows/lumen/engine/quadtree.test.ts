@@ -22,7 +22,7 @@ const brute = (
   rect: { minX: number; minY: number; maxX: number; maxY: number },
 ) =>
   store.xs
-    .map((x, i) => i)
+    .map((_, i) => i)
     .filter(
       (i) =>
         store.xs[i] >= rect.minX &&

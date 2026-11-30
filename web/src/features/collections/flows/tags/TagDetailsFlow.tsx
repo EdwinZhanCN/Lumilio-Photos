@@ -59,7 +59,7 @@ export default function TagDetails() {
       <AssetBrowserScope scopeId={`collections:tags:${tagKey}`} basePath={basePath}>
         <WorkerProvider>
           <AssetBrowser
-            title={identity.tagName}
+            embedded
             constraint={constraint}
             viewKey={`tag:${identity.tagName}:${identity.source}`}
           />

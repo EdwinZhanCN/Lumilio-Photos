@@ -54,8 +54,17 @@
  * control. The text input uses the same height as the FAB close control so the
  * image-mode toggle does not shift it.
  *
- * {@link AssetActionsDialog} owns viewer actions and reprocessing; it opens
- * {@link AssetExportDialog} for photo export. The shared PhotoExportDialog owns
+ * {@link AssetViewer} is a Workbench on a solid black surround: one 48 px bar
+ * (close, the date with its position beneath it when known, then favourite,
+ * share, edit, download, info and more), previous and next at the edges on
+ * hover, and a filmstrip for stacks only. Info is a 360 px {@link SidePanel}
+ * that pushes the image, or a bottom Drawer on a narrow screen; it holds spec
+ * strips and definition lists, tags, rating, OCR text and species reference.
+ * The thumbnail itself grows to the image's place on opening and returns to
+ * its tile on closing; the tile is found by its `data-asset-id`, and without
+ * one, or under reduced motion, the viewer only fades. The bar's download and
+ * more menus open {@link AssetExportDialog} for photo export and the Retry
+ * Processing dialog. The shared PhotoExportDialog owns
  * format, quality, size, naming and the download lifecycle, defaulting to JPEG
  * at 92% and maximum available dimensions. Assets transcodes the unedited source
  * through the server, preserving compatible metadata and color profiles where
@@ -133,7 +142,7 @@ import type { createAssetSelectionStore } from "./flows/browse/selection/selecti
 import type { SearchFAB } from "./flows/browse/SearchFAB.tsx";
 import type { useAssetBrowser } from "./flows/browse/useAssetBrowser.ts";
 import type { useAssetBrowseRouteState } from "./flows/browse/useAssetBrowseRouteState.ts";
-import type { AssetActionsDialog } from "./flows/viewer/AssetActionsDialog.tsx";
+import type { SidePanel } from "@/components/page/SidePanel.tsx";
 import type { AssetExportDialog } from "./flows/export/AssetExportDialog.tsx";
 import type Assets from "./flows/library/AssetsFlow.tsx";
 import type AssetsTrash from "./flows/trash/AssetsTrashFlow.tsx";

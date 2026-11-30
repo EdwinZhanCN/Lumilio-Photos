@@ -1,24 +1,30 @@
-import { useMusicFeedback } from "../../state/useMusicFeedback";
-import { FormEvent, useEffect, useState } from "react";
-import { Mic2, Save, Play, Shuffle } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { MoreHorizontal, Pencil, Play, Shuffle } from "lucide-react";
 import { useParams } from "react-router-dom";
-import { useMusicPlayer } from "../../state/MusicPlayerProvider";
-import { useI18n } from "@/lib/i18n";
-import Modal from "@/components/ui/Modal";
+import { Alert, Button, Dialog, Field, IconButton, Input, Menu, MenuItem } from "@lumilio/ui";
+import { CollectionState, EmptyState } from "@/components/collection";
+import { SpecStrip } from "@/components/ledger";
+import { PageHeader, TablePage } from "@/components/page";
 import { useBreadcrumbs } from "@/components/breadcrumbs";
+import { useI18n } from "@/lib/i18n";
 import { useMusicArtist, useMusicMutations, useMusicTracks } from "../../api/useMusic";
-import MusicTrackList from "../../components/MusicTrackList";
+import MusicDetailStatus from "../../components/MusicDetailStatus";
+import MusicFavoriteButton from "../../components/MusicFavoriteButton";
 import MusicPagination from "../../components/MusicPagination";
-import MusicDetailToolbar from "../../components/MusicDetailToolbar";
-import type { MusicSortValue } from "../../components/MusicSortDropdown";
+import MusicSortMenu, { type MusicSortValue } from "../../components/MusicSortMenu";
+import MusicTrackTable from "../../components/MusicTrackTable";
+import { useMusicFeedback } from "../../state/useMusicFeedback";
+import { useMusicPlayer } from "../../state/MusicPlayerProvider";
 
+const PAGE_SIZE = 50;
+
+/** An Artist: a typographic header with the credit's counts, then every Track credited to them. */
 export default function MusicArtistDetailsFlow() {
   const { t } = useI18n();
   const { playSource, shuffle, toggleShuffle } = useMusicPlayer();
   const [editing, setEditing] = useState(false);
   const [sort, setSort] = useState<MusicSortValue>("");
-  const [search, setSearch] = useState("");
-  const { run, feedback } = useMusicFeedback();
+  const { run, reset, status, message, pending } = useMusicFeedback();
   const { artistId } = useParams<{ artistId: string }>();
   const artistQuery = useMusicArtist(artistId);
   const artist = artistQuery.data;
@@ -29,12 +35,11 @@ export default function MusicArtistDetailsFlow() {
     { label: artist?.display_name || t("music.views.artists", "Artists") },
   ]);
   const [offset, setOffset] = useState(0);
-  useEffect(() => setOffset(0), [sort, artistId, search]);
+  useEffect(() => setOffset(0), [sort, artistId]);
   const tracksQuery = useMusicTracks({
     artistId,
     sort,
-    query: search || undefined,
-    limit: 50,
+    limit: PAGE_SIZE,
     offset,
     enabled: Boolean(artistId),
   });
@@ -45,179 +50,152 @@ export default function MusicArtistDetailsFlow() {
     if (artist) setName(artist.display_name ?? "");
   }, [artist]);
 
-  if (artistQuery.isPending)
+  if (artistQuery.isPending || artistQuery.isError || !artist)
     return (
-      <div className="flex h-full items-center justify-center">
-        <span className="loading loading-spinner loading-md text-primary" />
-      </div>
-    );
-  if (artistQuery.isError || !artist)
-    return (
-      <div className="p-6">
-        <div className="alert alert-error">
-          {t("music.detail.error", "This music item could not be loaded.")}
-        </div>
-      </div>
+      <MusicDetailStatus
+        title={t("music.artist.label", "Artist")}
+        status={artistQuery.isPending ? "loading" : "error"}
+        onRetry={() => void artistQuery.refetch()}
+      />
     );
 
-  const save = async (event: FormEvent<HTMLFormElement>) => {
+  const tracks = tracksQuery.data?.items ?? [];
+  const source = {
+    kind: "query",
+    artist_id: artistId,
+    query: "",
+    sort: sort || undefined,
+  } as const;
+
+  const save = (event: FormEvent) => {
     event.preventDefault();
-    await updateArtist.mutateAsync({
-      params: { path: { id: artist.artist_id ?? "" } },
-      body: { display_name: name, revision: artist.revision },
+    void run(async () => {
+      await updateArtist.mutateAsync({
+        params: { path: { id: artist.artist_id ?? "" } },
+        body: { display_name: name, revision: artist.revision },
+      });
+      await invalidateMusic();
+      setEditing(false);
     });
-    await invalidateMusic();
-    setEditing(false);
   };
 
   return (
-    <div className="music-browse music-scroll">
-      {feedback}
-      <MusicDetailToolbar
-        editLabel={t("music.actions.editArtist", "Edit artist")}
-        onEdit={() => setEditing(!editing)}
-        sort={sort}
-        onSortChange={setSort}
-        favorite={{
-          kind: "artist",
-          id: artist.artist_id,
-          favorite: artist.favorite,
-          revision: artist.revision,
-        }}
-        search={{
-          value: search,
-          onChange: setSearch,
-          placeholder: t("music.searchTracks", "Search tracks"),
-          ariaLabel: t("music.searchTracks", "Search tracks"),
-        }}
-      />
-      <div className="music-detail-hero">
-        <div className="music-detail-placeholder !rounded-full">
-          <Mic2 className="size-24 opacity-30" />
-        </div>
-        <div>
-          <h1>{artist.display_name}</h1>
-          <p className="opacity-60">
-            {artist.track_count ?? 0} {t("music.tracks.count", "tracks")} ·{" "}
-            {artist.album_count ?? 0} {t("music.artist.albums", "albums")}
-          </p>
-          <div className="music-detail-actions">
-            <button
-              type="button"
-              className="btn btn-ghost btn-circle"
-              aria-label={t("music.player.shuffle", "Shuffle")}
-              aria-pressed={shuffle}
-              onClick={() => {
-                if (!shuffle) toggleShuffle();
-                void playSource({
-                  kind: "query",
-                  artist_id: artistId,
-                  query: search,
-                  sort: sort || undefined,
-                });
-              }}
-            >
-              <Shuffle className="size-4" />
-            </button>
-            <button
-              className="btn btn-primary"
-              onClick={() =>
-                void playSource({
-                  kind: "query",
-                  artist_id: artistId,
-                  query: search,
-                  sort: sort || undefined,
-                })
-              }
-            >
-              <Play className="size-4" fill="currentColor" />
-              {t("music.player.play", "Play")}
-            </button>
-          </div>
-        </div>
-      </div>
-      <div className="w-full">
-        <div className="w-full space-y-6">
-          <Modal
-            open={editing}
-            onClose={() => setEditing(false)}
-            title={t("music.actions.editArtist", "Edit artist")}
-            icon={<Mic2 className="size-5" />}
-            size="sm"
-            footer={
+    <TablePage
+      header={
+        <div className="flex flex-col gap-4">
+          <PageHeader
+            eyebrow={t("music.artist.label", "Artist")}
+            title={artist.display_name}
+            actions={
               <>
-                <button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>
-                  {t("common.cancel", "Cancel")}
-                </button>
-                <button
-                  type="submit"
-                  form="edit-artist-form"
-                  className="btn btn-primary"
-                  disabled={updateArtist.isPending}
+                <MusicSortMenu sort={sort} onSortChange={setSort} />
+                <IconButton
+                  label={t("music.player.shuffle", "Shuffle")}
+                  pressed={shuffle}
+                  icon={<Shuffle />}
+                  onClick={() => {
+                    if (!shuffle) toggleShuffle();
+                    void playSource(source);
+                  }}
+                />
+                <MusicFavoriteButton
+                  kind="artist"
+                  id={artist.artist_id}
+                  favorite={artist.favorite}
+                  revision={artist.revision}
+                />
+                <Menu
+                  align="end"
+                  trigger={
+                    <IconButton
+                      label={t("music.actions.more", "More options")}
+                      icon={<MoreHorizontal />}
+                    />
+                  }
                 >
-                  <Save className="size-4" />
-                  {t("music.actions.save", "Save changes")}
-                </button>
+                  <MenuItem
+                    icon={<Pencil />}
+                    onSelect={() => {
+                      reset();
+                      setEditing(true);
+                    }}
+                  >
+                    {t("music.actions.editArtist", "Edit artist")}
+                  </MenuItem>
+                </Menu>
+                <Button
+                  variant="ink"
+                  leadingIcon={<Play fill="currentColor" />}
+                  onClick={() => void playSource(source)}
+                >
+                  {t("music.player.play", "Play")}
+                </Button>
               </>
             }
-          >
-            <form
-              id="edit-artist-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void run(() => save(event));
-              }}
-              className="grid gap-4 p-4 sm:p-6"
-            >
-              <label className="grid gap-2">
-                <span className="text-sm font-medium text-base-content/70">
-                  {t("music.fields.artist", "Artist")}
-                </span>
-                <input
-                  className="input input-bordered w-full"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  required
-                />
-              </label>
-            </form>
-          </Modal>
-          <section className="space-y-4">
-            {tracksQuery.isPending ? (
-              <span className="loading loading-spinner" />
-            ) : tracksQuery.isError ? (
-              <button className="btn btn-error" onClick={() => void tracksQuery.refetch()}>
-                {t("common.retry", "Retry")}
-              </button>
-            ) : (tracksQuery.data?.items ?? []).length === 0 ? (
-              <p className="p-5 text-sm text-base-content/60">
-                {t("music.artist.emptyTracks", "No tracks found for this artist.")}
-              </p>
-            ) : (
-              <MusicTrackList
-                tracks={tracksQuery.data?.items ?? []}
-                source={{
-                  kind: "query",
-                  artist_id: artistId,
-                  query: search,
-                  sort: sort || undefined,
-                }}
-                indexOffset={offset}
-              />
-            )}
-            {(tracksQuery.data?.total ?? 0) > 50 && (
-              <MusicPagination
-                offset={offset}
-                pageSize={50}
-                total={tracksQuery.data?.total ?? 0}
-                isFetching={tracksQuery.isFetching}
-                onPrevious={() => setOffset(Math.max(0, offset - 50))}
-                onNext={() => setOffset(offset + 50)}
-              />
-            )}
-          </section>
+          />
+          <SpecStrip
+            items={[
+              { label: t("music.columns.albums", "Albums"), value: artist.album_count ?? 0 },
+              { label: t("music.columns.tracks", "Tracks"), value: artist.track_count ?? 0 },
+            ]}
+          />
         </div>
-      </div>
-    </div>
+      }
+    >
+      <CollectionState
+        status={
+          tracksQuery.isPending
+            ? "loading"
+            : tracksQuery.isError
+              ? "error"
+              : tracks.length === 0
+                ? "empty"
+                : "ready"
+        }
+        empty={
+          <EmptyState
+            icon="music"
+            title={t("music.artist.emptyTracks", "No Tracks found for this Artist.")}
+          />
+        }
+        error={{
+          message: t("music.loadError", "Music could not be loaded."),
+          onRetry: () => void tracksQuery.refetch(),
+        }}
+      >
+        <MusicTrackTable tracks={tracks} source={source} indexOffset={offset} />
+      </CollectionState>
+      {(tracksQuery.data?.total ?? 0) > PAGE_SIZE ? (
+        <MusicPagination
+          offset={offset}
+          pageSize={PAGE_SIZE}
+          total={tracksQuery.data?.total ?? 0}
+          isFetching={tracksQuery.isFetching}
+          onPrevious={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+          onNext={() => setOffset(offset + PAGE_SIZE)}
+        />
+      ) : null}
+      <Dialog
+        open={editing}
+        onOpenChange={setEditing}
+        title={t("music.actions.editArtist", "Edit artist")}
+        size="sm"
+        dismissible={!pending}
+        error={status === "error" ? <Alert tone="danger">{message}</Alert> : undefined}
+        primaryAction={{
+          label: t("music.actions.save", "Save changes"),
+          type: "submit",
+          form: "edit-artist-form",
+          pending,
+          disabled: !name.trim(),
+        }}
+      >
+        <form id="edit-artist-form" onSubmit={save}>
+          <Field label={t("music.columns.artist", "Artist")} required>
+            <Input value={name} onChange={(event) => setName(event.target.value)} />
+          </Field>
+        </form>
+      </Dialog>
+    </TablePage>
   );
 }

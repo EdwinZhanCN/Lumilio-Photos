@@ -1,5 +1,7 @@
 import React from "react";
 import { Navigate, useLocation } from "react-router-dom";
+import { useI18n } from "@/lib/i18n.tsx";
+import { EntryNotice } from "../../components/EntryShell.tsx";
 import { useAuth } from "../../state/useAuth";
 
 interface ProtectedRouteProps {
@@ -8,16 +10,14 @@ interface ProtectedRouteProps {
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   const { isAuthenticated, isLoading } = useAuth();
+  const { t } = useI18n();
   const location = useLocation();
 
   if (isLoading) {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-base-200">
-        <div className="flex flex-col items-center gap-4">
-          <span className="loading loading-spinner loading-lg text-primary"></span>
-          <p className="text-sm font-medium opacity-50 animate-pulse">Authenticating...</p>
-        </div>
-      </div>
+      <EntryNotice>
+        {t("auth.protectedRoute.loading", { defaultValue: "Checking your session." })}
+      </EntryNotice>
     );
   }
 

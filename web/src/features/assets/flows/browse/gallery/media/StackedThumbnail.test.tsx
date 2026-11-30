@@ -112,7 +112,9 @@ describe("StackedThumbnail", () => {
       { router: false },
     );
 
-    await expect.element(screen.getByText("2 / 3")).toBeVisible();
+    await expect
+      .element(screen.getByText(t("assets.stackDetail.matchedOfTotal", { matched: 2, total: 3 })))
+      .toBeVisible();
   });
 
   it("shows the plain member count when every member matches", async () => {

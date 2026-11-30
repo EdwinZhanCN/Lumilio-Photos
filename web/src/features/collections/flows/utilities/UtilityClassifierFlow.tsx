@@ -62,7 +62,7 @@ export default function UtilityClassifierAlbum() {
       <AssetBrowserScope scopeId={`collections:utilities:${classifier.slug}`} basePath={basePath}>
         <WorkerProvider>
           <AssetBrowser
-            title={title}
+            embedded
             constraint={constraint}
             viewKey={`utility:${classifier.slug}`}
             bulkActions={bulkActions}

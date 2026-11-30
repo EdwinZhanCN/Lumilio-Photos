@@ -1,30 +1,35 @@
-import { useMusicFeedback } from "../../state/useMusicFeedback";
-import { FormEvent, useEffect, useState } from "react";
-import { Disc3, Play, Save, Shuffle } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { MoreHorizontal, Pencil, Play, Shuffle } from "lucide-react";
 import { useParams } from "react-router-dom";
-
-import { useI18n } from "@/lib/i18n";
-import Modal from "@/components/ui/Modal";
+import { Alert, Button, Dialog, Field, IconButton, Input, Menu, MenuItem } from "@lumilio/ui";
+import { CollectionState, EmptyState } from "@/components/collection";
+import { PageHeader, TablePage } from "@/components/page";
 import { useBreadcrumbs } from "@/components/breadcrumbs";
+import { useI18n } from "@/lib/i18n";
 import { useMusicAlbum, useMusicMutations } from "../../api/useMusic";
+import Link from "../../components/MusicLink";
 import MusicArtwork from "../../components/MusicArtwork";
-import MusicTrackList from "../../components/MusicTrackList";
+import MusicDetailStatus from "../../components/MusicDetailStatus";
+import MusicFavoriteButton from "../../components/MusicFavoriteButton";
 import MusicPagination from "../../components/MusicPagination";
-import MusicDetailToolbar from "../../components/MusicDetailToolbar";
-import type { MusicSortValue } from "../../components/MusicSortDropdown";
-import { sortMusicTracks, trackAlbum, trackArtist, trackTitle } from "../../model/music";
+import MusicSortMenu, { type MusicSortValue } from "../../components/MusicSortMenu";
+import MusicTrackTable from "../../components/MusicTrackTable";
+import { sortMusicTracks } from "../../model/music";
+import { useMusicFeedback } from "../../state/useMusicFeedback";
 import { useMusicPlayer } from "../../state/MusicPlayerProvider";
 
+const PAGE_SIZE = 50;
+
+/** A Music Album: the artwork at 200 px beside a typographic header, then its tracks numbered and grouped by disc. */
 export default function MusicAlbumDetailsFlow() {
   const { t } = useI18n();
-  const { run, feedback } = useMusicFeedback();
+  const { run, reset, status, message, pending } = useMusicFeedback();
   const { albumId } = useParams<{ albumId: string }>();
   const albumQuery = useMusicAlbum(albumId);
   const { playSource, shuffle, toggleShuffle } = useMusicPlayer();
   const { updateAlbum, invalidateMusic } = useMusicMutations();
   const [editing, setEditing] = useState(false);
   const [sort, setSort] = useState<MusicSortValue>("");
-  const [search, setSearch] = useState("");
   const [offset, setOffset] = useState(0);
   const [title, setTitle] = useState("");
   const album = albumQuery.data;
@@ -34,193 +39,170 @@ export default function MusicAlbumDetailsFlow() {
     { label: t("music.views.albums", "Albums"), to: "/music?view=albums" },
     { label: album?.title || t("music.views.albums", "Albums") },
   ]);
-  const allTracks = album?.tracks ?? [];
-  const filteredTracks = allTracks.filter((track) => {
-    if (!search) return true;
-    const text = [trackTitle(track), trackArtist(track), trackAlbum(track)].join(" ").toLowerCase();
-    return text.includes(search.toLowerCase());
-  });
-  const sortedTracks = sortMusicTracks(filteredTracks, sort);
-  const pageTracks = sortedTracks.slice(offset, offset + 50);
-  const totalTracks = sortedTracks.length;
+  const sortedTracks = sortMusicTracks(album?.tracks ?? [], sort);
+  const pageTracks = sortedTracks.slice(offset, offset + PAGE_SIZE);
 
   useEffect(() => {
     if (album) setTitle(album.title ?? "");
   }, [album]);
-  useEffect(() => setOffset(0), [album?.album_id, sort, search]);
+  useEffect(() => setOffset(0), [album?.album_id, sort]);
 
-  if (albumQuery.isPending)
+  if (albumQuery.isPending || albumQuery.isError || !album)
     return (
-      <div className="flex h-full items-center justify-center">
-        <span className="loading loading-spinner loading-md text-primary" />
-      </div>
-    );
-  if (albumQuery.isError || !album)
-    return (
-      <div className="p-6">
-        <div className="alert alert-error">
-          {t("music.detail.error", "This music item could not be loaded.")}
-        </div>
-      </div>
+      <MusicDetailStatus
+        title={t("music.album.label", "Music Album")}
+        status={albumQuery.isPending ? "loading" : "error"}
+        onRetry={() => void albumQuery.refetch()}
+      />
     );
 
-  const save = async (event: FormEvent<HTMLFormElement>) => {
+  const albumTitle = album.title || t("music.album.untitled", "Untitled album");
+  const year =
+    album.release_precision && album.release_precision !== "unknown"
+      ? album.release_date?.slice(0, 4)
+      : undefined;
+  const source = { kind: "album", id: album.album_id ?? "" } as const;
+
+  const save = (event: FormEvent) => {
     event.preventDefault();
-    await updateAlbum.mutateAsync({
-      params: { path: { id: album.album_id ?? "" } },
-      body: { title, revision: album.revision },
+    void run(async () => {
+      await updateAlbum.mutateAsync({
+        params: { path: { id: album.album_id ?? "" } },
+        body: { title, revision: album.revision },
+      });
+      await invalidateMusic();
+      setEditing(false);
     });
-    await invalidateMusic();
-    setEditing(false);
   };
 
   return (
-    <div className="music-browse music-scroll">
-      {feedback}
-      <MusicDetailToolbar
-        editLabel={t("music.actions.editAlbum", "Edit album")}
-        onEdit={() => setEditing(!editing)}
-        sort={sort}
-        onSortChange={setSort}
-        favorite={{
-          kind: "album",
-          id: album.album_id,
-          favorite: album.favorite,
-          revision: album.revision,
-        }}
-        search={{
-          value: search,
-          onChange: setSearch,
-          placeholder: t("music.searchTracks", "Search tracks"),
-          ariaLabel: t("music.searchTracks", "Search tracks"),
-        }}
-      />
-      <div className="w-full">
-        <div className="w-full space-y-8">
-          <div className="music-detail-hero">
-            <MusicArtwork
-              assetId={album.cover_asset_id}
-              alt={album.title ?? t("music.album.untitled", "Untitled album")}
-              size="cover"
-            />
-            <div className="space-y-4">
-              <div>
-                <div className="flex items-center gap-2 text-primary">
-                  <Disc3 className="size-4" />
-                  <span className="text-sm font-medium">
-                    {t("music.album.label", "Music Album")}
-                  </span>
-                </div>
-                <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-                  {album.title}
-                </h1>
-                <p className="mt-3 text-base text-base-content/70">
-                  {album.artists?.map((artist) => artist.display_name).join(" · ") ||
-                    t("music.unknownArtist", "Unknown artist")}
-                </p>
-                <p className="mt-1 text-xs text-base-content/50">
-                  {album.release_date || t("music.album.noDate", "Release date unknown")}
-                  {album.edition ? ` · ${album.edition}` : ""}
-                </p>
-              </div>
-              <div className="music-detail-actions">
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-circle"
-                  aria-label={t("music.player.shuffle", "Shuffle")}
-                  aria-pressed={shuffle}
-                  onClick={() => {
-                    if (!shuffle) toggleShuffle();
-                    void playSource({ kind: "album", id: album.album_id ?? "" });
-                  }}
-                >
-                  <Shuffle className="size-4" />
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-primary"
-                  onClick={() => void playSource({ kind: "album", id: album.album_id ?? "" })}
-                >
-                  <Play className="size-4" fill="currentColor" />
-                  {t("music.actions.playAlbum", "Play album")}
-                </button>
-              </div>
-              <Modal
-                open={editing}
-                onClose={() => setEditing(false)}
-                title={t("music.actions.editAlbum", "Edit album")}
-                icon={<Disc3 className="size-5" />}
-                size="sm"
-                footer={
-                  <>
-                    <button
-                      type="button"
-                      className="btn btn-ghost"
-                      onClick={() => setEditing(false)}
-                    >
-                      {t("common.cancel", "Cancel")}
-                    </button>
-                    <button
-                      type="submit"
-                      form="edit-album-form"
-                      className="btn btn-primary"
-                      disabled={updateAlbum.isPending}
-                    >
-                      <Save className="size-4" />
-                      {t("music.actions.save", "Save changes")}
-                    </button>
-                  </>
+    <TablePage
+      header={
+        <PageHeader
+          leading={<MusicArtwork assetId={album.cover_asset_id} alt={albumTitle} size="album" />}
+          eyebrow={t("music.album.label", "Music Album")}
+          title={albumTitle}
+          count={sortedTracks.length}
+          facts={
+            <>
+              <span className="block">
+                {album.artists?.length
+                  ? album.artists.map((artist, index) => (
+                      <span key={artist.artist_id ?? index}>
+                        {index > 0 ? ", " : null}
+                        <Link
+                          className="hover:text-fg hover:underline"
+                          to={`/music/artists/${artist.artist_id}`}
+                        >
+                          {artist.display_name}
+                        </Link>
+                      </span>
+                    ))
+                  : t("music.unknownArtist", "Unknown artist")}
+              </span>
+              <span className="block text-caption text-fg-subtle">
+                {year ?? t("music.album.noDate", "Release date unknown")}
+              </span>
+            </>
+          }
+          actions={
+            <>
+              <MusicSortMenu sort={sort} onSortChange={setSort} />
+              <IconButton
+                label={t("music.player.shuffle", "Shuffle")}
+                pressed={shuffle}
+                icon={<Shuffle />}
+                onClick={() => {
+                  if (!shuffle) toggleShuffle();
+                  void playSource(source);
+                }}
+              />
+              <MusicFavoriteButton
+                kind="album"
+                id={album.album_id}
+                favorite={album.favorite}
+                revision={album.revision}
+              />
+              <Menu
+                align="end"
+                trigger={
+                  <IconButton
+                    label={t("music.actions.more", "More options")}
+                    icon={<MoreHorizontal />}
+                  />
                 }
               >
-                <form
-                  id="edit-album-form"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void run(() => save(event));
+                <MenuItem
+                  icon={<Pencil />}
+                  onSelect={() => {
+                    reset();
+                    setEditing(true);
                   }}
-                  className="grid gap-4 p-4 sm:p-6"
                 >
-                  <label className="grid gap-2">
-                    <span className="text-sm font-medium text-base-content/70">
-                      {t("music.fields.album", "Album")}
-                    </span>
-                    <input
-                      className="input input-bordered w-full"
-                      value={title}
-                      onChange={(event) => setTitle(event.target.value)}
-                      required
-                    />
-                  </label>
-                </form>
-              </Modal>
-            </div>
-          </div>
-          <section className="py-2">
-            {totalTracks === 0 ? (
-              <p className="p-5 text-sm text-base-content/60">
-                {t("music.album.emptyTracks", "No available tracks in this release.")}
-              </p>
-            ) : (
-              <>
-                <MusicTrackList
-                  tracks={pageTracks}
-                  source={{ kind: "album", id: album.album_id ?? "" }}
-                  showAlbumColumn={false}
-                />
-                {totalTracks > 50 && (
-                  <MusicPagination
-                    offset={offset}
-                    pageSize={50}
-                    total={totalTracks}
-                    onPrevious={() => setOffset(Math.max(0, offset - 50))}
-                    onNext={() => setOffset(offset + 50)}
-                  />
-                )}
-              </>
-            )}
-          </section>
-        </div>
-      </div>
-    </div>
+                  {t("music.actions.editAlbum", "Edit album")}
+                </MenuItem>
+              </Menu>
+              <Button
+                variant="ink"
+                leadingIcon={<Play fill="currentColor" />}
+                disabled={sortedTracks.length === 0}
+                onClick={() => void playSource(source)}
+              >
+                {t("music.actions.playAlbum", "Play album")}
+              </Button>
+            </>
+          }
+        />
+      }
+    >
+      <CollectionState
+        status={sortedTracks.length === 0 ? "empty" : "ready"}
+        empty={
+          <EmptyState
+            icon="music"
+            title={t("music.album.emptyTracks", "No available Tracks in this release.")}
+          />
+        }
+        error={{}}
+      >
+        <MusicTrackTable
+          tracks={pageTracks}
+          source={source}
+          variant="album"
+          groupByDisc={sort === "" || sort === "track"}
+          indexOffset={offset}
+        />
+        {sortedTracks.length > PAGE_SIZE ? (
+          <MusicPagination
+            offset={offset}
+            pageSize={PAGE_SIZE}
+            total={sortedTracks.length}
+            onPrevious={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+            onNext={() => setOffset(offset + PAGE_SIZE)}
+          />
+        ) : null}
+      </CollectionState>
+      <Dialog
+        open={editing}
+        onOpenChange={setEditing}
+        title={t("music.actions.editAlbum", "Edit album")}
+        size="sm"
+        dismissible={!pending}
+        error={status === "error" ? <Alert tone="danger">{message}</Alert> : undefined}
+        primaryAction={{
+          label: t("music.actions.save", "Save changes"),
+          type: "submit",
+          form: "edit-album-form",
+          pending,
+          disabled: !title.trim(),
+        }}
+      >
+        <form id="edit-album-form" onSubmit={save}>
+          <Field label={t("music.fields.album", "Album")} required>
+            <Input value={title} onChange={(event) => setTitle(event.target.value)} />
+          </Field>
+        </form>
+      </Dialog>
+    </TablePage>
   );
 }

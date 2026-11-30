@@ -33,7 +33,7 @@ export function LumenBar({
 }: LumenBarProps) {
   const { t } = useI18n();
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+    <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-center gap-x-4 gap-y-2 bg-scrim px-4 py-3">
       <h1 className="pointer-events-auto text-title">
         {t("settings.nav.lumen", "Lumen Intelligence")}
       </h1>

@@ -2,7 +2,7 @@ import type { QuadTree, TreeCell } from "./quadtree";
 import type { Rect, Viewport } from "./viewport";
 
 /** How much of the mean spacing between assets a tile fills at rest. */
-const TILE_FILL = 0.65;
+const TILE_FILL = 0.55;
 /** A tile is never drawn larger than this, in pixels. */
 export const MAX_TILE_PX = 220;
 /** Below this a tile is a speck: only density is drawn. */

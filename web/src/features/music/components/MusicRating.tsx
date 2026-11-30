@@ -1,12 +1,20 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Star } from "lucide-react";
+import { Button, IconButton } from "@lumilio/ui";
 import { $api } from "@/lib/http-commons/queryClient";
 import { useI18n } from "@/lib/i18n";
 import { useMusicMutations, useMusicTrack } from "../api/useMusic";
 import type { MusicTrack } from "../model/music";
 import { useMusicFeedback } from "../state/useMusicFeedback";
 
-export default function MusicRating({ track }: { track: MusicTrack }) {
+export default function MusicRating({
+  track,
+  onMedia = false,
+}: {
+  track: MusicTrack;
+  /** Drawn over the expanded player's artwork colour. */
+  onMedia?: boolean;
+}) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const query = useMusicTrack(track.track_id, track);
@@ -29,36 +37,33 @@ export default function MusicRating({ track }: { track: MusicTrack }) {
       ]);
     });
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-1">
       <div
         role="group"
         aria-label={t("music.rating.title", "Rating")}
         className="flex flex-wrap items-center gap-1"
       >
         {[1, 2, 3, 4, 5].map((value) => (
-          <button
+          <IconButton
             key={value}
-            type="button"
-            className="btn btn-ghost btn-xs btn-circle"
+            size="sm"
+            onMedia={onMedia}
             disabled={pending || !track.track_id}
-            aria-label={t("music.rating.stars", "Rate {{count}} stars", { count: value })}
-            aria-pressed={rating === value}
+            label={t("music.rating.stars", "Rate {{count}} stars", { count: value })}
+            pressed={rating === value}
+            icon={<Star fill={value <= rating ? "currentColor" : "none"} />}
             onClick={() => save(value)}
-          >
-            <Star
-              className="size-4 text-warning"
-              fill={value <= rating ? "currentColor" : "none"}
-            />
-          </button>
+          />
         ))}
-        <button
-          type="button"
-          className="btn btn-ghost btn-xs"
+        <Button
+          size="sm"
+          variant="ghost"
+          className={onMedia ? "text-on-media hover:bg-on-media-hover" : undefined}
           disabled={pending || rating === 0}
           onClick={() => save(0)}
         >
           {t("music.rating.clear", "Clear rating")}
-        </button>
+        </Button>
       </div>
       {feedback}
     </div>

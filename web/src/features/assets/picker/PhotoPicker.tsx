@@ -1,9 +1,12 @@
-import { Check, Image as ImageIcon } from "lucide-react";
+import { Check } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { Dialog } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n";
 import { AssetBrowserScope } from "../flows/browse/selection/AssetBrowserScope";
 import SquareGallery from "../flows/browse/gallery/SquareGallery/SquareGallery";
-import AssetsPageHeader from "../flows/browse/header/AssetsPageHeader";
+import PhotosLoadingSkeleton from "../flows/browse/gallery/LoadingSkeleton";
+import { BrowseHeaderControls } from "../flows/browse/header/BrowseHeaderControls";
+import { AssetsSelectionBar } from "../flows/browse/header/AssetsSelectionBar";
 import { useAssetBrowser } from "../flows/browse/useAssetBrowser";
 import {
   useAssetSelection,
@@ -28,11 +31,12 @@ type PhotoPickerContentProps = {
   confirmLabel?: string;
   isConfirming?: boolean;
   title?: string;
+  hideHeading?: boolean;
   initialFilters: AssetUserFilter;
   lockedFields: readonly AssetUserFilterKey[];
 };
 
-type PhotoPickerProps = {
+export type PhotoPickerProps = {
   scopeId: string;
   onSelect?: (id: string) => void;
   onConfirm?: (ids: string[]) => Promise<void> | void;
@@ -42,6 +46,8 @@ type PhotoPickerProps = {
   /** Defaults to photos; pass null when the workflow accepts photos and videos. */
   typeFilter?: "PHOTO" | "VIDEO" | null;
   title?: string;
+  /** The heading is drawn only for screen readers (a dialog already shows its title). */
+  hideHeading?: boolean;
   initialFilters?: AssetUserFilter;
   lockedFields?: readonly AssetUserFilterKey[];
 };
@@ -53,6 +59,7 @@ function PhotoPickerContent({
   confirmLabel,
   isConfirming = false,
   title,
+  hideHeading = false,
   initialFilters,
   lockedFields,
 }: PhotoPickerContentProps): React.JSX.Element {
@@ -104,11 +111,7 @@ function PhotoPickerContent({
       {
         id: "confirm-photo-picker",
         label: confirmLabel ?? t("assets.photoPicker.confirm", "Add selected"),
-        icon: isConfirming ? (
-          <span className="loading loading-spinner loading-xs" />
-        ) : (
-          <Check className="size-4" />
-        ),
+        icon: <Check className="size-4" />,
         disabled: context.selectedAssetIds.length === 0 || isConfirming,
         onRun: async () => {
           await onConfirm(context.selectedAssetIds);
@@ -118,48 +121,67 @@ function PhotoPickerContent({
     ];
   }, [confirmLabel, isConfirming, onConfirm, selectionMode, t]);
 
+  const heading =
+    title ??
+    t("collections.createModal.coverPicker.title", {
+      defaultValue: "Pick a photo",
+    });
+
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-base-100">
-      <AssetsPageHeader
-        sortBy={sortBy}
-        onSortByChange={setSortBy}
-        filter={userFilter}
-        constraint={constraint}
-        onFiltersChange={setUserFilter}
-        browseItems={browseItems}
-        title={
-          title ??
-          t("collections.createModal.coverPicker.title", {
-            defaultValue: "Pick a photo",
-          })
-        }
-        icon={<ImageIcon className="h-6 w-6 text-primary" />}
-        bulkActions={pickerBulkActions}
-        hiddenBulkActions={[
-          "set-rating",
-          "set-liked",
-          "stack-selected",
-          "add-tags",
-          "add-to-album",
-          "download",
-          "delete-assets",
-        ]}
-      />
-      <div className="custom-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
-        <SquareGallery
-          browseGroups={browseGroups}
-          openCarousel={() => {}}
-          onLoadMore={fetchMore}
-          hasMore={hasMore}
-          isLoadingMore={isLoadingMore}
-          isLoading={isLoading && browseItems.length === 0}
-          columns={5}
-          render3DCard={false}
+    <div className="flex h-full min-h-0 flex-col overflow-hidden">
+      <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-4 py-3">
+        <h2 className={hideHeading ? "sr-only" : "min-w-0 flex-1 truncate text-body font-medium"}>
+          {heading}
+        </h2>
+        {hideHeading ? <span className="flex-1" /> : null}
+        <BrowseHeaderControls
+          sortBy={sortBy}
+          onSortByChange={setSortBy}
+          filter={userFilter}
+          constraint={constraint}
+          onFiltersChange={setUserFilter}
+          selectHidden
         />
+      </div>
+      {pickerBulkActions ? (
+        <div className="shrink-0 px-4 pb-3">
+          <AssetsSelectionBar
+            browseItems={browseItems}
+            bulkActions={pickerBulkActions}
+            hiddenBulkActions={HIDDEN_PICKER_ACTIONS}
+          />
+        </div>
+      ) : null}
+      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4">
+        {isLoading && browseItems.length === 0 ? (
+          <PhotosLoadingSkeleton />
+        ) : (
+          <SquareGallery
+            browseGroups={browseGroups}
+            openCarousel={() => {}}
+            onLoadMore={fetchMore}
+            hasMore={hasMore}
+            isLoadingMore={isLoadingMore}
+            isLoading={isLoading && browseItems.length === 0}
+            columns={5}
+            emptyStateTitle={t("assets.all.emptyTitle")}
+            emptyStateDescription={t("assets.all.emptyDescription")}
+          />
+        )}
       </div>
     </div>
   );
 }
+
+const HIDDEN_PICKER_ACTIONS = [
+  "set-rating",
+  "set-liked",
+  "stack-selected",
+  "add-tags",
+  "add-to-album",
+  "download",
+  "delete-assets",
+] as const;
 
 export default function PhotoPicker({
   scopeId,
@@ -170,6 +192,7 @@ export default function PhotoPicker({
   isConfirming = false,
   typeFilter = "PHOTO",
   title,
+  hideHeading,
   initialFilters,
   lockedFields = DEFAULT_LOCKED_FIELDS,
 }: PhotoPickerProps): React.JSX.Element {
@@ -201,9 +224,33 @@ export default function PhotoPicker({
         confirmLabel={confirmLabel}
         isConfirming={isConfirming}
         title={title}
+        hideHeading={hideHeading}
         initialFilters={pickerInitialFilters}
         lockedFields={pickerLockedFields}
       />
     </AssetBrowserScope>
+  );
+}
+
+type PhotoPickerDialogProps = Omit<PhotoPickerProps, "title"> & {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** The dialog's title. */
+  title: string;
+};
+
+/** The picker in a `Dialog`: a large dialog around the same wall, one asset to choose. */
+export function PhotoPickerDialog({
+  open,
+  onOpenChange,
+  title,
+  ...pickerProps
+}: PhotoPickerDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} title={title} size="lg" hideCancel>
+      <div className="h-[60dvh] min-h-0 overflow-hidden rounded-lg border border-border">
+        <PhotoPicker {...pickerProps} title={title} hideHeading />
+      </div>
+    </Dialog>
   );
 }

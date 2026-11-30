@@ -1,6 +1,8 @@
+import { ImageOff } from "lucide-react";
+import { SegmentedControl, IconButton, Spinner } from "@lumilio/ui";
 import { $api } from "@/lib/http-commons/queryClient";
 import { AssetAvailabilityNotice } from "../AssetAvailabilityNotice";
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MediaPlayer, MediaProvider, type MediaPlayerInstance } from "@vidstack/react";
 import { useSearchParams } from "react-router-dom";
 
@@ -12,6 +14,7 @@ import "@vidstack/react/player/styles/base.css";
 import "@vidstack/react/player/styles/default/theme.css";
 import "@vidstack/react/player/styles/default/layouts/video.css";
 import "@vidstack/react/player/styles/default/layouts/audio.css";
+import "./player.css";
 
 import {
   defaultLayoutIcons,
@@ -32,6 +35,10 @@ interface MediaViewerProps {
   onSelectedAssetChange?: (assetId: string) => void;
   /** Optional start time in milliseconds (e.g. semantic search best frame). */
   startTimeMs?: number;
+  /** Receives the still image element, so the viewer can move it to and from its tile. */
+  imageRef?: (image: HTMLImageElement | null) => void;
+  /** Called when the still image has loaded, with the element at its final place. */
+  onImageLoad?: (image: HTMLImageElement) => void;
 }
 
 /**
@@ -50,6 +57,8 @@ const MediaViewer: React.FC<MediaViewerProps> = ({
   selectedAssetId: controlledSelectedAssetId,
   onSelectedAssetChange,
   startTimeMs: startTimeMsProp,
+  imageRef,
+  onImageLoad,
 }) => {
   const { t } = useI18n();
   const [searchParams] = useSearchParams();
@@ -86,7 +95,6 @@ const MediaViewer: React.FC<MediaViewerProps> = ({
   );
   const [internalSelectedAssetId, setInternalSelectedAssetId] = useState(asset.asset_id);
   const selectedAssetId = controlledSelectedAssetId ?? internalSelectedAssetId;
-  const componentTabGroupName = useId();
 
   useEffect(() => {
     if (controlledSelectedAssetId !== undefined) return;
@@ -100,6 +108,14 @@ const MediaViewer: React.FC<MediaViewerProps> = ({
     }
     onSelectedAssetChange?.(assetId);
   };
+
+  const setImage = useCallback(
+    (image: HTMLImageElement | null) => {
+      imageRef?.(image);
+      if (image?.complete && image.naturalWidth > 0) onImageLoad?.(image);
+    },
+    [imageRef, onImageLoad],
+  );
 
   const { videoRef, isPlaying, handlePlay, handleStop, handleEnded } = useLivePhotoPlayback();
   const playLivePhoto = () => {
@@ -131,8 +147,8 @@ const MediaViewer: React.FC<MediaViewerProps> = ({
   );
   if (isActive && availability.isPending)
     return (
-      <div className="flex h-full items-center justify-center">
-        <span className="loading loading-spinner" />
+      <div className="flex h-full w-full items-center justify-center text-on-media-muted">
+        <Spinner size={24} />
       </div>
     );
   if (availability.isError)
@@ -147,9 +163,10 @@ const MediaViewer: React.FC<MediaViewerProps> = ({
   // ── Regular audio player ───────────────────────────────────────────────────
   if (audioAsset && webAudioUrl) {
     return (
-      <div className={`flex h-screen w-screen items-center justify-center p-4 ${className}`}>
-        <div className="w-full max-w-2xl rounded-2xl border border-white/10 bg-black/35 p-4 shadow-2xl backdrop-blur-md sm:p-8 swiper-no-swiping">
+      <div className={`flex h-full w-full items-center justify-center p-6 ${className}`}>
+        <div className="w-full max-w-2xl swiper-no-swiping">
           <MediaPlayer
+            className="lm-player lm-audio"
             title={
               asset.original_filename ||
               t("assets.mediaViewer.audio_title", { defaultValue: "Audio" })
@@ -173,9 +190,10 @@ const MediaViewer: React.FC<MediaViewerProps> = ({
   // ── Regular video player ───────────────────────────────────────────────────
   if (videoAsset && webVideoUrl) {
     return (
-      <div className={`h-screen w-screen flex items-center justify-center ${className}`}>
-        <div className="w-full max-w-6xl h-auto max-h-[90vh] swiper-no-swiping">
+      <div className={`flex h-full w-full items-center justify-center p-6 ${className}`}>
+        <div className="max-h-full w-full max-w-6xl swiper-no-swiping">
           <MediaPlayer
+            className="lm-player"
             ref={videoPlayerRef}
             title={asset.original_filename || t("assets.mediaViewer.video_title")}
             src={webVideoUrl}
@@ -199,34 +217,18 @@ const MediaViewer: React.FC<MediaViewerProps> = ({
   // ── Photo display (with optional Live Photo overlay) ────────────────────────
   if (imageUrl) {
     return (
-      <div className={`h-screen w-screen flex items-center justify-center p-4 ${className}`}>
-        {/*
-          Inner wrapper sizes itself to the rendered image, not the viewport.
-          This ensures the Live Photo button is anchored to the image corner,
-          not the top-left of the full screen (which would overlap the close btn).
-        */}
-        <div
-          className="relative"
-          style={{
-            maxHeight: `calc(100vh - 2rem)`,
-            maxWidth: `calc(100vw - 2rem)`,
-            // Let the div shrink-wrap to the img's intrinsic size.
-            // `inline-flex` collapses to content width/height.
-            display: "inline-flex",
-          }}
-        >
-          {/* Still image */}
+      <div className={`flex h-full w-full items-center justify-center p-6 ${className}`}>
+        {/* The wrapper shrink-wraps the image so controls anchor to the picture, not the stage. */}
+        <div className="relative inline-flex max-h-full max-w-full">
           <img
+            ref={setImage}
             src={imageUrl}
             alt={asset.original_filename || t("assets.mediaViewer.asset_alt_text")}
-            style={{
-              maxHeight: `calc(100vh - 2rem)`,
-              maxWidth: `calc(100vw - 2rem)`,
-            }}
-            className="block object-contain select-none"
+            onLoad={(event) => onImageLoad?.(event.currentTarget)}
+            className="block max-h-full max-w-full object-contain select-none"
           />
 
-          {/* Live Photo motion video — fades in on hover, hidden otherwise */}
+          {/* Live Photo motion video: fades in while the button is held or hovered. */}
           {isLivePhoto && livePhotoVideoUrl && (
             <video
               ref={videoRef}
@@ -235,74 +237,48 @@ const MediaViewer: React.FC<MediaViewerProps> = ({
               playsInline
               preload={isActive ? "auto" : "metadata"}
               onEnded={handleEnded}
-              style={{
-                maxHeight: `calc(100vh - 2rem)`,
-                maxWidth: `calc(100vw - 2rem)`,
-              }}
               className={[
-                "absolute inset-0 w-full h-full object-contain",
-                "select-none pointer-events-none",
-                "transition-opacity duration-150 ease-in",
+                "absolute inset-0 h-full w-full object-contain",
+                "pointer-events-none select-none",
+                "transition-opacity duration-base ease-enter",
                 isPlaying ? "opacity-100" : "opacity-0",
               ].join(" ")}
             />
           )}
 
           {visualComponents.length > 1 && (
-            <div
-              role="tablist"
+            <SegmentedControl
+              size="sm"
               aria-label={t("assets.mediaViewer.componentTabs", {
                 defaultValue: "Media components",
               })}
-              className="tabs tabs-box absolute top-2.5 right-2.5 z-10 shadow-lg"
-            >
-              {visualComponents.map((component) => {
-                const label =
+              className="absolute top-2 right-2 bg-scrim"
+              value={selectedAssetId}
+              onValueChange={selectAsset}
+              options={visualComponents.map((component) => ({
+                value: component.asset_id ?? "",
+                label:
                   component.relation === "raw_original"
                     ? t("assets.mediaViewer.componentRaw", { defaultValue: "RAW" })
-                    : t("assets.mediaViewer.componentJpeg", { defaultValue: "JPEG" });
-                return (
-                  <input
-                    key={component.asset_id}
-                    type="radio"
-                    name={componentTabGroupName}
-                    className="tab"
-                    aria-label={label}
-                    checked={selectedAssetId === component.asset_id}
-                    onChange={() => selectAsset(component.asset_id)}
-                  />
-                );
-              })}
-            </div>
+                    : t("assets.mediaViewer.componentJpeg", { defaultValue: "JPEG" }),
+              }))}
+            />
           )}
 
-          {/* Live Photo icon button — anchored to the image's top-left corner */}
           {isLivePhoto && (
-            <button
-              type="button"
+            <IconButton
+              onMedia
+              size="sm"
+              tooltip={false}
+              pressed={isPlaying}
+              label={t("assets.livePhoto.playButton", { defaultValue: "Play Live Photo" })}
+              icon={<LivePhotos className="size-4" />}
               onPointerEnter={playLivePhoto}
               onPointerLeave={stopLivePhoto}
               onPointerDown={playLivePhoto}
               onPointerUp={stopLivePhoto}
-              aria-label={t("assets.livePhoto.playButton", {
-                defaultValue: "Play Live Photo",
-              })}
-              title={t("assets.livePhoto.playButton", {
-                defaultValue: "Play Live Photo",
-              })}
-              className={[
-                "absolute top-2.5 left-2.5 z-10",
-                "flex items-center justify-center",
-                "rounded-full border border-white/25 bg-black/55 p-2",
-                "backdrop-blur-md shadow-lg",
-                "transition-colors duration-200",
-                "hover:bg-black/75 hover:border-white/45",
-                "active:scale-95 select-none",
-                isPlaying ? "text-white" : "text-white/75",
-              ].join(" ")}
-            >
-              <LivePhotos className="size-4" />
-            </button>
+              className="absolute top-2 left-2 bg-scrim"
+            />
           )}
         </div>
       </div>
@@ -311,15 +287,18 @@ const MediaViewer: React.FC<MediaViewerProps> = ({
 
   // ── Fallback for unsupported or missing media ─────────────────────────────
   return (
-    <div className={`w-full h-full flex items-center justify-center text-white ${className}`}>
-      <div className="text-center">
-        <div className="text-xl mb-2">{t("assets.mediaViewer.media_not_available")}</div>
-        <div className="text-sm opacity-70">
+    <div
+      className={`flex h-full w-full items-center justify-center p-6 text-on-media ${className}`}
+    >
+      <div className="flex flex-col items-start gap-1">
+        <ImageOff className="mb-2 size-5 text-on-media-muted" aria-hidden />
+        <p className="text-title">{t("assets.mediaViewer.media_not_available")}</p>
+        <p className="text-body text-on-media-muted">
           {asset.original_filename || t("assets.mediaViewer.unknown_file")}
-        </div>
-        <div className="text-xs opacity-50 mt-1">
+        </p>
+        <p className="text-caption text-on-media-muted">
           {asset.mime_type || asset.type || t("assets.mediaViewer.unknown_type")}
-        </div>
+        </p>
       </div>
     </div>
   );

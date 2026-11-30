@@ -32,15 +32,15 @@ export const MediaCompositionBadges = memo(function MediaCompositionBadges({
 
   return (
     <div
-      className={`pointer-events-none absolute left-3 flex flex-wrap gap-1 ${
-        offsetTop ? "top-10" : "top-3"
+      className={`pointer-events-none absolute left-1.5 flex flex-wrap gap-1 ${
+        offsetTop ? "top-8" : "top-1.5"
       }`}
       aria-label={t("assets.mediaThumbnail.composition_sr_only", "Media composition")}
     >
       {labels.map((label) => (
         <span
           key={label}
-          className="rounded-full border border-white/15 bg-black/55 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white backdrop-blur-sm"
+          className="rounded-sm bg-scrim px-1.5 text-caption text-on-media"
         >
           {label}
         </span>

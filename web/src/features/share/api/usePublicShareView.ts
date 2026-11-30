@@ -15,7 +15,12 @@ export interface PublicShareViewResult {
   total: number;
   isLoading: boolean;
   isLoadingMore: boolean;
+  /** The asset list failed to load (the share itself resolved). */
+  isAssetsError: boolean;
+  /** The last "load more" request failed. */
+  isLoadMoreError: boolean;
   hasMore: boolean;
+  refetchAssets: () => void;
   fetchMore: () => Promise<void>;
 }
 
@@ -82,6 +87,9 @@ export function usePublicShareView(token: string | undefined): PublicShareViewRe
     total,
     isLoading: enabled && (metadataQuery.isLoading || assetsQuery.isLoading),
     isLoadingMore: assetsQuery.isFetchingNextPage,
+    isAssetsError: assetsQuery.isError && !assetsQuery.isFetchNextPageError,
+    isLoadMoreError: assetsQuery.isFetchNextPageError,
+    refetchAssets: () => void assetsQuery.refetch(),
     hasMore: assetsQuery.hasNextPage ?? false,
     fetchMore,
   };

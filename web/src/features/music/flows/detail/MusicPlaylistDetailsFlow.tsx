@@ -1,27 +1,46 @@
-import { useMusicFeedback } from "../../state/useMusicFeedback";
 import { useEffect, useState, type FormEvent } from "react";
-import { ListMusic, Play, Save, Shuffle } from "lucide-react";
+import { MoreHorizontal, Pencil, Play, Shuffle, Trash2 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
-
-import { useI18n } from "@/lib/i18n";
-import Modal from "@/components/ui/Modal";
+import {
+  Alert,
+  Button,
+  ConfirmDialog,
+  Dialog,
+  Field,
+  IconButton,
+  Input,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  Table,
+  TableBody,
+  TableCell,
+  TableRow,
+  Textarea,
+} from "@lumilio/ui";
+import { CollectionState, EmptyState } from "@/components/collection";
+import { PageHeader, TablePage } from "@/components/page";
 import { useBreadcrumbs } from "@/components/breadcrumbs";
+import { useI18n } from "@/lib/i18n";
 import { useMusicPlaylist, useMusicPlaylistEntries, useMusicMutations } from "../../api/useMusic";
-import MusicArtwork from "../../components/MusicArtwork";
-import MusicTrackList from "../../components/MusicTrackList";
+import MusicDetailStatus from "../../components/MusicDetailStatus";
 import MusicPagination from "../../components/MusicPagination";
-import MusicDetailToolbar from "../../components/MusicDetailToolbar";
-import type { MusicSortValue } from "../../components/MusicSortDropdown";
+import MusicSortMenu, { type MusicSortValue } from "../../components/MusicSortMenu";
+import MusicTrackTable from "../../components/MusicTrackTable";
 import { trackAlbum, trackArtist, trackTitle } from "../../model/music";
+import { useMusicFeedback } from "../../state/useMusicFeedback";
 import { useMusicPlayer } from "../../state/MusicPlayerProvider";
 
+const PAGE_SIZE = 50;
+
+/** A Playlist: a typographic header, then its entries as a table that can be reordered. */
 export default function MusicPlaylistDetailsFlow() {
   const { t } = useI18n();
   const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [sort, setSort] = useState<MusicSortValue>("");
   const [offset, setOffset] = useState(0);
-  const [entrySearch, setEntrySearch] = useState("");
-  const { run, feedback } = useMusicFeedback();
+  const { run, reset, status, message, pending, feedback } = useMusicFeedback();
   const { playlistId } = useParams<{ playlistId: string }>();
   const playlistQuery = useMusicPlaylist(playlistId);
   const entriesQuery = useMusicPlaylistEntries(playlistId);
@@ -39,18 +58,10 @@ export default function MusicPlaylistDetailsFlow() {
     { label: playlist?.title || t("music.views.playlists", "Playlists") },
   ]);
   const entries = entriesQuery.data?.items ?? [];
-  // Available (resolved) playlist entries matching the in-list search. The
-  // shared MusicTrackList renders these as a unified Tracks-style list; the
-  // entry-level search-hide and unavailable (no track) fallback are handled
-  // here / outside the list per the shared component's contract.
+  // Available (resolved) playlist entries. Entries without a track are
+  // listed separately as unavailable.
   const renderEntries = entries.filter((entry) => {
     if (!entry.track) return false;
-    if (entrySearch) {
-      const text = [entry.track?.title, entry.track?.artist_name, entry.saved_title]
-        .join(" ")
-        .toLocaleLowerCase();
-      if (!text.includes(entrySearch.toLocaleLowerCase())) return false;
-    }
     return true;
   });
   // Sort the *entries* (not just the tracks) so the entry id stays aligned with
@@ -81,20 +92,15 @@ export default function MusicPlaylistDetailsFlow() {
           return keyA.localeCompare(keyB);
         });
 
-  const unavailableEntries = entries.filter(
-    (entry) =>
-      !entry.track &&
-      (!entrySearch ||
-        entry.saved_title?.toLocaleLowerCase().includes(entrySearch.toLocaleLowerCase())),
-  );
+  const unavailableEntries = entries.filter((entry) => !entry.track);
   useEffect(() => {
     setOffset((previous) =>
-      Math.min(previous, Math.max(0, Math.ceil(orderedEntries.length / 50) - 1) * 50),
+      Math.min(previous, Math.max(0, Math.ceil(orderedEntries.length / PAGE_SIZE) - 1) * PAGE_SIZE),
     );
   }, [orderedEntries.length]);
-  const pageEntries = orderedEntries.slice(offset, offset + 50);
+  const pageEntries = orderedEntries.slice(offset, offset + PAGE_SIZE);
   const pageTracks = pageEntries.map((entry) => entry.track!);
-  useEffect(() => setOffset(0), [playlist?.playlist_id, sort, entrySearch]);
+  useEffect(() => setOffset(0), [playlist?.playlist_id, sort]);
 
   useEffect(() => {
     if (!playlist) return;
@@ -102,29 +108,40 @@ export default function MusicPlaylistDetailsFlow() {
     setDescription(playlist.description ?? "");
   }, [playlist]);
 
-  if (playlistQuery.isPending || entriesQuery.isPending)
+  useEffect(() => {
+    if (!playlist) return;
+    setTitle(playlist.title ?? "");
+    setDescription(playlist.description ?? "");
+  }, [playlist]);
+
+  if (
+    playlistQuery.isPending ||
+    entriesQuery.isPending ||
+    playlistQuery.isError ||
+    entriesQuery.isError ||
+    !playlist
+  )
     return (
-      <div className="flex h-full items-center justify-center">
-        <span className="loading loading-spinner loading-md text-primary" />
-      </div>
-    );
-  if (playlistQuery.isError || entriesQuery.isError || !playlist)
-    return (
-      <div className="p-6">
-        <div className="alert alert-error">
-          {t("music.detail.error", "This music item could not be loaded.")}
-        </div>
-      </div>
+      <MusicDetailStatus
+        title={t("music.playlist.label", "Playlist")}
+        status={playlistQuery.isPending || entriesQuery.isPending ? "loading" : "error"}
+        onRetry={() => {
+          void playlistQuery.refetch();
+          void entriesQuery.refetch();
+        }}
+      />
     );
 
-  const save = async (event: FormEvent<HTMLFormElement>) => {
+  const save = (event: FormEvent) => {
     event.preventDefault();
-    await updatePlaylist.mutateAsync({
-      params: { path: { id: playlist.playlist_id ?? "" } },
-      body: { title, description, revision: playlist.revision },
+    void run(async () => {
+      await updatePlaylist.mutateAsync({
+        params: { path: { id: playlist.playlist_id ?? "" } },
+        body: { title, description, revision: playlist.revision },
+      });
+      await invalidateMusic();
+      setEditing(false);
     });
-    await invalidateMusic();
-    setEditing(false);
   };
 
   const removeTrack = async (entryId: string) => {
@@ -155,192 +172,189 @@ export default function MusicPlaylistDetailsFlow() {
     await invalidateMusic();
   };
 
-  const removePlaylist = async () => {
-    if (
-      !playlist.playlist_id ||
-      !window.confirm(
-        t("music.playlist.confirmDelete", "Delete this playlist? The audio files will be kept."),
-      )
-    )
-      return;
-    await deletePlaylist.mutateAsync({ params: { path: { id: playlist.playlist_id } } });
-    await invalidateMusic();
-    void navigate("/music?view=playlists", { replace: true });
-  };
+  const removePlaylist = () =>
+    void run(async () => {
+      if (!playlist.playlist_id) return;
+      await deletePlaylist.mutateAsync({ params: { path: { id: playlist.playlist_id } } });
+      await invalidateMusic();
+      setDeleting(false);
+      void navigate("/music?view=playlists", { replace: true });
+    });
+
+  const source = { kind: "playlist", id: playlist.playlist_id ?? "" } as const;
 
   return (
-    <div className="music-browse music-scroll">
-      {feedback}
-      <MusicDetailToolbar
-        editLabel={t("music.playlist.edit", "Edit playlist")}
-        onEdit={() => setEditing(!editing)}
-        moreActions={[
-          {
-            label: t("music.playlist.delete", "Delete playlist"),
-            onSelect: () => {
-              void run(removePlaylist);
-            },
-            danger: true,
-          },
-        ]}
-        sort={sort}
-        onSortChange={setSort}
-        sortEmptyLabel={t("music.playlist.entryHeading", "Playlist order")}
-        search={{
-          value: entrySearch,
-          onChange: setEntrySearch,
-          placeholder: t("music.searchTracks", "Search tracks"),
-          ariaLabel: t("music.searchTracks", "Search tracks"),
-        }}
-      />
-      <div className="music-detail-hero playlist">
-        <div className="music-detail-placeholder">
-          <MusicArtwork assetId={playlist.cover_asset_id} alt={playlist.title ?? ""} size="cover" />
-        </div>
-        <div>
-          <h1>{playlist.title}</h1>
-          <p className="text-sm opacity-60">
-            {entries.length} {t("music.tracks.count", "tracks")}
-          </p>
-          {playlist.description && (
-            <p className="mt-4 text-sm opacity-60">{playlist.description}</p>
-          )}
-          <div className="music-detail-actions">
-            <button
-              type="button"
-              className="btn btn-ghost btn-circle"
-              aria-label={t("music.player.shuffle", "Shuffle")}
-              aria-pressed={shuffle}
-              onClick={() => {
-                if (!shuffle) toggleShuffle();
-                void playSource({ kind: "playlist", id: playlist.playlist_id });
-              }}
-            >
-              <Shuffle className="size-4" />
-            </button>
-            <button
-              className="btn btn-primary"
-              disabled={!entries.length}
-              onClick={() => void playSource({ kind: "playlist", id: playlist.playlist_id })}
-            >
-              <Play className="size-4" fill="currentColor" />
-              {t("music.player.play", "Play")}
-            </button>
-          </div>
-        </div>
-      </div>
-      <div className="w-full">
-        <div className="w-full space-y-6">
-          <Modal
-            open={editing}
-            onClose={() => setEditing(false)}
-            title={t("music.playlist.edit", "Edit playlist")}
-            icon={<ListMusic className="size-5" />}
-            size="sm"
-            footer={
+    <TablePage
+      header={
+        <div className="flex flex-col gap-2">
+          <PageHeader
+            eyebrow={t("music.playlist.label", "Playlist")}
+            title={playlist.title}
+            count={entries.length}
+            facts={playlist.description || undefined}
+            actions={
               <>
-                <button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>
-                  {t("common.cancel", "Cancel")}
-                </button>
-                <button
-                  type="submit"
-                  form="edit-playlist-form"
-                  className="btn btn-primary"
-                  disabled={updatePlaylist.isPending}
+                <MusicSortMenu
+                  sort={sort}
+                  onSortChange={setSort}
+                  emptyLabel={t("music.playlist.entryHeading", "Playlist order")}
+                />
+                <IconButton
+                  label={t("music.player.shuffle", "Shuffle")}
+                  pressed={shuffle}
+                  icon={<Shuffle />}
+                  onClick={() => {
+                    if (!shuffle) toggleShuffle();
+                    void playSource(source);
+                  }}
+                />
+                <Menu
+                  align="end"
+                  trigger={
+                    <IconButton
+                      label={t("music.actions.more", "More options")}
+                      icon={<MoreHorizontal />}
+                    />
+                  }
                 >
-                  <Save className="size-4" />
-                  {t("music.actions.save", "Save changes")}
-                </button>
+                  <MenuItem
+                    icon={<Pencil />}
+                    onSelect={() => {
+                      reset();
+                      setEditing(true);
+                    }}
+                  >
+                    {t("music.playlist.edit", "Edit playlist")}
+                  </MenuItem>
+                  <MenuSeparator />
+                  <MenuItem
+                    danger
+                    icon={<Trash2 />}
+                    onSelect={() => {
+                      reset();
+                      setDeleting(true);
+                    }}
+                  >
+                    {t("music.playlist.delete", "Delete playlist")}
+                  </MenuItem>
+                </Menu>
+                <Button
+                  variant="ink"
+                  leadingIcon={<Play fill="currentColor" />}
+                  disabled={!entries.length}
+                  onClick={() => void playSource(source)}
+                >
+                  {t("music.player.play", "Play")}
+                </Button>
               </>
             }
-          >
-            <form
-              id="edit-playlist-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void run(() => save(event));
-              }}
-              className="grid gap-4 p-4 sm:p-6"
-            >
-              <label className="grid gap-2">
-                <span className="text-sm font-medium text-base-content/70">
-                  {t("music.fields.playlistTitle", "Playlist title")}
-                </span>
-                <input
-                  className="input input-bordered w-full"
-                  value={title}
-                  onChange={(event) => setTitle(event.target.value)}
-                  required
-                />
-              </label>
-              <label className="grid gap-2">
-                <span className="text-sm font-medium text-base-content/70">
-                  {t("music.fields.description", "Description")}
-                </span>
-                <textarea
-                  className="textarea textarea-bordered w-full min-h-24"
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                />
-              </label>
-            </form>
-          </Modal>
-          <section>
-            {unavailableEntries.map((entry) => (
-              <div
-                key={entry.entry_id}
-                className="flex items-center justify-between gap-3 p-3 text-sm opacity-60"
-              >
-                <span>
-                  {entry.saved_title} · {t("music.queue.unavailable", "Unavailable")}
-                </span>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  disabled={removeEntry.isPending}
-                  onClick={() => void run(() => removeTrack(entry.entry_id ?? ""))}
-                >
-                  {t("music.playlist.remove", "Remove entry")}
-                </button>
-              </div>
-            ))}
-            {renderEntries.length === 0 && unavailableEntries.length === 0 ? (
-              <p className="p-5 text-sm text-base-content/60">
-                {entrySearch
-                  ? t("music.search.empty", "No matching tracks")
-                  : t("music.playlist.empty", "This playlist has no entries yet.")}
-              </p>
-            ) : (
-              <>
-                <MusicTrackList
-                  tracks={pageTracks}
-                  source={{ kind: "playlist", id: playlist.playlist_id ?? "" }}
-                  getEntryId={(_, i) => pageEntries[i].entry_id}
-                  onRemove={(i) => void run(() => removeTrack(pageEntries[i].entry_id ?? ""))}
-                  sortable={
-                    sort === "" && !entrySearch
-                      ? {
-                          getKey: (_, i) => pageEntries[i].entry_id ?? String(i),
-                          onReorder: (activeId, overId) =>
-                            void run(() => handleReorder(activeId, overId)),
-                        }
-                      : undefined
-                  }
-                />
-                {orderedEntries.length > 50 && (
-                  <MusicPagination
-                    offset={offset}
-                    pageSize={50}
-                    total={orderedEntries.length}
-                    onPrevious={() => setOffset(Math.max(0, offset - 50))}
-                    onNext={() => setOffset(offset + 50)}
-                  />
-                )}
-              </>
-            )}
-          </section>
+          />
+          {feedback}
         </div>
-      </div>
-    </div>
+      }
+    >
+      <CollectionState
+        status={renderEntries.length === 0 && unavailableEntries.length === 0 ? "empty" : "ready"}
+        empty={
+          <EmptyState
+            icon="music"
+            title={t("music.playlist.empty", "This playlist has no entries yet.")}
+          />
+        }
+        error={{}}
+      >
+        {unavailableEntries.length > 0 ? (
+          <div className="mb-4">
+            <Table aria-label={t("music.queue.unavailable", "Unavailable")}>
+              <TableBody>
+                {unavailableEntries.map((entry) => (
+                  <TableRow key={entry.entry_id}>
+                    <TableCell className="text-fg-muted">{entry.saved_title}</TableCell>
+                    <TableCell muted className="w-32">
+                      {t("music.queue.unavailable", "Unavailable")}
+                    </TableCell>
+                    <TableCell align="right" className="w-40">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={removeEntry.isPending}
+                        onClick={() => void run(() => removeTrack(entry.entry_id ?? ""))}
+                      >
+                        {t("music.playlist.remove", "Remove entry")}
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        ) : null}
+        {pageTracks.length > 0 ? (
+          <MusicTrackTable
+            tracks={pageTracks}
+            source={source}
+            indexOffset={offset}
+            getEntryId={(_, i) => pageEntries[i].entry_id}
+            onRemove={(i) => void run(() => removeTrack(pageEntries[i].entry_id ?? ""))}
+            sortable={
+              sort === ""
+                ? {
+                    getKey: (_, i) => pageEntries[i].entry_id ?? String(i),
+                    onReorder: (activeId, overId) =>
+                      void run(() => handleReorder(activeId, overId)),
+                  }
+                : undefined
+            }
+          />
+        ) : null}
+        {orderedEntries.length > PAGE_SIZE ? (
+          <MusicPagination
+            offset={offset}
+            pageSize={PAGE_SIZE}
+            total={orderedEntries.length}
+            onPrevious={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+            onNext={() => setOffset(offset + PAGE_SIZE)}
+          />
+        ) : null}
+      </CollectionState>
+      <Dialog
+        open={editing}
+        onOpenChange={setEditing}
+        title={t("music.playlist.edit", "Edit playlist")}
+        size="sm"
+        dismissible={!pending}
+        error={status === "error" ? <Alert tone="danger">{message}</Alert> : undefined}
+        primaryAction={{
+          label: t("music.actions.save", "Save changes"),
+          type: "submit",
+          form: "edit-playlist-form",
+          pending,
+          disabled: !title.trim(),
+        }}
+      >
+        <form id="edit-playlist-form" onSubmit={save} className="flex flex-col gap-4">
+          <Field label={t("music.fields.playlistTitle", "Playlist title")} required>
+            <Input value={title} onChange={(event) => setTitle(event.target.value)} />
+          </Field>
+          <Field label={t("music.fields.description", "Description")}>
+            <Textarea
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+            />
+          </Field>
+        </form>
+      </Dialog>
+      <ConfirmDialog
+        open={deleting}
+        onOpenChange={setDeleting}
+        title={t("music.playlist.deleteTitle", "Delete this playlist?")}
+        description={t("music.playlist.confirmDelete", "The audio files will be kept.")}
+        confirmLabel={t("music.playlist.delete", "Delete playlist")}
+        tone="danger"
+        pending={pending}
+        error={status === "error" ? <Alert tone="danger">{message}</Alert> : undefined}
+        onConfirm={removePlaylist}
+      />
+    </TablePage>
   );
 }

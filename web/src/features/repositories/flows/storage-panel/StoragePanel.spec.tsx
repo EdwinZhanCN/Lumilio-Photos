@@ -12,6 +12,13 @@ import "@/styles/App.css";
 
 const GIB = 1024 ** 3;
 
+/**
+ * Asserts on the text an element holds. Browser Mode's `toHaveTextContent` takes
+ * a string only and then matches the whole text, so containment is polled here.
+ */
+const textOf = (locator: { element(): Element }) =>
+  expect.poll(() => locator.element().textContent ?? "");
+
 const storageViewFixture = {
   observed_at: "2026-09-19T00:00:00Z",
   capacity_groups: [
@@ -289,15 +296,11 @@ test("opens with a sentence that says what needs the person, then the attention 
 
   await expect.element(screen.getByText("Family Archive", { exact: true }).first()).toBeVisible();
   const sentence = screen.getByRole("status").first();
-  await expect
-    .element(sentence)
-    .toHaveTextContent(t("storagePanel.status.repositoriesOffline", { count: 1 }));
-  await expect
-    .element(sentence)
-    .toHaveTextContent(t("storagePanel.status.assetsMissing", { count: 2 }));
+  await textOf(sentence).toContain(t("storagePanel.status.repositoriesOffline", { count: 1 }));
+  await textOf(sentence).toContain(t("storagePanel.status.assetsMissing", { count: 2 }));
   // The reachable half of the sentence is not said while a Repository is offline.
-  await expect.element(sentence).not.toHaveTextContent(t("storagePanel.status.reachable"));
-  await expect.element(sentence).toHaveTextContent(
+  await textOf(sentence).not.toContain(t("storagePanel.status.reachable"));
+  await textOf(sentence).toContain(
     t("storagePanel.status.checked", {
       time: formatRelativeTime(new Date("2026-09-19T00:00:00Z"), "en"),
     }),
@@ -445,11 +448,12 @@ test("a Storage Location that cannot be removed explains why on the entry itself
     })
     .click();
 
-  const remove = screen.getByRole("menuitem", {
-    name: t("storagePanel.action.removeLocation"),
-  });
-  await expect.element(remove).toHaveAttribute("aria-disabled", "true");
-  await expect.element(remove).toHaveTextContent(t("storagePanel.removeBlocked"));
+  // A withheld entry is inert and keeps the reason on its own second line.
+  const reason = screen.getByText(t("storagePanel.removeBlocked"), { exact: true });
+  await expect.element(reason).toBeVisible();
+  const entry = reason.element().closest('[role="menuitem"]');
+  expect(entry?.getAttribute("aria-disabled")).toBe("true");
+  expect(entry?.textContent).toContain(t("storagePanel.action.removeLocation"));
 });
 
 test("the page header overflow menu holds the secondary and maintenance actions", async () => {
@@ -693,9 +697,7 @@ test("Details opens one Repository's facts in a dialog", async () => {
     .toBeVisible();
   // Held trash and awaiting recovery files are counted here.
   await expect.element(dialog.getByText(t("storagePanel.inspector.trashHeld"))).toBeVisible();
-  await expect
-    .element(dialog)
-    .toHaveTextContent(t("storagePanel.inspector.recoveryItems", { count: 3 }));
+  await textOf(dialog).toContain(t("storagePanel.inspector.recoveryItems", { count: 3 }));
 });
 
 test("removing missing items names the Repository and the consequence before it acts", async () => {
@@ -718,10 +720,10 @@ test("removing missing items names the Repository and the consequence before it 
   await screen.getByRole("menuitem", { name: t("assets.lifecycle.removeMissing") }).click();
 
   const dialog = screen.getByRole("alertdialog");
-  await expect
-    .element(dialog)
-    .toHaveTextContent(t("storagePanel.lifecycle.removeMissingTitle", { name: "Family Archive" }));
-  await expect.element(dialog).toHaveTextContent(t("assets.lifecycle.missingWarning"));
+  await textOf(dialog).toContain(
+    t("storagePanel.lifecycle.removeMissingTitle", { name: "Family Archive" }),
+  );
+  await textOf(dialog).toContain(t("assets.lifecycle.missingWarning"));
   expect(body).toBeUndefined();
   await dialog
     .getByRole("button", {
@@ -1133,15 +1135,14 @@ test("a withheld Storage Location Reconnect shows the Server's reason on the ent
       exact: true,
     })
     .click();
-  const reconnect = screen.getByRole("menuitem", {
-    name: t("storagePanel.action.reconnectLocation", {
-      defaultValue: "Reconnect Storage Location",
-    }),
+  const reason = screen.getByText(t("apiErrors.storage.actionUnavailable.originalAvailable"), {
+    exact: true,
   });
-  await expect.element(reconnect).toHaveAttribute("aria-disabled", "true");
-  await expect
-    .element(reconnect)
-    .toHaveTextContent(t("apiErrors.storage.actionUnavailable.originalAvailable"));
+  await expect.element(reason).toBeVisible();
+  const entry = reason.element().closest('[role="menuitem"]');
+  expect(entry?.getAttribute("aria-disabled")).toBe("true");
+  expect(entry?.textContent).toContain(t("storagePanel.action.reconnectLocation"));
+  await userEvent.keyboard("{Escape}");
 
   await screen
     .getByRole("button", {
@@ -1152,24 +1153,13 @@ test("a withheld Storage Location Reconnect shows the Server's reason on the ent
       exact: true,
     })
     .click();
+  // The Default Storage Location is protected: it offers no Reconnect at all.
   await expect
-    .element(
-      screen.getByRole("menuitem", {
-        name: t("storagePanel.action.removeLocation", { defaultValue: "Remove Storage Location" }),
-        exact: true,
-      }),
-    )
+    .element(screen.getByText(t("storagePanel.removeBlocked"), { exact: true }))
     .toBeVisible();
-  await expect
-    .element(
-      screen.getByRole("menuitem", {
-        name: t("storagePanel.action.reconnectLocation", {
-          defaultValue: "Reconnect Storage Location",
-        }),
-        exact: true,
-      }),
-    )
-    .not.toBeInTheDocument();
+  expect(
+    screen.getByText(t("storagePanel.action.reconnectLocation"), { exact: true }).elements(),
+  ).toHaveLength(0);
 });
 
 // R9: when the Server reports the Location's original as positively
@@ -1393,10 +1383,10 @@ test("the recovery inventory exports and deletes preserved files explicitly", as
       })
       .click();
     const confirmation = screen.getByRole("alertdialog");
-    await expect
-      .element(confirmation)
-      .toHaveTextContent(t("storagePanel.recovery.deleteTitle", { name: "abandoned.part" }));
-    await expect.element(confirmation).toHaveTextContent(t("storagePanel.recovery.deleteWarning"));
+    await textOf(confirmation).toContain(
+      t("storagePanel.recovery.deleteTitle", { name: "abandoned.part" }),
+    );
+    await textOf(confirmation).toContain(t("storagePanel.recovery.deleteWarning"));
     expect(deleted).toEqual([]);
     await confirmation
       .getByRole("button", {
@@ -1406,7 +1396,12 @@ test("the recovery inventory exports and deletes preserved files explicitly", as
       .click();
     await expect.poll(() => deleted).toEqual([stagingItem.id]);
     await expect
-      .element(screen.getByText(t("storagePanel.recovery.disposition.deleted"), { exact: true }))
+      .element(
+        screen.getByRole("cell", {
+          name: t("storagePanel.recovery.disposition.deleted"),
+          exact: true,
+        }),
+      )
       .toBeVisible();
     await expect
       .element(

@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useRef, useState } from "react";
 import {
-  ChevronDown,
   ChevronUp,
   ListMusic,
   Pause,
@@ -12,26 +11,24 @@ import {
   SkipForward,
   Volume2,
   VolumeX,
-  X,
 } from "lucide-react";
-import { useMusicTrack } from "../api/useMusic";
-import MusicWaveform from "./MusicWaveform";
-import MusicRating from "./MusicRating";
-import MusicLyrics from "./MusicLyrics";
-import MusicQueue from "./MusicQueue";
-import MusicLikeButton from "./MusicLikeButton";
-import MusicArtwork from "./MusicArtwork";
+import { IconButton, Slider } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n";
-import { trackArtist, trackTitle } from "../model/music";
+import { useMusicTrack } from "../api/useMusic";
+import { formatMusicDuration, trackArtist, trackTitle } from "../model/music";
 import { useMusicPlayer } from "../state/MusicPlayerProvider";
-import "./MusicLibrary.css";
+import MusicArtwork from "./MusicArtwork";
+import MusicLikeButton from "./MusicLikeButton";
+import MusicNowPlaying, { type NowPlayingTab } from "./MusicNowPlaying";
 
+/**
+ * The player bar: 64 px, docked, full width. The app shell reserves its space.
+ * Progress is the accent line along its top edge.
+ */
 export default function MusicPlayerDock() {
   const { t } = useI18n();
-  const [lyricsOpen, setLyricsOpen] = useState(false);
-  const [queueOpen, setQueueOpen] = useState(false);
+  const [expanded, setExpanded] = useState<NowPlayingTab | null>(null);
   const previousVolume = useRef(0.8);
-  const lyricsDialog = useRef<HTMLDialogElement>(null);
   const {
     current,
     isPlaying,
@@ -49,198 +46,143 @@ export default function MusicPlayerDock() {
     setVolume,
     toggleShuffle,
     cycleRepeat,
-    clear,
     queue,
   } = useMusicPlayer();
   const currentQuery = useMusicTrack(current?.track.track_id);
   const displayTrack = currentQuery.data ?? current?.track;
-  useEffect(() => {
-    if (lyricsOpen) lyricsDialog.current?.showModal();
-    else lyricsDialog.current?.close();
-  }, [lyricsOpen]);
   if (!current && queue.length === 0 && !isLoading && !error) return null;
   const max = duration > 0 ? duration : (current?.track.duration ?? 0);
   const progress = max > 0 ? Math.min(max, currentTime) : 0;
-  const transport = (
-    <div className="music-transport">
-      <button aria-label={t("music.player.previous", "Previous track")} onClick={previous}>
-        <SkipBack fill="currentColor" />
-      </button>
-      <button
-        className="music-transport-play"
-        disabled={!current?.available || isLoading}
-        aria-label={isPlaying ? t("music.player.pause", "Pause") : t("music.player.play", "Play")}
-        onClick={toggle}
-      >
-        {isPlaying ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
-      </button>
-      <button aria-label={t("music.player.next", "Next track")} onClick={next}>
-        <SkipForward fill="currentColor" />
-      </button>
-    </div>
-  );
   return (
     <>
-      {queueOpen && (
-        <section className="music-queue-page fixed inset-x-0 top-16 bottom-16 z-overlay overflow-auto bg-base-100">
-          <div className="flex justify-end">
-            <button
-              className="btn btn-ghost btn-circle"
-              aria-label={t("common.close", "Close")}
-              onClick={() => setQueueOpen(false)}
-            >
-              <X />
-            </button>
-          </div>
-          <MusicQueue />
-          <button
-            className="btn btn-ghost mt-6"
-            onClick={() => {
-              clear();
-              setQueueOpen(false);
-            }}
-          >
-            {t("music.player.close", "Close player")}
-          </button>
-        </section>
-      )}
+      {expanded ? (
+        <MusicNowPlaying
+          tab={expanded}
+          onTabChange={setExpanded}
+          onClose={() => setExpanded(null)}
+          track={displayTrack}
+        />
+      ) : null}
       <section
         aria-label={t("music.player.label", "Music player")}
-        className="music-player fixed inset-x-0 bottom-0 z-overlay bg-base-100/95 backdrop-blur-md"
+        className="fixed inset-x-0 bottom-0 z-overlay h-16 border-t border-border bg-bg"
       >
-        <input
-          type="range"
-          min={0}
-          max={max || 1}
-          step={0.1}
-          value={progress}
-          onChange={(event) => seek(Number(event.target.value))}
-          className="music-seek"
-          style={
-            { "--music-progress": `${max > 0 ? (progress / max) * 100 : 0}%` } as CSSProperties
-          }
-          aria-label={t("music.player.seek", "Seek")}
-          disabled={!current?.available || max <= 0}
+        <div
+          aria-hidden
+          className="absolute top-0 left-0 h-0.5 -translate-y-px bg-accent"
+          style={{ width: `${max > 0 ? (progress / max) * 100 : 0}%` }}
         />
-        <div className="music-player-body">
-          <div className="music-player-info">
+        <div className="grid h-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-3 sm:px-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+          <div className="flex min-w-0 items-center gap-3">
             <MusicArtwork
               assetId={current?.track.track_id}
               alt={displayTrack ? trackTitle(displayTrack) : ""}
-              size="sm"
+              size="dock"
             />
             <div className="min-w-0">
-              <p className="truncate text-base font-semibold">
+              <p className="truncate text-body font-medium">
                 {isLoading
                   ? t("music.player.loading", "Preparing queue…")
                   : displayTrack
                     ? trackTitle(displayTrack)
                     : t("music.player.empty", "Nothing is playing")}
               </p>
-              <p className="truncate text-xs opacity-60">
+              <p className="truncate text-caption text-fg-muted">
                 {error || (displayTrack ? trackArtist(displayTrack) : "")}
               </p>
             </div>
-            <MusicLikeButton trackId={current?.track.track_id} />
+            <span className="hidden sm:inline-flex">
+              <MusicLikeButton trackId={current?.track.track_id} track={displayTrack} />
+            </span>
           </div>
-          {transport}
-          <div className="music-player-tools">
-            <button
-              aria-label={t("music.queue.title", "Play queue")}
-              aria-expanded={queueOpen}
-              onClick={() => setQueueOpen(!queueOpen)}
-            >
-              <ListMusic />
-            </button>
-            <button
-              aria-label={t("music.player.repeat", "Repeat")}
-              aria-pressed={repeat !== "off"}
-              onClick={cycleRepeat}
-            >
-              {repeat === "one" ? <Repeat1 /> : <Repeat />}
-            </button>
-            <button
-              aria-label={t("music.player.shuffle", "Shuffle")}
-              aria-pressed={shuffle}
-              onClick={toggleShuffle}
-            >
-              <Shuffle />
-            </button>
-            <button
-              className="music-volume"
-              aria-label={
-                volume === 0 ? t("music.player.unmute", "Unmute") : t("music.player.mute", "Mute")
-              }
-              onClick={() => {
-                if (volume > 0) {
-                  previousVolume.current = volume;
-                  setVolume(0);
-                } else setVolume(previousVolume.current);
-              }}
-            >
-              {volume === 0 ? <VolumeX /> : <Volume2 />}
-            </button>
-            <input
-              className="music-volume"
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={volume}
-              onChange={(event) => setVolume(Number(event.target.value))}
-              aria-label={t("music.player.volume", "Volume")}
+          <div className="flex items-center gap-1">
+            <IconButton
+              label={t("music.player.previous", "Previous track")}
+              icon={<SkipBack fill="currentColor" />}
+              onClick={previous}
             />
-            <button
+            <IconButton
+              label={isPlaying ? t("music.player.pause", "Pause") : t("music.player.play", "Play")}
+              disabled={!current?.available || isLoading}
+              icon={isPlaying ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
+              onClick={toggle}
+            />
+            <IconButton
+              label={t("music.player.next", "Next track")}
+              icon={<SkipForward fill="currentColor" />}
+              onClick={next}
+            />
+          </div>
+          <div className="flex items-center justify-end gap-1">
+            <span className="hidden items-center gap-2 text-caption text-fg-muted tabular-nums lg:flex">
+              {formatMusicDuration(progress)}
+              <Slider
+                className="w-32"
+                aria-label={t("music.player.seek", "Seek")}
+                min={0}
+                max={max || 1}
+                step={0.1}
+                value={progress}
+                disabled={!current?.available || max <= 0}
+                onValueChange={seek}
+              />
+              <span className="text-fg-subtle">{formatMusicDuration(max)}</span>
+            </span>
+            <span className="hidden md:inline-flex">
+              <IconButton
+                label={t("music.player.repeat", "Repeat")}
+                pressed={repeat !== "off"}
+                icon={repeat === "one" ? <Repeat1 /> : <Repeat />}
+                onClick={cycleRepeat}
+              />
+            </span>
+            <span className="hidden md:inline-flex">
+              <IconButton
+                label={t("music.player.shuffle", "Shuffle")}
+                pressed={shuffle}
+                icon={<Shuffle />}
+                onClick={toggleShuffle}
+              />
+            </span>
+            <span className="hidden items-center gap-1 lg:flex">
+              <IconButton
+                label={
+                  volume === 0 ? t("music.player.unmute", "Unmute") : t("music.player.mute", "Mute")
+                }
+                icon={volume === 0 ? <VolumeX /> : <Volume2 />}
+                onClick={() => {
+                  if (volume > 0) {
+                    previousVolume.current = volume;
+                    setVolume(0);
+                  } else setVolume(previousVolume.current);
+                }}
+              />
+              <Slider
+                className="w-20"
+                aria-label={t("music.player.volume", "Volume")}
+                min={0}
+                max={1}
+                step={0.05}
+                value={volume}
+                onValueChange={setVolume}
+              />
+            </span>
+            <IconButton
+              label={t("music.queue.title", "Play queue")}
+              pressed={expanded === "queue"}
+              icon={<ListMusic />}
+              onClick={() => setExpanded(expanded === "queue" ? null : "queue")}
+            />
+            <IconButton
+              label={t("music.nowPlaying.open", "Now playing")}
               disabled={!current}
-              aria-label={t("music.lyrics.title", "Lyrics")}
-              aria-expanded={lyricsOpen}
-              onClick={() => setLyricsOpen(true)}
-            >
-              <ChevronUp />
-            </button>
+              pressed={expanded === "lyrics"}
+              icon={<ChevronUp />}
+              onClick={() => setExpanded(expanded === "lyrics" ? null : "lyrics")}
+            />
           </div>
         </div>
       </section>
-      <dialog
-        ref={lyricsDialog}
-        className="music-lyrics-dialog"
-        onClose={() => setLyricsOpen(false)}
-      >
-        <button
-          className="music-lyrics-close btn btn-ghost btn-circle"
-          aria-label={t("common.close", "Close")}
-          onClick={() => setLyricsOpen(false)}
-        >
-          <ChevronDown />
-        </button>
-        <div className="music-lyrics-layout">
-          <div className="music-lyrics-cover">
-            <MusicArtwork
-              assetId={current?.track.track_id}
-              alt={displayTrack ? trackTitle(displayTrack) : ""}
-              size="cover"
-            />
-            <h2 className="mt-8 text-2xl font-bold">{displayTrack && trackTitle(displayTrack)}</h2>
-            <p className="mt-2 opacity-50">{displayTrack && trackArtist(displayTrack)}</p>
-            <div className="mt-8">{transport}</div>
-            <MusicWaveform
-              trackId={current?.track.track_id}
-              currentTime={progress}
-              duration={max}
-              onSeek={seek}
-            />
-            {displayTrack && <MusicRating track={displayTrack} />}
-          </div>
-          <div className="music-lyrics-content">
-            <MusicLyrics
-              key={current?.track.track_id}
-              trackId={current?.track.track_id}
-              currentTime={currentTime}
-              onSeek={seek}
-            />
-          </div>
-        </div>
-      </dialog>
     </>
   );
 }

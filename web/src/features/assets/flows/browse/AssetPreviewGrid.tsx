@@ -43,7 +43,6 @@ export function AssetPreviewGrid({
         hasMore={false}
         isLoadingMore={false}
         className={className}
-        render3DCard
       />
     </AssetBrowserScope>
   );

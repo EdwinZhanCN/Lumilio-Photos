@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
-import { CalendarRange, Check, Search } from "lucide-react";
-import { LoadMoreButton } from "@/components/collection";
-import { assetUrls } from "@/lib/assets/assetUrls";
+import { Search } from "lucide-react";
+import { Alert, Checkbox, Input, RadioGroup, Skeleton } from "@lumilio/ui";
+import { LoadMore } from "@/components/collection";
 import { useI18n } from "@/lib/i18n";
 import { useEvents } from "../../../api/useEvents";
-import { eventDateRange, eventTitle } from "../../../model/event";
+import { eventDateRange, eventName, eventTitle } from "../../../model/event";
 
 type EventPickerProps = {
   selectedIds: string[];
@@ -21,121 +21,103 @@ export default function EventPicker({
   multiSelect = false,
 }: EventPickerProps) {
   const { t, i18n } = useI18n();
+  const locale = i18n.resolvedLanguage || i18n.language;
   const [search, setSearch] = useState("");
   const query = useEvents({ limit: 100, followBrowseScope: false, includeHidden: true });
   const events = query.data?.pages.flatMap((page) => page.events ?? []) ?? [];
   const excluded = useMemo(() => new Set(excludeIds), [excludeIds]);
-  const filtered = useMemo(() => {
+  const undated = t("events.undated", "Undated");
+  const options = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase();
-    return events.filter((event) => {
-      if (!event.event_id || excluded.has(event.event_id)) return false;
-      if (!needle) return true;
-      return [
-        eventTitle(event, t),
-        eventDateRange(event, i18n.resolvedLanguage),
-        event.event_id,
-      ].some((value) => value.toLocaleLowerCase().includes(needle));
-    });
-  }, [events, excluded, i18n.resolvedLanguage, search, t]);
-
-  const toggle = (eventId: string) => {
-    if (multiSelect) {
-      onChange(
-        selectedIds.includes(eventId)
-          ? selectedIds.filter((id) => id !== eventId)
-          : [...selectedIds, eventId],
+    return events
+      .filter((event) => event.event_id && !excluded.has(event.event_id))
+      .map((event) => ({
+        id: event.event_id ?? "",
+        title: eventTitle(event, locale, undated),
+        range: eventDateRange(event, locale),
+        name: eventName(event),
+        count: event.displayable_count ?? event.media_count ?? 0,
+      }))
+      .filter(
+        (option) =>
+          !needle ||
+          option.title.toLocaleLowerCase().includes(needle) ||
+          option.range.toLocaleLowerCase().includes(needle),
       );
-      return;
-    }
-    onChange(selectedIds.includes(eventId) ? [] : [eventId]);
-  };
+  }, [events, excluded, locale, search, undated]);
+
+  const describe = (option: (typeof options)[number]) => (
+    <span className="text-fg-muted">
+      {option.name && option.range ? `${option.range}. ` : ""}
+      {t("events.assetCount", "{{count}} assets", { count: option.count })}
+    </span>
+  );
 
   return (
-    <div className="space-y-3">
-      <label className="input input-bordered flex items-center gap-2">
-        <Search className="size-4 text-base-content/50" />
-        <input
-          type="search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder={t("events.picker.searchPlaceholder", "Search Events")}
-          className="grow"
-        />
-      </label>
-
-      <div className="max-h-80 space-y-1 overflow-y-auto pr-1">
+    <div className="flex flex-col gap-3">
+      <Input
+        type="search"
+        size="sm"
+        leadingIcon={<Search />}
+        aria-label={t("events.picker.searchPlaceholder", "Search Events")}
+        placeholder={t("events.picker.searchPlaceholder", "Search Events")}
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+      />
+      <div className="max-h-80 overflow-y-auto">
         {query.isPending ? (
-          <div className="space-y-2 py-1">
+          <div className="flex flex-col gap-3 py-1" aria-busy="true">
             {Array.from({ length: 4 }, (_, index) => (
-              <div key={index} className="flex items-center gap-3 rounded-xl px-3 py-2">
-                <div className="skeleton size-12 rounded-xl" />
-                <div className="flex-1 space-y-2">
-                  <div className="skeleton h-3 w-36" />
-                  <div className="skeleton h-2.5 w-52" />
-                </div>
-              </div>
+              <Skeleton key={index} className="h-9 w-full" />
             ))}
           </div>
         ) : query.isError ? (
-          <div role="alert" className="alert alert-error alert-soft text-sm">
-            {t("events.picker.loadError", "Events could not be loaded.")}
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="py-8 text-center text-sm text-base-content/50">
-            {t("events.picker.empty", "No matching Events")}
+          <Alert tone="danger">{t("events.picker.loadError", "Events could not be loaded.")}</Alert>
+        ) : options.length === 0 ? (
+          <p className="py-4 text-fg-muted">{t("events.picker.empty", "No matching Events")}</p>
+        ) : multiSelect ? (
+          <div
+            className="flex flex-col gap-3"
+            role="group"
+            aria-label={t("events.title", "Events")}
+          >
+            {options.map((option) => (
+              <Checkbox
+                key={option.id}
+                label={option.title}
+                description={describe(option)}
+                checked={selectedIds.includes(option.id)}
+                onCheckedChange={(checked) =>
+                  onChange(
+                    checked
+                      ? [...selectedIds, option.id]
+                      : selectedIds.filter((id) => id !== option.id),
+                  )
+                }
+              />
+            ))}
           </div>
         ) : (
-          filtered.map((event) => {
-            const eventId = event.event_id ?? "";
-            const selected = selectedIds.includes(eventId);
-            const coverUrl = event.cover_asset_id
-              ? assetUrls.getThumbnailUrl(event.cover_asset_id, "small")
-              : null;
-            return (
-              <button
-                key={eventId}
-                type="button"
-                onClick={() => toggle(eventId)}
-                className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors ${
-                  selected ? "border-primary bg-primary/10" : "border-transparent hover:bg-base-200"
-                }`}
-              >
-                <span className="size-12 shrink-0 overflow-hidden rounded-xl bg-base-200">
-                  {coverUrl ? (
-                    <img
-                      src={coverUrl}
-                      alt={eventTitle(event, t)}
-                      className="size-full object-cover"
-                    />
-                  ) : (
-                    <span className="flex size-full items-center justify-center">
-                      <CalendarRange className="size-5 text-base-content/35" strokeWidth={1.5} />
-                    </span>
-                  )}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{eventTitle(event, t)}</span>
-                  <span className="block truncate text-xs text-base-content/55">
-                    {eventDateRange(event, i18n.resolvedLanguage)} ·{" "}
-                    {t("events.mediaCount", "{{count}} media").replace(
-                      "{{count}}",
-                      String(event.media_count ?? 0),
-                    )}
-                  </span>
-                </span>
-                {selected && <Check className="size-4 shrink-0 text-primary" />}
-              </button>
-            );
-          })
+          <RadioGroup
+            aria-label={t("events.title", "Events")}
+            value={selectedIds[0] ?? ""}
+            onValueChange={(next) => onChange([next])}
+            options={options.map((option) => ({
+              value: option.id,
+              label: option.title,
+              description: describe(option),
+            }))}
+          />
         )}
       </div>
-
-      {query.hasNextPage && (
-        <LoadMoreButton
-          onClick={() => void query.fetchNextPage()}
-          loading={query.isFetchingNextPage}
+      {query.hasNextPage ? (
+        <LoadMore
+          status={
+            query.isFetchNextPageError ? "error" : query.isFetchingNextPage ? "pending" : "idle"
+          }
+          onLoadMore={() => void query.fetchNextPage()}
         />
-      )}
+      ) : null}
     </div>
   );
 }

@@ -539,11 +539,8 @@ test.describe("reinstall", () => {
   test.describe.configure({ retries: 0 });
 
   async function fillOTP(page: Page, code: string) {
-    const inputs = page.locator('input[inputmode="numeric"]');
-    await expect(inputs).toHaveCount(6);
-    for (let index = 0; index < code.length; index += 1) {
-      await inputs.nth(index).fill(code[index] ?? "");
-    }
+    // One numeric field takes the whole code.
+    await page.locator('input[inputmode="numeric"]').fill(code);
   }
 
   test("@storage-recovery a reinstall adopts the retained Primary Repository; its Trash is held and its originals come back", async ({
@@ -610,7 +607,6 @@ test.describe("reinstall", () => {
 
     // First-admin ceremony on the fresh instance.
     await page.goto("/bootstrap");
-    await page.getByRole("button", { name: t("auth.bootstrap.welcome.cta") }).click();
     await page.getByLabel(t("auth.register.username"), { exact: true }).fill(bootstrap.username);
     await page.getByLabel(t("auth.register.password"), { exact: true }).fill(bootstrap.password);
     await page
@@ -628,13 +624,8 @@ test.describe("reinstall", () => {
     expect(secret).toBeTruthy();
     // Later seeds and workspaces sign the bootstrap admin in from this hand-off.
     saveBootstrapTOTP({ username: bootstrap.username, secret: secret as string });
-    await fillOTP(page, totpCode(secret as string));
-    await page.getByRole("button", { name: t("auth.register.verifyAndEnable") }).click();
-    await page.getByRole("button", { name: t("auth.bootstrap.passkey.skip") }).click();
-    await page.getByLabel(t("auth.bootstrap.recovery.savedConfirm"), { exact: true }).check();
-    await page.getByRole("button", { name: t("auth.bootstrap.recovery.cta") }).click();
 
-    // The storage step reviews primary/ and offers Adopt, not Create.
+    // The storage step (second) reviews primary/ and offers Adopt, not Create.
     await expect(page.getByText(t("auth.primarySetup.adopt.title"), { exact: true })).toBeVisible();
     await expect(
       page.getByText(t("auth.primarySetup.adopt.heldTrash"), { exact: true }),
@@ -654,6 +645,14 @@ test.describe("reinstall", () => {
     expect(adopted.repository).toMatchObject({ id: identity, role: "primary" });
     // The adopt receipt counts the sidecars the tree carried.
     expect(adopted.recovery?.asset_sidecar_files ?? 0).toBeGreaterThanOrEqual(2);
+
+    // The optional security steps follow storage, then the first photographs.
+    await fillOTP(page, totpCode(secret as string));
+    await page.getByRole("button", { name: t("auth.register.verifyAndEnable") }).click();
+    await page.getByRole("button", { name: t("auth.bootstrap.passkey.skip") }).click();
+    await page.getByLabel(t("auth.bootstrap.recovery.savedConfirm"), { exact: true }).check();
+    await page.getByRole("button", { name: t("auth.bootstrap.recovery.cta") }).click();
+    await page.getByRole("button", { name: t("auth.bootstrap.photos.open") }).click();
     await expect(page).toHaveURL(/\/$/);
 
     // The new catalog: same identity, untouched marker and originals, the

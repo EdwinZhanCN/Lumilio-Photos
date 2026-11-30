@@ -50,7 +50,7 @@ export function useMFAFlow() {
   const backTo = useMemo(() => {
     const from = (location.state as ReturnState | null)?.from;
     if (!from?.pathname) {
-      return "/settings?tab=account";
+      return "/settings/account";
     }
     return `${from.pathname}${from.search ?? ""}${from.hash ?? ""}`;
   }, [location.state]);

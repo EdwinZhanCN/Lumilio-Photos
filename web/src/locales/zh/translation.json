@@ -122,48 +122,47 @@
       "loading_assets": "正在加载资源...",
       "loading_more_data": "正在加载更多数据以查找资源...",
       "locating_asset": "正在定位资源...",
-      "title": "资源库",
-      "title_one": "{{count}} 张照片",
-      "title_other": "{{count}} 张照片"
+      "title": ""
     },
     "assetsPageHeader": {
       "actions": {
-        "addTags": "添加标签",
-        "addToAlbum": "添加到相册",
+        "addTags": "",
+        "addToAlbum": "",
         "affectsAssets": "已选择 {{selectedCount}} 项，将影响 {{assetCount}} 个资源。",
         "affectsSelected_one": "已选择 {{count}} 项。",
         "affectsSelected_other": "已选择 {{count}} 项。",
-        "applyToItems_one": "应用于 {{count}} 个项目",
-        "applyToItems_other": "应用于 {{count}} 个项目",
-        "deleteSelected": "移入回收站",
-        "downloadAll": "下载全部",
-        "like": "喜欢",
-        "likedMenu": "已喜欢",
-        "setRating": "设置评分",
+        "deleteSelected": "",
+        "downloadAll": "",
+        "like": "",
+        "likedMenu": "",
+        "setRating": "",
         "stackSelected": "堆叠所选",
-        "title": "操作",
-        "unlike": "取消喜欢",
-        "unrated": "未评分"
+        "title": "",
+        "unlike": "",
+        "unrated": ""
       },
       "activeFilters": {
-        "remove": "移除筛选条件"
+        "dateBetween": "",
+        "dateFrom": "",
+        "dateTo": "",
+        "removeNamed": "",
+        "removeQuery": "",
+        "removeSimilar": "",
+        "similarTo": ""
       },
       "addTagsModal": {
-        "apply_one": "应用 {{count}} 个标签",
-        "apply_other": "应用 {{count}} 个标签",
-        "create": "创建「{{name}}」",
-        "loading": "正在加载标签…",
-        "message_one": "为 {{count}} 个所选项目添加标签。",
-        "message_other": "为 {{count}} 个所选项目添加标签。",
-        "noResults": "没有匹配的标签",
-        "searchPlaceholder": "搜索或创建标签…",
-        "title": "添加标签"
+        "apply_other": "",
+        "create": "",
+        "loading": "",
+        "message_other": "",
+        "noResults": "",
+        "searchPlaceholder": "",
+        "title": ""
       },
       "addToAlbumModal": {
-        "itemCount_one": "{{count}} 个项目",
-        "itemCount_other": "{{count}} 个项目",
-        "message_one": "将 {{count}} 个项目添加到相册？",
-        "message_other": "将 {{count}} 个项目添加到相册？",
+        "add": "",
+        "itemCount_other": "",
+        "message_other": "",
         "noAlbumsFound": "未找到相册",
         "title": "添加到相册"
       },
@@ -171,22 +170,6 @@
         "share": {
           "label": "分享"
         }
-      },
-      "bulkConfirm": {
-        "likedTitle": "更新喜欢状态？",
-        "ratingTitle": "设置评分"
-      },
-      "compactMenu": {
-        "actions": "操作",
-        "selectedItems": "已选择项目",
-        "viewSort": "查看 & 排序"
-      },
-      "deleteConfirmModal": {
-        "cancelButton": "取消",
-        "deleteButton": "移入回收站",
-        "message_one": "这会将 {{count}} 个资源移入回收站。",
-        "message_other": "这会将 {{count}} 个资源移入回收站。",
-        "title": "将所选资源移入回收站？"
       },
       "messages": {
         "addTagsError": "为所选资源添加标签失败。",
@@ -208,46 +191,27 @@
         "stackSuccess_other": "已堆叠 {{count}} 个资源。"
       },
       "moreActions": "更多操作",
-      "scan": {
-        "allQueued_one": "已为 {{count}} 个库添加扫描队列。",
-        "allQueued_other": "已为 {{count}} 个库添加扫描队列。",
-        "currentQueued": "已为 {{name}} 加入扫描队列。",
-        "failed": "加入扫描队列失败。",
-        "label": "扫描当前资源库",
-        "noRepositories": "没有可扫描的资源库。",
-        "title": "扫描 {{scope}}"
-      },
       "scope": {
         "title": "资源库范围"
       },
       "selectionMode": {
-        "enter": "进入选择模式",
-        "exit": "退出选择模式",
-        "label": "选择模式",
-        "selectedCount_one": "已选择 {{count}} 项",
-        "selectedCount_other": "已选择 {{count}} 项"
+        "label": ""
       },
-      "sortBy": "按 {{sortBy}} 排序",
       "sortByOptions": {
-        "dateCaptured": "拍摄时间",
-        "recentlyAdded": "最近添加"
+        "dateCaptured": "",
+        "recentlyAdded": ""
       },
-      "stackConfirm": {
-        "message_one": "将 {{count}} 个所选资源组合为一个堆叠。",
-        "message_other": "将 {{count}} 个所选资源组合为一个堆叠。",
-        "title": "堆叠所选资源？"
-      }
+      "sortLabel": "",
+      "undo": ""
     },
     "audioInfoView": {
       "audio_badge": "音频",
       "channels_count_one": "{{count}} 个声道",
       "channels_count_other": "{{count}} 个声道",
       "channels_mono": "单声道",
-      "channels_stereo": "立体声",
-      "codec_label": "编码: {{codec}}"
+      "channels_stereo": "立体声"
     },
     "basicInfo": {
-      "clickToEdit": "点击编辑",
       "description": "描述",
       "descriptionPlaceholder": "为这张照片添加描述...",
       "descriptionUpdated": "描述更新成功",
@@ -262,12 +226,8 @@
       "loadingLocation": "加载位置中...",
       "location": "位置",
       "longitude": "经度",
-      "noDescription": "尚未添加描述",
-      "title": "基本信息",
       "viewExif": "查看 EXIF"
     },
-    "clearImageQuery": "清除图片",
-    "clearSearchAriaLabel": "清除搜索",
     "errorFallback": {
       "something_went_wrong": "出了些问题"
     },
@@ -317,10 +277,8 @@
       },
       "locationSection": {
         "bbox_coords": "边界框 北:{{north}} 南:{{south}} 东:{{east}} 西:{{west}}",
-        "cancel": "取消",
         "center_lat": "中心纬度",
         "center_lon": "中心经度",
-        "close_modal": "关闭",
         "current_location_error": "无法访问你的当前位置。",
         "current_location_unsupported": "当前浏览器不支持获取当前位置。",
         "done": "完成",
@@ -350,7 +308,6 @@
       "ratingSection": {
         "rating_n": "{{n}} 星",
         "title": "评分",
-        "unrated_short": "U",
         "unrated_title": "未评分"
       },
       "sectionShell": {
@@ -372,7 +329,7 @@
       },
       "typeSection": {
         "photo": "照片",
-        "title": "类型",
+        "title": "",
         "video": "视频"
       }
     },
@@ -388,9 +345,36 @@
       "today": "今天",
       "yesterday": "昨天"
     },
+    "info": {
+      "album": "专辑",
+      "aperture": "光圈",
+      "artist": "艺术家",
+      "bitrate": "码率",
+      "camera": "相机",
+      "channels": "声道",
+      "codec": "编码",
+      "dimensions": "尺寸",
+      "duration": "时长",
+      "exposureBias": "曝光补偿",
+      "focalLength": "焦距",
+      "frameRate": "帧率",
+      "genre": "流派",
+      "iso": "ISO",
+      "lens": "镜头",
+      "openProcessing": "打开处理",
+      "path": "路径",
+      "place": "地点",
+      "rating": "评分",
+      "repository": "资源库",
+      "resolution": "分辨率",
+      "sampleRate": "采样率",
+      "shutter": "快门",
+      "size": "大小",
+      "trackTitle": "标题",
+      "type": "类型",
+      "year": "年份"
+    },
     "justifiedGallery": {
-      "item_count_one": "{{count}} 个",
-      "item_count_other": "{{count}} 个",
       "loading_more": "正在加载更多..."
     },
     "lifecycle": {
@@ -398,9 +382,15 @@
       "actionFailed": "无法完成此操作。",
       "allRepositories": "所有资源库",
       "deletePermanently": "永久删除",
+      "deleteTitle_other": "",
+      "emptyConfirm_other": "",
+      "emptyTitle_other": "",
       "emptyTrash": "清空回收站",
       "emptyWarning": "此范围内的所有回收站文件将永久删除，包括活跃资源的回收站副本。其他副本将保留。没有剩余条目的资源及其元数据将被移除。此操作无法撤销。",
       "impact": "{{assets}} 个资源 · {{files}} 个文件 · {{bytes}}",
+      "impactAssets": "",
+      "impactFiles": "",
+      "impactSize": "",
       "missing": "缺失",
       "missingEmpty": "没有缺失资源",
       "missingEmptyHelp": "扫描再次发现文件时，资源将自动恢复。",
@@ -409,11 +399,14 @@
       "permanentWarning": "所选资源的所有回收站副本将从磁盘永久删除。没有剩余副本的资源及其元数据也将被移除。此操作无法撤销。",
       "previewFailed": "无法加载删除预览。",
       "removeMissing": "移除缺失项",
+      "removeMissingConfirm_other": "",
+      "removeMissingTitle_other": "",
       "repositories": "资源库：{{names}}",
+      "repositoriesLabel": "",
       "restore": "恢复",
       "restoredNames": "已保留被占用的路径。恢复后的文件：{{paths}}",
       "retention": "文件将移入回收站，可在 {{days}} 天内恢复。期限过后将永久删除。",
-      "trashHelp": "请在保留期限内恢复文件，或将其永久删除。",
+      "trashRetention": "",
       "unavailable": "原文件当前不可用。"
     },
     "livePhoto": {
@@ -421,13 +414,10 @@
     },
     "mediaThumbnail": {
       "asset_alt_text": "资源",
-      "asset_aria_label_prefix": "资源",
       "audio_file_fallback": "音频文件",
       "audio_sr_only": "音频",
       "composition_sr_only": "媒体构成",
       "no_preview": "无预览",
-      "unknown_file_fallback": "未知文件",
-      "unknown_mime_fallback": "未知类型",
       "video_sr_only": "视频"
     },
     "mediaViewer": {
@@ -462,7 +452,6 @@
     "photoInfoView": {
       "ev_suffix": "EV",
       "exposure_suffix": "秒",
-      "iso_prefix": "ISO ",
       "raw_badge": "RAW"
     },
     "photoPicker": {
@@ -471,12 +460,9 @@
     "photos": {
       "fullscreen": {
         "fieldGuide": {
-          "button": "生物图鉴",
           "fromINaturalist": "iNaturalist",
           "loadError": "加载BioCLIP物种识别结果失败",
           "loading": "正在加载BioCLIP物种识别结果",
-          "noResults": "暂无BioCLIP物种识别结果",
-          "open": "打开生物图鉴",
           "openINaturalist": "在 iNaturalist 打开",
           "openWikipedia": "维基百科",
           "predictionsCount_one": "{{count}} 条识别结果",
@@ -492,32 +478,22 @@
           },
           "reference": "参考资料",
           "referenceError": "暂时没有参考资料",
-          "taxonomy": "分类阶元",
           "topLabels": "Top3 标签"
         }
       }
     },
     "pin": {
       "backToLumilio": "返回 Lumilio Agent",
-      "count_one": "{{count}} 张照片",
-      "count_other": "{{count}} 张照片",
       "defaultTitle": "智能助手结果",
       "expired": "该结果已过期。请让 Lumilio Agent 重新运行查询。",
-      "modeFrozen": "已冻结",
-      "modeLive": "实时"
+      "factsFrozen_other": "",
+      "factsLive_other": ""
     },
     "pinTrailLabel": "所选内容",
-    "searchAriaLabel": "搜索资源",
-    "searchByImage": "图片搜索",
+    "ruler": {
+      "count_other": ""
+    },
     "searchByImageChipFallback": "已选照片",
-    "searchByImageDisabled": "图像语义分析已关闭。",
-    "searchByImageFile": "使用文件搜索",
-    "searchByImageFromLibrary": "从资源库中选择",
-    "searchByImageInvalid": "该文件无法用作搜索图片。",
-    "searchByImageMissingEmbedding": "这张照片还没有图像语义分析嵌入。",
-    "searchByImagePickerTitle": "选择照片",
-    "searchByImageUnavailable": "图像语义分析当前不可达。",
-    "searchPlaceholder": "搜索资源...",
     "stackCarousel": {
       "error": "堆叠资源暂时不可用。",
       "errorHint": "请稍后重试。",
@@ -527,6 +503,7 @@
       "burstKind": "连拍",
       "close": "关闭堆叠详情",
       "manualKind": "手动堆叠",
+      "matchedOfTotal": "",
       "openButton_one": "查看堆叠详情",
       "openButton_other": "查看 {{count}} 个相关资源",
       "partialMatch": "{{kind}}：{{total}} 项中有 {{matched}} 项符合当前筛选"
@@ -545,9 +522,6 @@
     "trash": {
       "bulkActions": {
         "restore": {
-          "confirmMessage_one": "这会将 {{count}} 个资源恢复到资源库。",
-          "confirmMessage_other": "这会将 {{count}} 个资源恢复到资源库。",
-          "confirmTitle": "恢复所选资源？",
           "label_one": "恢复 {{count}} 个资源",
           "label_other": "恢复 {{count}} 个资源"
         }
@@ -569,10 +543,23 @@
       },
       "title": "回收站"
     },
+    "typeSwitch": {
+      "audio": "",
+      "photos": "",
+      "videos": ""
+    },
     "videoInfoView": {
-      "codec_label": "编码: {{codec}}",
       "recording_location": "录制地点",
       "video_badge": "视频"
+    },
+    "viewer": {
+      "addToAlbum": "添加",
+      "addToAlbumFailed": "无法将该资源添加到相册。",
+      "download": "下载",
+      "filmstrip": "堆叠",
+      "info": "信息",
+      "label": "资源查看器",
+      "position": "第 {{index}} 项，共 {{total}} 项"
     }
   },
   "auth": {
@@ -582,68 +569,47 @@
         "subtitle": "此账户可管理服务器、资源库和成员。",
         "title": "创建管理员"
       },
-      "firstRun": "首次运行设置",
       "gate": {
         "loading": "正在准备初始化...",
         "statusError": "无法验证初始化状态。"
       },
       "passkey": {
         "action": "创建管理员 Passkey",
-        "skip": "跳过，改用身份验证器",
+        "skip": "跳过",
         "subtitle": "强烈建议启用，管理员账户拥有整台服务器的管理权限。",
         "title": "使用 Passkey 保护管理员"
       },
+      "photos": {
+        "body": "主资源库已就绪。你添加的照片一经服务器识别，就会出现在资源墙上。",
+        "open": "打开 Lumilio Photos",
+        "title": "添加你的第一批照片"
+      },
       "recovery": {
-        "continue": "继续",
         "copyAll": "复制全部",
-        "cta": "继续设置存储",
+        "cta": "继续",
         "download": "下载",
-        "downloaded": "已下载",
         "savedConfirm": "我已将恢复码保存在安全位置",
         "subtitle": "当所有验证方式都丢失时，这是恢复服务器访问的唯一方式。",
         "title": "保存管理员恢复码",
-        "warning": "每个恢复码只能使用一次。请将其保存在安全的地方——如果你丢失了 Passkey 和身份验证器，这是恢复访问的唯一方式。"
+        "warning": "每个恢复码只能使用一次。请将其保存在安全的地方。如果你丢失了 Passkey 和身份验证器，这是恢复访问的唯一方式。"
       },
       "repository": {
-        "submit": "创建主资源库并打开控制台",
+        "submit": "创建主资源库",
         "subtitle": "主资源库是配置的默认存储位置中的第一个具体媒体单元。",
         "title": "创建主资源库"
       },
-      "sidebarNote": "此向导只会出现一次，直到首个管理员创建完成。",
-      "step": {
-        "admin": "管理员账户",
-        "passkey": "Passkey",
-        "recovery": "恢复码",
-        "repository": "存储",
-        "totp": "身份验证器",
-        "welcome": "欢迎"
-      },
-      "stepNum": "第{{n}}步",
+      "stepCount": "第 {{current}} 步，共 {{total}} 步",
       "totp": {
         "setup": {
           "enterCode": "输入 6 位验证码",
           "hideKey": "隐藏设置密钥",
-          "openApp": "打开你的身份验证器应用",
           "openAppSub": "Google Authenticator、1Password、Authy 或其他类似应用。",
-          "scanQr": "扫描二维码",
           "showKey": "无法扫描？手动输入密钥",
           "verifyButton": "验证并启用"
         },
-        "skip": "暂时跳过",
-        "subtitle": "可选 — 扫描并验证以启用验证器",
+        "skip": "跳过",
+        "subtitle": "可选。扫描并验证以启用验证器。",
         "title": "添加身份验证器应用"
-      },
-      "welcome": {
-        "body": "服务器已经运行，但还没有管理员。请创建首个管理员账户，并通过双重验证保护它。",
-        "cta": "开始设置",
-        "inviteBody": "设置完成后再邀请家庭成员。",
-        "inviteTitle": "稍后邀请其他人",
-        "languageRegion": "语言与地区",
-        "localBody": "所有内容只存储在这台服务器上。",
-        "localTitle": "你的数据留在本地",
-        "secureBody": "管理员可选择 Passkey 或身份验证器应用作为第二重验证。",
-        "secureTitle": "默认安全保护",
-        "title": "欢迎使用流明集"
       }
     },
     "browserSecurity": {
@@ -652,15 +618,12 @@
     },
     "changePassword": {
       "backToSettings": "返回设置",
-      "changed": "是否取消本次操作？",
       "confirmPassword": "确认新密码",
       "currentPassword": "当前密码",
       "currentPasswordHint": "请输入当前密码以验证您的身份。",
       "error": "修改密码失败。",
-      "loading": "正在更新密码…",
       "mismatch": "两次输入的密码必须完全一致。",
       "newPassword": "新密码",
-      "newPasswordDivider": "新密码",
       "pageSubtitle": "修改密码后，您将被安全登出，并需使用新密码重新登录。",
       "pageTitle": "修改密码",
       "passwordHint": "长度 10-72 位，且至少包含 1 个大写字母、1 个小写字母和 1 个数字。",
@@ -720,11 +683,6 @@
       "setupTitle": "添加身份验证器",
       "totpCode": "身份验证器码"
     },
-    "passkey": {
-      "affordance": {
-        "activeLabel": "Passkey 已启用"
-      }
-    },
     "passkeyEnvironment": {
       "disabled": "此流明集部署已停用 Passkey。",
       "domainRequired": "通过 HTTPS 使用 Passkey 时需要域名，不能直接使用 IP 地址。",
@@ -737,14 +695,10 @@
       "notSupported": "当前浏览器不支持 Passkey。",
       "secureContextRequired": "Passkey 需要 HTTPS 或 localhost。"
     },
-    "passwordField": {
-      "hidePassword": "隐藏密码",
-      "password": "密码",
-      "showPassword": "显示密码"
-    },
     "passwordStrength": {
       "fair": "一般",
       "good": "良好",
+      "label": "密码强度",
       "strong": "强",
       "tooShort": "太短",
       "weak": "弱"
@@ -805,6 +759,9 @@
       "loadFailed": "无法加载主资源库初始化检查结果。",
       "title": "设置主资源库"
     },
+    "protectedRoute": {
+      "loading": "正在检查你的会话。"
+    },
     "register": {
       "confirmPassword": "确认密码",
       "confirmPasswordHint": "两次输入的密码必须完全一致。",
@@ -812,10 +769,9 @@
       "finish": "继续使用流明集",
       "haveAccount": "已经有账户？",
       "login": "立即登录",
-      "mfaOptionalNotice": "接下来可以添加双重验证 — 它是可选的，你也可以稍后在设置中开启。",
+      "mfaOptionalNotice": "接下来可以添加双重验证。它是可选的，你也可以稍后在设置中开启。",
       "passkeyAction": "创建 Passkey",
       "passkeyDescription": "无需记住密码。Passkey 保存在此设备上，并可防止钓鱼攻击。",
-      "passkeyHeadline": "使用面容、指纹或设备解锁登录",
       "passkeySecurityCode": "当前身份验证器验证码",
       "passkeySecurityCodeHint": "添加 Passkey 前，请输入身份验证器生成的最新验证码。",
       "passkeySecurityVerificationError": "在设置通行密钥前无法验证账户安全。",
@@ -831,10 +787,6 @@
       "skipPasskey": "暂时跳过，只使用身份验证器",
       "skipTotp": "暂时跳过",
       "startError": "启动账户注册失败。",
-      "stepAccount": "账户",
-      "stepAuthenticator": "身份验证器",
-      "stepPasskey": "Passkey",
-      "stepRecovery": "恢复码",
       "submit": "继续",
       "subtitle": "请先创建用户名和密码，然后完成账户安全设置。",
       "title": "创建账户",
@@ -855,7 +807,6 @@
       "mismatch": "两次输入的密码必须完全一致。",
       "newPassword": "新密码",
       "passwordHint": "长度为 10–72 个字符，且至少包含一个大写字母、一个小写字母和一个数字。",
-      "saving": "正在保存…",
       "submit": "设置密码并继续",
       "title": "设置新密码"
     },
@@ -991,7 +942,6 @@
     "emptyAlbums": "还没有相册",
     "emptyAlbumsSentence": "你创建的相册会显示在这里，每个相册使用你选的封面。",
     "emptyFolders": "还没有文件夹",
-    "emptyPeople": "还没有识别出人物。",
     "folders": {
       "assetsColumn": "资源",
       "empty": "上传的文件会按日期归档，所以直接把文件放入资源库或扫描现有资源库后，文件夹才会出现。",
@@ -1038,8 +988,7 @@
     "messages": {
       "createError": "无法创建此相册。",
       "deleteError": "无法删除此相册。",
-      "deleteSuccess": "相册已删除。",
-      "loadPeopleError": "加载人物失败：{{message}}"
+      "deleteSuccess": "相册已删除。"
     },
     "newAlbum": "新建相册",
     "places": {
@@ -1170,14 +1119,13 @@
     "next": "下一个",
     "notAvailable": "不可用",
     "open": "打开",
-    "or": "或",
     "pressCtrlEnterToSave": "按 Ctrl+Enter 保存",
     "previous": "上一个",
     "remove": "移除",
     "retry": "重试",
     "save": "保存",
     "select": "选择",
-    "share": "分享",
+    "share": "",
     "undo": "撤销",
     "unknown": "未知",
     "uploaded": "上传于"
@@ -1247,68 +1195,73 @@
     "viewDetails": "查看技术详情"
   },
   "events": {
-    "addMedia": "添加媒体",
-    "addMediaError": "添加媒体失败：{{message}}",
-    "addMediaPickerTitle": "选择媒体",
-    "addMediaSuccess_other": "已将 {{count}} 项媒体添加到事件",
+    "addMedia": "添加资源",
+    "addMediaError": "无法添加资源。",
+    "addMediaPickerTitle": "选择资源",
+    "addMediaSuccess_other": "已将 {{count}} 项资源添加到事件",
     "addSelectedMedia": "添加所选项目",
     "allTab": "全部",
+    "assetCount_other": "{{count}} 项资源",
     "coverError": "更新事件封面失败：{{message}}",
     "coverSuccess": "事件封面已更新",
-    "detailCode": "事件 {{id}}",
     "detailError": "无法加载此事件。",
-    "displayableCount_other": "{{count}} 项可用",
     "edit": {
-      "error": "更新事件失败：{{message}}",
-      "hiddenHint": "从事件列表中隐藏此事件，但不更改其中的媒体或修正记录。",
+      "error": "无法更新事件。",
+      "hiddenHint": "从事件列表中隐藏此事件，但不更改其中的资源或修正记录。",
       "hiddenLabel": "隐藏",
-      "infoTab": "信息",
-      "nameHint": "名称留空时将使用自动生成的事件标题。",
+      "nameHint": "名称留空时，事件将以日期作为标题。",
       "nameLabel": "名称",
       "success": "事件已更新",
       "title": "编辑事件"
     },
-    "emptyDescription": "重新构建以按时间和地点整理媒体。",
+    "editAction": "编辑名称和可见性",
+    "emptyDescription": "重新构建以按时间和地点整理资源。",
     "emptyTitle": "还没有事件",
-    "generatedTitle": "事件",
+    "generatedTitle": "",
     "hiddenBadge": "已隐藏",
+    "hiddenFilter": "显示的事件",
+    "hiddenSentence": "已从事件列表中隐藏。",
     "loadError": "无法加载事件。",
-    "mediaCount": "{{count}} 项媒体",
-    "merge": "合并",
-    "mergeConfirm": "确认合并",
+    "merge": "合并事件",
+    "mergeConfirm": "合并事件",
     "mergeConfirmMessage": "所选事件将并入当前事件，其旧链接会重定向到当前事件。",
-    "mergeDescription": "所选事件将并入 {{name}}。媒体仍保留在各自的资源库中，当前事件将作为目标事件保留。",
-    "mergeError": "合并事件失败：{{message}}",
+    "mergeConfirmTitle_other": "将 {{count}} 个事件合并到 {{name}}？",
+    "mergeDescription": "所选事件将并入 {{name}}。资源仍保留在各自的资源库中，当前事件将作为目标事件保留。",
+    "mergeError": "无法合并事件。",
     "mergeReview": "检查合并内容",
-    "mergeSelectedCount_other": "已选 {{count}} 个",
     "mergeSuccess_other": "已合并 {{count}} 个事件",
     "mergeTitle": "合并事件",
-    "moveConfirm": "移动媒体",
-    "moveDescription_other": "为选中的 {{count}} 项媒体选择目标事件。文件仍保留在各自的资源库中。",
-    "moveError": "移动媒体失败：{{message}}",
+    "moveConfirm": "移动资源",
+    "moveDescription_other": "为选中的 {{count}} 项资源选择目标事件。文件仍保留在各自的资源库中。",
+    "moveError": "无法移动资源。",
     "moveSelected": "移动到其他事件",
-    "moveSuccess_other": "已将 {{count}} 项媒体移动到所选事件",
+    "moveSuccess_other": "已将 {{count}} 项资源移动到所选事件",
     "moveTitle": "移动到其他事件",
-    "pendingRebuild": "事件识别正在重建，完成后会更新事件。",
+    "pendingRebuild": "事件识别正在重建，完成后此事件将更新。",
     "picker": {
       "empty": "没有匹配的事件",
       "loadError": "无法加载事件。",
       "searchPlaceholder": "搜索事件"
     },
-    "removeConfirmMessage": "媒体仍保留在资源库中，并将从此事件中排除。",
-    "removeConfirmTitle": "移除所选媒体？",
-    "removeError": "移除媒体失败：{{message}}",
+    "rebuild": "重建事件",
+    "rebuildError": "无法重建事件。",
+    "rebuildingSentence": "正在整理事件，完成后会显示在这里。",
+    "removeConfirmMessage": "资源仍保留在资源库中，并将从此事件中排除。",
+    "removeConfirmTitle": "移除所选资源？",
+    "removeError": "移除资源失败：{{message}}",
     "removeSelected": "从事件中移除",
-    "removeSuccess_other": "已从事件中移除 {{count}} 项媒体",
+    "removeSuccess_other": "已从事件中移除 {{count}} 项资源",
+    "routeLabel": "此事件的行程，按拍摄顺序绘制。",
     "setCover": "设为封面",
     "shareError": "分享事件失败。",
-    "shareTooLarge": "超过 5,000 项媒体的事件无法分享。",
-    "splitBefore": "在所选媒体前拆分",
-    "splitConfirmMessage": "将从所选媒体开始创建一个新事件，原文件不会改变。",
+    "shareTooLarge": "资源超过 5,000 项的事件无法分享。",
+    "splitBefore": "在所选资源前拆分",
+    "splitConfirmMessage": "将从所选资源开始创建一个新事件，原文件不会改变。",
     "splitConfirmTitle": "拆分此事件？",
     "splitError": "拆分事件失败：{{message}}",
     "splitSuccess": "事件拆分完成",
     "title": "事件",
+    "undated": "无日期",
     "visibleTab": "可见"
   },
   "exportModal": {
@@ -1319,10 +1272,8 @@
       "ml": "机器学习"
     },
     "downloadOriginal": "下载原文件",
-    "exportUnavailable": "视频和音频资源不支持格式转换，但仍可下载原文件。",
     "forceFullRetry": "强制全部重试",
     "forceFullRetryHint": "忽略之前的状态，重新执行所有处理任务",
-    "noAsset": "未选中资源，操作已禁用。",
     "noRetryTasks": "此资源类型没有可重试的任务。",
     "retryProcessing": "重试处理",
     "retrySubmitFailed": "提交重新处理任务失败。",
@@ -1331,7 +1282,6 @@
     "selectedCount_one": "已选 {{count}} 项",
     "selectedCount_other": "已选 {{count}} 项",
     "share": "分享",
-    "studio": "工作室",
     "submitRetry": "提交重试",
     "submitting": "提交中...",
     "viewOriginal": "在新标签页中查看原文件"
@@ -2051,16 +2001,14 @@
   },
   "music": {
     "actions": {
-      "back": "返回音乐",
       "editAlbum": "编辑专辑",
       "editArtist": "编辑艺人",
       "favorite": "加入收藏",
       "like": "喜欢",
-      "more": "更多操作",
+      "more": "更多选项",
       "play": "播放",
       "playAlbum": "播放专辑",
       "playAll": "播放全部",
-      "playLiked": "播放喜欢的曲目",
       "reset": "重置",
       "save": "保存更改",
       "unfavorite": "取消收藏",
@@ -2086,23 +2034,35 @@
       "unavailable": "这组选曲已不可用。"
     },
     "album": {
+      "disc": "碟 {{number}}",
       "emptyTracks": "此发行版本中没有可用曲目。",
       "label": "音乐专辑",
       "noDate": "发行日期未知",
       "untitled": "未命名专辑"
     },
     "albums": {
-      "emptyDescription": "导入的标签包含发行信息后，专辑会显示在这里。",
-      "emptyTitle": "还没有音乐专辑",
-      "viewAll": "查看全部专辑"
+      "emptyDescription": "导入的标签包含发行信息后，音乐专辑会显示在这里。",
+      "emptyTitle": "还没有音乐专辑"
     },
     "artist": {
-      "albums": "张专辑",
-      "emptyTracks": "没有找到该艺人的曲目。"
+      "emptyTracks": "没有找到该艺人的曲目。",
+      "label": "艺人"
     },
     "artists": {
       "emptyDescription": "艺人信息会从本地音频元数据中收集。",
       "emptyTitle": "还没有艺人"
+    },
+    "columns": {
+      "albums": "音乐专辑",
+      "artist": "艺人",
+      "liked": "已喜欢",
+      "name": "名称",
+      "number": "序号",
+      "time": "时长",
+      "totalTime": "总时长",
+      "track": "曲目",
+      "tracks": "曲目",
+      "updated": "更新时间"
     },
     "designation": {
       "music": "音乐",
@@ -2129,18 +2089,34 @@
     "filter": {
       "all": "全部",
       "favorites": "收藏",
-      "label": "音乐库筛选"
+      "label": "音乐库筛选",
+      "liked": "喜欢",
+      "query": "匹配“{{query}}”",
+      "removeQuery": "移除筛选：{{query}}"
+    },
+    "filtered": {
+      "sentence": "此视图中没有内容符合当前搜索或筛选。",
+      "title": "没有匹配项"
     },
     "likeError": "保存失败，请重试。",
     "loadError": "无法加载音乐。",
     "lyrics": {
       "empty": "暂无本地歌词，可在曲目详情中添加。",
       "hint": "粘贴纯文本或 LRC 歌词。带时间戳的歌词会随播放同步。",
+      "loadError": "无法加载歌词。",
+      "sectionHint": "纯文本或带时间的歌词，随曲目保存。",
       "title": "歌词"
     },
     "navigation": "音乐分区",
+    "nowPlaying": {
+      "close": "关闭正在播放",
+      "label": "正在播放",
+      "open": "正在播放",
+      "sections": "正在播放的分区"
+    },
     "pagination": {
-      "label": "音乐分页"
+      "label": "音乐分页",
+      "range": "第 {{start}} 至 {{end}} 项，共 {{total}} 项"
     },
     "player": {
       "close": "关闭播放器",
@@ -2151,6 +2127,7 @@
       "next": "下一首",
       "pause": "暂停",
       "play": "播放",
+      "playNamed": "播放 {{title}}",
       "previous": "上一首",
       "repeat": "循环",
       "seek": "播放进度",
@@ -2159,23 +2136,26 @@
       "volume": "音量"
     },
     "playlist": {
-      "confirmDelete": "删除这个歌单？音频文件会保留。",
+      "confirmDelete": "音频文件会保留。",
       "delete": "删除歌单",
-      "dragReorder": "拖动排序",
+      "deleteTitle": "删除这个歌单？",
+      "dragReorder": "拖动以重新排序",
       "edit": "编辑歌单",
       "empty": "此歌单还没有条目。",
       "entryHeading": "歌单顺序",
+      "label": "歌单",
       "remove": "移除条目"
     },
     "playlists": {
       "addLabel": "添加到歌单",
       "create": "创建歌单",
       "emptyDescription": "创建歌单，保存独立于播放队列的播放顺序。",
-      "emptyTitle": "还没有歌单",
+      "new": "新建歌单",
       "untitled": "未命名歌单"
     },
     "queue": {
-      "add": "加入播放队列",
+      "add": "加入队列",
+      "empty": "队列为空。",
       "remove": "从队列移除",
       "title": "播放队列",
       "unavailable": "不可用"
@@ -2185,33 +2165,32 @@
     },
     "rating": {
       "clear": "清除评分",
+      "hint": "零到五星，与资源共用。",
       "stars_other": "评为 {{count}} 星",
       "title": "评分"
     },
-    "search": {
-      "clear": "清除搜索",
-      "empty": "没有匹配的曲目",
-      "label": "搜索音乐"
-    },
-    "searchTracks": "搜索曲目",
     "title": "音乐",
     "track": {
+      "artwork": "封面",
+      "artworkHint": "处理曲目时会读取文件内嵌的封面。",
       "artworkQueued": "封面生成任务已排队。处理完成后请刷新。",
-      "confirmReset": "将所有修正恢复为原始文件的元数据？",
+      "confirmReset": "所有修正都会恢复为原始文件的元数据。",
+      "confirmResetTitle": "重置这首曲目？",
       "designation": "归类",
       "details": "曲目详情",
       "duration": "时长",
       "editHint": "更改会作为覆盖值保存，不会写入原始文件。",
       "editTitle": "修正元数据",
+      "facts": "详情",
+      "factsHint": "音频文件自身记录的信息。",
       "file": "文件",
       "format": "格式",
+      "label": "曲目",
       "regenerateArtwork": "重新生成封面"
     },
     "tracks": {
-      "count": "首曲目",
-      "emptyDescription": "尝试其他搜索词，或清除“喜欢”筛选。",
-      "emptyTitle": "没有匹配的曲目",
-      "heading": "全部音频",
+      "emptyDescription": "添加到资源库的音频资源会作为曲目显示在这里。",
+      "emptyTitle": "还没有曲目",
       "sort": {
         "album": "专辑",
         "artist": "艺人",
@@ -2225,13 +2204,8 @@
     "views": {
       "albums": "专辑",
       "artists": "艺人",
-      "overview": "概览",
       "playlists": "歌单",
       "tracks": "曲目"
-    },
-    "waveform": {
-      "title": "音频波形",
-      "unavailable": "波形暂不可用，仍可拖动定位。"
     }
   },
   "nav": {
@@ -2259,89 +2233,88 @@
   },
   "people": {
     "cover": {
-      "error": "设置封面失败：{{message}}",
+      "error": "无法设置封面。",
       "success": "封面已更新"
     },
     "details": {
-      "confirmedHint": "这个人物已经确认并命名。",
-      "editAction": "编辑",
+      "hiddenSentence": "已从人物列表中隐藏。",
+      "hideAction": "从人物列表中隐藏",
+      "loadError": "无法加载此人物。",
+      "mergeAction": "合并人物",
       "nameLabel": "名称",
-      "personCode": "人物 {{id}}",
+      "nameRequired": "人物需要一个名字。",
+      "renameError": "无法保存名字。",
       "renamePlaceholder": "为这个人物命名",
-      "save": "保存",
+      "reviewFaces": "检查人脸",
       "shareAction": "分享",
-      "unconfirmedHint": "这个人物还未命名，确认后可以直接填写名字。",
-      "updatedLabel": "更新于"
+      "showAction": "在人物列表中显示",
+      "unconfirmedHint": "这个人物还未命名，确认后可以直接填写名字。"
     },
-    "edit": {
-      "tabs": {
-        "faces": "人脸",
-        "info": "信息",
-        "merge": "合并"
-      },
-      "title": "编辑人物"
+    "empty": {
+      "sentence": "人物识别在你的资源中发现同一张脸后，人物会出现在这里。",
+      "title": "还没有人物"
     },
     "faces": {
-      "actions": "人脸操作",
-      "clearSelection": "清除",
       "count_other": "{{count}} 张人脸",
-      "empty": "该人物暂无检测到的人脸。",
+      "coverFace": "人脸 {{id}}，封面",
+      "empty": "尚未为该人物检测到人脸。",
+      "face": "人脸 {{id}}",
+      "loadError": "无法加载人脸。",
       "missingCrop": "无裁剪图",
       "move": "移动到其他人物",
       "remove": "从该人物移除",
-      "selectAll": "全选",
       "selectedCount_other": "已选择 {{count}} 张",
-      "selectionMode": {
-        "enter": "选择",
-        "exit": "完成"
-      },
       "setCover": "设为封面",
       "title": "人脸"
     },
     "hidden": {
       "allTab": "全部",
       "badge": "已隐藏",
-      "error": "更新人物失败：{{message}}",
+      "error": "无法更新人物。",
+      "filter": "显示的人物",
       "hiddenToast": "已隐藏该人物",
-      "settingDescription": "从默认人物网格中隐藏该人物，不会改变照片或人脸关联。",
-      "settingTitle": "隐藏",
       "unhiddenToast": "已恢复该人物",
       "visibleTab": "显示中"
     },
-    "membersCount_one": "{{count}} 张脸",
-    "membersCount_other": "{{count}} 张脸",
+    "loadError": "无法加载人物。",
     "merge": {
       "confirm": "合并",
-      "description": "所选人物将被合并到 {{name}}。照片仍保留在库中，人物筛选可能会变化。",
-      "error": "合并人物失败：{{message}}",
-      "selectedCount_other": "已选择 {{count}} 个",
+      "confirmDescription": "这些人物的人脸将归入此人物。重建人物时会保留你的修正。",
+      "confirmTitle_other": "将 {{count}} 位人物合并到 {{name}}？",
+      "description": "所选人物将被合并到 {{name}}。资源仍保留在资源库中，人物筛选可能会变化。",
+      "error": "无法合并人物。",
+      "review": "检查合并内容",
       "success": "已合并人物",
       "title": "合并人物"
     },
     "moveFace": {
-      "bulkConfirm": "移动所选",
+      "bulkConfirm": "移动人脸",
       "bulkDescription": "选择这些人脸所属的人物。",
-      "bulkError": "移动人脸失败：{{message}}",
+      "bulkError": "无法移动人脸。",
       "bulkSuccess_other": "已移动 {{count}} 张人脸",
       "bulkTitle": "移动所选人脸"
     },
     "photosCount_one": "{{count}} 张照片",
-    "photosCount_other": "{{count}} 张照片",
+    "photosCount_other": "{{count}} 项资源",
     "picker": {
       "empty": "没有匹配的人物",
       "searchPlaceholder": "搜索人物"
     },
     "removeFace": {
-      "bulkConfirm": "移除所选",
-      "bulkDescription": "所选人脸将不再与此人物关联。原始照片不会被修改。",
-      "bulkError": "移除人脸失败：{{message}}",
+      "bulkConfirm": "移除人脸",
+      "bulkDescription": "这些人脸将不再属于此人物。原始资源不会改变。",
+      "bulkError": "无法移除人脸。",
       "bulkSuccess_other": "已移除 {{count}} 张人脸",
-      "bulkTitle": "移除所选人脸"
+      "bulkTitle_other": "将 {{count}} 张人脸从此人物移除？"
+    },
+    "unavailable": {
+      "link": "打开处理",
+      "sentence": "人物识别未在运行，因此尚未识别出任何人物。",
+      "title": "人物不可用"
     },
     "unnamed": "未命名"
   },
   "photoExport": {
-    "actions": "照片操作",
     "assetSource": "导出此照片，不包含 Studio 编辑。",
     "completed": "已开始下载照片。",
     "confirm": "导出",
@@ -2381,7 +2354,6 @@
     "primaryRepository": "主资源库"
   },
   "rating": {
-    "none": "无评分",
     "stars_one": "{{count}} 星",
     "stars_other": "{{count}} 星",
     "unrated": "未评分",
@@ -2397,7 +2369,6 @@
   },
   "search": {
     "error": "搜索暂时不可用，请稍后重试。",
-    "loading": "搜索中...",
     "results": "结果",
     "semanticUnavailable": "语义搜索暂不可用，结果可能不完整。",
     "topResults": "最佳结果"
@@ -2799,12 +2770,11 @@
   },
   "share": {
     "create": {
-      "copied": "已复制到剪贴板",
+      "copied": "链接已复制",
       "copyError": "无法复制链接。",
-      "createdHint": "请立即复制此链接——关闭对话框后将不再显示。",
+      "createdHint": "请现在复制此链接。关闭对话框后将不再显示。",
       "createdTitle": "链接已创建",
-      "creating": "创建中…",
-      "error": "创建分享链接失败。",
+      "error": "无法创建链接。",
       "fields": {
         "allowDownload": {
           "label": "允许下载"
@@ -2825,38 +2795,53 @@
           "placeholder": "分享给家人"
         }
       },
+      "linkLabel": "链接",
       "submit": "创建链接",
       "title": "分享"
     },
     "manage": {
       "actions": {
         "delete": "删除",
-        "extend": "延期",
+        "extend": "延期 30 天",
         "revoke": "撤销"
       },
+      "addressNote": "链接只在创建时显示一次。若要再次分享，请创建新链接。",
       "columns": {
-        "actions": "操作",
-        "assets": "项目数",
-        "created": "创建时间",
+        "assets": "资源",
         "expires": "到期时间",
-        "lastViewed": "最后查看",
-        "source": "来源",
-        "title": "标题",
-        "views": "查看次数"
+        "kind": "类型",
+        "link": "链接",
+        "shared": "已分享内容"
+      },
+      "crashTitle": "无法显示此页面。",
+      "delete": {
+        "confirm": "删除链接",
+        "description": "它将从此列表中移除。",
+        "title": "删除指向“{{name}}”的链接？"
       },
       "deleteError": "删除分享链接失败。",
       "deleteSuccess": "分享链接已删除。",
-      "emptyDescription": "你创建的分享链接会显示在这里。",
-      "emptyTitle": "暂无分享链接",
+      "emptyDescription": "选择资源、相册或人物并分享，即可创建链接。",
+      "emptyTitle": "还没有分享链接",
       "extendError": "延长分享链接有效期失败。",
       "extendSuccess": "已延长 30 天。",
+      "filteredEmptySentence": "没有处于此状态的分享链接。",
+      "filteredEmptyTitle": "此状态下没有链接",
       "filters": {
         "active": "有效",
+        "all": "全部",
         "expired": "已过期",
+        "label": "链接状态",
         "revoked": "已撤销"
       },
-      "neverViewed": "从未查看",
+      "loadError": "无法加载分享链接。",
+      "never": "永不过期",
       "pageTitle": "分享链接",
+      "revoke": {
+        "confirm": "撤销链接",
+        "description": "拥有该链接的人将无法再打开它。",
+        "title": "撤销指向“{{name}}”的链接？"
+      },
       "revokeError": "撤销分享链接失败。",
       "revokeSuccess": "分享链接已撤销。",
       "source": {
@@ -2865,25 +2850,27 @@
         "person": "人物",
         "pin": "看板",
         "utilityQuery": "工具结果"
-      }
+      },
+      "untitled": "未命名链接"
     },
     "public": {
       "footer": "由 Lumilio Photos 提供分享",
       "grid": {
-        "empty": "此分享暂无内容。"
+        "empty": "此分享没有资源。",
+        "error": "无法加载资源。",
+        "open": "打开第 {{position}} 个资源"
       },
       "header": {
-        "assetCount_other": "{{count}} 项",
-        "downloadAll": "下载全部",
+        "downloadAll": "下载",
         "downloadError": "下载失败，请重试。",
-        "expires": "{{date}} 到期"
+        "expires": "此链接将于 {{date}} 到期。"
       },
       "lightbox": {
-        "download": "下载"
+        "download": "下载",
+        "label": "查看器"
       },
       "unavailable": {
-        "body": "该链接可能已过期，或已被分享者撤销。",
-        "title": "此链接已失效"
+        "title": "此链接已失效。"
       }
     }
   },
@@ -3295,7 +3282,6 @@
       "extracting": "正在提取数据…",
       "fieldsCount_one": "{{count}} 个字段",
       "fieldsCount_other": "{{count}} 个字段",
-      "properties": "图像属性",
       "title": "EXIF 元数据"
     },
     "frame": {

@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ImageOff } from "lucide-react";
+import { Skeleton } from "@lumilio/ui";
+import { TablePage } from "@/components/page";
+import { CollectionState, EmptyState, LoadMore } from "@/components/collection";
 import { useI18n } from "@/lib/i18n.tsx";
 import { useMessage } from "@/features/notifications";
 import { localizeAPIProblem, readProblemResponse } from "@/lib/http-commons/problem";
@@ -11,11 +13,23 @@ import { PublicShareLightbox } from "./PublicShareLightbox";
 import { shareUrls } from "../../model/shareUrls";
 import { filenameFromContentDisposition, triggerBlobDownload } from "../../model/downloadBlob";
 
+/** The colour-fan mark and the product name, small, at the foot of the page. */
+function ShareFooter(): ReactNode {
+  const { t } = useI18n();
+  return (
+    <footer className="flex items-center gap-2 py-8 text-caption text-fg-subtle">
+      <img src="/logo.png" alt="" className="size-4 shrink-0 object-contain" />
+      {t("share.public.footer", "Shared with Lumilio Photos")}
+    </footer>
+  );
+}
+
 /**
  * Public, unauthenticated share viewer mounted at /s/:token (and
  * /s/:token/:assetId for the lightbox). Rendered outside the authenticated
- * app shell — see app/router/AppRouter.tsx — so it never shows the
- * sidebar/navbar/chat dock and never makes authenticated API calls.
+ * app shell, so it never shows the sidebar, navbar, or chat dock and never
+ * makes authenticated API calls. It follows the visitor's system theme: the
+ * app-wide theme effects wrap every route and default to following the system.
  */
 export function PublicShare(): ReactNode {
   const { token, assetId } = useParams<{ token: string; assetId?: string }>();
@@ -59,55 +73,65 @@ export function PublicShare(): ReactNode {
 
   if (!token || view.notFound) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-base-100 px-4 text-center">
-        <ImageOff className="size-10 text-base-content/30" />
-        <p className="text-base font-medium">
-          {t("share.public.unavailable.title", "This link is no longer available")}
+      <div className="min-h-dvh bg-bg px-4 py-16 text-fg sm:px-6">
+        <p className="text-title">
+          {t("share.public.unavailable.title", "This link is no longer available.")}
         </p>
-        <p className="max-w-sm text-sm text-base-content/60">
-          {t(
-            "share.public.unavailable.body",
-            "It may have expired or been revoked by the person who shared it.",
-          )}
-        </p>
+        <ShareFooter />
       </div>
     );
   }
 
-  if (view.isMetadataLoading) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center bg-base-100">
-        <span className="loading loading-spinner loading-lg text-primary" />
-      </div>
-    );
-  }
+  const status = view.isLoading
+    ? "loading"
+    : view.isAssetsError
+      ? "error"
+      : view.assets.length === 0
+        ? "empty"
+        : "ready";
 
   return (
-    <div className="flex min-h-dvh flex-col bg-base-100">
-      <PublicShareHeader
-        title={view.metadata?.title ?? ""}
-        description={view.metadata?.description}
-        assetCount={view.metadata?.asset_count ?? view.total}
-        expiresAt={view.metadata?.expires_at}
-        allowDownload={view.metadata?.allow_download ?? false}
-        onDownloadAll={handleDownloadAll}
-        isDownloading={isDownloading}
-      />
-
-      <main className="flex-1">
-        <PublicShareGrid
-          token={token}
-          assets={view.assets}
-          onOpen={(id) => navigate(`/s/${token}/${id}`)}
-          onLoadMore={view.fetchMore}
-          hasMore={view.hasMore}
-          isLoadingMore={view.isLoadingMore}
-        />
-      </main>
-
-      <footer className="border-t border-base-200 py-4 text-center text-xs text-base-content/50">
-        {t("share.public.footer", "Shared with Lumilio Photos")}
-      </footer>
+    <div className="h-dvh">
+      <TablePage
+        header={
+          view.isMetadataLoading ? (
+            <Skeleton className="h-8 w-56" />
+          ) : (
+            <PublicShareHeader
+              title={view.metadata?.title ?? ""}
+              description={view.metadata?.description}
+              assetCount={view.metadata?.asset_count ?? view.total}
+              expiresAt={view.metadata?.expires_at}
+              allowDownload={view.metadata?.allow_download ?? false}
+              onDownloadAll={handleDownloadAll}
+              isDownloading={isDownloading}
+            />
+          )
+        }
+      >
+        <CollectionState
+          status={status}
+          loading={<Skeleton className="h-64 w-full" />}
+          empty={<EmptyState title={t("share.public.grid.empty", "This share has no assets.")} />}
+          error={{
+            message: t("share.public.grid.error", "The assets could not be loaded."),
+            onRetry: view.refetchAssets,
+          }}
+        >
+          <PublicShareGrid
+            token={token}
+            assets={view.assets}
+            onOpen={(id) => navigate(`/s/${token}/${id}`)}
+          />
+          {view.hasMore ? (
+            <LoadMore
+              status={view.isLoadingMore ? "pending" : view.isLoadMoreError ? "error" : "idle"}
+              onLoadMore={() => void view.fetchMore()}
+            />
+          ) : null}
+        </CollectionState>
+        <ShareFooter />
+      </TablePage>
 
       {assetId && (
         <PublicShareLightbox

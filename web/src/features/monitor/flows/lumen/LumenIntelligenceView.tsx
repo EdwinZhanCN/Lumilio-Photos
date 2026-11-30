@@ -183,8 +183,11 @@ export function LumenIntelligenceView({
           disabled={map.status !== "ready"}
           noMatch={noMatch}
         />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 px-4 py-3">
-          <div id={sentenceId} className="pointer-events-auto min-w-0">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 px-2 py-3">
+          <div
+            id={sentenceId}
+            className="pointer-events-auto min-w-0 rounded-md bg-scrim px-2 py-1"
+          >
             <StatusSentence
               tone={status.tone}
               caption={

@@ -111,7 +111,7 @@ export default function FolderDetails() {
       <AssetBrowserScope scopeId={`collections:folders:${folderKey}`} basePath={basePath}>
         <WorkerProvider>
           <AssetBrowser
-            title={title}
+            embedded
             constraint={constraint}
             viewKey={`folder:${identity.repositoryId}:${identity.folderPath}`}
           />

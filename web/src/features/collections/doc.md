@@ -14,8 +14,9 @@ the Albums index is a grid of cover tiles (one photograph, title and count
 beneath), and a collection's detail page has a typographic header (title, a
 line of facts, actions) above the media grid from Assets. [AlbumDetails](./flows/albums/AlbumDetailsFlow.tsx),
 [FolderDetails](./flows/folders/FolderDetailsFlow.tsx), [TagDetails](./flows/tags/TagDetailsFlow.tsx), [UtilityClassifierAlbum](./flows/utilities/UtilityClassifierFlow.tsx), and
-[Liked](./flows/utilities/LikedFlow.tsx) compose [AssetBrowser](../assets/index.ts) under that header; none has a hero
-image. Pages made of facts are Ledger pages: [Folders](./flows/folders/FoldersFlow.tsx) (a tree of rows
+[Liked](./flows/utilities/LikedFlow.tsx) compose [AssetBrowser](../assets/index.ts) in its embedded form, which draws
+only its controls and the wall because the page already owns the header; none
+has a hero image. Pages made of facts are Ledger pages: [Folders](./flows/folders/FoldersFlow.tsx) (a tree of rows
 grouped by Repository), [Tags](./flows/tags/TagsFlow.tsx) (a sortable table), [Utilities](./flows/utilities/UtilitiesFlow.tsx)
 (one group of derived views), and [Insights](./flows/insights/InsightsFlow.tsx).
 

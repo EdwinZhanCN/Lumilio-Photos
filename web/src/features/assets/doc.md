@@ -53,8 +53,17 @@ slot as a repository [PhotoPicker](./picker/PhotoPicker.tsx) primary button and 
 control. The text input uses the same height as the FAB close control so the
 image-mode toggle does not shift it.
 
-[AssetActionsDialog](./flows/viewer/AssetActionsDialog.tsx) owns viewer actions and reprocessing; it opens
-[AssetExportDialog](./flows/export/AssetExportDialog.tsx) for photo export. The shared PhotoExportDialog owns
+[AssetViewer](./flows/viewer/AssetViewer.tsx) is a Workbench on a solid black surround: one 48 px bar
+(close, the date with its position beneath it when known, then favourite,
+share, edit, download, info and more), previous and next at the edges on
+hover, and a filmstrip for stacks only. Info is a 360 px [SidePanel](@/components/page/SidePanel.tsx)
+that pushes the image, or a bottom Drawer on a narrow screen; it holds spec
+strips and definition lists, tags, rating, OCR text and species reference.
+The thumbnail itself grows to the image's place on opening and returns to
+its tile on closing; the tile is found by its `data-asset-id`, and without
+one, or under reduced motion, the viewer only fades. The bar's download and
+more menus open [AssetExportDialog](./flows/export/AssetExportDialog.tsx) for photo export and the Retry
+Processing dialog. The shared PhotoExportDialog owns
 format, quality, size, naming and the download lifecycle, defaulting to JPEG
 at 92% and maximum available dimensions. Assets transcodes the unedited source
 through the server, preserving compatible metadata and color profiles where

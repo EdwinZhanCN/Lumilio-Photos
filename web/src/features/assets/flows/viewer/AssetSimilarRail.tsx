@@ -1,7 +1,8 @@
 import { useMemo, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Images } from "lucide-react";
+import { X } from "lucide-react";
+import { IconButton, Skeleton } from "@lumilio/ui";
 import { assetUrls } from "@/lib/assets/assetUrls";
 import type { Asset } from "@/lib/assets/types";
 import { client } from "@/lib/http-commons/client";
@@ -13,7 +14,6 @@ import {
   flattenBrowseGroupsToAssets,
 } from "../../model/browseItems";
 import { classifySearchError, throwSearchError } from "../../model/visualSearch";
-import MediaThumbnail from "../browse/gallery/media/MediaThumbnail";
 
 const PREVIEW_LIMIT = 12;
 
@@ -73,52 +73,64 @@ export function AssetSimilarRail({
     void navigate(`/assets/${hitId}?similar=${encodeURIComponent(queryAssetId)}`);
   };
 
+  const sentence = (text: string, settings = false) => (
+    <p className="text-body text-on-media-muted">
+      {text}
+      {settings && (
+        <>
+          {" "}
+          <Link
+            to="/settings/processing"
+            className="text-on-media underline underline-offset-2"
+            onClick={onClose}
+          >
+            {t("assets.info.openProcessing", "Open Processing")}
+          </Link>
+        </>
+      )}
+    </p>
+  );
+
   let body: ReactNode;
   if (query.isLoading) {
     body = (
-      <p className="px-2 text-sm text-white/60">
-        {t("assets.mediaViewer.similarLoading", "Looking for similar media…")}
-      </p>
+      <div
+        role="status"
+        aria-label={t("assets.mediaViewer.similarLoading", "Looking for similar media…")}
+        className="flex gap-2"
+      >
+        {[0, 1, 2, 3, 4, 5].map((item) => (
+          <Skeleton key={item} className="size-14 shrink-0 rounded-sm bg-on-media-hover" />
+        ))}
+      </div>
     );
   } else if (!imageEmbed.enabled && errorKind === "unavailable") {
-    body = (
-      <p className="px-2 text-sm text-white/70">
-        {t("assets.mediaViewer.similarDisabled", "Image Semantic Analysis is off.")}
-      </p>
+    body = sentence(
+      t("assets.mediaViewer.similarDisabled", "Image Semantic Analysis is off."),
+      true,
     );
   } else if (errorKind === "embedding_missing") {
-    body = (
-      <p className="px-2 text-sm text-white/70">
-        {t(
-          "assets.mediaViewer.similarMissingEmbedding",
-          "This photo has no Image Semantic Analysis embedding yet.",
-        )}
-      </p>
+    body = sentence(
+      t(
+        "assets.mediaViewer.similarMissingEmbedding",
+        "This photo has no Image Semantic Analysis embedding yet.",
+      ),
     );
   } else if (errorKind === "unavailable") {
-    body = (
-      <p className="px-2 text-sm text-white/70">
-        {t(
-          "assets.mediaViewer.similarUnavailable",
-          "Image Semantic Analysis is currently unavailable.",
-        )}
-      </p>
+    body = sentence(
+      t(
+        "assets.mediaViewer.similarUnavailable",
+        "Image Semantic Analysis is currently unavailable.",
+      ),
+      true,
     );
   } else if (query.isError) {
-    body = (
-      <p className="px-2 text-sm text-white/70">
-        {t("assets.mediaViewer.similarError", "Could not load similar media.")}
-      </p>
-    );
+    body = sentence(t("assets.mediaViewer.similarError", "Could not load similar media."));
   } else if (hits.length === 0) {
-    body = (
-      <p className="px-2 text-sm text-white/70">
-        {t("assets.mediaViewer.similarEmpty", "Nothing similar enough")}
-      </p>
-    );
+    body = sentence(t("assets.mediaViewer.similarEmpty", "Nothing similar enough"));
   } else {
     body = (
-      <div className="flex gap-2 overflow-x-auto px-1 pb-1">
+      <div className="flex gap-2 overflow-x-auto pb-1">
         {hits.map((asset) => {
           const hitId = asset.asset_id;
           if (!hitId) return null;
@@ -126,13 +138,15 @@ export function AssetSimilarRail({
             <button
               key={hitId}
               type="button"
-              className="size-16 shrink-0 overflow-hidden rounded-lg"
+              className="size-14 shrink-0 cursor-pointer overflow-hidden rounded-sm bg-on-media-hover transition-transform duration-fast ease-enter active:scale-[0.97]"
               onClick={() => handleHitClick(hitId)}
               aria-label={asset.original_filename ?? hitId}
             >
-              <MediaThumbnail
-                asset={asset}
-                thumbnailUrl={assetUrls.getThumbnailUrl(hitId, "small")}
+              <img
+                src={assetUrls.getThumbnailUrl(hitId, "small")}
+                alt=""
+                className="size-full object-cover"
+                loading="lazy"
               />
             </button>
           );
@@ -142,17 +156,24 @@ export function AssetSimilarRail({
   }
 
   return (
-    <aside className="absolute inset-x-0 bottom-6 z-20 mx-auto w-[calc(100vw-3rem)] max-w-5xl rounded-2xl border border-white/10 bg-zinc-950/78 p-3 text-white shadow-2xl backdrop-blur-2xl">
-      <div className="mb-2 flex items-center justify-between gap-3 px-1">
+    <aside
+      aria-label={t("assets.mediaViewer.similar", "Similar")}
+      className="flex flex-col gap-2 border-t border-on-media-border bg-media-panel px-4 py-3 text-on-media"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-label text-on-media-muted">
+          {t("assets.mediaViewer.similar", "Similar")}
+        </h2>
         <div className="flex items-center gap-2">
-          <Images className="size-4 text-white/70" />
-          <h2 className="text-sm font-semibold tracking-wide">
-            {t("assets.mediaViewer.similar", "Similar")}
-          </h2>
+          <Link
+            to={seeAllHref}
+            className="text-body text-on-media underline-offset-2 hover:underline"
+            onClick={onClose}
+          >
+            {t("assets.mediaViewer.similarSeeAll", "See all")}
+          </Link>
+          <IconButton onMedia size="sm" label={t("common.close")} icon={<X />} onClick={onClose} />
         </div>
-        <Link to={seeAllHref} className="btn btn-ghost btn-xs text-white/80" onClick={onClose}>
-          {t("assets.mediaViewer.similarSeeAll", "See all")}
-        </Link>
       </div>
       {body}
     </aside>

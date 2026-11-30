@@ -50,11 +50,17 @@ const StackedThumbnail: React.FC<StackedThumbnailProps> = ({
 
   const stackKind: BrowseStackKind = browseStack?.stackKind ?? stackInfo.stack_kind ?? "manual";
   const KindIcon = STACK_KIND_ICONS[stackKind];
-  // The filter can match only part of a stack; the collapsed row then says "2 / 7".
+  // The filter can match only part of a stack; the collapsed tile then says "2 of 7".
   const matchedCount = browseStack?.matchedMembers.length ?? 0;
   const memberCount = browseStack?.members.length ?? stackCount;
   const isPartialMatch = Boolean(browseStack) && matchedCount > 0 && matchedCount < memberCount;
-  const countLabel = isPartialMatch ? `${matchedCount} / ${memberCount}` : String(stackCount);
+  const countLabel = isPartialMatch
+    ? t("assets.stackDetail.matchedOfTotal", {
+        matched: matchedCount,
+        total: memberCount,
+        defaultValue: "{{matched}} of {{total}}",
+      })
+    : String(stackCount);
 
   const kindLabel =
     stackKind === "burst"
@@ -88,7 +94,7 @@ const StackedThumbnail: React.FC<StackedThumbnailProps> = ({
         {hasStack && !isSelectionMode && (
           <button
             type="button"
-            className="btn btn-sm btn-neutral absolute bottom-3 right-3 shadow-lg"
+            className="absolute right-1.5 bottom-1.5 inline-flex h-6 cursor-pointer items-center gap-1 rounded-sm bg-scrim px-1.5 text-caption text-on-media tabular-nums transition-transform duration-fast ease-enter active:scale-95"
             onClick={(event) => {
               event.stopPropagation();
               setStackCarouselOpen(true);
@@ -96,13 +102,8 @@ const StackedThumbnail: React.FC<StackedThumbnailProps> = ({
             aria-label={stackAriaLabel}
             title={stackAriaLabel}
           >
-            <div
-              className="tooltip m-0 inline-flex items-center text-xs font-medium gap-1.5 text-white"
-              data-tip={stackAriaLabel}
-            >
-              <KindIcon className="size-3.5" />
-              <span>{countLabel}</span>
-            </div>
+            <KindIcon className="size-3.5" aria-hidden="true" />
+            <span>{countLabel}</span>
           </button>
         )}
       </div>

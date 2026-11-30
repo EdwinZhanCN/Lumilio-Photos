@@ -16,7 +16,7 @@ const view = fitViewport(1000, 700);
 
 function candidate(
   id: string,
-  overrides: Partial<LabelCandidate> & { region?: Partial<LumenRegion> } = {},
+  overrides: Partial<Omit<LabelCandidate, "region">> & { region?: Partial<LumenRegion> } = {},
 ): LabelCandidate {
   const { region: regionOverrides, ...rest } = overrides;
   const region: LumenRegion = {
@@ -154,7 +154,6 @@ describe("label candidates", () => {
       count: 10,
     },
     {
-      ...({} as LumenRegion),
       id: "b",
       parentId: null,
       level: 0,

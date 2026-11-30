@@ -89,7 +89,7 @@ const LikedContent = () => {
       <AssetBrowserScope scopeId="collections:liked" basePath="/collections/liked">
         <WorkerProvider>
           <AssetBrowser
-            title={title}
+            embedded
             constraint={LIKED_CONSTRAINT}
             viewKey="collections:liked"
             bulkActions={bulkActions}

@@ -102,6 +102,22 @@ export function useAssetBrowseRouteState({
     [updateState],
   );
 
+  /** Clears the query, the similar-to asset, and every filter but the type, in one route update. */
+  const clearNarrowing = useCallback(
+    (options: RouteUpdateOptions = { replace: false }) => {
+      updateState(
+        (current) => ({
+          ...current,
+          query: "",
+          similarAssetId: "",
+          filter: current.filter.type ? { type: current.filter.type } : {},
+        }),
+        options,
+      );
+    },
+    [updateState],
+  );
+
   const resetFilter = useCallback(
     (options: RouteUpdateOptions = { replace: false }) => {
       updateState((current) => ({ ...current, filter: {} }), options);
@@ -115,6 +131,7 @@ export function useAssetBrowseRouteState({
     setSimilarAssetId,
     setSort,
     applyFilter,
+    clearNarrowing,
     resetFilter,
   };
 }

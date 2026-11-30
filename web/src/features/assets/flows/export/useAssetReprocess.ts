@@ -5,6 +5,7 @@ import {
 } from "@/config/retryTasks";
 import { useMessage } from "@/features/notifications";
 import type { Asset } from "@/lib/assets/types";
+import { localizeAPIProblem } from "@/lib/http-commons/problem";
 import { $api } from "@/lib/http-commons/queryClient";
 import { useI18n } from "@/lib/i18n";
 
@@ -14,6 +15,8 @@ export function useAssetReprocess(asset?: Asset) {
   const [selectedTasks, setSelectedTasks] = useState<string[]>([]);
   const [forceFullRetry, setForceFullRetry] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
+  const [open, setOpenState] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const mutation = $api.useMutation("post", "/api/v1/assets/{id}/reprocess");
   const tasksByCategory = useMemo(
     () => getRetryTasksByCategoryForAssetType(asset?.type),
@@ -44,6 +47,7 @@ export function useAssetReprocess(asset?: Asset) {
   const submit = useCallback(async () => {
     if (!asset?.asset_id || (!forceFullRetry && supportedSelectedTasks.length === 0)) return;
     setIsRetrying(true);
+    setFailure(null);
     try {
       await mutation.mutateAsync({
         params: { path: { id: asset.asset_id } },
@@ -52,7 +56,7 @@ export function useAssetReprocess(asset?: Asset) {
           force_full_retry: forceFullRetry,
         },
       });
-      document.querySelector<HTMLDialogElement>("#asset_retry_dialog")?.close();
+      setOpenState(false);
       setSelectedTasks([]);
       setForceFullRetry(false);
       showMessage(
@@ -60,17 +64,24 @@ export function useAssetReprocess(asset?: Asset) {
         t("exportModal.retrySubmitted", { defaultValue: "Processing retry submitted." }),
       );
     } catch (error) {
-      console.error("Failed to submit retry job:", error);
-      showMessage(
-        "error",
-        t("exportModal.retrySubmitFailed", {
-          defaultValue: "Failed to submit the processing retry.",
-        }),
+      setFailure(
+        localizeAPIProblem(
+          error,
+          t,
+          t("exportModal.retrySubmitFailed", {
+            defaultValue: "Failed to submit the processing retry.",
+          }),
+        ),
       );
     } finally {
       setIsRetrying(false);
     }
   }, [asset?.asset_id, forceFullRetry, mutation, showMessage, supportedSelectedTasks, t]);
+
+  const setOpen = useCallback((next: boolean) => {
+    setOpenState(next);
+    if (next) setFailure(null);
+  }, []);
 
   return {
     tasksByCategory,
@@ -78,6 +89,9 @@ export function useAssetReprocess(asset?: Asset) {
     supportedSelectedCount: supportedSelectedTasks.length,
     forceFullRetry,
     isRetrying,
+    open,
+    setOpen,
+    failure,
     hasRetryableTasks,
     canSubmit,
     toggleTask,

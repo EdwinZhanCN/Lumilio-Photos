@@ -45,8 +45,8 @@ function CoverageRow({
         tone={busy ? "accent" : "neutral"}
         aria-label={label}
       />
-      <div className="flex min-h-7 items-center justify-between gap-2">
-        <span className="text-caption text-on-media-muted tabular-nums">
+      <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-2">
+        <span className="whitespace-nowrap text-caption text-on-media-muted tabular-nums">
           {empty
             ? "—"
             : t("monitor.lumen.coverage.numbers", "{{understood}} of {{total}}", {
@@ -253,7 +253,11 @@ export function LumenSummaryPanel({
                   busy &&
                   (coverage.capability === "semantic" || coverage.capability === "video_semantic")
                 }
-                noNodeProvides={nodesKnown && !activeCapabilities.has(coverage.capability)}
+                noNodeProvides={
+                  nodesKnown &&
+                  activeCapabilities.size > 0 &&
+                  !activeCapabilities.has(coverage.capability)
+                }
                 disabled={reindexDisabled}
                 onReindex={onReindex}
               />

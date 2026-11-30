@@ -1,8 +1,10 @@
 import { Heart } from "lucide-react";
+import { IconButton } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n";
 import { useMusicMutations } from "../api/useMusic";
 import { useMusicFeedback } from "../state/useMusicFeedback";
 
+/** Favourite toggle of a Music Album or an Artist. */
 export default function MusicFavoriteButton({
   kind,
   id,
@@ -18,17 +20,17 @@ export default function MusicFavoriteButton({
   const { updateAlbum, updateArtist, invalidateMusic } = useMusicMutations();
   const { run, feedback, pending } = useMusicFeedback();
   return (
-    <div className="flex items-center gap-2">
-      <button
-        className="btn btn-ghost btn-circle btn-sm"
-        type="button"
-        aria-pressed={Boolean(favorite)}
-        disabled={!id || pending}
-        aria-label={
+    <>
+      <IconButton
+        label={
           favorite
             ? t("music.actions.unfavorite", "Remove from favorites")
             : t("music.actions.favorite", "Add to favorites")
         }
+        pressed={Boolean(favorite)}
+        pending={pending}
+        disabled={!id}
+        icon={<Heart fill={favorite ? "currentColor" : "none"} />}
         onClick={() =>
           void run(async () => {
             const params = {
@@ -40,10 +42,8 @@ export default function MusicFavoriteButton({
             await invalidateMusic();
           })
         }
-      >
-        <Heart className={`size-4 ${favorite ? "fill-current text-primary" : ""}`} />
-      </button>
+      />
       {feedback}
-    </div>
+    </>
   );
 }

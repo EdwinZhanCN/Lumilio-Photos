@@ -7,10 +7,6 @@ import type { Asset } from "@/lib/assets/types";
 import type { components } from "@/lib/http-commons/schema";
 import { AssetSimilarRail } from "./AssetSimilarRail";
 
-vi.mock("../browse/gallery/media/MediaThumbnail", () => ({
-  default: ({ asset }: { asset: Asset }) => <div>{asset.original_filename ?? asset.asset_id}</div>,
-}));
-
 type CapabilitiesResponse = components["schemas"]["dto.CapabilitiesResponseDTO"];
 type SearchAssetsResponse = components["schemas"]["dto.SearchAssetsResponseDTO"];
 
@@ -62,7 +58,7 @@ const searchResponse: SearchAssetsResponse = {
 function serve(onSearch: () => void) {
   worker.use(
     http.get("*/api/v1/capabilities", () => HttpResponse.json(capabilities)),
-    http.get("*/api/v1/assets/:id/thumbnail", () => new HttpResponse(null, { status: 204 })),
+    http.get("*/api/v1/assets/:id/thumbnail", () => new HttpResponse(null, { status: 200 })),
     http.post("*/api/v1/assets/search", () => {
       onSearch();
       return HttpResponse.json(searchResponse);
@@ -107,7 +103,7 @@ describe("AssetSimilarRail", () => {
         onClose={vi.fn()}
       />,
     );
-    await expect.element(screen.getByText("in-carousel.jpg")).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "in-carousel.jpg" })).toBeVisible();
     expect(searches).toBe(1);
     await expect
       .element(screen.getByRole("link", { name: t("assets.mediaViewer.similarSeeAll") }))

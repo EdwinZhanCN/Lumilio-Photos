@@ -90,7 +90,14 @@ export function parseAssetBrowseParams(
   defaultSort: SortByType = DEFAULT_ASSET_BROWSE_SORT,
 ): AssetBrowseRouteState {
   const typeParam = params.get("type")?.toLocaleLowerCase();
-  const type = typeParam === "photo" ? "PHOTO" : typeParam === "video" ? "VIDEO" : undefined;
+  const type =
+    typeParam === "photo"
+      ? "PHOTO"
+      : typeParam === "video"
+        ? "VIDEO"
+        : typeParam === "audio"
+          ? "AUDIO"
+          : undefined;
   const filename = params.get("filename")?.trim();
   const filenameOperator = params.get("filename_op");
   const operator =

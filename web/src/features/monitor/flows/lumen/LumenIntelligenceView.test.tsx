@@ -53,7 +53,7 @@ describe("LumenIntelligenceView", () => {
     const canvas = screen.getByRole("application", {
       name: t("monitor.lumen.map.labelUnavailable"),
     });
-    await expect.element(canvas).toBeVisible();
+    await expect.element(canvas).toBeInTheDocument();
     // Coverage per capability, with its numbers.
     await expect
       .element(

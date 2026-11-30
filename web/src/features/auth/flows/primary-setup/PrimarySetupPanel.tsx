@@ -1,16 +1,16 @@
-import React from "react";
-import { AlertTriangle, CheckCircle, FolderPlus, HardDrive, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
+import { Alert, Button, Field, Input } from "@lumilio/ui";
+import { DefinitionList } from "@/components/ledger";
 import { StorageRiskConfirmation, StorageStrategyPicker } from "@/features/repositories";
 import { useI18n } from "@/lib/i18n.tsx";
 import { formatBytes } from "@/lib/utils/formatters";
 import type { TFunction } from "i18next";
-import { Btn, Field, InlineError, TextInput } from "../../components/ui";
 import { repositoryNameErrorMessage } from "../../model/repositoryNameValidation.ts";
 import type { SetupDefaultStorage, SetupPrimaryReview } from "../../api/useSetupPrimaryTarget.ts";
 import { usePrimarySetup, type PrimarySetupOutcome } from "./usePrimarySetup.ts";
 
 type Props = {
-  /** `bootstrap` inside the first-run wizard, `gate` for a later sign-in. */
+  /** `bootstrap` inside the first-run setup, `gate` for a later sign-in. */
   variant: "bootstrap" | "gate";
   onCompleted: (outcome: PrimarySetupOutcome) => void | Promise<void>;
 };
@@ -23,10 +23,12 @@ type Props = {
 export default function PrimarySetupPanel({ variant, onCompleted }: Props) {
   const { t } = useI18n();
   const setup = usePrimarySetup({ onCompleted });
+  // First-run screens carry 40 px controls; the later gate is an ordinary surface.
+  const size = variant === "bootstrap" ? "lg" : "md";
 
   if (setup.targetQuery.isPending) {
     return (
-      <p className="animate-pulse py-6 text-sm text-base-content/55">
+      <p className="py-6 text-body text-fg-muted">
         {t("auth.primaryRepository.loading", {
           defaultValue: "Checking Primary Repository setup...",
         })}
@@ -35,18 +37,11 @@ export default function PrimarySetupPanel({ variant, onCompleted }: Props) {
   }
   if (setup.targetQuery.isError || !setup.target) {
     return (
-      <div className="flex flex-col gap-3">
-        <InlineError>
+      <div className="flex flex-col items-start gap-3">
+        <Alert tone="danger" className="w-full">
           {t("auth.primarySetup.loadFailed", "Unable to load the Primary Repository setup review.")}
-        </InlineError>
-        <Btn
-          variant="outline"
-          icon={RefreshCw}
-          className="self-start"
-          onClick={() => void setup.targetQuery.refetch()}
-        >
-          {t("auth.storageRecovery.checkAgain", "Check Again")}
-        </Btn>
+        </Alert>
+        <CheckAgain size={size} onClick={() => void setup.targetQuery.refetch()} />
       </div>
     );
   }
@@ -57,9 +52,10 @@ export default function PrimarySetupPanel({ variant, onCompleted }: Props) {
 
   if (defaultStorage && defaultStorage.state !== "ready") {
     return (
-      <div className="flex flex-col gap-4">
-        <Notice
+      <div className="flex flex-col items-start gap-4">
+        <Alert
           tone="warning"
+          className="w-full"
           title={t(
             "auth.primarySetup.defaultStorage.title",
             "The Default Storage Location needs attention",
@@ -67,28 +63,29 @@ export default function PrimarySetupPanel({ variant, onCompleted }: Props) {
         >
           <p>{defaultStorageCopy(defaultStorage, t)}</p>
           {defaultStorage.path ? (
-            <code className="mt-1 block truncate text-xs">{defaultStorage.path}</code>
+            <code className="mt-1 block truncate font-mono text-mono">{defaultStorage.path}</code>
           ) : null}
-        </Notice>
+        </Alert>
         {freshElsewhere}
-        <CheckAgain onClick={() => void setup.refreshReview()} />
+        <CheckAgain size={size} onClick={() => void setup.refreshReview()} />
       </div>
     );
   }
   if (!review) {
     return (
-      <div className="flex flex-col gap-4">
-        <Notice
+      <div className="flex flex-col items-start gap-4">
+        <Alert
           tone="warning"
+          className="w-full"
           title={t("auth.primaryRepository.targetUnavailable", {
             defaultValue:
               "The Default Storage Location cannot hold the Primary Repository right now.",
           })}
         >
           {setup.reviewProblem ? <p>{setup.reviewProblem}</p> : null}
-        </Notice>
+        </Alert>
         {freshElsewhere}
-        <CheckAgain onClick={() => void setup.refreshReview()} />
+        <CheckAgain size={size} onClick={() => void setup.refreshReview()} />
       </div>
     );
   }
@@ -98,11 +95,38 @@ export default function PrimarySetupPanel({ variant, onCompleted }: Props) {
   const layoutMissing = review.layout_missing ?? [];
 
   if (setup.canAdopt && existing) {
+    const facts = recovery
+      ? [
+          {
+            label: t("auth.primarySetup.adopt.heldTrash", "Held in Trash"),
+            value: t("auth.primarySetup.adopt.heldTrashValue", "{{count}} files ({{size}})", {
+              count: recovery.trash_files ?? 0,
+              size: formatBytes(recovery.trash_bytes ?? 0),
+            }),
+          },
+          {
+            label: t("auth.primarySetup.adopt.studio", "Studio edits"),
+            value: String(recovery.studio_records ?? 0),
+          },
+          {
+            label: t("auth.primarySetup.adopt.assetSidecars", "Ratings, likes and tags"),
+            value: String(recovery.asset_sidecar_files ?? 0),
+          },
+          {
+            label: t("auth.primarySetup.adopt.staging", "Unfinished uploads"),
+            value: String(recovery.staging_files ?? 0),
+          },
+          {
+            label: t("auth.primarySetup.adopt.unknown", "Other private files"),
+            value: String(recovery.unknown_files ?? 0),
+          },
+        ]
+      : [];
     return (
       <div className="flex flex-col gap-4">
-        {setup.error ? <InlineError>{setup.error}</InlineError> : null}
-        <Notice
-          tone="info"
+        {setup.error ? <Alert tone="danger">{setup.error}</Alert> : null}
+        <Alert
+          tone="neutral"
           title={t("auth.primarySetup.adopt.title", "A Primary Repository is already here")}
         >
           <p>
@@ -116,64 +140,27 @@ export default function PrimarySetupPanel({ variant, onCompleted }: Props) {
               },
             )}
           </p>
-          <dl className="m-0 mt-2 grid grid-cols-1 gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
-            <div className="flex gap-2">
-              <dt className="shrink-0 text-base-content/55">
-                {t("auth.primarySetup.adopt.identity", "Identity")}
-              </dt>
-              <dd className="m-0 min-w-0 truncate font-mono">{existing.repository_id}</dd>
-            </div>
-            {recovery ? (
-              <>
-                <div className="flex gap-2">
-                  <dt className="shrink-0 text-base-content/55">
-                    {t("auth.primarySetup.adopt.heldTrash", "Held in Trash")}
-                  </dt>
-                  <dd className="m-0">
-                    {t("auth.primarySetup.adopt.heldTrashValue", "{{count}} files ({{size}})", {
-                      count: recovery.trash_files ?? 0,
-                      size: formatBytes(recovery.trash_bytes ?? 0),
-                    })}
-                  </dd>
-                </div>
-                <div className="flex gap-2">
-                  <dt className="shrink-0 text-base-content/55">
-                    {t("auth.primarySetup.adopt.studio", "Studio edits")}
-                  </dt>
-                  <dd className="m-0">{recovery.studio_records ?? 0}</dd>
-                </div>
-                <div className="flex gap-2">
-                  <dt className="shrink-0 text-base-content/55">
-                    {t("auth.primarySetup.adopt.assetSidecars", "Ratings, likes and tags")}
-                  </dt>
-                  <dd className="m-0">{recovery.asset_sidecar_files ?? 0}</dd>
-                </div>
-                <div className="flex gap-2">
-                  <dt className="shrink-0 text-base-content/55">
-                    {t("auth.primarySetup.adopt.staging", "Unfinished uploads")}
-                  </dt>
-                  <dd className="m-0">{recovery.staging_files ?? 0}</dd>
-                </div>
-                <div className="flex gap-2">
-                  <dt className="shrink-0 text-base-content/55">
-                    {t("auth.primarySetup.adopt.unknown", "Other private files")}
-                  </dt>
-                  <dd className="m-0">{recovery.unknown_files ?? 0}</dd>
-                </div>
-              </>
-            ) : null}
-          </dl>
-          {layoutMissing.length > 0 ? (
-            <p className="mt-2 text-xs">
-              {t(
-                "auth.primarySetup.adopt.layoutRepair",
-                "Its {{folders}} folder is missing and will be added empty; nothing else in the folder changes.",
-                { folders: layoutMissing.join(", ") },
-              )}
-            </p>
-          ) : null}
-        </Notice>
-        <p className="text-sm text-base-content/70">
+        </Alert>
+        <DefinitionList
+          labelWidth={176}
+          items={[
+            {
+              label: t("auth.primarySetup.adopt.identity", "Identity"),
+              value: <span className="font-mono text-mono">{existing.repository_id}</span>,
+            },
+            ...facts,
+          ]}
+        />
+        {layoutMissing.length > 0 ? (
+          <p className="text-caption text-fg-muted">
+            {t(
+              "auth.primarySetup.adopt.layoutRepair",
+              "Its {{folders}} folder is missing and will be added empty; nothing else in the folder changes.",
+              { folders: layoutMissing.join(", ") },
+            )}
+          </p>
+        ) : null}
+        <p className="text-body text-fg-muted">
           {t(
             "auth.primarySetup.adopt.disclosure",
             "Ratings, likes and tags come back from the folder, counted above, once their photos are proven. Albums, People, Events and share links live only in the catalog; to get them back, restore a compatible database backup of the earlier installation instead of adopting. Adoption rebuilds only what the folder carries: trashed files stay held until you decide, and Studio edits reattach once their photos are proven.",
@@ -185,17 +172,17 @@ export default function PrimarySetupPanel({ variant, onCompleted }: Props) {
           onChange={setup.setRiskAcknowledged}
           disabled={setup.isPending}
         />
-        <Btn
+        <Button
           type="button"
-          variant={variant === "bootstrap" ? "neutral" : "primary"}
-          icon={CheckCircle}
-          loading={setup.isPending}
+          variant="ink"
+          size={size}
+          fullWidth
+          pending={setup.isPending}
           disabled={!setup.canSubmitAdopt}
-          className="self-start px-6"
           onClick={() => void setup.submitAdopt()}
         >
           {t("auth.primarySetup.adopt.submit", "Adopt Primary Repository")}
-        </Btn>
+        </Button>
         {freshElsewhere}
       </div>
     );
@@ -203,9 +190,10 @@ export default function PrimarySetupPanel({ variant, onCompleted }: Props) {
 
   if (!setup.canCreate) {
     return (
-      <div className="flex flex-col gap-4">
-        <Notice
+      <div className="flex flex-col items-start gap-4">
+        <Alert
           tone="warning"
+          className="w-full"
           title={t(
             "auth.primarySetup.blocked.title",
             "The primary/ folder cannot become the Primary Repository",
@@ -215,16 +203,16 @@ export default function PrimarySetupPanel({ variant, onCompleted }: Props) {
           {setup.reviewProblem && review.state === "unavailable" ? (
             <p>{setup.reviewProblem}</p>
           ) : null}
-        </Notice>
+        </Alert>
         {freshElsewhere}
-        <CheckAgain onClick={() => void setup.refreshReview()} />
+        <CheckAgain size={size} onClick={() => void setup.refreshReview()} />
       </div>
     );
   }
 
   return (
     <form className="flex flex-col gap-4" onSubmit={(event) => void setup.submitCreate(event)}>
-      {setup.error ? <InlineError>{setup.error}</InlineError> : null}
+      {setup.error ? <Alert tone="danger">{setup.error}</Alert> : null}
       <Field
         label={t("auth.primaryRepository.name", { defaultValue: "Name" })}
         hint={t(
@@ -236,105 +224,70 @@ export default function PrimarySetupPanel({ variant, onCompleted }: Props) {
             ? repositoryNameErrorMessage(setup.nameError, t)
             : undefined
         }
+        required
       >
-        <TextInput
-          icon={FolderPlus}
+        <Input
+          size={size}
           type="text"
           value={setup.name}
           onChange={(event) => setup.setName(event.target.value)}
           disabled={setup.isPending}
-          invalid={setup.name.length > 0 && setup.nameError !== null}
-          required
         />
       </Field>
-      <Field
-        label={t("auth.primaryRepository.storageLocation", {
-          defaultValue: "Default Storage Location",
-        })}
-        hint={t("auth.primaryRepository.storageLocationHint", {
-          defaultValue:
-            "Set by server configuration. Lumilio creates the Primary Repository in this Default Storage Location's primary/ folder.",
-        })}
-      >
-        <TextInput
-          icon={HardDrive}
-          type="text"
-          value={setup.storageLocationPath}
-          readOnly
-          tabIndex={-1}
-          className="bg-base-200 font-mono text-sm"
+      <div className="flex flex-col gap-1">
+        <DefinitionList
+          labelWidth={176}
+          items={[
+            {
+              label: t("auth.primaryRepository.storageLocation", {
+                defaultValue: "Default Storage Location",
+              }),
+              value: <span className="font-mono text-mono">{setup.storageLocationPath}</span>,
+            },
+          ]}
         />
-      </Field>
+        <p className="text-caption text-fg-muted">
+          {t("auth.primaryRepository.storageLocationHint", {
+            defaultValue:
+              "Set by server configuration. Lumilio creates the Primary Repository in this Default Storage Location's primary/ folder.",
+          })}
+        </p>
+      </div>
       <StorageStrategyPicker
         value={setup.storageStrategy}
         onChange={setup.setStorageStrategy}
         disabled={setup.isPending}
         idPrefix={variant === "bootstrap" ? "bootstrap-primary" : "primary-gate"}
       />
-      {setup.reviewProblem ? (
-        <div role="alert" className="alert alert-warning text-sm">
-          {setup.reviewProblem}
-        </div>
-      ) : null}
+      {setup.reviewProblem ? <Alert tone="warning">{setup.reviewProblem}</Alert> : null}
       <StorageRiskConfirmation
         risks={setup.placementRisks}
         checked={setup.riskAcknowledged}
         onChange={setup.setRiskAcknowledged}
         disabled={setup.isPending}
       />
-      <Btn
+      <Button
         type="submit"
-        variant={variant === "bootstrap" ? "neutral" : "primary"}
-        icon={variant === "bootstrap" ? CheckCircle : FolderPlus}
-        loading={setup.isPending}
+        variant="ink"
+        size={size}
+        fullWidth
+        pending={setup.isPending}
         disabled={!setup.canSubmitCreate}
-        className="self-start px-6"
       >
         {variant === "bootstrap"
-          ? t("auth.bootstrap.repository.submit", {
-              defaultValue: "Create Primary Repository & open dashboard",
-            })
+          ? t("auth.bootstrap.repository.submit", { defaultValue: "Create Primary Repository" })
           : t("auth.primaryRepository.submit", { defaultValue: "Create Primary Repository" })}
-      </Btn>
+      </Button>
     </form>
   );
 }
 
-function Notice({
-  tone,
-  title,
-  children,
-}: {
-  tone: "info" | "warning";
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div
-      role={tone === "warning" ? "alert" : "status"}
-      className={`rounded-xl border px-4 py-3 text-sm ${
-        tone === "warning" ? "border-warning/40 bg-warning/10" : "border-info/40 bg-info/10"
-      }`}
-    >
-      <p className="flex items-center gap-2 font-medium">
-        {tone === "warning" ? (
-          <AlertTriangle size={16} className="shrink-0" aria-hidden />
-        ) : (
-          <HardDrive size={16} className="shrink-0" aria-hidden />
-        )}
-        {title}
-      </p>
-      <div className="mt-1 text-base-content/80">{children}</div>
-    </div>
-  );
-}
-
-function CheckAgain({ onClick }: { onClick: () => void }) {
+function CheckAgain({ onClick, size }: { onClick: () => void; size: "md" | "lg" }) {
   const { t } = useI18n();
   return (
-    <Btn variant="outline" icon={RefreshCw} className="self-start" onClick={onClick}>
+    <Button variant="outline" size={size} leadingIcon={<RefreshCw />} onClick={onClick}>
       {t("auth.storageRecovery.checkAgain", "Check Again")}
-    </Btn>
+    </Button>
   );
 }
 
@@ -346,11 +299,11 @@ function CheckAgain({ onClick }: { onClick: () => void }) {
 function FreshElsewhere({ nativeHost }: { nativeHost: boolean }) {
   const { t } = useI18n();
   return (
-    <section className="rounded-xl border border-base-200 px-4 py-3 text-sm">
-      <h3 className="m-0 text-sm font-medium">
+    <section className="flex flex-col gap-1">
+      <h2 className="text-body font-medium text-fg">
         {t("auth.primarySetup.freshElsewhere.title", "Start fresh elsewhere")}
-      </h3>
-      <p className="mt-1 text-base-content/70">
+      </h2>
+      <p className="text-body text-fg-muted">
         {nativeHost
           ? t(
               "auth.primarySetup.freshElsewhere.desktop",

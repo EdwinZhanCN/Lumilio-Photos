@@ -28,7 +28,9 @@
  *     AUTH --> MFA["MFA flow"]
  *     AUTH --> PASSWORD["Password-change flow"]
  *     SETUP["Bootstrap flow"] --> REGISTER["first admin"]
- *     SETUP --> REPOSITORY["primary repository"]
+ *     REGISTER --> REPOSITORY["primary repository"]
+ *     REPOSITORY --> SECURITY["optional two-factor"]
+ *     SECURITY --> PHOTOS["first photographs"]
  *     AUTH --> GATES["ProtectedRoute / setup gates"]
  *     GATES --> APP["authenticated app"]
  * ```
@@ -39,13 +41,24 @@
  * passkey, and recovery-code onboarding. {@link useMFAFlow} owns authenticated
  * MFA management, with its `mfa` and `action` URL parameters authoritative.
  * {@link useBootstrapFlow} composes first-admin registration with the Primary
- * Repository setup step without copying either domain's server state;
+ * Repository setup step without copying either domain's server state. First-run
+ * setup is four numbered steps shown as a caption above the title: the account,
+ * storage (the administrator is signed in by then), optional two-factor
+ * security that can be skipped, and the first photographs, which ends on the
+ * Assets wall;
  * {@link usePrimarySetup} is that step, shared with the access gate: it reads
  * the Server's review of the fixed primary target (create, adopt the
  * Repository already there, or start fresh elsewhere through the host) and
  * binds the administrator's acknowledgement to that review. {@link useSignOut}
  * is the only sign-out path: it awaits `logout` before opening `/login`, so the
  * login form never mounts while the session is still authenticated.
+ *
+ * Every entry page is one centred 360 px column on the page background with
+ * the colour-fan mark, a title, fields, and one ink button: no card, no shadow.
+ * The column is {@link EntryShell}; a gate's loading or blocked fallback is
+ * {@link EntryNotice}, one sentence and at most one action. Warnings and
+ * failures use the `Alert` primitive, and a one-time code is one numeric input,
+ * {@link OneTimeCodeInput}, that keeps only digits so a pasted code works.
  *
  * {@link ProtectedRoute}, {@link BootstrapGate}, and
  * {@link PrimaryRepositoryGate} are composition capabilities, not page
@@ -73,6 +86,8 @@
  * @module
  */
 import type { useBrowserCapabilities } from "./api/useBrowserCapabilities.ts";
+import type { EntryNotice, EntryShell } from "./components/EntryShell.tsx";
+import type { OneTimeCodeInput } from "./components/OneTimeCodeInput.tsx";
 import type { BrowserSecurityNotice } from "./components/BrowserSecurityNotice.tsx";
 import type { useBootstrapFlow } from "./flows/bootstrap/useBootstrapFlow.ts";
 import type { usePrimarySetup } from "./flows/primary-setup/usePrimarySetup.ts";

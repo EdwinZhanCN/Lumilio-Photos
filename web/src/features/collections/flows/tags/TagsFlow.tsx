@@ -99,15 +99,16 @@ export default function Tags() {
         )}
       >
         <div className="flex flex-wrap items-center gap-3">
-          <Input
-            size="sm"
-            className="w-56"
-            leadingIcon={<Search />}
-            aria-label={t("collections.tags.searchLabel", "Search tags")}
-            placeholder={t("collections.tags.searchPlaceholder", "Search tags")}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
+          <div className="w-56 max-w-full">
+            <Input
+              size="sm"
+              leadingIcon={<Search />}
+              aria-label={t("collections.tags.searchLabel", "Search tags")}
+              placeholder={t("collections.tags.searchPlaceholder", "Search tags")}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
           <SegmentedControl
             size="sm"
             aria-label={t("collections.tags.sourceLabel", "Tag source")}

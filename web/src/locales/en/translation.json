@@ -123,29 +123,33 @@
       "loading_assets": "Loading assets...",
       "loading_more_data": "Loading more data to find the asset...",
       "locating_asset": "Locating asset...",
-      "title": "Assets"
+      "title": "assets.all.title"
     },
     "assetsPageHeader": {
       "actions": {
         "addTags": "Add tags",
-        "addToAlbum": "Add to Album",
+        "addToAlbum": "assets.assetsPageHeader.actions.addToAlbum",
         "affectsAssets": "{{selectedCount}} selected items will affect {{assetCount}} assets.",
         "affectsSelected_one": "{{count}} selected items.",
         "affectsSelected_other": "{{count}} selected items.",
-        "applyToItems_one": "Apply to {{count}} item",
-        "applyToItems_other": "Apply to {{count}} items",
-        "deleteSelected": "Move to Trash",
-        "downloadAll": "Download All",
+        "deleteSelected": "assets.assetsPageHeader.actions.deleteSelected",
+        "downloadAll": "assets.assetsPageHeader.actions.downloadAll",
         "like": "Liked",
         "likedMenu": "Liked",
         "setRating": "Set Rating",
         "stackSelected": "Stack selected",
-        "title": "Actions",
+        "title": "assets.assetsPageHeader.actions.title",
         "unlike": "Unliked",
         "unrated": "Unrated"
       },
       "activeFilters": {
-        "remove": "Remove filter"
+        "dateBetween": "{{from}} to {{to}}",
+        "dateFrom": "From {{from}}",
+        "dateTo": "Until {{to}}",
+        "removeNamed": "Remove filter: {{label}}",
+        "removeQuery": "Remove search: {{query}}",
+        "removeSimilar": "Remove similar to {{name}}",
+        "similarTo": "Similar to {{name}}"
       },
       "addTagsModal": {
         "apply_one": "Apply {{count}} tags",
@@ -159,10 +163,11 @@
         "title": "Add tags"
       },
       "addToAlbumModal": {
-        "itemCount_one": "{{count}} item",
-        "itemCount_other": "{{count}} items",
-        "message_one": "Add {{count}} item to album?",
-        "message_other": "Add {{count}} items to album?",
+        "add": "Add",
+        "itemCount_one": "assets.assetsPageHeader.addToAlbumModal.itemCount",
+        "itemCount_other": "assets.assetsPageHeader.addToAlbumModal.itemCount",
+        "message_one": "assets.assetsPageHeader.addToAlbumModal.message",
+        "message_other": "assets.assetsPageHeader.addToAlbumModal.message",
         "noAlbumsFound": "No albums found",
         "title": "Add to Album"
       },
@@ -170,22 +175,6 @@
         "share": {
           "label": "Share"
         }
-      },
-      "bulkConfirm": {
-        "likedTitle": "Update liked status?",
-        "ratingTitle": "Set rating"
-      },
-      "compactMenu": {
-        "actions": "Actions",
-        "selectedItems": "Selected Items",
-        "viewSort": "View & Sort"
-      },
-      "deleteConfirmModal": {
-        "cancelButton": "Cancel",
-        "deleteButton": "Move to Trash",
-        "message_one": "This will move {{count}} asset to Trash.",
-        "message_other": "This will move {{count}} assets to Trash.",
-        "title": "Move selected assets to Trash?"
       },
       "messages": {
         "addTagsError": "Failed to add tags to selected assets.",
@@ -207,46 +196,27 @@
         "stackSuccess_other": "Stacked {{count}} assets."
       },
       "moreActions": "More actions",
-      "scan": {
-        "allQueued_one": "Scan queued for {{count}} Repository.",
-        "allQueued_other": "Scan queued for {{count}} Repositories.",
-        "currentQueued": "Scan queued for {{name}}.",
-        "failed": "Failed to queue scan.",
-        "label": "Scan current Repository",
-        "noRepositories": "No Repositories are available to scan.",
-        "title": "Scan {{scope}}"
-      },
       "scope": {
         "title": "Gallery scope"
       },
       "selectionMode": {
-        "enter": "Enter Selection Mode",
-        "exit": "Exit Selection Mode",
-        "label": "Select",
-        "selectedCount_one": "{{count}} selected",
-        "selectedCount_other": "{{count}} selected"
+        "label": "Select"
       },
-      "sortBy": "Sort by {{sortBy}}",
       "sortByOptions": {
-        "dateCaptured": "Date Captured",
-        "recentlyAdded": "Recently Added"
+        "dateCaptured": "assets.assetsPageHeader.sortByOptions.dateCaptured",
+        "recentlyAdded": "assets.assetsPageHeader.sortByOptions.recentlyAdded"
       },
-      "stackConfirm": {
-        "message_one": "{{count}} selected asset will be grouped into one stack.",
-        "message_other": "{{count}} selected assets will be grouped into one stack.",
-        "title": "Stack selected assets?"
-      }
+      "sortLabel": "Sort",
+      "undo": "Undo"
     },
     "audioInfoView": {
-      "audio_badge": "AUDIO",
+      "audio_badge": "Audio",
       "channels_count_one": "{{count}} channel",
       "channels_count_other": "{{count}} channels",
       "channels_mono": "Mono",
-      "channels_stereo": "Stereo",
-      "codec_label": "Codec: {{codec}}"
+      "channels_stereo": "Stereo"
     },
     "basicInfo": {
-      "clickToEdit": "Click to edit",
       "description": "Description",
       "descriptionPlaceholder": "Add a description for this photo...",
       "descriptionUpdated": "Description updated successfully",
@@ -261,12 +231,8 @@
       "loadingLocation": "Loading location...",
       "location": "Location",
       "longitude": "Lng",
-      "noDescription": "No description added yet",
-      "title": "Basic Info",
       "viewExif": "View EXIF"
     },
-    "clearImageQuery": "Clear image",
-    "clearSearchAriaLabel": "Clear search",
     "errorFallback": {
       "something_went_wrong": "Something went wrong"
     },
@@ -316,10 +282,8 @@
       },
       "locationSection": {
         "bbox_coords": "BBox N:{{north}} S:{{south}} E:{{east}} W:{{west}}",
-        "cancel": "Cancel",
         "center_lat": "Center lat",
         "center_lon": "Center lon",
-        "close_modal": "close",
         "current_location_error": "Could not access your current location.",
         "current_location_unsupported": "Current location is not supported by this browser.",
         "done": "Done",
@@ -349,7 +313,6 @@
       "ratingSection": {
         "rating_n": "Rating {{n}}",
         "title": "Rating",
-        "unrated_short": "U",
         "unrated_title": "Unrated"
       },
       "sectionShell": {
@@ -371,7 +334,7 @@
       },
       "typeSection": {
         "photo": "Photo",
-        "title": "Type",
+        "title": "assets.filterTool.typeSection.title",
         "video": "Video"
       }
     },
@@ -387,9 +350,36 @@
       "today": "Today",
       "yesterday": "Yesterday"
     },
+    "info": {
+      "album": "Album",
+      "aperture": "Aperture",
+      "artist": "Artist",
+      "bitrate": "Bitrate",
+      "camera": "Camera",
+      "channels": "Channels",
+      "codec": "Codec",
+      "dimensions": "Dimensions",
+      "duration": "Duration",
+      "exposureBias": "Exposure bias",
+      "focalLength": "Focal",
+      "frameRate": "Frame rate",
+      "genre": "Genre",
+      "iso": "ISO",
+      "lens": "Lens",
+      "openProcessing": "Open Processing",
+      "path": "Path",
+      "place": "Place",
+      "rating": "Rating",
+      "repository": "Repository",
+      "resolution": "Resolution",
+      "sampleRate": "Sample rate",
+      "shutter": "Shutter",
+      "size": "Size",
+      "trackTitle": "Title",
+      "type": "Type",
+      "year": "Year"
+    },
     "justifiedGallery": {
-      "item_count_one": "{{count}} item",
-      "item_count_other": "{{count}} items",
       "loading_more": "Loading more..."
     },
     "lifecycle": {
@@ -397,9 +387,18 @@
       "actionFailed": "The lifecycle action could not be completed.",
       "allRepositories": "All Repositories",
       "deletePermanently": "Delete permanently",
+      "deleteTitle_one": "Delete {{count}} assets permanently?",
+      "deleteTitle_other": "Delete {{count}} assets permanently?",
+      "emptyConfirm_one": "Delete {{count}} assets",
+      "emptyConfirm_other": "Delete {{count}} assets",
+      "emptyTitle_one": "Delete {{count}} assets permanently?",
+      "emptyTitle_other": "Delete {{count}} assets permanently?",
       "emptyTrash": "Empty trash",
       "emptyWarning": "All trashed files in this scope will be permanently deleted, including trashed copies of active assets. Other copies are kept. Assets with no remaining entry and their metadata are removed. This cannot be undone.",
       "impact": "{{assets}} assets · {{files}} files · {{bytes}}",
+      "impactAssets": "Assets",
+      "impactFiles": "Files",
+      "impactSize": "Size",
       "missing": "Missing",
       "missingEmpty": "No missing assets",
       "missingEmptyHelp": "Files found again by a scan return automatically.",
@@ -408,11 +407,16 @@
       "permanentWarning": "All trashed copies of the selected assets will be permanently deleted from disk. Assets with no remaining copy and their metadata will be removed. This cannot be undone.",
       "previewFailed": "The deletion preview could not be loaded.",
       "removeMissing": "Remove missing items",
+      "removeMissingConfirm_one": "Remove {{count}} assets",
+      "removeMissingConfirm_other": "Remove {{count}} assets",
+      "removeMissingTitle_one": "Remove {{count}} missing assets?",
+      "removeMissingTitle_other": "Remove {{count}} missing assets?",
       "repositories": "Repositories: {{names}}",
+      "repositoriesLabel": "Repositories",
       "restore": "Restore",
       "restoredNames": "Occupied paths were preserved. Restored files: {{paths}}",
       "retention": "Files move to the Trash and can be restored for {{days}} days. After that they are permanently deleted.",
-      "trashHelp": "Restore files before their retention expires, or delete them permanently.",
+      "trashRetention": "Trashed assets can be restored until the retention period ends, then they are deleted permanently.",
       "unavailable": "The original is unavailable."
     },
     "livePhoto": {
@@ -420,13 +424,10 @@
     },
     "mediaThumbnail": {
       "asset_alt_text": "Asset",
-      "asset_aria_label_prefix": "Asset",
       "audio_file_fallback": "Audio file",
       "audio_sr_only": "Audio",
       "composition_sr_only": "Media composition",
       "no_preview": "No preview",
-      "unknown_file_fallback": "Unknown file",
-      "unknown_mime_fallback": "Unknown type",
       "video_sr_only": "Video"
     },
     "mediaViewer": {
@@ -462,7 +463,6 @@
     "photoInfoView": {
       "ev_suffix": "ev",
       "exposure_suffix": "s",
-      "iso_prefix": "ISO ",
       "raw_badge": "RAW"
     },
     "photoPicker": {
@@ -471,12 +471,9 @@
     "photos": {
       "fullscreen": {
         "fieldGuide": {
-          "button": "Field Guide",
           "fromINaturalist": "iNaturalist",
           "loadError": "Failed to load species predictions",
           "loading": "Loading species predictions",
-          "noResults": "No species predictions yet",
-          "open": "Open field guide",
           "openINaturalist": "Open in iNaturalist",
           "openWikipedia": "Wikipedia",
           "predictionsCount_one": "{{count}} prediction",
@@ -492,32 +489,25 @@
           },
           "reference": "Reference",
           "referenceError": "Reference unavailable",
-          "taxonomy": "Taxonomy",
           "topLabels": "Top3 Labels"
         }
       }
     },
     "pin": {
       "backToLumilio": "Back to Lumilio Agent",
-      "count_one": "{{count}} photo",
-      "count_other": "{{count}} photos",
       "defaultTitle": "Agent result",
       "expired": "This result has expired. Ask Lumilio Agent to re-run the query.",
-      "modeFrozen": "Frozen",
-      "modeLive": "Live"
+      "factsFrozen_one": "A frozen result of {{count}} assets.",
+      "factsFrozen_other": "A frozen result of {{count}} assets.",
+      "factsLive_one": "A live result of {{count}} assets.",
+      "factsLive_other": "A live result of {{count}} assets."
     },
     "pinTrailLabel": "Selection",
-    "searchAriaLabel": "Search assets",
-    "searchByImage": "Search by image",
+    "ruler": {
+      "count_one": "{{count}} assets",
+      "count_other": "{{count}} assets"
+    },
     "searchByImageChipFallback": "Selected photo",
-    "searchByImageDisabled": "Image Semantic Analysis is off.",
-    "searchByImageFile": "Search with a file",
-    "searchByImageFromLibrary": "Choose from Repository",
-    "searchByImageInvalid": "That file could not be used as a search image.",
-    "searchByImageMissingEmbedding": "This photo has no Image Semantic Analysis embedding yet.",
-    "searchByImagePickerTitle": "Choose a photo",
-    "searchByImageUnavailable": "Image Semantic Analysis is currently unreachable.",
-    "searchPlaceholder": "Search assets...",
     "stackCarousel": {
       "error": "Stack assets are temporarily unavailable.",
       "errorHint": "Try again in a moment.",
@@ -527,6 +517,7 @@
       "burstKind": "Burst",
       "close": "Close stack details",
       "manualKind": "Manual stack",
+      "matchedOfTotal": "{{matched}} of {{total}}",
       "openButton_one": "View stack details",
       "openButton_other": "View {{count}} related assets",
       "partialMatch": "{{kind}}: {{matched}} of {{total}} match the current filter"
@@ -545,9 +536,6 @@
     "trash": {
       "bulkActions": {
         "restore": {
-          "confirmMessage_one": "This will restore {{count}} asset to the media collection.",
-          "confirmMessage_other": "This will restore {{count}} assets to the media collection.",
-          "confirmTitle": "Restore selected assets?",
           "label_one": "Restore {{count}} asset",
           "label_other": "Restore {{count}} assets"
         }
@@ -571,10 +559,23 @@
       },
       "title": "Trash"
     },
+    "typeSwitch": {
+      "audio": "Audio",
+      "photos": "Photos",
+      "videos": "Videos"
+    },
     "videoInfoView": {
-      "codec_label": "Codec: {{codec}}",
       "recording_location": "Recording Location",
-      "video_badge": "VIDEO"
+      "video_badge": "Video"
+    },
+    "viewer": {
+      "addToAlbum": "Add",
+      "addToAlbumFailed": "The asset could not be added to the album.",
+      "download": "Download",
+      "filmstrip": "Stack",
+      "info": "Info",
+      "label": "Asset viewer",
+      "position": "{{index}} of {{total}}"
     }
   },
   "auth": {
@@ -584,68 +585,47 @@
         "subtitle": "This account can manage the Server, Repositories, and members.",
         "title": "Create the administrator"
       },
-      "firstRun": "First-run setup",
       "gate": {
         "loading": "Preparing setup...",
         "statusError": "Unable to verify bootstrap status."
       },
       "passkey": {
         "action": "Create admin passkey",
-        "skip": "Skip — use authenticator only",
-        "subtitle": "Strongly recommended — the admin account controls the whole server.",
+        "skip": "Skip",
+        "subtitle": "Strongly recommended. The admin account controls the whole server.",
         "title": "Secure the admin with a passkey"
       },
+      "photos": {
+        "body": "Your Primary Repository is ready. Photographs you add appear on the Assets wall as soon as the Server knows them.",
+        "open": "Open Lumilio Photos",
+        "title": "Add your first photographs"
+      },
       "recovery": {
-        "continue": "Continue",
         "copyAll": "Copy all",
-        "cta": "Continue to storage setup",
+        "cta": "Continue",
         "download": "Download",
-        "downloaded": "Downloaded",
         "savedConfirm": "I’ve saved my recovery codes somewhere safe",
         "subtitle": "The only way to recover the server if every factor is lost.",
         "title": "Save admin recovery codes",
-        "warning": "Each code works once. Store them somewhere safe — they’re the only way back in if you lose your passkey and authenticator."
+        "warning": "Each code works once. Store them somewhere safe. They’re the only way back in if you lose your passkey and authenticator."
       },
       "repository": {
-        "submit": "Create Primary Repository & open dashboard",
+        "submit": "Create Primary Repository",
         "subtitle": "The Primary Repository is the first concrete media unit inside the configured Default Storage Location.",
         "title": "Create Primary Repository"
       },
-      "sidebarNote": "This wizard appears only once — until the first administrator is created.",
-      "step": {
-        "admin": "Admin account",
-        "passkey": "Passkey",
-        "recovery": "Recovery codes",
-        "repository": "Storage",
-        "totp": "Authenticator",
-        "welcome": "Welcome"
-      },
-      "stepNum": "Step {{n}}",
+      "stepCount": "Step {{current}} of {{total}}",
       "totp": {
         "setup": {
           "enterCode": "Enter the 6-digit code",
           "hideKey": "Hide setup key",
-          "openApp": "Open your authenticator app",
           "openAppSub": "Google Authenticator, 1Password, Authy, or similar.",
-          "scanQr": "Scan this QR code",
           "showKey": "Can’t scan? Enter key manually",
           "verifyButton": "Verify & enable"
         },
-        "skip": "Skip for now",
-        "subtitle": "Optional — scan and verify to enable an authenticator app.",
+        "skip": "Skip",
+        "subtitle": "Optional. Scan and verify to enable an authenticator app.",
         "title": "Add an authenticator app"
-      },
-      "welcome": {
-        "body": "Your server is up and running, but no administrator exists yet. Let’s create the first admin account and lock it down with two-factor authentication.",
-        "cta": "Begin setup",
-        "inviteBody": "Add household members once setup is complete.",
-        "inviteTitle": "Invite others later",
-        "languageRegion": "Language & Region",
-        "localBody": "Everything is stored on this server only.",
-        "localTitle": "Your data stays home",
-        "secureBody": "Passkey or authenticator app — pick one as the second factor.",
-        "secureTitle": "Secured by default",
-        "title": "Welcome to Lumilio Photos"
       }
     },
     "browserSecurity": {
@@ -654,15 +634,12 @@
     },
     "changePassword": {
       "backToSettings": "Back to settings",
-      "changed": "Changed your mind?",
       "confirmPassword": "Confirm new password",
       "currentPassword": "Current password",
       "currentPasswordHint": "Enter your existing password to verify your identity.",
       "error": "Failed to change password.",
-      "loading": "Updating password…",
       "mismatch": "Passwords must match exactly.",
       "newPassword": "New password",
-      "newPasswordDivider": "NEW PASSWORD",
       "pageSubtitle": "After changing your password, you will be signed out and need to log in again with the new password.",
       "pageTitle": "Change your password",
       "passwordHint": "10-72 characters with at least one uppercase letter, one lowercase letter, and one number.",
@@ -722,11 +699,6 @@
       "setupTitle": "Add your authenticator",
       "totpCode": "Authenticator code"
     },
-    "passkey": {
-      "affordance": {
-        "activeLabel": "Passkey active"
-      }
-    },
     "passkeyEnvironment": {
       "disabled": "Passkeys are disabled for this Lumilio Photos deployment.",
       "domainRequired": "Passkeys over HTTPS require a domain name instead of an IP address.",
@@ -739,14 +711,10 @@
       "notSupported": "Passkeys are not supported by this browser.",
       "secureContextRequired": "Passkeys require HTTPS or localhost."
     },
-    "passwordField": {
-      "hidePassword": "Hide password",
-      "password": "Password",
-      "showPassword": "Show password"
-    },
     "passwordStrength": {
       "fair": "Fair",
       "good": "Good",
+      "label": "Password strength",
       "strong": "Strong",
       "tooShort": "Too short",
       "weak": "Weak"
@@ -808,6 +776,9 @@
       "loadFailed": "Unable to load the Primary Repository setup review.",
       "title": "Set up the Primary Repository"
     },
+    "protectedRoute": {
+      "loading": "Checking your session."
+    },
     "register": {
       "confirmPassword": "Confirm password",
       "confirmPasswordHint": "Passwords must match exactly.",
@@ -815,10 +786,9 @@
       "finish": "Continue to Lumilio Photos",
       "haveAccount": "Already have an account?",
       "login": "Sign in",
-      "mfaOptionalNotice": "You can add two-factor authentication next — it’s optional, and you can do it later in settings.",
+      "mfaOptionalNotice": "You can add two-factor authentication next. It’s optional, and you can do it later in settings.",
       "passkeyAction": "Create a passkey",
       "passkeyDescription": "No password to remember. Your passkey stays on this device and can’t be phished.",
-      "passkeyHeadline": "Sign in with your face or fingerprint",
       "passkeySecurityCode": "Current authenticator code",
       "passkeySecurityCodeHint": "Enter a fresh code from your authenticator before adding this passkey.",
       "passkeySecurityVerificationError": "Unable to verify account security before passkey setup.",
@@ -834,17 +804,13 @@
       "skipPasskey": "Skip for now, use authenticator only",
       "skipTotp": "Skip for now",
       "startError": "Failed to start account registration.",
-      "stepAccount": "Account",
-      "stepAuthenticator": "Authenticator",
-      "stepPasskey": "Passkey",
-      "stepRecovery": "Recovery",
       "submit": "Continue",
       "subtitle": "Create your username and password first, then secure the account.",
       "title": "Create an account",
       "totpSecurityVerificationError": "Unable to verify account security before TOTP setup.",
       "totpSetupCompleteError": "Failed to complete authenticator setup.",
       "totpSetupStartError": "Failed to start authenticator setup.",
-      "totpSubtitle": "Required — scan the code with your authenticator app.",
+      "totpSubtitle": "Optional. Scan the code with your authenticator app.",
       "totpTitle": "Add your authenticator",
       "username": "Admin username",
       "usernameHint": "3-32 characters, starting with a letter. Lowercase letters, numbers, dots, underscores, and hyphens are allowed.",
@@ -858,7 +824,6 @@
       "mismatch": "Passwords must match exactly.",
       "newPassword": "New password",
       "passwordHint": "10-72 characters with at least one uppercase letter, one lowercase letter, and one number.",
-      "saving": "Saving…",
       "submit": "Set password and continue",
       "title": "Choose a new password"
     },
@@ -994,7 +959,6 @@
     "emptyAlbums": "No albums yet",
     "emptyAlbumsSentence": "Albums you make appear here, each with the cover you chose.",
     "emptyFolders": "No folders yet",
-    "emptyPeople": "No recognized people yet.",
     "folders": {
       "assetsColumn": "Assets",
       "empty": "Uploads are filed by date, so folders appear when you add files to a Repository directly or scan an existing one.",
@@ -1041,8 +1005,7 @@
     "messages": {
       "createError": "The album could not be created.",
       "deleteError": "The album could not be deleted.",
-      "deleteSuccess": "Album deleted.",
-      "loadPeopleError": "Failed to load people: {{message}}"
+      "deleteSuccess": "Album deleted."
     },
     "newAlbum": "New album",
     "places": {
@@ -1179,7 +1142,6 @@
     "next": "Next",
     "notAvailable": "N/A",
     "open": "Open",
-    "or": "OR",
     "pressCtrlEnterToSave": "Press Ctrl+Enter to save",
     "previous": "Previous",
     "remove": "Remove",
@@ -1256,75 +1218,80 @@
     "viewDetails": "View technical details"
   },
   "events": {
-    "addMedia": "Add media",
-    "addMediaError": "Failed to add media: {{message}}",
-    "addMediaPickerTitle": "Choose media",
-    "addMediaSuccess_one": "Added {{count}} items to the Event",
-    "addMediaSuccess_other": "Added {{count}} items to the Event",
+    "addMedia": "Add assets",
+    "addMediaError": "The assets could not be added.",
+    "addMediaPickerTitle": "Choose assets",
+    "addMediaSuccess_one": "Added {{count}} asset to the Event",
+    "addMediaSuccess_other": "Added {{count}} assets to the Event",
     "addSelectedMedia": "Add selected",
     "allTab": "All",
+    "assetCount_one": "{{count}} asset",
+    "assetCount_other": "{{count}} assets",
     "coverError": "Failed to update the Event cover: {{message}}",
     "coverSuccess": "Event cover updated",
-    "detailCode": "EVENT {{id}}",
     "detailError": "This Event could not be loaded.",
-    "displayableCount_one": "{{count}} available",
-    "displayableCount_other": "{{count}} available",
     "edit": {
-      "error": "Failed to update Event: {{message}}",
-      "hiddenHint": "Hide this Event from Event lists without changing its media or corrections.",
+      "error": "The Event could not be updated.",
+      "hiddenHint": "Hide this Event from Event lists without changing its assets or corrections.",
       "hiddenLabel": "Hidden",
-      "infoTab": "Info",
-      "nameHint": "Leave the name empty to use the automatic Event title.",
+      "nameHint": "Leave the name empty to title the Event by its dates.",
       "nameLabel": "Name",
       "success": "Event updated",
       "title": "Edit Event"
     },
-    "emptyDescription": "Rebuild to organize your media by time and place.",
+    "editAction": "Edit name and visibility",
+    "emptyDescription": "Rebuild to organize your assets by time and place.",
     "emptyTitle": "No Events yet",
     "generatedTitle": "Event",
     "hiddenBadge": "Hidden",
+    "hiddenFilter": "Events shown",
+    "hiddenSentence": "Hidden from the Events list.",
     "loadError": "Events could not be loaded.",
-    "mediaCount": "{{count}} media",
-    "merge": "Merge",
-    "mergeConfirm": "Confirm merge",
+    "merge": "Merge Events",
+    "mergeConfirm": "Merge Events",
     "mergeConfirmMessage": "This will move the selected Events into the current Event and redirect their old links.",
-    "mergeDescription": "Selected Events will be merged into {{name}}. Media stays in its Repositories and this Event remains the destination.",
-    "mergeError": "Failed to merge Events: {{message}}",
+    "mergeConfirmTitle_one": "Merge {{count}} Event into {{name}}?",
+    "mergeConfirmTitle_other": "Merge {{count}} Events into {{name}}?",
+    "mergeDescription": "Selected Events will be merged into {{name}}. Assets stay in their Repositories and this Event remains the destination.",
+    "mergeError": "The Events could not be merged.",
     "mergeReview": "Review merge",
-    "mergeSelectedCount_one": "{{count}} selected",
-    "mergeSelectedCount_other": "{{count}} selected",
     "mergeSuccess_one": "Merged {{count}} Events",
     "mergeSuccess_other": "Merged {{count}} Events",
     "mergeTitle": "Merge Events",
-    "moveConfirm": "Move media",
-    "moveDescription_one": "Choose the destination for {{count}} selected items. The files remain in their Repositories.",
-    "moveDescription_other": "Choose the destination for {{count}} selected items. The files remain in their Repositories.",
-    "moveError": "Failed to move media: {{message}}",
+    "moveConfirm": "Move assets",
+    "moveDescription_one": "Choose the destination for {{count}} selected asset. The files remain in their Repositories.",
+    "moveDescription_other": "Choose the destination for {{count}} selected assets. The files remain in their Repositories.",
+    "moveError": "The assets could not be moved.",
     "moveSelected": "Move to another Event",
-    "moveSuccess_one": "Moved {{count}} items to the selected Event",
-    "moveSuccess_other": "Moved {{count}} items to the selected Event",
+    "moveSuccess_one": "Moved {{count}} asset to the selected Event",
+    "moveSuccess_other": "Moved {{count}} assets to the selected Event",
     "moveTitle": "Move to another Event",
-    "pendingRebuild": "Changes are waiting for an Event rebuild.",
+    "pendingRebuild": "Event recognition is rebuilding. This Event will update when it finishes.",
     "picker": {
       "empty": "No matching Events",
       "loadError": "Events could not be loaded.",
       "searchPlaceholder": "Search Events"
     },
-    "removeConfirmMessage": "The media stays in its Repository and will be excluded from this Event.",
-    "removeConfirmTitle": "Remove selected media?",
-    "removeError": "Failed to remove media: {{message}}",
+    "rebuild": "Rebuild Events",
+    "rebuildError": "Events could not be rebuilt.",
+    "rebuildingSentence": "Events are being assembled and will appear here when that finishes.",
+    "removeConfirmMessage": "The assets stay in their Repository and will be excluded from this Event.",
+    "removeConfirmTitle": "Remove selected assets?",
+    "removeError": "Failed to remove assets: {{message}}",
     "removeSelected": "Remove from Event",
-    "removeSuccess_one": "Removed {{count}} items from the Event",
-    "removeSuccess_other": "Removed {{count}} items from the Event",
+    "removeSuccess_one": "Removed {{count}} asset from the Event",
+    "removeSuccess_other": "Removed {{count}} assets from the Event",
+    "routeLabel": "The route of this Event, in the order it was photographed.",
     "setCover": "Set as cover",
     "shareError": "Failed to share Event.",
-    "shareTooLarge": "Events with more than 5,000 items cannot be shared.",
+    "shareTooLarge": "Events with more than 5,000 assets cannot be shared.",
     "splitBefore": "Split before selected",
-    "splitConfirmMessage": "A new Event will begin at the selected item. The original files remain unchanged.",
+    "splitConfirmMessage": "A new Event will begin at the selected asset. The original files remain unchanged.",
     "splitConfirmTitle": "Split this Event?",
     "splitError": "Failed to split Event: {{message}}",
     "splitSuccess": "Event split completed",
     "title": "Events",
+    "undated": "Undated",
     "visibleTab": "Visible"
   },
   "exportModal": {
@@ -1335,10 +1302,8 @@
       "ml": "Machine Learning"
     },
     "downloadOriginal": "Download Original",
-    "exportUnavailable": "Export conversion is unavailable for video and audio assets. You can still download the original file.",
     "forceFullRetry": "Force full retry",
     "forceFullRetryHint": "Re-run all processing tasks regardless of previous status",
-    "noAsset": "No asset selected. Actions are disabled.",
     "noRetryTasks": "No retry tasks are available for this asset type.",
     "retryProcessing": "Retry Processing",
     "retrySubmitFailed": "Failed to submit the processing retry.",
@@ -1347,7 +1312,6 @@
     "selectedCount_one": "{{count}} selected",
     "selectedCount_other": "{{count}} selected",
     "share": "Share",
-    "studio": "Studio",
     "submitRetry": "Submit Retry",
     "submitting": "Submitting...",
     "viewOriginal": "View Original in New Tab"
@@ -2094,7 +2058,6 @@
   },
   "music": {
     "actions": {
-      "back": "Back to music",
       "editAlbum": "Edit album",
       "editArtist": "Edit artist",
       "favorite": "Add to favorites",
@@ -2103,7 +2066,6 @@
       "play": "Play",
       "playAlbum": "Play album",
       "playAll": "Play all",
-      "playLiked": "Play liked tracks",
       "reset": "Reset",
       "save": "Save changes",
       "unfavorite": "Remove from favorites",
@@ -2132,23 +2094,35 @@
       "unavailable": "This music selection is no longer available."
     },
     "album": {
-      "emptyTracks": "No available tracks in this release.",
+      "disc": "Disc {{number}}",
+      "emptyTracks": "No available Tracks in this release.",
       "label": "Music Album",
       "noDate": "Release date unknown",
       "untitled": "Untitled album"
     },
     "albums": {
-      "emptyDescription": "Albums appear when imported tags provide release information.",
-      "emptyTitle": "No music albums yet",
-      "viewAll": "View all albums"
+      "emptyDescription": "Music Albums appear when imported tags provide release information.",
+      "emptyTitle": "No Music Albums yet"
     },
     "artist": {
-      "albums": "albums",
-      "emptyTracks": "No tracks found for this artist."
+      "emptyTracks": "No Tracks found for this Artist.",
+      "label": "Artist"
     },
     "artists": {
-      "emptyDescription": "Artist credits will be collected from your local audio metadata.",
-      "emptyTitle": "No artists yet"
+      "emptyDescription": "Artist credits are collected from your local audio metadata.",
+      "emptyTitle": "No Artists yet"
+    },
+    "columns": {
+      "albums": "Albums",
+      "artist": "Artist",
+      "liked": "Liked",
+      "name": "Name",
+      "number": "No.",
+      "time": "Time",
+      "totalTime": "Total time",
+      "track": "Track",
+      "tracks": "Tracks",
+      "updated": "Updated"
     },
     "designation": {
       "music": "Music",
@@ -2175,18 +2149,34 @@
     "filter": {
       "all": "All",
       "favorites": "Favorites",
-      "label": "Filter music"
+      "label": "Filter music",
+      "liked": "Liked",
+      "query": "Matching “{{query}}”",
+      "removeQuery": "Remove filter: {{query}}"
+    },
+    "filtered": {
+      "sentence": "Nothing in this view matches the search or the filter.",
+      "title": "Nothing matches"
     },
     "likeError": "Could not save. Try again.",
     "loadError": "Music could not be loaded.",
     "lyrics": {
       "empty": "No local lyrics. Add them in track details.",
       "hint": "Paste plain text or LRC lyrics. Timed lyrics follow playback.",
+      "loadError": "Lyrics could not be loaded.",
+      "sectionHint": "Plain text or timed lines, kept with the Track.",
       "title": "Lyrics"
     },
     "navigation": "Music sections",
+    "nowPlaying": {
+      "close": "Close Now playing",
+      "label": "Now playing",
+      "open": "Now playing",
+      "sections": "Now playing sections"
+    },
     "pagination": {
-      "label": "Music pages"
+      "label": "Music pages",
+      "range": "{{start}} to {{end}} of {{total}}"
     },
     "player": {
       "close": "Close player",
@@ -2197,6 +2187,7 @@
       "next": "Next track",
       "pause": "Pause",
       "play": "Play",
+      "playNamed": "Play {{title}}",
       "previous": "Previous track",
       "repeat": "Repeat",
       "seek": "Seek",
@@ -2205,23 +2196,26 @@
       "volume": "Volume"
     },
     "playlist": {
-      "confirmDelete": "Delete this playlist? The audio files will be kept.",
+      "confirmDelete": "The audio files will be kept.",
       "delete": "Delete playlist",
+      "deleteTitle": "Delete this playlist?",
       "dragReorder": "Drag to reorder",
       "edit": "Edit playlist",
       "empty": "This playlist has no entries yet.",
       "entryHeading": "Playlist order",
+      "label": "Playlist",
       "remove": "Remove entry"
     },
     "playlists": {
       "addLabel": "Add to playlist",
       "create": "Create playlist",
       "emptyDescription": "Create a playlist to keep a listening order independent from your queue.",
-      "emptyTitle": "No playlists yet",
+      "new": "New playlist",
       "untitled": "Untitled playlist"
     },
     "queue": {
       "add": "Add to queue",
+      "empty": "The queue is empty.",
       "remove": "Remove from queue",
       "title": "Play queue",
       "unavailable": "Unavailable"
@@ -2231,34 +2225,33 @@
     },
     "rating": {
       "clear": "Clear rating",
+      "hint": "Zero to five stars, shared with the Asset.",
       "stars_one": "Rate {{count}} stars",
       "stars_other": "Rate {{count}} stars",
       "title": "Rating"
     },
-    "search": {
-      "clear": "Clear search",
-      "empty": "No matching tracks",
-      "label": "Search music"
-    },
-    "searchTracks": "Search tracks",
     "title": "Music",
     "track": {
+      "artwork": "Artwork",
+      "artworkHint": "Embedded artwork is read from the file when the Track is processed.",
       "artworkQueued": "Artwork regeneration queued. Refresh after processing finishes.",
-      "confirmReset": "Reset all corrections to the original file metadata?",
+      "confirmReset": "All corrections return to the original file metadata.",
+      "confirmResetTitle": "Reset this Track?",
       "designation": "Designation",
       "details": "Track details",
       "duration": "Duration",
       "editHint": "Changes are stored as overrides and never write to the original file.",
       "editTitle": "Correct metadata",
+      "facts": "Details",
+      "factsHint": "What the audio file says about itself.",
       "file": "File",
       "format": "Format",
+      "label": "Track",
       "regenerateArtwork": "Regenerate artwork"
     },
     "tracks": {
-      "count": "tracks",
-      "emptyDescription": "Try another search or clear the liked filter.",
-      "emptyTitle": "No tracks match",
-      "heading": "All audio",
+      "emptyDescription": "Audio Assets you add to a Repository appear here as Tracks.",
+      "emptyTitle": "No Tracks yet",
       "sort": {
         "album": "Album",
         "artist": "Artist",
@@ -2272,13 +2265,8 @@
     "views": {
       "albums": "Albums",
       "artists": "Artists",
-      "overview": "Overview",
       "playlists": "Playlists",
       "tracks": "Tracks"
-    },
-    "waveform": {
-      "title": "Waveform",
-      "unavailable": "Waveform unavailable. You can still seek."
     }
   },
   "nav": {
@@ -2307,94 +2295,94 @@
   },
   "people": {
     "cover": {
-      "error": "Failed to set cover: {{message}}",
+      "error": "The cover could not be set.",
       "success": "Cover updated"
     },
     "details": {
-      "confirmedHint": "This person has been named and confirmed.",
-      "editAction": "Edit",
+      "hiddenSentence": "Hidden from the people list.",
+      "hideAction": "Hide from the people list",
+      "loadError": "This person could not be loaded.",
+      "mergeAction": "Merge people",
       "nameLabel": "Name",
-      "personCode": "PERSON {{id}}",
+      "nameRequired": "A person needs a name.",
+      "renameError": "The name could not be saved.",
       "renamePlaceholder": "Name this person",
-      "save": "Save",
+      "reviewFaces": "Review faces",
       "shareAction": "Share",
-      "unconfirmedHint": "This person is still unnamed. Give them a name when you are confident.",
-      "updatedLabel": "Updated"
+      "showAction": "Show in the people list",
+      "unconfirmedHint": "This person is still unnamed. Give them a name when you are confident."
     },
-    "edit": {
-      "tabs": {
-        "faces": "Faces",
-        "info": "Info",
-        "merge": "Merge"
-      },
-      "title": "Edit person"
+    "empty": {
+      "sentence": "People appear here as Person Recognition finds the same face in your assets.",
+      "title": "No people yet"
     },
     "faces": {
-      "actions": "Face actions",
-      "clearSelection": "Clear",
       "count_one": "{{count}} face",
       "count_other": "{{count}} faces",
-      "empty": "No detected faces for this person.",
+      "coverFace": "Face {{id}}, the cover",
+      "empty": "No faces have been detected for this person.",
+      "face": "Face {{id}}",
+      "loadError": "Faces could not be loaded.",
       "missingCrop": "No crop",
       "move": "Move to another person",
       "remove": "Remove from this person",
-      "selectAll": "Select all",
       "selectedCount_one": "{{count}} selected",
       "selectedCount_other": "{{count}} selected",
-      "selectionMode": {
-        "enter": "Select",
-        "exit": "Done"
-      },
       "setCover": "Set as cover",
       "title": "Faces"
     },
     "hidden": {
       "allTab": "All",
       "badge": "Hidden",
-      "error": "Failed to update person: {{message}}",
+      "error": "The person could not be updated.",
+      "filter": "People shown",
       "hiddenToast": "Person hidden",
-      "settingDescription": "Hide this person from the default people grid without changing photos or face assignments.",
-      "settingTitle": "Hidden",
       "unhiddenToast": "Person restored",
       "visibleTab": "Visible"
     },
-    "membersCount_one": "{{count}} face",
-    "membersCount_other": "{{count}} faces",
+    "loadError": "People could not be loaded.",
     "merge": {
       "confirm": "Merge",
-      "description": "The selected people will be merged into {{name}}. Their photos stay in their Repositories and people filters may change.",
-      "error": "Failed to merge people: {{message}}",
-      "selectedCount_one": "{{count}} selected",
-      "selectedCount_other": "{{count}} selected",
+      "confirmDescription": "Their faces become this person's. The corrections are kept when people are rebuilt.",
+      "confirmTitle_one": "Merge {{count}} person into {{name}}?",
+      "confirmTitle_other": "Merge {{count}} people into {{name}}?",
+      "description": "The selected people will be merged into {{name}}. Their assets stay in their Repositories and people filters may change.",
+      "error": "The people could not be merged.",
+      "review": "Review merge",
       "success": "People merged",
       "title": "Merge people"
     },
     "moveFace": {
-      "bulkConfirm": "Move selected",
+      "bulkConfirm": "Move faces",
       "bulkDescription": "Choose the person these faces belong to.",
-      "bulkError": "Failed to move faces: {{message}}",
-      "bulkSuccess_one": "Moved {{count}} faces",
+      "bulkError": "The faces could not be moved.",
+      "bulkSuccess_one": "Moved {{count}} face",
       "bulkSuccess_other": "Moved {{count}} faces",
       "bulkTitle": "Move selected faces"
     },
-    "photosCount_one": "{{count}} photo",
-    "photosCount_other": "{{count}} photos",
+    "photosCount_one": "{{count}} asset",
+    "photosCount_other": "{{count}} assets",
     "picker": {
       "empty": "No matching people",
       "searchPlaceholder": "Search people"
     },
     "removeFace": {
-      "bulkConfirm": "Remove selected",
-      "bulkDescription": "The selected faces will no longer be associated with this person. Original photos are not changed.",
-      "bulkError": "Failed to remove faces: {{message}}",
-      "bulkSuccess_one": "Removed {{count}} faces",
+      "bulkConfirm": "Remove faces",
+      "bulkDescription": "The faces will no longer belong to this person. The original assets are not changed.",
+      "bulkError": "The faces could not be removed.",
+      "bulkSuccess_one": "Removed {{count}} face",
       "bulkSuccess_other": "Removed {{count}} faces",
-      "bulkTitle": "Remove selected faces"
+      "bulkTitle_one": "Remove {{count}} face from this person?",
+      "bulkTitle_other": "Remove {{count}} faces from this person?"
+    },
+    "unavailable": {
+      "link": "Open Processing",
+      "sentence": "Person Recognition is not running, so no one has been recognized yet.",
+      "title": "People are not available"
     },
     "unnamed": "Unnamed"
   },
   "photoExport": {
-    "actions": "Photo actions",
     "assetSource": "Exports this photo without Studio edits.",
     "completed": "Photo download started.",
     "confirm": "Export",
@@ -2434,7 +2422,6 @@
     "primaryRepository": "Primary Repository"
   },
   "rating": {
-    "none": "No rating",
     "stars_one": "{{count}} star",
     "stars_other": "{{count}} stars",
     "unrated": "Unrated",
@@ -2450,7 +2437,6 @@
   },
   "search": {
     "error": "Search is temporarily unavailable. Try again in a moment.",
-    "loading": "Searching...",
     "results": "Results",
     "semanticUnavailable": "Semantic search is temporarily unavailable; results may be less complete.",
     "topResults": "Top Results"
@@ -2853,12 +2839,11 @@
   },
   "share": {
     "create": {
-      "copied": "Link copied to clipboard.",
+      "copied": "Link copied",
       "copyError": "Could not copy the link.",
-      "createdHint": "Copy this link now — it won't be shown again after you close this dialog.",
+      "createdHint": "Copy this link now. It will not be shown again after you close this dialog.",
       "createdTitle": "Link created",
-      "creating": "Creating…",
-      "error": "Failed to create share link.",
+      "error": "The link could not be created.",
       "fields": {
         "allowDownload": {
           "label": "Allow download"
@@ -2880,38 +2865,53 @@
           "placeholder": "Shared with family"
         }
       },
+      "linkLabel": "Link",
       "submit": "Create link",
       "title": "Share"
     },
     "manage": {
       "actions": {
         "delete": "Delete",
-        "extend": "Extend",
+        "extend": "Extend by 30 days",
         "revoke": "Revoke"
       },
+      "addressNote": "A link is shown once, when it is created. To share it again, create a new link.",
       "columns": {
-        "actions": "Actions",
-        "assets": "Items",
-        "created": "Created",
+        "assets": "Assets",
         "expires": "Expires",
-        "lastViewed": "Last viewed",
-        "source": "Source",
-        "title": "Title",
-        "views": "Views"
+        "kind": "Kind",
+        "link": "Link",
+        "shared": "Shared"
+      },
+      "crashTitle": "This page could not be shown.",
+      "delete": {
+        "confirm": "Delete link",
+        "description": "It will be removed from this list.",
+        "title": "Delete the link to {{name}}?"
       },
       "deleteError": "Failed to delete share link.",
       "deleteSuccess": "Share link deleted.",
-      "emptyDescription": "Share links you create will show up here.",
-      "emptyTitle": "No shared links here",
+      "emptyDescription": "Choose assets, an album or a person and share them to create a link.",
+      "emptyTitle": "No shared links yet",
       "extendError": "Failed to extend share link.",
       "extendSuccess": "Extended by 30 days.",
+      "filteredEmptySentence": "No shared link is in this state.",
+      "filteredEmptyTitle": "No links in this state",
       "filters": {
         "active": "Active",
+        "all": "All",
         "expired": "Expired",
+        "label": "Link state",
         "revoked": "Revoked"
       },
-      "neverViewed": "Never",
-      "pageTitle": "Shared Links",
+      "loadError": "Shared links could not be loaded.",
+      "never": "Never",
+      "pageTitle": "Shared links",
+      "revoke": {
+        "confirm": "Revoke link",
+        "description": "People with the link will no longer be able to open it.",
+        "title": "Revoke the link to {{name}}?"
+      },
       "revokeError": "Failed to revoke share link.",
       "revokeSuccess": "Share link revoked.",
       "source": {
@@ -2920,26 +2920,27 @@
         "person": "Person",
         "pin": "Pin",
         "utilityQuery": "Smart query"
-      }
+      },
+      "untitled": "Untitled link"
     },
     "public": {
       "footer": "Shared with Lumilio Photos",
       "grid": {
-        "empty": "This share has no items."
+        "empty": "This share has no assets.",
+        "error": "The assets could not be loaded.",
+        "open": "Open asset {{position}}"
       },
       "header": {
-        "assetCount_one": "{{count}} items",
-        "assetCount_other": "{{count}} items",
-        "downloadAll": "Download all",
+        "downloadAll": "Download",
         "downloadError": "Download failed. Please try again.",
-        "expires": "Expires {{date}}"
+        "expires": "This link expires on {{date}}."
       },
       "lightbox": {
-        "download": "Download"
+        "download": "Download",
+        "label": "Viewer"
       },
       "unavailable": {
-        "body": "It may have expired or been revoked by the person who shared it.",
-        "title": "This link is no longer available"
+        "title": "This link is no longer available."
       }
     }
   },
@@ -3362,7 +3363,6 @@
       "extracting": "Extracting data...",
       "fieldsCount_one": "{{count}} field",
       "fieldsCount_other": "{{count}} fields",
-      "properties": "Image Properties",
       "title": "EXIF Metadata"
     },
     "frame": {

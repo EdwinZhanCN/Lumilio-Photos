@@ -4,15 +4,18 @@ import StackedThumbnail from "../media/StackedThumbnail";
 import { useSelectionKeyboard } from "../../selection/useSelectionKeyboard";
 import { assetUrls } from "@/lib/assets/assetUrls";
 import { useJustifiedLayoutService } from "./useJustifiedLayoutService";
-import type { LayoutResult } from "@/lib/layout/justifiedLayout";
-import { assetsToLayoutBoxes, createResponsiveConfig } from "@/lib/layout/justifiedLayout";
+import type { LayoutBox, LayoutConfig, LayoutResult } from "@/lib/layout/justifiedLayout";
+import { assetToLayoutBox, createResponsiveConfig } from "@/lib/layout/justifiedLayout";
+import { Skeleton, Spinner } from "@lumilio/ui";
+import { EmptyState, LoadMore } from "@/components/collection";
 import { Asset } from "@/lib/assets/types";
 import { useI18n } from "@/lib/i18n";
-import { AssetGalleryProps } from "../gallery.types";
-import { DEFAULT_GROUP_KEYS, formatAssetGroupLabel } from "../../../../model/assetGroups";
-import EmptyState from "@/components/ui/EmptyState";
+import { AssetGalleryProps, groupHasHeader } from "../gallery.types";
+import { formatAssetGroupLabel } from "../../../../model/assetGroups";
+import { BEST_MATCH_ROW_SCALE, bestMatchRowCount, splitBestMatches } from "../../../../model/bestMatches";
 import type { BrowseGroup, BrowseItem } from "../../../../types";
 import { getBrowseItemAsset } from "../../../../model/browseItems";
+import { isAudio } from "../../../../model/mediaTypes";
 
 import { useGalleryInfiniteScroll } from "../useGalleryInfiniteScroll";
 import { intersectsGalleryWindow, useGalleryViewportWindow } from "../useGalleryViewportWindow";
@@ -137,7 +140,6 @@ function VirtualizedJustifiedGroup({
                 onClick={(event) => onItemClick(item, asset, event)}
                 isSelected={selection.isSelected(item.id)}
                 isSelectionMode={selection.enabled}
-                className="rounded-[0.25rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary/70"
               />
             ) : (
               <MediaThumbnail
@@ -147,7 +149,6 @@ function VirtualizedJustifiedGroup({
                 onClick={(event) => onItemClick(item, asset, event)}
                 isSelected={selection.isSelected(item.id)}
                 isSelectionMode={selection.enabled}
-                className="rounded-[0.25rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary/70"
               />
             )}
           </AbsoluteGalleryItem>
@@ -156,6 +157,10 @@ function VirtualizedJustifiedGroup({
     </div>
   );
 }
+
+/** An audio asset is a square tile; everything else keeps its own proportions. */
+const layoutBoxFor = (asset: Asset): LayoutBox =>
+  isAudio(asset) ? { width: 1, height: 1 } : assetToLayoutBox(asset);
 
 type LayoutState = {
   signature: string;
@@ -190,6 +195,7 @@ const JustifiedGallery: React.FC<AssetGalleryProps> = ({
   className = "",
   emptyStateTitle,
   emptyStateDescription,
+  bestMatchGroupKey,
 }) => {
   const { t, i18n } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -205,10 +211,36 @@ const JustifiedGallery: React.FC<AssetGalleryProps> = ({
 
   const { calculateMultipleLayouts, error: layoutServiceError } = useJustifiedLayoutService();
 
-  const groupEntries = useMemo(
-    () => browseGroups.filter((group) => group.items.length > 0),
-    [browseGroups],
+  const layoutConfig = useMemo(
+    () => (containerWidth > 0 ? createResponsiveConfig(containerWidth) : null),
+    [containerWidth],
   );
+  const featuredConfig = useMemo<LayoutConfig | null>(
+    () =>
+      layoutConfig
+        ? { ...layoutConfig, rowHeight: layoutConfig.rowHeight * BEST_MATCH_ROW_SCALE }
+        : null,
+    [layoutConfig],
+  );
+
+  // The best matches are one taller row: only as many as fit it stay under the
+  // featured key and the rest continue the wall at the normal height.
+  const groupEntries = useMemo(() => {
+    const nonEmpty = browseGroups.filter((group) => group.items.length > 0);
+    if (!bestMatchGroupKey || !featuredConfig) return nonEmpty;
+    const featured = nonEmpty.find((group) => group.key === bestMatchGroupKey);
+    if (!featured) return nonEmpty;
+    const count = bestMatchRowCount(
+      featured.items.map((item) => {
+        const box = layoutBoxFor(getBrowseItemAsset(item));
+        return box.width / box.height;
+      }),
+      featuredConfig.rowWidth,
+      featuredConfig.rowHeight,
+      featuredConfig.spacing,
+    );
+    return splitBestMatches(nonEmpty, bestMatchGroupKey, count);
+  }, [bestMatchGroupKey, browseGroups, featuredConfig]);
 
   const totalAssetCount = useMemo(
     () => groupEntries.reduce((count, group) => count + group.items.length, 0),
@@ -223,23 +255,19 @@ const JustifiedGallery: React.FC<AssetGalleryProps> = ({
   const selection = useSelectionKeyboard(flatAssetIds);
 
   const layoutInputs = useMemo(() => {
-    const inputs: Record<string, ReturnType<typeof assetsToLayoutBoxes>> = {};
+    const inputs: Record<string, LayoutBox[]> = {};
     groupEntries.forEach((group) => {
-      inputs[group.key] = assetsToLayoutBoxes(group.items.map(getBrowseItemAsset));
+      inputs[group.key] = group.items.map((item) => layoutBoxFor(getBrowseItemAsset(item)));
     });
     return inputs;
   }, [groupEntries]);
-
-  const layoutConfig = useMemo(
-    () => (containerWidth > 0 ? createResponsiveConfig(containerWidth) : null),
-    [containerWidth],
-  );
 
   const layoutSignature = useMemo(() => {
     if (!layoutConfig) return "";
 
     return JSON.stringify({
       config: layoutConfig,
+      featured: bestMatchGroupKey ?? null,
       groups: groupEntries.map((group) => ({
         key: group.key,
         items: group.items.map((item, index) => ({
@@ -248,7 +276,7 @@ const JustifiedGallery: React.FC<AssetGalleryProps> = ({
         })),
       })),
     });
-  }, [groupEntries, layoutConfig, layoutInputs]);
+  }, [bestMatchGroupKey, groupEntries, layoutConfig, layoutInputs]);
 
   const hasCurrentLayouts = layoutState.signature === layoutSignature;
   const hasCompleteCurrentLayout =
@@ -321,12 +349,24 @@ const JustifiedGallery: React.FC<AssetGalleryProps> = ({
     let isCancelled = false;
     setLayoutError(null);
 
-    calculateMultipleLayouts(layoutInputs, layoutConfig)
-      .then((results) => {
+    const featuredInputs: Record<string, LayoutBox[]> = {};
+    const regularInputs: Record<string, LayoutBox[]> = {};
+    for (const [key, boxes] of Object.entries(layoutInputs)) {
+      if (bestMatchGroupKey && key === bestMatchGroupKey) featuredInputs[key] = boxes;
+      else regularInputs[key] = boxes;
+    }
+
+    Promise.all([
+      calculateMultipleLayouts(regularInputs, layoutConfig),
+      Object.keys(featuredInputs).length > 0 && featuredConfig
+        ? calculateMultipleLayouts(featuredInputs, featuredConfig)
+        : Promise.resolve({} as Record<string, LayoutResult>),
+    ])
+      .then(([regular, featured]) => {
         if (isCancelled || requestId !== layoutRequestRef.current) return;
         setLayoutState({
           signature: layoutSignature,
-          layouts: results,
+          layouts: { ...regular, ...featured },
           groups: groupEntries,
         });
       })
@@ -340,8 +380,10 @@ const JustifiedGallery: React.FC<AssetGalleryProps> = ({
       isCancelled = true;
     };
   }, [
+    bestMatchGroupKey,
     calculateMultipleLayouts,
     containerWidth,
+    featuredConfig,
     groupEntries.length,
     groupEntries,
     hasCompleteCurrentLayout,
@@ -355,7 +397,7 @@ const JustifiedGallery: React.FC<AssetGalleryProps> = ({
     (item: BrowseItem, asset: Asset, event: React.MouseEvent | React.KeyboardEvent) => {
       if (!asset.asset_id) return;
       if (selection.enabled) {
-        selection.handleClick(item.id, event as any);
+        selection.handleClick(item.id, event as React.MouseEvent);
         return;
       }
       openCarousel(asset.asset_id, {
@@ -364,11 +406,6 @@ const JustifiedGallery: React.FC<AssetGalleryProps> = ({
     },
     [openCarousel, selection],
   );
-
-  const isLayoutPending =
-    displayGroupEntries.length > 0 &&
-    layoutConfig !== null &&
-    displayGroupEntries.some((group) => !layouts[group.key]);
 
   const { supportsIntersectionObserver } = useGalleryInfiniteScroll({
     sentinelRef,
@@ -380,40 +417,30 @@ const JustifiedGallery: React.FC<AssetGalleryProps> = ({
   });
 
   if (!isLoading && totalAssetCount === 0) {
-    return (
-      <EmptyState
-        className={className}
-        title={emptyStateTitle}
-        description={emptyStateDescription}
-      />
-    );
+    return emptyStateTitle ? (
+      <EmptyState className={className} title={emptyStateTitle} sentence={emptyStateDescription} />
+    ) : null;
   }
 
   return (
     <div
       ref={containerRef}
-      className={`w-full p-4 pb-8 transition-all ${className}`}
+      className={`w-full pb-8 ${className}`}
       aria-busy={isLoading || isLoadingMore}
       tabIndex={selection.enabled ? 0 : -1}
       onKeyDown={selection.enabled ? selection.handleKeyDown : undefined}
     >
       {(layoutError || layoutServiceError) && (
-        <div className="mb-4 rounded-lg border border-error/30 bg-error/10 px-4 py-3 text-sm text-error">
+        <p role="alert" className="mb-4 text-body text-danger">
           {layoutError || layoutServiceError}
-        </div>
-      )}
-
-      {isLayoutPending && (
-        <div className="flex items-center justify-center py-4 text-base-content/50">
-          <span className="loading loading-spinner loading-sm"></span>
-        </div>
+        </p>
       )}
 
       {displayGroupEntries.map((group) => {
         const groupKey = group.key;
         const items = group.items;
         const layout = layouts[groupKey];
-        const showHeader = groupEntries.length > 1 || !DEFAULT_GROUP_KEYS.has(groupKey);
+        const showHeader = groupHasHeader(groupKey);
         const groupLabel = formatAssetGroupLabel(
           groupKey,
           t,
@@ -421,15 +448,11 @@ const JustifiedGallery: React.FC<AssetGalleryProps> = ({
         );
 
         return (
-          <section key={groupKey} className="mb-10 last:mb-0">
+          <section key={groupKey} data-group-key={groupKey} className="mb-2 last:mb-0">
             {showHeader && (
-              <div className="mb-3 flex items-center justify-between text-xs uppercase tracking-widest text-base-content/60">
-                <span className="font-semibold">{groupLabel}</span>
-                <span>
-                  {t("assets.justifiedGallery.item_count", {
-                    count: items.length,
-                  })}
-                </span>
+              <div className="flex items-baseline gap-2 pt-4 pb-1.5 first:pt-0">
+                <span className="text-label text-fg-subtle">{groupLabel}</span>
+                <span className="text-label text-fg-faint tabular-nums">{items.length}</span>
               </div>
             )}
 
@@ -442,9 +465,7 @@ const JustifiedGallery: React.FC<AssetGalleryProps> = ({
                 onItemClick={handleAssetClick}
               />
             ) : (
-              <div className="flex h-16 items-center justify-center text-base-content/50">
-                <span className="loading loading-spinner loading-sm"></span>
-              </div>
+              <Skeleton className="h-40 w-full" />
             )}
           </section>
         );
@@ -452,25 +473,15 @@ const JustifiedGallery: React.FC<AssetGalleryProps> = ({
 
       {hasMore && supportsIntersectionObserver && <div ref={sentinelRef} className="h-10 w-full" />}
 
-      {hasMore && (isLoadingMore || !supportsIntersectionObserver) && (
-        <div
-          className="flex items-center justify-center py-4 text-xs text-base-content/60"
-          aria-live="polite"
-        >
-          {isLoadingMore ? (
-            <>
-              <span className="loading loading-spinner loading-sm mr-2"></span>
-              {t("assets.justifiedGallery.loading_more")}
-            </>
-          ) : (
-            !supportsIntersectionObserver && (
-              <button className="btn btn-sm btn-outline" onClick={onLoadMore} type="button">
-                {t("assets.justifiedGallery.loading_more")}
-              </button>
-            )
-          )}
-        </div>
-      )}
+      {hasMore && supportsIntersectionObserver && isLoadingMore ? (
+        <p className="flex items-center gap-2 py-4 text-caption text-fg-muted" aria-live="polite">
+          <Spinner label={null} />
+          {t("assets.justifiedGallery.loading_more")}
+        </p>
+      ) : null}
+      {hasMore && !supportsIntersectionObserver ? (
+        <LoadMore status={isLoadingMore ? "pending" : "idle"} onLoadMore={onLoadMore} />
+      ) : null}
     </div>
   );
 };

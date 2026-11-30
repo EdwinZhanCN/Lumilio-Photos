@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Button, Spinner, Textarea, cx } from "@lumilio/ui";
 import { parseTimedLyrics, activeLyricIndex } from "../model/lyrics";
 import { useQueryClient } from "@tanstack/react-query";
 import { $api } from "@/lib/http-commons/queryClient";
@@ -35,17 +36,22 @@ export default function MusicLyrics({
     activeLine.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [active]);
   return (
-    <section className="space-y-3 p-4">
-      <h2 className="font-semibold">{t("music.lyrics.title", "Lyrics")}</h2>
+    <section className="flex flex-col gap-3">
+      <h2 className="text-title">{t("music.lyrics.title", "Lyrics")}</h2>
       {lyrics.isPending ? (
-        <span className="loading loading-spinner" />
+        <Spinner />
       ) : lyrics.isError ? (
-        <button className="btn btn-error btn-sm" onClick={() => void lyrics.refetch()}>
-          {t("common.retry", "Retry")}
-        </button>
+        <div className="flex items-center gap-3">
+          <p role="alert" className="text-body text-danger">
+            {t("music.lyrics.loadError", "Lyrics could not be loaded.")}
+          </p>
+          <Button size="sm" onClick={() => void lyrics.refetch()}>
+            {t("common.retry", "Retry")}
+          </Button>
+        </div>
       ) : editable ? (
         <form
-          className="space-y-3"
+          className="flex flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault();
             void run(async () => {
@@ -64,14 +70,14 @@ export default function MusicLyrics({
             });
           }}
         >
-          <p className="text-sm text-base-content/60">
+          <p className="text-caption text-fg-muted">
             {t(
               "music.lyrics.hint",
               "Paste plain text or LRC lyrics. Timed lyrics follow playback.",
             )}
           </p>
-          <textarea
-            className="textarea textarea-bordered min-h-40 w-full"
+          <Textarea
+            rows={8}
             aria-label={t("music.lyrics.title", "Lyrics")}
             value={content}
             onChange={(event) =>
@@ -87,12 +93,14 @@ export default function MusicLyrics({
             maxLength={65536}
             disabled={pending}
           />
-          <button className="btn btn-primary btn-sm" disabled={pending}>
-            {t("music.actions.save", "Save changes")}
-          </button>
+          <div>
+            <Button type="submit" variant="ink" size="sm" pending={pending}>
+              {t("music.actions.save", "Save changes")}
+            </Button>
+          </div>
         </form>
       ) : timed.length > 0 ? (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-2">
           {timed.map((line, index) => (
             <button
               type="button"
@@ -101,14 +109,17 @@ export default function MusicLyrics({
               aria-current={index === active ? "true" : undefined}
               disabled={!onSeek}
               onClick={() => onSeek?.(line.time)}
-              className={`block w-full text-left text-xl leading-relaxed ${index === active ? "font-bold text-primary" : "opacity-50"}`}
+              className={cx(
+                "block w-full cursor-pointer rounded-sm text-left text-title",
+                index === active ? "text-accent-text" : "font-normal text-fg-subtle",
+              )}
             >
               {line.text || "♪"}
             </button>
           ))}
         </div>
       ) : (
-        <p className="whitespace-pre-wrap text-sm leading-7">
+        <p className="whitespace-pre-wrap text-body">
           {lyrics.data?.content ||
             t("music.lyrics.empty", "No local lyrics. Add them in track details.")}
         </p>

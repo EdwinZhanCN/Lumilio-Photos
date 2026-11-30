@@ -32,10 +32,11 @@ describe("artist track sorting", () => {
         exact: true,
       })
       .click();
-    await screen.getByRole("button", { name: t("music.tracks.sort.title"), exact: true }).click();
+    await screen.getByRole("menuitem", { name: t("music.tracks.sort.title"), exact: true }).click();
     await vi.waitFor(() =>
       expect(requests.some((url) => new URL(url).searchParams.get("sort") === "title")).toBe(true),
     );
+    await expect.element(screen.getByRole("menu")).not.toBeInTheDocument();
     await screen.getByRole("button", { name: t("common.next"), exact: true }).click();
     await vi.waitFor(() =>
       expect(

@@ -231,17 +231,22 @@ const AlbumAssetsContent = () => {
       eyebrow={isBioAlbum ? t("collections.albumDetails.bioClip.badge", "Field guide") : undefined}
       title={
         album ? (
-          <InlineEdit
-            className="-ml-2 [&_button]:text-page [&_input]:text-page"
-            value={album.album_name ?? ""}
-            onCommit={renameAlbum}
-            aria-label={t("collections.albumDetails.rename", "Album name")}
-            validate={(next) =>
-              next.trim()
-                ? null
-                : t("collections.albumDetails.nameRequired", "An album needs a name.")
-            }
-          />
+          <div
+            className="max-w-full"
+            style={{ width: `${Math.max((album.album_name ?? "").length + 3, 8)}ch` }}
+          >
+            <InlineEdit
+              className="-ml-2 text-page! [&_input]:text-page"
+              value={album.album_name ?? ""}
+              onCommit={renameAlbum}
+              aria-label={t("collections.albumDetails.rename", "Album name")}
+              validate={(next) =>
+                next.trim()
+                  ? null
+                  : t("collections.albumDetails.nameRequired", "An album needs a name.")
+              }
+            />
+          </div>
         ) : (
           albumName
         )
@@ -312,7 +317,7 @@ const AlbumAssetsContent = () => {
         }}
       >
         <AssetBrowser
-          title={albumName}
+          embedded
           constraint={{ album_id: albumIdNumber }}
           viewKey={`album:${albumId}`}
           bulkActions={bulkActions}

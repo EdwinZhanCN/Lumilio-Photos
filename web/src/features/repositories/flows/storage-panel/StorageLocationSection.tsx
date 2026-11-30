@@ -85,7 +85,10 @@ export default function StorageLocationSection({
               <Badge>{t("storagePanel.kind.external", "External")}</Badge>
             ) : null}
           </div>
-          <span className="truncate font-mono text-mono text-fg-muted">
+          <span
+            className="truncate font-mono text-mono text-fg-muted"
+            title={facts.path ?? undefined}
+          >
             {facts.path ?? <span className="text-fg-faint">—</span>}
           </span>
         </div>

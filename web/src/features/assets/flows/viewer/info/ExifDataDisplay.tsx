@@ -1,4 +1,5 @@
-import { Download, Info } from "lucide-react";
+import { Spinner } from "@lumilio/ui";
+import { DefinitionList } from "@/components/ledger";
 import { useI18n } from "@/lib/i18n.tsx";
 
 type ExifDataDisplayProps = {
@@ -85,87 +86,66 @@ const processExifData = (rawExif: Record<string, any> | any[] | null): [string, 
     .sort((a, b) => a[0].localeCompare(b[0]));
 };
 
+/** Saves the raw EXIF as a JSON file. */
+export function downloadExifJson(exifData: Record<string, any> | null) {
+  try {
+    const blob = new Blob([JSON.stringify(exifData ?? {}, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "exif.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  } catch {
+    // Non-fatal: ignore download errors
+  }
+}
+
+/** The number of fields {@link ExifDataDisplay} will list. */
+export function countExifFields(exifData: Record<string, any> | null): number {
+  try {
+    return processExifData(exifData).length;
+  } catch {
+    return 0;
+  }
+}
+
+/** Every stored EXIF field as a definition list: the field name, then its value. */
 export function ExifDataDisplay({ exifData, isLoading }: ExifDataDisplayProps) {
   const { t, i18n } = useI18n();
   const entries = processExifData(exifData);
 
-  const handleDownload = () => {
-    try {
-      const data = exifData ?? {};
-      const blob = new Blob([JSON.stringify(data, null, 2)], {
-        type: "application/json",
-      });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "exif.json";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-    } catch {
-      // Non-fatal: ignore download errors
-    }
-  };
-
   if (isLoading && !exifData) {
     return (
-      <div className="text-center py-8">
-        <span className="loading loading-lg loading-spinner text-primary"></span>
-        <p className="mt-2">{t("studio.exif.extracting")}</p>
-      </div>
+      <p className="flex items-center gap-2 text-body text-fg-muted">
+        <Spinner size={16} label={null} />
+        {t("studio.exif.extracting")}
+      </p>
     );
   }
 
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center">
-          <Info className="w-5 h-5 mr-2" />
-          <h2 className="text-lg font-semibold">{t("studio.exif.title")}</h2>
-        </div>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          onClick={handleDownload}
-          disabled={isLoading || !exifData}
-          title={t("studio.exif.download")}
-          aria-label={t("studio.exif.download")}
-        >
-          <Download className="w-5 h-5" />
-        </button>
-      </div>
+  if (entries.length === 0) {
+    return <p className="text-body text-fg-muted">{t("studio.exif.empty")}</p>;
+  }
 
-      {entries.length === 0 ? (
-        <div className="text-center py-4 text-gray-500">{t("studio.exif.empty")}</div>
-      ) : (
-        <div className="rounded-lg bg-base-100 shadow-sm max-h-[calc(70vh)] overflow-y-auto">
-          <div className="bg-base-300 p-2 rounded-t-lg flex items-center sticky top-0 z-10">
-            <h3 className="text-sm font-bold text-base-content">{t("studio.exif.properties")}</h3>
-            <span className="ml-2 text-xs opacity-60">
-              {t("studio.exif.fieldsCount", { count: entries.length })}
-            </span>
-          </div>
-          <div className="divide-y divide-base-300/20">
-            {entries.map(([key, value]) => (
-              <div
-                key={key}
-                className="flex justify-between py-2 px-3 hover:bg-base-200/40 transition-colors"
-              >
-                <div className="font-medium text-xs text-base-content/80 w-2/5 mr-2 truncate">
-                  {key}
-                </div>
-                <div className="text-xs flex-1 break-words font-mono text-right">
-                  {formatExifValue(key, value, {
-                    naText: t("common.na"),
-                    locale: i18n.resolvedLanguage || i18n.language,
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
+  return (
+    <DefinitionList
+      labelWidth={160}
+      items={entries.map(([key, value]) => ({
+        label: key,
+        value: (
+          <span className="font-mono text-mono break-words">
+            {formatExifValue(key, value, {
+              naText: t("common.na"),
+              locale: i18n.resolvedLanguage || i18n.language,
+            })}
+          </span>
+        ),
+      }))}
+    />
   );
 }

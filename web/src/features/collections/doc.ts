@@ -15,8 +15,9 @@
  * beneath), and a collection's detail page has a typographic header (title, a
  * line of facts, actions) above the media grid from Assets. {@link AlbumDetails},
  * {@link FolderDetails}, {@link TagDetails}, {@link UtilityClassifierAlbum}, and
- * {@link Liked} compose {@link AssetBrowser} under that header; none has a hero
- * image. Pages made of facts are Ledger pages: {@link Folders} (a tree of rows
+ * {@link Liked} compose {@link AssetBrowser} in its embedded form, which draws
+ * only its controls and the wall because the page already owns the header; none
+ * has a hero image. Pages made of facts are Ledger pages: {@link Folders} (a tree of rows
  * grouped by Repository), {@link Tags} (a sortable table), {@link Utilities}
  * (one group of derived views), and {@link Insights}.
  *

@@ -1,5 +1,7 @@
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Download, X } from "lucide-react";
+import { IconButton, OverlayLayer } from "@lumilio/ui";
+import { WorkbenchPage } from "@/components/page";
 import { useI18n } from "@/lib/i18n.tsx";
 import { shareUrls } from "../../model/shareUrls";
 import type { components } from "@/lib/http-commons/schema.d.ts";
@@ -17,10 +19,10 @@ export interface PublicShareLightboxProps {
 }
 
 /**
- * Minimal full-screen previous/next viewer for the public share page. Not a
- * reuse of AssetViewer — that component is built around the full
- * authenticated Asset type and bakes in like/delete/album/export actions that
- * make no sense (and would leak internal APIs) on a public, tokenless page.
+ * The public viewer: a black Workbench with one top bar (close, and download
+ * when the owner allows originals) and previous/next at the edges. It is not
+ * the authenticated AssetViewer, which carries like, delete, album, and export
+ * actions that make no sense on a tokenless page.
  */
 export function PublicShareLightbox({
   token,
@@ -32,10 +34,15 @@ export function PublicShareLightbox({
   includeOriginals,
 }: PublicShareLightboxProps): ReactNode {
   const { t } = useI18n();
+  const closeRef = useRef<HTMLButtonElement>(null);
   const index = assets.findIndex((a) => a.asset_id === activeAssetId);
   const asset = index >= 0 ? assets[index] : undefined;
   const prevId = index > 0 ? assets[index - 1]?.asset_id : undefined;
   const nextId = index >= 0 && index < assets.length - 1 ? assets[index + 1]?.asset_id : undefined;
+
+  useEffect(() => {
+    closeRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -55,77 +62,91 @@ export function PublicShareLightbox({
 
   if (!asset || !asset.asset_id) return null;
 
+  const edge =
+    "absolute top-1/2 -translate-y-1/2 transition-opacity duration-fast max-sm:opacity-100 " +
+    "opacity-0 has-[:focus-visible]:opacity-100 group-hover/stage:opacity-100";
+
   return (
-    <div className="fixed inset-0 z-lightbox flex flex-col bg-black/95">
-      <div className="flex shrink-0 items-center justify-end gap-2 p-3">
-        {canDownloadOriginal && downloadUrl && (
-          <a
-            href={downloadUrl}
-            download
-            className="btn btn-circle btn-ghost text-white hover:bg-white/10"
-            aria-label={t("share.public.lightbox.download", "Download")}
-          >
-            <Download size={20} />
-          </a>
-        )}
-        <button
-          type="button"
-          className="btn btn-circle btn-ghost text-white hover:bg-white/10"
-          onClick={onClose}
-          aria-label={t("common.close", "Close")}
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("share.public.lightbox.label", "Viewer")}
+      className="fixed inset-0 z-lightbox"
+    >
+      <OverlayLayer level="lightbox">
+        <WorkbenchPage
+          surround="black"
+          className="h-full"
+          bar={
+            <div className="flex h-12 items-center justify-between px-2">
+              <IconButton
+                ref={closeRef}
+                onMedia
+                label={t("common.close", "Close")}
+                icon={<X />}
+                onClick={onClose}
+              />
+              {canDownloadOriginal && downloadUrl ? (
+                <IconButton
+                  onMedia
+                  label={t("share.public.lightbox.download", "Download")}
+                  icon={<Download />}
+                  render={<a href={downloadUrl} download />}
+                />
+              ) : null}
+            </div>
+          }
         >
-          <X size={22} />
-        </button>
-      </div>
-
-      <div className="relative flex flex-1 items-center justify-center overflow-hidden px-4 pb-4">
-        {prevId && (
-          <button
-            type="button"
-            className="btn btn-circle btn-ghost absolute left-2 top-1/2 -translate-y-1/2 text-white hover:bg-white/10"
-            onClick={() => onNavigate(prevId)}
-            aria-label={t("common.previous", "Previous")}
-          >
-            <ChevronLeft size={28} />
-          </button>
-        )}
-
-        {asset.type === "VIDEO" ? (
-          <video
-            key={asset.asset_id}
-            src={shareUrls.getWebVideoUrl(token, asset.asset_id)}
-            controls
-            autoPlay
-            className="max-h-full max-w-full"
-          />
-        ) : asset.type === "AUDIO" ? (
-          <audio
-            key={asset.asset_id}
-            src={shareUrls.getWebAudioUrl(token, asset.asset_id)}
-            controls
-            autoPlay
-            className="w-full max-w-md"
-          />
-        ) : (
-          <img
-            key={asset.asset_id}
-            src={shareUrls.getThumbnailUrl(token, asset.asset_id, "large")}
-            alt=""
-            className="max-h-full max-w-full object-contain"
-          />
-        )}
-
-        {nextId && (
-          <button
-            type="button"
-            className="btn btn-circle btn-ghost absolute right-2 top-1/2 -translate-y-1/2 text-white hover:bg-white/10"
-            onClick={() => onNavigate(nextId)}
-            aria-label={t("common.next", "Next")}
-          >
-            <ChevronRight size={28} />
-          </button>
-        )}
-      </div>
+          <div className="group/stage relative flex h-full w-full items-center justify-center p-2">
+            {asset.type === "VIDEO" ? (
+              <video
+                key={asset.asset_id}
+                src={shareUrls.getWebVideoUrl(token, asset.asset_id)}
+                controls
+                autoPlay
+                className="max-h-full max-w-full"
+              />
+            ) : asset.type === "AUDIO" ? (
+              <audio
+                key={asset.asset_id}
+                src={shareUrls.getWebAudioUrl(token, asset.asset_id)}
+                controls
+                autoPlay
+                className="w-full max-w-md"
+              />
+            ) : (
+              <img
+                key={asset.asset_id}
+                src={shareUrls.getThumbnailUrl(token, asset.asset_id, "large")}
+                alt=""
+                className="max-h-full max-w-full object-contain"
+              />
+            )}
+            {prevId ? (
+              <div className={`${edge} left-2`}>
+                <IconButton
+                  onMedia
+                  size="lg"
+                  label={t("common.previous", "Previous")}
+                  icon={<ChevronLeft />}
+                  onClick={() => onNavigate(prevId)}
+                />
+              </div>
+            ) : null}
+            {nextId ? (
+              <div className={`${edge} right-2`}>
+                <IconButton
+                  onMedia
+                  size="lg"
+                  label={t("common.next", "Next")}
+                  icon={<ChevronRight />}
+                  onClick={() => onNavigate(nextId)}
+                />
+              </div>
+            ) : null}
+          </div>
+        </WorkbenchPage>
+      </OverlayLayer>
     </div>
   );
 }

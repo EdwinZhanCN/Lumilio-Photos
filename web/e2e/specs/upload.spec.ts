@@ -129,11 +129,10 @@ test("@smoke user completes the compact upload, album, viewer, Trash, and restor
     .filter({ visible: true })
     .click();
   await page
-    .getByRole("button", {
-      name: t("common.delete"),
+    .getByRole("menuitem", {
+      name: t("delete.confirm"),
       exact: true,
     })
-    .filter({ visible: true })
     .click();
   const deleteResponse = page.waitForResponse(
     (response) =>

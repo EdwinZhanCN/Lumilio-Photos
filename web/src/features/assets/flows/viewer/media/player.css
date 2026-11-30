@@ -1,0 +1,33 @@
+/*
+ * The vidstack default layouts restyled to the on-media tokens: neutral
+ * controls, no blue, and the accent only on the time slider's progress and the
+ * focus ring. Values are literal because the viewer is black in both themes.
+ */
+.lm-player {
+  --video-brand: oklch(100% 0 0);
+  --audio-brand: oklch(100% 0 0);
+  --video-border: 0;
+  --video-border-radius: 0;
+  --audio-border: 1px solid oklch(100% 0 0 / 0.12);
+  --audio-border-radius: 6px;
+  --video-focus-ring-color: var(--lm-accent);
+  --audio-focus-ring-color: var(--lm-accent);
+  --media-focus-ring-color: var(--lm-accent);
+  --media-slider-track-bg: oklch(100% 0 0 / 0.28);
+  --media-slider-track-progress-bg: oklch(100% 0 0 / 0.4);
+  --media-slider-thumb-bg: oklch(100% 0 0);
+  --audio-slider-track-bg: oklch(100% 0 0 / 0.28);
+  --video-slider-track-bg: oklch(100% 0 0 / 0.28);
+}
+
+.lm-player .vds-time-slider {
+  --media-slider-track-fill-bg: var(--lm-accent);
+}
+
+.lm-player .vds-volume-slider {
+  --media-slider-track-fill-bg: oklch(100% 0 0);
+}
+
+.lm-audio {
+  background: oklch(14% 0 0);
+}

@@ -223,7 +223,7 @@ describe("PrimarySetupPanel", () => {
       <PrimarySetupPanel variant="bootstrap" onCompleted={(result) => void (outcome = result)} />,
     );
     await screen
-      .getByLabelText(t("manage.repositories.storageStrategy.casLabel"), { exact: false })
+      .getByRole("radio", { name: t("manage.repositories.storageStrategy.casLabel"), exact: false })
       .click();
     const submit = screen.getByRole("button", {
       name: t("auth.bootstrap.repository.submit"),

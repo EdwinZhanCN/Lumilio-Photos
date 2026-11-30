@@ -88,6 +88,31 @@ const CLUSTERS: Cluster[] = [
 const SPECIES = ["Larus argentatus", "Pica pica", "Cyanistes caeruleus", "Sciurus vulgaris"];
 const TEXTS = ["Opening hours", "Invoice 2291", "Platform 4", "Fish and chips"];
 
+/**
+ * Push assets that sit too close apart, a few passes, so tiles overlap less.
+ * Quadratic, so it is skipped for a large collection.
+ */
+function relax(points: { x: number; y: number }[], passes: number): void {
+  const minimum = 0.55 / Math.sqrt(Math.max(points.length, 16));
+  for (let pass = 0; pass < passes; pass += 1) {
+    for (let i = 0; i < points.length; i += 1) {
+      for (let j = i + 1; j < points.length; j += 1) {
+        const dx = points[j].x - points[i].x;
+        const dy = points[j].y - points[i].y;
+        const d = Math.hypot(dx, dy);
+        if (d >= minimum || d === 0) continue;
+        const push = ((minimum - d) / 2) * 0.6;
+        const ux = dx / d;
+        const uy = dy / d;
+        points[i].x = Math.min(0.97, Math.max(0.03, points[i].x - ux * push));
+        points[i].y = Math.min(0.97, Math.max(0.03, points[i].y - uy * push));
+        points[j].x = Math.min(0.97, Math.max(0.03, points[j].x + ux * push));
+        points[j].y = Math.min(0.97, Math.max(0.03, points[j].y + uy * push));
+      }
+    }
+  }
+}
+
 /** Build the fixture. Equal options give an equal fixture. */
 export function generateFixture(options: FixtureOptions = {}): Fixture {
   const total = options.total ?? 133;
@@ -130,6 +155,8 @@ export function generateFixture(options: FixtureOptions = {}): Fixture {
       raws.push({ x, y, cluster: c, color });
     }
   });
+
+  relax(raws, total > 2500 ? 0 : 14);
 
   // Which of them wait: the last `waitingSizes[c]` of each cluster.
   const isWaiting = Array.from({ length: raws.length }, () => false);

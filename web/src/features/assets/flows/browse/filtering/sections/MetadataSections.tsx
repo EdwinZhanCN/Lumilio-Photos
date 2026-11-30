@@ -1,4 +1,5 @@
 import { memo, useState } from "react";
+import { Select } from "@lumilio/ui";
 import { $api } from "@/lib/http-commons/queryClient";
 import type { components } from "@/lib/http-commons/schema.d.ts";
 import { useI18n } from "@/lib/i18n";
@@ -6,6 +7,9 @@ import TagPickerMenu, { type TagPickerItem } from "../../../../components/TagPic
 import { SectionShell } from "./SectionShell";
 
 type TagOption = components["schemas"]["dto.TagDTO"];
+
+/** A value no camera or lens name can take: it stands for "none chosen". */
+const NONE = "__none__";
 
 interface SelectSectionProps {
   locked: boolean;
@@ -31,24 +35,22 @@ export const CameraMakeSection = memo(function CameraMakeSection({
       onClear={() => onValueChange("")}
       locked={locked}
     >
-      <select
-        className="select select-bordered select-xs w-full"
+      <Select
+        size="sm"
+        aria-label={t("assets.filterTool.cameraMakeSection.title")}
         disabled={locked || loading}
-        value={value}
-        onChange={(event) => onValueChange(event.target.value)}
-      >
-        <option value="">{t("assets.filterTool.cameraMakeSection.select_placeholder")}</option>
-        {items.map((item) => (
-          <option key={item} value={item}>
-            {item}
-          </option>
-        ))}
-      </select>
-      {loading && (
-        <span className="text-xs opacity-70 mt-1 block">
+        value={value || NONE}
+        onValueChange={(next) => onValueChange(next === NONE ? "" : next)}
+        options={[
+          { value: NONE, label: t("assets.filterTool.cameraMakeSection.select_placeholder") },
+          ...items.map((item) => ({ value: item, label: item })),
+        ]}
+      />
+      {loading ? (
+        <span className="text-caption text-fg-subtle">
           {t("assets.filterTool.cameraMakeSection.loading_options")}
         </span>
-      )}
+      ) : null}
     </SectionShell>
   );
 });
@@ -69,24 +71,22 @@ export const LensSection = memo(function LensSection({
       onClear={() => onValueChange("")}
       locked={locked}
     >
-      <select
-        className="select select-bordered select-xs w-full"
+      <Select
+        size="sm"
+        aria-label={t("assets.filterTool.lensSection.title")}
         disabled={locked || loading}
-        value={value}
-        onChange={(event) => onValueChange(event.target.value)}
-      >
-        <option value="">{t("assets.filterTool.lensSection.select_placeholder")}</option>
-        {items.map((item) => (
-          <option key={item} value={item}>
-            {item}
-          </option>
-        ))}
-      </select>
-      {loading && (
-        <span className="text-xs opacity-70 mt-1 block">
+        value={value || NONE}
+        onValueChange={(next) => onValueChange(next === NONE ? "" : next)}
+        options={[
+          { value: NONE, label: t("assets.filterTool.lensSection.select_placeholder") },
+          ...items.map((item) => ({ value: item, label: item })),
+        ]}
+      />
+      {loading ? (
+        <span className="text-caption text-fg-subtle">
           {t("assets.filterTool.lensSection.loading_options")}
         </span>
-      )}
+      ) : null}
     </SectionShell>
   );
 });
@@ -137,7 +137,6 @@ export const TagSection = memo(function TagSection({
         disabled={locked}
         onToggleChecked={(item) => onValueChange(value.filter((name) => name !== item.name))}
         onSelectSuggestion={(item) => onValueChange([...value, item.name])}
-        className="max-h-52"
       />
     </SectionShell>
   );

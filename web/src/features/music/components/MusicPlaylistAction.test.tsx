@@ -14,17 +14,19 @@ describe("MusicPlaylistAction", () => {
       }),
     );
     const screen = await renderWithProviders(<MusicPlaylistAction />);
-    await screen.getByRole("button", { name: t("music.playlists.create"), exact: true }).click();
-    await screen.getByRole("textbox", { name: t("music.fields.playlistTitle") }).fill("Evening");
+    await screen.getByRole("button", { name: t("music.playlists.new"), exact: true }).click();
+    await screen
+      .getByRole("textbox", { name: t("music.fields.playlistTitle"), exact: false })
+      .fill("Evening");
     await screen
       .getByRole("dialog")
       .getByRole("button", { name: t("music.playlists.create"), exact: true })
       .click();
     await vi.waitFor(() => expect(saved).toEqual({ title: "Evening" }));
-    await vi.waitFor(() => expect(document.querySelector("dialog")?.open).toBe(false));
-    await screen.getByRole("button", { name: t("music.playlists.create"), exact: true }).click();
+    await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
+    await screen.getByRole("button", { name: t("music.playlists.new"), exact: true }).click();
     await expect
-      .element(screen.getByRole("textbox", { name: t("music.fields.playlistTitle") }))
+      .element(screen.getByRole("textbox", { name: t("music.fields.playlistTitle"), exact: false }))
       .toHaveValue("");
   });
 
@@ -47,11 +49,13 @@ describe("MusicPlaylistAction", () => {
     const screen = await renderWithProviders(<MusicPlaylistAction trackId="track-1" />);
     await screen.getByRole("button", { name: t("music.playlists.addLabel"), exact: true }).click();
     await screen.getByRole("button", { name: t("music.playlists.create"), exact: true }).click();
-    await screen.getByRole("textbox", { name: t("music.fields.playlistTitle") }).fill("Evening");
+    await screen
+      .getByRole("textbox", { name: t("music.fields.playlistTitle"), exact: false })
+      .fill("Evening");
     await screen.getByRole("button", { name: t("music.playlists.create"), exact: true }).click();
     await expect.element(screen.getByRole("alert")).toBeVisible();
     await screen.getByRole("button", { name: t("music.playlists.create"), exact: true }).click();
-    await vi.waitFor(() => expect(document.querySelector("dialog")?.open).toBe(false));
+    await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
     expect(creates).toBe(1);
     expect(adds).toBe(2);
   });

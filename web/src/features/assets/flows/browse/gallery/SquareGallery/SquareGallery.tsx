@@ -5,16 +5,19 @@ import { useSelectionKeyboard } from "../../selection/useSelectionKeyboard";
 import { assetUrls } from "@/lib/assets/assetUrls";
 import { Asset } from "@/lib/assets/types";
 import { useI18n } from "@/lib/i18n";
-import { AssetGalleryProps } from "../gallery.types";
-import { DEFAULT_GROUP_KEYS, formatAssetGroupLabel } from "../../../../model/assetGroups";
-import EmptyState from "@/components/ui/EmptyState";
+import { AssetGalleryProps, groupHasHeader } from "../gallery.types";
+import { formatAssetGroupLabel } from "../../../../model/assetGroups";
+import { Spinner } from "@lumilio/ui";
+import { EmptyState, LoadMore } from "@/components/collection";
 import { getBrowseItemAsset } from "../../../../model/browseItems";
 import type { BrowseItem } from "../../../../types";
 import { useGalleryInfiniteScroll } from "../useGalleryInfiniteScroll";
 import { intersectsGalleryWindow, useGalleryViewportWindow } from "../useGalleryViewportWindow";
 
 interface SquareGalleryProps extends AssetGalleryProps {
+  /** Text drawn under a tile's picture, never over it. */
   renderTileCaption?: (asset: Asset, index: number, groupKey: string) => React.ReactNode;
+  /** Retired: the tile no longer tilts. Accepted so existing callers keep compiling. */
   render3DCard?: boolean;
 }
 
@@ -26,7 +29,6 @@ interface SquareGalleryItemProps {
   item: BrowseItem;
   asset: Asset;
   thumbnailUrl?: string;
-  render3DCard: boolean;
   caption?: React.ReactNode;
   isSelected: boolean;
   isSelectionMode: boolean;
@@ -47,7 +49,6 @@ const SquareGalleryItem = memo(
     item,
     asset,
     thumbnailUrl,
-    render3DCard,
     caption,
     isSelected,
     isSelectionMode,
@@ -58,55 +59,33 @@ const SquareGalleryItem = memo(
     const composition = item.type === "media_item" ? item.composition : undefined;
 
     return (
-      <div
-        className={render3DCard ? "hover-3d relative aspect-square" : "relative aspect-square"}
-        role="listitem"
-        data-asset-id={assetId}
-      >
-        <>
-          <figure className="h-full w-full rounded-[0.25rem]">
-            {stackInfo && stackInfo.stack_size && stackInfo.stack_size > 1 ? (
-              <StackedThumbnail
-                asset={asset}
-                thumbnailUrl={thumbnailUrl}
-                stackInfo={stackInfo}
-                browseStack={item.type === "stack" ? item : undefined}
-                composition={composition}
-                onClick={(event) => onItemClick(item, asset, event)}
-                isSelected={isSelected}
-                isSelectionMode={isSelectionMode}
-                className="rounded-[0.25rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary/70"
-              />
-            ) : (
-              <MediaThumbnail
-                asset={asset}
-                thumbnailUrl={thumbnailUrl}
-                composition={composition}
-                onClick={(event) => onItemClick(item, asset, event)}
-                isSelected={isSelected}
-                isSelectionMode={isSelectionMode}
-                className="rounded-[0.25rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary/70"
-              />
-            )}
-            {caption && (
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 rounded-b-[0.25rem] bg-gradient-to-t from-black/70 via-black/20 to-transparent px-4 pb-3 pt-10 text-sm text-white">
-                {caption}
-              </div>
-            )}
-          </figure>
-          {render3DCard && (
-            <>
-              <div />
-              <div />
-              <div />
-              <div />
-              <div />
-              <div />
-              <div />
-              <div />
-            </>
-          )}
-        </>
+      <div className="relative h-full w-full" role="listitem" data-asset-id={assetId}>
+        {stackInfo && stackInfo.stack_size && stackInfo.stack_size > 1 ? (
+          <StackedThumbnail
+            asset={asset}
+            thumbnailUrl={thumbnailUrl}
+            stackInfo={stackInfo}
+            browseStack={item.type === "stack" ? item : undefined}
+            composition={composition}
+            onClick={(event) => onItemClick(item, asset, event)}
+            isSelected={isSelected}
+            isSelectionMode={isSelectionMode}
+          />
+        ) : (
+          <MediaThumbnail
+            asset={asset}
+            thumbnailUrl={thumbnailUrl}
+            composition={composition}
+            onClick={(event) => onItemClick(item, asset, event)}
+            isSelected={isSelected}
+            isSelectionMode={isSelectionMode}
+          />
+        )}
+        {caption ? (
+          <div className="pointer-events-none absolute inset-x-0 top-full pt-1 text-caption text-fg-muted">
+            {caption}
+          </div>
+        ) : null}
       </div>
     );
   },
@@ -119,7 +98,6 @@ type VirtualSquareGridProps = {
   groupKey: string;
   items: BrowseItem[];
   columns: number;
-  render3DCard: boolean;
   renderTileCaption?: (asset: Asset, index: number, groupKey: string) => React.ReactNode;
   selection: ReturnType<typeof useSelectionKeyboard>;
   onItemClick: SquareGalleryItemProps["onItemClick"];
@@ -129,7 +107,6 @@ function VirtualSquareGrid({
   groupKey,
   items,
   columns,
-  render3DCard,
   renderTileCaption,
   selection,
   onItemClick,
@@ -211,7 +188,6 @@ function VirtualSquareGrid({
                 item={item}
                 asset={asset}
                 thumbnailUrl={thumbnailUrl}
-                render3DCard={render3DCard}
                 caption={renderTileCaption?.(asset, index, groupKey)}
                 isSelected={selection.isSelected(item.id)}
                 isSelectionMode={selection.enabled}
@@ -238,7 +214,6 @@ const SquareGallery: React.FC<SquareGalleryProps> = ({
   emptyStateTitle,
   emptyStateDescription,
   renderTileCaption,
-  render3DCard = false,
 }) => {
   const { t, i18n } = useI18n();
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -264,7 +239,7 @@ const SquareGallery: React.FC<SquareGalleryProps> = ({
     (item: BrowseItem, asset: Asset, event: React.MouseEvent | React.KeyboardEvent) => {
       if (!asset.asset_id) return;
       if (selection.enabled) {
-        selection.handleClick(item.id, event as any);
+        selection.handleClick(item.id, event as React.MouseEvent);
         return;
       }
       openCarousel(asset.asset_id, {
@@ -284,18 +259,14 @@ const SquareGallery: React.FC<SquareGalleryProps> = ({
   });
 
   if (!isLoading && totalAssetCount === 0) {
-    return (
-      <EmptyState
-        className={className}
-        title={emptyStateTitle}
-        description={emptyStateDescription}
-      />
-    );
+    return emptyStateTitle ? (
+      <EmptyState className={className} title={emptyStateTitle} sentence={emptyStateDescription} />
+    ) : null;
   }
 
   return (
     <div
-      className={`w-full p-4 pb-8 transition-all ${className}`}
+      className={`w-full pb-8 ${className}`}
       aria-busy={isLoading || isLoadingMore}
       tabIndex={selection.enabled ? 0 : -1}
       onKeyDown={selection.enabled ? selection.handleKeyDown : undefined}
@@ -303,7 +274,7 @@ const SquareGallery: React.FC<SquareGalleryProps> = ({
       {groupEntries.map((group) => {
         const groupKey = group.key;
         const items = group.items;
-        const showHeader = groupEntries.length > 1 || !DEFAULT_GROUP_KEYS.has(groupKey);
+        const showHeader = groupHasHeader(groupKey);
         const groupLabel = formatAssetGroupLabel(
           groupKey,
           t,
@@ -311,15 +282,11 @@ const SquareGallery: React.FC<SquareGalleryProps> = ({
         );
 
         return (
-          <section key={groupKey} className="mb-10 last:mb-0">
+          <section key={groupKey} data-group-key={groupKey} className="mb-2 last:mb-0">
             {showHeader && (
-              <div className="mb-3 flex items-center justify-between text-xs uppercase tracking-widest text-base-content/60">
-                <span className="font-semibold">{groupLabel}</span>
-                <span>
-                  {t("assets.justifiedGallery.item_count", {
-                    count: items.length,
-                  })}
-                </span>
+              <div className="flex items-baseline gap-2 pt-4 pb-1.5 first:pt-0">
+                <span className="text-label text-fg-subtle">{groupLabel}</span>
+                <span className="text-label text-fg-faint tabular-nums">{items.length}</span>
               </div>
             )}
 
@@ -327,7 +294,6 @@ const SquareGallery: React.FC<SquareGalleryProps> = ({
               groupKey={groupKey}
               items={items}
               columns={columns}
-              render3DCard={render3DCard}
               renderTileCaption={renderTileCaption}
               selection={selection}
               onItemClick={handleAssetClick}
@@ -338,25 +304,15 @@ const SquareGallery: React.FC<SquareGalleryProps> = ({
 
       {hasMore && supportsIntersectionObserver && <div ref={sentinelRef} className="h-10 w-full" />}
 
-      {hasMore && (isLoadingMore || !supportsIntersectionObserver) && (
-        <div
-          className="flex items-center justify-center py-4 text-xs text-base-content/60"
-          aria-live="polite"
-        >
-          {isLoadingMore ? (
-            <>
-              <span className="loading loading-spinner loading-sm mr-2"></span>
-              {t("assets.justifiedGallery.loading_more")}
-            </>
-          ) : (
-            !supportsIntersectionObserver && (
-              <button className="btn btn-sm btn-outline" onClick={onLoadMore} type="button">
-                {t("assets.justifiedGallery.loading_more")}
-              </button>
-            )
-          )}
-        </div>
-      )}
+      {hasMore && supportsIntersectionObserver && isLoadingMore ? (
+        <p className="flex items-center gap-2 py-4 text-caption text-fg-muted" aria-live="polite">
+          <Spinner label={null} />
+          {t("assets.justifiedGallery.loading_more")}
+        </p>
+      ) : null}
+      {hasMore && !supportsIntersectionObserver ? (
+        <LoadMore status={isLoadingMore ? "pending" : "idle"} onLoadMore={onLoadMore} />
+      ) : null}
     </div>
   );
 };
