@@ -127,9 +127,8 @@ an assistant.
 2. **Three grammars.** Table (pages of photographs, modelled on Photos),
    Ledger (pages of facts, modelled on Settings), Workbench (pages around
    one object). Every page is assigned exactly one.
-3. **Seven moments** hold all expression: the wall, opening a photograph,
-   covers, the mark, first run, the assistant glyph, now playing. They are
-   photograph-driven or mark-driven; none is an illustration.
+3. **Five moments and three marks** hold all expression (see "Amended").
+   They are media-driven or mark-driven; none is an illustration.
 4. **Information architecture.** Assets is the home page. The Home board and
    the Collections hub are retired. Storage and Processing become sections
    of Settings, in the Ledger grammar. Upload becomes a dialog and a tray.
@@ -165,6 +164,13 @@ corrected the same day after the owner questioned them.
   Playlists tab, a 479-line stylesheet, and other products' conventions. Seen
   with data, the album tiles, track table, and docked player already follow
   the Table and Ledger grammars. What changes is listed in `DESIGN.md`.
+- **The moments were redrawn.** The first list of seven was mostly restraint
+  described as expression ("the wall", "covers"), and the owner found the
+  result monotonous. There are now five designed moments (the time ruler,
+  into an asset and back, Developing, contact sheets, best matches) and
+  three small marks, each admitted by four tests stated in `DESIGN.md`. The
+  correction keeps the earlier one: none of them is an illustration, and
+  none sits on an operational page.
 - **Rule 2 now says "the person's media"**, so that album artwork and video
   frames are pictures and an audio asset has a defined tile.
 

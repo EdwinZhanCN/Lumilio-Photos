@@ -138,17 +138,28 @@ The asset viewer, Studio, the Places map, duplicate review.
 
 ### Moments
 
-Expression is allowed in exactly these places and nowhere else:
+Most of the interface is plain on purpose. Five places are designed to be
+remarkable, and three small marks are kept. A moment earns its place by
+passing all four tests: it is made from the person's own media or a true
+number; it carries information, so it does not wear out; it sits on the path
+walked most or at a point the person cares about; and it is never on an
+operational page.
 
-| Moment | What it is |
-| --- | --- |
-| The wall | The Assets grid itself, with its scrubber. The product's signature is how good a large library looks and how fast it moves. |
-| Opening a photograph | One 200 ms transition from thumbnail to viewer and back. |
-| Covers | Album, event, and place tiles: the person's own photographs, large. |
-| The mark | The colour-fan logo, shown in the sidebar, on sign-in, and on public shares. It is the only multi-colour element in the interface. |
-| First run | Sign-in and setup may use the mark at display size, one entrance transition, and one completion transition when the first photographs appear. |
-| The assistant glyph | The triangle, static. It turns slowly only while the assistant is working. |
-| Now playing | The expanded music player may take a background colour from the artwork, with a contrast guard. Lists and the player bar do not. |
+| Moment | Serves | Form |
+| --- | --- | --- |
+| The time ruler | moving through years of a large collection | The scrubber is a ruler of the person's own history: one hairline per month whose length is that month's asset count, with year labels. While it is hovered or dragged, the date rides beside the pointer in `title` type with the month's count beneath it, and the wall follows. At rest it is a quiet column of hairlines. |
+| Into an asset and back | the step taken more than any other | The thumbnail itself grows to its place in the viewer while the page falls to black (240 ms), and on closing it returns to its own tile, with the wall scrolled to wherever that tile now is. No other effect accompanies it. |
+| Developing | upload, scanning, first run | A new asset appears in the wall as soon as it is known, as a soft field of its own colours, and comes up into the picture once when its thumbnail is ready. An asset that failed stays a neutral tile with a warning mark. Progress is the person's pictures arriving. First-run setup ends on this wall filling in. |
+| Contact sheets | looking back at Events | An Event, which the system assembled, is a contact sheet: one large frame and three small ones chosen from different moments of it. An Album, which a person made, keeps the single cover they chose. The form says who made the collection. An Event's page opens with its route drawn once as a thin line on a muted map strip when two or more of its assets have a location. |
+| Best matches | search by meaning | Results are the same wall with the best matches in a taller first row (about 1.5 times the normal row). Relevance is shown by size; no scores or labels sit on the pictures. Without Image Semantic Analysis the taller row does not exist. |
+
+Kept as small marks: the colour-fan logo (sidebar, sign-in, public shares;
+the only multi-colour element), the assistant's triangle (static, turning
+only while it works), and the expanded music player (a background taken from
+the artwork, with a contrast guard).
+
+Each moment plays once per event. None loops, and under reduced motion each
+becomes an opacity change or nothing.
 
 Everything else that exists today for visual interest is retired
 (section 7).
@@ -285,12 +296,12 @@ Verdicts: **keep** (the structure is right; restyle to tokens), **rebuild**
 | Page | Grammar | Verdict | Target |
 | --- | --- | --- | --- |
 | Assets (`/assets`, also served at `/`) | Table | keep | The model Table. Header: "Assets", count; a type switch (All, Photos, Videos, Audio) as a segmented control; Sort, Repository scope, Filter, Select as quiet controls. Scanning a Repository moves to Storage. Search moves to the top bar and the floating search button goes. Add the right-edge scrubber. |
-| Search results | Table | rebuild | The same grid as Assets under a row of removable filter chips. Text and semantic search share one field; when the semantic capability is unavailable the field still searches names, tags, and text. |
+| Search results | Table | rebuild | The same grid as Assets under a row of removable filter chips, with the best-matches row (see Moments) when the query is semantic. Text and semantic search share one field; when the semantic capability is unavailable the field still searches names, tags, and text. |
 | Asset viewer | Workbench | rebuild | Solid black. One top bar: close on the left; favourite, share, edit, download, info, more on the right. Info is a 360 px right panel that pushes the image. Previous and next appear at the edges on hover. A filmstrip appears for stacks only. No floating buttons. |
 | Home (`/`) | — | retire | Featured photographs become Events. The map becomes Places. Statistics become Insights. Assistant pins move into the assistant panel. |
 | Collections hub | — | retire | The sidebar lists collections directly; a page of rails repeats it. |
 | Albums | Table | rebuild | Cover tiles, title and count below. "New album" is the one header action. Detail: typographic header, then the grid. |
-| Events | Table | rebuild | Cover tiles titled by date range ("12–14 Jun 2025"), with the place on the line beneath and the count at its right end; never the word "Event". Detail as Albums. |
+| Events | Table | rebuild | Contact sheets (see Moments) titled by date range ("12–14 June 2025"), with the place on the line beneath and the count at its right end; never the word "Event". The detail page opens with the route strip. Detail as Albums. |
 | People | Table | rebuild | Circles, name and count below. Detail: a 64 px circle, name, count, then the grid. Unavailable without Person Recognition: one sentence and a link to Processing. |
 | Places | Workbench | rebuild | A muted, low-saturation map with photograph clusters on the left; the grid of the visible area in a right panel. Selecting a cluster filters the panel. Place names are human names, never geohashes. |
 | Folders | Ledger then Table | rebuild | A tree of rows (name, path, count) grouped by Repository. A folder opens as a Table. |
@@ -362,7 +373,7 @@ replace the coloured icon tiles with plain icons.
 
 | Retired | Reason |
 | --- | --- |
-| The processing tray animation, the capability orbit, the grid ("waffle") charts, the overview stat tiles | Rule 4. They decorate numbers that are mostly zero and hide the one thing that needs attention. |
+| The processing tray animation, the capability orbit, the grid ("waffle") charts, the overview stat tiles | Rule 4. They decorate numbers that are mostly zero and hide the one thing that needs attention. The tray's idea, work shown as something arriving, lives on in Developing, where it is made of the real assets. |
 | The Home board and its statistics rings | The timeline is the home; a customisable board is a power-user feature few people configure, and the rings encode quantity as angle in four hues. |
 | Gradient icon tiles (Utilities, Places, empty collections) | Rule 2. A tile without a photograph carries a single word in a large box. |
 | Cover scrims, stacked-paper album covers, hover zoom, 28 px radii | They alter or obscure the photograph. |

@@ -181,6 +181,10 @@ where a field is missing.
 | Places | human place names |
 | Sidebar status line | one summarised processing state |
 | Storage activity | events that can be rendered as sentences (actor display name, verb, object name) |
+| The time ruler | asset counts per month for the current scope and filter |
+| Developing | a compact colour placeholder per asset, computed at ingest and delivered with the asset list before its thumbnail exists; an asset must be listable before processing finishes |
+| Contact sheets | four frames per Event chosen for spread and quality (the quality scores exist); located assets in capture order for the route |
+| Best matches | search results in relevance order with a marked cut between best matches and the rest |
 
 ## Execution phases
 
@@ -266,9 +270,11 @@ The asset viewer, Places, Studio, Duplicates.
 
 ### Phase 8 — Entry and moments
 
-Sign-in, registration, MFA, password change, first-run setup, the
-thumbnail-to-viewer transition, the assistant glyph, the expanded music
-player.
+Sign-in, registration, MFA, password change, first-run setup, and the
+moments of `DESIGN.md` section 3: the time ruler, into an asset and back,
+Developing, contact sheets with the route strip, best matches, the assistant
+glyph, the expanded music player. Each moment lands with a component test
+that it plays once and that reduced motion removes its movement.
 
 ### Phase 9 — Close
 
