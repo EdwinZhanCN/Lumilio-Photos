@@ -193,6 +193,14 @@ corrected the same day after the owner questioned them.
   icons confirmed it reads well in neutral and in the accent. Semantic hues
   per icon were rejected because the sidebar would become the most colourful
   thing beside the photographs.
+- **Upload shows its speed with true things.** A strip of the photographs
+  just sent runs through the tray at the rate files finish, beside live
+  numbers and a throughput trace, and the finished state reports the elapsed
+  time. Perceptual tricks that make a bar seem faster were rejected: the
+  tone's second word is "exact". What makes it feel fast is real: it starts
+  on the drop without a confirmation, the pictures are on the wall from the
+  browser's own copy, and files already present are counted without being
+  sent.
 - **Motion gained a second job.** Besides the moments, Feedback is specified
   as small confirmations on every control, including one layer of a
   navigation icon moving once when the pointer rests on it. It was first
