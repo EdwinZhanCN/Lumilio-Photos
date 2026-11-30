@@ -70,7 +70,8 @@ describe("ChatMessages", () => {
     await expect.element(page.getByText("Organize these")).toBeVisible();
     const scope = page.getByRole("group", { name: t("lumilio.turnScope.label") });
     await expect.element(scope.getByText(t("lumilio.quickActions.organize.label"))).toBeVisible();
-    await expect.element(scope).toHaveTextContent(/Viewing photo/);
+    await expect.element(scope).toBeVisible();
+    expect(scope.element().textContent).toContain("Viewing photo");
     await expect.element(scope.getByText("Trip", { exact: true })).toBeVisible();
     await expect.element(scope.getByText("Ada", { exact: true })).toBeVisible();
   });
@@ -78,7 +79,13 @@ describe("ChatMessages", () => {
   it("writes a tool step as a sentence, never its internal name", async () => {
     await show([
       tool({ executionId: "a", status: "running" }),
-      tool({ executionId: "b", status: "success", message: "Found 12 assets", refId: "r", count: 12 }),
+      tool({
+        executionId: "b",
+        status: "success",
+        message: "Found 12 assets",
+        refId: "r",
+        count: 12,
+      }),
       tool({ executionId: "c", status: "success", refId: "r", count: 0 }),
       tool({ executionId: "d", status: "error", error: { code: "x", message: "Search failed" } }),
     ]);
@@ -93,10 +100,16 @@ describe("ChatMessages", () => {
   it("keeps the confirmation wording: Confirm and Cancel while it waits", async () => {
     await show([confirm("pending")]);
 
-    await expect.element(page.getByText(t("lumilio.chat.confirmation.title"), { exact: true })).toBeVisible();
-    await expect.element(page.getByText(t("lumilio.chat.confirmation.addToAlbum", { count: 2 }))).toBeVisible();
     await expect
-      .element(page.getByRole("button", { name: t("lumilio.chat.confirmation.confirm"), exact: true }))
+      .element(page.getByText(t("lumilio.chat.confirmation.title"), { exact: true }))
+      .toBeVisible();
+    await expect
+      .element(page.getByText(t("lumilio.chat.confirmation.addToAlbum", { count: 2 })))
+      .toBeVisible();
+    await expect
+      .element(
+        page.getByRole("button", { name: t("lumilio.chat.confirmation.confirm"), exact: true }),
+      )
       .toBeVisible();
     await expect
       .element(page.getByRole("button", { name: t("common.cancel"), exact: true }))
@@ -119,10 +132,12 @@ describe("ChatMessages", () => {
     await page
       .getByRole("button", { name: t("lumilio.chat.confirmation.confirm"), exact: true })
       .click();
-    await expect.poll(() => body).toEqual({
-      thread_id: "thread-1",
-      targets: { "interrupt-1": { approved: true } },
-    });
+    await expect
+      .poll(() => body)
+      .toEqual({
+        thread_id: "thread-1",
+        targets: { "interrupt-1": { approved: true } },
+      });
     expect(page.getByText("Applied").elements()).toHaveLength(0);
   });
 
@@ -149,7 +164,9 @@ describe("ChatMessages", () => {
       .toBeVisible();
     await expect.element(page.getByText("The Server did not confirm.")).toBeVisible();
     await expect
-      .element(page.getByRole("button", { name: t("lumilio.chat.confirmation.retry"), exact: true }))
+      .element(
+        page.getByRole("button", { name: t("lumilio.chat.confirmation.retry"), exact: true }),
+      )
       .toBeVisible();
   });
 });

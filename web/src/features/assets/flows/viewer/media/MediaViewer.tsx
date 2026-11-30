@@ -166,7 +166,7 @@ const MediaViewer: React.FC<MediaViewerProps> = ({
       <div className={`flex h-full w-full items-center justify-center p-6 ${className}`}>
         <div className="w-full max-w-2xl swiper-no-swiping">
           <MediaPlayer
-            className="lm-player lm-audio"
+            className="lm-player"
             title={
               asset.original_filename ||
               t("assets.mediaViewer.audio_title", { defaultValue: "Audio" })
@@ -180,7 +180,7 @@ const MediaViewer: React.FC<MediaViewerProps> = ({
             onError={(error) => console.error("Audio player error:", error)}
           >
             <MediaProvider />
-            <DefaultAudioLayout icons={defaultLayoutIcons} />
+            <DefaultAudioLayout icons={defaultLayoutIcons} colorScheme="dark" />
           </MediaPlayer>
         </div>
       </div>
@@ -207,7 +207,7 @@ const MediaViewer: React.FC<MediaViewerProps> = ({
             onError={(error) => console.error("Video player error:", error)}
           >
             <MediaProvider />
-            <DefaultVideoLayout icons={defaultLayoutIcons} />
+            <DefaultVideoLayout icons={defaultLayoutIcons} colorScheme="dark" />
           </MediaPlayer>
         </div>
       </div>

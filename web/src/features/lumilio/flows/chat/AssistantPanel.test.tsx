@@ -107,7 +107,9 @@ describe("AssistantPanel", () => {
     const handle = page.getByRole("separator", { name: t("lumilio.panel.resize") });
     await expect.element(handle).toHaveAttribute("aria-valuenow", String(PANEL_DEFAULT_WIDTH));
     // Opening moves focus into the composer; then the handle takes it.
-    await expect.element(page.getByRole("textbox", { name: t("lumilio.input.label") })).toHaveFocus();
+    await expect
+      .element(page.getByRole("textbox", { name: t("lumilio.input.label") }))
+      .toHaveFocus();
     (handle.element() as HTMLElement).focus();
     await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
     await expect.element(handle).toHaveAttribute("aria-valuenow", String(PANEL_DEFAULT_WIDTH + 32));
@@ -119,7 +121,9 @@ describe("AssistantPanel", () => {
     open();
     await renderWithProviders(<AssistantPanel />, { auth: true });
 
-    await expect.element(page.getByRole("textbox", { name: t("lumilio.input.label") })).toBeVisible();
+    await expect
+      .element(page.getByRole("textbox", { name: t("lumilio.input.label") }))
+      .toBeVisible();
     await userEvent.keyboard("{Escape}");
     expect(useDockStore.getState().collapsedOverride).toBe(true);
   });
@@ -133,7 +137,9 @@ describe("AssistantPanel", () => {
     const dialog = page.getByRole("dialog");
     await expect.element(dialog).toBeVisible();
     expect(page.getByRole("separator").elements()).toHaveLength(0);
-    expect(page.getByRole("button", { name: t("lumilio.panel.maximise") }).elements()).toHaveLength(0);
+    expect(page.getByRole("button", { name: t("lumilio.panel.maximise") }).elements()).toHaveLength(
+      0,
+    );
     const box = (dialog.element() as HTMLElement).getBoundingClientRect();
     expect(box.width).toBe(window.innerWidth);
   });

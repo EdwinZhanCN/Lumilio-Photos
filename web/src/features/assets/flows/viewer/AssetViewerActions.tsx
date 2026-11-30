@@ -51,7 +51,7 @@ import { isExportSupported } from "../../model/mediaTypes";
 import { AssetExportDialog } from "../export/AssetExportDialog";
 import { RetryProcessingDialog } from "../export/RetryProcessingDialog";
 import { useAssetReprocess } from "../export/useAssetReprocess";
-import { REDUCED_MOTION_QUERY, useMediaQuery } from "./useMediaQuery";
+import { NARROW_QUERY, REDUCED_MOTION_QUERY, useMediaQuery } from "./useMediaQuery";
 
 interface AssetViewerActionsProps {
   asset: Asset | null;
@@ -77,6 +77,7 @@ export function AssetViewerActions({
   const navigate = useNavigate();
   const showMessage = useMessage();
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
+  const narrow = useMediaQuery(NARROW_QUERY);
   const { toggleLike, deleteAsset } = useAssetActions();
   const reprocess = useAssetReprocess(asset ?? undefined);
   const [exportAsset, setExportAsset] = useState<Asset | null>(null);
@@ -202,7 +203,9 @@ export function AssetViewerActions({
 
   return (
     <>
-      <AgentDockButton className="inline-flex size-8 items-center justify-center rounded-md hover:bg-on-media-hover" />
+      {!narrow && (
+        <AgentDockButton className="inline-flex size-8 items-center justify-center rounded-md hover:bg-on-media-hover" />
+      )}
       <IconButton
         onMedia
         label={t("assets.mediaViewer.toggleLike", "Toggle liked status")}
@@ -215,20 +218,24 @@ export function AssetViewerActions({
         disabled={!asset}
         onClick={handleLikeToggle}
       />
-      <IconButton
-        onMedia
-        label={t("exportModal.share", { defaultValue: "Share" })}
-        icon={<Share2 />}
-        disabled={!asset}
-        onClick={() => asset && setShareAsset(asset)}
-      />
-      <IconButton
-        onMedia
-        label={t("common.edit", "Edit")}
-        icon={<Pencil />}
-        disabled={!asset || !canExport}
-        onClick={() => asset && void navigate(`/studio?assetId=${asset.asset_id}`)}
-      />
+      {!narrow && (
+        <>
+          <IconButton
+            onMedia
+            label={t("exportModal.share", { defaultValue: "Share" })}
+            icon={<Share2 />}
+            disabled={!asset}
+            onClick={() => asset && setShareAsset(asset)}
+          />
+          <IconButton
+            onMedia
+            label={t("common.edit", "Edit")}
+            icon={<Pencil />}
+            disabled={!asset || !canExport}
+            onClick={() => asset && void navigate(`/studio?assetId=${asset.asset_id}`)}
+          />
+        </>
+      )}
       <Menu
         align="end"
         trigger={
@@ -268,6 +275,24 @@ export function AssetViewerActions({
           />
         }
       >
+        {narrow && (
+          <>
+            <MenuItem
+              icon={<Share2 />}
+              disabled={!asset}
+              onSelect={() => asset && setShareAsset(asset)}
+            >
+              {t("exportModal.share", { defaultValue: "Share" })}
+            </MenuItem>
+            <MenuItem
+              icon={<Pencil />}
+              disabled={!asset || !canExport}
+              onSelect={() => asset && void navigate(`/studio?assetId=${asset.asset_id}`)}
+            >
+              {t("common.edit", "Edit")}
+            </MenuItem>
+          </>
+        )}
         <MenuItem
           icon={<BookPlus />}
           onSelect={() => {

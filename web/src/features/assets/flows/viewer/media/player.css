@@ -27,7 +27,3 @@
 .lm-player .vds-volume-slider {
   --media-slider-track-fill-bg: oklch(100% 0 0);
 }
-
-.lm-audio {
-  background: oklch(14% 0 0);
-}
