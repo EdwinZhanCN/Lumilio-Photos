@@ -1,4 +1,4 @@
-package service
+package people
 
 import (
 	"bytes"
@@ -32,8 +32,8 @@ const (
 	faceCropQuality            = 85
 )
 
-// FaceService defines face detection and recognition related operations interface.
-type FaceService interface {
+// Service defines face detection and recognition related operations interface.
+type Service interface {
 	PlanFaceRecognition(ctx context.Context, assetID uuid.UUID, faces *homenative.Faces) (*FaceRecognitionPlan, error)
 	ApplyFaceResultsTx(ctx context.Context, tx *sql.Tx, assetID uuid.UUID, faces *homenative.Faces, crops *FaceCrops, plan *FaceRecognitionPlan, processingTimeMs int) error
 	GetFaceResults(ctx context.Context, assetID uuid.UUID) (*FaceResultWithItems, error)
@@ -61,10 +61,10 @@ type FaceService interface {
 	SetPersonHidden(ctx context.Context, clusterID int32, hidden bool, ownerID *int32) (*Person, error)
 }
 
-// ErrPeopleCrossOwner is returned when a correction would produce a cluster
+// ErrCrossOwner is returned when a correction would produce a cluster
 // whose members belong to different owners (violates the whole-entity
 // ownership rule), e.g. an admin merging two users' people.
-var ErrPeopleCrossOwner = errors.New("people belong to different owners")
+var ErrCrossOwner = errors.New("people belong to different owners")
 
 // FaceResultWithItems contains face results and detailed face items.
 type FaceResultWithItems struct {
@@ -142,9 +142,9 @@ type faceService struct {
 	beforeRebuildPublish func()
 }
 
-// NewFaceService creates face service instance. Clustering mutations run in
+// New creates face service instance. Clustering mutations run in
 // named writer transactions, or straight on queries when writer is nil.
-func NewFaceService(queries *repo.Queries, files *storage.RepositoryFSFactory, writer *catalogtx.Writer) FaceService {
+func New(queries *repo.Queries, files *storage.RepositoryFSFactory, writer *catalogtx.Writer) Service {
 	return &faceService{
 		queries: queries,
 		writer:  writer,
@@ -1007,7 +1007,7 @@ func (s *faceService) MergePeople(ctx context.Context, targetClusterID int32, so
 		// Even admins may not fold one owner's person into another's: the
 		// merged cluster would span owners, breaking the structural rule.
 		if !int32PtrEqual(source.OwnerID, target.OwnerID) {
-			return ErrPeopleCrossOwner
+			return ErrCrossOwner
 		}
 		sources = append(sources, id)
 	}
@@ -1048,7 +1048,7 @@ func (s *faceService) MoveFace(ctx context.Context, faceID, targetClusterID int3
 	// The face's asset owner must match the target cluster owner, or the
 	// cluster would span owners.
 	if !int32PtrEqual(face.OwnerID, target.OwnerID) {
-		return ErrPeopleCrossOwner
+		return ErrCrossOwner
 	}
 
 	var sourceClusterID int32

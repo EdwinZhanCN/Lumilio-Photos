@@ -1,4 +1,4 @@
-package service
+package people
 
 import (
 	"context"
@@ -66,7 +66,7 @@ func TestPersonCoverIsAMemberFaceWithACrop(t *testing.T) {
 	cluster(2, cropped, alone)
 
 	ownerID := int32(1)
-	faces := NewFaceService(database.Queries, nil, database.Writer)
+	faces := New(database.Queries, nil, database.Writer)
 	people, _, err := faces.ListPeople(ctx, uuid.NullUUID{}, &ownerID, false, 10, 0)
 	if err != nil {
 		t.Fatal(err)

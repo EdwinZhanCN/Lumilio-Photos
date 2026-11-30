@@ -1,4 +1,4 @@
-package service
+package people
 
 import (
 	"context"
@@ -38,7 +38,7 @@ func newRecognitionFixture(t *testing.T) *recognitionFixture {
 	database := openFaceClusteringDatabase(t, ctx)
 	return &recognitionFixture{
 		t: t, ctx: ctx, database: database,
-		service:    NewFaceService(database.Queries, storage.NewRepositoryFSFactory(nil, nil), database.Writer).(*faceService),
+		service:    New(database.Queries, storage.NewRepositoryFSFactory(nil, nil), database.Writer).(*faceService),
 		repository: seedFaceClusteringRepository(t, ctx, database),
 		assets:     map[string]uuid.UUID{},
 	}

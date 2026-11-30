@@ -75,7 +75,7 @@ flowchart LR
 | thumbs → enrich | medium thumbnail as model input | `go:queue.NewDBMLImageLoader` [`server/internal/ingest/queue/ml_image_loader.go`](../../../../server/internal/ingest/queue/ml_image_loader.go) |
 | derivatives → artifacts | publish | `go:processors.AssetProcessor.PublishThumbnailTask` [`server/internal/ingest/processors/thumbnail_task.go`](../../../../server/internal/ingest/processors/thumbnail_task.go) |
 | transcode → artifacts | publish | `go:processors.AssetProcessor.PublishTranscodeTask` [`server/internal/ingest/processors/transcode_task.go`](../../../../server/internal/ingest/processors/transcode_task.go) |
-| enrich → artifacts | publish face crops | `go:service.PublishFaceCrops` [`server/internal/service/face_service.go`](../../../../server/internal/service/face_service.go) |
+| enrich → artifacts | publish face crops | `go:server/internal/people.PublishFaceCrops` [`server/internal/people/service.go`](../../../../server/internal/people/service.go) |
 | analyze → coordinator |  | `go:commit.Coordinator.ApplyAssetMetadata` [`server/internal/ingest/commit/typed_catalog.go`](../../../../server/internal/ingest/commit/typed_catalog.go) |
 | derivatives → coordinator |  | `go:commit.Coordinator.ApplyAssetDerivatives` [`server/internal/ingest/commit/typed_catalog.go`](../../../../server/internal/ingest/commit/typed_catalog.go) |
 | enrich → coordinator |  | `go:commit.Coordinator.ApplyEnrichment` [`server/internal/ingest/commit/typed_catalog.go`](../../../../server/internal/ingest/commit/typed_catalog.go) |

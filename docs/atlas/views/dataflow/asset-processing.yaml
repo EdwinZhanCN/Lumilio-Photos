@@ -109,8 +109,8 @@ edges:
   - from: enrich
     to: artifacts
     label: publish face crops
-    anchor: go:service.PublishFaceCrops
-    via: [go:server/app.runAssetEnrichment, go:queue.EnrichmentRunner, go:service.PublishFaceCrops]
+    anchor: go:server/internal/people.PublishFaceCrops
+    via: [go:server/app.runAssetEnrichment, go:queue.EnrichmentRunner, go:server/internal/people.PublishFaceCrops]
   - from: analyze
     to: coordinator
     anchor: go:commit.Coordinator.ApplyAssetMetadata

@@ -198,7 +198,7 @@ jobs:
                           - 'server/internal/api/dto/people_dto*.go'
                           - 'server/internal/catalog/repo/queries/face*.sql'
                           - 'server/internal/ingest/queue/enrichment_*.go'
-                          - 'server/internal/service/face_*.go'
+                          - 'server/internal/people/**'
                           - 'server/internal/lumen/service.go'
                           - 'web/playwright.config.ts'
                           - 'web/package.json'

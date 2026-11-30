@@ -3,7 +3,7 @@ package dto
 import (
 	"time"
 
-	"server/internal/service"
+	"server/internal/people"
 )
 
 type PersonSummaryDTO struct {
@@ -93,7 +93,7 @@ type PersonCorrectionResponseDTO struct {
 	Person *PersonDetailDTO `json:"person,omitempty"`
 }
 
-func ToPersonFaceDTO(face service.PersonFace) PersonFaceDTO {
+func ToPersonFaceDTO(face people.PersonFace) PersonFaceDTO {
 	return PersonFaceDTO{
 		FaceID:           face.FaceID,
 		AssetID:          face.AssetID,
@@ -107,7 +107,7 @@ func ToPersonFaceDTO(face service.PersonFace) PersonFaceDTO {
 	}
 }
 
-func ToPersonSummaryDTO(person service.Person) PersonSummaryDTO {
+func ToPersonSummaryDTO(person people.Person) PersonSummaryDTO {
 	return PersonSummaryDTO{
 		PersonID:              person.PersonID,
 		Name:                  person.Name,
@@ -123,13 +123,13 @@ func ToPersonSummaryDTO(person service.Person) PersonSummaryDTO {
 	}
 }
 
-func ToPersonDetailDTO(person service.Person) PersonDetailDTO {
+func ToPersonDetailDTO(person people.Person) PersonDetailDTO {
 	return PersonDetailDTO{
 		PersonSummaryDTO: ToPersonSummaryDTO(person),
 	}
 }
 
-func ToFaceClusterRebuildResponseDTO(result service.FaceClusterRebuildResult) FaceClusterRebuildResponseDTO {
+func ToFaceClusterRebuildResponseDTO(result people.FaceClusterRebuildResult) FaceClusterRebuildResponseDTO {
 	return FaceClusterRebuildResponseDTO{
 		Algorithm:       result.Algorithm,
 		RepositoryID:    result.RepositoryID,

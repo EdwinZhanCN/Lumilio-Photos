@@ -20,6 +20,8 @@ flowchart TB
     n_storage["Storage"]
     n_agent["Lumilio Agent"]
     n_system["Instance settings and setup"]
+    n_people["People"]
+    n_places["Places"]
     n_service["Services"]
     n_ingest["Ingest and execution"]
     n_http["HTTP API"]
@@ -30,11 +32,15 @@ flowchart TB
     n_catalog -.->|"2"| n_storage
     n_domain -->|"1"| n_work
     n_http -->|"2"| n_ingest
+    n_ingest -->|"2"| n_people
+    n_ingest -->|"1"| n_places
     n_ingest -->|"2"| n_service
     n_ingest -->|"1"| n_species
     n_lumen -->|"1"| n_media
     n_media -->|"3"| n_foundation
     n_music -->|"2"| n_catalog
+    n_people -->|"2"| n_storage
+    n_places -->|"1"| n_system
     n_runtime -->|"5"| n_http
     n_service -->|"1"| n_agent
     n_service -->|"1"| n_lumen
@@ -65,7 +71,9 @@ flowchart TB
 | Storage | Storage Locations and Repositories on disk: repository lifecycle and layout, the scan index that mirrors each repository tree in repository_entries, the journaled repository trash, and immutable derived artifacts. | `group:storage` |
 | Lumilio Agent | The in-app assistant: the agent run loop, typed references and facets, pinned widgets, prompt injection of library context, and the tools the model may call over the catalog. | `group:agent` |
 | Instance settings and setup | The instance itself: runtime-mutable settings stored in the catalog (ML, LLM, geocoding, backups), the first-run bootstrap phase and setup status, and the administrator's catalog backups and restore staging. | `group:system` |
-| Services | Business logic behind the HTTP API not yet moved into a capability package: assets, albums, people, places, search orchestration, and the indexing adapters (embeddings, OCR, classification). | `group:service` |
+| People | Detected faces of an Asset, their published crops, and the face clusters shown as People: incremental recognition planned before the commit coordinator's transaction, HDBSCAN rebuilds, the owner-checked person corrections, and the manual assignments a re-detection carries over. | `group:people` |
+| Places | Geohash location clusters of photos with GPS and their reverse-geocoded labels, maintained as a catalog projection whose bounded rebuild and geocoding batches the commit coordinator applies. | `group:places` |
+| Services | Business logic behind the HTTP API not yet moved into a capability package: assets, albums, stacks, duplicates, share links, search orchestration, and the indexing adapters (embeddings, OCR, classification). | `group:service` |
 | Ingest and execution | Everything that moves bytes and background results into the catalog: staged sourcing for upload and cloud import, the River workers and scheduler, media processors, and the commit coordinator that is the only writer of asynchronous results. | `group:ingest` |
 | HTTP API | The transport edge: router and auth boundaries, handlers, DTOs, RFC 9457 Problem responses, rate limiting, request-origin policy, and the plaintext/ACME listeners. | `group:http` |
 | Server runtime | Process composition: the CLI entry point, the Docker entrypoint, and server/app, the only place that wires every subsystem together and owns startup and graceful shutdown. Desktop hosts the same runtime in-process. | `group:runtime` |
@@ -95,6 +103,8 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `http` → `lumen`: 1 package import(s), declared
 - `http` → `media`: 4 package import(s), declared
 - `http` → `music`: 1 package import(s), declared
+- `http` → `people`: 2 package import(s), declared
+- `http` → `places`: 1 package import(s), declared
 - `http` → `service`: 2 package import(s), declared
 - `http` → `species`: 2 package import(s), declared
 - `http` → `storage`: 9 package import(s), declared
@@ -105,6 +115,8 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `ingest` → `foundation`: 12 package import(s), declared
 - `ingest` → `lumen`: 1 package import(s), declared
 - `ingest` → `media`: 8 package import(s), declared
+- `ingest` → `people`: 2 package import(s), declared
+- `ingest` → `places`: 1 package import(s), declared
 - `ingest` → `service`: 2 package import(s), declared
 - `ingest` → `species`: 1 package import(s), declared
 - `ingest` → `storage`: 16 package import(s), declared
@@ -114,6 +126,13 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `media` → `foundation`: 3 package import(s), declared
 - `music` → `catalog`: 2 package import(s), declared
 - `music` → `foundation`: 1 package import(s), declared
+- `people` → `catalog`: 2 package import(s), declared
+- `people` → `foundation`: 1 package import(s), declared
+- `people` → `storage`: 2 package import(s), declared
+- `places` → `catalog`: 2 package import(s), declared
+- `places` → `foundation`: 2 package import(s), declared
+- `places` → `system`: 1 package import(s), declared
+- `places` → `work`: 1 package import(s), declared
 - `runtime` → `agent`: 5 package import(s), declared
 - `runtime` → `auth`: 1 package import(s), declared
 - `runtime` → `catalog`: 4 package import(s), declared
@@ -124,6 +143,8 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `runtime` → `lumen`: 1 package import(s), declared
 - `runtime` → `media`: 1 package import(s), declared
 - `runtime` → `music`: 1 package import(s), declared
+- `runtime` → `people`: 1 package import(s), declared
+- `runtime` → `places`: 1 package import(s), declared
 - `runtime` → `service`: 1 package import(s), declared
 - `runtime` → `species`: 1 package import(s), declared
 - `runtime` → `storage`: 12 package import(s), declared
@@ -136,7 +157,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `service` → `lumen`: 1 package import(s), declared
 - `service` → `media`: 3 package import(s), declared
 - `service` → `music`: 1 package import(s), declared
-- `service` → `storage`: 3 package import(s), declared
+- `service` → `storage`: 2 package import(s), declared
 - `service` → `system`: 1 package import(s), declared
 - `service` → `work`: 2 package import(s), declared
 - `species` → `catalog`: 1 package import(s), declared

@@ -12,7 +12,7 @@ verification_status: "verified"
 <!--
 code-evidence:
 - server/internal/api/handler/location_handler.go
-- server/internal/service/location_service.go
+- server/internal/places/service.go
 - server/internal/api/handler/share_link_handler.go
 - server/config/schema/lumilio-server.schema.json
 - web/src/features/assets/map

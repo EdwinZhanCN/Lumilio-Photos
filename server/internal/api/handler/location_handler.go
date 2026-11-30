@@ -6,17 +6,17 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/dto"
-	"server/internal/service"
+	"server/internal/places"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )
 
 type LocationHandler struct {
-	locationService service.LocationService
+	locationService places.Service
 }
 
-func NewLocationHandler(locationService service.LocationService) *LocationHandler {
+func NewLocationHandler(locationService places.Service) *LocationHandler {
 	return &LocationHandler{
 		locationService: locationService,
 	}
@@ -62,7 +62,7 @@ func (h *LocationHandler) ListLocationClusters(c *gin.Context) {
 		geohash = &rawGeohash
 	}
 
-	clusters, total, err := h.locationService.ListLocationClusters(c.Request.Context(), applyLocationClusterOwnershipScope(c, service.ListLocationClustersParams{
+	clusters, total, err := h.locationService.ListLocationClusters(c.Request.Context(), applyLocationClusterOwnershipScope(c, places.ListLocationClustersParams{
 		RepositoryID: repositoryID,
 		Geohash:      geohash,
 		Limit:        limit,

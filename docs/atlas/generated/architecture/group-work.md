@@ -12,6 +12,7 @@ flowchart LR
         n_in_domain[/"Domain semantics"/]
         n_in_http[/"HTTP API"/]
         n_in_ingest[/"Ingest and execution"/]
+        n_in_places[/"Places"/]
         n_in_runtime[/"Server runtime"/]
         n_in_service[/"Services"/]
         n_in_system[/"Instance settings and setup"/]
@@ -29,6 +30,7 @@ flowchart LR
     n_in_domain -.-> n_g_Work_contracts
     n_in_http -.-> n_g_Work_contracts
     n_in_ingest -.-> n_g_Work_contracts
+    n_in_places -.-> n_g_Work_contracts
     n_in_runtime -.-> n_g_Work_contracts
     n_in_service -.-> n_g_Work_contracts
     n_in_system -.-> n_g_Work_contracts
@@ -38,7 +40,7 @@ flowchart LR
     n_server_internal_work_processing --> n_server_internal_work_pipeline
     n_g_Work_contracts -.-> n_out_catalog
     classDef external stroke-dasharray:4 3
-    class n_in_domain,n_in_http,n_in_ingest,n_in_runtime,n_in_service,n_in_system,n_out_catalog external
+    class n_in_domain,n_in_http,n_in_ingest,n_in_places,n_in_runtime,n_in_service,n_in_system,n_out_catalog external
 ```
 
 ## Elements
@@ -48,6 +50,7 @@ flowchart LR
 | Domain semantics |  | `group:domain` |
 | HTTP API |  | `group:http` |
 | Ingest and execution |  | `group:ingest` |
+| Places |  | `group:places` |
 | Server runtime |  | `group:runtime` |
 | Services |  | `group:service` |
 | Instance settings and setup |  | `group:system` |

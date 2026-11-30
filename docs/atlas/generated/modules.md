@@ -10,7 +10,7 @@ Every Go package and Web module, its group, and its one-line purpose. The full d
 
 Process composition: the CLI entry point, the Docker entrypoint, and server/app, the only place that wires every subsystem together and owns startup and graceful shutdown. Desktop hosts the same runtime in-process.
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `auth`, `lumen`, `system`, `service`, `ingest`, `http`
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `auth`, `lumen`, `system`, `people`, `places`, `service`, `ingest`, `http`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `m
 
 The transport edge: router and auth boundaries, handlers, DTOs, RFC 9457 Problem responses, rate limiting, request-origin policy, and the plaintext/ACME listeners.
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `auth`, `lumen`, `system`, `service`, `ingest`
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `auth`, `lumen`, `system`, `people`, `places`, `service`, `ingest`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `m
 
 Everything that moves bytes and background results into the catalog: staged sourcing for upload and cloud import, the River workers and scheduler, media processors, and the commit coordinator that is the only writer of asynchronous results.
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `species`, `lumen`, `service`
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `species`, `lumen`, `people`, `places`, `service`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -50,9 +50,19 @@ Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `species`, 
 | `server/internal/ingest/sourcing` | Package sourcing materializes staged uploads and cloud imports into a repository without losing them to a crash. | [`server/internal/ingest/sourcing/doc.go`](../../../server/internal/ingest/sourcing/doc.go) |
 | `server/internal/ingest/upload` | Package upload implements the HTTP upload wire protocol for batch and chunked transfers. | [`server/internal/ingest/upload/doc.go`](../../../server/internal/ingest/upload/doc.go) |
 
+### Places (`places`)
+
+Geohash location clusters of photos with GPS and their reverse-geocoded labels, maintained as a catalog projection whose bounded rebuild and geocoding batches the commit coordinator applies.
+
+Uses: `foundation`, `catalog`, `work`, `system`
+
+| Module | Purpose | Doc |
+| --- | --- | --- |
+| `server/internal/places` | Package places is the location capability: owner- and repository-scoped geohash clusters of photos with GPS, and their reverse-geocoded labels. | [`server/internal/places/doc.go`](../../../server/internal/places/doc.go) |
+
 ### Services (`service`)
 
-Business logic behind the HTTP API not yet moved into a capability package: assets, albums, people, places, search orchestration, and the indexing adapters (embeddings, OCR, classification).
+Business logic behind the HTTP API not yet moved into a capability package: assets, albums, stacks, duplicates, share links, search orchestration, and the indexing adapters (embeddings, OCR, classification).
 
 Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `lumen`, `system`
 
@@ -69,6 +79,16 @@ Uses: `foundation`, `catalog`, `work`, `domain`, `storage`, `auth`
 | Module | Purpose | Doc |
 | --- | --- | --- |
 | `server/internal/system` | Package system is the instance capability: runtime settings, first-run setup and the bootstrap phase, and catalog backups. | [`server/internal/system/doc.go`](../../../server/internal/system/doc.go) |
+
+### People (`people`)
+
+Detected faces of an Asset, their published crops, and the face clusters shown as People: incremental recognition planned before the commit coordinator's transaction, HDBSCAN rebuilds, the owner-checked person corrections, and the manual assignments a re-detection carries over.
+
+Uses: `foundation`, `catalog`, `storage`
+
+| Module | Purpose | Doc |
+| --- | --- | --- |
+| `server/internal/people` | Package people is the face capability: detected faces of an Asset, their crops, and the face clusters a person sees as People. | [`server/internal/people/doc.go`](../../../server/internal/people/doc.go) |
 
 ### Storage (`storage`)
 
