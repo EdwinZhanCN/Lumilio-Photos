@@ -8,6 +8,7 @@ import (
 	"server/internal/api"
 	"server/internal/auth"
 	"server/internal/catalog/repo"
+	"server/internal/places"
 	"server/internal/service"
 
 	"github.com/gin-gonic/gin"
@@ -43,7 +44,7 @@ func applyMapPointOwnershipScope(c *gin.Context, params service.QueryPhotoMapPoi
 	return params
 }
 
-func applyLocationClusterOwnershipScope(c *gin.Context, params service.ListLocationClustersParams) service.ListLocationClustersParams {
+func applyLocationClusterOwnershipScope(c *gin.Context, params places.ListLocationClustersParams) places.ListLocationClustersParams {
 	user, ok := currentUserFromContext(c)
 	if !ok || auth.IsAdminRole(user.Role) {
 		return params

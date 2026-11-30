@@ -42,6 +42,8 @@ import (
 	"server/internal/lumen"
 	"server/internal/media/imaging"
 	"server/internal/music"
+	"server/internal/people"
+	"server/internal/places"
 	"server/internal/search/bleveocr"
 	"server/internal/service"
 	"server/internal/species"
@@ -502,7 +504,7 @@ func run(
 	}
 	go monitorRepositoryCapacity(ctx, repoManager, appLogger.Named("storage_capacity"))
 	eventService := event.NewService(database.Writer, database.Reader)
-	faceService := service.NewFaceService(queries, repositoryFiles, database.Writer)
+	faceService := people.New(queries, repositoryFiles, database.Writer)
 
 	lumenService, embeddingService, classifierService, err := initMLServices(ctx, appConfig, database.Writer, database.Reader, queries, appLogger, lumenLogger)
 	if err != nil {
@@ -530,7 +532,7 @@ func run(
 	if err != nil {
 		return fmt.Errorf("initialize asset service: %w", err)
 	}
-	locationService := service.NewLocationService(queries, database.Writer, database.Reader)
+	locationService := places.New(queries, database.Writer, database.Reader)
 	speciesReferenceService := species.NewReferenceService()
 	indexingService := service.NewAssetIndexingService(queries, settingsService, lumenService, database.Writer, database.Reader, indexingLogger, repoAuditProvider, repositoryFiles)
 	stackService := service.NewStackService(queries, database.Writer, database.Reader, appLogger.Named("stack"), repoAuditProvider)

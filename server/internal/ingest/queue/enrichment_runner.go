@@ -19,6 +19,7 @@ import (
 	"server/internal/lumen"
 	"server/internal/media/imagesource"
 	"server/internal/media/phash"
+	"server/internal/people"
 	"server/internal/service"
 	"server/internal/storage"
 	"server/internal/work/jobs"
@@ -419,7 +420,7 @@ func (r *EnrichmentRunner) runFace(ctx context.Context, loader MLImageLoader, ar
 
 // publishFaceCrops publishes the crops in the repository of the asset's
 // preferred active occurrence, outside any catalog transaction.
-func (r *EnrichmentRunner) publishFaceCrops(ctx context.Context, args jobs.EnrichAssetArgs, result *homenative.Faces, imageData []byte) (*service.FaceCrops, error) {
+func (r *EnrichmentRunner) publishFaceCrops(ctx context.Context, args jobs.EnrichAssetArgs, result *homenative.Faces, imageData []byte) (*people.FaceCrops, error) {
 	occurrence, err := r.Reader.GetPreferredActiveAssetOccurrence(ctx, args.AssetID)
 	if err != nil {
 		return nil, fmt.Errorf("resolve face crop repository: %w", err)
@@ -428,7 +429,7 @@ func (r *EnrichmentRunner) publishFaceCrops(ctx context.Context, args jobs.Enric
 	if err != nil {
 		return nil, fmt.Errorf("resolve face crop repository: %w", err)
 	}
-	return service.PublishFaceCrops(ctx, r.Files, repository, args.SourceFence, result, imageData)
+	return people.PublishFaceCrops(ctx, r.Files, repository, args.SourceFence, result, imageData)
 }
 
 func (r *EnrichmentRunner) runZeroShot(ctx context.Context, args jobs.EnrichAssetArgs, embedding service.PrimaryEmbedding) ([]service.AIGeneratedTag, error) {

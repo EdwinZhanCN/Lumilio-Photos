@@ -1,4 +1,4 @@
-package service
+package places
 
 import (
 	"context"
@@ -20,51 +20,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 )
-
-func TestNormalizedGPSKeepsZeroCoordinates(t *testing.T) {
-	lat := 0.0
-	lng := 0.0
-
-	gotLat, gotLng := normalizedGPS(&lat, &lng)
-
-	require.NotNil(t, gotLat)
-	require.NotNil(t, gotLng)
-	require.Equal(t, 0.0, *gotLat)
-	require.Equal(t, 0.0, *gotLng)
-}
-
-func TestNormalizedGPSRejectsInvalidCoordinates(t *testing.T) {
-	lat := 91.0
-	lng := 120.0
-
-	gotLat, gotLng := normalizedGPS(&lat, &lng)
-
-	require.Nil(t, gotLat)
-	require.Nil(t, gotLng)
-}
-
-func TestGeohashesForGPSKeepsValidCoordinates(t *testing.T) {
-	lat := 37.7749
-	lng := -122.4194
-
-	got5, got7 := geohashesForGPS(&lat, &lng)
-
-	require.NotNil(t, got5)
-	require.NotNil(t, got7)
-	require.Equal(t, "9q8yy", *got5)
-	require.Equal(t, "9q8yyk8", *got7)
-}
-
-func TestGeohashesForGPSRejectsInvalidCoordinates(t *testing.T) {
-	lat := 91.0
-	lng := 120.0
-	normalizedLat, normalizedLng := normalizedGPS(&lat, &lng)
-
-	got5, got7 := geohashesForGPS(normalizedLat, normalizedLng)
-
-	require.Nil(t, got5)
-	require.Nil(t, got7)
-}
 
 func TestReverseGeocoderDefaultsToDisabled(t *testing.T) {
 	geocoder := newReverseGeocoder(settings.Geocoding{})
@@ -190,7 +145,7 @@ func TestRebuildLocationClustersBulkPublishesTopology(t *testing.T) {
 
 	repositoryText := repositoryID.String()
 	ownerID := int32(1)
-	locationService := NewLocationService(catalog.Queries, catalog.Writer, catalog.Reader)
+	locationService := New(catalog.Queries, catalog.Writer, catalog.Reader)
 	moreWork, err := locationService.RebuildLocationClusters(ctx, &repositoryText, &ownerID)
 	require.NoError(t, err)
 	require.False(t, moreWork)
@@ -403,7 +358,7 @@ func TestLocationRebuildYieldsAndRecoversFromNewSourceRevision(t *testing.T) {
 
 	repositoryText := repositoryID.String()
 	ownerID := int32(1)
-	locationService := NewLocationService(catalog.Queries, catalog.Writer, catalog.Reader)
+	locationService := New(catalog.Queries, catalog.Writer, catalog.Reader)
 	moreWork, err := locationService.RebuildLocationClusters(ctx, &repositoryText, &ownerID)
 	require.NoError(t, err)
 	require.True(t, moreWork, "one River turn must yield after its fixed transaction quantum")

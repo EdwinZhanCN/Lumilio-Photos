@@ -12,6 +12,8 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/event"
+	"server/internal/people"
+	"server/internal/places"
 	"server/internal/service"
 	"server/internal/species"
 	storageartifact "server/internal/storage/artifact"
@@ -102,9 +104,9 @@ type EnrichmentSpecies struct {
 // [Coordinator.ApplyEnrichment] reads the recognition plan before it submits.
 type EnrichmentFace struct {
 	Payload          *homenative.Faces
-	Crops            *service.FaceCrops
+	Crops            *people.FaceCrops
 	ProcessingTimeMs int
-	plan             *service.FaceRecognitionPlan
+	plan             *people.FaceRecognitionPlan
 }
 
 type EnrichmentTags struct {
@@ -149,7 +151,7 @@ type EventProjectionApplied struct {
 // transaction that applies the prefix and, when complete, advances the
 // published revision.
 type LocationProjectionApplied struct {
-	Prepared          service.PreparedLocationRebuild
+	Prepared          places.PreparedLocationRebuild
 	ProjectionVersion uint64
 }
 
@@ -157,7 +159,7 @@ type LocationProjectionApplied struct {
 // outside the catalog transaction. The coordinator applies them and advances
 // the resolution ledger only after all eligible work for the batch is done.
 type LocationResolutionApplied struct {
-	Prepared          service.PreparedLocationResolution
+	Prepared          places.PreparedLocationResolution
 	ProjectionVersion uint64
 }
 
@@ -205,9 +207,9 @@ type ProjectionTerminalFailure struct {
 // They are captured once during runtime composition; processors never receive
 // these write-side capabilities.
 type CatalogDependencies struct {
-	Face     service.FaceService
+	Face     people.Service
 	Event    *event.Service
-	Location service.LocationService
+	Location places.Service
 	Indexing service.AssetIndexingService
 }
 
@@ -238,7 +240,7 @@ func applyAssetStack(ctx context.Context, tx *sql.Tx, payload AssetStackApplied)
 	return OutcomeApplied, nil
 }
 
-func applyEnrichment(ctx context.Context, tx *sql.Tx, payload EnrichmentApplied, face service.FaceService) (Outcome, error) {
+func applyEnrichment(ctx context.Context, tx *sql.Tx, payload EnrichmentApplied, face people.Service) (Outcome, error) {
 	queries := repo.New(tx)
 	if payload.AssetID == uuid.Nil || payload.SourceFence == uuid.Nil || payload.PipelineVersion == "" || payload.DesiredVersion == 0 {
 		return 0, errors.New("invalid enrichment result")
@@ -447,7 +449,7 @@ type projectionCommit struct {
 	AssetSidecar       *AssetSidecarProjectionApplied
 }
 
-func applyProjections(ctx context.Context, tx *sql.Tx, payload projectionCommit, eventService *event.Service, locationService service.LocationService, indexingService service.AssetIndexingService) (Outcome, error) {
+func applyProjections(ctx context.Context, tx *sql.Tx, payload projectionCommit, eventService *event.Service, locationService places.Service, indexingService service.AssetIndexingService) (Outcome, error) {
 	now := time.Now().UTC().UnixMicro()
 	if payload.Location != nil {
 		value := payload.Location
@@ -469,7 +471,7 @@ func applyProjections(ctx context.Context, tx *sql.Tx, payload projectionCommit,
 			return OutcomeDuplicate, nil
 		}
 		if err := locationService.ApplyPreparedLocationRebuildTx(ctx, tx, value.Prepared); err != nil {
-			if errors.Is(err, service.ErrLocationProjectionStale) {
+			if errors.Is(err, places.ErrLocationProjectionStale) {
 				return OutcomeStale, nil
 			}
 			return 0, err
@@ -502,7 +504,7 @@ func applyProjections(ctx context.Context, tx *sql.Tx, payload projectionCommit,
 			return OutcomeDuplicate, nil
 		}
 		if err := locationService.ApplyPreparedLocationResolutionTx(ctx, tx, value.Prepared, value.ProjectionVersion); err != nil {
-			if errors.Is(err, service.ErrLocationProjectionStale) {
+			if errors.Is(err, places.ErrLocationProjectionStale) {
 				return OutcomeStale, nil
 			}
 			return 0, err

@@ -199,6 +199,28 @@ groups:
       (ML, LLM, geocoding, backups), the first-run bootstrap phase and setup
       status, and the administrator's catalog backups and restore staging.
 
+  - id: people
+    title: People
+    side: server
+    match: [server/internal/people/**]
+    uses: [foundation, catalog, storage]
+    summary: >-
+      Detected faces of an Asset, their published crops, and the face
+      clusters shown as People: incremental recognition planned before the
+      commit coordinator's transaction, HDBSCAN rebuilds, the owner-checked
+      person corrections, and the manual assignments a re-detection carries
+      over.
+
+  - id: places
+    title: Places
+    side: server
+    match: [server/internal/places/**]
+    uses: [foundation, catalog, work, system]
+    summary: >-
+      Geohash location clusters of photos with GPS and their reverse-geocoded
+      labels, maintained as a catalog projection whose bounded rebuild and
+      geocoding batches the commit coordinator applies.
+
   - id: service
     title: Services
     side: server
@@ -207,14 +229,15 @@ groups:
     uses: [foundation, media, catalog, work, domain, storage, agent, music, lumen, system]
     summary: >-
       Business logic behind the HTTP API not yet moved into a capability
-      package: assets, albums, people, places, search orchestration, and
-      the indexing adapters (embeddings, OCR, classification).
+      package: assets, albums, stacks, duplicates, share links, search
+      orchestration, and the indexing adapters (embeddings, OCR,
+      classification).
 
   - id: ingest
     title: Ingest and execution
     side: server
     match: [server/internal/ingest/**]
-    uses: [foundation, media, catalog, work, domain, storage, species, lumen, service]
+    uses: [foundation, media, catalog, work, domain, storage, species, lumen, people, places, service]
     summary: >-
       Everything that moves bytes and background results into the catalog:
       staged sourcing for upload and cloud import, the River workers and
@@ -225,7 +248,7 @@ groups:
     title: HTTP API
     side: server
     match: [server/internal/api/**]
-    uses: [foundation, media, catalog, work, domain, storage, agent, music, species, auth, lumen, system, service, ingest]
+    uses: [foundation, media, catalog, work, domain, storage, agent, music, species, auth, lumen, system, people, places, service, ingest]
     summary: >-
       The transport edge: router and auth boundaries, handlers, DTOs, RFC 9457
       Problem responses, rate limiting, request-origin policy, and the
@@ -238,7 +261,7 @@ groups:
       - server
       - server/app
       - server/cmd
-    uses: [foundation, media, catalog, work, domain, storage, agent, music, species, auth, lumen, system, service, ingest, http]
+    uses: [foundation, media, catalog, work, domain, storage, agent, music, species, auth, lumen, system, people, places, service, ingest, http]
     summary: >-
       Process composition: the CLI entry point, the Docker entrypoint, and
       server/app, the only place that wires every subsystem together and owns
@@ -487,7 +510,7 @@ rules:
         - server/internal/system.SettingsService
         - server/internal/lumen.Service
         - server/internal/service.ClassifierService
-        - server/internal/service.LocationService
+        - server/internal/places.Service
         - server/internal/service.AssetIndexingService
 
   - id: catalog-handle-imports

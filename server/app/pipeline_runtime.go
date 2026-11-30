@@ -22,6 +22,7 @@ import (
 	"server/internal/ingest/commit"
 	"server/internal/ingest/processors"
 	"server/internal/ingest/queue"
+	"server/internal/places"
 	"server/internal/search/bleveocr"
 	"server/internal/service"
 	"server/internal/storage"
@@ -155,8 +156,8 @@ type eventProjectionPreparer interface {
 }
 
 type locationProjectionPreparer interface {
-	PrepareLocationRebuild(context.Context, uuid.UUID, int32, uint64) (service.PreparedLocationRebuild, error)
-	PrepareLocationResolution(context.Context, int64) (service.PreparedLocationResolution, error)
+	PrepareLocationRebuild(context.Context, uuid.UUID, int32, uint64) (places.PreparedLocationRebuild, error)
+	PrepareLocationResolution(context.Context, int64) (places.PreparedLocationResolution, error)
 }
 
 type reindexProjectionPreparer interface {
@@ -518,7 +519,7 @@ func (runtime *pipelineRuntime) prepareProjection(ctx context.Context, args jobs
 			return nil, false, 0, false, err
 		}
 		prepared, err := runtime.locationProjection.PrepareLocationRebuild(ctx, repositoryID, int32(ownerID), args.SourceRevision)
-		if errors.Is(err, service.ErrLocationProjectionStale) {
+		if errors.Is(err, places.ErrLocationProjectionStale) {
 			return nil, false, 0, true, nil
 		}
 		if err != nil {
@@ -529,7 +530,7 @@ func (runtime *pipelineRuntime) prepareProjection(ctx context.Context, args jobs
 		}, !prepared.Complete, 0, false, nil
 	case "location_resolution":
 		prepared, err := runtime.locationProjection.PrepareLocationResolution(ctx, int64(args.SourceRevision))
-		if errors.Is(err, service.ErrLocationProjectionStale) {
+		if errors.Is(err, places.ErrLocationProjectionStale) {
 			return nil, false, 0, true, nil
 		}
 		if err != nil {

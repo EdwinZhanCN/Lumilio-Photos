@@ -28,7 +28,7 @@ import (
 	"server/internal/catalog/repo"
 	"server/internal/ingest/upload"
 	"server/internal/media/imaging"
-	"server/internal/service"
+	"server/internal/people"
 	"server/internal/storage"
 	"server/internal/storage/access"
 	"server/internal/storage/scan"
@@ -64,7 +64,7 @@ func TestRepositoryAccessStressNothingWaitsPastItsDeadline(t *testing.T) {
 		t.Fatal(err)
 	}
 	faces := &homenative.Faces{Faces: []homenative.Face{{Box: homenative.Box{X: 10, Y: 10, Width: 30, Height: 30}, Confidence: 0.9}}}
-	faceService := service.NewFaceService(s.db.Queries, s.files, s.db.Writer)
+	faceService := people.New(s.db.Queries, s.files, s.db.Writer)
 
 	staging := storage.NewStagingManager(s.files)
 	merger := upload.NewChunkMerger(staging)
@@ -117,7 +117,7 @@ func TestRepositoryAccessStressNothingWaitsPastItsDeadline(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		crops, err := service.PublishFaceCrops(ctx, s.files, repository, contentID, faces, source.Bytes())
+		crops, err := people.PublishFaceCrops(ctx, s.files, repository, contentID, faces, source.Bytes())
 		if err != nil {
 			return err
 		}

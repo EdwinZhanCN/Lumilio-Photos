@@ -10,6 +10,7 @@ The instance itself: runtime-mutable settings stored in the catalog (ML, LLM, ge
 flowchart LR
     subgraph n_g_Used_by["Used by"]
         n_in_http[/"HTTP API"/]
+        n_in_places[/"Places"/]
         n_in_runtime[/"Server runtime"/]
         n_in_service[/"Services"/]
     end
@@ -25,6 +26,7 @@ flowchart LR
         n_out_work[/"Work contracts"/]
     end
     n_in_http -.-> n_g_Instance_settings_and_setup
+    n_in_places -.-> n_g_Instance_settings_and_setup
     n_in_runtime -.-> n_g_Instance_settings_and_setup
     n_in_service -.-> n_g_Instance_settings_and_setup
     n_g_Instance_settings_and_setup -.-> n_out_auth
@@ -34,7 +36,7 @@ flowchart LR
     n_g_Instance_settings_and_setup -.-> n_out_storage
     n_g_Instance_settings_and_setup -.-> n_out_work
     classDef external stroke-dasharray:4 3
-    class n_in_http,n_in_runtime,n_in_service,n_out_auth,n_out_catalog,n_out_domain,n_out_foundation,n_out_storage,n_out_work external
+    class n_in_http,n_in_places,n_in_runtime,n_in_service,n_out_auth,n_out_catalog,n_out_domain,n_out_foundation,n_out_storage,n_out_work external
 ```
 
 ## Elements
@@ -42,6 +44,7 @@ flowchart LR
 | Element | Description | Anchor |
 | --- | --- | --- |
 | HTTP API |  | `group:http` |
+| Places |  | `group:places` |
 | Server runtime |  | `group:runtime` |
 | Services |  | `group:service` |
 | system | Package system is the instance capability: runtime settings, first-run setup and the bootstrap phase, and catalog backups. | `mod:server/internal/system` [`server/internal/system/doc.go`](../../../../server/internal/system/doc.go) |

@@ -11,7 +11,7 @@ verification_status: "verified"
 
 <!--
 code-evidence:
-- server/internal/service/face_service.go
+- server/internal/people/service.go
 - server/internal/event
 - web/src/features/people
 - web/src/features/events

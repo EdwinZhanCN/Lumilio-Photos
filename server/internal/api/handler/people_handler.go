@@ -14,6 +14,7 @@ import (
 	"server/internal/api/dto"
 	"server/internal/auth"
 	"server/internal/catalog/repo"
+	"server/internal/people"
 	"server/internal/service"
 	"server/internal/storage"
 
@@ -23,7 +24,7 @@ import (
 
 type PeopleHandler struct {
 	assetService service.AssetService
-	faceService  service.FaceService
+	faceService  people.Service
 	authService  *auth.Service
 	repoResolver peopleRepositoryResolver
 	files        *storage.RepositoryFSFactory
@@ -35,7 +36,7 @@ type peopleRepositoryResolver interface {
 
 func NewPeopleHandler(
 	assetService service.AssetService,
-	faceService service.FaceService,
+	faceService people.Service,
 	authService *auth.Service,
 	repoResolver peopleRepositoryResolver,
 	files *storage.RepositoryFSFactory,
@@ -447,7 +448,7 @@ func (h *PeopleHandler) GetPersonFaceCrop(c *gin.Context) {
 }
 
 // serveFaceCrop serves a face crop artifact from its repository.
-func (h *PeopleHandler) serveFaceCrop(c *gin.Context, personID int32, crop *service.PersonFaceCrop) {
+func (h *PeopleHandler) serveFaceCrop(c *gin.Context, personID int32, crop *people.PersonFaceCrop) {
 	if h.repoResolver == nil || h.files == nil {
 		api.WriteProblem(c, api.Internal(errors.New("repository filesystem unavailable")))
 		return
@@ -527,7 +528,7 @@ func (h *PeopleHandler) MergePeople(c *gin.Context) {
 			api.WriteProblem(c, api.NotFound(err))
 			return
 		}
-		if errors.Is(err, service.ErrPeopleCrossOwner) {
+		if errors.Is(err, people.ErrCrossOwner) {
 			api.WriteProblem(c, api.BadRequest(err))
 			return
 		}
@@ -580,7 +581,7 @@ func (h *PeopleHandler) MoveFace(c *gin.Context) {
 			api.WriteProblem(c, api.NotFound(err))
 			return
 		}
-		if errors.Is(err, service.ErrPeopleCrossOwner) {
+		if errors.Is(err, people.ErrCrossOwner) {
 			api.WriteProblem(c, api.BadRequest(err))
 			return
 		}

@@ -1,4 +1,4 @@
-package service
+package places
 
 import (
 	"context"
@@ -49,7 +49,7 @@ var errLocationClusterSnapshotChanged = errors.New("location cluster source revi
 // successful stale no-op at the queue boundary.
 var ErrLocationProjectionStale = errLocationClusterSnapshotChanged
 
-type LocationService interface {
+type Service interface {
 	// RebuildLocationClusters performs one bounded River turn. MoreWork asks the
 	// worker to snooze the same unique job instead of completing it.
 	RebuildLocationClusters(ctx context.Context, repositoryID *string, ownerID *int32) (moreWork bool, err error)
@@ -166,14 +166,14 @@ type locationService struct {
 	pacer    *requestPacer
 }
 
-// NewLocationService wires the live catalog's explicit writer and
+// New wires the live catalog's explicit writer and
 // query-only snapshot capabilities. Planning a topology never consumes the
 // sole writer connection.
-func NewLocationService(
+func New(
 	queries *repo.Queries,
 	writer *catalogtx.Writer,
 	snapshot *catalogtx.Reader,
-) LocationService {
+) Service {
 	return &locationService{
 		queries: queries, writer: writer, snapshot: snapshot,
 		pacer: &requestPacer{},

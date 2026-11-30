@@ -29,7 +29,7 @@ Section-SC4 full run done 2026-11-29 on the Radxa at `e292aec1` (Server gate,
 all 9 Docker E2E slices including the extended `storage-recovery` slice with
 no flaky result, and Desktop tests). B3 done 2026-11-29 (#298). B3a done
 2026-11-30 (#299). B4 done 2026-11-30 (#300). B5 done 2026-11-30
-(#301). Next step: **B6**.
+(#301). B6 done 2026-11-30 (#302). Next step: **B7**.
 Update the row of each step in the PR that lands it.
 
 Goal: every open plan lands on `dev` in the order below, then the
@@ -126,7 +126,7 @@ the plan it names.
 | B3a | **Done 2026-11-30 (#299).** BioCLIP Species Recognition only for photos in a bio album; species predictions cleared when a photo leaves its last bio album | — | B3 | Owner's BioCLIP/bio-album fix, reviewed and landed with the owner's agreement 2026-11-30 |
 | B4 | **Done 2026-11-30 (#300).** `auth` | [server-structure.md](server-structure.md) | B3a | |
 | B5 | **Done 2026-11-30 (#301).** `system`, `lumen` | [server-structure.md](server-structure.md) | B4 | |
-| B6 | `places`, `people` | [server-structure.md](server-structure.md) | B5 | Moves the face code RA3 fixed |
+| B6 | **Done 2026-11-30 (#302).** `places`, `people` | [server-structure.md](server-structure.md) | B5 | Moves the face code RA3 fixed |
 | B7 | `search/indexing` | [server-structure.md](server-structure.md) | B6 | |
 | B8 | `duplicates`, `stacks`, `sharing`; the rest becomes `assets`; `internal/service` deleted | [server-structure.md](server-structure.md) | B7 | Moves the rating and tag writers after SC2 put triggers on them |
 | B9 | OpenAPI schema names; `tools/openapi` | [server-structure.md](server-structure.md) | B8 | The contract settles before rc.1 freezes it |

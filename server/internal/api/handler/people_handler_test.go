@@ -12,6 +12,7 @@ import (
 	"server/internal/api/dto"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/people"
 	"server/internal/service"
 
 	"github.com/gin-gonic/gin"
@@ -20,18 +21,18 @@ import (
 )
 
 type stubPeopleFaceService struct {
-	service.FaceService
-	listFn    func(context.Context, uuid.NullUUID, *int32, bool, int, int) ([]service.Person, int64, error)
-	getFn     func(context.Context, int32, uuid.NullUUID, *int32) (*service.Person, error)
+	people.Service
+	listFn    func(context.Context, uuid.NullUUID, *int32, bool, int, int) ([]people.Person, int64, error)
+	getFn     func(context.Context, int32, uuid.NullUUID, *int32) (*people.Person, error)
 	renameFn  func(context.Context, int32, string) (*repo.FaceCluster, error)
-	rebuildFn func(context.Context, uuid.NullUUID, *int32) (service.FaceClusterRebuildResult, error)
+	rebuildFn func(context.Context, uuid.NullUUID, *int32) (people.FaceClusterRebuildResult, error)
 }
 
-func (s stubPeopleFaceService) ListPeople(ctx context.Context, repositoryID uuid.NullUUID, ownerID *int32, includeHidden bool, limit, offset int) ([]service.Person, int64, error) {
+func (s stubPeopleFaceService) ListPeople(ctx context.Context, repositoryID uuid.NullUUID, ownerID *int32, includeHidden bool, limit, offset int) ([]people.Person, int64, error) {
 	return s.listFn(ctx, repositoryID, ownerID, includeHidden, limit, offset)
 }
 
-func (s stubPeopleFaceService) GetPerson(ctx context.Context, clusterID int32, repositoryID uuid.NullUUID, ownerID *int32) (*service.Person, error) {
+func (s stubPeopleFaceService) GetPerson(ctx context.Context, clusterID int32, repositoryID uuid.NullUUID, ownerID *int32) (*people.Person, error) {
 	return s.getFn(ctx, clusterID, repositoryID, ownerID)
 }
 
@@ -39,7 +40,7 @@ func (s stubPeopleFaceService) RenamePerson(ctx context.Context, clusterID int32
 	return s.renameFn(ctx, clusterID, name)
 }
 
-func (s stubPeopleFaceService) RebuildFaceClusters(ctx context.Context, repositoryID uuid.NullUUID, ownerID *int32) (service.FaceClusterRebuildResult, error) {
+func (s stubPeopleFaceService) RebuildFaceClusters(ctx context.Context, repositoryID uuid.NullUUID, ownerID *int32) (people.FaceClusterRebuildResult, error) {
 	return s.rebuildFn(ctx, repositoryID, ownerID)
 }
 
@@ -50,12 +51,12 @@ func TestPeopleHandlerListPeople(t *testing.T) {
 	handler := NewPeopleHandler(
 		stubAssetService{},
 		stubPeopleFaceService{
-			listFn: func(_ context.Context, repositoryID uuid.NullUUID, ownerID *int32, _ bool, limit, offset int) ([]service.Person, int64, error) {
+			listFn: func(_ context.Context, repositoryID uuid.NullUUID, ownerID *int32, _ bool, limit, offset int) ([]people.Person, int64, error) {
 				capturedRepo = repositoryID
 				require.Nil(t, ownerID)
 				require.Equal(t, 24, limit)
 				require.Equal(t, 0, offset)
-				return []service.Person{
+				return []people.Person{
 					{
 						PersonID:    7,
 						Name:        strPtr("Alice"),
@@ -97,10 +98,10 @@ func TestPeopleHandlerRebuildPeople(t *testing.T) {
 	handler := NewPeopleHandler(
 		stubAssetService{},
 		stubPeopleFaceService{
-			rebuildFn: func(_ context.Context, repositoryID uuid.NullUUID, ownerID *int32) (service.FaceClusterRebuildResult, error) {
+			rebuildFn: func(_ context.Context, repositoryID uuid.NullUUID, ownerID *int32) (people.FaceClusterRebuildResult, error) {
 				capturedRepo = repositoryID
 				require.Nil(t, ownerID)
-				return service.FaceClusterRebuildResult{
+				return people.FaceClusterRebuildResult{
 					Algorithm:       "immich-dbscan-sequential-v1",
 					RepositoryID:    strPtr("550e8400-e29b-41d4-a716-446655440000"),
 					CandidateFaces:  12,
@@ -137,7 +138,7 @@ func TestPeopleHandlerRebuildPeople(t *testing.T) {
 func TestPeopleHandlerUpdatePerson(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
-	current := service.Person{
+	current := people.Person{
 		PersonID:    9,
 		Name:        nil,
 		IsConfirmed: false,
@@ -150,7 +151,7 @@ func TestPeopleHandlerUpdatePerson(t *testing.T) {
 	handler := NewPeopleHandler(
 		stubAssetService{},
 		stubPeopleFaceService{
-			getFn: func(_ context.Context, clusterID int32, _ uuid.NullUUID, ownerID *int32) (*service.Person, error) {
+			getFn: func(_ context.Context, clusterID int32, _ uuid.NullUUID, ownerID *int32) (*people.Person, error) {
 				require.Equal(t, int32(9), clusterID)
 				require.Nil(t, ownerID)
 				copy := current
@@ -203,10 +204,10 @@ func TestPeopleHandlerListPersonAssetsInjectsPersonScope(t *testing.T) {
 			},
 		},
 		stubPeopleFaceService{
-			getFn: func(_ context.Context, clusterID int32, repositoryID uuid.NullUUID, _ *int32) (*service.Person, error) {
+			getFn: func(_ context.Context, clusterID int32, repositoryID uuid.NullUUID, _ *int32) (*people.Person, error) {
 				require.Equal(t, int32(12), clusterID)
 				require.True(t, repositoryID.Valid)
-				return &service.Person{
+				return &people.Person{
 					PersonID:    12,
 					Name:        strPtr("Kai"),
 					IsConfirmed: true,
@@ -276,10 +277,10 @@ func TestPeopleHandlerListPersonAssets_StackModeCollapsed_ReturnsBrowseContract(
 			},
 		},
 		stubPeopleFaceService{
-			getFn: func(_ context.Context, clusterID int32, repositoryID uuid.NullUUID, _ *int32) (*service.Person, error) {
+			getFn: func(_ context.Context, clusterID int32, repositoryID uuid.NullUUID, _ *int32) (*people.Person, error) {
 				require.Equal(t, int32(12), clusterID)
 				require.True(t, repositoryID.Valid)
-				return &service.Person{
+				return &people.Person{
 					PersonID:    12,
 					Name:        strPtr("Kai"),
 					IsConfirmed: true,
@@ -337,10 +338,10 @@ func TestPeopleHandlerListPersonAssets_InvalidStackModeReturnsBadRequest(t *test
 	handler := NewPeopleHandler(
 		stubAssetService{},
 		stubPeopleFaceService{
-			getFn: func(_ context.Context, clusterID int32, repositoryID uuid.NullUUID, _ *int32) (*service.Person, error) {
+			getFn: func(_ context.Context, clusterID int32, repositoryID uuid.NullUUID, _ *int32) (*people.Person, error) {
 				require.Equal(t, int32(12), clusterID)
 				require.True(t, repositoryID.Valid)
-				return &service.Person{
+				return &people.Person{
 					PersonID:    12,
 					Name:        strPtr("Kai"),
 					IsConfirmed: true,

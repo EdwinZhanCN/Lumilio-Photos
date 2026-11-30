@@ -4,7 +4,7 @@
 
 _architecture · source: `derived: atlas.yaml group service + imports`_
 
-Business logic behind the HTTP API not yet moved into a capability package: assets, albums, people, places, search orchestration, and the indexing adapters (embeddings, OCR, classification).
+Business logic behind the HTTP API not yet moved into a capability package: assets, albums, stacks, duplicates, share links, search orchestration, and the indexing adapters (embeddings, OCR, classification).
 
 ```mermaid
 flowchart LR
