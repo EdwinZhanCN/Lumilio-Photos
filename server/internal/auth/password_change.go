@@ -1,4 +1,4 @@
-package service
+package auth
 
 import (
 	"context"
@@ -25,7 +25,7 @@ type passwordChangeClaims struct {
 	jwt.RegisteredClaims
 }
 
-func (s *AuthService) issueRequiredPasswordChange(user repo.User) (*AuthResponse, error) {
+func (s *Service) issueRequiredPasswordChange(user repo.User) (*Response, error) {
 	now := time.Now()
 	claims := passwordChangeClaims{
 		UserID:      int(user.UserID),
@@ -43,14 +43,14 @@ func (s *AuthService) issueRequiredPasswordChange(user repo.User) (*AuthResponse
 	if err != nil {
 		return nil, fmt.Errorf("sign password change token: %w", err)
 	}
-	return &AuthResponse{
+	return &Response{
 		User:                   ptr(ConvertUserToResponse(user)),
 		RequiresPasswordChange: true,
 		PasswordChangeToken:    token,
 	}, nil
 }
 
-func (s *AuthService) parsePasswordChangeToken(tokenString string) (*passwordChangeClaims, error) {
+func (s *Service) parsePasswordChangeToken(tokenString string) (*passwordChangeClaims, error) {
 	token, err := jwt.ParseWithClaims(tokenString, &passwordChangeClaims{}, func(token *jwt.Token) (interface{}, error) {
 		if token.Method != jwt.SigningMethodHS256 {
 			return nil, ErrInvalidPasswordChangeToken
@@ -70,7 +70,7 @@ func (s *AuthService) parsePasswordChangeToken(tokenString string) (*passwordCha
 // CompleteRequiredPasswordChange consumes a short-lived, single-purpose token.
 // The conditional update increments auth_version, making concurrent or replayed
 // uses of the same token fail closed.
-func (s *AuthService) CompleteRequiredPasswordChange(ctx context.Context, tokenString, newPassword string) (*AuthResponse, error) {
+func (s *Service) CompleteRequiredPasswordChange(ctx context.Context, tokenString, newPassword string) (*Response, error) {
 	claims, err := s.parsePasswordChangeToken(tokenString)
 	if err != nil {
 		return nil, err

@@ -8,9 +8,9 @@ import (
 	"testing"
 
 	"server/internal/api/dto"
+	"server/internal/auth"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
-	"server/internal/service"
 	"server/internal/storage"
 
 	"github.com/gin-gonic/gin"
@@ -71,7 +71,7 @@ func TestStorageViewProjectsStorageLocationActions(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	requestContext, _ := gin.CreateTestContext(recorder)
 	requestContext.Request = httptest.NewRequest(http.MethodGet, "/api/v1/storage/view", nil)
-	requestContext.Set("current_user", &service.UserResponse{UserID: 1, Role: "admin"})
+	requestContext.Set("current_user", &auth.UserResponse{UserID: 1, Role: "admin"})
 	handler.GetStorageView(requestContext)
 	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 

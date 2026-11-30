@@ -1,4 +1,4 @@
-package service
+package auth
 
 import (
 	"context"
@@ -84,7 +84,7 @@ type UserResponse struct {
 	Permissions   []string   `json:"permissions"`
 }
 
-type AuthResponse struct {
+type Response struct {
 	User                   *UserResponse `json:"user,omitempty"`
 	AccessToken            string        `json:"token,omitempty"`
 	RefreshToken           string        `json:"-"`
@@ -97,8 +97,8 @@ type AuthResponse struct {
 	PasswordChangeToken    string        `json:"password_change_token,omitempty"`
 }
 
-// AuthService handles JWT authentication operations
-type AuthService struct {
+// Service handles JWT authentication operations
+type Service struct {
 	queries                   *repo.Queries
 	readQueries               *repo.Queries
 	writer                    *catalogtx.Writer
@@ -140,13 +140,13 @@ const mediaTokenScope = "media"
 
 const csrfTokenPrefix = "v1."
 
-// NewAuthService creates a new authentication service. Reads use
+// New creates a new authentication service. Reads use
 // readQueries when it is set, else queries; multi-statement mutations run in
 // named writer transactions, or straight on queries when writer is nil. An
 // optional zap logger can be supplied for structured auth/audit logging; when
 // omitted, a no-op logger is used so callers (and tests) without logging stay
 // valid.
-func NewAuthService(queries, readQueries *repo.Queries, writer *catalogtx.Writer, cfg config.AuthConfig, loggers ...*zap.Logger) (*AuthService, error) {
+func New(queries, readQueries *repo.Queries, writer *catalogtx.Writer, cfg config.AuthConfig, loggers ...*zap.Logger) (*Service, error) {
 	logger := zap.NewNop()
 	securityLogger := zap.NewNop()
 	if len(loggers) > 0 && loggers[0] != nil {
@@ -174,7 +174,7 @@ func NewAuthService(queries, readQueries *repo.Queries, writer *catalogtx.Writer
 		}
 	}
 
-	service := &AuthService{
+	service := &Service{
 		queries:                   queries,
 		readQueries:               readQueries,
 		writer:                    writer,
@@ -202,7 +202,7 @@ func NewAuthService(queries, readQueries *repo.Queries, writer *catalogtx.Writer
 // CSRFTokenForRefresh returns a versioned token bound to one refresh session.
 // The refresh credential is random and HttpOnly; the derived value can be
 // exposed to browser JavaScript without revealing that credential.
-func (s *AuthService) CSRFTokenForRefresh(refreshToken string) string {
+func (s *Service) CSRFTokenForRefresh(refreshToken string) string {
 	mac := hmac.New(sha256.New, s.csrfTokenSecret)
 	_, _ = mac.Write([]byte("lumilio.refresh.csrf.v1\x00"))
 	_, _ = mac.Write([]byte(refreshToken))
@@ -210,7 +210,7 @@ func (s *AuthService) CSRFTokenForRefresh(refreshToken string) string {
 }
 
 // ValidateCSRFToken verifies the session binding in constant time.
-func (s *AuthService) ValidateCSRFToken(refreshToken, csrfToken string) bool {
+func (s *Service) ValidateCSRFToken(refreshToken, csrfToken string) bool {
 	if refreshToken == "" || !strings.HasPrefix(csrfToken, csrfTokenPrefix) {
 		return false
 	}
@@ -227,7 +227,7 @@ func (s *AuthService) ValidateCSRFToken(refreshToken, csrfToken string) bool {
 
 // GetLoginOptions returns which login methods the client should present after
 // the user enters a username. It does not start a WebAuthn ceremony.
-func (s *AuthService) GetLoginOptions(ctx context.Context, username string) (LoginOptions, error) {
+func (s *Service) GetLoginOptions(ctx context.Context, username string) (LoginOptions, error) {
 	normalized, err := normalizeUsername(username)
 	if err != nil {
 		return LoginOptions{}, err
@@ -254,7 +254,7 @@ func (s *AuthService) GetLoginOptions(ctx context.Context, username string) (Log
 }
 
 // Login authenticates a user and returns tokens
-func (s *AuthService) Login(ctx context.Context, req LoginRequest) (*AuthResponse, error) {
+func (s *Service) Login(ctx context.Context, req LoginRequest) (*Response, error) {
 	// Get user by username
 	user, err := s.readQueries.GetUserByUsername(ctx, strings.ToLower(strings.TrimSpace(req.Username)))
 	if err != nil {
@@ -301,7 +301,7 @@ func (s *AuthService) Login(ctx context.Context, req LoginRequest) (*AuthRespons
 }
 
 // RefreshToken generates a new access token using a refresh token
-func (s *AuthService) RefreshToken(ctx context.Context, refreshTokenString string) (*AuthResponse, error) {
+func (s *Service) RefreshToken(ctx context.Context, refreshTokenString string) (*Response, error) {
 	refreshToken, err := s.readQueries.GetRefreshTokenRecordByToken(ctx, refreshTokenString)
 	if err != nil {
 		return nil, ErrTokenNotFound
@@ -377,7 +377,7 @@ func (s *AuthService) RefreshToken(ctx context.Context, refreshTokenString strin
 }
 
 // ValidateToken validates a JWT access token and returns the claims
-func (s *AuthService) ValidateToken(tokenString string) (*JWTClaims, error) {
+func (s *Service) ValidateToken(tokenString string) (*JWTClaims, error) {
 	token, err := jwt.ParseWithClaims(tokenString, &JWTClaims{}, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
@@ -396,7 +396,7 @@ func (s *AuthService) ValidateToken(tokenString string) (*JWTClaims, error) {
 	return nil, ErrInvalidToken
 }
 
-func (s *AuthService) AuthenticateAccessToken(ctx context.Context, tokenString string) (*UserResponse, error) {
+func (s *Service) AuthenticateAccessToken(ctx context.Context, tokenString string) (*UserResponse, error) {
 	claims, err := s.ValidateToken(tokenString)
 	if err != nil {
 		return nil, err
@@ -412,7 +412,7 @@ func (s *AuthService) AuthenticateAccessToken(ctx context.Context, tokenString s
 	return &response, nil
 }
 
-func (s *AuthService) GenerateMediaToken(ctx context.Context, userID int) (string, time.Time, error) {
+func (s *Service) GenerateMediaToken(ctx context.Context, userID int) (string, time.Time, error) {
 	user, err := s.readQueries.GetUserByID(ctx, int32(userID))
 	if err != nil || !user.IsActive || user.PasswordChangeRequired {
 		return "", time.Time{}, ErrInvalidToken
@@ -444,7 +444,7 @@ func (s *AuthService) GenerateMediaToken(ctx context.Context, userID int) (strin
 	return tokenString, expiresAt, nil
 }
 
-func (s *AuthService) ValidateMediaToken(ctx context.Context, tokenString string) (*MediaTokenClaims, error) {
+func (s *Service) ValidateMediaToken(ctx context.Context, tokenString string) (*MediaTokenClaims, error) {
 	token, err := jwt.ParseWithClaims(tokenString, &MediaTokenClaims{}, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
@@ -472,7 +472,7 @@ func (s *AuthService) ValidateMediaToken(ctx context.Context, tokenString string
 }
 
 // RevokeRefreshToken revokes a refresh session, even if its client went away.
-func (s *AuthService) RevokeRefreshToken(ctx context.Context, refreshTokenString string) error {
+func (s *Service) RevokeRefreshToken(ctx context.Context, refreshTokenString string) error {
 	ctx, cancel := catalogtx.CleanupContext(ctx)
 	defer cancel()
 	refreshToken, err := s.readQueries.GetRefreshTokenByToken(ctx, refreshTokenString)
@@ -483,7 +483,7 @@ func (s *AuthService) RevokeRefreshToken(ctx context.Context, refreshTokenString
 	return s.queries.RevokeRefreshToken(ctx, refreshToken.TokenID)
 }
 
-func (s *AuthService) GetCurrentUser(userID int) (*UserResponse, error) {
+func (s *Service) GetCurrentUser(userID int) (*UserResponse, error) {
 	user, err := s.readQueries.GetUserByID(context.Background(), int32(userID))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -501,11 +501,11 @@ func (s *AuthService) GetCurrentUser(userID int) (*UserResponse, error) {
 }
 
 // generateAuthResponse creates an authentication response with tokens
-func (s *AuthService) generateAuthResponse(ctx context.Context, user repo.User) (*AuthResponse, error) {
+func (s *Service) generateAuthResponse(ctx context.Context, user repo.User) (*Response, error) {
 	return s.generateAuthResponseWithAssurance(ctx, user, "password")
 }
 
-func (s *AuthService) generateAuthResponseWithAssurance(ctx context.Context, user repo.User, assurance string) (*AuthResponse, error) {
+func (s *Service) generateAuthResponseWithAssurance(ctx context.Context, user repo.User, assurance string) (*Response, error) {
 	// Generate access token
 	accessToken, expiresAt, err := s.generateAccessToken(user)
 	if err != nil {
@@ -518,7 +518,7 @@ func (s *AuthService) generateAuthResponseWithAssurance(ctx context.Context, use
 		return nil, fmt.Errorf("error generating refresh token: %w", err)
 	}
 
-	return &AuthResponse{
+	return &Response{
 		User:         ptr(ConvertUserToResponse(user)),
 		AccessToken:  accessToken,
 		RefreshToken: refreshTokenString,
@@ -527,7 +527,7 @@ func (s *AuthService) generateAuthResponseWithAssurance(ctx context.Context, use
 }
 
 // generateAccessToken creates a new JWT access token
-func (s *AuthService) generateAccessToken(user repo.User) (string, time.Time, error) {
+func (s *Service) generateAccessToken(user repo.User) (string, time.Time, error) {
 	expiresAt := time.Now().Add(s.accessTokenTTL)
 
 	claims := &JWTClaims{
@@ -554,7 +554,7 @@ func (s *AuthService) generateAccessToken(user repo.User) (string, time.Time, er
 }
 
 // generateRefreshToken creates a new refresh token
-func (s *AuthService) generateRefreshToken(ctx context.Context, userID int, authVersion int64, assurance string) (string, error) {
+func (s *Service) generateRefreshToken(ctx context.Context, userID int, authVersion int64, assurance string) (string, error) {
 	// Generate random token
 	tokenBytes := make([]byte, 32)
 	if _, err := rand.Read(tokenBytes); err != nil {
@@ -629,7 +629,7 @@ func optionalStringToUUID(value *string) (uuid.NullUUID, error) {
 	return uuid.NullUUID{UUID: parsed, Valid: true}, nil
 }
 
-func (s *AuthService) updateUserLastLogin(ctx context.Context, userID int32) (dbtypes.Timestamp, error) {
+func (s *Service) updateUserLastLogin(ctx context.Context, userID int32) (dbtypes.Timestamp, error) {
 	now := dbtypes.NewTimestamp(time.Now())
 	if err := s.queries.UpdateUserLastLogin(ctx, repo.UpdateUserLastLoginParams{
 		UserID:    userID,

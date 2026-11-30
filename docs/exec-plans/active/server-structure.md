@@ -1,7 +1,7 @@
 # Server structure: capability packages and Atlas as the only architecture gate
 
 Status: active, created 2026-10-19; B1 done 2026-11-14 (#275), B2 done 2026-11-14 (#276); Phase B resumed after
-the storage plans: B3 done 2026-11-29 (#298); next B4. Owner decisions
+the storage plans: B3 done 2026-11-29 (#298), B4 done 2026-11-30 (#300); next B5. Owner decisions
 (2026-10-19): the cleanest structure wins over a move-only refactor, so code,
 Go type names, and OpenAPI schema names may change; Atlas replaces
 `server/tools/architecturecheck`; Huma replaces swag, so the HTTP contract is

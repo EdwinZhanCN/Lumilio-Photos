@@ -3,7 +3,7 @@ package dto
 import (
 	"time"
 
-	"server/internal/service"
+	"server/internal/auth"
 )
 
 type VerifyMFARequestDTO struct {
@@ -66,7 +66,7 @@ type RecoveryCodesResponseDTO struct {
 	Session       *AuthResponseDTO `json:"session,omitempty"`
 }
 
-func ToMFAStatusDTO(status service.MFAStatus) MFAStatusDTO {
+func ToMFAStatusDTO(status auth.MFAStatus) MFAStatusDTO {
 	return MFAStatusDTO{
 		TOTPEnabled:              status.TOTPEnabled,
 		PasskeyCount:             status.PasskeyCount,
@@ -76,7 +76,7 @@ func ToMFAStatusDTO(status service.MFAStatus) MFAStatusDTO {
 	}
 }
 
-func ToMFAStatusResponseDTO(response service.MFAStatusResponse) MFAStatusDTO {
+func ToMFAStatusResponseDTO(response auth.MFAStatusResponse) MFAStatusDTO {
 	result := ToMFAStatusDTO(response.Status)
 	if response.Session != nil {
 		result.Session = ToAuthResponseDTO(response.Session)
@@ -84,14 +84,14 @@ func ToMFAStatusResponseDTO(response service.MFAStatusResponse) MFAStatusDTO {
 	return result
 }
 
-func ToSecurityVerificationResponseDTO(response service.SecurityVerificationResponse) SecurityVerificationResponseDTO {
+func ToSecurityVerificationResponseDTO(response auth.SecurityVerificationResponse) SecurityVerificationResponseDTO {
 	return SecurityVerificationResponseDTO{
 		SecurityToken: response.SecurityToken,
 		ExpiresAt:     response.ExpiresAt,
 	}
 }
 
-func ToTOTPSetupResponseDTO(response service.TOTPSetupResponse) TOTPSetupResponseDTO {
+func ToTOTPSetupResponseDTO(response auth.TOTPSetupResponse) TOTPSetupResponseDTO {
 	return TOTPSetupResponseDTO{
 		SetupToken:  response.SetupToken,
 		Secret:      response.Secret,
@@ -102,7 +102,7 @@ func ToTOTPSetupResponseDTO(response service.TOTPSetupResponse) TOTPSetupRespons
 	}
 }
 
-func ToRecoveryCodesResponseDTO(response service.RecoveryCodesResponse) RecoveryCodesResponseDTO {
+func ToRecoveryCodesResponseDTO(response auth.RecoveryCodesResponse) RecoveryCodesResponseDTO {
 	result := RecoveryCodesResponseDTO{
 		RecoveryCodes: append([]string(nil), response.RecoveryCodes...),
 		GeneratedAt:   response.GeneratedAt,

@@ -10,7 +10,7 @@ Every Go package and Web module, its group, and its one-line purpose. The full d
 
 Process composition: the CLI entry point, the Docker entrypoint, and server/app, the only place that wires every subsystem together and owns startup and graceful shutdown. Desktop hosts the same runtime in-process.
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `service`, `ingest`, `http`
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `auth`, `service`, `ingest`, `http`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `m
 
 The transport edge: router and auth boundaries, handlers, DTOs, RFC 9457 Problem responses, rate limiting, request-origin policy, and the plaintext/ACME listeners.
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `service`, `ingest`
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `auth`, `service`, `ingest`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -52,9 +52,9 @@ Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `species`, 
 
 ### Services (`service`)
 
-Business logic behind the HTTP API not yet moved into a capability package: authentication and MFA, assets, albums, people, places, settings, setup, search orchestration, and ML adapters.
+Business logic behind the HTTP API not yet moved into a capability package: assets, albums, people, places, settings, setup, search orchestration, and ML adapters.
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `auth`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -146,6 +146,16 @@ Uses: `foundation`, `catalog`
 | Module | Purpose | Doc |
 | --- | --- | --- |
 | `server/internal/species` | Package species is the species capability: the computed species predictions of an Asset and the public reference shown beside a species. | [`server/internal/species/doc.go`](../../../server/internal/species/doc.go) |
+
+### Authentication (`auth`)
+
+Sign-in and sessions: signed access, refresh, CSRF, and media tokens; optional TOTP MFA and passkeys behind purpose-bound security proofs; roles and permissions; and the user accounts an administrator manages, including the operator's break-glass reset.
+
+Uses: `foundation`, `catalog`
+
+| Module | Purpose | Doc |
+| --- | --- | --- |
+| `server/internal/auth` | Package auth is the authentication and account capability: sign-in, sessions, MFA, passkeys, roles, and user management. | [`server/internal/auth/doc.go`](../../../server/internal/auth/doc.go) |
 
 ### Catalog (`catalog`)
 

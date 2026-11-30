@@ -15,6 +15,7 @@ import (
 	"server/internal/api"
 	"server/internal/api/dto"
 	"server/internal/api/problem"
+	"server/internal/auth"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/service"
@@ -283,14 +284,6 @@ func buildQueryAssetsParams(query, searchType, sortBy, viewerTimeZone, stackMode
 		Limit:            pagination.Limit,
 		Offset:           pagination.Offset,
 	}, nil
-}
-
-func toAssetDTOs(assets []repo.Asset) []dto.AssetDTO {
-	items := make([]dto.AssetDTO, len(assets))
-	for i, asset := range assets {
-		items[i] = dto.ToAssetDTO(asset)
-	}
-	return items
 }
 
 func toBrowseMediaItemDTO(media service.BrowseMediaItem) dto.BrowseMediaItemDTO {
@@ -770,7 +763,7 @@ func (h *AssetHandler) loadVisibleSearchQueryAsset(c *gin.Context, assetID uuid.
 		}
 		return asset, true
 	}
-	if service.IsAdminRole(user.Role) || asset.OwnerID == nil || int32(user.UserID) == *asset.OwnerID {
+	if auth.IsAdminRole(user.Role) || asset.OwnerID == nil || int32(user.UserID) == *asset.OwnerID {
 		return asset, true
 	}
 	api.WriteProblem(c, api.NotFound(errors.New("asset not found")))
@@ -1140,7 +1133,7 @@ func (h *AssetHandler) GetAssetsByRating(c *gin.Context) {
 		return
 	}
 	var ownerID *int32
-	if !service.IsAdminRole(user.Role) {
+	if !auth.IsAdminRole(user.Role) {
 		id := int32(user.UserID)
 		ownerID = &id
 	}
@@ -1199,7 +1192,7 @@ func (h *AssetHandler) GetLikedAssets(c *gin.Context) {
 		return
 	}
 	var ownerID *int32
-	if !service.IsAdminRole(user.Role) {
+	if !auth.IsAdminRole(user.Role) {
 		id := int32(user.UserID)
 		ownerID = &id
 	}

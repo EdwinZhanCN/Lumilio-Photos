@@ -1197,15 +1197,6 @@ func repositoryRoleFromRequest(raw string) dbtypes.RepoRole {
 	}
 }
 
-func firstNonEmptyString(values ...string) string {
-	for _, value := range values {
-		if trimmed := strings.TrimSpace(value); trimmed != "" {
-			return trimmed
-		}
-	}
-	return ""
-}
-
 func toRepositoryDTO(repository *repo.Repository) dto.RepositoryDTO {
 	if repository == nil {
 		return dto.RepositoryDTO{}

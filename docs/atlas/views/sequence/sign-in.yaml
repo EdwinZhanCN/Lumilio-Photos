@@ -24,8 +24,8 @@ nodes:
     label: Rate limiter
     anchor: go:ratelimit.Limiter
   - id: service
-    label: AuthService
-    anchor: go:service.AuthService
+    label: auth.Service
+    anchor: go:server/internal/auth.Service
   - id: catalog
     label: users / refresh_tokens
     anchor: sql:refresh_tokens
@@ -44,7 +44,7 @@ steps:
   - from: handler
     to: service
     label: Login(username, password)
-    anchor: go:service.AuthService.Login
+    anchor: go:server/internal/auth.Service.Login
   - from: service
     to: catalog
     label: user lookup, bcrypt compare, MFA status
@@ -69,7 +69,7 @@ steps:
       - from: handler
         to: service
         label: VerifyLoginMFA
-        anchor: go:service.AuthService.VerifyLoginMFA
+        anchor: go:server/internal/auth.Service.VerifyLoginMFA
     else:
       - label: password change required
         steps:

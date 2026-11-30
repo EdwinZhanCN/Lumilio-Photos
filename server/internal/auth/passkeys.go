@@ -1,4 +1,4 @@
-package service
+package auth
 
 import (
 	"context"
@@ -65,7 +65,7 @@ type PasskeyListResponse struct {
 
 type PasskeyEnrollmentResponse struct {
 	Credential PasskeyCredentialSummary `json:"credential"`
-	Session    *AuthResponse            `json:"session,omitempty"`
+	Session    *Response                `json:"session,omitempty"`
 }
 
 type passkeyChallengeClaims struct {
@@ -107,7 +107,7 @@ func (u webAuthnUser) WebAuthnCredentials() []webauthn.Credential {
 // StartRegistration creates a new account from a username and password and
 // immediately logs it in. MFA (TOTP and/or passkey) is fully optional and is
 // added afterwards via the authenticated enrollment endpoints.
-func (s *AuthService) StartRegistration(ctx context.Context, req RegistrationStartRequest) (*AuthResponse, error) {
+func (s *Service) StartRegistration(ctx context.Context, req RegistrationStartRequest) (*Response, error) {
 	username, err := normalizeUsername(req.Username)
 	if err != nil {
 		return nil, err
@@ -175,7 +175,7 @@ func (s *AuthService) StartRegistration(ctx context.Context, req RegistrationSta
 	return response, nil
 }
 
-func (s *AuthService) BeginPasskeyLogin(ctx context.Context, username string, origin string) (PasskeyOptionsResponse, error) {
+func (s *Service) BeginPasskeyLogin(ctx context.Context, username string, origin string) (PasskeyOptionsResponse, error) {
 	userRecord, user, err := s.getUserForPasskey(ctx, username)
 	if err != nil {
 		return PasskeyOptionsResponse{}, err
@@ -212,7 +212,7 @@ func (s *AuthService) BeginPasskeyLogin(ctx context.Context, username string, or
 	}, nil
 }
 
-func (s *AuthService) VerifyPasskeyLogin(ctx context.Context, challengeToken string, credentialJSON []byte, origin string) (*AuthResponse, error) {
+func (s *Service) VerifyPasskeyLogin(ctx context.Context, challengeToken string, credentialJSON []byte, origin string) (*Response, error) {
 	challenge, err := s.parsePasskeyChallenge(challengeToken, passkeyTokenPurposeLogin)
 	if err != nil {
 		return nil, err
@@ -268,7 +268,7 @@ func (s *AuthService) VerifyPasskeyLogin(ctx context.Context, challengeToken str
 	return s.generateAuthResponseWithAssurance(ctx, userRecord, "passkey")
 }
 
-func (s *AuthService) BeginPasskeyEnrollment(ctx context.Context, userID int, origin string) (PasskeyOptionsResponse, error) {
+func (s *Service) BeginPasskeyEnrollment(ctx context.Context, userID int, origin string) (PasskeyOptionsResponse, error) {
 	userRecord, err := s.getActiveUserByID(ctx, userID)
 	if err != nil {
 		return PasskeyOptionsResponse{}, err
@@ -321,7 +321,7 @@ func (s *AuthService) BeginPasskeyEnrollment(ctx context.Context, userID int, or
 	}, nil
 }
 
-func (s *AuthService) VerifyPasskeyEnrollment(ctx context.Context, userID int, challengeToken string, credentialJSON []byte, securityToken string, origin string) (PasskeyEnrollmentResponse, error) {
+func (s *Service) VerifyPasskeyEnrollment(ctx context.Context, userID int, challengeToken string, credentialJSON []byte, securityToken string, origin string) (PasskeyEnrollmentResponse, error) {
 	challenge, err := s.parsePasskeyChallenge(challengeToken, passkeyTokenPurposeEnroll)
 	if err != nil {
 		return PasskeyEnrollmentResponse{}, err
@@ -400,7 +400,7 @@ func (s *AuthService) VerifyPasskeyEnrollment(ctx context.Context, userID int, c
 	return PasskeyEnrollmentResponse{Credential: summary, Session: session}, nil
 }
 
-func (s *AuthService) ListPasskeys(ctx context.Context, userID int) (PasskeyListResponse, error) {
+func (s *Service) ListPasskeys(ctx context.Context, userID int) (PasskeyListResponse, error) {
 	if _, err := s.getActiveUserByID(ctx, userID); err != nil {
 		return PasskeyListResponse{}, err
 	}
@@ -428,7 +428,7 @@ func (s *AuthService) ListPasskeys(ctx context.Context, userID int) (PasskeyList
 	}, nil
 }
 
-func (s *AuthService) DeletePasskey(ctx context.Context, userID int, passkeyID int, securityToken string) (MFAStatusResponse, error) {
+func (s *Service) DeletePasskey(ctx context.Context, userID int, passkeyID int, securityToken string) (MFAStatusResponse, error) {
 	user, err := s.getActiveUserByID(ctx, userID)
 	if err != nil {
 		return MFAStatusResponse{}, err
@@ -480,7 +480,7 @@ func (s *AuthService) DeletePasskey(ctx context.Context, userID int, passkeyID i
 }
 
 // userHasTOTP reports whether the user has an active TOTP credential.
-func (s *AuthService) userHasTOTP(ctx context.Context, userID int32) (bool, error) {
+func (s *Service) userHasTOTP(ctx context.Context, userID int32) (bool, error) {
 	status, err := s.getMFAStatusByUserID(ctx, userID)
 	if err != nil {
 		return false, err
@@ -488,7 +488,7 @@ func (s *AuthService) userHasTOTP(ctx context.Context, userID int32) (bool, erro
 	return status.TOTPEnabled, nil
 }
 
-func (s *AuthService) getUserForPasskey(ctx context.Context, username string) (repo.User, webAuthnUser, error) {
+func (s *Service) getUserForPasskey(ctx context.Context, username string) (repo.User, webAuthnUser, error) {
 	user, err := s.queries.GetUserByUsername(ctx, strings.ToLower(strings.TrimSpace(username)))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -657,7 +657,7 @@ func decodeTransportLabels(values dbtypes.Strings) ([]string, error) {
 	return append([]string(nil), values...), nil
 }
 
-func (s *AuthService) issuePasskeyChallenge(claims passkeyChallengeClaims, ttl time.Duration) (string, error) {
+func (s *Service) issuePasskeyChallenge(claims passkeyChallengeClaims, ttl time.Duration) (string, error) {
 	now := time.Now()
 	claims.RegisteredClaims = jwt.RegisteredClaims{
 		ExpiresAt: jwt.NewNumericDate(now.Add(ttl)),
@@ -671,7 +671,7 @@ func (s *AuthService) issuePasskeyChallenge(claims passkeyChallengeClaims, ttl t
 	return token.SignedString(s.passkeyTokenSecret)
 }
 
-func (s *AuthService) parsePasskeyChallenge(tokenString string, expectedPurpose string) (*passkeyChallengeClaims, error) {
+func (s *Service) parsePasskeyChallenge(tokenString string, expectedPurpose string) (*passkeyChallengeClaims, error) {
 	token, err := jwt.ParseWithClaims(tokenString, &passkeyChallengeClaims{}, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
@@ -695,7 +695,7 @@ func (s *AuthService) parsePasskeyChallenge(tokenString string, expectedPurpose 
 	return claims, nil
 }
 
-func (s *AuthService) newWebAuthnForOrigin(origin string) (*webauthn.WebAuthn, string, error) {
+func (s *Service) newWebAuthnForOrigin(origin string) (*webauthn.WebAuthn, string, error) {
 	if !s.passkeyEnabled {
 		return nil, "", ErrPasskeyNotConfigured
 	}
@@ -730,7 +730,7 @@ func (s *AuthService) newWebAuthnForOrigin(origin string) (*webauthn.WebAuthn, s
 	return instance, normalizedOrigin, nil
 }
 
-func (s *AuthService) newWebAuthnForChallenge(challenge *passkeyChallengeClaims, origin string) (*webauthn.WebAuthn, error) {
+func (s *Service) newWebAuthnForChallenge(challenge *passkeyChallengeClaims, origin string) (*webauthn.WebAuthn, error) {
 	wa, normalizedOrigin, err := s.newWebAuthnForOrigin(origin)
 	if err != nil {
 		return nil, ErrInvalidPasskeyChallenge

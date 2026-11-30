@@ -18,6 +18,7 @@ flowchart LR
     end
     subgraph n_g_Depends_on["Depends on"]
         n_out_agent[/"Lumilio Agent"/]
+        n_out_auth[/"Authentication"/]
         n_out_catalog[/"Catalog"/]
         n_out_domain[/"Domain semantics"/]
         n_out_foundation[/"Foundation"/]
@@ -33,6 +34,7 @@ flowchart LR
     n_in_desktop_runtime -.-> n_g_Server_runtime
     n_server_cmd --> n_server_app
     n_g_Server_runtime -.-> n_out_agent
+    n_g_Server_runtime -.-> n_out_auth
     n_g_Server_runtime -.-> n_out_catalog
     n_g_Server_runtime -.-> n_out_domain
     n_g_Server_runtime -.-> n_out_foundation
@@ -45,7 +47,7 @@ flowchart LR
     n_g_Server_runtime -.-> n_out_storage
     n_g_Server_runtime -.-> n_out_work
     classDef external stroke-dasharray:4 3
-    class n_in_desktop_runtime,n_out_agent,n_out_catalog,n_out_domain,n_out_foundation,n_out_http,n_out_ingest,n_out_media,n_out_music,n_out_service,n_out_species,n_out_storage,n_out_work external
+    class n_in_desktop_runtime,n_out_agent,n_out_auth,n_out_catalog,n_out_domain,n_out_foundation,n_out_http,n_out_ingest,n_out_media,n_out_music,n_out_service,n_out_species,n_out_storage,n_out_work external
 ```
 
 ## Elements
@@ -57,6 +59,7 @@ flowchart LR
 | app | Package app is the only Server runtime: [Run] wires configuration, logging, libvips, the catalog and QueueDB, migrations, settings, repository storage, the River client and workers, ML services, processors, handlers, and the router, then serves until the context is cancelled. | `mod:server/app` [`server/app/doc.go`](../../../../server/app/doc.go) |
 | cmd | Command server is the standalone Server entry point. | `mod:server/cmd` [`server/cmd/doc.go`](../../../../server/cmd/doc.go) |
 | Lumilio Agent |  | `group:agent` |
+| Authentication |  | `group:auth` |
 | Catalog |  | `group:catalog` |
 | Domain semantics |  | `group:domain` |
 | Foundation |  | `group:foundation` |

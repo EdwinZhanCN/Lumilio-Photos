@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"server/internal/service"
+	"server/internal/auth"
 	"server/internal/storage"
 
 	"github.com/gin-gonic/gin"
@@ -66,7 +66,7 @@ func TestHostActionRiskDecisionProjectionAndConfirmationRequest(t *testing.T) {
 	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/v1/host-actions/action-risk/resolve",
 		strings.NewReader(`{"resolution":"confirm_risk","acknowledged_risks":["removable_storage","mount_fingerprint_changed"]}`))
 	ctx.Request.Header.Set("Content-Type", "application/json")
-	ctx.Set("current_user", &service.UserResponse{UserID: int(ownerID), Role: "admin"})
+	ctx.Set("current_user", &auth.UserResponse{UserID: int(ownerID), Role: "admin"})
 	handler.ResolveHostAction(ctx)
 	if recorder.Code != http.StatusOK || !manager.resolveCalled || manager.resolution != "confirm_risk" ||
 		len(manager.acknowledged) != 2 || manager.acknowledged[0] != "removable_storage" {
@@ -122,7 +122,7 @@ func TestHostActionResolveRefusalsUseTheSharedStorageProblems(t *testing.T) {
 			ctx.Request = httptest.NewRequest(http.MethodPost, "/api/v1/storage/native-tasks/action-risk/resolve",
 				strings.NewReader(`{"resolution":"confirm_risk","acknowledged_risks":["removable_storage"]}`))
 			ctx.Request.Header.Set("Content-Type", "application/json")
-			ctx.Set("current_user", &service.UserResponse{UserID: int(ownerID), Role: "admin"})
+			ctx.Set("current_user", &auth.UserResponse{UserID: int(ownerID), Role: "admin"})
 			handler.ResolveHostAction(ctx)
 			body := recorder.Body.String()
 			if recorder.Code != http.StatusConflict || !strings.Contains(body, test.wantType) || !strings.Contains(body, test.wantBody) {
@@ -233,7 +233,7 @@ func TestHostActionEndpointsRejectAnotherActor(t *testing.T) {
 		ctx.Params = gin.Params{{Key: "id", Value: "action-1"}}
 		ctx.Request = httptest.NewRequest(test.method, test.path, strings.NewReader(test.body))
 		ctx.Request.Header.Set("Content-Type", "application/json")
-		ctx.Set("current_user", &service.UserResponse{UserID: 8, Role: "admin"})
+		ctx.Set("current_user", &auth.UserResponse{UserID: 8, Role: "admin"})
 		test.call(ctx)
 		if recorder.Code != http.StatusForbidden {
 			t.Fatalf("%s %s status = %d, body=%s", test.method, test.path, recorder.Code, recorder.Body.String())

@@ -12,9 +12,9 @@ verification_status: "verified"
 <!--
 code-evidence:
 - server/config/config.go
-- server/internal/service/auth_service.go
-- server/internal/service/auth_mfa.go
-- server/internal/service/user_service.go
+- server/internal/auth/service.go
+- server/internal/auth/mfa.go
+- server/internal/auth/users.go
 -->
 
 # 登录安全与应急恢复

@@ -9,6 +9,7 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/dto"
+	"server/internal/auth"
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/repo"
 	"server/internal/foundation/memory"
@@ -25,7 +26,7 @@ import (
 type AssetHandler struct {
 	assetService       service.AssetService
 	trashRetentionDays int
-	authService        *service.AuthService
+	authService        *auth.Service
 	indexingService    service.AssetIndexingService
 	stackService       service.StackService
 	queries            *repo.Queries
@@ -47,7 +48,7 @@ type AssetHandler struct {
 // NewAssetHandler creates a new AssetHandler instance
 func NewAssetHandler(
 	assetService service.AssetService,
-	authService *service.AuthService,
+	authService *auth.Service,
 	indexingService service.AssetIndexingService,
 	stackService service.StackService,
 	queries *repo.Queries,
@@ -365,11 +366,4 @@ func (h *AssetHandler) AddAssetToAlbum(c *gin.Context) {
 // stringPtr returns a pointer to a string
 func stringPtr(s string) *string {
 	return &s
-}
-
-func valueOrEmpty(value *string) string {
-	if value == nil {
-		return ""
-	}
-	return *value
 }

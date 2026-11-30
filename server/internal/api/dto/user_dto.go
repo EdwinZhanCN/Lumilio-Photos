@@ -3,7 +3,7 @@ package dto
 import (
 	"strings"
 
-	"server/internal/service"
+	"server/internal/auth"
 )
 
 type UpdateOwnProfileRequestDTO struct {
@@ -43,7 +43,7 @@ type ListUsersResponseDTO struct {
 	Offset int              `json:"offset"`
 }
 
-func ToUserDTO(user service.UserResponse) UserDTO {
+func ToUserDTO(user auth.UserResponse) UserDTO {
 	displayName := strings.TrimSpace(user.DisplayName)
 	if displayName == "" {
 		displayName = user.Username
@@ -63,7 +63,7 @@ func ToUserDTO(user service.UserResponse) UserDTO {
 	}
 }
 
-func ToManagedUserDTO(user service.ManagedUser) ManagedUserDTO {
+func ToManagedUserDTO(user auth.ManagedUser) ManagedUserDTO {
 	return ManagedUserDTO{
 		UserDTO:    ToUserDTO(user.UserResponse),
 		AssetCount: user.AssetCount,
@@ -71,7 +71,7 @@ func ToManagedUserDTO(user service.ManagedUser) ManagedUserDTO {
 	}
 }
 
-func ToListUsersResponseDTO(result service.UserListResult) ListUsersResponseDTO {
+func ToListUsersResponseDTO(result auth.UserListResult) ListUsersResponseDTO {
 	items := make([]ManagedUserDTO, 0, len(result.Users))
 	for _, user := range result.Users {
 		items = append(items, ToManagedUserDTO(user))
@@ -85,7 +85,7 @@ func ToListUsersResponseDTO(result service.UserListResult) ListUsersResponseDTO 
 	}
 }
 
-func ToResetAccessResponseDTO(result service.ResetAccessResult) ResetAccessResponseDTO {
+func ToResetAccessResponseDTO(result auth.ResetAccessResult) ResetAccessResponseDTO {
 	return ResetAccessResponseDTO{
 		TemporaryPassword: result.TemporaryPassword,
 		ClearedPasskeys:   result.ClearedPasskeys,

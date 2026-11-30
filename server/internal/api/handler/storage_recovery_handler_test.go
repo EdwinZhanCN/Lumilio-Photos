@@ -15,8 +15,8 @@ import (
 	"github.com/google/uuid"
 
 	"server/internal/api/dto"
+	"server/internal/auth"
 	"server/internal/catalog/repo"
-	"server/internal/service"
 	"server/internal/storage"
 	"server/internal/storage/recovery"
 	"server/internal/storage/trash"
@@ -69,7 +69,7 @@ func recoveryTestContext(method, target string, params gin.Params) (*gin.Context
 	ctx, _ := gin.CreateTestContext(recorder)
 	ctx.Params = params
 	ctx.Request = httptest.NewRequest(method, target, nil)
-	ctx.Set("current_user", &service.UserResponse{UserID: 3, Role: "admin"})
+	ctx.Set("current_user", &auth.UserResponse{UserID: 3, Role: "admin"})
 	return ctx, recorder
 }
 
@@ -194,7 +194,7 @@ func TestTrashHoldEndpointsRespectOwnerScopeAndConfirmation(t *testing.T) {
 
 	recorder := httptest.NewRecorder()
 	ctx, _ := gin.CreateTestContext(recorder)
-	ctx.Set("current_user", &service.UserResponse{UserID: 1, Role: "user"})
+	ctx.Set("current_user", &auth.UserResponse{UserID: 1, Role: "user"})
 	ctx.Request = httptest.NewRequest(http.MethodGet, "/api/v1/assets/trash-holds", nil)
 	handler.GetTrashHolds(ctx)
 	if recorder.Code != http.StatusOK || stub.owner == nil || *stub.owner != 1 || !strings.Contains(recorder.Body.String(), own.String()) {

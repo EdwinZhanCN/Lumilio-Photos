@@ -1,15 +1,15 @@
 // Package service holds the business logic behind the HTTP API.
 //
-// Each domain exposes a narrow interface with a constructor: authentication,
-// sessions, MFA, and passkeys ([NewAuthService]); first-run setup and the
-// bootstrap state machine ([BootstrapService], [NewSetupService]); assets,
-// albums, stacks, duplicates, and share links ([AssetService], [AlbumService],
-// [StackService], [DuplicateService], [ShareLinkService]); people and places
-// ([FaceService], [LocationService]); runtime settings ([SettingsService]);
-// indexing and ML adapters ([AssetIndexingService], [EmbeddingService],
-// [LumenService], [ClassifierService]); and catalog backups ([BackupService]).
-// Music and species are their own capabilities
-// ([server/internal/music.Service], [server/internal/species.Service]).
+// Each domain exposes a narrow interface with a constructor: first-run setup
+// and the bootstrap state machine ([BootstrapService], [NewSetupService]);
+// assets, albums, stacks, duplicates, and share links ([AssetService],
+// [AlbumService], [StackService], [DuplicateService], [ShareLinkService]);
+// people and places ([FaceService], [LocationService]); runtime settings
+// ([SettingsService]); indexing and ML adapters ([AssetIndexingService],
+// [EmbeddingService], [LumenService], [ClassifierService]); and catalog
+// backups ([BackupService]). Authentication, Music, and species are their own
+// capabilities ([server/internal/auth.Service],
+// [server/internal/music.Service], [server/internal/species.Service]).
 //
 // Services read through catalog readers and write through named catalog
 // transactions. They never touch repository paths directly and never run

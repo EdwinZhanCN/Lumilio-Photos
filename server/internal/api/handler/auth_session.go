@@ -10,7 +10,7 @@ import (
 	"server/internal/api"
 	"server/internal/api/dto"
 	"server/internal/api/problem"
-	"server/internal/service"
+	"server/internal/auth"
 
 	"github.com/gin-gonic/gin"
 )
@@ -20,7 +20,7 @@ const (
 	csrfHeaderName    = "X-CSRF-Token"
 )
 
-func (h *AuthHandler) writeAuthResponse(c *gin.Context, response *service.AuthResponse) {
+func (h *AuthHandler) writeAuthResponse(c *gin.Context, response *auth.Response) {
 	payload := dto.ToAuthResponseDTO(response)
 	if response == nil || response.RefreshToken == "" {
 		api.JSONOK(c, payload)
@@ -38,7 +38,7 @@ func (h *AuthHandler) writeAuthResponse(c *gin.Context, response *service.AuthRe
 // installBrowserSession is the single transport boundary for a newly issued
 // browser session. Security-setting mutations use this same writer so cookie,
 // CSRF and refresh-session replacement semantics cannot drift by endpoint.
-func (h *AuthHandler) installBrowserSession(c *gin.Context, response *service.AuthResponse) (string, bool) {
+func (h *AuthHandler) installBrowserSession(c *gin.Context, response *auth.Response) (string, bool) {
 	if response == nil || response.RefreshToken == "" {
 		return "", true
 	}
@@ -53,7 +53,7 @@ func (h *AuthHandler) installBrowserSession(c *gin.Context, response *service.Au
 		previousRefreshToken != "" &&
 		previousRefreshToken != response.RefreshToken {
 		if revokeErr := h.authService.RevokeRefreshToken(c.Request.Context(), previousRefreshToken); revokeErr != nil &&
-			!errors.Is(revokeErr, service.ErrTokenNotFound) {
+			!errors.Is(revokeErr, auth.ErrTokenNotFound) {
 			_ = h.authService.RevokeRefreshToken(c.Request.Context(), response.RefreshToken)
 			api.WriteProblem(c, api.Internal(revokeErr))
 			return "", false

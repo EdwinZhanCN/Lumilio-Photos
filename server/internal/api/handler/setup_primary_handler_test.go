@@ -14,6 +14,7 @@ import (
 
 	"server/internal/api/dto"
 	"server/internal/api/problem"
+	"server/internal/auth"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/service"
@@ -238,7 +239,7 @@ func TestAdoptPrimaryRepositoryBindsTheReviewAndMapsRefusals(t *testing.T) {
 	ctx, _ := gin.CreateTestContext(recorder)
 	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/v1/setup/primary-repository/adopt", strings.NewReader(body))
 	ctx.Request.Header.Set("Content-Type", "application/json")
-	ctx.Set("current_user", &service.UserResponse{UserID: 5, Role: "user"})
+	ctx.Set("current_user", &auth.UserResponse{UserID: 5, Role: "user"})
 	handler.AdoptPrimaryRepository(ctx)
 	if recorder.Code != http.StatusForbidden {
 		t.Fatalf("adopt by a user = %d", recorder.Code)

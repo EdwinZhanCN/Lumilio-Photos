@@ -11,8 +11,8 @@ verification_status: "verified"
 
 <!--
 code-evidence:
-- server/internal/service/user_service.go
-- server/internal/service/auth_service.go
+- server/internal/auth/users.go
+- server/internal/auth/service.go
 - web/src/features/settings
 - server/internal/api/router.go
 -->

@@ -15,10 +15,10 @@ import (
 
 	"server/config"
 	"server/internal/api/dto"
+	"server/internal/auth"
 	"server/internal/catalog"
 	"server/internal/event"
 	"server/internal/foundation/testutil"
-	"server/internal/service"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -101,7 +101,7 @@ END;`)
 	handler := NewEventHandler(event.NewService(database.Writer, database.Reader), database.Writer, database.Reader, nil)
 	recorder := httptest.NewRecorder()
 	requestContext, _ := gin.CreateTestContext(recorder)
-	requestContext.Set("current_user", &service.UserResponse{UserID: 1, Username: "owner"})
+	requestContext.Set("current_user", &auth.UserResponse{UserID: 1, Username: "owner"})
 	requestContext.Request = httptest.NewRequest(
 		http.MethodGet,
 		"/api/v1/events?repository_id=00000000-0000-0000-0000-000000000002",
@@ -122,7 +122,7 @@ END;`)
 
 	allRecorder := httptest.NewRecorder()
 	allContext, _ := gin.CreateTestContext(allRecorder)
-	allContext.Set("current_user", &service.UserResponse{UserID: 1, Username: "owner"})
+	allContext.Set("current_user", &auth.UserResponse{UserID: 1, Username: "owner"})
 	allContext.Request = httptest.NewRequest(
 		http.MethodGet,
 		"/api/v1/events?repository_id=00000000-0000-0000-0000-000000000003&include_hidden=true",
@@ -153,7 +153,7 @@ UPDATE media_items SET media_kind='audio' WHERE media_item_id IN (
 		t.Run(test.name, func(t *testing.T) {
 			recorder := httptest.NewRecorder()
 			requestContext, _ := gin.CreateTestContext(recorder)
-			requestContext.Set("current_user", &service.UserResponse{UserID: 1, Username: "owner"})
+			requestContext.Set("current_user", &auth.UserResponse{UserID: 1, Username: "owner"})
 			requestContext.Request = httptest.NewRequest(http.MethodGet, "/api/v1/events"+test.query, nil)
 			handler.ListEvents(requestContext)
 			require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
@@ -172,7 +172,7 @@ func TestEventHandlerListEventsRejectsInvalidRepository(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	recorder := httptest.NewRecorder()
 	requestContext, _ := gin.CreateTestContext(recorder)
-	requestContext.Set("current_user", &service.UserResponse{UserID: 1, Username: "owner"})
+	requestContext.Set("current_user", &auth.UserResponse{UserID: 1, Username: "owner"})
 	requestContext.Request = httptest.NewRequest(
 		http.MethodGet,
 		"/api/v1/events?repository_id=not-a-uuid",
@@ -255,7 +255,7 @@ VALUES(?,?,'original',0,1)`, assetID, mediaItemID)
 	handler := NewEventHandler(eventService, database.Writer, database.Reader, nil)
 	recorder := httptest.NewRecorder()
 	requestContext, _ := gin.CreateTestContext(recorder)
-	requestContext.Set("current_user", &service.UserResponse{UserID: 1, Username: "owner"})
+	requestContext.Set("current_user", &auth.UserResponse{UserID: 1, Username: "owner"})
 	requestContext.Params = gin.Params{{Key: "id", Value: eventID}}
 	requestContext.Request = httptest.NewRequest(http.MethodPatch, "/api/v1/events/"+eventID,
 		strings.NewReader(`{"title_override":"Renamed"}`))

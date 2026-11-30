@@ -13,8 +13,8 @@ verification_status: "verified"
 code-evidence:
 - server/cmd/main.go
 - server/app/breakglass.go
-- server/internal/service/user_service.go
-- server/internal/service/auth_mfa.go
+- server/internal/auth/users.go
+- server/internal/auth/mfa.go
 -->
 
 # 无法登录或丢失 MFA

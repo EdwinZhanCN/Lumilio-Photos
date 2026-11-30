@@ -3,7 +3,7 @@ package dto
 import (
 	"time"
 
-	"server/internal/service"
+	"server/internal/auth"
 )
 
 // LoginRequestDTO represents the request structure for user login
@@ -32,7 +32,7 @@ type BrowserCapabilitiesDTO struct {
 	InsecureTransport        bool   `json:"insecure_transport" example:"true"`
 }
 
-func ToLoginOptionsResponseDTO(options service.LoginOptions) LoginOptionsResponseDTO {
+func ToLoginOptionsResponseDTO(options auth.LoginOptions) LoginOptionsResponseDTO {
 	return LoginOptionsResponseDTO{
 		Password: options.Password,
 		Passkey:  options.Passkey,
@@ -81,7 +81,7 @@ type MediaTokenDTO struct {
 	ExpiresAt time.Time `json:"expires_at"`
 }
 
-func ToAuthResponseDTO(response *service.AuthResponse) *AuthResponseDTO {
+func ToAuthResponseDTO(response *auth.Response) *AuthResponseDTO {
 	if response == nil {
 		return nil
 	}

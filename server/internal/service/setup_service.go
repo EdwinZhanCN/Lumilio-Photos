@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"server/internal/auth"
 	"server/internal/storage"
 )
 
@@ -108,9 +109,9 @@ func (s *SetupService) Status(ctx context.Context) (SetupStatus, error) {
 	}
 
 	if status.AdminInitialized {
-		status.NextRegistrationRole = string(UserRoleUser)
+		status.NextRegistrationRole = string(auth.UserRoleUser)
 	} else {
-		status.NextRegistrationRole = string(UserRoleAdmin)
+		status.NextRegistrationRole = string(auth.UserRoleAdmin)
 	}
 	return status, nil
 }

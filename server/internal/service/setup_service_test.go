@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"server/internal/auth"
 	"server/internal/storage"
 )
 
@@ -89,7 +90,7 @@ func TestSetupServiceStatusUsesSQLiteAndBootstrapGates(t *testing.T) {
 	if status.AdminInitialized || status.PrimaryRepositoryInitialized || status.Initialized {
 		t.Fatalf("unexpected initialized gates: %+v", status)
 	}
-	if status.NextRegistrationRole != string(UserRoleAdmin) {
+	if status.NextRegistrationRole != string(auth.UserRoleAdmin) {
 		t.Fatalf("next role = %q, want admin", status.NextRegistrationRole)
 	}
 }
@@ -103,7 +104,7 @@ func TestSetupServicePublicStatusCarriesNoHostFacts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("status: %v", err)
 	}
-	if status.AdminInitialized != true || status.PrimaryRepositoryInitialized || status.NextRegistrationRole != string(UserRoleUser) {
+	if status.AdminInitialized != true || status.PrimaryRepositoryInitialized || status.NextRegistrationRole != string(auth.UserRoleUser) {
 		t.Fatalf("status = %+v", status)
 	}
 	if repositories.assessed != 0 {

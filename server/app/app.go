@@ -24,6 +24,7 @@ import (
 	"server/internal/api/handler"
 	"server/internal/api/httporigin"
 	"server/internal/api/servertransport"
+	"server/internal/auth"
 	"server/internal/catalog"
 	dbbackup "server/internal/catalog/backup"
 	"server/internal/catalog/catalogtx"
@@ -532,7 +533,7 @@ func run(
 	indexingService := service.NewAssetIndexingService(queries, settingsService, lumenService, database.Writer, database.Reader, indexingLogger, repoAuditProvider, repositoryFiles)
 	stackService := service.NewStackService(queries, database.Writer, database.Reader, appLogger.Named("stack"), repoAuditProvider)
 	duplicateService := service.NewDuplicateService(queries, database.Writer, appLogger.Named("duplicate"), assetService)
-	authService, err := service.NewAuthService(
+	authService, err := auth.New(
 		queries,
 		database.ReaderQueries,
 		database.Writer,
@@ -554,7 +555,7 @@ func run(
 			appLogger.Warn("music catalog backfill failed", zap.String("operation", "music.backfill"), zap.Error(err))
 		}
 	}()
-	userService := service.NewUserService(queries, database.Writer)
+	userService := auth.NewUserService(queries, database.Writer)
 
 	// Break-glass recovery is an explicit single-run host control, separate from
 	// immutable AppConfig.

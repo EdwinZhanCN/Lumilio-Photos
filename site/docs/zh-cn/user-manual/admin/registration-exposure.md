@@ -12,7 +12,7 @@ verification_status: "verified-with-todo"
 <!--
 code-evidence:
 - server/internal/api/router.go
-- server/internal/service/auth_passkeys.go
+- server/internal/auth/passkeys.go
 - web/src/app/router/routes.tsx
 - web/src/features/auth/flows/sign-in/LoginFlow.tsx
 -->

@@ -14,6 +14,7 @@ import (
 	"server/internal/api"
 	"server/internal/api/dto"
 	"server/internal/api/problem"
+	"server/internal/auth"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/service"
@@ -329,7 +330,7 @@ func TestAssetHandlerSearchAssets_SimilarMissingEmbeddingIs409(t *testing.T) {
 	}
 	recorder := httptest.NewRecorder()
 	ctx, _ := gin.CreateTestContext(recorder)
-	ctx.Set("current_user", &service.UserResponse{UserID: 1, Role: "user"})
+	ctx.Set("current_user", &auth.UserResponse{UserID: 1, Role: "user"})
 	body, err := json.Marshal(dto.SearchAssetsRequestDTO{
 		SimilarToAssetID: &similar,
 		Pagination:       dto.PaginationDTO{Limit: 20, Offset: 0},

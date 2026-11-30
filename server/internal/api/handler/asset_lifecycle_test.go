@@ -12,6 +12,7 @@ import (
 
 	"server/config"
 	"server/internal/api/problem"
+	"server/internal/auth"
 	"server/internal/catalog"
 	"server/internal/foundation/testutil"
 
@@ -20,7 +21,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"server/internal/catalog/repo"
-	"server/internal/service"
 	"server/internal/storage/trash"
 )
 
@@ -92,7 +92,7 @@ func TestLifecycleRepositoryWideActionsRequireAdmin(t *testing.T) {
 func lifecycleTestContext(body string) (*gin.Context, *httptest.ResponseRecorder) {
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
-	c.Set("current_user", &service.UserResponse{UserID: 1, Role: "user"})
+	c.Set("current_user", &auth.UserResponse{UserID: 1, Role: "user"})
 	c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/assets/trash", bytes.NewBufferString(body))
 	c.Request.Header.Set("Content-Type", "application/json")
 	return c, w
@@ -143,7 +143,7 @@ func TestAssetAvailabilityUsesAllCopiesAndAuthorizesBeforeState(t *testing.T) {
 	check(http.StatusConflict, problem.AssetTrashed.Type)
 	c, w := lifecycleTestContext("")
 	c.Params = gin.Params{{Key: "id", Value: assetID.String()}}
-	c.Set("current_user", &service.UserResponse{UserID: 2, Role: "user"})
+	c.Set("current_user", &auth.UserResponse{UserID: 2, Role: "user"})
 	h.GetAssetAvailability(c)
 	require.Equal(t, http.StatusForbidden, w.Code)
 }

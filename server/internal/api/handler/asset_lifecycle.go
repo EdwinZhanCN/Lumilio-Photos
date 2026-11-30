@@ -10,8 +10,8 @@ import (
 	"server/internal/api"
 	"server/internal/api/dto"
 	"server/internal/api/problem"
+	"server/internal/auth"
 	"server/internal/catalog/repo"
-	"server/internal/service"
 	"server/internal/storage/trash"
 )
 
@@ -68,7 +68,7 @@ func (h *AssetHandler) bindPurge(c *gin.Context, empty bool) (trash.Request, uui
 	var repositoryID uuid.NullUUID
 	if request.RepositoryID != nil {
 		user, ok := currentUserFromContext(c)
-		if !ok || !service.IsAdminRole(user.Role) {
+		if !ok || !auth.IsAdminRole(user.Role) {
 			api.WriteProblem(c, api.Forbidden(errors.New("Repository-wide lifecycle actions require administrator access")))
 			return trash.Request{}, repositoryID, false
 		}

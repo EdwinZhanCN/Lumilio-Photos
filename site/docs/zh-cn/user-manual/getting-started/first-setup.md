@@ -13,8 +13,8 @@ verification_status: "verified"
 code-evidence:
 - server/internal/service/bootstrap_service.go
 - web/src/features/auth/flows/bootstrap/BootstrapFlow.tsx
-- server/internal/service/auth_passkeys.go
-- server/internal/service/auth_mfa.go
+- server/internal/auth/passkeys.go
+- server/internal/auth/mfa.go
 -->
 
 # 第一次设置

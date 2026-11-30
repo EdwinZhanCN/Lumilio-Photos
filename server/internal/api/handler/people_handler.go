@@ -12,6 +12,7 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/dto"
+	"server/internal/auth"
 	"server/internal/catalog/repo"
 	"server/internal/service"
 	"server/internal/storage"
@@ -23,7 +24,7 @@ import (
 type PeopleHandler struct {
 	assetService service.AssetService
 	faceService  service.FaceService
-	authService  *service.AuthService
+	authService  *auth.Service
 	repoResolver peopleRepositoryResolver
 	files        *storage.RepositoryFSFactory
 }
@@ -35,7 +36,7 @@ type peopleRepositoryResolver interface {
 func NewPeopleHandler(
 	assetService service.AssetService,
 	faceService service.FaceService,
-	authService *service.AuthService,
+	authService *auth.Service,
 	repoResolver peopleRepositoryResolver,
 	files *storage.RepositoryFSFactory,
 ) *PeopleHandler {
@@ -785,7 +786,7 @@ func parseListPagination(c *gin.Context, defaultLimit, maxLimit int) (int, int) 
 
 func scopedOwnerIDFromContext(c *gin.Context) *int32 {
 	user, ok := currentUserFromContext(c)
-	if !ok || service.IsAdminRole(user.Role) {
+	if !ok || auth.IsAdminRole(user.Role) {
 		return nil
 	}
 
@@ -809,7 +810,7 @@ func parseRepositoryUUIDFromAssetFilter(filter dto.AssetFilterDTO) (uuid.NullUUI
 func (h *PeopleHandler) resolveMediaOwnerScope(c *gin.Context) (*int32, bool) {
 	user, ok := currentUserFromContext(c)
 	if ok {
-		if service.IsAdminRole(user.Role) {
+		if auth.IsAdminRole(user.Role) {
 			return nil, true
 		}
 		ownerID := int32(user.UserID)
@@ -831,7 +832,7 @@ func (h *PeopleHandler) resolveMediaOwnerScope(c *gin.Context) (*int32, bool) {
 		api.WriteProblem(c, api.Unauthorized(errors.New("invalid or expired media token")))
 		return nil, false
 	}
-	if service.IsAdminRole(claims.Role) {
+	if auth.IsAdminRole(claims.Role) {
 		return nil, true
 	}
 

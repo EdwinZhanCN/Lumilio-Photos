@@ -10,6 +10,7 @@ The embedded SQLite catalog and its QueueDB sibling: the single-writer runtime, 
 flowchart LR
     subgraph n_g_Used_by["Used by"]
         n_in_agent[/"Lumilio Agent"/]
+        n_in_auth[/"Authentication"/]
         n_in_domain[/"Domain semantics"/]
         n_in_http[/"HTTP API"/]
         n_in_ingest[/"Ingest and execution"/]
@@ -37,6 +38,7 @@ flowchart LR
         n_out_storage[/"Storage"/]
     end
     n_in_agent -.-> n_g_Catalog
+    n_in_auth -.-> n_g_Catalog
     n_in_domain -.-> n_g_Catalog
     n_in_http -.-> n_g_Catalog
     n_in_ingest -.-> n_g_Catalog
@@ -60,7 +62,7 @@ flowchart LR
     n_g_Catalog -.-> n_out_media
     n_g_Catalog -.-> n_out_storage
     classDef external stroke-dasharray:4 3
-    class n_in_agent,n_in_domain,n_in_http,n_in_ingest,n_in_music,n_in_runtime,n_in_service,n_in_species,n_in_storage,n_in_work,n_out_foundation,n_out_media,n_out_storage external
+    class n_in_agent,n_in_auth,n_in_domain,n_in_http,n_in_ingest,n_in_music,n_in_runtime,n_in_service,n_in_species,n_in_storage,n_in_work,n_out_foundation,n_out_media,n_out_storage external
 ```
 
 ## Elements
@@ -68,6 +70,7 @@ flowchart LR
 | Element | Description | Anchor |
 | --- | --- | --- |
 | Lumilio Agent |  | `group:agent` |
+| Authentication |  | `group:auth` |
 | Domain semantics |  | `group:domain` |
 | HTTP API |  | `group:http` |
 | Ingest and execution |  | `group:ingest` |

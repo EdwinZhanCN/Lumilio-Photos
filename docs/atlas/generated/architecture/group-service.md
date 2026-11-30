@@ -4,7 +4,7 @@
 
 _architecture · source: `derived: atlas.yaml group service + imports`_
 
-Business logic behind the HTTP API not yet moved into a capability package: authentication and MFA, assets, albums, people, places, settings, setup, search orchestration, and ML adapters.
+Business logic behind the HTTP API not yet moved into a capability package: assets, albums, people, places, settings, setup, search orchestration, and ML adapters.
 
 ```mermaid
 flowchart LR
@@ -18,6 +18,7 @@ flowchart LR
     end
     subgraph n_g_Depends_on["Depends on"]
         n_out_agent[/"Lumilio Agent"/]
+        n_out_auth[/"Authentication"/]
         n_out_catalog[/"Catalog"/]
         n_out_domain[/"Domain semantics"/]
         n_out_foundation[/"Foundation"/]
@@ -30,6 +31,7 @@ flowchart LR
     n_in_ingest -.-> n_g_Services
     n_in_runtime -.-> n_g_Services
     n_g_Services -.-> n_out_agent
+    n_g_Services -.-> n_out_auth
     n_g_Services -.-> n_out_catalog
     n_g_Services -.-> n_out_domain
     n_g_Services -.-> n_out_foundation
@@ -38,7 +40,7 @@ flowchart LR
     n_g_Services -.-> n_out_storage
     n_g_Services -.-> n_out_work
     classDef external stroke-dasharray:4 3
-    class n_in_http,n_in_ingest,n_in_runtime,n_out_agent,n_out_catalog,n_out_domain,n_out_foundation,n_out_media,n_out_music,n_out_storage,n_out_work external
+    class n_in_http,n_in_ingest,n_in_runtime,n_out_agent,n_out_auth,n_out_catalog,n_out_domain,n_out_foundation,n_out_media,n_out_music,n_out_storage,n_out_work external
 ```
 
 ## Elements
@@ -50,6 +52,7 @@ flowchart LR
 | Server runtime |  | `group:runtime` |
 | service | Package service holds the business logic behind the HTTP API. | `mod:server/internal/service` [`server/internal/service/doc.go`](../../../../server/internal/service/doc.go) |
 | Lumilio Agent |  | `group:agent` |
+| Authentication |  | `group:auth` |
 | Catalog |  | `group:catalog` |
 | Domain semantics |  | `group:domain` |
 | Foundation |  | `group:foundation` |

@@ -75,7 +75,7 @@
       "go:queue.assetMacroWorker.work": "ee151db46e97780a",
       "go:queue.continuationExecutor.JobSetStateIfRunningMany": "e4c9974c9dcaf914",
       "go:server/app.pipelineRuntime.analyze": "4d9d8ddb6b0ee596",
-      "go:server/app.run": "90d710ff4556d190",
+      "go:server/app.run": "91fef65f430bd339",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa"
     },
     "bootstrap": {
@@ -146,13 +146,13 @@
       "ts:features/repositories#useRepositoryScan": "e49995664278ffd7"
     },
     "sign-in": {
-      "go:handler.AuthHandler": "6fa1085a0b1bbd18",
-      "go:handler.AuthHandler.Login": "d82a16779ef62e2a",
-      "go:handler.AuthHandler.installBrowserSession": "65db6a5e10b82560",
+      "go:handler.AuthHandler": "d9c1f8ebc40f290d",
+      "go:handler.AuthHandler.Login": "f0e4dea36fd978d3",
+      "go:handler.AuthHandler.installBrowserSession": "310c8024ca75f534",
       "go:ratelimit.Limiter": "2872fd39f5f233f7",
-      "go:service.AuthService": "842dcac78c2c1caf",
-      "go:service.AuthService.Login": "71375e7e8f461e76",
-      "go:service.AuthService.VerifyLoginMFA": "8d5fd21d48d6bf91",
+      "go:server/internal/auth.Service": "87504ae6948a69be",
+      "go:server/internal/auth.Service.Login": "df8a552cd96fa2f1",
+      "go:server/internal/auth.Service.VerifyLoginMFA": "87aa55a6c1418221",
       "ts:AuthProvider": "8aa4ba89acbb3bc1",
       "ts:refreshBrowserSession": "9e3efe6692905866",
       "ts:useLoginFlow": "237aa3a36d631275"
@@ -188,7 +188,7 @@
     "upload-to-catalog": {
       "go:commit.Coordinator": "ee857ece1bceae17",
       "go:commit.Coordinator.ApplyIngestReceipt": "b54f92b3a7236756",
-      "go:handler.AssetHandler": "cc6348dd01e3f461",
+      "go:handler.AssetHandler": "e781a54a817b3dac",
       "go:handler.AssetHandler.PrecheckUpload": "916bdb10163993be",
       "go:handler.AssetHandler.StreamUploadOperationStatus": "324fed9fc28901f0",
       "go:handler.AssetHandler.enqueueStagingCommit": "2ba49c13279118b5",
@@ -274,9 +274,9 @@
       "server/internal/work/processing": 13
     },
     "package-size": {
-      "server/internal/api/handler": 18002,
+      "server/internal/api/handler": 17982,
       "server/internal/catalog/repo": 30677,
-      "server/internal/service": 17123,
+      "server/internal/service": 13919,
       "server/internal/storage": 14228
     }
   }

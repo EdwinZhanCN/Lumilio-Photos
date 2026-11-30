@@ -167,16 +167,27 @@ groups:
       writer for the commit coordinator, and the iNaturalist reference shown
       beside a species.
 
+  - id: auth
+    title: Authentication
+    side: server
+    match: [server/internal/auth/**]
+    uses: [foundation, catalog]
+    summary: >-
+      Sign-in and sessions: signed access, refresh, CSRF, and media tokens;
+      optional TOTP MFA and passkeys behind purpose-bound security proofs;
+      roles and permissions; and the user accounts an administrator manages,
+      including the operator's break-glass reset.
+
   - id: service
     title: Services
     side: server
     match:
       - server/internal/service
-    uses: [foundation, media, catalog, work, domain, storage, agent, music]
+    uses: [foundation, media, catalog, work, domain, storage, agent, music, auth]
     summary: >-
       Business logic behind the HTTP API not yet moved into a capability
-      package: authentication and MFA, assets, albums, people, places,
-      settings, setup, search orchestration, and ML adapters.
+      package: assets, albums, people, places, settings, setup, search
+      orchestration, and ML adapters.
 
   - id: ingest
     title: Ingest and execution
@@ -193,7 +204,7 @@ groups:
     title: HTTP API
     side: server
     match: [server/internal/api/**]
-    uses: [foundation, media, catalog, work, domain, storage, agent, music, species, service, ingest]
+    uses: [foundation, media, catalog, work, domain, storage, agent, music, species, auth, service, ingest]
     summary: >-
       The transport edge: router and auth boundaries, handlers, DTOs, RFC 9457
       Problem responses, rate limiting, request-origin policy, and the
@@ -206,7 +217,7 @@ groups:
       - server
       - server/app
       - server/cmd
-    uses: [foundation, media, catalog, work, domain, storage, agent, music, species, service, ingest, http]
+    uses: [foundation, media, catalog, work, domain, storage, agent, music, species, auth, service, ingest, http]
     summary: >-
       Process composition: the CLI entry point, the Docker entrypoint, and
       server/app, the only place that wires every subsystem together and owns
