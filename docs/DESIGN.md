@@ -127,7 +127,8 @@ Decide the relation and use its form.
 
 ### Workbench: pages built around one object
 
-The asset viewer, Studio, the Places map, duplicate review.
+The asset viewer, Studio, the Places map, duplicate review, Lumen
+Intelligence.
 
 - The object fills the page. Panels dock to the edges and never float over
   the object. Closing all panels leaves only the object and one thin bar.
@@ -154,7 +155,7 @@ page": a status page may be alive when its liveliness is the status.
 | Contact sheets | looking back at Events | An Event, which the system assembled, is a contact sheet: one large frame and three small ones chosen from different moments of it. An Album, which a person made, keeps the single cover they chose. The form says who made the collection. An Event's page opens with its route drawn once as a thin line on a muted map strip when two or more of its assets have a location. |
 | Best matches | search by meaning | Results are the same wall with the best matches in a taller first row (about 1.5 times the normal row). Relevance is shown by size; no scores or labels sit on the pictures. Without Image Semantic Analysis the taller row does not exist. |
 
-| Reading lanes | Lumen Intelligence: seeing what the models understand, and whether and how fast they work | Each capability is a lane. When an inference finishes, the asset comes up in its lane, what was found is drawn on it once (a ring on each face and the face lifted out as a circle; a rule under each line of recognised text with the words set beside it; the species name; for Image Semantic Analysis the three assets it now sits beside), and it joins the lane's row of what was just understood. A lane changes at most about once a second however fast the node is; its counter, bar, and the node's rate carry the full number. A lane with nothing to read is still and shows the last things it understood. A capability with no node says so in a sentence. The lanes show only the viewer's own assets; other people's work appears as counts. |
+| The map of meaning | Lumen Intelligence: seeing what the models have made of the collection, and that they are working | The page is the embedding space itself: every asset the viewer owns, placed by Image Semantic Analysis so that assets with similar meaning sit together, on a `media-black` canvas in both themes. Subject names sit over the regions. Assets not yet read wait along the bottom edge as points in their own average colour; when one is understood it flies to its place (about 700 ms), comes up from colour into the picture, lands with one accent ring, and its neighbours shift to make room. Moving over an asset enlarges it and draws lines to the five it sits beside; choosing a subject or typing a search lights its region and dims the rest; selecting an asset opens it in the docked panel with what Lumen found (faces, text, species, neighbours). The canvas redraws only while something is changing. From far out it shows points and density; thumbnails appear on zooming in. |
 
 Kept as small marks: the colour-fan logo (sidebar, sign-in, public shares;
 the only multi-colour element), the assistant's triangle (static, turning
@@ -162,7 +163,9 @@ only while it works), and the expanded music player (a background taken from
 the artwork, with a contrast guard).
 
 Each moment plays once per event. None loops, and under reduced motion each
-becomes an opacity change or nothing.
+becomes an opacity change or nothing. A moment may run longer than the
+motion tokens when the movement itself is the information, as an arrival on
+the map is.
 
 Everything else that exists today for visual interest is retired
 (section 7).
@@ -360,7 +363,7 @@ replace the coloured icon tiles with plain icons.
 | Assistant | keep | Enablement, provider, model. The first row says what the assistant can do and that the library works without it. |
 | Storage (`/storage`) | rebuild | Status sentence ("All storage is reachable, with 53.1 GB free."), with the time of the last check as a caption. An attention group when a location is unreachable or a Repository has missing files. Then one group per Storage Location: name, path in monospace beneath it, a capacity bar, and a spec strip of used, free, and total. Its Repositories are a table: name, assets, last scan, a state badge only when not normal, and one contextual action (Scan, Review missing, Reconnect) with the rest in the overflow. Missing and trash counts appear only when above zero and link to their views. "Add Repository" is the page action and stays a four-step dialog. History is an Activity section written as sentences. |
 | Processing (`/server-monitor`) | rebuild | Status sentence ("Everything is processed." or "1 file needs attention and 12 are waiting."). An attention group listing each failed or stalled item with its error in plain words, Retry, and Details. Then a Pipeline table: stage; waiting, running, failed as tabular numbers with zeros muted; last activity. Diagnostics is a header action. Indexing and the nodes move to Lumen Intelligence. The tray animation, the overview tiles, the grid charts, and the orbit are retired. |
-| Lumen Intelligence (`/server-monitor?tab=ml` and `?tab=capabilities`) | rebuild | Status sentence ("Lumen is reading 8 assets on two nodes.", "Lumen is waiting for work. Two nodes are ready.", or "No Lumen node is connected. Everything else works without one."). An attention group for a node that is unavailable or incompatible. Then the reading lanes (see Moments), one per capability, each with its node, a straight coverage bar, "98 of 260", and Reindex in its overflow. Then Nodes: a table of name, address, models, assets per minute with a twelve-point trend line, and state only when not ready. Then Discovery as rows. The orbit and the grid charts are retired. |
+| Lumen Intelligence (`/server-monitor?tab=ml` and `?tab=capabilities`) | rebuild | A Workbench, not a Ledger: the map of meaning (see Moments) fills the page. One bar over it holds the title, the search field, and subject chips. A status sentence sits at its foot ("Lumen is reading. 104 of 133 assets are understood.", "All 133 assets are understood.", or "No Lumen node is connected. Everything else works without one."). A docked 240 px panel holds the facts: coverage per capability as a straight bar with its numbers and Reindex, the nodes with their rate, and attention items when a node is unavailable or incompatible; selecting an asset replaces it with that asset. Before Image Semantic Analysis has read anything, the canvas shows only the waiting points and the sentence. The orbit and the grid charts are retired. |
 | Cloud import | keep | Sources as rows with state and one action. |
 | Users | keep | A table (name, role, state, last sign-in); a row opens the detail as today. |
 | Server | keep | Grouped rows. The unencrypted-connection notice is an Alert with `fg` text and a warning icon. |
@@ -378,7 +381,7 @@ replace the coloured icon tiles with plain icons.
 
 | Retired | Reason |
 | --- | --- |
-| The processing tray animation, the capability orbit (replaced by the reading lanes), the grid ("waffle") charts, the overview stat tiles | Rule 4. They decorate numbers that are mostly zero and hide the one thing that needs attention. The tray's idea, work shown as something arriving, lives on in Developing, where it is made of the real assets. |
+| The processing tray animation, the capability orbit (replaced by the map of meaning), the grid ("waffle") charts, the overview stat tiles | Rule 4. They decorate numbers that are mostly zero and hide the one thing that needs attention. The tray's idea, work shown as something arriving, lives on in Developing, where it is made of the real assets. |
 | The Home board and its statistics rings | The timeline is the home; a customisable board is a power-user feature few people configure, and the rings encode quantity as angle in four hues. |
 | Gradient icon tiles (Utilities, Places, empty collections) | Rule 2. A tile without a photograph carries a single word in a large box. |
 | Cover scrims, stacked-paper album covers, hover zoom, 28 px radii | They alter or obscure the photograph. |

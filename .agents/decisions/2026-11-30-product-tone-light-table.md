@@ -176,8 +176,10 @@ corrected the same day after the owner questioned them.
   own feature doc says the layout "encodes no hardware, latency, or
   performance topology", it turns at one speed whether a node is idle,
   working, or failing, and with the usual single node it is an empty circle.
-  The reading lanes show the assets being understood and what was found, and
-  move only when an inference finishes. This required replacing the test
+  A first replacement, one lane of thumbnails per capability, was a table
+  with pictures and the owner found it dull. The adopted design is the map
+  of meaning: the embedding space itself, with unread assets waiting at the
+  edge and flying to their place as they are understood. This required replacing the test
   "never on an operational page" with "every movement is caused by a real
   event"; the old wording was a proxy for that.
 - **Rule 2 now says "the person's media"**, so that album artwork and video
