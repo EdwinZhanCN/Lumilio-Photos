@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
+import { useBreadcrumbs } from "@/components/breadcrumbs";
 import { AreaNavLayout, type AreaNavGroup } from "@/components/page";
 import { useAuth } from "@/features/auth";
 import { useI18n } from "@/lib/i18n.tsx";
@@ -14,6 +15,7 @@ export default function SettingsAreaLayout(): ReactNode {
   const { t } = useI18n();
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
+  const { pathname } = useLocation();
 
   const groups: AreaNavGroup[] = [
     {
@@ -82,6 +84,15 @@ export default function SettingsAreaLayout(): ReactNode {
       ],
     },
   ];
+
+  // The top bar reads "Settings", then the section the person is in.
+  const section = groups
+    .flatMap((group) => group.items)
+    .find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
+  useBreadcrumbs([
+    { label: t("routes.settings", "Settings"), to: "/settings" },
+    ...(section ? [{ label: section.label }] : []),
+  ]);
 
   return (
     <AreaNavLayout aria-label={t("routes.settings", "Settings")} groups={groups}>

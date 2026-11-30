@@ -1,13 +1,31 @@
-import { useParams } from "react-router-dom";
-import { useState, useCallback } from "react";
+import { useCallback, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
+import {
+  Bird,
+  FolderMinus,
+  MoreHorizontal,
+  Pencil,
+  RefreshCcw,
+  Share2,
+  Trash2,
+} from "lucide-react";
+import {
+  Alert,
+  ConfirmDialog,
+  IconButton,
+  InlineEdit,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+} from "@lumilio/ui";
+import { PageHeader, TablePage } from "@/components/page";
+import { CollectionState } from "@/components/collection";
+import { useBreadcrumbs } from "@/components/breadcrumbs";
 import { AssetBrowser, AssetBrowserScope } from "@/features/assets";
 import { WorkerProvider } from "@/contexts/WorkerProvider";
-import { AlbumIcon, Bird, FolderMinus, RefreshCcw, Share2 } from "lucide-react";
 import { $api } from "@/lib/http-commons/queryClient";
-import { useBreadcrumbs } from "@/components/breadcrumbs";
-import { CollectionHero, MetaStat } from "@/components/collection";
-import AlbumFormModal from "./components/AlbumFormModal";
+import { localizeProblem } from "@/lib/http-commons/problem";
 import { useI18n } from "@/lib/i18n.tsx";
 import { useMessage } from "@/features/notifications";
 import type { AssetsBulkActionContext, AssetsBulkActionItem } from "@/lib/assets/bulkActions";
@@ -16,45 +34,45 @@ import {
   createShareSelectedBulkAction,
   type ShareSourceKind,
 } from "@/features/share";
+import { ALBUMS_QUERY_KEY } from "../../api/useAlbums";
+import AlbumFormModal from "./components/AlbumFormModal";
 
 const AlbumAssetsContent = () => {
   const { t, i18n } = useI18n();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const showMessage = useMessage();
   const { albumId } = useParams<{ albumId: string }>();
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [deleteFailure, setDeleteFailure] = useState<unknown>(null);
   const [shareRequest, setShareRequest] = useState<{
     sourceKind: ShareSourceKind;
     assetIds?: string[];
     sourceRef?: string;
   } | null>(null);
-  const [bioClipFeedback, setBioClipFeedback] = useState<{
-    tone: "success" | "error";
-    message: string;
-  } | null>(null);
   const albumIdNumber = albumId ? Number(albumId) : 0;
 
-  // Fetch album metadata for the hero banner. An album intentionally spans
-  // repositories, so the browse scope never filters its detail or members.
+  // An album intentionally spans repositories, so the browse scope never
+  // filters its detail or members.
   const albumQuery = $api.useQuery(
     "get",
     "/api/v1/albums/{id}",
-    {
-      params: {
-        path: { id: albumIdNumber },
-      },
-    },
+    { params: { path: { id: albumIdNumber } } },
     { enabled: !!albumId },
   );
   const album = albumQuery.data;
-  const isAlbumLoading = albumQuery.isLoading;
+  const fallbackName = t("collections.albumDetails.fallbackName", "Album");
+  const albumName = album?.album_name || fallbackName;
+
   useBreadcrumbs([
-    { label: t("sidebar.home", "Home"), to: "/" },
-    { label: t("sidebar.collections", "Collections"), to: "/collections" },
     { label: t("collections.albums", "Albums"), to: "/collections/albums" },
-    { label: album?.album_name || t("collections.albumDetails.fallbackName", "Album") },
+    { label: albumName },
   ]);
+
   const isBioAlbum = album?.album_type === "bio";
+  const updateAlbumMutation = $api.useMutation("put", "/api/v1/albums/{id}");
+  const deleteAlbumMutation = $api.useMutation("delete", "/api/v1/albums/{id}");
   const rebuildBioClipMutation = $api.useMutation("post", "/api/v1/albums/{id}/bioclip/rebuild");
   const removeAssetFromAlbumMutation = $api.useMutation(
     "delete",
@@ -77,35 +95,65 @@ const AlbumAssetsContent = () => {
     });
   }, [queryClient]);
 
+  const renameAlbum = useCallback(
+    async (next: string) => {
+      if (!album || !albumIdNumber) return;
+      try {
+        await updateAlbumMutation.mutateAsync({
+          params: { path: { id: albumIdNumber } },
+          body: {
+            album_name: next.trim(),
+            description: album.description ?? "",
+            album_type: album.album_type === "bio" ? "bio" : "default",
+          },
+        });
+      } catch (error) {
+        throw new Error(
+          localizeProblem(
+            error,
+            t,
+            t("collections.albumDetails.renameError", "The album could not be renamed."),
+          ),
+        );
+      }
+      await queryClient.invalidateQueries({ queryKey: ALBUMS_QUERY_KEY });
+      await queryClient.invalidateQueries({ queryKey: ["get", "/api/v1/albums/{id}"] });
+    },
+    [album, albumIdNumber, queryClient, t, updateAlbumMutation],
+  );
+
   const handleRebuildBioClip = useCallback(async () => {
     if (!albumIdNumber || !isBioAlbum) return;
-
-    setBioClipFeedback(null);
     try {
       const response = await rebuildBioClipMutation.mutateAsync({
         params: { path: { id: albumIdNumber } },
         body: {},
       });
-      const responseData = response;
-      const queuedAssets = responseData?.queued_assets ?? 0;
-
-      await queryClient.invalidateQueries({
-        queryKey: ["get", "/api/v1/assets/indexing/stats"],
-      });
-      setBioClipFeedback({
-        tone: "success",
-        message: t("collections.albumDetails.bioClip.success", {
-          count: queuedAssets,
-        }),
-      });
+      await queryClient.invalidateQueries({ queryKey: ["get", "/api/v1/assets/indexing/stats"] });
+      showMessage(
+        "success",
+        t("collections.albumDetails.bioClip.success", { count: response?.queued_assets ?? 0 }),
+      );
     } catch (error) {
       console.error("Failed to rebuild BioCLIP for album:", error);
-      setBioClipFeedback({
-        tone: "error",
-        message: t("collections.albumDetails.bioClip.error"),
-      });
+      showMessage("error", t("collections.albumDetails.bioClip.error"));
     }
-  }, [albumIdNumber, isBioAlbum, queryClient, rebuildBioClipMutation, t]);
+  }, [albumIdNumber, isBioAlbum, queryClient, rebuildBioClipMutation, showMessage, t]);
+
+  const confirmDelete = useCallback(async () => {
+    if (!albumIdNumber) return;
+    setDeleteFailure(null);
+    try {
+      await deleteAlbumMutation.mutateAsync({ params: { path: { id: albumIdNumber } } });
+      await queryClient.invalidateQueries({ queryKey: ALBUMS_QUERY_KEY });
+      showMessage("success", t("collections.messages.deleteSuccess", "Album deleted."));
+      setIsDeleteOpen(false);
+      void navigate("/collections/albums");
+    } catch (error) {
+      console.error("Failed to delete album:", error);
+      setDeleteFailure(error);
+    }
+  }, [albumIdNumber, deleteAlbumMutation, navigate, queryClient, showMessage, t]);
 
   const bulkActions = useCallback(
     (context: AssetsBulkActionContext): AssetsBulkActionItem[] => [
@@ -122,7 +170,7 @@ const AlbumAssetsContent = () => {
         tone: "danger",
         requiresConfirmation: true,
         confirmationTitle: t("collections.albumDetails.bulkActions.removeFromAlbum.confirmTitle", {
-          defaultValue: "Remove selected items from this album?",
+          defaultValue: "Remove selected assets from this album?",
         }),
         confirmationMessage: t(
           "collections.albumDetails.bulkActions.removeFromAlbum.confirmMessage",
@@ -164,109 +212,148 @@ const AlbumAssetsContent = () => {
     [albumIdNumber, invalidateAlbumAssets, removeAssetFromAlbumMutation, showMessage, t],
   );
 
-  const openShareAlbum = useCallback(() => {
-    if (!albumIdNumber) return;
-    setShareRequest({ sourceKind: "album", sourceRef: String(albumIdNumber) });
-  }, [albumIdNumber]);
+  const createdOn = album?.created_at
+    ? new Intl.DateTimeFormat(i18n.resolvedLanguage || i18n.language, {
+        dateStyle: "long",
+      }).format(new Date(album.created_at))
+    : null;
+  const facts = album?.description?.trim()
+    ? album.description
+    : createdOn
+      ? t("collections.albumDetails.created", {
+          date: createdOn,
+          defaultValue: "Created {{date}}.",
+        })
+      : undefined;
 
-  const hero = (
-    <CollectionHero
-      loading={isAlbumLoading && !album}
-      title={album?.album_name || t("collections.untitled")}
-      code={t("collections.albumDetails.albumCode", { id: albumId })}
-      badges={
-        isBioAlbum && (
-          <span className="badge badge-primary gap-1.5">
-            <Bird className="size-3.5" />
-            {t("collections.albumDetails.bioClip.badge", "BioCLIP Species Recognition")}
-          </span>
-        )
-      }
-      description={album?.description}
-      actions={
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm gap-1.5 rounded-full"
-          onClick={openShareAlbum}
-        >
-          <Share2 className="size-3.5" />
-          {t("collections.albumDetails.shareAction", "Share")}
-        </button>
-      }
-      edit={{
-        onOpen: () => setIsEditOpen(true),
-        label: t("common.edit", "Edit"),
-        modal: (
-          <AlbumFormModal
-            open={isEditOpen}
-            mode="edit"
-            album={album}
-            onClose={() => setIsEditOpen(false)}
+  const header = (
+    <PageHeader
+      eyebrow={isBioAlbum ? t("collections.albumDetails.bioClip.badge", "Field guide") : undefined}
+      title={
+        album ? (
+          <InlineEdit
+            className="-ml-2 [&_button]:text-page [&_input]:text-page"
+            value={album.album_name ?? ""}
+            onCommit={renameAlbum}
+            aria-label={t("collections.albumDetails.rename", "Album name")}
+            validate={(next) =>
+              next.trim()
+                ? null
+                : t("collections.albumDetails.nameRequired", "An album needs a name.")
+            }
           />
-        ),
-      }}
-      stats={
-        <>
-          <MetaStat loading={isAlbumLoading && !album}>
-            {t("collections.albumDetails.itemsCount", {
-              count: album?.asset_count || 0,
-            })}
-          </MetaStat>
-          <MetaStat loading={isAlbumLoading && !album} skeletonWidth="w-24">
-            {t("collections.albumDetails.createdAtLabel")}{" "}
-            {album?.created_at
-              ? new Date(album.created_at).toLocaleDateString(
-                  i18n.resolvedLanguage || i18n.language,
-                )
-              : ""}
-          </MetaStat>
-
-          {isBioAlbum && (
-            <button
-              type="button"
-              className="btn btn-primary btn-xs gap-1.5"
-              onClick={handleRebuildBioClip}
-              disabled={rebuildBioClipMutation.isPending}
-            >
-              {rebuildBioClipMutation.isPending ? (
-                <span className="loading loading-spinner loading-xs" />
-              ) : (
-                <RefreshCcw className="size-3.5" />
-              )}
-              {rebuildBioClipMutation.isPending
-                ? t(
-                    "collections.albumDetails.bioClip.running",
-                    "Running BioCLIP Species Recognition…",
-                  )
-                : t("collections.albumDetails.bioClip.action", "Run BioCLIP Species Recognition")}
-            </button>
-          )}
-        </>
-      }
-      footer={
-        bioClipFeedback && (
-          <div
-            className={`alert mt-4 max-w-xl py-2 text-sm ${
-              bioClipFeedback.tone === "success" ? "alert-success" : "alert-error"
-            }`}
-          >
-            {bioClipFeedback.message}
-          </div>
+        ) : (
+          albumName
         )
+      }
+      count={album?.asset_count}
+      facts={facts}
+      actions={
+        <Menu
+          align="end"
+          trigger={
+            <IconButton
+              label={t("common.moreActions", "More actions")}
+              icon={<MoreHorizontal />}
+              disabled={!album}
+            />
+          }
+        >
+          <MenuItem icon={<Pencil />} onSelect={() => setIsEditOpen(true)}>
+            {t("collections.albumDetails.editDetails", "Edit details")}
+          </MenuItem>
+          <MenuItem
+            icon={<Share2 />}
+            onSelect={() =>
+              setShareRequest({ sourceKind: "album", sourceRef: String(albumIdNumber) })
+            }
+          >
+            {t("collections.albumDetails.shareAction", "Share")}
+          </MenuItem>
+          {isBioAlbum ? (
+            <MenuItem
+              icon={rebuildBioClipMutation.isPending ? <RefreshCcw /> : <Bird />}
+              disabled={rebuildBioClipMutation.isPending}
+              onSelect={() => void handleRebuildBioClip()}
+            >
+              {rebuildBioClipMutation.isPending
+                ? t("collections.albumDetails.bioClip.running", "Queueing...")
+                : t("collections.albumDetails.bioClip.action", "Run field guide recognition")}
+            </MenuItem>
+          ) : null}
+          <MenuSeparator />
+          <MenuItem
+            danger
+            icon={<Trash2 />}
+            onSelect={() => {
+              setDeleteFailure(null);
+              setIsDeleteOpen(true);
+            }}
+          >
+            {t("collections.albumDetails.delete", "Delete album")}
+          </MenuItem>
+        </Menu>
       }
     />
   );
 
   return (
-    <>
-      <AssetBrowser
-        title={album?.album_name || t("collections.albumDetails.fallbackName")}
-        icon={<AlbumIcon className="h-6 w-6 text-primary" />}
-        constraint={{ album_id: albumIdNumber }}
-        viewKey={`album:${albumId}`}
-        hero={hero}
-        bulkActions={bulkActions}
-        hiddenBulkActions={["delete-assets"]}
+    <TablePage header={header} scroll="content">
+      <CollectionState
+        status={albumQuery.isError ? "error" : "ready"}
+        empty={null}
+        error={{
+          message: localizeProblem(
+            albumQuery.error,
+            t,
+            t("collections.albumDetails.loadError", "This album could not be loaded."),
+          ),
+          onRetry: () => void albumQuery.refetch(),
+        }}
+      >
+        <AssetBrowser
+          title={albumName}
+          constraint={{ album_id: albumIdNumber }}
+          viewKey={`album:${albumId}`}
+          bulkActions={bulkActions}
+          hiddenBulkActions={["delete-assets"]}
+        />
+      </CollectionState>
+      <AlbumFormModal
+        open={isEditOpen}
+        mode="edit"
+        album={album}
+        onClose={() => setIsEditOpen(false)}
+      />
+      <ConfirmDialog
+        open={isDeleteOpen}
+        onOpenChange={setIsDeleteOpen}
+        tone="danger"
+        title={t("collections.albumDetails.deleteTitle", {
+          name: albumName,
+          defaultValue: "Delete {{name}}?",
+        })}
+        description={t(
+          "collections.albumDetails.deleteDescription",
+          "The album is removed. Its assets stay in their Repositories.",
+        )}
+        confirmLabel={t("collections.albumDetails.deleteConfirm", {
+          name: albumName,
+          defaultValue: "Delete {{name}}",
+        })}
+        pending={deleteAlbumMutation.isPending}
+        error={
+          deleteFailure ? (
+            <Alert tone="danger">
+              {localizeProblem(
+                deleteFailure,
+                t,
+                t("collections.messages.deleteError", "The album could not be deleted."),
+              )}
+            </Alert>
+          ) : undefined
+        }
+        onConfirm={() => void confirmDelete()}
       />
       <CreateShareLinkModal
         open={shareRequest !== null}
@@ -276,7 +363,7 @@ const AlbumAssetsContent = () => {
         sourceRef={shareRequest?.sourceRef}
         defaultTitle={shareRequest?.sourceKind === "album" ? album?.album_name : undefined}
       />
-    </>
+    </TablePage>
   );
 };
 

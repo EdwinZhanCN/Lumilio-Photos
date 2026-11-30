@@ -1,1 +1,1 @@
-export { default } from "../flows/utilities/UtilitiesFlow";
+export { default } from "../flows/insights/InsightsFlow";

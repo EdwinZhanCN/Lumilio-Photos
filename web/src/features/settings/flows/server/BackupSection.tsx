@@ -1,11 +1,18 @@
 import { useEffect, useRef, useState } from "react";
+import { Download, RefreshCw } from "lucide-react";
 import {
-  ArchiveRestoreIcon,
-  DatabaseBackupIcon,
-  DownloadIcon,
-  RefreshCwIcon,
-  Trash2Icon,
-} from "lucide-react";
+  Alert,
+  Button,
+  ConfirmDialog,
+  Input,
+  MenuItem,
+  MenuSeparator,
+  Select,
+  Skeleton,
+  Switch,
+} from "@lumilio/ui";
+import { Section } from "@/components/page";
+import { Group, Row, Timestamp } from "@/components/ledger";
 import { useI18n } from "@/lib/i18n.tsx";
 import { localizeProblem, localizeProblemReference } from "@/lib/http-commons/problem";
 import { formatBytes } from "@/lib/utils/formatters";
@@ -18,9 +25,7 @@ import {
   useRestoreBackup,
   useLatestRestoreOperation,
   useRestoreOperation,
-  type BackupEntry,
 } from "../../api/useBackups";
-import { SettingsGroup, SettingsRow, SettingsBlock } from "../../components/SettingsGroup";
 import {
   clearRestoreOperationID,
   readRestoreOperationID,
@@ -29,8 +34,8 @@ import {
 
 const intervalPresets = [6, 12, 24, 48, 168];
 
-/** Settings → Server: automatic database-backup schedule/retention plus the
- * dump list (create now / download / restore / delete). Restore is observed as
+/** Settings, Server: the automatic database-backup schedule and retention, plus the
+ * dump list (create now, download, restore, delete). Restore is observed as
  * a durable operation because the Server restarts between file-swap phases. */
 export default function BackupSection() {
   const { t } = useI18n();
@@ -50,7 +55,7 @@ export default function BackupSection() {
   const latestRestoreQuery = useLatestRestoreOperation(!restoreOperationID);
   const restoreOperationQuery = useRestoreOperation(restoreOperationID);
 
-  // Name of the entry whose destructive action awaits its second click.
+  // The entry whose irreversible action awaits its confirmation dialog.
   const [confirming, setConfirming] = useState<{
     name: string;
     action: "delete" | "restore";
@@ -137,8 +142,8 @@ export default function BackupSection() {
     }
   };
 
-  const onConfirmedAction = (entry: BackupEntry) => {
-    const name = entry.name ?? "";
+  const onConfirmedAction = () => {
+    const name = confirming?.name ?? "";
     if (confirming?.action === "delete") {
       setConfirming(null);
       deleteBackup.mutate(
@@ -173,236 +178,267 @@ export default function BackupSection() {
     });
   };
 
+  const enabledLabel = t("settings.serverSettings.backup.enabledLabel", {
+    defaultValue: "Automatic backups",
+  });
+  const intervalLabel = t("settings.serverSettings.backup.intervalLabel", {
+    defaultValue: "Backup every",
+  });
+  const keepLabel = t("settings.serverSettings.backup.keepLastLabel", {
+    defaultValue: "Keep last",
+  });
+  const controlsDisabled = !backup || updateSettings.isPending;
+
   return (
-    <SettingsGroup
-      title={t("settings.serverSettings.backup.title", { defaultValue: "Database backups" })}
-      description={t("settings.serverSettings.backup.description", {
-        defaultValue:
-          "Automatic snapshots of the metadata database (albums, people, edits) stored in the configured backups folder. Repository media files are not included.",
-      })}
-    >
-      <SettingsRow
-        icon={<DatabaseBackupIcon className="size-4" />}
-        iconColor="bg-info text-info-content"
-        label={t("settings.serverSettings.backup.enabledLabel", {
-          defaultValue: "Automatic backups",
+    <>
+      <Section
+        label={t("settings.serverSettings.backup.title", { defaultValue: "Database backups" })}
+        description={t("settings.serverSettings.backup.description", {
+          defaultValue:
+            "Automatic snapshots of the metadata database (albums, people, edits) stored in the configured backups folder. Repository media files are not included.",
         })}
-        control={
-          <input
-            type="checkbox"
-            className="toggle toggle-primary"
-            checked={backup?.enabled ?? true}
-            disabled={!backup || updateSettings.isPending}
-            aria-label={t("settings.serverSettings.backup.enabledLabel", {
-              defaultValue: "Automatic backups",
-            })}
-            onChange={(event) => patchBackup({ enabled: event.target.checked })}
+      >
+        <Group>
+          <Row
+            name={enabledLabel}
+            action={
+              <Switch
+                aria-label={enabledLabel}
+                checked={backup?.enabled ?? true}
+                disabled={controlsDisabled}
+                onCheckedChange={(enabled) => patchBackup({ enabled })}
+              />
+            }
           />
-        }
-      />
-      <SettingsRow
-        label={t("settings.serverSettings.backup.intervalLabel", { defaultValue: "Backup every" })}
-        control={
-          <select
-            className="select select-sm select-bordered"
-            value={backup?.interval_hours ?? 24}
-            disabled={!backup || updateSettings.isPending}
-            onChange={(event) => patchBackup({ interval_hours: Number(event.target.value) })}
-          >
-            {intervalPresets.map((hours) => (
-              <option key={hours} value={hours}>
-                {t("settings.serverSettings.backup.intervalHours", {
-                  defaultValue: "{{hours}} h",
-                  hours,
-                })}
-              </option>
-            ))}
-          </select>
-        }
-      />
-      <SettingsRow
-        label={t("settings.serverSettings.backup.keepLastLabel", { defaultValue: "Keep last" })}
-        control={
-          <input
-            type="number"
-            className="input input-sm input-bordered w-20 text-right"
-            min={1}
-            max={365}
-            value={backup?.keep_last ?? 14}
-            disabled={!backup || updateSettings.isPending}
-            onChange={(event) => {
-              const parsed = Number(event.target.value);
-              if (Number.isFinite(parsed) && parsed >= 1) {
-                patchBackup({ keep_last: Math.min(365, Math.trunc(parsed)) });
-              }
-            }}
+          <Row
+            name={intervalLabel}
+            action={
+              <Select
+                aria-label={intervalLabel}
+                className="w-28"
+                value={String(backup?.interval_hours ?? 24)}
+                disabled={controlsDisabled}
+                onValueChange={(hours) => patchBackup({ interval_hours: Number(hours) })}
+                options={intervalPresets.map((hours) => ({
+                  value: String(hours),
+                  label: t("settings.serverSettings.backup.intervalHours", {
+                    defaultValue: "{{hours}} h",
+                    hours,
+                  }),
+                }))}
+              />
+            }
           />
-        }
-      />
+          <Row
+            name={keepLabel}
+            action={
+              <Input
+                size="sm"
+                type="number"
+                className="w-24"
+                aria-label={keepLabel}
+                min={1}
+                max={365}
+                value={backup?.keep_last ?? 14}
+                disabled={controlsDisabled}
+                onChange={(event) => {
+                  const parsed = Number(event.target.value);
+                  if (Number.isFinite(parsed) && parsed >= 1) {
+                    patchBackup({ keep_last: Math.min(365, Math.trunc(parsed)) });
+                  }
+                }}
+              />
+            }
+          />
+        </Group>
+      </Section>
 
-      <SettingsBlock>
-        <div className="mb-3 flex items-center justify-between">
-          <span className="text-sm font-medium">
-            {t("settings.serverSettings.backup.listTitle", { defaultValue: "Available backups" })}
-          </span>
-          <div className="flex items-center gap-2">
-            <button
-              className="btn btn-ghost btn-xs"
-              onClick={() => backupsQuery.refetch()}
-              aria-label={t("settings.serverSettings.backup.refresh", { defaultValue: "Refresh" })}
-            >
-              <RefreshCwIcon className="size-3.5" />
-            </button>
-            <button
-              className="btn btn-primary btn-xs"
-              disabled={createBackup.isPending}
-              onClick={onCreate}
-            >
+      <Section
+        label={t("settings.serverSettings.backup.listTitle", { defaultValue: "Available backups" })}
+        description={t("settings.serverSettings.backup.listDescription", {
+          defaultValue: "Newest first. A restore replaces the current database.",
+        })}
+        action={
+          <div className="flex items-center gap-1.5">
+            <Button variant="ink" size="sm" pending={createBackup.isPending} onClick={onCreate}>
               {t("settings.serverSettings.backup.createNow", { defaultValue: "Back up now" })}
-            </button>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              leadingIcon={<RefreshCw />}
+              pending={backupsQuery.isFetching}
+              onClick={() => void backupsQuery.refetch()}
+            >
+              {t("settings.serverSettings.backup.refresh", { defaultValue: "Refresh" })}
+            </Button>
           </div>
-        </div>
-
-        {error && <p className="mb-2 text-sm text-error">{error}</p>}
-        {restoring && (
-          <div className="mb-2 rounded-box border border-warning/30 bg-warning/10 p-3 text-sm">
-            <p className="font-medium text-warning">
-              {t("settings.serverSettings.backup.restoring", {
-                defaultValue: "Database restore in progress",
-              })}
-            </p>
-            <p className="mt-1 text-base-content/70">
-              {restoreOperation
-                ? t(`settings.serverSettings.backup.restorePhases.${restoreOperation.status}`, {
-                    defaultValue: t("settings.serverSettings.backup.restoring", {
-                      defaultValue: "Database restore in progress",
-                    }),
-                  })
-                : t("settings.serverSettings.backup.restoreDisconnect", {
-                    defaultValue:
-                      "Lumilio Photos may be temporarily unreachable while it restarts. Keep this page open; progress resumes automatically.",
-                  })}
-            </p>
-            {restoreOperation?.status && (
-              <p className="mt-1 font-mono text-xs text-base-content/50">
-                {restoreOperation.status}
-              </p>
-            )}
-          </div>
-        )}
-        {createBackup.isSuccess && Date.now() < pollUntil && (
-          <p className="mb-2 text-sm text-base-content/60">
+        }
+      >
+        {error && !confirming ? <Alert tone="danger">{error}</Alert> : null}
+        {restoring ? (
+          <Alert
+            tone="warning"
+            title={t("settings.serverSettings.backup.restoring", {
+              defaultValue: "Database restore in progress",
+            })}
+          >
+            {restoreOperation
+              ? t(`settings.serverSettings.backup.restorePhases.${restoreOperation.status}`, {
+                  defaultValue: t("settings.serverSettings.backup.restoring", {
+                    defaultValue: "Database restore in progress",
+                  }),
+                })
+              : t("settings.serverSettings.backup.restoreDisconnect", {
+                  defaultValue:
+                    "Lumilio Photos may be temporarily unreachable while it restarts. Keep this page open; progress resumes automatically.",
+                })}
+          </Alert>
+        ) : null}
+        {createBackup.isSuccess && Date.now() < pollUntil ? (
+          <p className="text-body text-fg-muted">
             {t("settings.serverSettings.backup.queued", {
-              defaultValue: "Backup queued — it appears below when finished.",
+              defaultValue: "Backup queued. It appears below when finished.",
             })}
           </p>
-        )}
+        ) : null}
 
         {backupsQuery.isLoading ? (
-          <p className="text-sm text-base-content/60">{t("common.loading")}</p>
-        ) : backupsQuery.isError ? (
-          <div className="rounded-box border border-error/30 bg-error/10 p-3 text-sm">
-            <p className="text-error">
-              {t("settings.serverSettings.backup.listFailed", {
-                defaultValue: "Backups could not be loaded.",
-              })}
-            </p>
-            <button className="btn btn-ghost btn-xs mt-2" onClick={() => backupsQuery.refetch()}>
-              {t("common.retry", { defaultValue: "Retry" })}
-            </button>
+          <div className="flex flex-col gap-2" aria-busy="true">
+            <Skeleton className="h-11 w-full" />
+            <Skeleton className="h-11 w-full" />
           </div>
+        ) : backupsQuery.isError ? (
+          <Alert
+            tone="danger"
+            action={
+              <Button size="sm" onClick={() => void backupsQuery.refetch()}>
+                {t("common.retry", { defaultValue: "Retry" })}
+              </Button>
+            }
+          >
+            {t("settings.serverSettings.backup.listFailed", {
+              defaultValue: "Backups could not be loaded.",
+            })}
+          </Alert>
         ) : backups.length === 0 ? (
-          <p className="text-sm text-base-content/60">
+          <p className="text-body text-fg-muted">
             {t("settings.serverSettings.backup.empty", { defaultValue: "No backups yet." })}
           </p>
         ) : (
-          <ul className="divide-y divide-base-200">
+          <Group
+            nameLabel={t("settings.serverSettings.backup.nameColumn", {
+              defaultValue: "Backup",
+            })}
+            columns={[
+              {
+                label: t("settings.serverSettings.backup.createdColumn", {
+                  defaultValue: "Created",
+                }),
+                width: 110,
+              },
+              {
+                label: t("settings.serverSettings.backup.sizeColumn", { defaultValue: "Size" }),
+                align: "right",
+                width: 72,
+              },
+              {
+                label: t("settings.serverSettings.backup.versionColumn", {
+                  defaultValue: "Version",
+                }),
+                width: 72,
+              },
+            ]}
+          >
             {backups.map((entry) => {
               const name = entry.name ?? "";
-              const isConfirming = confirming?.name === name;
               return (
-                <li key={name} className="flex items-center gap-3 py-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-mono text-xs">{name}</p>
-                    <p className="text-xs text-base-content/55">
-                      {entry.created_at ? new Date(entry.created_at).toLocaleString() : "—"}
-                      {" · "}
-                      {formatBytes(entry.size_bytes ?? 0)}
-                      {" · v"}
-                      {entry.app_version}
-                      {" · SQLite "}
-                      {entry.sqlite_version}
-                      {entry.restore_point && (
-                        <span className="badge badge-ghost badge-xs ml-2 align-middle">
-                          {t("settings.serverSettings.backup.restorePoint", {
-                            defaultValue: "restore point",
-                          })}
-                        </span>
-                      )}
-                    </p>
-                  </div>
-                  {isConfirming ? (
-                    <div className="flex shrink-0 items-center gap-1">
-                      <span className="text-xs text-warning">
-                        {confirming.action === "restore"
-                          ? t("settings.serverSettings.backup.confirmRestore", {
-                              defaultValue: "Replace the current database?",
-                            })
-                          : t("settings.serverSettings.backup.confirmDelete", {
-                              defaultValue: "Delete this backup?",
-                            })}
-                      </span>
-                      <button
-                        className="btn btn-error btn-xs"
-                        onClick={() => onConfirmedAction(entry)}
-                      >
-                        {t("settings.serverSettings.backup.confirmYes", {
-                          defaultValue: "Confirm",
-                        })}
-                      </button>
-                      <button className="btn btn-ghost btn-xs" onClick={() => setConfirming(null)}>
-                        {t("settings.serverSettings.backup.confirmNo", { defaultValue: "Cancel" })}
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex shrink-0 items-center gap-1">
-                      <button
-                        className="btn btn-ghost btn-xs"
-                        onClick={() => onDownload(name)}
-                        aria-label={t("settings.serverSettings.backup.download", {
+                <Row
+                  key={name}
+                  mono={name}
+                  name={
+                    entry.restore_point
+                      ? t("settings.serverSettings.backup.restorePointName", {
+                          defaultValue: "Restore point",
+                        })
+                      : t("settings.serverSettings.backup.snapshotName", {
+                          defaultValue: "Snapshot",
+                        })
+                  }
+                  cells={[
+                    <Timestamp key="created" value={entry.created_at} />,
+                    formatBytes(entry.size_bytes ?? 0),
+                    entry.app_version ? (
+                      <span className="font-mono text-mono">{entry.app_version}</span>
+                    ) : null,
+                  ]}
+                  action={
+                    <Button
+                      size="sm"
+                      disabled={restoring}
+                      onClick={() => setConfirming({ name, action: "restore" })}
+                    >
+                      {t("settings.serverSettings.backup.restore", { defaultValue: "Restore" })}
+                    </Button>
+                  }
+                  menu={
+                    <>
+                      <MenuItem icon={<Download />} onSelect={() => void onDownload(name)}>
+                        {t("settings.serverSettings.backup.download", {
                           defaultValue: "Download",
                         })}
-                      >
-                        <DownloadIcon className="size-3.5" />
-                      </button>
-                      <button
-                        className="btn btn-ghost btn-xs"
-                        disabled={restoring}
-                        onClick={() => setConfirming({ name, action: "restore" })}
-                        aria-label={t("settings.serverSettings.backup.restore", {
-                          defaultValue: "Restore",
-                        })}
-                      >
-                        <ArchiveRestoreIcon className="size-3.5" />
-                      </button>
-                      <button
-                        className="btn btn-ghost btn-xs text-error"
+                      </MenuItem>
+                      <MenuSeparator />
+                      <MenuItem
+                        danger
                         disabled={deleteBackup.isPending}
-                        onClick={() => setConfirming({ name, action: "delete" })}
-                        aria-label={t("settings.serverSettings.backup.delete", {
-                          defaultValue: "Delete",
-                        })}
+                        onSelect={() => setConfirming({ name, action: "delete" })}
                       >
-                        <Trash2Icon className="size-3.5" />
-                      </button>
-                    </div>
-                  )}
-                </li>
+                        {t("settings.serverSettings.backup.delete", { defaultValue: "Delete" })}
+                      </MenuItem>
+                    </>
+                  }
+                />
               );
             })}
-          </ul>
+          </Group>
         )}
-      </SettingsBlock>
-    </SettingsGroup>
+      </Section>
+
+      <ConfirmDialog
+        open={confirming !== null}
+        onOpenChange={(next) => {
+          if (!next) setConfirming(null);
+        }}
+        tone={confirming?.action === "delete" ? "danger" : "default"}
+        title={
+          confirming?.action === "delete"
+            ? t("settings.serverSettings.backup.confirmDelete", {
+                defaultValue: "Delete this backup?",
+              })
+            : t("settings.serverSettings.backup.confirmRestore", {
+                defaultValue: "Replace the current database?",
+              })
+        }
+        description={
+          confirming?.action === "delete"
+            ? t("settings.serverSettings.backup.confirmDeleteBody", {
+                defaultValue: "{{name}} is removed from the backups folder. This cannot be undone.",
+                name: confirming?.name,
+              })
+            : t("settings.serverSettings.backup.confirmRestoreBody", {
+                defaultValue:
+                  "The database is replaced with {{name}} and the server restarts. A restore point of the current database is kept.",
+                name: confirming?.name,
+              })
+        }
+        confirmLabel={
+          confirming?.action === "delete"
+            ? t("settings.serverSettings.backup.delete", { defaultValue: "Delete" })
+            : t("settings.serverSettings.backup.restore", { defaultValue: "Restore" })
+        }
+        onConfirm={onConfirmedAction}
+      />
+    </>
   );
 }

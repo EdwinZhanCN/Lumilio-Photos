@@ -26,8 +26,12 @@
  * Product workflows call {@link useMessage}. The same event is appended to the
  * global history and shown as a toast; dismissing the toast marks its matching
  * record read. {@link MessageCenter} renders recent history and read/clear
- * commands in navigation. {@link Notifications} mounts the process-wide
- * {@link Toaster}.
+ * commands in the top bar as a popover of rows, newest first, each a sentence
+ * with when it happened; closing it marks the shown rows read and "See all"
+ * opens Processing. {@link Notifications} mounts the process-wide
+ * {@link Toaster}, drawn with the project tokens (raised surface, hairline,
+ * overlay shadow, five seconds) on the toast layer, so a toast and its action
+ * stay usable above an open dialog.
  *
  * ## Data
  *

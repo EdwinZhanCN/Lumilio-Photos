@@ -1,1 +1,1 @@
-export { default } from "../flows/about/AboutTab";
+export { default } from "../flows/about/AboutSection";

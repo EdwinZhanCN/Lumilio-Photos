@@ -7,31 +7,22 @@ import { useAuth } from "@/features/auth";
 import { getStorageEntityDisplayName, useRepositoryOptions } from "@/features/repositories";
 import { CapabilitiesMonitor } from "./CapabilitiesMonitor";
 import { MLMonitor } from "./MLMonitor";
-import { ProcessingMonitor } from "./ProcessingMonitor";
 
-type MonitorView = "queue" | "ml" | "capabilities";
+type MonitorView = "ml" | "capabilities";
 
 export default function MonitorOverview() {
   const { t } = useI18n();
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedView = searchParams.get("tab");
-  const view: MonitorView =
-    requestedView === "capabilities" || requestedView === "ml" ? requestedView : "queue";
+  const view: MonitorView = requestedView === "capabilities" ? "capabilities" : "ml";
 
   const [localRepoId, setLocalRepoId] = useState<string | undefined>(undefined);
   const { repositories } = useRepositoryOptions();
 
   const setView = (nextView: MonitorView) => {
     const params = new URLSearchParams(searchParams);
-    // A selected Processing stage belongs to that tab only.
-    params.delete("stage");
-
-    if (nextView === "queue") {
-      params.delete("tab");
-    } else {
-      params.set("tab", nextView);
-    }
+    params.set("tab", nextView);
 
     setSearchParams(params, { replace: true });
   };
@@ -78,15 +69,6 @@ export default function MonitorOverview() {
             <button
               type="button"
               role="tab"
-              aria-selected={view === "queue"}
-              className={`tab ${view === "queue" ? "tab-active" : ""}`}
-              onClick={() => setView("queue")}
-            >
-              {t("monitor.tabs.queue")}
-            </button>
-            <button
-              type="button"
-              role="tab"
               aria-selected={view === "ml"}
               className={`tab ${view === "ml" ? "tab-active" : ""}`}
               onClick={() => setView("ml")}
@@ -106,17 +88,9 @@ export default function MonitorOverview() {
         </div>
       </PageHeader>
 
-      <div
-        className={`min-h-0 flex-1 overflow-y-auto overflow-x-hidden ${view === "queue" ? "bg-base-200/40" : ""}`}
-      >
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
         <div className="mx-auto w-full max-w-7xl space-y-5 p-4 pb-8 sm:p-6">
-          {view === "queue" ? (
-            <ProcessingMonitor />
-          ) : view === "ml" ? (
-            <MLMonitor localRepoId={localRepoId} />
-          ) : (
-            <CapabilitiesMonitor />
-          )}
+          {view === "ml" ? <MLMonitor localRepoId={localRepoId} /> : <CapabilitiesMonitor />}
         </div>
       </div>
     </div>

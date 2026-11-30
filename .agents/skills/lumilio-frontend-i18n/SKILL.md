@@ -48,6 +48,11 @@ bilingual labels, boundary definition, and forbidden synonyms together.
 | `face` | `Person Recognition` | `人物识别` | The Lumen `face` capability for person-related face processing. | `Face Recognition`; `人脸识别` |
 | `ocr` | `OCR Text Recognition` | `OCR文字识别` | The Lumen `ocr` capability for extracting and recognizing text. | bare `OCR`; 单独的 `OCR` |
 | `bioclip` | `BioCLIP Species Recognition` | `BioCLIP物种识别` | The Lumen `bioclip` capability for species classification. | bare `Species Recognition`; 单独的 `物种识别` |
+| `asset` | `Asset` | `资源` | The system's noun for one managed file of any type kept in a Repository: a photograph, a video, an audio file. Every count, message, and navigation label uses it; the sidebar entry that lists them is Assets / 资源. | `item`, `photo`, `media file` as a stand-in; `资源库` (which names a Repository); `项目`, `照片`, `媒体文件` |
+| `processing` | `Processing` | `处理` | The navigation label of the page that says what the Server is doing to Assets after they arrive (stages, waiting, failed) and what needs attention. It names the work, not a Repository or a Lumen capability. | `Status`, `Monitor`, `Queue`; `状态`, `监控`, `队列` |
+| `favourites` | `Favourites` | `收藏` | The navigation label of the view of Assets the person has marked as liked. A favourite toggle is a verb (a heart that fills); this entry is the noun. British spelling in English. | `Favorites`, `Liked`, `Starred`; `喜欢` for Assets (Music keeps `喜欢的曲目`) |
+| `insights` | `Insights` | `洞察` | The Utilities view of shooting statistics over the person's Assets (focal lengths, bodies and lenses, hours, years), drawn as rows with straight bars. | `Statistics`, `Analytics`, `Dashboard`; `统计`, `仪表盘` |
+| `lumen-intelligence` | `Lumen Intelligence` | `Lumen 智能` | The Settings section and Workbench page for the Lumen capabilities, their coverage of the collection, and the nodes that serve them. Named for the product (Lumen), never for one capability. | `AI`, `Machine Learning`, `ML`; `人工智能`, `机器学习` |
 
 Use the exact labels when naming these entities. English plurals are `Storage
 Locations` and `Repositories`; qualifiers do not create aliases—use `Default

@@ -1,1 +1,1 @@
-export { default } from "../flows/account/AccountTab";
+export { default } from "../flows/account/AccountSection";

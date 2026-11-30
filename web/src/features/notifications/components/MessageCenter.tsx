@@ -1,95 +1,122 @@
+import { useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { Bell, CheckCheck, Trash2 } from "lucide-react";
+import { Button, cx, IconButton, Popover } from "@lumilio/ui";
+import { Timestamp } from "@/components/ledger";
 import { useGlobal } from "@/contexts/GlobalContext";
 import { useI18n } from "@/lib/i18n.tsx";
 
-function formatRelativeTime(createdAt: number, language: string) {
-  const delta = Math.max(0, Math.floor((Date.now() - createdAt) / 1000));
-  if (delta < 60) return new Intl.RelativeTimeFormat(language).format(-delta, "second");
-  if (delta < 3600) {
-    const minutes = Math.floor(delta / 60);
-    return new Intl.RelativeTimeFormat(language).format(-minutes, "minute");
-  }
-  if (delta < 86400) {
-    const hours = Math.floor(delta / 3600);
-    return new Intl.RelativeTimeFormat(language).format(-hours, "hour");
-  }
-  const days = Math.floor(delta / 86400);
-  return new Intl.RelativeTimeFormat(language).format(-days, "day");
-}
+const MAX_ROWS = 20;
 
-export default function MessageCenter() {
-  const { t, i18n } = useI18n();
-  const { notifications, markNotificationRead, markAllNotificationsRead, clearNotifications } =
-    useGlobal();
+/**
+ * The top-bar notifications: a popover of rows, newest first, each a sentence
+ * and when it happened. Closing it marks what was shown as read; "See all"
+ * opens Processing.
+ */
+export default function MessageCenter(): ReactNode {
+  const { t } = useI18n();
+  const { notifications, markAllNotificationsRead, clearNotifications } = useGlobal();
+  const [open, setOpen] = useState(false);
 
-  const unreadCount =
-    notifications.filter((item) => !item.read).length > 0
-      ? notifications.filter((item) => !item.read).length
-      : 0;
-  const recent = notifications.slice(0, 20);
-  const locale = i18n.resolvedLanguage || i18n.language || "en";
+  const unread = notifications.filter((item) => !item.read).length;
+  const rows = notifications.slice(0, MAX_ROWS);
+
+  const onOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (!next && unread > 0) markAllNotificationsRead();
+  };
+
+  const label =
+    unread > 0
+      ? t("notifications.triggerUnread", {
+          count: unread,
+          defaultValue_one: "Notifications, {{count}} unread",
+          defaultValue_other: "Notifications, {{count}} unread",
+        })
+      : t("notifications.trigger", "Notifications");
 
   return (
-    <div className="dropdown dropdown-end">
-      <button
-        type="button"
-        tabIndex={0}
-        className="btn btn-sm sm:btn-md btn-ghost gap-1 sm:gap-2 rounded-full px-2 sm:px-3"
-      >
-        <Bell className="w-5 h-5" />
-        <span className="badge badge-secondary badge-sm">
-          {unreadCount > 99 ? "99+" : unreadCount}
-        </span>
-      </button>
-      <div
-        tabIndex={0}
-        className="dropdown-content z-dropdown mt-2 w-96 max-w-[calc(100vw-2rem)] rounded-2xl border border-base-300 bg-base-100 shadow-xl"
-      >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-base-300">
-          <h3 className="font-semibold">{t("navbar.notifications.title")}</h3>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              className="btn btn-ghost btn-xs"
+    <Popover
+      open={open}
+      onOpenChange={onOpenChange}
+      align="end"
+      aria-label={t("notifications.title", "Notifications")}
+      trigger={
+        <IconButton
+          label={label}
+          tooltip={false}
+          icon={
+            <>
+              <Bell />
+              {unread > 0 ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-fg px-1 text-label text-ink-fg tabular-nums"
+                >
+                  {unread > 99 ? "99+" : unread}
+                </span>
+              ) : null}
+            </>
+          }
+          className="relative"
+          pressed={open}
+        />
+      }
+    >
+      <div className="flex w-80 max-w-full flex-col">
+        <div className="flex h-8 items-center justify-between gap-2">
+          <h3 className="text-body font-medium">{t("notifications.title", "Notifications")}</h3>
+          <div className="-mr-1 flex items-center">
+            <IconButton
+              size="sm"
+              label={t("notifications.markAllRead", "Mark all as read")}
+              icon={<CheckCheck />}
+              disabled={unread === 0}
               onClick={markAllNotificationsRead}
-              title={t("navbar.notifications.markAllRead")}
-            >
-              <CheckCheck className="w-3 h-3" />
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost btn-xs"
+            />
+            <IconButton
+              size="sm"
+              label={t("notifications.clear", "Clear all")}
+              icon={<Trash2 />}
+              disabled={notifications.length === 0}
               onClick={clearNotifications}
-              title={t("navbar.notifications.clear")}
-            >
-              <Trash2 className="w-3 h-3" />
-            </button>
+            />
           </div>
         </div>
 
-        {recent.length === 0 ? (
-          <div className="px-4 py-8 text-sm text-base-content/60 text-center">
-            {t("navbar.notifications.empty")}
-          </div>
+        {rows.length === 0 ? (
+          <p className="py-6 text-body text-fg-muted">
+            {t("notifications.empty", "Nothing has happened yet.")}
+          </p>
         ) : (
-          <ul className="max-h-80 overflow-y-auto divide-y divide-base-300/50">
-            {recent.map((item) => (
+          <ul className="-mx-3 mt-1 max-h-80 overflow-y-auto border-y border-border">
+            {rows.map((item) => (
               <li
                 key={item.id}
-                className={`px-4 py-3 ${item.read ? "opacity-70" : ""}`}
-                onMouseEnter={() => markNotificationRead(item.id)}
+                className="flex items-start justify-between gap-3 border-b border-border px-3 py-2 last:border-b-0"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <p className="text-sm leading-5">{item.message}</p>
-                  <span className="text-[11px] text-base-content/50 whitespace-nowrap">
-                    {formatRelativeTime(item.createdAt, locale)}
-                  </span>
-                </div>
+                <p className={cx("min-w-0 text-body", item.read ? "text-fg-muted" : "font-medium")}>
+                  {item.message}
+                </p>
+                <Timestamp
+                  value={item.createdAt}
+                  className="shrink-0 pt-0.5 text-caption text-fg-subtle"
+                />
               </li>
             ))}
           </ul>
         )}
+
+        <div className="flex justify-end pt-2">
+          <Button
+            variant="link"
+            size="sm"
+            render={<Link to="/settings/processing" onClick={() => onOpenChange(false)} />}
+          >
+            {t("notifications.seeAll", "See all")}
+          </Button>
+        </div>
       </div>
-    </div>
+    </Popover>
   );
 }

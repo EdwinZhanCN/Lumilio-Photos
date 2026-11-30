@@ -1,1 +1,1 @@
-export { default } from "../flows/cloud/CloudTab";
+export { default } from "../flows/cloud/CloudSection";

@@ -701,7 +701,6 @@
       "verifyPrompt": "当前登录账户：{{name}}",
       "verifyTitle": "双重验证"
     },
-    "logout": "退出登录",
     "mfa": {
       "backToSettings": "返回设置",
       "confirmSetup": "确认账户安全",
@@ -922,9 +921,8 @@
   "collections": {
     "album": "相册",
     "albumDetails": {
-      "albumCode": "相册 #{{id}}",
       "bioClip": {
-        "action": "生物图鉴识别",
+        "action": "运行生物图鉴识别",
         "badge": "生物图鉴",
         "error": "生物图鉴识别排队失败。",
         "running": "排队中...",
@@ -935,92 +933,122 @@
         "removeFromAlbum": {
           "confirmMessage_one": "将从此相册移除 {{count}} 个所选资源。原始资源仍会保留在资源库中。",
           "confirmMessage_other": "将从此相册移除 {{count}} 个所选资源。原始资源仍会保留在资源库中。",
-          "confirmTitle": "从此相册移除所选项目？",
-          "error": "从相册移除项目失败。",
+          "confirmTitle": "从此相册移除所选资源？",
+          "error": "从相册移除资源失败。",
           "label": "从此相册移除",
           "success_one": "已从此相册移除 {{count}} 个项目。",
-          "success_other": "已从此相册移除 {{count}} 个项目。"
+          "success_other": "已从此相册移除 {{count}} 个资源。"
         }
       },
-      "createdAtLabel": "创建于",
+      "created": "创建于 {{date}}。",
+      "delete": "删除相册",
+      "deleteConfirm": "删除 {{name}}",
+      "deleteDescription": "相册将被移除，其中的资源仍保留在各自的资源库中。",
+      "deleteTitle": "删除 {{name}}？",
+      "editDetails": "编辑详情",
       "fallbackName": "相册",
-      "itemsCount_one": "{{count}} 项",
-      "itemsCount_other": "{{count}} 项",
+      "loadError": "无法加载此相册。",
+      "nameRequired": "相册需要一个名称。",
+      "rename": "相册名称",
+      "renameError": "无法重命名此相册。",
       "shareAction": "分享"
     },
     "albumForm": {
       "editTitle": "编辑相册",
       "save": "保存更改",
-      "saveError": "保存相册失败。",
-      "saving": "保存中…"
+      "saveError": "无法保存此相册。"
     },
     "albums": "相册",
-    "coverAlt": "相册封面图",
-    "coverAltWithName": "相册 {{albumName}} 的封面图",
+    "albumsLoadError": "无法加载相册。",
     "createModal": {
       "actions": {
-        "create": "创建相册",
-        "creating": "创建中..."
+        "create": "创建相册"
       },
       "coverPicker": {
-        "title": "选择封面照片"
+        "title": "选择封面"
       },
       "fields": {
         "bioAlbum": {
-          "hint": "为加入此相册的照片启用BioCLIP物种识别。",
+          "hint": "使用 BioCLIP物种识别 识别加入此相册的资源中的物种。",
           "label": "生物图鉴"
         },
         "cover": {
           "change": "更换封面",
-          "choose": "选择封面照片",
-          "label": "相册封面",
-          "requiredHint": "新建相册时必须选择",
-          "selectedAlt": "已选封面图"
+          "choose": "选择封面",
+          "label": "封面",
+          "requiredHint": "新建相册需要一个封面。"
         },
         "description": {
           "label": "描述",
-          "placeholder": "为这个合集添加描述..."
+          "placeholder": "这个相册里有什么。"
         },
         "name": {
           "label": "相册名称",
-          "placeholder": "例如：2024 夏日旅行"
+          "placeholder": "例如：2024 夏天"
         }
       }
     },
-    "deleteModal": {
-      "confirm": "删除合集",
-      "deleting": "删除中...",
-      "description_one": "确定要删除已选中的 {{count}} 个相册吗？此操作仅删除合集，不会删除资源库中的照片。",
-      "description_other": "确定要删除已选中的 {{count}} 个相册吗？此操作仅删除合集，不会删除资源库中的照片。",
-      "title": "删除相册"
-    },
-    "emptyAlbums": "还没有相册。",
-    "emptyFolders": "还没有文件夹。",
+    "emptyAlbums": "还没有相册",
+    "emptyAlbumsSentence": "你创建的相册会显示在这里，每个相册使用你选的封面。",
+    "emptyFolders": "还没有文件夹",
     "emptyPeople": "还没有识别出人物。",
     "folders": {
-      "empty": "此处暂无文件夹。上传的文件会自动按日期归档；当你直接将文件放入资源库目录或扫描现有资源库后，文件夹才会出现。",
-      "itemCount_other": "{{count}} 项",
-      "root": "根目录"
+      "assetsColumn": "资源",
+      "empty": "上传的文件会按日期归档，所以直接把文件放入资源库或扫描现有资源库后，文件夹才会出现。",
+      "hideSubfolders": "收起 {{name}} 的子文件夹",
+      "loadError": "无法加载文件夹。",
+      "nameColumn": "文件夹",
+      "noSubfolders": "没有子文件夹。",
+      "root": "根目录",
+      "showSubfolders": "展开 {{name}} 的子文件夹",
+      "subfolders": "子文件夹",
+      "subfoldersError": "无法加载子文件夹。"
     },
-    "itemsCount_one": "{{count}} 项",
-    "itemsCount_other": "{{count}} 项",
+    "insights": {
+      "barColumn": "相对量",
+      "bodies": {
+        "empty": "还没有资源记录相机和镜头。",
+        "name": "相机",
+        "sentence": "你最常使用的相机和镜头组合。",
+        "title": "机身与镜头"
+      },
+      "countColumn": "资源",
+      "focalLengths": {
+        "empty": "还没有资源记录焦距。",
+        "name": "焦距",
+        "sentence": "你最常使用的焦距。",
+        "title": "焦距"
+      },
+      "focalLengthValue": "{{value}} 毫米",
+      "hours": {
+        "empty": "还没有资源记录拍摄时间。",
+        "name": "时段",
+        "sentence": "你在一天中的哪些时段拍照。",
+        "title": "时段"
+      },
+      "loadError": "无法加载这些数据。",
+      "unknown": "未知",
+      "years": {
+        "empty": "还没有资源记录拍摄年份。",
+        "name": "年份",
+        "sentence": "每一年包含多少资源。",
+        "title": "年份"
+      }
+    },
     "messages": {
-      "createError": "创建相册失败。",
-      "deleteError": "删除相册失败",
-      "deleteSuccess": "相册删除成功",
-      "loadAlbumsError": "加载相册失败：{{message}}",
-      "loadPeopleError": "加载人物失败：{{message}}",
-      "loadPlacesError": "无法加载地点。"
+      "createError": "无法创建此相册。",
+      "deleteError": "无法删除此相册。",
+      "deleteSuccess": "相册已删除。",
+      "loadPeopleError": "加载人物失败：{{message}}"
     },
     "newAlbum": "新建相册",
     "places": {
-      "empty": "暂无包含位置信息的地点。",
-      "mapView": "地图",
-      "mapViewTitle": "地点地图",
-      "unknown": "未知地点"
+      "mapViewTitle": "地点地图"
+    },
+    "scope": {
+      "label": "资源库范围"
     },
     "sections": {
-      "albums": "相册",
       "folders": "文件夹",
       "people": "人物",
       "places": "地点",
@@ -1028,10 +1056,24 @@
       "utilities": "工具"
     },
     "tags": {
-      "empty": "未找到标签。",
+      "byAnalysis": "由图像分析添加。",
+      "byYou": "由你添加。",
+      "countColumn": "资源",
+      "empty": "你为资源添加的标签和图像分析找到的标签会显示在这里。",
+      "emptyTitle": "还没有标签",
+      "filteredEmptySentence": "没有符合此搜索的标签。",
+      "filteredEmptyTitle": "没有匹配的标签",
+      "limited": "仅显示前 {{limit}} 个标签。请搜索以缩小范围。",
+      "loadError": "无法加载标签。",
+      "nameColumn": "标签",
+      "searchLabel": "搜索标签",
       "searchPlaceholder": "搜索标签",
+      "section": "全部标签",
+      "sectionSentence": "描述你的资源的词语，由你或图像分析添加。选择一个即可查看其资源。",
       "sourceAI": "AI",
       "sourceAll": "全部",
+      "sourceColumn": "来源",
+      "sourceLabel": "标签来源",
       "sourceManual": "手动"
     },
     "title": "合集",
@@ -1039,51 +1081,69 @@
     "utilities": {
       "classifiers": {
         "documents": {
+          "sentence": "图像分析判断为文档的资源。",
           "title": "文档"
         },
         "illustration": {
+          "sentence": "图像分析判断为绘画或插画的资源。",
           "title": "插画"
         },
         "receipts": {
+          "sentence": "图像分析判断为收据的资源。",
           "title": "收据"
         }
       },
+      "countColumn": "数量",
       "duplicates": {
+        "sentence": "看起来是同一张图片的资源组。",
         "title": "重复照片"
+      },
+      "edited": {
+        "sentence": "你在 Studio 中编辑过的资源。",
+        "title": "已编辑"
+      },
+      "insights": {
+        "sentence": "你如何拍摄、何时拍摄、用什么拍摄。",
+        "title": "洞察"
       },
       "liked": {
         "bulkActions": {
           "unlike": {
-            "confirmMessage_other": "这会将 {{count}} 个资源从喜欢中移除。",
-            "confirmTitle": "从喜欢中移除？",
-            "label_other": "从喜欢中移除 {{count}} 个"
+            "confirmMessage_other": "这会将 {{count}} 个资源从收藏中移除。",
+            "confirmTitle": "从收藏中移除？",
+            "label_other": "将 {{count}} 个从收藏中移除"
           }
         },
         "messages": {
-          "unlikeError": "从喜欢中移除所选资源失败。",
-          "unlikeSuccess_other": "已从喜欢中移除 {{count}} 个资源。"
+          "unlikeError": "从收藏中移除所选资源失败。",
+          "unlikeSuccess_other": "已从收藏中移除 {{count}} 个资源。"
         },
-        "title": "喜欢"
+        "title": "收藏"
       },
+      "section": "视图",
+      "sectionSentence": "资源库为你整理出的几种查看资源的方式。",
       "sharedLinks": {
+        "sentence": "让其他人查看你的资源的链接。",
         "title": "分享链接"
       },
-      "trash": {
-        "title": "回收站"
+      "units": {
+        "assets_other": "{{count}} 个资源",
+        "links_other": "{{count}} 个链接",
+        "sets_other": "{{count}} 组"
       }
     }
   },
   "collectionState": {
     "error": {
-      "title": ""
+      "title": "无法加载此内容。"
     },
     "filteredEmpty": {
-      "clear": "",
-      "sentence": "",
-      "title": ""
+      "clear": "清除筛选",
+      "sentence": "没有资源符合当前筛选条件。",
+      "title": "没有匹配项"
     },
-    "loadMore": "",
-    "loadMoreFailed": ""
+    "loadMore": "加载更多",
+    "loadMoreFailed": "无法加载更多内容。"
   },
   "common": {
     "back": "返回",
@@ -1105,7 +1165,7 @@
     "error": "错误",
     "loading": "加载中…",
     "loadMore": "加载更多",
-    "moreActions": "",
+    "moreActions": "更多操作",
     "na": "无",
     "next": "下一个",
     "notAvailable": "不可用",
@@ -1117,13 +1177,10 @@
     "retry": "重试",
     "save": "保存",
     "select": "选择",
-    "selected_one": "已选 {{count}} 项",
-    "selected_other": "已选 {{count}} 项",
     "share": "分享",
     "undo": "撤销",
     "unknown": "未知",
-    "uploaded": "上传于",
-    "viewAll": "查看全部"
+    "uploaded": "上传于"
   },
   "delete": {
     "confirm": "移入回收站",
@@ -1281,7 +1338,6 @@
   },
   "home": {
     "errors": {
-      "featuredLoadFailed": "精选资源加载失败：{{message}}",
       "unknown": "未知错误"
     },
     "map": {
@@ -1291,41 +1347,13 @@
       "loadedStatusTotal": " / 总计 {{totalCount}}",
       "loading": "正在加载地图数据...",
       "placesCount_one": "{{count}} 个地点",
-      "placesCount_other": "{{count}} 个地点",
-      "title": "时空轨迹"
-    },
-    "stats": {
-      "cameraLens": {
-        "empty": "暂无相机镜头数据",
-        "title": "常用相机镜头组合"
-      },
-      "error": "加载统计数据失败：{{error}}",
-      "focalLength": {
-        "empty": "暂无焦距数据",
-        "title": "常用焦段分布"
-      },
-      "heatmap": {
-        "empty": "暂无活跃度数据",
-        "title": "拍摄活跃热力图"
-      },
-      "timeDistribution": {
-        "blue": "蓝调",
-        "golden": "黄金",
-        "sunrise": "日出",
-        "sunset": "日落",
-        "title": "拍摄时段分布"
-      },
-      "unknown": "未知"
-    },
-    "tabs": {
-      "gallery": "画廊",
-      "stats": "数据统计"
+      "placesCount_other": "{{count}} 个地点"
     }
   },
   "ledger": {
     "attention": {
-      "description": "",
-      "label": ""
+      "description": "仅在有事项需要你处理时显示。",
+      "label": "需要处理"
     }
   },
   "lumilio": {
@@ -1519,6 +1547,7 @@
         "description": "选择已配置默认存储位置的直接子目录。不能提交任意服务器路径。",
         "empty": "默认存储位置中没有直接子文件夹。",
         "emptyWritable": "空且可写",
+        "found": "",
         "identityError": "身份已经注册",
         "invalidMarker": "资源库标记无效",
         "mountPoint": "已挂载",
@@ -1559,20 +1588,14 @@
       "createTitle": "添加资源库",
       "createWizard": {
         "advancedFolder": "高级设置：存储文件夹",
-        "details": "基本信息",
         "detailsDescription": "设置 Lumilio 中显示的名称。除非在下方自定义，否则存储文件夹会与名称保持一致。",
         "detailsTitle": "命名资源库",
-        "layout": "存储布局",
         "layoutDescription": "此设置决定以后导入文件的磁盘布局，创建后无法修改。",
         "layoutTitle": "选择新文件的存放方式",
-        "location": "存储位置",
         "locationDescription": "存储位置是已授权的父级位置；流明集会把这个资源库创建为其直接子目录。",
         "locationTitle": "选择存储位置",
-        "progress": "创建进度",
-        "review": "确认",
         "reviewDescription": "创建前请确认资源库身份和永久存储布局。",
-        "reviewTitle": "检查并创建",
-        "stepCount": "第 {{current}} 步，共 {{total}} 步"
+        "reviewTitle": "检查并创建"
       },
       "detectStacksCompleted_one": "在 {{name}} 中检测到 {{count}} 个堆叠。",
       "detectStacksCompleted_other": "在 {{name}} 中检测到 {{count}} 个堆叠。",
@@ -1606,9 +1629,6 @@
         "riskHint": "Desktop 已选择一个文件夹，流明集完成了审核。请在此处或在 Desktop 中确认其风险后继续；在此之前不会写入任何内容。",
         "send": "发送到 Desktop",
         "sendAgain": "再次发送",
-        "stepApprove": "Desktop 审批",
-        "stepResult": "结果",
-        "stepSend": "发送请求",
         "unknownActor": "未知管理员",
         "updateLocation": "作为移动后的原件使用",
         "waiting": "正在等待 Desktop 批准",
@@ -1662,14 +1682,15 @@
       "scanQueued": "已为 {{name}} 加入扫描队列。扫描运行时，你仍可继续使用流明集。",
       "storageLocationEmpty": "没有可写的位置",
       "storageLocationError": "无法获取存储位置。",
+      "storageLocationFolder": "",
       "storageLocationHint": "一个存储位置可以容纳多个资源库；请在 Desktop 控制面板中授权外部存储位置。",
       "storageLocationLabel": "存储位置",
-      "storageLocationLoading": "正在加载位置…",
       "storageLocationRemove": "移除",
       "storageLocationRemoveConfirmation": "从流明集中移除“{{name}}”？其目录、.lumilioroot 标记和磁盘中的全部文件都会保留。",
       "storageLocationRemoved": "已从流明集中移除存储位置。",
       "storageLocationRemoveFailed": "无法移除存储位置。",
       "storageLocationRemoveTitle": "移除存储位置",
+      "storageLocationRepositories": "",
       "storageLocationRepositoryCount_one": "{{count}} 个资源库",
       "storageLocationRepositoryCount_other": "{{count}} 个资源库",
       "storageStrategy": {
@@ -1685,9 +1706,6 @@
       "uploadBlockedReasons": "无法上传：{{reasons}}",
       "uploadEligible": "可上传"
     }
-  },
-  "map": {
-    "noLocationData": "无位置数据"
   },
   "monitor": {
     "adminOnlyDescription": "处理活动与运行时诊断仅对管理员开放。",
@@ -1754,6 +1772,24 @@
       "completed": "已完成投递",
       "discarded": "已丢弃投递"
     },
+    "diagnostics": {
+      "attempt": "第 {{current}} 次，共 {{max}} 次",
+      "attention": "错误",
+      "averageLatency": "平均等待时间",
+      "averageRuntime": "平均处理时间",
+      "copied": "已复制",
+      "copy": "复制错误",
+      "description": "后台队列的投递尝试，并非文件处理进度。",
+      "failed": "无法读取诊断信息。",
+      "latest": "最近活动",
+      "noMessage": "没有记录错误信息。",
+      "noQueues": "后台队列尚未记录任何工作。",
+      "noSamples": "没有记录最近的错误详情。",
+      "otherQueue": "其他处理队列",
+      "queue": "队列",
+      "remaining": "剩余",
+      "review_other": "查看 {{count}} 个错误"
+    },
     "ml": {
       "bioAlbumCoverage": "生物图鉴相册覆盖率",
       "loadError": "加载 ML 索引统计失败。",
@@ -1775,56 +1811,73 @@
       }
     },
     "processing": {
-      "detail": {
-        "attempts_other": "已尝试 {{count}} 次",
-        "back": "返回概览",
-        "done": "已完成",
-        "failed": "失败",
-        "failedItems": "失败项",
-        "lastActivity": "最近活动",
-        "more": "显示更多",
-        "oldest": "最早等待",
-        "queued": "排队中",
-        "queuedItems": "等待中",
-        "retry": "重试",
-        "retryAccepted_other": "已将 {{count}} 项加入重试",
-        "retryAll": "全部重试",
-        "retryFailed": "无法开始重试。",
-        "retrying": "重试中",
-        "running": "运行中",
-        "sources": "来源"
+      "attention": {
+        "description": "未能完成的文件，以及你可以采取的操作。",
+        "label": "需要处理"
       },
+      "checked": "检查于{{time}}",
+      "count": {
+        "both": "{{files}}和{{updates}}",
+        "files_other": "{{count}} 个文件",
+        "updates_other": "{{count}} 项更新"
+      },
+      "details": {
+        "assetId": "资源 ID",
+        "attempts": "尝试次数",
+        "description": "这个文件未能完成的原因。",
+        "lastAttempt": "最近一次尝试",
+        "reason": "原因",
+        "stage": "阶段"
+      },
+      "detailsAction": "详情",
       "diagnostics": {
         "title": "诊断"
       },
-      "groups": {
-        "catalog": "目录",
-        "media": "媒体"
+      "empty": {
+        "sentence": "服务器没有返回任何处理阶段。",
+        "title": "没有可显示的阶段。"
       },
+      "itemsFailed": "无法列出失败的文件。",
       "line": {
         "failed_other": "{{count}} 项失败",
         "retrying_other": "{{count}} 项重试中",
         "running_other": "{{count}} 项运行中"
       },
-      "overview": {
-        "catalog": "目录更新",
+      "moreFailed": "更多失败的文件",
+      "pipeline": {
+        "description": "文件或目录更新经过的每个步骤，以及每个步骤的工作量。",
         "failed": "失败",
-        "inProgress": "处理中",
+        "label": "处理流程",
         "lastActivity": "最近活动",
-        "mediaTotal": "媒体",
-        "running": "正在运行",
-        "title": "概览"
+        "running": "运行中",
+        "stage": "阶段",
+        "waiting": "等待中"
       },
       "reasons": {
         "exhausted": "多次重试后仍失败",
         "failed": "处理失败",
         "unsupported": "格式不受支持"
       },
+      "refresh": "刷新",
+      "retryAccepted_other": "已将 {{count}} 项加入重试",
+      "retryAll": "全部重试",
+      "retryFailed": "无法开始重试。",
+      "sentence": {
+        "attention_other": "{{what}}需要处理",
+        "inProgress_other": "{{what}}正在处理中",
+        "ok": "所有内容均已处理完毕。",
+        "one": "{{first}}。",
+        "running": "正在处理。",
+        "two": "{{first}}，{{second}}。",
+        "waiting_other": "{{what}}正在等待"
+      },
+      "showMore": "显示更多",
       "sources": {
         "reindex": "重建索引",
         "reprocess": "重新处理",
         "retry": "重试"
       },
+      "stageFailed": "{{what}}失败。",
       "stages": {
         "analysis": "分析",
         "backup": "备份",
@@ -1837,6 +1890,11 @@
         "thumbnails": "缩略图",
         "video": "视频"
       },
+      "stale": "刷新失败。以下数字来自上一次成功的读取。",
+      "state": {
+        "failing": "失败",
+        "retrying": "正在重试 {{what}}"
+      },
       "status": {
         "attention": "需要处理",
         "idle": "空闲",
@@ -1844,20 +1902,20 @@
         "waiting": "等待中",
         "working": "进行中"
       },
+      "title": "处理",
       "units": {
-        "files_other": "个文件",
-        "repositories_other": "个资源库",
-        "runs_other": "次运行",
-        "updates_other": "项更新"
-      }
+        "file_other": "{{count}} 个文件",
+        "files_other": "文件",
+        "repositories_other": "资源库",
+        "repository_other": "{{count}} 个资源库",
+        "run_other": "{{count}} 次运行",
+        "runs_other": "运行",
+        "update_other": "{{count}} 项更新",
+        "updates_other": "更新"
+      },
+      "unreadable": "无法读取处理状态。"
     },
     "queueSummary": {
-      "copied": "已复制",
-      "copyError": "复制错误",
-      "details": "详情",
-      "emptyTitle": "当前没有需要关注的处理项",
-      "errorAttempt": "尝试 {{current}} / {{max}}",
-      "errorFallback": "没有记录错误信息。",
       "errorStates": {
         "cancelled": "已停止",
         "discarded": "已停止",
@@ -1875,29 +1933,12 @@
         "transcode_media": "准备可播放媒体",
         "unknown": "其他后台任务 · {{name}}"
       },
-      "metrics": {
-        "attention": "需关注",
-        "averageLatency": "平均总耗时",
-        "averageRuntime": "平均处理耗时",
-        "latestActivity": "最近活动 {{value}}",
-        "notEnoughData": "—",
-        "oldestRemaining": "最早剩余 {{value}}",
-        "processed": "已处理",
-        "remaining": "剩余",
-        "total": "总数"
-      },
-      "noErrorSamples": "这个处理模块没有记录最近错误详情。",
       "queues": {
         "catalog_macro": {
           "description": "在共享资源限制下运行有界目录处理阶段。",
           "name": "目录处理"
-        },
-        "unknown": {
-          "name": "其他处理 · {{name}}"
         }
       },
-      "reviewErrors_one": "查看 {{count}} 个问题",
-      "reviewErrors_other": "查看 {{count}} 个问题",
       "status": {
         "idle": "空闲",
         "needsAttention": "需要关注",
@@ -1914,8 +1955,7 @@
         "minutesAgo_one": "{{count}} 分钟前",
         "minutesAgo_other": "{{count}} 分钟前",
         "never": "从未"
-      },
-      "title": "处理活动"
+      }
     },
     "snapshot": {
       "missing": "暂无可用快照。",
@@ -1923,13 +1963,9 @@
       "stale": "刷新失败。当前显示上次成功快照，最新状态未知。",
       "updated": "上次成功：{{time}}"
     },
-    "stats": {
-      "fetchError": "获取队列统计失败"
-    },
     "tabs": {
       "capabilities": "能力",
-      "ml": "ML",
-      "queue": "处理活动"
+      "ml": "ML"
     },
     "title": "系统状态"
   },
@@ -2122,23 +2158,24 @@
     "home": "首页"
   },
   "navbar": {
-    "notifications": {
-      "clear": "清空消息",
-      "empty": "暂无消息。",
-      "markAllRead": "全部标记为已读",
-      "title": "消息中心"
-    },
     "repository": {
       "all": "全部资源库",
       "unavailable": "资源库选项暂时不可用"
     }
   },
   "notFound": {
-    "back": "返回上一页",
-    "description": "地址可能已失效或输入有误。你的资源库和照片仍然安全。",
-    "home": "前往媒体页",
-    "label": "错误 404",
+    "description": "地址可能已失效或输入有误。",
+    "home": "前往资源",
     "title": "此页面不存在"
+  },
+  "notifications": {
+    "clear": "全部清除",
+    "empty": "暂时没有任何动态。",
+    "markAllRead": "全部标为已读",
+    "seeAll": "查看全部",
+    "title": "通知",
+    "trigger": "通知",
+    "triggerUnread_other": "通知，{{count}} 条未读"
   },
   "people": {
     "cover": {
@@ -2272,14 +2309,10 @@
   },
   "rootError": {
     "description": "请重新加载应用以恢复。此错误不会改动你的原始照片或资源库。",
-    "home": "返回首页",
-    "label": "应用错误",
     "reload": "重新加载应用",
     "title": "流明集无法继续运行"
   },
   "routes": {
-    "collections": "合集",
-    "home": "首页",
     "settings": "设置"
   },
   "search": {
@@ -2290,9 +2323,9 @@
     "topResults": "最佳结果"
   },
   "selection": {
-    "clear": "",
-    "count_other": "",
-    "toolbar": ""
+    "clear": "清除选择",
+    "count_other": "已选择 {{count}} 项",
+    "toolbar": "选择"
   },
   "settings": {
     "about": {
@@ -2303,26 +2336,29 @@
       "noticesDescription": "随应用捆绑的 Go、npm 和原生依赖的归属及许可证文本。",
       "noticesTitle": "第三方软件声明",
       "openRepository": "打开项目仓库",
-      "pageDescription": "查看使用条款、开源许可证和项目信息。",
+      "productLabel": "产品",
       "projectDescription": "源代码、发布历史与问题反馈。",
       "projectTitle": "项目",
       "read": "阅读",
       "termsDescription": "用户责任、Beta 软件风险、自动分析、无担保声明与责任限制。",
       "termsTitle": "使用条款",
-      "title": "关于",
+      "versionDescription": "此页面所属的 Lumilio Photos 版本。",
+      "versionLabel": "版本",
+      "versionTitle": "版本",
       "viewLicense": "查看许可证",
       "viewNotices": "查看声明"
     },
     "account": {
       "avatarPhoto": "头像照片",
+      "change": "更改",
       "changeAvatar": "更换照片",
       "chooseAvatar": "选择照片",
       "displayName": "显示名称",
       "displayNameHint": "显示名称支持多种语言，且不超过 64 个字符。",
       "invalidProfileResponse": "个人资料已保存，但服务器返回了无效的用户数据。",
+      "manage": "管理",
       "mfa": {
         "addPasskey": "添加通行密钥",
-        "addPasskeyPrompt": "添加通行密钥后，即可使用设备的生物识别或安全密钥登录。",
         "authenticatorAppTitle": "身份验证器应用",
         "beginSetup": "设置身份验证器",
         "confirmDisable": "确认禁用",
@@ -2333,10 +2369,11 @@
         "disableError": "禁用双重验证失败。",
         "enableButton": "启用双重验证",
         "enabledBadge": "已启用",
+        "enabledDescription": "每次登录都会要求输入验证器应用中的验证码。",
         "enableError": "启用双重验证失败。",
-        "enrolled": "个已注册",
         "enrolledPasskeys": "通行密钥",
         "enrolledPasskeysHint": "管理此账户已注册的通行密钥凭证。",
+        "methodLabel": "验证方式",
         "noPasskeys": "尚未注册通行密钥",
         "notConfigured": "尚未配置。使用 TOTP 保护你的账户安全。",
         "notEnrolled": "未注册",
@@ -2344,12 +2381,11 @@
         "passkeyDescription": "使用设备原生的通行密钥流程进行登录。",
         "passkeyLastUsed": "上次使用",
         "passkeyLoadError": "通行密钥暂时不可用。",
-        "passkeyRequiresTotp": "请先启用身份验证器应用（TOTP）— 通行密钥只能在其基础上添加。",
+        "passkeyRequiresTotp": "请先启用身份验证器应用（TOTP）。通行密钥只能在其基础上添加。",
         "passkeySecurityHint": "更改通行密钥前请输入密码和当前身份验证器验证码。",
         "passkeySecurityTitle": "确认账户安全",
         "passkeyTitle": "通行密钥",
         "recoveryCodesTitle": "恢复码",
-        "recoveryRemaining": "个恢复码剩余",
         "regenerateButton": "重新生成恢复码",
         "regenerateError": "重新生成恢复码失败。",
         "regenerateTitle": "重新生成恢复码",
@@ -2357,10 +2393,8 @@
         "remainingCodes_other": "剩余 {{count}} 个恢复码",
         "securityVerificationError": "无法验证账户安全。",
         "setupError": "启动身份验证器设置失败。",
-        "statusLoadError": "MFA 状态暂时不可用。",
-        "totpCode": "身份验证器码"
+        "statusLoadError": "MFA 状态暂时不可用。"
       },
-      "pageDescription": "管理你的资料、密码、MFA 和通行密钥。",
       "passkeys": {
         "added": "通行密钥已添加。",
         "addFailed": "添加通行密钥失败。",
@@ -2368,10 +2402,12 @@
         "removed": "通行密钥已移除。",
         "removeFailed": "移除通行密钥失败。"
       },
+      "passwordContinue": "更改密码",
       "passwordDescription": "修改你的账户密码。修改后需重新登录。",
       "passwordTitle": "密码",
       "permissions": {
         "customPermission": "自定义权限",
+        "granted": "已授予",
         "manage_all_assets": {
           "description": "编辑、删除和修改任何资源的元数据。",
           "label": "管理所有资源"
@@ -2392,6 +2428,7 @@
           "description": "创建、编辑和停用用户账户。",
           "label": "管理用户"
         },
+        "notGranted": "未授予",
         "view_all_assets": {
           "description": "浏览所有资源库中的照片和媒体。",
           "label": "查看所有资源"
@@ -2401,33 +2438,34 @@
           "label": "查看自己的资源"
         }
       },
-      "permissionsSubtitle": "根据你的角色分配给账户的权限。",
+      "permissionsRole": "{{role}} 角色授予你账户的权限。",
       "permissionsTitle": "账户权限",
-      "profileInfo": "个人信息",
+      "profileInfo": "个人资料",
       "profileInfoHint": "更新你的显示名称和头像。用户名和角色由管理员管理。",
       "removeAvatar": "移除照片",
       "role": "角色",
       "saveError": "更新个人资料失败。",
       "securityDescription": "管理你的密码、认证方式和登录验证因子。",
       "securityTitle": "安全设置",
-      "title": "账户",
       "username": "用户名",
       "viewPermissions": "查看权限"
     },
-    "ai": "AI",
     "aiSettings": {
       "agentDescription": "配置 Agent 使用的服务端 LLM 提供方和凭据。",
       "agentEnabledLabel": "启用 Lumilio Agent",
       "agentTitle": "Lumilio Agent",
       "apiKey": "API Key",
-      "apiKeyConfigured": "已保存 API Key",
+      "apiKeyNotStored": "尚未保存 API 密钥。",
       "apiKeyPlaceholder": "输入新的 API Key",
+      "apiKeyStored": "已保存 API 密钥。",
       "baseUrl": "Base URL",
       "baseUrlDescription": "可选，用于覆盖兼容提供方的接口地址。",
       "baseUrlRequiredDescription": "当前提供方要求填写。",
+      "capabilityDescription": "它可以回答关于你的资源的问题，并帮你找到资源。没有它，资源库也能完整使用。",
+      "capabilityTitle": "助手能做什么",
       "clearStoredKey": "清除已保存的 API Key",
-      "hideApiKey": "隐藏 API Key",
       "loadError": "加载 AI 设置失败。",
+      "mlDescription": "选择已连接的 Lumen 节点可以读取你的资源中的哪些内容。没有节点时，浏览和按名称搜索仍然可用。",
       "mlTitle": "Lumen Intelligence",
       "modelName": "模型名称",
       "provider": "提供方",
@@ -2442,9 +2480,6 @@
         "qwen": "Qwen",
         "unset": "未设置"
       },
-      "saveError": "保存设置失败。",
-      "saveSuccess": "设置已保存。",
-      "showApiKey": "显示 API Key",
       "taskDescriptions": {
         "bioclip": "识别植物、动物等生物主题。",
         "face": "检测并归类可识别的人脸。",
@@ -2463,9 +2498,9 @@
       "validationError": "LLM 配置验证失败。",
       "validationSuccess": "LLM 配置验证成功。"
     },
-    "appearance": "外观",
     "appearanceSettings": {
       "description": "此设备的主题、语言和地区。",
+      "sectionTitle": "此设备",
       "theme": {
         "dark": "深色",
         "label": "主题",
@@ -2475,11 +2510,11 @@
     },
     "cloud": {
       "addCredential": "添加凭证",
-      "confirmDisconnect": "断开 {{name}}？进行中的导入将停止，你可以随时重新连接。",
-      "confirmRemove": "移除 {{name}}？将永久删除凭证和会话数据。已导入的照片保留在你的资源库中。",
       "connectCredential": "连接凭证",
-      "credentialMeta": "{{provider}} · {{identity}}",
       "disconnect": "断开",
+      "disconnectBody": "正在进行的导入会停止，之后可以重新连接。",
+      "disconnectConfirm": "断开 {{name}}",
+      "disconnectTitle": "断开 {{name}}？",
       "empty": "尚未配置云凭证。",
       "errors": {
         "createFailed": "创建云凭证失败。",
@@ -2493,8 +2528,8 @@
       "fields": {
         "label": "标签"
       },
+      "loadError": "无法加载已保存的凭据。",
       "messages": {
-        "challengeRequired": "验证码已发送到你的手机。",
         "connected": "云凭证已连接。",
         "disconnected": "云凭证已断开。",
         "reconnected": "云凭证已重新连接。",
@@ -2508,9 +2543,13 @@
       "providerDescription": "选择要连接的云服务。之后新增其他 provider 时也会从这里进入。",
       "providerFormDescription": "输入该 provider 需要的认证信息来连接账号。",
       "providerFormTitle": "添加 {{provider}} 凭证",
+      "providersError": "无法加载云服务商。",
       "providerTitle": "选择云服务",
       "reconnect": "重新连接",
       "remove": "移除",
+      "removeBody": "这会永久删除该凭据及其会话数据。已导入的资源仍保留在其资源库中。",
+      "removeConfirm": "移除 {{name}}",
+      "removeTitle": "移除 {{name}}？",
       "savedTitle": "已保存凭证",
       "status": {
         "connected": "已连接",
@@ -2519,17 +2558,25 @@
         "pendingChallenge": "需要验证",
         "unknown": "未知"
       },
-      "title": "云导入",
       "verify": "验证",
       "verifyDescription": "完成 {{name}} 的验证。",
       "verifyTitle": "需要验证"
     },
-    "errorFallback": "出了点问题",
     "language": "语言",
-    "pageDescriptions": {
-      "ai": "配置模型提供方和机器学习功能。",
-      "appearance": "调整语言、地区、主题和布局偏好。",
-      "server": "查看资源库范围、健康检查和运行时详情。"
+    "nav": {
+      "about": "关于",
+      "account": "账户",
+      "appearance": "外观",
+      "assistant": "助手",
+      "cloudImport": "云导入",
+      "library": "内容",
+      "lumen": "Lumen 智能",
+      "personal": "个人",
+      "processing": "处理",
+      "server": "服务器",
+      "serverGroup": "服务器",
+      "storage": "存储",
+      "users": "用户"
     },
     "region": "地区",
     "regionOptions": {
@@ -2541,16 +2588,15 @@
       "save": "保存",
       "saved": "更改已保存",
       "saveFailed": "保存失败",
-      "saving": "正在保存更改...",
-      "unsavedCareful": "注意，你有未保存的更改。"
+      "unsaved": "有尚未保存的更改。"
     },
-    "server": "服务器",
     "serverSettings": {
       "backup": {
         "confirmDelete": "确定删除此备份吗？",
-        "confirmNo": "取消",
+        "confirmDeleteBody": "{{name}} 将从备份文件夹中移除，此操作无法撤销。",
         "confirmRestore": "确定用此备份替换当前数据库吗？",
-        "confirmYes": "确认",
+        "confirmRestoreBody": "数据库将被替换为 {{name}}，服务器会重新启动。当前数据库会保留一个还原点。",
+        "createdColumn": "创建时间",
         "createNow": "立即备份",
         "delete": "删除",
         "deleteFailed": "删除失败。",
@@ -2562,16 +2608,21 @@
         "intervalHours": "{{hours}} 小时",
         "intervalLabel": "备份间隔",
         "keepLastLabel": "保留最近备份数",
+        "listDescription": "最新的在前。还原会替换当前数据库。",
         "listFailed": "无法加载备份列表。已有备份可能仍然存在；请先重试，再创建或恢复备份。",
         "listTitle": "可用备份",
+        "nameColumn": "备份",
         "queued": "备份已加入队列，完成后会显示在下方。",
         "refresh": "刷新",
         "restore": "恢复",
         "restoreDisconnect": "服务器正在重启以应用恢复操作，本页面会自动重新连接。",
         "restoreFailed": "恢复失败，数据库已回滚到之前的状态。",
-        "restorePoint": "恢复点",
+        "restorePointName": "还原点",
         "restoring": "正在恢复，完成后应用将重新加载。",
-        "title": "数据库备份"
+        "sizeColumn": "大小",
+        "snapshotName": "快照",
+        "title": "数据库备份",
+        "versionColumn": "版本"
       },
       "booleanValues": {
         "false": "否",
@@ -2597,9 +2648,25 @@
       },
       "healthCheckDescription": "控制应用程序检测服务器健康状态的频率。较低的数值会更频繁地更新，但可能增加网络使用量。",
       "healthCheckInterval": "健康检查间隔",
-      "presets": "预设值：",
       "refresh": "刷新",
       "reset": "重置",
+      "runtimeFields": {
+        "acme_certificate_expires_at": "证书到期时间",
+        "acme_certificate_hostname": "证书主机名",
+        "acme_certificate_status": "证书状态",
+        "acme_last_managed_at": "证书上次管理时间",
+        "current_browser_origin": "此浏览器的来源",
+        "environment": "环境",
+        "hardware_accel": "硬件加速",
+        "log_level": "日志级别",
+        "lumen_discovery_enabled": "Lumen 发现",
+        "passkey_available": "此处可用通行密钥",
+        "passkey_enabled": "已启用通行密钥",
+        "repository_scan_interval_seconds": "资源库扫描间隔（秒）",
+        "server_listen": "监听地址",
+        "storage_location": "默认存储位置",
+        "tls_mode": "TLS 模式"
+      },
       "runtimeInfoDescription": "当前生效的服务器配置。请在 TOML 中修改这些值并重启服务器。",
       "runtimeInfoLoadError": "运行时配置暂时不可用。",
       "runtimeInfoTitle": "运行时配置",
@@ -2609,48 +2676,42 @@
       "workingRepositoryHint": "素材、首页、地图、统计、上传和 ML 索引工具在支持资源库过滤时都会默认使用这个范围。",
       "workingRepositoryUnavailable": "资源库选项暂时不可用。"
     },
-    "title": "设置",
     "users": {
       "active": "活跃",
+      "activeHint": "停用的账户无法登录。",
       "adminOnly": "只有管理员可以管理用户。",
-      "albumCount_one": "{{count}} 个相册",
-      "albumCount_other": "{{count}} 个相册",
-      "assetCount_one": "{{count}} 个资源",
-      "assetCount_other": "{{count}} 个资源",
-      "avatarPhoto": "头像照片",
       "changeAvatar": "更换照片",
       "chooseAvatar": "选择照片",
-      "clearedPasskeys": "通行密钥已清除",
-      "clearedTotp": "身份验证器已清除",
       "createdAt": "创建时间",
       "displayName": "显示名称",
       "displayNameHint": "显示名称支持多种语言，且不超过 64 个字符。",
-      "editHint": "更新此用户的资料、角色和账户状态。",
-      "editTitle": "个人信息",
+      "empty": "还没有任何账户。",
       "inactive": "非活跃",
-      "lastLogin": "最后登录",
+      "lastLogin": "上次登录",
+      "lastSignIn": "上次登录",
       "listHint": "选择账户以查看资料、角色和访问设置。",
       "listTitle": "用户目录",
       "loadError": "加载用户列表失败。",
+      "nameColumn": "名称",
       "neverLoggedIn": "从未登录",
-      "pageDescription": "查看并管理用户账户和访问权限。",
       "removeAvatar": "移除照片",
       "resetAccess": "重置访问权限",
+      "resetAccessConfirm": "重置 {{name}} 的访问权限",
+      "resetAccessConfirmTitle": "重置 {{name}} 的访问权限？",
       "resetAccessError": "重置访问权限失败。",
       "resetAccessHint": "生成临时密码并清除此用户的所有 MFA 验证因子。",
       "resetAccessPanelBody": "请通过安全渠道一次性分享此密码。通行密钥、TOTP 和恢复码已被清除。",
       "resetAccessPanelTitle": "临时密码",
       "resetAccessScope": "当账户所有者失去所有登录因子的访问权限时使用。",
-      "resetAccessSelfHint": "请前往账户设置中的修改密码功能操作你自己的账户。",
-      "resetAccessSuccess": "临时访问凭证已生成，请通过安全渠道一次性分享。",
       "resetAccessTitle": "重置访问权限",
       "resetAccessUnavailable": "你不能对自己的账户执行此操作。",
       "role": "角色",
+      "roleAdmin": "管理员",
+      "roleUser": "用户",
       "save": "保存用户",
       "saved": "用户信息已更新。",
       "saveError": "更新用户信息失败。",
       "status": "状态",
-      "title": "用户管理",
       "username": "用户名",
       "usernameHint": "3–32 个字符，以字母开头。允许小写字母、数字、点、下划线和连字符。"
     }
@@ -2745,42 +2806,70 @@
       }
     }
   },
-  "sidebar": {
-    "assets": "资源库",
-    "closeMenu": "关闭菜单",
-    "collections": "合集",
-    "home": "首页",
-    "music": "音乐",
-    "openMenu": "打开菜单",
-    "settings": "设置",
-    "status": {
-      "label": "状态",
-      "offline": "离线",
-      "online": "在线"
+  "shell": {
+    "account": {
+      "account": "账户",
+      "appearance": "外观",
+      "fallbackName": "账户",
+      "signOut": "退出登录",
+      "theme": "主题",
+      "themeDark": "深色",
+      "themeLight": "浅色",
+      "themeSystem": "跟随系统"
     },
-    "storage": "存储",
-    "studio": "工作室",
-    "theme": {
-      "useDark": "使用深色模式",
-      "useLight": "使用浅色模式"
+    "breadcrumb": {
+      "label": "面包屑导航"
+    },
+    "nav": {
+      "albums": "相册",
+      "assets": "资源",
+      "collections": "合集",
+      "events": "事件",
+      "explore": "探索",
+      "favourites": "收藏",
+      "folders": "文件夹",
+      "label": "主导航",
+      "music": "音乐",
+      "people": "人物",
+      "places": "地点",
+      "settings": "设置",
+      "tags": "标签",
+      "trash": "回收站",
+      "utilities": "工具"
+    },
+    "openMenu": "打开菜单",
+    "search": {
+      "assets": "搜索资源",
+      "music": "搜索音乐"
+    },
+    "status": {
+      "needsAttention_other": "{{count}} 项资源需要处理",
+      "processing_other": "正在处理 {{count}} 项资源",
+      "processingActive": "正在处理资源",
+      "unreachable": "无法连接服务器",
+      "upToDate": "已是最新"
     },
     "upload": "上传"
+  },
+  "sidebar": {
+    "collections": "合集",
+    "home": "首页"
   },
   "storagePanel": {
     "action": {
       "addRepository": "添加资源库",
       "cancelVerification": "取消扫描",
       "cloudSources": "云来源",
+      "details": "",
       "detectDuplicates": "检测重复项",
       "rebuild": "重建位置",
       "reconnect": "重新连接",
-      "reconnectHint": "它的文件夹已被移动或磁盘已重新挂载。请选择现在存放它的文件夹；不会移动任何内容。",
       "reconnectLocation": "重新连接存储位置",
-      "reconnectLocationHint": "请选择现在存放该存储位置及其资源库的文件夹；不会移动任何内容。",
       "recovery": "恢复清单",
       "remove": "从流明集中移除",
       "removeLocation": "移除存储位置",
       "rename": "重命名资源库",
+      "reviewMissing": "",
       "scan": "立即扫描",
       "stacks": "检测堆叠",
       "supportBundle": "下载支持包",
@@ -2793,29 +2882,84 @@
       "verify": "扫描"
     },
     "actionsFor": "{{name}} 的操作",
+    "activity": {
+      "adoptPrimaryRepository": "",
+      "adoptPrimaryRepositoryPlain": "",
+      "authorizeStorageLocation": "",
+      "authorizeStorageLocationPlain": "",
+      "createRepository": "",
+      "createRepositoryPlain": "",
+      "createStorageLocation": "",
+      "createStorageLocationPlain": "",
+      "emptyTrash": "",
+      "failed": "",
+      "label": "",
+      "openRepository": "",
+      "openRepositoryPlain": "",
+      "reconnectRepository": "",
+      "reconnectRepositoryPlain": "",
+      "reconnectStorageLocation": "",
+      "reconnectStorageLocationPlain": "",
+      "recoveryItemDeleted": "",
+      "refused": "",
+      "registerRepositoryCopy": "",
+      "registerRepositoryCopyPlain": "",
+      "removeMissing": "",
+      "removeRepository": "",
+      "removeRepositoryPlain": "",
+      "removeStorageLocation": "",
+      "removeStorageLocationPlain": "",
+      "renameRepository": "",
+      "renameRepositoryPlain": "",
+      "restoreAssets": "",
+      "showAll_other": "",
+      "showFewer": "",
+      "studioReassociated": "",
+      "switchDefaultStorageLocation": "",
+      "switchDefaultStorageLocationPlain": "",
+      "trashAssets": "",
+      "trashHoldReleased": "",
+      "unknown": "",
+      "updateRepositoryLocation": "",
+      "updateRepositoryLocationPlain": ""
+    },
+    "attention": {
+      "generic": "",
+      "identityError": "",
+      "identityErrorHint": "",
+      "lowSpace": "",
+      "lowSpaceHint": "",
+      "offline": "",
+      "offlineHint": "",
+      "readOnly": "",
+      "readOnlyHint": "",
+      "recoveryRequired": "",
+      "recoveryRequiredHint": ""
+    },
     "audit": {
-      "action": "操作",
-      "actor": "操作者",
       "empty": "尚无生命周期操作记录。",
       "loadFailed": "生命周期历史加载失败。",
-      "result": "结果",
-      "target": "对象",
       "time": "时间"
     },
     "authorize": "授权存储位置",
     "authorizeNativeOnly": "授权存储位置需要使用 Lumilio 桌面应用。",
     "cancelVerificationFailed": "无法取消扫描。",
     "cancelVerificationSuccess": "已为 {{name}} 请求取消扫描。",
+    "capacity": {
+      "free": "",
+      "total": "",
+      "used": ""
+    },
+    "capacityBar": "",
     "capacityUnknownShort": "当前无法获取容量信息。",
     "capacityValue": "{{available}} 可用 / 共 {{total}}",
     "column": {
-      "actions": "操作",
       "assets": "资产",
-      "available": "可用空间",
-      "name": "资源库",
-      "state": "状态",
-      "storage": "存储",
-      "verification": "扫描"
+      "lastScan": "",
+      "name": "资源库"
+    },
+    "details": {
+      "description": ""
     },
     "detectDuplicatesCompleted": "已在 {{name}} 完成重复扫描：发现 {{groups}} 组。",
     "detectDuplicatesFailed": "无法完成重复检测。",
@@ -2823,25 +2967,27 @@
     "inspector": {
       "assets": "资产",
       "available": "容量",
+      "filesystem": "",
       "mountPath": "挂载点",
       "recovery": "恢复",
-      "recoveryHeld_other": "{{count}} 个在回收站中保留",
       "recoveryItems_other": "{{count}} 个文件等待决定",
       "repository": "资源库",
       "state": "状态",
       "storage": "存储",
+      "trashHeld": "",
+      "trashSize": "",
       "verification": "扫描",
       "withheld": "{{action}}已被暂停"
     },
     "kind": {
       "external": "外部"
     },
+    "lastScan": {
+      "never": ""
+    },
     "loadFailed": "无法加载存储视图。",
     "locationActions": "{{name}} 的操作",
     "maintenance": "维护",
-    "menuDanger": "危险操作",
-    "menuRepository": "资源库",
-    "menuVerification": "扫描",
     "moreActions": "更多存储操作",
     "pendingHostActions_other": "有 {{count}} 个存储请求正在等待桌面应用批准。",
     "recovery": {
@@ -2856,10 +3002,15 @@
         "trash": "回收站",
         "unknown": "未知文件"
       },
+      "column": {
+        "file": "",
+        "kept": "",
+        "size": ""
+      },
       "confirmDelete": "删除文件",
-      "delete": "删除",
       "deleted": "已删除 {{name}}。",
       "deleteItem": "删除 {{name}}",
+      "deleteTitle": "",
       "deleteWarning": "要从磁盘中删除 {{name}} 吗？此操作无法撤销。如果你可能还需要它，请先导出。",
       "disposition": {
         "ambiguous": "需要审核",
@@ -2877,13 +3028,27 @@
       "intro": "{{name}} 从先前的登记中带来的文件。在你做出决定之前，这里的内容不会被删除或过期。",
       "loadFailed": "无法加载恢复清单。",
       "none": "无",
-      "receiptLine": "{{event}} · {{at}}",
-      "receipts": "回执",
+      "receipt": "",
+      "receiptNumbered": "",
       "title": "恢复清单"
     },
     "removeBlocked": "请先移除其下的资源库。",
-    "repositoryCount_one": "{{count}} 个资源库",
-    "repositoryCount_other": "{{count}} 个资源库",
+    "scanMode": {
+      "manual": "",
+      "periodic": "",
+      "settle": "",
+      "startup": "",
+      "watcher": ""
+    },
+    "scanStatus": {
+      "cancelled": "",
+      "completed": "",
+      "failed": "",
+      "offline": "",
+      "queued": "",
+      "sweeping": "",
+      "walking": ""
+    },
     "state": {
       "available": "可用",
       "identityError": "身份不匹配",
@@ -2915,7 +3080,6 @@
     },
     "title": "存储",
     "trashHeld_other": "{{count}} 个保留",
-    "trashSummary": "文件数：{{files}} · {{bytes}}",
     "unlinked": {
       "description": "它们的存储位置未在此注册。文件未被改动；重新连接或定位后即可恢复访问。",
       "title": "没有存储位置的资源库"
@@ -2942,7 +3106,6 @@
       "title": "扫描历史"
     },
     "view": {
-      "browse": "浏览",
       "history": "历史"
     }
   },
@@ -3150,6 +3313,23 @@
       "weight": "字重"
     },
     "title": "工作室"
+  },
+  "ui": {
+    "cancel": "取消",
+    "clear": "清除",
+    "close": "关闭",
+    "confirm": "确认",
+    "edit": "编辑",
+    "hidePassword": "隐藏密码",
+    "loading": "加载中",
+    "more": "更多",
+    "next": "下一个",
+    "noResults": "没有结果",
+    "previous": "上一个",
+    "required": "必填",
+    "save": "保存",
+    "showPassword": "显示密码",
+    "stepOf": "第 {{current}} 步，共 {{total}} 步"
   },
   "upload": {
     "FileUploadProgress": {

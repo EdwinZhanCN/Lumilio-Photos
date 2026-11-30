@@ -123,9 +123,7 @@
       "loading_assets": "Loading assets...",
       "loading_more_data": "Loading more data to find the asset...",
       "locating_asset": "Locating asset...",
-      "title": "Assets",
-      "title_one": "{{count}} photo",
-      "title_other": "{{count}} photos"
+      "title": "Assets"
     },
     "assetsPageHeader": {
       "actions": {
@@ -705,7 +703,6 @@
       "verifyPrompt": "Enter the 6-digit code from your authenticator app for {{name}}.",
       "verifyTitle": "Two-factor authentication"
     },
-    "logout": "Logout",
     "mfa": {
       "backToSettings": "Back to settings",
       "confirmSetup": "Confirm account security",
@@ -927,9 +924,8 @@
   "collections": {
     "album": "Album",
     "albumDetails": {
-      "albumCode": "ALBUM #{{id}}",
       "bioClip": {
-        "action": "Field guide recognition",
+        "action": "Run field guide recognition",
         "badge": "Field guide",
         "error": "Failed to queue field guide recognition.",
         "running": "Queueing...",
@@ -940,93 +936,122 @@
         "removeFromAlbum": {
           "confirmMessage_one": "{{count}} selected asset will be removed from this album. Original assets remain in their Repository.",
           "confirmMessage_other": "{{count}} selected assets will be removed from this album. Original assets remain in their Repositories.",
-          "confirmTitle": "Remove selected items from this album?",
-          "error": "Failed to remove items from album.",
+          "confirmTitle": "Remove selected assets from this album?",
+          "error": "Failed to remove assets from album.",
           "label": "Remove from this album",
-          "success_one": "Removed {{count}} item from this album.",
-          "success_other": "Removed {{count}} items from this album."
+          "success_one": "Removed {{count}} asset from this album.",
+          "success_other": "Removed {{count}} assets from this album."
         }
       },
-      "createdAtLabel": "Created",
+      "created": "Created {{date}}.",
+      "delete": "Delete album",
+      "deleteConfirm": "Delete {{name}}",
+      "deleteDescription": "The album is removed. Its assets stay in their Repositories.",
+      "deleteTitle": "Delete {{name}}?",
+      "editDetails": "Edit details",
       "fallbackName": "Album",
-      "itemsCount_one": "{{count}} item",
-      "itemsCount_other": "{{count}} items",
+      "loadError": "This album could not be loaded.",
+      "nameRequired": "An album needs a name.",
+      "rename": "Album name",
+      "renameError": "The album could not be renamed.",
       "shareAction": "Share"
     },
     "albumForm": {
       "editTitle": "Edit album",
       "save": "Save changes",
-      "saveError": "Failed to save album.",
-      "saving": "Saving..."
+      "saveError": "The album could not be saved."
     },
     "albums": "Albums",
-    "coverAlt": "Album cover image",
-    "coverAltWithName": "Cover image for album {{albumName}}",
+    "albumsLoadError": "Albums could not be loaded.",
     "createModal": {
       "actions": {
-        "create": "Create album",
-        "creating": "Creating..."
+        "create": "Create album"
       },
       "coverPicker": {
-        "title": "Pick a photo"
+        "title": "Choose a cover"
       },
       "fields": {
         "bioAlbum": {
-          "hint": "Enable BioCLIP Species Recognition for photos added to this album.",
+          "hint": "Identify species in assets added to this album with BioCLIP Species Recognition.",
           "label": "Field guide"
         },
         "cover": {
           "change": "Change cover",
-          "choose": "Choose a cover photo",
-          "label": "Album cover",
-          "requiredHint": "Required for new albums",
-          "selectedAlt": "Selected cover image"
+          "choose": "Choose a cover",
+          "label": "Cover",
+          "requiredHint": "A new album needs a cover."
         },
         "description": {
           "label": "Description",
-          "placeholder": "Describe this collection..."
+          "placeholder": "What this album holds."
         },
         "name": {
           "label": "Album name",
-          "placeholder": "e.g. Summer Vacation 2024"
+          "placeholder": "For example, Summer 2024"
         }
       }
     },
-    "deleteModal": {
-      "confirm": "Delete collections",
-      "deleting": "Deleting...",
-      "description_one": "Are you sure you want to delete {{count}} selected album? This only removes the collection. Your photos remain in their Repository.",
-      "description_other": "Are you sure you want to delete {{count}} selected albums? This only removes the collections. Your photos remain in their Repositories.",
-      "title": "Delete albums"
-    },
-    "emptyAlbums": "No albums yet.",
-    "emptyFolders": "No folders yet.",
+    "emptyAlbums": "No albums yet",
+    "emptyAlbumsSentence": "Albums you make appear here, each with the cover you chose.",
+    "emptyFolders": "No folders yet",
     "emptyPeople": "No recognized people yet.",
     "folders": {
-      "empty": "No folders here yet. Uploads are organized automatically by date; folders appear once you add files directly into or scan an existing Repository.",
-      "itemCount_one": "{{count}} item",
-      "itemCount_other": "{{count}} items",
-      "root": "Root"
+      "assetsColumn": "Assets",
+      "empty": "Uploads are filed by date, so folders appear when you add files to a Repository directly or scan an existing one.",
+      "hideSubfolders": "Hide subfolders of {{name}}",
+      "loadError": "Folders could not be loaded.",
+      "nameColumn": "Folder",
+      "noSubfolders": "No subfolders.",
+      "root": "Root",
+      "showSubfolders": "Show subfolders of {{name}}",
+      "subfolders": "Subfolders",
+      "subfoldersError": "Subfolders could not be loaded."
     },
-    "itemsCount_one": "{{count}} item",
-    "itemsCount_other": "{{count}} items",
+    "insights": {
+      "barColumn": "Relative",
+      "bodies": {
+        "empty": "No asset records its camera and lens yet.",
+        "name": "Camera",
+        "sentence": "The camera and lens pairs you use most.",
+        "title": "Bodies and lenses"
+      },
+      "countColumn": "Assets",
+      "focalLengths": {
+        "empty": "No asset records its focal length yet.",
+        "name": "Focal length",
+        "sentence": "The focal lengths you shoot at most.",
+        "title": "Focal lengths"
+      },
+      "focalLengthValue": "{{value}} mm",
+      "hours": {
+        "empty": "No asset records the time it was taken yet.",
+        "name": "Hour",
+        "sentence": "The hours of the day you take pictures.",
+        "title": "Hours"
+      },
+      "loadError": "These figures could not be loaded.",
+      "unknown": "Unknown",
+      "years": {
+        "empty": "No asset records the year it was taken yet.",
+        "name": "Year",
+        "sentence": "How many assets each year holds.",
+        "title": "Years"
+      }
+    },
     "messages": {
-      "createError": "Failed to create album.",
-      "deleteError": "Failed to delete albums",
-      "deleteSuccess": "Albums deleted successfully",
-      "loadAlbumsError": "Failed to load albums: {{message}}",
-      "loadPeopleError": "Failed to load people: {{message}}",
-      "loadPlacesError": "Places could not be loaded."
+      "createError": "The album could not be created.",
+      "deleteError": "The album could not be deleted.",
+      "deleteSuccess": "Album deleted.",
+      "loadPeopleError": "Failed to load people: {{message}}"
     },
-    "newAlbum": "New Album",
+    "newAlbum": "New album",
     "places": {
-      "empty": "No places with location data yet.",
-      "mapView": "Map",
-      "mapViewTitle": "Places Map",
-      "unknown": "Unknown place"
+      "mapViewTitle": "Places Map"
+    },
+    "scope": {
+      "label": "Repository scope"
     },
     "sections": {
-      "albums": "Albums",
       "folders": "Folders",
       "people": "People",
       "places": "Places",
@@ -1034,10 +1059,24 @@
       "utilities": "Utilities"
     },
     "tags": {
-      "empty": "No tags found.",
+      "byAnalysis": "Added by image analysis.",
+      "byYou": "Added by you.",
+      "countColumn": "Assets",
+      "empty": "Tags you add to assets, and tags image analysis finds, appear here.",
+      "emptyTitle": "No tags yet",
+      "filteredEmptySentence": "No tag fits this search.",
+      "filteredEmptyTitle": "No tags match",
+      "limited": "Showing the first {{limit}} tags. Search to narrow them.",
+      "loadError": "Tags could not be loaded.",
+      "nameColumn": "Tag",
+      "searchLabel": "Search tags",
       "searchPlaceholder": "Search tags",
+      "section": "All tags",
+      "sectionSentence": "Words that describe your assets, added by you or by image analysis. Choose one to see its assets.",
       "sourceAI": "AI",
       "sourceAll": "All",
+      "sourceColumn": "Source",
+      "sourceLabel": "Tag source",
       "sourceManual": "Manual"
     },
     "title": "Collections",
@@ -1045,40 +1084,61 @@
     "utilities": {
       "classifiers": {
         "documents": {
+          "sentence": "Assets that image analysis found to be documents.",
           "title": "Documents"
         },
         "illustration": {
-          "title": "Illustration"
+          "sentence": "Assets that image analysis found to be drawings or illustrations.",
+          "title": "Illustrations"
         },
         "receipts": {
+          "sentence": "Assets that image analysis found to be receipts.",
           "title": "Receipts"
         }
       },
+      "countColumn": "Count",
       "duplicates": {
+        "sentence": "Sets of assets that look like the same picture.",
         "title": "Duplicates"
+      },
+      "edited": {
+        "sentence": "Assets you edited in Studio.",
+        "title": "Edited"
+      },
+      "insights": {
+        "sentence": "How, when, and with what you shoot.",
+        "title": "Insights"
       },
       "liked": {
         "bulkActions": {
           "unlike": {
-            "confirmMessage_one": "This will remove {{count}} asset from Liked.",
-            "confirmMessage_other": "This will remove {{count}} assets from Liked.",
-            "confirmTitle": "Remove from Liked?",
-            "label_one": "Remove {{count}} from Liked",
-            "label_other": "Remove {{count}} from Liked"
+            "confirmMessage_one": "This will remove {{count}} asset from Favourites.",
+            "confirmMessage_other": "This will remove {{count}} assets from Favourites.",
+            "confirmTitle": "Remove from Favourites?",
+            "label_one": "Remove {{count}} from Favourites",
+            "label_other": "Remove {{count}} from Favourites"
           }
         },
         "messages": {
-          "unlikeError": "Failed to remove selected assets from Liked.",
-          "unlikeSuccess_one": "Removed {{count}} asset from Liked.",
-          "unlikeSuccess_other": "Removed {{count}} assets from Liked."
+          "unlikeError": "Failed to remove selected assets from Favourites.",
+          "unlikeSuccess_one": "Removed {{count}} asset from Favourites.",
+          "unlikeSuccess_other": "Removed {{count}} assets from Favourites."
         },
-        "title": "Liked"
+        "title": "Favourites"
       },
+      "section": "Views",
+      "sectionSentence": "Ways of looking at your assets that the library works out for you.",
       "sharedLinks": {
-        "title": "Shared Links"
+        "sentence": "Links that let other people see your assets.",
+        "title": "Shared links"
       },
-      "trash": {
-        "title": "Trash"
+      "units": {
+        "assets_one": "{{count}} asset",
+        "assets_other": "{{count}} assets",
+        "links_one": "{{count}} link",
+        "links_other": "{{count}} links",
+        "sets_one": "{{count}} set",
+        "sets_other": "{{count}} sets"
       }
     }
   },
@@ -1126,13 +1186,10 @@
     "retry": "Retry",
     "save": "Save",
     "select": "Select",
-    "selected_one": "{{count}} selected",
-    "selected_other": "{{count}} selected",
     "share": "Share",
     "undo": "Undo",
     "unknown": "Unknown",
-    "uploaded": "Uploaded",
-    "viewAll": "View All"
+    "uploaded": "Uploaded"
   },
   "delete": {
     "confirm": "Move to Trash",
@@ -1297,7 +1354,6 @@
   },
   "home": {
     "errors": {
-      "featuredLoadFailed": "Failed to load featured assets: {{message}}",
       "unknown": "Unknown error"
     },
     "map": {
@@ -1307,35 +1363,7 @@
       "loadedStatusTotal": " / Total {{totalCount}}",
       "loading": "Loading map data...",
       "placesCount_one": "{{count}} place",
-      "placesCount_other": "{{count}} places",
-      "title": "Spacetime Trail"
-    },
-    "stats": {
-      "cameraLens": {
-        "empty": "No camera and lens data available",
-        "title": "Popular Camera and Lens Combinations"
-      },
-      "error": "Failed to load statistics: {{error}}",
-      "focalLength": {
-        "empty": "No focal length data available",
-        "title": "Popular Focal Lengths"
-      },
-      "heatmap": {
-        "empty": "No activity data available",
-        "title": "Shooting Activity Heatmap"
-      },
-      "timeDistribution": {
-        "blue": "Blue Hour",
-        "golden": "Golden Hour",
-        "sunrise": "Sunrise",
-        "sunset": "Sunset",
-        "title": "Shooting Time Distribution"
-      },
-      "unknown": "Unknown"
-    },
-    "tabs": {
-      "gallery": "Gallery",
-      "stats": "Stats"
+      "placesCount_other": "{{count}} places"
     }
   },
   "ledger": {
@@ -1537,6 +1565,7 @@
         "description": "Choose a direct child of the configured default Storage Location. Arbitrary server paths are not accepted.",
         "empty": "No direct-child folders were found in the default Storage Location.",
         "emptyWritable": "Empty and writable",
+        "found": "Found by your create",
         "identityError": "Identity already registered",
         "invalidMarker": "Invalid Repository marker",
         "mountPoint": "mounted",
@@ -1577,20 +1606,14 @@
       "createTitle": "Add Repository",
       "createWizard": {
         "advancedFolder": "Advanced: storage folder",
-        "details": "Details",
         "detailsDescription": "Choose the name shown in Lumilio. The storage folder follows it unless you customize the folder below.",
         "detailsTitle": "Name the Repository",
-        "layout": "Storage layout",
         "layoutDescription": "This controls the on-disk layout for future imports and cannot be changed after creation.",
         "layoutTitle": "Choose how new files are placed",
-        "location": "Storage Location",
         "locationDescription": "A Storage Location is an authorized parent location. Lumilio creates this Repository as its direct child.",
         "locationTitle": "Choose a Storage Location",
-        "progress": "Creation progress",
-        "review": "Review",
         "reviewDescription": "Confirm the Repository identity and its permanent storage layout before creating it.",
-        "reviewTitle": "Review and create",
-        "stepCount": "Step {{current}} of {{total}}"
+        "reviewTitle": "Review and create"
       },
       "detectStacksCompleted_one": "Detected {{count}} stack for {{name}}.",
       "detectStacksCompleted_other": "Detected {{count}} stacks for {{name}}.",
@@ -1624,9 +1647,6 @@
         "riskHint": "Desktop chose a folder that Lumilio reviewed. Acknowledge its risks here, or in Desktop, to continue; nothing is written until then.",
         "send": "Send to Desktop",
         "sendAgain": "Send again",
-        "stepApprove": "Desktop approval",
-        "stepResult": "Result",
-        "stepSend": "Send request",
         "unknownActor": "Unknown administrator",
         "updateLocation": "Use as moved original",
         "waiting": "Waiting for Desktop approval",
@@ -1680,14 +1700,15 @@
       "scanQueued": "Scan queued for {{name}}. You can keep using Lumilio while it runs.",
       "storageLocationEmpty": "No writable location",
       "storageLocationError": "Storage Locations are unavailable.",
+      "storageLocationFolder": "Folder",
       "storageLocationHint": "A Storage Location can contain multiple Repositories. Authorize external Storage Locations in the Desktop Control Panel.",
       "storageLocationLabel": "Storage Location",
-      "storageLocationLoading": "Loading locations…",
       "storageLocationRemove": "Remove",
       "storageLocationRemoveConfirmation": "Remove \"{{name}}\" from Lumilio? Its folder, .lumilioroot marker, and every file on disk will be preserved.",
       "storageLocationRemoved": "Storage Location removed from Lumilio.",
       "storageLocationRemoveFailed": "Storage Location could not be removed.",
       "storageLocationRemoveTitle": "Remove Storage Location",
+      "storageLocationRepositories": "Repositories",
       "storageLocationRepositoryCount_one": "{{count}} Repository",
       "storageLocationRepositoryCount_other": "{{count}} Repositories",
       "storageStrategy": {
@@ -1703,9 +1724,6 @@
       "uploadBlockedReasons": "Upload unavailable: {{reasons}}",
       "uploadEligible": "Ready for upload"
     }
-  },
-  "map": {
-    "noLocationData": "No location data available"
   },
   "monitor": {
     "adminOnlyDescription": "Processing activity and runtime diagnostics are only available to administrators.",
@@ -1772,6 +1790,25 @@
       "completed": "Completed deliveries",
       "discarded": "Discarded deliveries"
     },
+    "diagnostics": {
+      "attempt": "Attempt {{current}} of {{max}}",
+      "attention": "Errors",
+      "averageLatency": "Average wait",
+      "averageRuntime": "Average work time",
+      "copied": "Copied",
+      "copy": "Copy error",
+      "description": "Delivery attempts of the background queues. These are not file progress.",
+      "failed": "Diagnostics could not be read.",
+      "latest": "Latest activity",
+      "noMessage": "No error message was recorded.",
+      "noQueues": "No background queues have recorded work yet.",
+      "noSamples": "No recent error details were recorded.",
+      "otherQueue": "Other processing",
+      "queue": "Queue",
+      "remaining": "Remaining",
+      "review_one": "Review {{count}} error",
+      "review_other": "Review {{count}} errors"
+    },
     "ml": {
       "bioAlbumCoverage": "Bio album species coverage",
       "loadError": "Failed to load ML indexing stats.",
@@ -1793,34 +1830,35 @@
       }
     },
     "processing": {
-      "detail": {
-        "attempts_one": "{{count}} attempt",
-        "attempts_other": "{{count}} attempts",
-        "back": "Back to overview",
-        "done": "Done",
-        "failed": "Failed",
-        "failedItems": "Failed",
-        "lastActivity": "Last activity",
-        "more": "Show more",
-        "oldest": "Oldest waiting",
-        "queued": "Queued",
-        "queuedItems": "Waiting",
-        "retry": "Retry",
-        "retryAccepted_one": "{{count}} queued for retry",
-        "retryAccepted_other": "{{count}} queued for retry",
-        "retryAll": "Retry all failed",
-        "retryFailed": "Retry could not be started.",
-        "retrying": "Retrying",
-        "running": "Running",
-        "sources": "Requested by"
+      "attention": {
+        "description": "Files that did not finish, and what you can do about them.",
+        "label": "Needs attention"
       },
+      "checked": "Checked {{time}}",
+      "count": {
+        "both": "{{files}} and {{updates}}",
+        "files_one": "{{count}} file",
+        "files_other": "{{count}} files",
+        "updates_one": "{{count}} update",
+        "updates_other": "{{count}} updates"
+      },
+      "details": {
+        "assetId": "Asset ID",
+        "attempts": "Attempts",
+        "description": "Why this file did not finish.",
+        "lastAttempt": "Last attempt",
+        "reason": "Reason",
+        "stage": "Stage"
+      },
+      "detailsAction": "Details",
       "diagnostics": {
         "title": "Diagnostics"
       },
-      "groups": {
-        "catalog": "Catalog",
-        "media": "Media"
+      "empty": {
+        "sentence": "The Server returned no processing stages.",
+        "title": "No stages are reported."
       },
+      "itemsFailed": "The failed files could not be listed.",
       "line": {
         "failed_one": "{{count}} failed",
         "failed_other": "{{count}} failed",
@@ -1829,25 +1867,45 @@
         "running_one": "{{count}} running",
         "running_other": "{{count}} running"
       },
-      "overview": {
-        "catalog": "Catalog updates",
+      "moreFailed": "More failed files",
+      "pipeline": {
+        "description": "Each step a file or Catalog update passes through, and how much work is at each.",
         "failed": "Failed",
-        "inProgress": "In progress",
+        "label": "Pipeline",
         "lastActivity": "Last activity",
-        "mediaTotal": "Media",
-        "running": "Running now",
-        "title": "Overview"
+        "running": "Running",
+        "stage": "Stage",
+        "waiting": "Waiting"
       },
       "reasons": {
         "exhausted": "Failed after every retry",
         "failed": "Processing failed",
         "unsupported": "Format not supported"
       },
+      "refresh": "Refresh",
+      "retryAccepted_one": "{{count}} queued for retry",
+      "retryAccepted_other": "{{count}} queued for retry",
+      "retryAll": "Retry all",
+      "retryFailed": "Retry could not be started.",
+      "sentence": {
+        "attention_one": "{{what}} needs attention",
+        "attention_other": "{{what}} need attention",
+        "inProgress_one": "{{what}} is in progress",
+        "inProgress_other": "{{what}} are in progress",
+        "ok": "Everything is processed.",
+        "one": "{{first}}.",
+        "running": "Processing is under way.",
+        "two": "{{first}} and {{second}}.",
+        "waiting_one": "{{what}} is waiting",
+        "waiting_other": "{{what}} are waiting"
+      },
+      "showMore": "Show more",
       "sources": {
         "reindex": "Reindex",
         "reprocess": "Reprocess",
         "retry": "Retry"
       },
+      "stageFailed": "{{what}} failed.",
       "stages": {
         "analysis": "Analysis",
         "backup": "Backup",
@@ -1860,6 +1918,11 @@
         "thumbnails": "Thumbnails",
         "video": "Video"
       },
+      "stale": "Refresh failed. These numbers are from the last successful read.",
+      "state": {
+        "failing": "Failing",
+        "retrying": "Retrying {{what}}"
+      },
       "status": {
         "attention": "Needs attention",
         "idle": "Idle",
@@ -1867,24 +1930,28 @@
         "waiting": "Waiting",
         "working": "In progress"
       },
+      "title": "Processing",
       "units": {
+        "file_one": "{{count}} file",
+        "file_other": "{{count}} files",
         "files_one": "file",
         "files_other": "files",
         "repositories_one": "Repository",
         "repositories_other": "Repositories",
+        "repository_one": "{{count}} Repository",
+        "repository_other": "{{count}} Repositories",
+        "run_one": "{{count}} run",
+        "run_other": "{{count}} runs",
         "runs_one": "run",
         "runs_other": "runs",
+        "update_one": "{{count}} update",
+        "update_other": "{{count}} updates",
         "updates_one": "update",
         "updates_other": "updates"
-      }
+      },
+      "unreadable": "Processing could not be read."
     },
     "queueSummary": {
-      "copied": "Copied",
-      "copyError": "Copy error",
-      "details": "Details",
-      "emptyTitle": "Nothing needs attention",
-      "errorAttempt": "Attempt {{current}} / {{max}}",
-      "errorFallback": "No error message was recorded.",
       "errorStates": {
         "cancelled": "Stopped",
         "discarded": "Stopped",
@@ -1900,31 +1967,14 @@
         "rebuild_projection_batch": "Rebuild catalog projection",
         "scan_repository_batch": "Scan Repository batch",
         "transcode_media": "Prepare playable media",
-        "unknown": "Other background task · {{name}}"
+        "unknown": "Other background task {{name}}"
       },
-      "metrics": {
-        "attention": "Needs attention",
-        "averageLatency": "Avg total time",
-        "averageRuntime": "Avg work time",
-        "latestActivity": "Latest activity {{value}}",
-        "notEnoughData": "—",
-        "oldestRemaining": "Oldest remaining {{value}}",
-        "processed": "Processed",
-        "remaining": "Remaining",
-        "total": "Total"
-      },
-      "noErrorSamples": "No recent error details were recorded for this area.",
       "queues": {
         "catalog_macro": {
           "description": "Runs bounded catalog pipeline stages with shared resource limits.",
           "name": "Catalog processing"
-        },
-        "unknown": {
-          "name": "Other processing · {{name}}"
         }
       },
-      "reviewErrors_one": "Review {{count}} issue",
-      "reviewErrors_other": "Review {{count}} issues",
       "status": {
         "idle": "Idle",
         "needsAttention": "Needs attention",
@@ -1941,8 +1991,7 @@
         "minutesAgo_one": "{{count}} minute ago",
         "minutesAgo_other": "{{count}} minutes ago",
         "never": "never"
-      },
-      "title": "Processing activity"
+      }
     },
     "snapshot": {
       "missing": "No snapshot is available.",
@@ -1950,13 +1999,9 @@
       "stale": "Refresh failed. Showing the last successful snapshot; current state is unknown.",
       "updated": "Last success {{time}}"
     },
-    "stats": {
-      "fetchError": "Failed to fetch queue stats"
-    },
     "tabs": {
       "capabilities": "Capabilities",
-      "ml": "ML",
-      "queue": "Processing"
+      "ml": "ML"
     },
     "title": "System Status"
   },
@@ -2153,23 +2198,25 @@
     "home": "Home"
   },
   "navbar": {
-    "notifications": {
-      "clear": "Clear all messages",
-      "empty": "No messages yet.",
-      "markAllRead": "Mark all as read",
-      "title": "Message Center"
-    },
     "repository": {
       "all": "All Repositories",
       "unavailable": "Repository options unavailable"
     }
   },
   "notFound": {
-    "back": "Go back",
-    "description": "The address may be outdated or mistyped. Your Repositories and photos are still safe.",
-    "home": "Go to media",
-    "label": "Error 404",
+    "description": "The address may be outdated or mistyped.",
+    "home": "Go to Assets",
     "title": "This page does not exist"
+  },
+  "notifications": {
+    "clear": "Clear all",
+    "empty": "Nothing has happened yet.",
+    "markAllRead": "Mark all as read",
+    "seeAll": "See all",
+    "title": "Notifications",
+    "trigger": "Notifications",
+    "triggerUnread_one": "Notifications, {{count}} unread",
+    "triggerUnread_other": "Notifications, {{count}} unread"
   },
   "people": {
     "cover": {
@@ -2308,14 +2355,10 @@
   },
   "rootError": {
     "description": "Reload the application to recover. Your original photos and Repositories are not changed by this error.",
-    "home": "Return home",
-    "label": "Application error",
     "reload": "Reload application",
     "title": "Lumilio Photos could not continue"
   },
   "routes": {
-    "collections": "Collections",
-    "home": "Home",
     "settings": "Settings"
   },
   "search": {
@@ -2340,26 +2383,29 @@
       "noticesDescription": "Attribution and license texts for bundled Go, npm, and native dependencies.",
       "noticesTitle": "Third-party software notices",
       "openRepository": "Open Repository",
-      "pageDescription": "Review legal terms, open-source licenses, and project information.",
+      "productLabel": "Product",
       "projectDescription": "Source code, release history, and issue reporting.",
       "projectTitle": "Project",
       "read": "Read",
       "termsDescription": "Responsibilities, beta software risks, automated analysis, warranty, and liability.",
       "termsTitle": "Terms of Use",
-      "title": "About",
+      "versionDescription": "The build of Lumilio Photos this page belongs to.",
+      "versionLabel": "Version",
+      "versionTitle": "Version",
       "viewLicense": "View license",
       "viewNotices": "View notices"
     },
     "account": {
       "avatarPhoto": "Avatar photo",
+      "change": "Change",
       "changeAvatar": "Change photo",
       "chooseAvatar": "Choose photo",
       "displayName": "Display name",
       "displayNameHint": "Display names support multiple languages and stay under 64 characters.",
       "invalidProfileResponse": "Profile saved, but the server returned an invalid user payload.",
+      "manage": "Manage",
       "mfa": {
         "addPasskey": "Add Passkey",
-        "addPasskeyPrompt": "Add a passkey to sign in with your device's biometrics or security key.",
         "authenticatorAppTitle": "Authenticator App",
         "beginSetup": "Set up TOTP",
         "confirmDisable": "Disable TOTP",
@@ -2370,10 +2416,11 @@
         "disableError": "Failed to disable TOTP.",
         "enableButton": "Enable TOTP",
         "enabledBadge": "Enabled",
+        "enabledDescription": "A code from your authenticator app is asked for at every sign-in.",
         "enableError": "Failed to enable TOTP.",
-        "enrolled": "enrolled",
         "enrolledPasskeys": "Passkeys",
         "enrolledPasskeysHint": "Manage the passkey credentials registered to this account.",
+        "methodLabel": "Verification method",
         "noPasskeys": "No passkeys enrolled yet",
         "notConfigured": "Not configured yet. Secure your account with TOTP.",
         "notEnrolled": "Not enrolled",
@@ -2381,12 +2428,11 @@
         "passkeyDescription": "Use your device's native passkey flow for sign-in.",
         "passkeyLastUsed": "Last used",
         "passkeyLoadError": "Passkeys are temporarily unavailable.",
-        "passkeyRequiresTotp": "Enable an authenticator app (TOTP) first — a passkey can only be added on top of it.",
+        "passkeyRequiresTotp": "Enable an authenticator app (TOTP) first. A passkey can only be added on top of it.",
         "passkeySecurityHint": "Enter your password and a current authenticator code before changing passkeys.",
         "passkeySecurityTitle": "Confirm account security",
         "passkeyTitle": "Passkeys",
         "recoveryCodesTitle": "Recovery codes",
-        "recoveryRemaining": "recovery codes remaining",
         "regenerateButton": "Regenerate recovery codes",
         "regenerateError": "Failed to regenerate recovery codes.",
         "regenerateTitle": "Regenerate recovery codes",
@@ -2394,10 +2440,8 @@
         "remainingCodes_other": "{{count}} recovery codes remaining",
         "securityVerificationError": "Unable to verify account security.",
         "setupError": "Failed to start TOTP setup.",
-        "statusLoadError": "MFA status is temporarily unavailable.",
-        "totpCode": "Authenticator code"
+        "statusLoadError": "MFA status is temporarily unavailable."
       },
-      "pageDescription": "Manage your profile, password, MFA, and passkeys.",
       "passkeys": {
         "added": "Passkey added successfully.",
         "addFailed": "Failed to add passkey.",
@@ -2405,10 +2449,12 @@
         "removed": "Passkey removed successfully.",
         "removeFailed": "Failed to remove passkey."
       },
+      "passwordContinue": "Change password",
       "passwordDescription": "Change your account password. You will be signed out afterwards.",
       "passwordTitle": "Password",
       "permissions": {
         "customPermission": "Custom permission",
+        "granted": "Granted",
         "manage_all_assets": {
           "description": "Edit, delete, and modify metadata for any asset.",
           "label": "Manage All Assets"
@@ -2429,6 +2475,7 @@
           "description": "Create, edit, and deactivate user accounts.",
           "label": "Manage Users"
         },
+        "notGranted": "Not granted",
         "view_all_assets": {
           "description": "Browse all photos and media across Repositories.",
           "label": "View All Assets"
@@ -2438,33 +2485,34 @@
           "label": "View Own Assets"
         }
       },
-      "permissionsSubtitle": "Permissions assigned to your account based on your role.",
+      "permissionsRole": "Permissions assigned to your account by the {{role}} role.",
       "permissionsTitle": "Account Permissions",
-      "profileInfo": "Profile Information",
+      "profileInfo": "Profile",
       "profileInfoHint": "Update your display name and avatar. Username and role are managed by administrators.",
       "removeAvatar": "Remove photo",
       "role": "Role",
       "saveError": "Failed to update profile.",
       "securityDescription": "Manage your password, authentication methods, and sign-in factors.",
       "securityTitle": "Security",
-      "title": "Account",
       "username": "Username",
       "viewPermissions": "View permissions"
     },
-    "ai": "AI",
     "aiSettings": {
       "agentDescription": "Configure the server-side LLM provider and credentials used by the agent.",
       "agentEnabledLabel": "Enable Lumilio Agent",
       "agentTitle": "Lumilio Agent",
       "apiKey": "API key",
-      "apiKeyConfigured": "Stored API key",
+      "apiKeyNotStored": "No API key is stored.",
       "apiKeyPlaceholder": "Enter a new API key",
+      "apiKeyStored": "An API key is stored.",
       "baseUrl": "Base URL",
       "baseUrlDescription": "Optional override for provider-compatible endpoints.",
       "baseUrlRequiredDescription": "Required for the selected provider.",
+      "capabilityDescription": "It answers questions about your Assets and finds them for you. Your library works fully without it.",
+      "capabilityTitle": "What the assistant can do",
       "clearStoredKey": "Clear stored API key",
-      "hideApiKey": "Hide API key",
       "loadError": "Failed to load AI settings.",
+      "mlDescription": "Choose what a connected Lumen node may read from your Assets. Browsing and search by name work without one.",
       "mlTitle": "Lumen Intelligence",
       "modelName": "Model name",
       "provider": "Provider",
@@ -2479,9 +2527,6 @@
         "qwen": "Qwen",
         "unset": "Not set"
       },
-      "saveError": "Failed to save settings.",
-      "saveSuccess": "Settings saved.",
-      "showApiKey": "Show API key",
       "taskDescriptions": {
         "bioclip": "Identify plants, animals, and other biological subjects.",
         "face": "Detect and group recognizable faces.",
@@ -2500,9 +2545,9 @@
       "validationError": "Failed to validate LLM configuration.",
       "validationSuccess": "LLM configuration validated successfully."
     },
-    "appearance": "Appearance",
     "appearanceSettings": {
       "description": "Theme, language, and region for this device.",
+      "sectionTitle": "This device",
       "theme": {
         "dark": "Dark",
         "label": "Theme",
@@ -2512,11 +2557,11 @@
     },
     "cloud": {
       "addCredential": "Add credential",
-      "confirmDisconnect": "Disconnect {{name}}? Active imports will stop. You can reconnect later.",
-      "confirmRemove": "Remove {{name}}? This permanently deletes the credential and session data. Imported photos remain in their Repository.",
       "connectCredential": "Connect credential",
-      "credentialMeta": "{{provider}} · {{identity}}",
       "disconnect": "Disconnect",
+      "disconnectBody": "Active imports will stop. You can reconnect later.",
+      "disconnectConfirm": "Disconnect {{name}}",
+      "disconnectTitle": "Disconnect {{name}}?",
       "empty": "No cloud credentials are configured.",
       "errors": {
         "createFailed": "Failed to create cloud credential.",
@@ -2530,8 +2575,8 @@
       "fields": {
         "label": "Label"
       },
+      "loadError": "Saved credentials could not be loaded.",
       "messages": {
-        "challengeRequired": "A verification code has been sent to your phone.",
         "connected": "Cloud credential connected.",
         "disconnected": "Cloud credential disconnected.",
         "reconnected": "Cloud credential reconnected.",
@@ -2545,9 +2590,13 @@
       "providerDescription": "Choose the cloud provider to connect. More providers can be added here later.",
       "providerFormDescription": "Enter the provider-specific credentials to connect this account.",
       "providerFormTitle": "Add {{provider}} credential",
+      "providersError": "Cloud providers could not be loaded.",
       "providerTitle": "Choose provider",
       "reconnect": "Reconnect",
       "remove": "Remove",
+      "removeBody": "This permanently deletes the credential and its session data. Imported Assets stay in their Repository.",
+      "removeConfirm": "Remove {{name}}",
+      "removeTitle": "Remove {{name}}?",
       "savedTitle": "Saved credentials",
       "status": {
         "connected": "Connected",
@@ -2556,17 +2605,25 @@
         "pendingChallenge": "Needs verification",
         "unknown": "Unknown"
       },
-      "title": "Cloud Import",
       "verify": "Verify",
       "verifyDescription": "Complete verification for {{name}}.",
       "verifyTitle": "Verification required"
     },
-    "errorFallback": "Something went wrong",
     "language": "Language",
-    "pageDescriptions": {
-      "ai": "Configure model providers and machine learning features.",
-      "appearance": "Adjust language, region, theme, and layout preferences.",
-      "server": "Review Repository scope, health checks, and runtime details."
+    "nav": {
+      "about": "About",
+      "account": "Account",
+      "appearance": "Appearance",
+      "assistant": "Assistant",
+      "cloudImport": "Cloud import",
+      "library": "Library",
+      "lumen": "Lumen Intelligence",
+      "personal": "Personal",
+      "processing": "Processing",
+      "server": "Server",
+      "serverGroup": "Server",
+      "storage": "Storage",
+      "users": "Users"
     },
     "region": "Region",
     "regionOptions": {
@@ -2578,16 +2635,15 @@
       "save": "Save",
       "saved": "Changes saved",
       "saveFailed": "Save failed",
-      "saving": "Saving changes...",
-      "unsavedCareful": "Careful, you have unsaved changes."
+      "unsaved": "You have unsaved changes."
     },
-    "server": "Server",
     "serverSettings": {
       "backup": {
         "confirmDelete": "Delete this backup?",
-        "confirmNo": "Cancel",
+        "confirmDeleteBody": "{{name}} is removed from the backups folder. This cannot be undone.",
         "confirmRestore": "Replace the current database?",
-        "confirmYes": "Confirm",
+        "confirmRestoreBody": "The database is replaced with {{name}} and the server restarts. A restore point of the current database is kept.",
+        "createdColumn": "Created",
         "createNow": "Back up now",
         "delete": "Delete",
         "deleteFailed": "Delete failed.",
@@ -2599,16 +2655,21 @@
         "intervalHours": "{{hours}} h",
         "intervalLabel": "Backup every",
         "keepLastLabel": "Keep last",
+        "listDescription": "Newest first. A restore replaces the current database.",
         "listFailed": "Backups could not be loaded. Existing backups may still be available; retry before creating or restoring one.",
         "listTitle": "Available backups",
-        "queued": "Backup queued — it appears below when finished.",
+        "nameColumn": "Backup",
+        "queued": "Backup queued. It appears below when finished.",
         "refresh": "Refresh",
         "restore": "Restore",
         "restoreDisconnect": "The server is restarting to apply the restore. This page will reconnect automatically.",
-        "restoreFailed": "Restore failed — the database was rolled back to its previous state.",
-        "restorePoint": "restore point",
+        "restoreFailed": "Restore failed. The database was rolled back to its previous state.",
+        "restorePointName": "Restore point",
         "restoring": "Restoring… the app reloads when it finishes.",
-        "title": "Database backups"
+        "sizeColumn": "Size",
+        "snapshotName": "Snapshot",
+        "title": "Database backups",
+        "versionColumn": "Version"
       },
       "booleanValues": {
         "false": "No",
@@ -2634,9 +2695,25 @@
       },
       "healthCheckDescription": "Control how often the app pings the server for health status. Lower values update more frequently but may increase network usage.",
       "healthCheckInterval": "Health check interval",
-      "presets": "Presets:",
       "refresh": "Refresh",
       "reset": "Reset",
+      "runtimeFields": {
+        "acme_certificate_expires_at": "Certificate expires",
+        "acme_certificate_hostname": "Certificate hostname",
+        "acme_certificate_status": "Certificate status",
+        "acme_last_managed_at": "Certificate last managed",
+        "current_browser_origin": "This browser's origin",
+        "environment": "Environment",
+        "hardware_accel": "Hardware acceleration",
+        "log_level": "Log level",
+        "lumen_discovery_enabled": "Lumen discovery",
+        "passkey_available": "Passkeys available here",
+        "passkey_enabled": "Passkeys enabled",
+        "repository_scan_interval_seconds": "Repository scan interval in seconds",
+        "server_listen": "Listen address",
+        "storage_location": "Default Storage Location",
+        "tls_mode": "TLS mode"
+      },
       "runtimeInfoDescription": "Effective server configuration. Change these values in TOML and restart the server.",
       "runtimeInfoLoadError": "Runtime configuration is temporarily unavailable.",
       "runtimeInfoTitle": "Runtime configuration",
@@ -2646,48 +2723,42 @@
       "workingRepositoryHint": "This scope is used by assets, home, map, stats, upload, and ML indexing tools when they support Repository filtering.",
       "workingRepositoryUnavailable": "Repository options are temporarily unavailable."
     },
-    "title": "Settings",
     "users": {
       "active": "Active",
+      "activeHint": "An inactive account cannot sign in.",
       "adminOnly": "Only administrators can manage users.",
-      "albumCount_one": "{{count}} albums",
-      "albumCount_other": "{{count}} albums",
-      "assetCount_one": "{{count}} assets",
-      "assetCount_other": "{{count}} assets",
-      "avatarPhoto": "Avatar photo",
       "changeAvatar": "Change photo",
       "chooseAvatar": "Choose photo",
-      "clearedPasskeys": "Passkeys cleared",
-      "clearedTotp": "Authenticator App cleared",
       "createdAt": "Created",
       "displayName": "Display name",
       "displayNameHint": "Display names support multiple languages and stay under 64 characters.",
-      "editHint": "Update this user's profile, role, and account status.",
-      "editTitle": "Profile Information",
+      "empty": "There are no accounts yet.",
       "inactive": "Inactive",
-      "lastLogin": "Last login",
+      "lastLogin": "Last sign-in",
+      "lastSignIn": "Last sign-in",
       "listHint": "Select an account to review profile, role, and access settings.",
       "listTitle": "User directory",
       "loadError": "Failed to load users.",
+      "nameColumn": "Name",
       "neverLoggedIn": "Never",
-      "pageDescription": "Inspect and manage user accounts and access.",
       "removeAvatar": "Remove photo",
       "resetAccess": "Reset access",
+      "resetAccessConfirm": "Reset access for {{name}}",
+      "resetAccessConfirmTitle": "Reset access for {{name}}?",
       "resetAccessError": "Failed to reset access.",
       "resetAccessHint": "Generate a temporary password and clear every MFA factor for this user.",
       "resetAccessPanelBody": "Share this once through a secure channel. Passkeys, TOTP, and recovery codes were cleared.",
       "resetAccessPanelTitle": "Temporary password",
       "resetAccessScope": "Use this when an account owner has lost access to every sign-in factor.",
-      "resetAccessSelfHint": "Use Change password in Account settings for your own account.",
-      "resetAccessSuccess": "Temporary access issued. Share it securely once.",
       "resetAccessTitle": "Reset access",
       "resetAccessUnavailable": "This action is unavailable for your own account.",
       "role": "Role",
+      "roleAdmin": "Admin",
+      "roleUser": "User",
       "save": "Save user",
       "saved": "User updated successfully.",
       "saveError": "Failed to update user.",
       "status": "Status",
-      "title": "Users",
       "username": "Username",
       "usernameHint": "3–32 characters, starting with a letter. Lowercase letters, numbers, dots, underscores, and hyphens are allowed."
     }
@@ -2784,42 +2855,72 @@
       }
     }
   },
-  "sidebar": {
-    "assets": "Assets",
-    "closeMenu": "Close menu",
-    "collections": "Collections",
-    "home": "Home",
-    "music": "Music",
-    "openMenu": "Open menu",
-    "settings": "Settings",
-    "status": {
-      "label": "Status",
-      "offline": "Offline",
-      "online": "Online"
+  "shell": {
+    "account": {
+      "account": "Account",
+      "appearance": "Appearance",
+      "fallbackName": "Account",
+      "signOut": "Sign out",
+      "theme": "Theme",
+      "themeDark": "Dark",
+      "themeLight": "Light",
+      "themeSystem": "System"
     },
-    "storage": "Storage",
-    "studio": "Studio",
-    "theme": {
-      "useDark": "Use dark mode",
-      "useLight": "Use light mode"
+    "breadcrumb": {
+      "label": "Breadcrumb"
+    },
+    "nav": {
+      "albums": "Albums",
+      "assets": "Assets",
+      "collections": "Collections",
+      "events": "Events",
+      "explore": "Explore",
+      "favourites": "Favourites",
+      "folders": "Folders",
+      "label": "Main",
+      "music": "Music",
+      "people": "People",
+      "places": "Places",
+      "settings": "Settings",
+      "tags": "Tags",
+      "trash": "Trash",
+      "utilities": "Utilities"
+    },
+    "openMenu": "Open menu",
+    "search": {
+      "assets": "Search assets",
+      "music": "Search music"
+    },
+    "status": {
+      "needsAttention_one": "{{count}} asset needs attention",
+      "needsAttention_other": "{{count}} assets need attention",
+      "processing_one": "Processing {{count}} asset",
+      "processing_other": "Processing {{count}} assets",
+      "processingActive": "Processing assets",
+      "unreachable": "Server not reachable",
+      "upToDate": "Up to date"
     },
     "upload": "Upload"
+  },
+  "sidebar": {
+    "collections": "Collections",
+    "home": "Home"
   },
   "storagePanel": {
     "action": {
       "addRepository": "Add Repository",
       "cancelVerification": "Cancel scan",
       "cloudSources": "Cloud sources",
+      "details": "Details",
       "detectDuplicates": "Detect duplicates",
       "rebuild": "Rebuild location",
       "reconnect": "Reconnect",
-      "reconnectHint": "Its folder was moved or its disk remounted. Choose the folder that holds it now; nothing is moved.",
       "reconnectLocation": "Reconnect Storage Location",
-      "reconnectLocationHint": "Choose the folder that holds this Storage Location and its Repositories now; nothing is moved.",
       "recovery": "Recovery inventory",
       "remove": "Remove from Lumilio",
       "removeLocation": "Remove Storage Location",
       "rename": "Rename Repository",
+      "reviewMissing": "Review missing",
       "scan": "Scan now",
       "stacks": "Detect stacks",
       "supportBundle": "Download support bundle",
@@ -2832,29 +2933,85 @@
       "verify": "Scan"
     },
     "actionsFor": "Actions for {{name}}",
+    "activity": {
+      "adoptPrimaryRepository": "Adopted the Primary Repository {{name}}.",
+      "adoptPrimaryRepositoryPlain": "Adopted the Primary Repository.",
+      "authorizeStorageLocation": "Authorized the Storage Location {{name}}.",
+      "authorizeStorageLocationPlain": "Authorized a Storage Location.",
+      "createRepository": "Created the Repository {{name}}.",
+      "createRepositoryPlain": "Created a Repository.",
+      "createStorageLocation": "Added the Storage Location {{name}}.",
+      "createStorageLocationPlain": "Added a Storage Location.",
+      "emptyTrash": "Deleted trashed files permanently.",
+      "failed": "Failed",
+      "label": "Activity",
+      "openRepository": "Opened the existing Repository {{name}}.",
+      "openRepositoryPlain": "Opened an existing Repository.",
+      "reconnectRepository": "Reconnected the Repository {{name}}.",
+      "reconnectRepositoryPlain": "Reconnected a Repository.",
+      "reconnectStorageLocation": "Reconnected the Storage Location {{name}}.",
+      "reconnectStorageLocationPlain": "Reconnected a Storage Location.",
+      "recoveryItemDeleted": "Deleted a preserved file from a recovery inventory.",
+      "refused": "Refused",
+      "registerRepositoryCopy": "Added {{name}} as a separate Repository.",
+      "registerRepositoryCopyPlain": "Added a folder as a separate Repository.",
+      "removeMissing": "Removed missing items.",
+      "removeRepository": "Removed the Repository {{name}} from Lumilio.",
+      "removeRepositoryPlain": "Removed a Repository from Lumilio.",
+      "removeStorageLocation": "Removed the Storage Location {{name}}.",
+      "removeStorageLocationPlain": "Removed a Storage Location.",
+      "renameRepository": "Renamed a Repository to {{name}}.",
+      "renameRepositoryPlain": "Renamed a Repository.",
+      "restoreAssets": "Restored assets from Trash.",
+      "showAll_one": "Show all {{count}}",
+      "showAll_other": "Show all {{count}}",
+      "showFewer": "Show fewer",
+      "studioReassociated": "Reattached a Studio edit to its asset.",
+      "switchDefaultStorageLocation": "Changed the Default Storage Location to {{name}}.",
+      "switchDefaultStorageLocationPlain": "Changed the Default Storage Location.",
+      "trashAssets": "Moved assets to Trash.",
+      "trashHoldReleased": "Released held files in Trash.",
+      "unknown": "A storage change was recorded.",
+      "updateRepositoryLocation": "Updated the folder of the Repository {{name}}.",
+      "updateRepositoryLocationPlain": "Updated the folder of a Repository."
+    },
+    "attention": {
+      "generic": "{{name}} needs attention.",
+      "identityError": "{{name}} does not match its registration.",
+      "identityErrorHint": "Its folder holds a different identity than the one registered. Nothing was changed.",
+      "lowSpace": "{{name}} is low on space.",
+      "lowSpaceHint": "New imports are paused until there is room again.",
+      "offline": "{{name}} is offline.",
+      "offlineHint": "Its folder cannot be reached. Files on disk are untouched.",
+      "readOnly": "{{name}} is read-only.",
+      "readOnlyHint": "Its folder cannot be written to, so new imports are refused.",
+      "recoveryRequired": "{{name}} needs a recovery decision.",
+      "recoveryRequiredHint": "Files from an earlier registration are waiting for you to keep or delete them."
+    },
     "audit": {
-      "action": "Action",
-      "actor": "Actor",
       "empty": "No lifecycle actions have been recorded yet.",
       "loadFailed": "Lifecycle history could not be loaded.",
-      "result": "Result",
-      "target": "Target",
       "time": "Time"
     },
     "authorize": "Authorize Storage Location",
     "authorizeNativeOnly": "Authorizing a Storage Location requires the Lumilio desktop app.",
     "cancelVerificationFailed": "The scan could not be cancelled.",
     "cancelVerificationSuccess": "Cancellation requested for {{name}}.",
+    "capacity": {
+      "free": "Free",
+      "total": "Total",
+      "used": "Used"
+    },
+    "capacityBar": "Space used in {{name}}",
     "capacityUnknownShort": "Capacity is unknown right now.",
     "capacityValue": "{{available}} available of {{total}}",
     "column": {
-      "actions": "Actions",
       "assets": "Assets",
-      "available": "Available",
-      "name": "Repository",
-      "state": "State",
-      "storage": "Storage",
-      "verification": "Scan"
+      "lastScan": "Last scan",
+      "name": "Repository"
+    },
+    "details": {
+      "description": "Where this Repository is measured and what the Server allows for it."
     },
     "detectDuplicatesCompleted": "Duplicate scan finished for {{name}}: {{groups}} groups found.",
     "detectDuplicatesFailed": "Duplicate detection could not be completed.",
@@ -2862,27 +3019,28 @@
     "inspector": {
       "assets": "Assets",
       "available": "Capacity",
+      "filesystem": "Filesystem",
       "mountPath": "Mount point",
       "recovery": "Recovery",
-      "recoveryHeld_one": "{{count}} held in Trash",
-      "recoveryHeld_other": "{{count}} held in Trash",
       "recoveryItems_one": "{{count}} files await a decision",
       "recoveryItems_other": "{{count}} files await a decision",
       "repository": "Repository",
       "state": "State",
       "storage": "Storage",
+      "trashHeld": "Held in Trash",
+      "trashSize": "Trash size",
       "verification": "Scan",
       "withheld": "{{action}} withheld"
     },
     "kind": {
       "external": "External"
     },
+    "lastScan": {
+      "never": "Never"
+    },
     "loadFailed": "Storage view could not be loaded.",
     "locationActions": "Actions for {{name}}",
     "maintenance": "Maintenance",
-    "menuDanger": "Danger zone",
-    "menuRepository": "Repository",
-    "menuVerification": "Scan",
     "moreActions": "More storage actions",
     "pendingHostActions_one": "{{count}} storage request is waiting for approval in the Desktop app.",
     "pendingHostActions_other": "{{count}} storage requests are waiting for approval in the Desktop app.",
@@ -2898,10 +3056,15 @@
         "trash": "Trash",
         "unknown": "Unknown file"
       },
+      "column": {
+        "file": "File",
+        "kept": "Kept as",
+        "size": "Size"
+      },
       "confirmDelete": "Delete file",
-      "delete": "Delete",
       "deleted": "{{name}} was deleted.",
       "deleteItem": "Delete {{name}}",
+      "deleteTitle": "Delete {{name}} from disk?",
       "deleteWarning": "Delete {{name}} from disk? This cannot be undone. Export it first if you may still need it.",
       "disposition": {
         "ambiguous": "Needs review",
@@ -2920,13 +3083,27 @@
       "intro": "Files that {{name}} brought along from an earlier registration. Nothing here is deleted or expired until you decide.",
       "loadFailed": "The recovery inventory could not be loaded.",
       "none": "None",
-      "receiptLine": "{{event}} · {{at}}",
-      "receipts": "Receipts",
+      "receipt": "Receipt",
+      "receiptNumbered": "Receipt {{number}}",
       "title": "Recovery inventory"
     },
     "removeBlocked": "Remove its Repositories first.",
-    "repositoryCount_one": "{{count}} Repositories",
-    "repositoryCount_other": "{{count}} Repositories",
+    "scanMode": {
+      "manual": "Started by you",
+      "periodic": "Scheduled",
+      "settle": "After a change settled",
+      "startup": "At startup",
+      "watcher": "A change was noticed"
+    },
+    "scanStatus": {
+      "cancelled": "Cancelled",
+      "completed": "Completed",
+      "failed": "Failed",
+      "offline": "Stopped, the Repository was offline",
+      "queued": "Queued",
+      "sweeping": "Checking for missing files",
+      "walking": "Reading folders"
+    },
     "state": {
       "available": "Available",
       "identityError": "Identity mismatch",
@@ -2962,7 +3139,6 @@
     "title": "Storage",
     "trashHeld_one": "{{count}} held",
     "trashHeld_other": "{{count}} held",
-    "trashSummary": "Files: {{files}} · {{bytes}}",
     "unlinked": {
       "description": "Their Storage Location is not registered here. Files are untouched; reconnecting or locating them restores access.",
       "title": "Repositories without a Storage Location"
@@ -2989,7 +3165,6 @@
       "title": "Scan history"
     },
     "view": {
-      "browse": "Browse",
       "history": "History"
     }
   },
@@ -3197,6 +3372,23 @@
       "weight": "Weight"
     },
     "title": "Studio"
+  },
+  "ui": {
+    "cancel": "Cancel",
+    "clear": "Clear",
+    "close": "Close",
+    "confirm": "Confirm",
+    "edit": "Edit",
+    "hidePassword": "Hide password",
+    "loading": "Loading",
+    "more": "More",
+    "next": "Next",
+    "noResults": "No results",
+    "previous": "Previous",
+    "required": "Required",
+    "save": "Save",
+    "showPassword": "Show password",
+    "stepOf": "Step {{current}} of {{total}}"
   },
   "upload": {
     "FileUploadProgress": {

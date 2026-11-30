@@ -5,13 +5,10 @@ import { t } from "@test/i18n";
 import NotFound from "./NotFound";
 
 describe("NotFound", () => {
-  it("provides home and history recovery actions", async () => {
-    // Own the router here so history has a real previous entry for "Go back";
-    // renderWithProviders still supplies the real i18n, context and query providers.
+  it("says one sentence and offers one way back", async () => {
     const screen = await renderWithProviders(
-      <MemoryRouter initialEntries={["/previous", "/missing-page"]} initialIndex={1}>
+      <MemoryRouter initialEntries={["/missing-page"]}>
         <Routes>
-          <Route path="/previous" element={<p>Previous page</p>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </MemoryRouter>,
@@ -19,11 +16,10 @@ describe("NotFound", () => {
     );
 
     await expect.element(screen.getByRole("heading", { name: t("notFound.title") })).toBeVisible();
+    await expect.element(screen.getByText(t("notFound.description"))).toBeVisible();
     await expect
       .element(screen.getByRole("link", { name: t("notFound.home") }))
       .toHaveAttribute("href", "/");
-
-    await screen.getByRole("button", { name: t("notFound.back") }).click();
-    await expect.element(screen.getByText("Previous page")).toBeVisible();
+    expect(screen.getByRole("button").elements()).toEqual([]);
   });
 });

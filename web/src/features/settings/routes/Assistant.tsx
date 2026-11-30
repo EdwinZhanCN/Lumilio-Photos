@@ -1,1 +1,1 @@
-export { default } from "../flows/ai/AiTab";
+export { default } from "../flows/ai/AssistantSection";

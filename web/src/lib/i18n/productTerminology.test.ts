@@ -19,6 +19,18 @@ describe("canonical product terminology", () => {
     expect(en.assets.lifecycle.removeMissing).toBe("Remove missing items");
     expect(zh.assets.lifecycle.removeMissing).toBe("移除缺失项");
   });
+  it("names the navigation entries with the registered terms", () => {
+    expect(en.shell.nav.assets).toBe("Assets");
+    expect(zh.shell.nav.assets).toBe("资源");
+    expect(en.shell.nav.favourites).toBe("Favourites");
+    expect(zh.shell.nav.favourites).toBe("收藏");
+    expect(en.shell.nav.trash).toBe("Trash");
+    expect(zh.shell.nav.trash).toBe("回收站");
+    // 资源库 names a Repository; no navigation label may use it for Assets.
+    expect(zh.shell.nav.assets).not.toBe("资源库");
+    expect(zh.shell.status.processing_other).toContain("资源");
+  });
+
   it("does not expose Library as a Repository synonym", () => {
     const violations = translationValues(en).filter((value) => /\blibrar(?:y|ies)\b/i.test(value));
     expect(violations).toEqual([]);

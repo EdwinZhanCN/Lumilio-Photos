@@ -1,61 +1,147 @@
-import { useNavigate } from "react-router-dom";
-import { ErrorBoundary } from "react-error-boundary";
-import { Wrench } from "lucide-react";
-import ErrorFallback from "@/components/ui/ErrorFallback";
-import PageHeader from "@/components/ui/PageHeader";
+import type { ReactNode } from "react";
+import { LedgerPage, PageHeader, Section } from "@/components/page";
+import { Group, Row, type GroupColumn } from "@/components/ledger";
 import { useBreadcrumbs } from "@/components/breadcrumbs";
+import { useBrowseScope } from "@/features/repositories";
+import type { IconName } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n.tsx";
-import RailCard from "@/components/collection/RailCard";
-import { useUtilityShortcuts } from "./useUtilityShortcuts";
+import { useUtilityCounts, type UtilityCount } from "../../api/useUtilityCounts";
+import { UTILITY_CLASSIFIERS, getUtilityClassifierTitle } from "../../model/utilityClassifiers";
+import { ScopeSelect } from "../../components/ScopeSelect";
 
-function UtilitiesContent() {
-  const { t } = useI18n();
-  const navigate = useNavigate();
-  const shortcuts = useUtilityShortcuts();
-  useBreadcrumbs([
-    { label: t("sidebar.home", "Home"), to: "/" },
-    { label: t("sidebar.collections", "Collections"), to: "/collections" },
-    { label: t("collections.sections.utilities", "Utilities") },
-  ]);
-
-  return (
-    <div className="flex h-full flex-col">
-      <PageHeader
-        title={t("collections.sections.utilities", "Utilities")}
-        icon={<Wrench className="h-6 w-6 text-primary" strokeWidth={1.5} />}
-      />
-
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-8 pt-4">
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-          {shortcuts.map((shortcut) => (
-            <RailCard
-              key={shortcut.key}
-              media={{ kind: "icon", icon: shortcut.icon, tone: shortcut.tone }}
-              title={shortcut.title}
-              onClick={() => navigate(shortcut.to)}
-              className="w-full"
-            />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
+interface UtilityView {
+  key: string;
+  to: string;
+  /** A tier-one noun, or none when the product has not drawn one for this view. */
+  icon?: IconName;
+  name: string;
+  description: string;
+  /** The count cell: already phrased with its unit, or null for a dash. */
+  count: ReactNode;
 }
 
+function cell(count: UtilityCount, format: (value: number) => string): ReactNode {
+  if (count === null) return null;
+  return <span className={count === 0 ? "text-fg-faint" : undefined}>{format(count)}</span>;
+}
+
+/** Utilities: one Ledger group of derived views, each with its count where the API has one. */
 export default function Utilities() {
   const { t } = useI18n();
+  const { scopedRepositoryId } = useBrowseScope();
+  const counts = useUtilityCounts(scopedRepositoryId);
+
+  useBreadcrumbs([{ label: t("collections.sections.utilities", "Utilities") }]);
+
+  const sets = (value: number) =>
+    t("collections.utilities.units.sets", { count: value, defaultValue: "{{count}} sets" });
+  const assets = (value: number) =>
+    t("collections.utilities.units.assets", { count: value, defaultValue: "{{count}} assets" });
+  const links = (value: number) =>
+    t("collections.utilities.units.links", { count: value, defaultValue: "{{count}} links" });
+
+  const classifierDescriptions = {
+    documents: t(
+      "collections.utilities.classifiers.documents.sentence",
+      "Assets that image analysis found to be documents.",
+    ),
+    receipts: t(
+      "collections.utilities.classifiers.receipts.sentence",
+      "Assets that image analysis found to be receipts.",
+    ),
+    illustration: t(
+      "collections.utilities.classifiers.illustration.sentence",
+      "Assets that image analysis found to be drawings or illustrations.",
+    ),
+  } as const;
+
+  const views: UtilityView[] = [
+    {
+      key: "duplicates",
+      to: "/collections/utilities/duplicates",
+      icon: "duplicates",
+      name: t("collections.utilities.duplicates.title", "Duplicates"),
+      description: t(
+        "collections.utilities.duplicates.sentence",
+        "Sets of assets that look like the same picture.",
+      ),
+      count: cell(counts.duplicates, sets),
+    },
+    ...UTILITY_CLASSIFIERS.map((classifier): UtilityView => ({
+      key: classifier.slug,
+      to: `/collections/utilities/${classifier.slug}`,
+      icon: classifier.icon,
+      name: getUtilityClassifierTitle(t, classifier.slug),
+      description: classifierDescriptions[classifier.slug],
+      count: cell(counts.classifiers[classifier.slug], assets),
+    })),
+    {
+      // The Server keeps no list of edits today, so there is no count and the
+      // route below is the one this view needs.
+      key: "edited",
+      to: "/collections/utilities/edited",
+      icon: "edited",
+      name: t("collections.utilities.edited.title", "Edited"),
+      description: t("collections.utilities.edited.sentence", "Assets you edited in Studio."),
+      count: null,
+    },
+    {
+      key: "shared-links",
+      to: "/collections/shared-links",
+      name: t("collections.utilities.sharedLinks.title", "Shared links"),
+      description: t(
+        "collections.utilities.sharedLinks.sentence",
+        "Links that let other people see your assets.",
+      ),
+      count: cell(counts.sharedLinks, links),
+    },
+    {
+      key: "insights",
+      to: "/collections/utilities/insights",
+      icon: "insights",
+      name: t("collections.utilities.insights.title", "Insights"),
+      description: t(
+        "collections.utilities.insights.sentence",
+        "How, when, and with what you shoot.",
+      ),
+      count: null,
+    },
+  ];
+
+  const columns = [
+    { label: t("collections.utilities.countColumn", "Count"), align: "right", width: 112 },
+  ] satisfies GroupColumn[];
 
   return (
-    <ErrorBoundary
-      FallbackComponent={(props) => (
-        <ErrorFallback
-          code={500}
-          title={t("assets.errorFallback.something_went_wrong")}
-          {...props}
+    <LedgerPage
+      header={
+        <PageHeader
+          title={t("collections.sections.utilities", "Utilities")}
+          actions={<ScopeSelect />}
         />
-      )}
+      }
     >
-      <UtilitiesContent />
-    </ErrorBoundary>
+      <Section
+        label={t("collections.utilities.section", "Views")}
+        description={t(
+          "collections.utilities.sectionSentence",
+          "Ways of looking at your assets that the library works out for you.",
+        )}
+      >
+        <Group aria-label={t("collections.sections.utilities", "Utilities")} columns={columns}>
+          {views.map((view) => (
+            <Row
+              key={view.key}
+              to={view.to}
+              icon={view.icon}
+              leading={view.icon ? undefined : <span className="size-4 shrink-0" />}
+              name={view.name}
+              description={view.description}
+              cells={[view.count]}
+            />
+          ))}
+        </Group>
+      </Section>
+    </LedgerPage>
   );
 }

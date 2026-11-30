@@ -1,12 +1,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
-import {
-  CircleCheckIcon,
-  InfoIcon,
-  TriangleAlertIcon,
-  OctagonXIcon,
-  Loader2Icon,
-} from "lucide-react";
+import { CircleCheckIcon, InfoIcon, OctagonXIcon, TriangleAlertIcon } from "lucide-react";
+import { Spinner } from "@lumilio/ui";
 import { getSystemThemeMode } from "@/lib/theme/themePreferences";
 
 function resolveTheme(): ToasterProps["theme"] {
@@ -18,6 +13,11 @@ function resolveTheme(): ToasterProps["theme"] {
   return getSystemThemeMode();
 }
 
+/**
+ * Sonner drawn with the project tokens: a raised surface with a hairline,
+ * `lg` radius and the overlay shadow, state shown by the colour of its icon
+ * only. Five seconds by default, on the toast layer above dialogs.
+ */
 const Toaster = ({ ...props }: ToasterProps) => {
   const [theme, setTheme] = useState<ToasterProps["theme"]>(resolveTheme);
 
@@ -51,38 +51,26 @@ const Toaster = ({ ...props }: ToasterProps) => {
         info: <InfoIcon className="size-4" />,
         warning: <TriangleAlertIcon className="size-4" />,
         error: <OctagonXIcon className="size-4" />,
-        loading: <Loader2Icon className="size-4 animate-spin" />,
+        loading: <Spinner size={16} label={null} />,
       }}
-      style={
-        {
-          "--normal-bg": "hsl(var(--b1))",
-          "--normal-text": "hsl(var(--bc))",
-          "--normal-border": "hsl(var(--b3))",
-          "--success-bg": "hsl(var(--su) / 0.12)",
-          "--success-text": "hsl(var(--su))",
-          "--success-border": "hsl(var(--su) / 0.35)",
-          "--error-bg": "hsl(var(--er) / 0.12)",
-          "--error-text": "hsl(var(--er))",
-          "--error-border": "hsl(var(--er) / 0.35)",
-          "--warning-bg": "hsl(var(--wa) / 0.12)",
-          "--warning-text": "hsl(var(--wa))",
-          "--warning-border": "hsl(var(--wa) / 0.35)",
-          "--info-bg": "hsl(var(--in) / 0.12)",
-          "--info-text": "hsl(var(--in))",
-          "--info-border": "hsl(var(--in) / 0.35)",
-          "--border-radius": "0.75rem",
-          zIndex: "var(--z-index-toast)",
-        } as CSSProperties
-      }
+      style={{ zIndex: "var(--z-index-toast)" } as CSSProperties}
       toastOptions={{
         duration: 5000,
+        unstyled: true,
         classNames: {
           toast:
-            "border bg-base-100 text-base-content shadow-lg backdrop-blur supports-[backdrop-filter]:bg-base-100/95",
-          title: "text-sm font-medium",
-          description: "text-xs text-base-content/70",
-          actionButton: "btn btn-xs btn-primary",
-          cancelButton: "btn btn-xs btn-ghost",
+            "flex w-(--width) items-center gap-3 rounded-lg border border-border bg-bg-raised p-3 text-body text-fg shadow-overlay",
+          icon: "shrink-0 text-fg-muted",
+          content: "min-w-0 flex-1",
+          title: "text-body font-medium",
+          description: "text-caption text-fg-muted",
+          success: "[&_[data-icon]]:text-success",
+          warning: "[&_[data-icon]]:text-warning",
+          error: "[&_[data-icon]]:text-danger",
+          actionButton:
+            "ml-auto inline-flex h-7 shrink-0 cursor-pointer items-center rounded-md border border-border-strong px-2 text-body font-medium text-fg transition-colors duration-fast hover:bg-hover",
+          cancelButton:
+            "inline-flex h-7 shrink-0 cursor-pointer items-center rounded-md px-2 text-body text-fg-muted transition-colors duration-fast hover:bg-hover hover:text-fg",
         },
       }}
       {...props}

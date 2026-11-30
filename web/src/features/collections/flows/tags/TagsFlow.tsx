@@ -1,139 +1,218 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { ErrorBoundary } from "react-error-boundary";
-import { Tag as TagIcon, Search } from "lucide-react";
-import ErrorFallback from "@/components/ui/ErrorFallback";
-import PageHeader from "@/components/ui/PageHeader";
-import { BrowseScopeSelect, useBrowseScope } from "@/features/repositories";
+import { useDeferredValue, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { Search } from "lucide-react";
+import {
+  Badge,
+  Input,
+  SegmentedControl,
+  Skeleton,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@lumilio/ui";
+import { LedgerPage, PageHeader, Section } from "@/components/page";
+import { CollectionState, EmptyState } from "@/components/collection";
 import { useBreadcrumbs } from "@/components/breadcrumbs";
+import { useBrowseScope } from "@/features/repositories";
 import { useI18n } from "@/lib/i18n.tsx";
-import { assetUrls } from "@/lib/assets/assetUrls";
-import RailCard from "@/components/collection/RailCard";
+import { localizeProblem } from "@/lib/http-commons/problem";
 import { useTagSummaries } from "../../api/useTagSummaries";
+import { ScopeSelect } from "../../components/ScopeSelect";
 import { encodeTagKey } from "../../model/tagKey";
 
 type SourceFilter = "all" | "user" | "zeroshot";
+type SortKey = "name" | "count";
+type SortDirection = "asc" | "desc";
 
-function TagsContent() {
-  const { t } = useI18n();
-  const navigate = useNavigate();
+/** The most tags one request asks for; a longer vocabulary is narrowed by search. */
+const TAG_LIMIT = 500;
+
+/** Tags index: a Ledger table of every tag and how many assets carry it. A tag opens as a Table. */
+export default function Tags() {
+  const { t, i18n } = useI18n();
   const { scopedRepositoryId } = useBrowseScope();
   const [search, setSearch] = useState("");
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
+  const [sort, setSort] = useState<{ key: SortKey; direction: SortDirection }>({
+    key: "count",
+    direction: "desc",
+  });
+  const deferredSearch = useDeferredValue(search.trim());
 
-  const { data, isPending } = useTagSummaries({
+  const query = useTagSummaries({
     repositoryId: scopedRepositoryId,
     source: sourceFilter === "all" ? undefined : sourceFilter,
-    query: search.trim() || undefined,
+    query: deferredSearch || undefined,
+    limit: TAG_LIMIT,
   });
-  const tags = data?.tags ?? [];
 
-  useBreadcrumbs([
-    { label: t("sidebar.home", "Home"), to: "/" },
-    { label: t("sidebar.collections", "Collections"), to: "/collections" },
-    { label: t("collections.sections.tags", "Tags") },
-  ]);
+  useBreadcrumbs([{ label: t("collections.sections.tags", "Tags") }]);
+
+  const tags = useMemo(() => {
+    const collator = new Intl.Collator(i18n.resolvedLanguage || i18n.language);
+    const sign = sort.direction === "asc" ? 1 : -1;
+    return [...(query.data?.tags ?? [])].sort((a, b) =>
+      sort.key === "name"
+        ? sign * collator.compare(a.tag_name ?? "", b.tag_name ?? "")
+        : sign * ((a.asset_count ?? 0) - (b.asset_count ?? 0)) ||
+          collator.compare(a.tag_name ?? "", b.tag_name ?? ""),
+    );
+  }, [query.data, sort, i18n.language, i18n.resolvedLanguage]);
+
+  const isFiltered = deferredSearch !== "" || sourceFilter !== "all";
+  const status = query.isPending
+    ? "loading"
+    : query.isError
+      ? "error"
+      : tags.length === 0
+        ? isFiltered
+          ? "filtered-empty"
+          : "empty"
+        : "ready";
+
+  const toggleSort = (key: SortKey) =>
+    setSort((current) =>
+      current.key === key
+        ? { key, direction: current.direction === "asc" ? "desc" : "asc" }
+        : { key, direction: key === "name" ? "asc" : "desc" },
+    );
+  const sortOf = (key: SortKey) => (sort.key === key ? sort.direction : null);
 
   return (
-    <div className="flex h-full flex-col">
-      <PageHeader
-        title={t("collections.sections.tags", "Tags")}
-        icon={<TagIcon className="h-6 w-6 text-primary" strokeWidth={1.5} />}
+    <LedgerPage
+      header={
+        <PageHeader
+          title={t("collections.sections.tags", "Tags")}
+          count={status === "ready" && !isFiltered ? tags.length : undefined}
+          actions={<ScopeSelect />}
+        />
+      }
+    >
+      <Section
+        label={t("collections.tags.section", "All tags")}
+        description={t(
+          "collections.tags.sectionSentence",
+          "Words that describe your assets, added by you or by image analysis. Choose one to see its assets.",
+        )}
       >
-        <BrowseScopeSelect />
-      </PageHeader>
-
-      <div className="flex flex-wrap items-center gap-3 px-4 pb-2">
-        <label className="input input-sm input-bordered flex items-center gap-2">
-          <Search className="h-3.5 w-3.5 opacity-60" />
-          <input
-            type="text"
-            className="grow"
+        <div className="flex flex-wrap items-center gap-3">
+          <Input
+            size="sm"
+            className="w-56"
+            leadingIcon={<Search />}
+            aria-label={t("collections.tags.searchLabel", "Search tags")}
             placeholder={t("collections.tags.searchPlaceholder", "Search tags")}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
-        </label>
-
-        <div className="join">
-          <button
-            type="button"
-            className={`btn btn-sm join-item ${sourceFilter === "all" ? "btn-active" : ""}`}
-            onClick={() => setSourceFilter("all")}
-          >
-            {t("collections.tags.sourceAll", "All")}
-          </button>
-          <button
-            type="button"
-            className={`btn btn-sm join-item ${sourceFilter === "user" ? "btn-active" : ""}`}
-            onClick={() => setSourceFilter("user")}
-          >
-            {t("collections.tags.sourceManual", "Manual")}
-          </button>
-          <button
-            type="button"
-            className={`btn btn-sm join-item ${sourceFilter === "zeroshot" ? "btn-active" : ""}`}
-            onClick={() => setSourceFilter("zeroshot")}
-          >
-            {t("collections.tags.sourceAI", "AI")}
-          </button>
+          <SegmentedControl
+            size="sm"
+            aria-label={t("collections.tags.sourceLabel", "Tag source")}
+            value={sourceFilter}
+            onValueChange={(next) => setSourceFilter(next as SourceFilter)}
+            options={[
+              { value: "all", label: t("collections.tags.sourceAll", "All") },
+              { value: "user", label: t("collections.tags.sourceManual", "Manual") },
+              { value: "zeroshot", label: t("collections.tags.sourceAI", "AI") },
+            ]}
+          />
         </div>
-      </div>
-
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-8 pt-2">
-        {!isPending && tags.length === 0 ? (
-          <p className="text-sm text-base-content/60">
-            {t("collections.tags.empty", "No tags found.")}
-          </p>
-        ) : (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {tags.map((tag) => (
-              <RailCard
-                key={`${tag.tag_id}:${tag.source}`}
-                media={{
-                  kind: "photo",
-                  src: tag.cover_asset_id
-                    ? assetUrls.getThumbnailUrl(tag.cover_asset_id, "medium")
-                    : null,
-                  fallbackIcon: TagIcon,
-                }}
-                title={tag.tag_name || ""}
-                subtitle={t("collections.folders.itemCount", {
-                  count: tag.asset_count ?? 0,
-                  defaultValue: "{{count}} items",
-                })}
-                onClick={() =>
-                  navigate(
-                    `/collections/tags/${encodeTagKey({
-                      tagName: tag.tag_name ?? "",
-                      source: tag.source ?? "",
-                    })}`,
-                  )
-                }
-                className="w-full"
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-export default function Tags() {
-  const { t } = useI18n();
-
-  return (
-    <ErrorBoundary
-      FallbackComponent={(props) => (
-        <ErrorFallback
-          code={500}
-          title={t("assets.errorFallback.something_went_wrong")}
-          {...props}
-        />
-      )}
-    >
-      <TagsContent />
-    </ErrorBoundary>
+        <CollectionState
+          status={status}
+          loading={
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-8 w-full" />
+              <Skeleton className="h-11 w-full" />
+              <Skeleton className="h-11 w-full" />
+            </div>
+          }
+          empty={
+            <EmptyState
+              icon="tags"
+              title={t("collections.tags.emptyTitle", "No tags yet")}
+              sentence={t(
+                "collections.tags.empty",
+                "Tags you add to assets, and tags image analysis finds, appear here.",
+              )}
+            />
+          }
+          filteredEmpty={{
+            onClear: () => {
+              setSearch("");
+              setSourceFilter("all");
+            },
+            title: t("collections.tags.filteredEmptyTitle", "No tags match"),
+            sentence: t("collections.tags.filteredEmptySentence", "No tag fits this search."),
+          }}
+          error={{
+            message: localizeProblem(
+              query.error,
+              t,
+              t("collections.tags.loadError", "Tags could not be loaded."),
+            ),
+            onRetry: () => void query.refetch(),
+          }}
+        >
+          <Table aria-label={t("collections.sections.tags", "Tags")}>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell sort={sortOf("name")} onSort={() => toggleSort("name")}>
+                  {t("collections.tags.nameColumn", "Tag")}
+                </TableHeaderCell>
+                <TableHeaderCell width={120}>
+                  {t("collections.tags.sourceColumn", "Source")}
+                </TableHeaderCell>
+                <TableHeaderCell
+                  align="right"
+                  width={120}
+                  sort={sortOf("count")}
+                  onSort={() => toggleSort("count")}
+                >
+                  {t("collections.tags.countColumn", "Assets")}
+                </TableHeaderCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {tags.map((tag) => (
+                <TableRow key={`${tag.tag_id}:${tag.source}`}>
+                  <TableCell>
+                    <Link
+                      className="font-medium"
+                      to={`/collections/tags/${encodeTagKey({
+                        tagName: tag.tag_name ?? "",
+                        source: tag.source ?? "",
+                      })}`}
+                    >
+                      {tag.tag_name}
+                    </Link>
+                  </TableCell>
+                  <TableCell>
+                    <Badge>
+                      {tag.source === "zeroshot"
+                        ? t("collections.tags.sourceAI", "AI")
+                        : t("collections.tags.sourceManual", "Manual")}
+                    </Badge>
+                  </TableCell>
+                  <TableCell numeric muted zero={(tag.asset_count ?? 0) === 0}>
+                    {(tag.asset_count ?? 0).toLocaleString()}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {(query.data?.tags?.length ?? 0) >= TAG_LIMIT ? (
+            <p className="text-caption text-fg-muted">
+              {t("collections.tags.limited", {
+                limit: TAG_LIMIT,
+                defaultValue: "Showing the first {{limit}} tags. Search to narrow them.",
+              })}
+            </p>
+          ) : null}
+        </CollectionState>
+      </Section>
+    </LedgerPage>
   );
 }

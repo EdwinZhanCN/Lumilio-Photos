@@ -1,1 +1,1 @@
-export { default } from "../flows/server/ServerTab";
+export { default } from "../flows/server/ServerSection";

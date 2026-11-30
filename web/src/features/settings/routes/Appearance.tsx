@@ -1,1 +1,1 @@
-export { default } from "../flows/appearance/AppearanceTab";
+export { default } from "../flows/appearance/AppearanceSection";

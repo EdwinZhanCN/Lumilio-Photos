@@ -25,8 +25,12 @@ flowchart TD
 Product workflows call [useMessage](./hooks/useMessage.ts). The same event is appended to the
 global history and shown as a toast; dismissing the toast marks its matching
 record read. [MessageCenter](./components/MessageCenter.tsx) renders recent history and read/clear
-commands in navigation. [Notifications](./components/Notifications.tsx) mounts the process-wide
-[Toaster](./components/Toaster.tsx).
+commands in the top bar as a popover of rows, newest first, each a sentence
+with when it happened; closing it marks the shown rows read and "See all"
+opens Processing. [Notifications](./components/Notifications.tsx) mounts the process-wide
+[Toaster](./components/Toaster.tsx), drawn with the project tokens (raised surface, hairline,
+overlay shadow, five seconds) on the toast layer, so a toast and its action
+stay usable above an open dialog.
 
 ## Data
 

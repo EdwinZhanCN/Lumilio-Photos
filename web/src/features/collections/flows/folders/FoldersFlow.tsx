@@ -1,31 +1,150 @@
-import { useMemo } from "react";
-import { useNavigate } from "react-router-dom";
-import { ErrorBoundary } from "react-error-boundary";
-import { FolderTree } from "lucide-react";
-import ErrorFallback from "@/components/ui/ErrorFallback";
-import PageHeader from "@/components/ui/PageHeader";
-import { BrowseScopeSelect, useBrowseScope } from "@/features/repositories";
+import { useMemo, useState } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { Button, Count, IconButton, Skeleton } from "@lumilio/ui";
+import { LedgerPage, PageHeader, Section } from "@/components/page";
+import { Group, Row, type GroupColumn } from "@/components/ledger";
+import { CollectionState, EmptyState } from "@/components/collection";
 import { useBreadcrumbs } from "@/components/breadcrumbs";
+import { useBrowseScope } from "@/features/repositories";
 import { useI18n } from "@/lib/i18n.tsx";
-import { assetUrls } from "@/lib/assets/assetUrls";
-import RailCard from "@/components/collection/RailCard";
+import { localizeProblem } from "@/lib/http-commons/problem";
 import { useFolders, type FolderSummary } from "../../api/useFolders";
+import { ScopeSelect } from "../../components/ScopeSelect";
 import { encodeFolderKey } from "../../model/folderKey";
-import { formatDateRange } from "../../model/formatDateRange";
 
-function FoldersContent() {
+const INDENT_PX = 20;
+
+/** One folder row. Its subfolders load only when it is opened. */
+function FolderNode({ folder, depth }: { folder: FolderSummary; depth: number }) {
   const { t } = useI18n();
-  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const name = folder.display_name || folder.folder_path || "";
+  const repositoryId = folder.repository_id ?? "";
+  const folderPath = folder.folder_path ?? "";
+
+  return (
+    <>
+      <Row
+        to={`/collections/folders/${encodeFolderKey({ repositoryId, folderPath })}`}
+        name={name}
+        mono={folderPath}
+        leading={
+          <div className="flex items-center" style={{ paddingLeft: depth * INDENT_PX }}>
+            <IconButton
+              className="relative"
+              size="sm"
+              variant="ghost"
+              aria-expanded={open}
+              label={
+                open
+                  ? t("collections.folders.hideSubfolders", {
+                      name,
+                      defaultValue: "Hide subfolders of {{name}}",
+                    })
+                  : t("collections.folders.showSubfolders", {
+                      name,
+                      defaultValue: "Show subfolders of {{name}}",
+                    })
+              }
+              icon={open ? <ChevronDown /> : <ChevronRight />}
+              onClick={() => setOpen((value) => !value)}
+            />
+          </div>
+        }
+        cells={[<Count key="count" value={folder.asset_count ?? 0} zeroMuted />]}
+      />
+      {open ? (
+        <FolderBranch repositoryId={repositoryId} parentPath={folderPath} depth={depth + 1} />
+      ) : null}
+    </>
+  );
+}
+
+/** The subfolders of one folder, as rows indented under it. */
+function FolderBranch({
+  repositoryId,
+  parentPath,
+  depth,
+}: {
+  repositoryId: string;
+  parentPath: string;
+  depth: number;
+}) {
+  const { t } = useI18n();
+  const query = useFolders(repositoryId, parentPath);
+  const folders = query.data?.folders ?? [];
+  const indent = { paddingLeft: depth * INDENT_PX + 32 };
+
+  if (query.isPending) {
+    return (
+      <Row
+        name={
+          <span style={indent} className="block">
+            <Skeleton className="h-4 w-32" />
+          </span>
+        }
+      />
+    );
+  }
+  if (query.isError) {
+    return (
+      <Row
+        name={
+          <span style={indent} className="block font-normal text-danger">
+            {localizeProblem(
+              query.error,
+              t,
+              t("collections.folders.subfoldersError", "Subfolders could not be loaded."),
+            )}
+          </span>
+        }
+        action={
+          <Button size="sm" onClick={() => void query.refetch()}>
+            {t("common.retry", "Retry")}
+          </Button>
+        }
+      />
+    );
+  }
+  if (folders.length === 0) {
+    return (
+      <Row
+        name={
+          <span style={indent} className="block font-normal text-fg-muted">
+            {t("collections.folders.noSubfolders", "No subfolders.")}
+          </span>
+        }
+      />
+    );
+  }
+  return (
+    <>
+      {folders.map((folder) => (
+        <FolderNode
+          key={`${folder.repository_id}:${folder.folder_path}`}
+          folder={folder}
+          depth={depth}
+        />
+      ))}
+    </>
+  );
+}
+
+/** Folders index: a Ledger of folder rows grouped by Repository. A folder opens as a Table. */
+export default function Folders() {
+  const { t } = useI18n();
   const { scopedRepositoryId } = useBrowseScope();
-  const { data, isPending } = useFolders(scopedRepositoryId, "");
-  const folders = data?.folders ?? [];
+  const query = useFolders(scopedRepositoryId, "");
+  const folders = query.data?.folders ?? [];
+
+  useBreadcrumbs([{ label: t("collections.sections.folders", "Folders") }]);
 
   const groups = useMemo(() => {
     const map = new Map<
       string,
       { repositoryId: string; repositoryName: string; folders: FolderSummary[] }
     >();
-    for (const folder of folders) {
+    for (const folder of query.data?.folders ?? []) {
       const repositoryId = folder.repository_id ?? "";
       const existing = map.get(repositoryId);
       if (existing) {
@@ -39,94 +158,68 @@ function FoldersContent() {
       }
     }
     return Array.from(map.values());
-  }, [folders]);
+  }, [query.data]);
 
-  useBreadcrumbs([
-    { label: t("sidebar.home", "Home"), to: "/" },
-    { label: t("sidebar.collections", "Collections"), to: "/collections" },
-    { label: t("collections.sections.folders", "Folders") },
-  ]);
+  const status = query.isPending
+    ? "loading"
+    : query.isError
+      ? "error"
+      : folders.length === 0
+        ? "empty"
+        : "ready";
 
-  return (
-    <div className="flex h-full flex-col">
-      <PageHeader
-        title={t("collections.sections.folders", "Folders")}
-        icon={<FolderTree className="h-6 w-6 text-primary" strokeWidth={1.5} />}
-      >
-        <BrowseScopeSelect />
-      </PageHeader>
-
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-8 pt-4">
-        {!isPending && folders.length === 0 ? (
-          <p className="text-sm text-base-content/60">
-            {t("collections.folders.empty", "No folders found in this Repository yet.")}
-          </p>
-        ) : (
-          <div className="space-y-6">
-            {groups.map((group) => (
-              <section key={group.repositoryId} className="space-y-3">
-                <div className="flex items-center gap-2 px-1">
-                  <FolderTree className="size-4 text-base-content/50" strokeWidth={1.5} />
-                  <h2 className="text-base font-semibold text-base-content/70">
-                    {group.repositoryName}
-                  </h2>
-                </div>
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                  {group.folders.map((folder) => (
-                    <RailCard
-                      key={`${folder.repository_id}:${folder.folder_path}`}
-                      media={{
-                        kind: "photo",
-                        src: folder.cover_asset_id
-                          ? assetUrls.getThumbnailUrl(folder.cover_asset_id, "medium")
-                          : null,
-                        fallbackIcon: FolderTree,
-                      }}
-                      title={folder.display_name || folder.folder_path || ""}
-                      subtitle={[
-                        t("collections.folders.itemCount", {
-                          count: folder.asset_count ?? 0,
-                          defaultValue: "{{count}} items",
-                        }),
-                        formatDateRange(folder.date_start, folder.date_end),
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                      onClick={() =>
-                        navigate(
-                          `/collections/folders/${encodeFolderKey({
-                            repositoryId: folder.repository_id ?? "",
-                            folderPath: folder.folder_path ?? "",
-                          })}`,
-                        )
-                      }
-                      className="w-full"
-                    />
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-export default function Folders() {
-  const { t } = useI18n();
+  const columns = [
+    { label: t("collections.folders.assetsColumn", "Assets"), align: "right", width: 96 },
+  ] satisfies GroupColumn[];
 
   return (
-    <ErrorBoundary
-      FallbackComponent={(props) => (
-        <ErrorFallback
-          code={500}
-          title={t("assets.errorFallback.something_went_wrong")}
-          {...props}
+    <LedgerPage
+      header={
+        <PageHeader
+          title={t("collections.sections.folders", "Folders")}
+          actions={<ScopeSelect />}
         />
-      )}
+      }
     >
-      <FoldersContent />
-    </ErrorBoundary>
+      <CollectionState
+        status={status}
+        empty={
+          <EmptyState
+            icon="folders"
+            title={t("collections.emptyFolders", "No folders yet")}
+            sentence={t(
+              "collections.folders.empty",
+              "Uploads are filed by date, so folders appear when you add files to a Repository directly or scan an existing one.",
+            )}
+          />
+        }
+        error={{
+          message: localizeProblem(
+            query.error,
+            t,
+            t("collections.folders.loadError", "Folders could not be loaded."),
+          ),
+          onRetry: () => void query.refetch(),
+        }}
+      >
+        {groups.map((group) => (
+          <Section key={group.repositoryId} label={group.repositoryName}>
+            <Group
+              aria-label={group.repositoryName}
+              nameLabel={t("collections.folders.nameColumn", "Folder")}
+              columns={columns}
+            >
+              {group.folders.map((folder) => (
+                <FolderNode
+                  key={`${folder.repository_id}:${folder.folder_path}`}
+                  folder={folder}
+                  depth={0}
+                />
+              ))}
+            </Group>
+          </Section>
+        ))}
+      </CollectionState>
+    </LedgerPage>
   );
 }

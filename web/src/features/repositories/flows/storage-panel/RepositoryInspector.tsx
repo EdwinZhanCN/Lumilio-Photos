@@ -1,14 +1,17 @@
 import { useMemo } from "react";
+import { DefinitionList, type DefinitionListItem } from "@/components/ledger";
+import { Dialog, Skeleton } from "@lumilio/ui";
+import { trashLabel } from "@/lib/assets/lifecycleCopy";
 import { useI18n } from "@/lib/i18n";
-import { formatBytes } from "@/lib/utils/formatters";
-import { useStorageDiagnostics } from "../../api/useStorageDiagnostics";
-import type { RepositoryRow } from "./storageViewModel";
-import { storageStateLabel, verificationLabel } from "./storageStateCopy";
-import { storageActionLabel } from "../../model/storageActionCopy";
 import {
   localizeStorageActionAlternatives,
   localizeStorageActionBlockers,
 } from "@/lib/http-commons/problem";
+import { formatBytes } from "@/lib/utils/formatters";
+import { useStorageDiagnostics } from "../../api/useStorageDiagnostics";
+import { storageActionLabel } from "../../model/storageActionCopy";
+import { storageStateLabel, verificationLabel } from "./storageStateCopy";
+import type { RepositoryRow } from "./storageViewModel";
 
 type Props = {
   repository: RepositoryRow;
@@ -16,13 +19,14 @@ type Props = {
   displayName: string;
 };
 
-type Fact = { term: string; value: string };
+const mono = (value: string) => <span className="font-mono text-mono">{value}</span>;
+const count = (value: number | undefined) => (value ? value.toLocaleString() : null);
 
 /**
- * The facts for one Repository, opened inline beneath its row. One level and
- * one visual form: every fact is plain text, in a single column on narrow
- * screens and two columns from `sm` up. Capacity is a sentence that names its
- * storage once — never a gauge beside a repeated number.
+ * The facts of one Repository as a definition list: where it is measured, what
+ * state it is in, what the Server will not let you do and why, and the
+ * technical identity an operator may need to copy. Capacity is one sentence
+ * that names its storage once.
  */
 export default function RepositoryInspector({ repository, displayName }: Props) {
   const { t } = useI18n();
@@ -36,123 +40,148 @@ export default function RepositoryInspector({ repository, displayName }: Props) 
     [diagnostics.data?.items, repository.id],
   );
 
-  const storage = [
+  const storageName =
     repository.storage.kind === "named"
       ? repository.storage.name
       : repository.storage.kind === "system"
         ? t("storagePanel.storage.system", "Built-in storage")
-        : t("storagePanel.storage.unknown", "Storage not resolved"),
-    repository.filesystem,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+        : t("storagePanel.storage.unknown", "Storage not resolved");
 
-  const facts: Fact[] = [
-    { term: t("storagePanel.inspector.repository", "Repository"), value: displayName },
-    { term: t("storagePanel.inspector.storage", "Storage"), value: storage },
+  const items: DefinitionListItem[] = [
+    { label: t("storagePanel.inspector.repository", "Repository"), value: displayName },
+    { label: t("storagePanel.inspector.storage", "Storage"), value: storageName },
+    { label: t("storagePanel.inspector.filesystem", "Filesystem"), value: repository.filesystem || null },
     {
-      term: t("storagePanel.inspector.available", "Capacity"),
+      label: t("storagePanel.inspector.available", "Capacity"),
       value: repository.capacity?.capacityKnown
         ? t("storagePanel.capacityValue", "{{available}} available of {{total}}", {
             available: formatBytes(repository.capacity.availableBytes ?? 0),
             total: formatBytes(repository.capacity.totalBytes ?? 0),
           })
-        : t("storagePanel.capacityUnknownShort", "Capacity is unknown right now."),
+        : null,
     },
     {
-      term: t("storagePanel.inspector.state", "State"),
+      label: t("storagePanel.inspector.state", "State"),
       value: storageStateLabel(t, repository.state),
     },
-    { term: t("storagePanel.inspector.assets", "Assets"), value: String(repository.assetCount) },
+    { label: t("storagePanel.inspector.assets", "Assets"), value: repository.assetCount.toLocaleString() },
     {
-      term: t("storagePanel.inspector.verification", "Scan"),
+      label: t("storagePanel.inspector.verification", "Scan"),
       value: verificationLabel(t, repository.verification),
     },
   ];
 
-  if ((repository.recoveryItemCount ?? 0) > 0 || (repository.trashHeldCount ?? 0) > 0) {
-    facts.push({
-      term: t("storagePanel.inspector.recovery", "Recovery"),
-      value: [
-        repository.recoveryItemCount
-          ? t("storagePanel.inspector.recoveryItems", "{{count}} files await a decision", {
-              count: repository.recoveryItemCount,
-            })
-          : null,
-        repository.trashHeldCount
-          ? t("storagePanel.inspector.recoveryHeld", "{{count}} held in Trash", {
-              count: repository.trashHeldCount,
-            })
-          : null,
-      ]
-        .filter(Boolean)
-        .join(" · "),
-    });
-  }
+  items.push(
+    { label: trashLabel(t), value: count(repository.trashCount) },
+    {
+      label: t("storagePanel.inspector.trashSize", "Trash size"),
+      value: repository.trashBytes ? formatBytes(repository.trashBytes) : null,
+    },
+    {
+      label: t("storagePanel.inspector.trashHeld", "Held in Trash"),
+      value: count(repository.trashHeldCount),
+    },
+    {
+      label: t("storagePanel.inspector.recovery", "Recovery"),
+      value: repository.recoveryItemCount
+        ? t("storagePanel.inspector.recoveryItems", "{{count}} files await a decision", {
+            count: repository.recoveryItemCount,
+          })
+        : null,
+    },
+  );
 
   // Withheld actions are explained with the Server's own blockers and the
   // legal alternatives, the same copy the refused command would show.
   for (const block of repository.unavailableActions) {
-    facts.push({
-      term: t("storagePanel.inspector.withheld", "{{action}} withheld", {
+    items.push({
+      label: t("storagePanel.inspector.withheld", "{{action}} withheld", {
         action: storageActionLabel(block.action, t),
       }),
-      value: [
-        localizeStorageActionBlockers(block.blockers, t),
-        localizeStorageActionAlternatives(block.alternatives, t),
-      ]
-        .filter(Boolean)
-        .join(" "),
+      value:
+        [
+          localizeStorageActionBlockers(block.blockers, t),
+          localizeStorageActionAlternatives(block.alternatives, t),
+        ]
+          .filter(Boolean)
+          .join(" ") || null,
     });
   }
 
   if (repository.storage.kind !== "unknown" && repository.storage.mountPath) {
-    facts.push({
-      term: t("storagePanel.inspector.mountPath", "Mount point"),
-      value: repository.storage.mountPath,
+    items.push({
+      label: t("storagePanel.inspector.mountPath", "Mount point"),
+      value: mono(repository.storage.mountPath),
     });
   }
 
   if (diagnostic) {
-    facts.push(
+    items.push(
       {
-        term: t("storagePanel.technical.mount", "Mount"),
-        value: diagnostic.mount_id || diagnostic.device || "—",
+        label: t("storagePanel.technical.mount", "Mount"),
+        value:
+          diagnostic.mount_id || diagnostic.device
+            ? mono(diagnostic.mount_id || diagnostic.device || "")
+            : null,
       },
       {
-        term: t("storagePanel.technical.effectiveIdentity", "Effective identity"),
+        label: t("storagePanel.technical.effectiveIdentity", "Effective identity"),
         value:
           diagnostic.effective_uid || diagnostic.effective_gid
-            ? `${diagnostic.effective_uid || "—"}:${diagnostic.effective_gid || "—"}`
-            : "—",
+            ? mono(`${diagnostic.effective_uid || "0"}:${diagnostic.effective_gid || "0"}`)
+            : null,
       },
       {
-        term: t("storagePanel.technical.caseBehavior", "Case behavior"),
+        label: t("storagePanel.technical.caseBehavior", "Case behavior"),
         value: diagnostic.case_behavior_known
           ? diagnostic.case_sensitive
             ? t("storagePanel.technical.caseSensitive", "Case-sensitive")
             : t("storagePanel.technical.caseInsensitive", "Case-insensitive")
-          : "—",
+          : null,
       },
       {
-        term: t("storagePanel.technical.marker", "Marker identity"),
-        value: diagnostic.marker_uuid || "—",
+        label: t("storagePanel.technical.marker", "Marker identity"),
+        value: diagnostic.marker_uuid ? mono(diagnostic.marker_uuid) : null,
       },
       {
-        term: t("storagePanel.technical.lockHolder", "Lock holder"),
-        value: diagnostic.lock_holder || "—",
+        label: t("storagePanel.technical.lockHolder", "Lock holder"),
+        value: diagnostic.lock_holder ? mono(diagnostic.lock_holder) : null,
       },
     );
   }
 
+  return <DefinitionList items={items} labelWidth={144} />;
+}
+
+/** The Details command's dialog: one Repository's facts, read-only. */
+export function RepositoryDetailsDialog({
+  repository,
+  displayName,
+  onClose,
+}: {
+  repository: RepositoryRow | null;
+  displayName: string;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
   return (
-    <dl className="m-0 grid grid-cols-1 gap-x-8 gap-y-1.5 px-4 py-3 sm:grid-cols-2">
-      {facts.map((fact) => (
-        <div key={fact.term} className="flex min-w-0 items-baseline gap-3">
-          <dt className="w-28 shrink-0 text-xs text-base-content/55">{fact.term}</dt>
-          <dd className="m-0 min-w-0 break-words text-xs text-base-content/85">{fact.value}</dd>
-        </div>
-      ))}
-    </dl>
+    <Dialog
+      open={repository !== null}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={displayName}
+      description={t(
+        "storagePanel.details.description",
+        "Where this Repository is measured and what the Server allows for it.",
+      )}
+      cancelLabel={t("common.close", "Close")}
+    >
+      {repository ? (
+        <RepositoryInspector repository={repository} displayName={displayName} />
+      ) : (
+        <Skeleton className="h-24 w-full" />
+      )}
+    </Dialog>
   );
 }

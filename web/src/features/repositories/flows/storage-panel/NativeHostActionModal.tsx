@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, CheckCircle2, FolderOpen, HardDrive, X } from "lucide-react";
+import { CircleCheck } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { Alert, Checkbox, Dialog, Field, Input, Spinner } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n";
 import { localizeAPIProblem, localizeProblemReference } from "@/lib/http-commons/problem";
 import { ProblemRecoveryLink } from "@/components/problem/ProblemRecoveryLink";
@@ -122,10 +123,6 @@ export default function NativeHostActionModal({
 
   const title = hostActionTitle(kind, t);
   const purpose = hostActionPurpose(kind, t);
-  const Icon =
-    kind === "authorize_storage_location" || kind === "locate_storage_location"
-      ? HardDrive
-      : FolderOpen;
   const conflict = action?.result?.conflict;
   const allowedResolutions = useMemo(
     () => new Set(conflict?.allowed_resolutions ?? []),
@@ -133,14 +130,6 @@ export default function NativeHostActionModal({
   );
   const status = action?.status ?? "";
   const stepIndex = !action ? 0 : terminalStatuses.has(status) ? 2 : 1;
-  const endedWithFailure =
-    Boolean(action) && (status === "failed" || status === "cancelled" || status === "expired");
-  const stepLabels = [
-    t("manage.repositories.hostAction.stepSend", "Send request"),
-    t("manage.repositories.hostAction.stepApprove", "Desktop approval"),
-    t("manage.repositories.hostAction.stepResult", "Result"),
-  ];
-
   const submit = async () => {
     setError(null);
     try {
@@ -227,312 +216,202 @@ export default function NativeHostActionModal({
     }
   };
 
-  if (!isOpen) return null;
+  const terminal = Boolean(action) && terminalStatuses.has(status);
+  const waiting = action?.status === "pending" || action?.status === "running";
+  const riskDecision = action?.status === "needs_decision" && conflict?.type === "storage_risk";
+  const identityDecision = action?.status === "needs_decision" && Boolean(conflict) && !riskDecision;
+  const finished = action?.status === "succeeded";
+  const retryable = terminal && !finished;
+
+  // Closing a request that is still open cancels it; a finished one just closes.
+  const dismiss = () => {
+    if (!action || terminal) onClose();
+    else void cancel();
+  };
+
+  let primaryAction: Parameters<typeof Dialog>[0]["primaryAction"];
+  let secondaryAction: Parameters<typeof Dialog>[0]["secondaryAction"];
+  if (!action) {
+    primaryAction = {
+      label: t("manage.repositories.hostAction.send", "Send to Desktop"),
+      onClick: () => void submit(),
+      pending: createMutation.isPending,
+    };
+  } else if (riskDecision) {
+    primaryAction = {
+      label: t("manage.repositories.hostAction.confirmRisk", "Confirm and continue"),
+      onClick: () => void resolve("confirm_risk", [...reviewRisks]),
+      pending: resolveMutation.isPending,
+      disabled: busy || !riskAcknowledged,
+    };
+  } else if (identityDecision) {
+    if (allowedResolutions.has("add_separate")) {
+      primaryAction = {
+        label: t("manage.repositories.hostAction.addSeparate", "Add as separate Repository"),
+        onClick: () => void resolve("add_separate"),
+        disabled: busy || !confirmSeparate,
+      };
+    }
+    if (allowedResolutions.has("update_location")) {
+      secondaryAction = {
+        label: t("manage.repositories.hostAction.updateLocation", "Use as moved original"),
+        onClick: () => void resolve("update_location"),
+        disabled: busy,
+      };
+    }
+  } else if (finished) {
+    primaryAction = { label: t("common.done", "Done"), onClick: onClose };
+  } else if (retryable) {
+    primaryAction = {
+      label: t("manage.repositories.hostAction.sendAgain", "Send again"),
+      onClick: restart,
+    };
+  }
 
   return (
-    <div className="modal modal-open z-modal">
-      <div className="modal-box max-w-lg">
-        <div className="mb-5 flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Icon size={20} />
-            </div>
-            <div>
-              <h3 className="text-base font-semibold">{title}</h3>
-              <p className="mt-0.5 text-sm text-base-content/60">{purpose}</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm btn-circle"
-            onClick={() => void cancel()}
-            disabled={busy}
-            aria-label={t("common.close", { defaultValue: "Close" })}
-          >
-            <X size={18} />
-          </button>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) dismiss();
+      }}
+      size="md"
+      step={{ current: stepIndex + 1, total: 3 }}
+      title={title}
+      description={purpose}
+      cancelLabel={terminal ? t("common.close", "Close") : undefined}
+      hideCancel={finished}
+      dismissible={!busy}
+      primaryAction={primaryAction}
+      secondaryAction={secondaryAction}
+      error={error ? <Alert tone="danger">{error}</Alert> : undefined}
+    >
+      {!action ? (
+        <div className="flex flex-col gap-4">
+          {kind === "authorize_storage_location" ? (
+            <Field label={t("manage.repositories.hostAction.locationName", "Location name")}>
+              <Input
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder={t(
+                  "manage.repositories.hostAction.locationNamePlaceholder",
+                  "External Archive",
+                )}
+                autoFocus
+              />
+            </Field>
+          ) : null}
+          {kind === "open_repository" ? <PortableFactsNote /> : null}
+          <Alert tone="neutral">
+            {t(
+              "manage.repositories.hostAction.desktopApproval",
+              "After you send this request, review it in Desktop and choose the folder on that computer. The Web app never submits a filesystem path.",
+            )}
+          </Alert>
         </div>
-
-        <ul className="steps steps-horizontal mb-5 w-full text-xs">
-          {stepLabels.map((label, index) => {
-            let stepClass = "step";
-            if (index < stepIndex) stepClass += " step-success";
-            else if (index === stepIndex) {
-              if (status === "succeeded") stepClass += " step-success";
-              else stepClass += endedWithFailure ? " step-error" : " step-primary";
-            }
-            return (
-              <li key={label} className={stepClass}>
-                {label}
-              </li>
-            );
-          })}
-        </ul>
-
-        {!action ? (
-          <div className="space-y-4">
-            {kind === "authorize_storage_location" ? (
-              <label className="fieldset w-full gap-1">
-                <span className="fieldset-legend p-0 text-sm font-medium">
-                  {t("manage.repositories.hostAction.locationName", "Location name")}
-                </span>
-                <input
-                  className="input input-bordered w-full"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder={t(
-                    "manage.repositories.hostAction.locationNamePlaceholder",
-                    "External Archive",
-                  )}
-                  autoFocus
-                />
-              </label>
-            ) : null}
-            {kind === "open_repository" ? <PortableFactsNote /> : null}
-            <div role="alert" className="alert alert-info alert-soft text-sm">
-              {t(
-                "manage.repositories.hostAction.desktopApproval",
-                "After you send this request, review it in Desktop and choose the folder on that computer. The Web app never submits a filesystem path.",
+      ) : waiting ? (
+        <div className="flex flex-col gap-2" role="status">
+          <p className="flex items-center gap-2 text-body font-medium">
+            <Spinner size={16} label={null} />
+            {t("manage.repositories.hostAction.waiting", "Waiting for Desktop approval")}
+          </p>
+          <p className="text-body text-fg-muted">
+            {t(
+              "manage.repositories.hostAction.waitingHint",
+              "Open Desktop Settings and choose Storage, review this request, then choose a folder locally.",
+            )}
+          </p>
+          <p className="text-caption text-fg-subtle">
+            {t("manage.repositories.hostAction.requestedBy", "Requested by {{actor}}", {
+              actor:
+                action.actor ||
+                t("manage.repositories.hostAction.unknownActor", "Unknown administrator"),
+            })}
+          </p>
+        </div>
+      ) : riskDecision ? (
+        <div className="flex flex-col gap-4">
+          <p className="text-body text-fg-muted">
+            {t(
+              "manage.repositories.hostAction.riskHint",
+              "Desktop chose a folder that Lumilio reviewed. Acknowledge its risks here, or in Desktop, to continue; nothing is written until then.",
+            )}
+          </p>
+          <StorageRiskConfirmation
+            risks={reviewRisks}
+            checked={riskAcknowledged}
+            onChange={setRiskAcknowledged}
+            disabled={busy}
+          />
+        </div>
+      ) : identityDecision ? (
+        <div className="flex flex-col gap-4">
+          <Alert
+            tone="warning"
+            title={t(
+              "manage.repositories.hostAction.identityConflict",
+              "This identity is already registered",
+            )}
+          >
+            {t(
+              "manage.repositories.hostAction.identityConflictHint",
+              "Choose whether the selected folder is the moved original or an independent copy. No files will be deleted.",
+            )}
+          </Alert>
+          {allowedResolutions.has("add_separate") ? (
+            <Checkbox
+              checked={confirmSeparate}
+              onCheckedChange={setConfirmSeparate}
+              label={t(
+                "manage.repositories.hostAction.copyConfirmation",
+                "I understand this creates a separate Repository identity and isolates copied private state before scanning.",
               )}
-            </div>
-            <div className="modal-action">
-              <button type="button" className="btn btn-ghost" onClick={onClose} disabled={busy}>
-                {t("common.cancel")}
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => void submit()}
-                disabled={busy}
-              >
-                {createMutation.isPending ? (
-                  <span className="loading loading-spinner loading-sm" />
-                ) : null}
-                {t("manage.repositories.hostAction.send", "Send to Desktop")}
-              </button>
-            </div>
-          </div>
-        ) : action.status === "pending" || action.status === "running" ? (
-          <div className="space-y-4">
-            <div className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-lg border border-base-300 bg-base-200/30 px-6 text-center">
-              <span className="loading loading-spinner loading-md text-primary" />
-              <strong>
-                {t("manage.repositories.hostAction.waiting", "Waiting for Desktop approval")}
-              </strong>
-              <p className="max-w-sm text-sm text-base-content/60">
-                {t(
-                  "manage.repositories.hostAction.waitingHint",
-                  "Open Desktop Settings → Storage, review this request, then choose a folder locally.",
-                )}
-              </p>
-              <p className="text-xs text-base-content/50">
-                {t("manage.repositories.hostAction.requestedBy", "Requested by {{actor}}", {
-                  actor:
-                    action.actor ||
-                    t("manage.repositories.hostAction.unknownActor", "Unknown administrator"),
-                })}
-              </p>
-            </div>
-            <div className="modal-action">
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => void cancel()}
-                disabled={busy}
-              >
-                {t("common.cancel")}
-              </button>
-            </div>
-          </div>
-        ) : action.status === "needs_decision" && conflict?.type === "storage_risk" ? (
-          <div className="space-y-4">
-            <p className="text-sm text-base-content/70">
-              {t(
-                "manage.repositories.hostAction.riskHint",
-                "Desktop chose a folder that Lumilio reviewed. Acknowledge its risks here, or in Desktop, to continue; nothing is written until then.",
-              )}
-            </p>
-            <StorageRiskConfirmation
-              risks={reviewRisks}
-              checked={riskAcknowledged}
-              onChange={setRiskAcknowledged}
-              disabled={busy}
             />
-            <div className="modal-action">
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => void cancel()}
-                disabled={busy}
-              >
-                {t("common.cancel")}
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => void resolve("confirm_risk", [...reviewRisks])}
-                disabled={busy || !riskAcknowledged}
-              >
-                {resolveMutation.isPending ? (
-                  <span className="loading loading-spinner loading-sm" />
-                ) : null}
-                {t("manage.repositories.hostAction.confirmRisk", "Confirm and continue")}
-              </button>
-            </div>
-          </div>
-        ) : action.status === "needs_decision" && conflict ? (
-          <div className="space-y-4">
-            <div role="alert" className="alert alert-warning alert-soft items-start text-sm">
-              <AlertTriangle className="mt-0.5 size-5 shrink-0" />
-              <div>
-                <strong>
-                  {t(
-                    "manage.repositories.hostAction.identityConflict",
-                    "This identity is already registered",
-                  )}
-                </strong>
-                <p className="mt-1">
-                  {t(
-                    "manage.repositories.hostAction.identityConflictHint",
-                    "Choose whether the selected folder is the moved original or an independent copy. No files will be deleted.",
-                  )}
-                </p>
-              </div>
-            </div>
-            {allowedResolutions.has("add_separate") ? (
-              <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-base-300 p-3 text-sm">
-                <input
-                  type="checkbox"
-                  className="checkbox checkbox-sm mt-0.5"
-                  checked={confirmSeparate}
-                  onChange={(event) => setConfirmSeparate(event.target.checked)}
-                />
-                <span>
-                  {t(
-                    "manage.repositories.hostAction.copyConfirmation",
-                    "I understand this creates a separate Repository identity and isolates copied private state before scanning.",
-                  )}
-                </span>
-              </label>
+          ) : null}
+        </div>
+      ) : finished ? (
+        <p className="flex items-center gap-2 text-body" role="status">
+          <CircleCheck aria-hidden className="size-4 shrink-0 text-success" />
+          <span>
+            <span className="font-medium">
+              {t("manage.repositories.hostAction.completed", "Desktop request completed")}
+            </span>
+            {action.result?.name ? (
+              <span className="block text-fg-muted">{action.result.name}</span>
             ) : null}
-            <div className="modal-action flex-wrap">
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => void cancel()}
-                disabled={busy}
-              >
-                {t("common.cancel")}
-              </button>
-              {allowedResolutions.has("update_location") ? (
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => void resolve("update_location")}
-                  disabled={busy}
-                >
-                  {t("manage.repositories.hostAction.updateLocation", "Use as moved original")}
-                </button>
-              ) : null}
-              {allowedResolutions.has("add_separate") ? (
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => void resolve("add_separate")}
-                  disabled={busy || !confirmSeparate}
-                >
-                  {t("manage.repositories.hostAction.addSeparate", "Add as separate Repository")}
-                </button>
-              ) : null}
-            </div>
-          </div>
-        ) : action.status === "succeeded" ? (
-          <div className="space-y-4">
-            <div className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-lg border border-success/30 bg-success/10 px-6 text-center text-success">
-              <CheckCircle2 size={28} />
-              <strong>
-                {t("manage.repositories.hostAction.completed", "Desktop request completed")}
-              </strong>
-              <p className="text-sm opacity-80">{action.result?.name || title}</p>
-            </div>
-            <div className="modal-action">
-              <button type="button" className="btn btn-primary" onClick={onClose}>
-                {t("common.done", { defaultValue: "Done" })}
-              </button>
-            </div>
-          </div>
-        ) : action.status === "expired" || action.status === "cancelled" ? (
-          <div className="space-y-4">
-            <div role="status" className="alert alert-info alert-soft text-sm">
-              <span>
-                {action.status === "expired"
-                  ? t(
-                      "manage.repositories.hostAction.expired",
-                      "The Desktop request expired before it was approved. Nothing was changed.",
-                    )
-                  : t(
-                      "manage.repositories.hostAction.cancelled",
-                      "The request was declined in Desktop or cancelled. Nothing was changed.",
-                    )}
-              </span>
-            </div>
-            <div className="modal-action">
-              <button type="button" className="btn btn-ghost" onClick={onClose}>
-                {t("common.close", { defaultValue: "Close" })}
-              </button>
-              <button type="button" className="btn btn-primary" onClick={restart}>
-                {t("manage.repositories.hostAction.sendAgain", "Send again")}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div role="alert" className="alert alert-error alert-soft text-sm">
-              <AlertTriangle className="size-5 shrink-0" />
-              <span>
-                {localizeProblemReference(
-                  action.problem
-                    ? {
-                        ...action.problem,
-                        action: action.refusal?.action,
-                        blockers: action.refusal?.blockers,
-                        alternatives: action.refusal?.alternatives,
-                      }
-                    : undefined,
-                  t,
-                  t(
-                    "manage.repositories.hostAction.ended",
-                    "The Desktop request ended before it completed.",
-                  ),
-                )}
-              </span>
-              <ProblemRecoveryLink problem={action.problem} />
-            </div>
-            <div className="modal-action">
-              <button type="button" className="btn btn-ghost" onClick={onClose}>
-                {t("common.close", { defaultValue: "Close" })}
-              </button>
-              <button type="button" className="btn btn-primary" onClick={restart}>
-                {t("manage.repositories.hostAction.sendAgain", "Send again")}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {error ? (
-          <div role="alert" className="alert alert-error alert-soft mt-4 py-2 text-sm">
-            {error}
-          </div>
-        ) : null}
-      </div>
-      <button
-        type="button"
-        className="modal-backdrop"
-        aria-label={t("common.close", { defaultValue: "Close" })}
-        onClick={() => void cancel()}
-        disabled={busy}
-      />
-    </div>
+          </span>
+        </p>
+      ) : action.status === "expired" || action.status === "cancelled" ? (
+        <Alert tone="neutral">
+          {action.status === "expired"
+            ? t(
+                "manage.repositories.hostAction.expired",
+                "The Desktop request expired before it was approved. Nothing was changed.",
+              )
+            : t(
+                "manage.repositories.hostAction.cancelled",
+                "The request was declined in Desktop or cancelled. Nothing was changed.",
+              )}
+        </Alert>
+      ) : (
+        <Alert tone="danger" action={<ProblemRecoveryLink problem={action.problem} />}>
+          {localizeProblemReference(
+            action.problem
+              ? {
+                  ...action.problem,
+                  action: action.refusal?.action,
+                  blockers: action.refusal?.blockers,
+                  alternatives: action.refusal?.alternatives,
+                }
+              : undefined,
+            t,
+            t(
+              "manage.repositories.hostAction.ended",
+              "The Desktop request ended before it completed.",
+            ),
+          )}
+        </Alert>
+      )}
+    </Dialog>
   );
 }
 

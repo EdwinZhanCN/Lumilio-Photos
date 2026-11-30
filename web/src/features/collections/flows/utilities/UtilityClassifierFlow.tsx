@@ -1,19 +1,23 @@
 import { Navigate, useParams } from "react-router-dom";
-import { ErrorBoundary } from "react-error-boundary";
 import { useCallback, useMemo, useState } from "react";
-import ErrorFallback from "@/components/ui/ErrorFallback";
+import { PageHeader, TablePage } from "@/components/page";
 import { WorkerProvider } from "@/contexts/WorkerProvider";
 import { AssetBrowser, AssetBrowserScope, type AssetBrowseConstraint } from "@/features/assets";
 import { useBreadcrumbs } from "@/components/breadcrumbs";
+import { useBrowseScope } from "@/features/repositories";
 import { useI18n } from "@/lib/i18n";
+import { useTagAssetCount } from "../../api/useTagSummaries";
 import { findUtilityClassifier, getUtilityClassifierTitle } from "../../model/utilityClassifiers";
 import type { AssetsBulkActionContext, AssetsBulkActionItem } from "@/lib/assets/bulkActions";
 import { CreateShareLinkModal, createShareSelectedBulkAction } from "@/features/share";
 
+/** A classifier view (Documents, Receipts, Illustrations): a Table of the assets it tagged. */
 export default function UtilityClassifierAlbum() {
   const { classifierSlug } = useParams<{ classifierSlug: string }>();
   const { t } = useI18n();
+  const { scopedRepositoryId } = useBrowseScope();
   const classifier = findUtilityClassifier(classifierSlug);
+  const count = useTagAssetCount(classifier?.tagName, "zeroshot", scopedRepositoryId);
 
   const constraint: AssetBrowseConstraint = useMemo(
     () => ({
@@ -37,8 +41,6 @@ export default function UtilityClassifierAlbum() {
   useBreadcrumbs(
     classifier
       ? [
-          { label: t("sidebar.home", "Home"), to: "/" },
-          { label: t("sidebar.collections", "Collections"), to: "/collections" },
           {
             label: t("collections.sections.utilities", "Utilities"),
             to: "/collections/utilities",
@@ -49,27 +51,18 @@ export default function UtilityClassifierAlbum() {
   );
 
   if (!classifier) {
-    return <Navigate to="/collections" replace />;
+    return <Navigate to="/collections/utilities" replace />;
   }
 
-  const Icon = classifier.icon;
+  const title = getUtilityClassifierTitle(t, classifier.slug);
   const basePath = `/collections/utilities/${classifier.slug}`;
 
   return (
-    <ErrorBoundary
-      FallbackComponent={(props) => (
-        <ErrorFallback
-          code={500}
-          title={t("assets.errorFallback.something_went_wrong")}
-          {...props}
-        />
-      )}
-    >
+    <TablePage header={<PageHeader title={title} count={count} />} scroll="content">
       <AssetBrowserScope scopeId={`collections:utilities:${classifier.slug}`} basePath={basePath}>
         <WorkerProvider>
           <AssetBrowser
-            title={getUtilityClassifierTitle(t, classifier.slug)}
-            icon={<Icon className="w-6 h-6 text-primary" />}
+            title={title}
             constraint={constraint}
             viewKey={`utility:${classifier.slug}`}
             bulkActions={bulkActions}
@@ -82,6 +75,6 @@ export default function UtilityClassifierAlbum() {
         sourceKind="asset_snapshot"
         assetIds={shareAssetIds ?? undefined}
       />
-    </ErrorBoundary>
+    </TablePage>
   );
 }
