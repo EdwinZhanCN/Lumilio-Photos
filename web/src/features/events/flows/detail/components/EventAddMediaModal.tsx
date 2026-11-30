@@ -64,7 +64,7 @@ export default function EventAddMediaModal({
           title={t("events.addMediaPickerTitle", "Choose assets")}
           selectionMode="multiple"
           typeFilter={null}
-          confirmLabel={t("events.addSelectedMedia", "Add selected")}
+          confirmLabel={t("events.addSelectedMedia", "Add selected assets")}
           isConfirming={isAdding}
           onConfirm={handleAdd}
         />

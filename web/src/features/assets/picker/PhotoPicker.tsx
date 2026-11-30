@@ -110,7 +110,7 @@ function PhotoPickerContent({
     return (context) => [
       {
         id: "confirm-photo-picker",
-        label: confirmLabel ?? t("assets.photoPicker.confirm", "Add selected"),
+        label: confirmLabel ?? t("assets.photoPicker.confirm", "Add selected assets"),
         icon: <Check className="size-4" />,
         disabled: context.selectedAssetIds.length === 0 || isConfirming,
         onRun: async () => {

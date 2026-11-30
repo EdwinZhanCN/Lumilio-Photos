@@ -112,7 +112,7 @@
       "emptySimilarDescription": "Nothing similar enough was found.",
       "emptySimilarInvalidDescription": "That file could not be used as a search image.",
       "emptySimilarInvalidTitle": "Unsupported image",
-      "emptySimilarMissingDescription": "This photo has no Image Semantic Analysis embedding yet.",
+      "emptySimilarMissingDescription": "This asset has no Image Semantic Analysis embedding yet.",
       "emptySimilarMissingTitle": "Not analyzed yet",
       "emptySimilarTitle": "No similar media",
       "emptySimilarUnavailableDescription": "Visual search is temporarily unavailable.",
@@ -180,9 +180,9 @@
         "addTagsError": "Failed to add tags to selected assets.",
         "addTagsSuccess_one": "Added tags to {{count}} assets.",
         "addTagsSuccess_other": "Added tags to {{count}} assets.",
-        "addToAlbumError": "Failed to add items to album",
-        "addToAlbumSuccess_one": "Added {{count}} item to album.",
-        "addToAlbumSuccess_other": "Added {{count}} items to album.",
+        "addToAlbumError": "Failed to add assets to album",
+        "addToAlbumSuccess_one": "Added {{count}} asset to album.",
+        "addToAlbumSuccess_other": "Added {{count}} assets to album.",
         "bulkActionError": "Failed to update selected assets.",
         "bulkActionSuccess_one": "Updated {{count}} assets.",
         "bulkActionSuccess_other": "Updated {{count}} assets.",
@@ -218,14 +218,14 @@
     },
     "basicInfo": {
       "description": "Description",
-      "descriptionPlaceholder": "Add a description for this photo...",
+      "descriptionPlaceholder": "Add a description for this asset...",
       "descriptionUpdated": "Description updated successfully",
       "descriptionUpdateError": "Failed to update description",
       "errors": {
         "extractFailed": "Failed to extract EXIF: {{message}}",
         "noAssetId": "Asset ID not available"
       },
-      "exifNotAvailable": "No raw EXIF is stored for this photo yet.",
+      "exifNotAvailable": "No raw EXIF is stored for this asset yet.",
       "extracting": "Extracting...",
       "latitude": "Lat",
       "loadingLocation": "Loading location...",
@@ -404,7 +404,7 @@
       "missingWarning": "Missing entries will be removed. Assets with no remaining copy and their metadata will be removed. No files are deleted. If a file returns later, it is imported as new.",
       "permanentWarning": "All trashed copies of the selected assets will be permanently deleted from disk. Assets with no remaining copy and their metadata will be removed. This cannot be undone.",
       "previewFailed": "The deletion preview could not be loaded.",
-      "removeMissing": "Remove missing items",
+      "removeMissing": "Remove missing assets",
       "removeMissingConfirm_one": "Remove {{count}} asset",
       "removeMissingConfirm_other": "Remove {{count}} assets",
       "removeMissingTitle_one": "Remove {{count}} missing asset?",
@@ -443,7 +443,7 @@
       "similarEmpty": "Nothing similar enough",
       "similarError": "Could not load similar media.",
       "similarLoading": "Looking for similar media…",
-      "similarMissingEmbedding": "This photo has no Image Semantic Analysis embedding yet.",
+      "similarMissingEmbedding": "This asset has no Image Semantic Analysis embedding yet.",
       "similarSeeAll": "See all",
       "similarUnavailable": "Image Semantic Analysis is currently unavailable.",
       "toggleInfo": "Toggle asset information",
@@ -467,7 +467,7 @@
       "raw_badge": "RAW"
     },
     "photoPicker": {
-      "confirm": "Add selected"
+      "confirm": "Add selected assets"
     },
     "photos": {
       "fullscreen": {
@@ -838,9 +838,9 @@
     }
   },
   "bulk": {
-    "updateError": "Failed to update items",
-    "updateSuccess_one": "Updated {{count}} item.",
-    "updateSuccess_other": "Updated {{count}} items."
+    "updateError": "Failed to update assets",
+    "updateSuccess_one": "Updated {{count}} asset.",
+    "updateSuccess_other": "Updated {{count}} assets."
   },
   "cloud": {
     "sources": {
@@ -913,8 +913,8 @@
         "badge": "Field guide",
         "error": "Failed to queue field guide recognition.",
         "running": "Queueing...",
-        "success_one": "Queued {{count}} photo for recognition.",
-        "success_other": "Queued {{count}} photos for recognition."
+        "success_one": "Queued {{count}} asset for recognition.",
+        "success_other": "Queued {{count}} assets for recognition."
       },
       "bulkActions": {
         "removeFromAlbum": {
@@ -1089,7 +1089,6 @@
       "sourceLabel": "Tag source",
       "sourceManual": "Manual"
     },
-    "title": "Collections",
     "untitled": "Untitled Album",
     "utilities": {
       "classifiers": {
@@ -1198,7 +1197,7 @@
     "deleting": "Moving...",
     "error": "Failed to move asset to Trash",
     "success": "Asset moved to Trash",
-    "thisAsset": "this photo"
+    "thisAsset": "this asset"
   },
   "duplicates": {
     "candidate": {
@@ -1266,7 +1265,7 @@
     "addMediaPickerTitle": "Choose assets",
     "addMediaSuccess_one": "Added {{count}} asset to the Event",
     "addMediaSuccess_other": "Added {{count}} assets to the Event",
-    "addSelectedMedia": "Add selected",
+    "addSelectedMedia": "Add selected assets",
     "allTab": "All",
     "assetCount_one": "{{count}} asset",
     "assetCount_other": "{{count}} assets",
@@ -1378,13 +1377,13 @@
     },
     "chat": {
       "confirmation": {
-        "addToAlbum_one": "Add {{count}} photos to this album?",
-        "addToAlbum_other": "Add {{count}} photos to this album?",
+        "addToAlbum_one": "Add {{count}} asset to this album?",
+        "addToAlbum_other": "Add {{count}} assets to this album?",
         "applying": "Applying…",
         "committed": "Applied",
         "confirm": "Confirm",
-        "createAlbum_one": "Create album \"{{title}}\" with {{count}} photo?",
-        "createAlbum_other": "Create album \"{{title}}\" with {{count}} photos?",
+        "createAlbum_one": "Create album \"{{title}}\" with {{count}} asset?",
+        "createAlbum_other": "Create album \"{{title}}\" with {{count}} assets?",
         "failed": "The action was not applied.",
         "rejected": "Cancelled",
         "rejecting": "Cancelling…",
@@ -1402,7 +1401,7 @@
       "remove": "Remove",
       "selected_one": "{{count}} selected",
       "selected_other": "{{count}} selected",
-      "viewing": "Viewing photo"
+      "viewing": "Viewing asset"
     },
     "dock": {
       "busy": "Working",
@@ -1504,7 +1503,7 @@
       "mentionDropped": "{{label}} was not sent because it is no longer available."
     },
     "viewer": {
-      "ask": "Ask the assistant about this photo"
+      "ask": "Ask the assistant about this asset"
     },
     "widgets": {
       "fact": {
@@ -2248,9 +2247,6 @@
       "tracks": "Tracks"
     }
   },
-  "nav": {
-    "home": "Home"
-  },
   "navbar": {
     "repository": {
       "all": "All Repositories",
@@ -2530,11 +2526,11 @@
         },
         "notGranted": "Not granted",
         "view_all_assets": {
-          "description": "Browse all photos and media across Repositories.",
+          "description": "Browse all assets across Repositories.",
           "label": "View All Assets"
         },
         "view_own_assets": {
-          "description": "Browse your own uploaded photos and media.",
+          "description": "Browse your own uploaded assets.",
           "label": "View Own Assets"
         }
       },
@@ -2729,7 +2725,7 @@
         "true": "Yes"
       },
       "geocoding": {
-        "description": "Enabling a provider sends photo coordinates to the configured endpoint; Disabled keeps them local.",
+        "description": "Enabling a provider sends asset coordinates to the configured endpoint; Disabled keeps them local.",
         "endpointDescription": "Use an absolute HTTP(S) URL. Loopback and private-network endpoints are allowed.",
         "endpointLabel": "Nominatim endpoint",
         "languageDescription": "Sent as the provider's language preference.",
@@ -2890,7 +2886,7 @@
       "revokeSuccess": "Share link revoked.",
       "source": {
         "album": "Album",
-        "assetSnapshot": "Photo",
+        "assetSnapshot": "Selected assets",
         "person": "Person",
         "pin": "Pin",
         "utilityQuery": "Smart query"
@@ -2965,10 +2961,6 @@
     },
     "upload": "Upload"
   },
-  "sidebar": {
-    "collections": "Collections",
-    "home": "Home"
-  },
   "storagePanel": {
     "action": {
       "addRepository": "Add Repository",
@@ -3019,7 +3011,7 @@
       "refused": "Refused",
       "registerRepositoryCopy": "Added {{name}} as a separate Repository.",
       "registerRepositoryCopyPlain": "Added a folder as a separate Repository.",
-      "removeMissing": "Removed missing items.",
+      "removeMissing": "Removed missing assets.",
       "removeRepository": "Removed the Repository {{name}} from Lumilio.",
       "removeRepositoryPlain": "Removed a Repository from Lumilio.",
       "removeStorageLocation": "Removed the Storage Location {{name}}.",
@@ -3114,8 +3106,8 @@
     "lifecycle": {
       "emptyTrashConfirm": "Empty trash of {{name}}",
       "emptyTrashTitle": "Empty the trash of {{name}}?",
-      "removeMissingConfirm": "Remove missing items of {{name}}",
-      "removeMissingTitle": "Remove the missing items of {{name}}?"
+      "removeMissingConfirm": "Remove missing assets of {{name}}",
+      "removeMissingTitle": "Remove the missing assets of {{name}}?"
     },
     "loadFailed": "Storage view could not be loaded.",
     "locationActions": "Actions for {{name}}",
@@ -3154,7 +3146,7 @@
         "deleted": "Deleted",
         "moved": "Kept for export",
         "preserved": "Kept in place",
-        "reassociated": "Attached to its photo",
+        "reassociated": "Attached to its asset",
         "unreadable": "Newer format"
       },
       "empty": "No preserved files need a decision.",
@@ -3247,7 +3239,7 @@
       "fieldMode": "Mode",
       "fieldNew": "New",
       "fieldOperation": "Operation",
-      "fieldSeen": "Items seen",
+      "fieldSeen": "Assets seen",
       "fieldStarted": "Started",
       "fieldStatus": "Status",
       "loadFailed": "Scan history could not be loaded.",

@@ -111,7 +111,7 @@
       "emptySimilarDescription": "没有足够相似的内容。",
       "emptySimilarInvalidDescription": "该文件无法用作搜索图片。",
       "emptySimilarInvalidTitle": "不支持的图片",
-      "emptySimilarMissingDescription": "这张照片还没有图像语义分析嵌入。",
+      "emptySimilarMissingDescription": "这个资源还没有图像语义分析嵌入。",
       "emptySimilarMissingTitle": "尚未分析",
       "emptySimilarTitle": "没有相似内容",
       "emptySimilarUnavailableDescription": "图片搜索暂时不可用。",
@@ -175,9 +175,9 @@
         "addTagsError": "为所选资源添加标签失败。",
         "addTagsSuccess_one": "已为 {{count}} 个资源添加标签。",
         "addTagsSuccess_other": "已为 {{count}} 个资源添加标签。",
-        "addToAlbumError": "添加到相册失败",
-        "addToAlbumSuccess_one": "已将 {{count}} 个项目添加到相册。",
-        "addToAlbumSuccess_other": "已将 {{count}} 个项目添加到相册。",
+        "addToAlbumError": "无法将资源添加到相册",
+        "addToAlbumSuccess_one": "已将 {{count}} 个资源添加到相册。",
+        "addToAlbumSuccess_other": "已将 {{count}} 个资源添加到相册。",
         "bulkActionError": "更新所选资源失败。",
         "bulkActionSuccess_one": "已更新 {{count}} 个资源。",
         "bulkActionSuccess_other": "已更新 {{count}} 个资源。",
@@ -213,14 +213,14 @@
     },
     "basicInfo": {
       "description": "描述",
-      "descriptionPlaceholder": "为这张照片添加描述...",
+      "descriptionPlaceholder": "为这个资源添加描述...",
       "descriptionUpdated": "描述更新成功",
       "descriptionUpdateError": "更新描述失败",
       "errors": {
         "extractFailed": "提取 EXIF 失败：{{message}}",
         "noAssetId": "资源 ID 不可用"
       },
-      "exifNotAvailable": "该照片尚未保存原始 EXIF 数据。",
+      "exifNotAvailable": "该资源尚未保存原始 EXIF 数据。",
       "extracting": "提取中...",
       "latitude": "纬度",
       "loadingLocation": "加载位置中...",
@@ -396,7 +396,7 @@
       "missingWarning": "将移除缺失条目。没有剩余副本的资源及其元数据也将被移除。不会删除文件。文件日后返回时将作为新资源导入。",
       "permanentWarning": "所选资源的所有回收站副本将从磁盘永久删除。没有剩余副本的资源及其元数据也将被移除。此操作无法撤销。",
       "previewFailed": "无法加载删除预览。",
-      "removeMissing": "移除缺失项",
+      "removeMissing": "移除缺失资源",
       "removeMissingConfirm_other": "移除 {{count}} 个资源",
       "removeMissingTitle_other": "移除 {{count}} 个缺失资源？",
       "repositoriesLabel": "资源库",
@@ -432,7 +432,7 @@
       "similarEmpty": "没有足够相似的内容",
       "similarError": "无法加载相似图。",
       "similarLoading": "正在查找相似图…",
-      "similarMissingEmbedding": "这张照片还没有图像语义分析嵌入。",
+      "similarMissingEmbedding": "这个资源还没有图像语义分析嵌入。",
       "similarSeeAll": "查看全部",
       "similarUnavailable": "图像语义分析当前不可用。",
       "toggleInfo": "显示或隐藏资源信息",
@@ -455,7 +455,7 @@
       "raw_badge": "RAW"
     },
     "photoPicker": {
-      "confirm": "添加所选项目"
+      "confirm": "添加所选资源"
     },
     "photos": {
       "fullscreen": {
@@ -820,9 +820,9 @@
     }
   },
   "bulk": {
-    "updateError": "更新失败",
-    "updateSuccess_one": "已更新 {{count}} 个项目。",
-    "updateSuccess_other": "已更新 {{count}} 个项目。"
+    "updateError": "更新资源失败",
+    "updateSuccess_one": "已更新 {{count}} 个资源。",
+    "updateSuccess_other": "已更新 {{count}} 个资源。"
   },
   "cloud": {
     "sources": {
@@ -895,8 +895,8 @@
         "badge": "生物图鉴",
         "error": "生物图鉴识别排队失败。",
         "running": "排队中...",
-        "success_one": "已将 {{count}} 张照片加入识别队列。",
-        "success_other": "已将 {{count}} 张照片加入识别队列。"
+        "success_one": "已将 {{count}} 个资源加入识别队列。",
+        "success_other": "已将 {{count}} 个资源加入识别队列。"
       },
       "bulkActions": {
         "removeFromAlbum": {
@@ -905,7 +905,7 @@
           "confirmTitle": "从此相册移除所选资源？",
           "error": "从相册移除资源失败。",
           "label": "从此相册移除",
-          "success_one": "已从此相册移除 {{count}} 个项目。",
+          "success_one": "已从此相册移除 {{count}} 个资源。",
           "success_other": "已从此相册移除 {{count}} 个资源。"
         }
       },
@@ -1071,7 +1071,6 @@
       "sourceLabel": "标签来源",
       "sourceManual": "手动"
     },
-    "title": "合集",
     "untitled": "未命名相册",
     "utilities": {
       "classifiers": {
@@ -1091,7 +1090,7 @@
       "countColumn": "数量",
       "duplicates": {
         "sentence": "看起来是同一张图片的资源组。",
-        "title": "重复照片"
+        "title": "重复资源"
       },
       "edited": {
         "sentence": "你在此浏览器中用 Studio 编辑过的资源。",
@@ -1174,7 +1173,7 @@
     "deleting": "正在移动...",
     "error": "移入回收站失败",
     "success": "资源已移入回收站",
-    "thisAsset": "这张照片"
+    "thisAsset": "这个资源"
   },
   "duplicates": {
     "candidate": {
@@ -1233,7 +1232,7 @@
     "addMediaError": "无法添加资源。",
     "addMediaPickerTitle": "选择资源",
     "addMediaSuccess_other": "已将 {{count}} 项资源添加到事件",
-    "addSelectedMedia": "添加所选项目",
+    "addSelectedMedia": "添加所选资源",
     "allTab": "全部",
     "assetCount_other": "{{count}} 项资源",
     "coverError": "更新事件封面失败：{{message}}",
@@ -1339,13 +1338,13 @@
     },
     "chat": {
       "confirmation": {
-        "addToAlbum_one": "将 {{count}} 张照片加入此相册？",
-        "addToAlbum_other": "将 {{count}} 张照片加入此相册？",
+        "addToAlbum_one": "将 {{count}} 个资源加入此相册？",
+        "addToAlbum_other": "将 {{count}} 个资源加入此相册？",
         "applying": "正在应用…",
         "committed": "已应用",
         "confirm": "确认",
-        "createAlbum_one": "创建相册「{{title}}」并加入 {{count}} 张照片？",
-        "createAlbum_other": "创建相册「{{title}}」并加入 {{count}} 张照片？",
+        "createAlbum_one": "创建相册「{{title}}」并加入 {{count}} 个资源？",
+        "createAlbum_other": "创建相册「{{title}}」并加入 {{count}} 个资源？",
         "failed": "操作未应用。",
         "rejected": "已取消",
         "rejecting": "正在取消…",
@@ -1362,7 +1361,7 @@
     "context": {
       "remove": "移除",
       "selected_other": "已选 {{count}} 项",
-      "viewing": "正在查看"
+      "viewing": "正在查看资源"
     },
     "dock": {
       "busy": "处理中",
@@ -1464,7 +1463,7 @@
       "mentionDropped": "{{label}} 已不可用，因此没有随本轮请求发送。"
     },
     "viewer": {
-      "ask": "向助手询问这张照片"
+      "ask": "向助手询问这个资源"
     },
     "widgets": {
       "fact": {
@@ -1625,7 +1624,7 @@
       "recoveryRequiredBadge": "需要恢复",
       "removeAction": "移除 {{name}}",
       "removeAlbumCount": "受影响的相册",
-      "removeAssetCount": "目录中的资产",
+      "removeAssetCount": "目录中的资源",
       "removeCatalogBytes": "目录记录的媒体大小",
       "removeCloudImportCount": "云导入记录",
       "removeConfirmationLabel": "输入“{{name}}”以确认",
@@ -2178,9 +2177,6 @@
       "tracks": "曲目"
     }
   },
-  "nav": {
-    "home": "首页"
-  },
   "navbar": {
     "repository": {
       "all": "全部资源库",
@@ -2264,7 +2260,7 @@
       "bulkSuccess_other": "已移动 {{count}} 张人脸",
       "bulkTitle": "移动所选人脸"
     },
-    "photosCount_one": "{{count}} 张照片",
+    "photosCount_one": "{{count}} 个资源",
     "photosCount_other": "{{count}} 项资源",
     "picker": {
       "empty": "没有匹配的人物",
@@ -2452,11 +2448,11 @@
         },
         "notGranted": "未授予",
         "view_all_assets": {
-          "description": "浏览所有资源库中的照片和媒体。",
+          "description": "浏览所有资源库中的资源。",
           "label": "查看所有资源"
         },
         "view_own_assets": {
-          "description": "浏览自己上传的照片和媒体。",
+          "description": "浏览自己上传的资源。",
           "label": "查看自己的资源"
         }
       },
@@ -2651,7 +2647,7 @@
         "true": "是"
       },
       "geocoding": {
-        "description": "启用提供方后，照片坐标会发送到配置的端点；禁用时坐标保留在本地。",
+        "description": "启用提供方后，资源坐标会发送到配置的端点；禁用时坐标保留在本地。",
         "endpointDescription": "请输入绝对 HTTP(S) URL。允许回环地址和私有网络地址。",
         "endpointLabel": "Nominatim 端点",
         "languageDescription": "作为提供方的语言偏好发送。",
@@ -2811,7 +2807,7 @@
       "revokeSuccess": "分享链接已撤销。",
       "source": {
         "album": "相册",
-        "assetSnapshot": "已选项目",
+        "assetSnapshot": "所选资源",
         "person": "人物",
         "pin": "看板",
         "utilityQuery": "工具结果"
@@ -2884,10 +2880,6 @@
     },
     "upload": "上传"
   },
-  "sidebar": {
-    "collections": "合集",
-    "home": "首页"
-  },
   "storagePanel": {
     "action": {
       "addRepository": "添加资源库",
@@ -2938,7 +2930,7 @@
       "refused": "已拒绝",
       "registerRepositoryCopy": "将 {{name}} 添加为独立的资源库。",
       "registerRepositoryCopyPlain": "将一个文件夹添加为独立的资源库。",
-      "removeMissing": "移除了缺失项。",
+      "removeMissing": "移除了缺失资源。",
       "removeRepository": "从 Lumilio 移除了资源库 {{name}}。",
       "removeRepositoryPlain": "从 Lumilio 移除了一个资源库。",
       "removeStorageLocation": "移除了存储位置 {{name}}。",
@@ -2993,7 +2985,7 @@
     "capacityBar": "{{name}} 的已用空间",
     "capacityValue": "{{available}} 可用 / 共 {{total}}",
     "column": {
-      "assets": "资产",
+      "assets": "资源",
       "lastScan": "上次扫描",
       "name": "资源库"
     },
@@ -3008,7 +3000,7 @@
     },
     "emptyLocationFacts": "已注册的存储位置，尚无资源库。移除注册仅取消登记，不会删除磁盘上的任何内容。",
     "inspector": {
-      "assets": "资产",
+      "assets": "资源",
       "available": "容量",
       "filesystem": "文件系统",
       "mountPath": "挂载点",
@@ -3030,8 +3022,8 @@
     "lifecycle": {
       "emptyTrashConfirm": "清空 {{name}} 的回收站",
       "emptyTrashTitle": "清空 {{name}} 的回收站？",
-      "removeMissingConfirm": "移除 {{name}} 的缺失项",
-      "removeMissingTitle": "移除 {{name}} 的缺失项？"
+      "removeMissingConfirm": "移除 {{name}} 的缺失资源",
+      "removeMissingTitle": "移除 {{name}} 的缺失资源？"
     },
     "loadFailed": "无法加载存储视图。",
     "locationActions": "{{name}} 的操作",
@@ -3069,7 +3061,7 @@
         "deleted": "已删除",
         "moved": "已保留以供导出",
         "preserved": "原地保留",
-        "reassociated": "已关联到其照片",
+        "reassociated": "已关联到其资源",
         "unreadable": "更新的格式"
       },
       "empty": "没有需要决定的保留文件。",
@@ -3157,7 +3149,7 @@
       "fieldMode": "模式",
       "fieldNew": "新增",
       "fieldOperation": "操作 ID",
-      "fieldSeen": "已检查项目",
+      "fieldSeen": "已检查资源",
       "fieldStarted": "开始",
       "fieldStatus": "状态",
       "loadFailed": "无法加载扫描历史。",
