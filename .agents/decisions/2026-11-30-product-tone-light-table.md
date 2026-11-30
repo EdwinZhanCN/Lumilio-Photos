@@ -171,6 +171,15 @@ corrected the same day after the owner questioned them.
   three small marks, each admitted by four tests stated in `DESIGN.md`. The
   correction keeps the earlier one: none of them is an illustration, and
   none sits on an operational page.
+- **Lumen Intelligence became a sixth moment, replacing the orbit.** The
+  owner asked for a living interface there. The orbit could not be it: its
+  own feature doc says the layout "encodes no hardware, latency, or
+  performance topology", it turns at one speed whether a node is idle,
+  working, or failing, and with the usual single node it is an empty circle.
+  The reading lanes show the assets being understood and what was found, and
+  move only when an inference finishes. This required replacing the test
+  "never on an operational page" with "every movement is caused by a real
+  event"; the old wording was a proxy for that.
 - **Rule 2 now says "the person's media"**, so that album artwork and video
   frames are pictures and an audio asset has a defined tile.
 

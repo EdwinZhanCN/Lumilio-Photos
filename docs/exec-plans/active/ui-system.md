@@ -185,6 +185,7 @@ where a field is missing.
 | Developing | a compact colour placeholder per asset, computed at ingest and delivered with the asset list before its thumbnail exists; an asset must be listable before processing finishes |
 | Contact sheets | four frames per Event chosen for spread and quality (the quality scores exist); located assets in capture order for the route |
 | Best matches | search results in relevance order with a marked cut between best matches and the rest |
+| Reading lanes | a stream of finished inferences, sampled per capability and scoped to the viewer's own assets, each with its findings (face boxes, recognised text regions and lines, species label, three nearest assets); per-node assets per minute over the last twelve intervals; node model names. Today the runtime is polled every five seconds and exposes none of these. |
 
 ## Execution phases
 
@@ -241,8 +242,10 @@ changes in this phase.
 
 1. The Settings area: left sub-navigation, `/settings/<section>` routes,
    redirects from `?tab=`.
-2. Processing, to its target; retire the tray, the overview tiles, the grid
-   charts, and the orbit; redirect `/server-monitor`.
+2. Processing, to its target; retire the tray and the overview tiles;
+   redirect `/server-monitor`. Lumen Intelligence as a Ledger page with
+   static lanes (last understood, coverage, nodes); retire the grid charts
+   and the orbit. Its live behaviour lands in Phase 8.
 3. Storage, to its target; redirect `/storage`.
 4. The remaining Settings sections; Users.
 5. Shared links, Utilities, Folders and Tags indexes, Insights,
@@ -272,8 +275,9 @@ The asset viewer, Places, Studio, Duplicates.
 
 Sign-in, registration, MFA, password change, first-run setup, and the
 moments of `DESIGN.md` section 3: the time ruler, into an asset and back,
-Developing, contact sheets with the route strip, best matches, the assistant
-glyph, the expanded music player. Each moment lands with a component test
+Developing, contact sheets with the route strip, best matches, the reading
+lanes of Lumen Intelligence, the assistant glyph, the expanded music player.
+Register Lumen Intelligence in the terminology registry. Each moment lands with a component test
 that it plays once and that reduced motion removes its movement.
 
 ### Phase 9 — Close
