@@ -159,7 +159,6 @@ export function EditorPanel(props: EditorPanelProps): React.JSX.Element | null {
 
   return (
     <SidePanel
-      onMedia
       width={360}
       title={title}
       onClose={() => onOpenChange(false)}

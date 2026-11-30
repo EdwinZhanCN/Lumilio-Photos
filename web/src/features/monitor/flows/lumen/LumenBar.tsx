@@ -33,7 +33,7 @@ export function LumenBar({
 }: LumenBarProps) {
   const { t } = useI18n();
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-center gap-x-4 gap-y-2 bg-scrim px-4 py-3">
+    <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-bg px-4 py-3">
       <h1 className="pointer-events-auto text-title">
         {t("settings.nav.lumen", "Lumen Intelligence")}
       </h1>
@@ -60,7 +60,7 @@ export function LumenBar({
               key={region.id}
               size="sm"
               aria-pressed={chip === region.id}
-              className="aria-pressed:border-on-media-border aria-pressed:bg-hover aria-pressed:text-fg"
+              className="aria-pressed:bg-hover aria-pressed:text-fg"
               onClick={() => onChipChange(chip === region.id ? null : region.id)}
             >
               {region.name}
@@ -69,7 +69,7 @@ export function LumenBar({
         </div>
       ) : null}
       {noMatch ? (
-        <p role="status" className="pointer-events-auto text-caption text-on-media-muted">
+        <p role="status" className="pointer-events-auto text-caption text-fg-muted">
           {t("monitor.lumen.search.noMatch", "No subject matches that.")}
         </p>
       ) : null}

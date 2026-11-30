@@ -36,6 +36,7 @@
   --color-warning: var(--lm-warning);
   --color-success: var(--lm-success);
   --color-hover: var(--lm-hover);
+  --color-canvas: var(--lm-canvas);
   --color-media-black: oklch(0% 0 0);
   --color-media-surround: oklch(24% 0 0);
   --color-media-panel: oklch(14% 0 0);
@@ -159,6 +160,8 @@
   --lm-warning: oklch(52% 0.1 75);
   --lm-success: oklch(50% 0.12 150);
   --lm-hover: oklch(22% 0.006 75 / 0.06);
+  /* The achromatic field around a picture being judged (Studio, the map of meaning). */
+  --lm-canvas: oklch(91% 0 0);
   --lm-shadow-overlay: 0 4px 16px oklch(0% 0 0 / 0.1), 0 0 0 1px oklch(0% 0 0 / 0.04);
   --lm-shadow-modal: 0 16px 48px oklch(0% 0 0 / 0.16), 0 0 0 1px oklch(0% 0 0 / 0.04);
 }
@@ -182,6 +185,7 @@
   --lm-warning: oklch(80% 0.13 82);
   --lm-success: oklch(74% 0.13 150);
   --lm-hover: oklch(93% 0.004 75 / 0.08);
+  --lm-canvas: oklch(24% 0 0);
   --lm-shadow-overlay: 0 4px 16px oklch(0% 0 0 / 0.5), 0 0 0 1px oklch(100% 0 0 / 0.06);
   --lm-shadow-modal: 0 16px 48px oklch(0% 0 0 / 0.6), 0 0 0 1px oklch(100% 0 0 / 0.06);
 }

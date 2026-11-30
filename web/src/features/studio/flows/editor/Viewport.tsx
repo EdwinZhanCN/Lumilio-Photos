@@ -140,7 +140,7 @@ export function Viewport({
       </div>
 
       {!ready && !showOriginal ? (
-        <p className="pointer-events-none absolute inset-0 grid place-items-center text-body text-on-media-muted">
+        <p className="pointer-events-none absolute inset-0 grid place-items-center text-body text-fg-muted">
           {t("studio.editor.waiting", { defaultValue: "Waiting for preview" })}
         </p>
       ) : null}

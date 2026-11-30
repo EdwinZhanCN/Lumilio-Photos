@@ -8,9 +8,9 @@ exports a new file without changing the preserved original.
 ## Layout
 
 Studio is a Workbench: the canvas fills the page on the achromatic
-`media-surround`, and everything drawn around it uses the on-media tokens.
-[StudioEditor](./flows/editor/StudioEditor.tsx) wraps the page in `data-theme="dark"` so the form
-primitives inside take the neutral dark set whatever the app theme is.
+`canvas` grey, and the bars and panels around it follow the app theme.
+Only what is drawn over the photograph (crop and text handles) uses the
+on-media tokens. [StudioEditor](./flows/editor/StudioEditor.tsx) lays the page out.
 [TopBar](./flows/editor/TopBar.tsx) is the one bar (back, asset name and save state, undo,
 compare, save, and the single ink Export button). [ToolRail](./flows/editor/ToolRail.tsx) lists the
 tools as icons with tooltips on the left, with the accent marker only on the

@@ -16,7 +16,6 @@ import { LumenBar } from "./LumenBar";
 import { LumenAssetPanel, LumenSummaryPanel } from "./LumenPanel";
 import { LumenMapCanvas } from "./LumenMapCanvas";
 import { useWideLayout } from "./useWideLayout";
-import { ThemeScopeProvider } from "@lumilio/ui";
 
 export interface LumenIntelligenceViewProps {
   map: LumenMapState;
@@ -146,11 +145,11 @@ export function LumenIntelligenceView({
     );
 
   return (
-    // The map is black in both themes, so its controls take the dark tokens.
-    <ThemeScopeProvider theme="dark">
-      <div data-theme="dark" className="h-full min-h-0">
+    // The map sits on the achromatic canvas and follows the app theme.
+    <>
+      <div className="h-full min-h-0">
         <WorkbenchPage
-          surround="black"
+          surround="canvas"
           panel={wide ? panel : undefined}
           footer={wide ? undefined : <div className="max-h-64 overflow-y-auto">{panel}</div>}
         >
@@ -191,7 +190,7 @@ export function LumenIntelligenceView({
           <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 px-2 py-3">
             <div
               id={sentenceId}
-              className="pointer-events-auto min-w-0 rounded-md bg-scrim px-2 py-1"
+              className="pointer-events-auto min-w-0 rounded-md bg-bg-raised px-2 py-1 shadow-overlay"
             >
               <StatusSentence
                 tone={status.tone}
@@ -211,6 +210,6 @@ export function LumenIntelligenceView({
           </div>
         </WorkbenchPage>
       </div>
-    </ThemeScopeProvider>
+    </>
   );
 }

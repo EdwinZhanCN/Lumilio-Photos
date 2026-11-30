@@ -137,7 +137,9 @@ Intelligence.
 - The object fills the page. Panels dock to the edges and never float over
   the object. Closing all panels leaves only the object and one thin bar.
 - The surround is achromatic so that colour judgement is not biased: black
-  in the viewer, `oklch(24% 0 0)` in Studio, regardless of theme.
+  in the viewer in both themes; the neutral `canvas` grey in Studio and the
+  map of meaning, which follow the app theme (amended 2026-11-30, see
+  [UI system hardening](exec-plans/active/ui-system-hardening.md)).
 - Tools are icons with tooltips in one bar; properties are a spec strip and a definition list
   in a 360 px side panel.
 
@@ -203,7 +205,8 @@ photographs.
 | `warning` | `oklch(52% 0.10 75)` | `oklch(80% 0.13 82)` | needs attention |
 | `success` | `oklch(50% 0.12 150)` | `oklch(74% 0.13 150)` | a completed action, briefly |
 | `media-black` | `oklch(0% 0 0)` | same | viewer surround |
-| `media-surround` | `oklch(24% 0 0)` | same | Studio surround |
+| `media-surround` | `oklch(24% 0 0)` | same | behind album artwork before it is painted |
+| `canvas` | `oklch(91% 0 0)` | `oklch(24% 0 0)` | Studio and the map of meaning |
 | `on-media` | `oklch(100% 0 0)` | same | controls drawn over a photograph |
 | `scrim` | `oklch(0% 0 0 / 0.5)` | same | behind `on-media` controls and dialogs |
 
@@ -456,7 +459,7 @@ Phase 6 reaches them.
 
 | Page | Grammar | Verdict | Target |
 | --- | --- | --- | --- |
-| Studio | Workbench | rebuild | Entered from a photograph ("Edit"), not from the sidebar. The canvas on `media-surround`; tools in a left rail; properties in a right panel; Export in the top bar opens a dialog with presets and a live size estimate. The landing page with tool cards is retired; past edits are the "Edited" view in Utilities. |
+| Studio | Workbench | rebuild | Entered from a photograph ("Edit"), not from the sidebar. The canvas on `canvas`; tools in a left rail; properties in a right panel; Export in the top bar opens a dialog with presets and a live size estimate. The landing page with tool cards is retired; past edits are the "Edited" view in Utilities. |
 | Upload | — | rebuild | Not a page. Dropping files anywhere starts the upload at once to the Repository used last, with Pause and Stop in the tray instead of a confirmation; the top-bar button opens a dialog for choosing the Repository and files deliberately. Progress lives in a tray at the bottom right that survives navigation and holds every running job. Its detailed view is modelled on the Windows file copy dialog: one graph, 72 px high, that is both the progress bar and the speed record. It fills from left to right as the job completes, its height at each point is the throughput at that moment, in the accent while running; a hairline across it marks the speed now, labelled ("131 MB a second"). Beneath it a definition list gives the file being sent, a rounded time left ("about 40 seconds", never a ticking countdown), and what is left to send in files and size; then a line saying how many files were already here and were not sent; then an attention row with Retry only when something failed. Text changes at most twice a second and nothing scrolls. The collapsed view is one line: percent complete, a plain bar, Pause, Stop. Finished, the graph stays in grey as the record of the transfer under a sentence with the count and the elapsed time ("5,000 files uploaded in 58 seconds."). The browser makes no thumbnails. History is in Processing. |
 | Assistant | — | rebuild | A right panel, 400 px, resizable, toggled from the top bar; it can be maximised. Header: the glyph, "Assistant", state. Results render inline; a result can be pinned and pins are a tab of the panel. When the assistant is disabled the panel says so in one sentence with a link to Settings, and the toggle stays quiet. The dashed board and the large pyramid are retired. Every assistant feature has a path without it. |
 | Notifications | Ledger | rebuild | A popover of rows (what happened, when, one action), newest first, with "See all" opening Processing. |

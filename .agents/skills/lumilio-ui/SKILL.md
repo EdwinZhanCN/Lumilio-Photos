@@ -46,7 +46,8 @@ Only these. No arbitrary values (`text-[13px]`, `rounded-[20px]`), no
 | Text | `text-fg`, `text-fg-muted` secondary, `text-fg-subtle` captions and labels, `text-fg-faint` disabled, placeholders, zero values, `text-accent-text` links and the selected label, `text-ink-fg` on an ink button |
 | Accent | `accent` selection ring, focus ring, active marker, progress. Never a background, a heading colour, or a button |
 | Status | `text-danger`, `text-warning`, `text-success` on an icon and its word only |
-| Over media | `bg-media-black` viewer, `bg-media-surround` Studio, `bg-media-panel` panels docked to them, `text-on-media`, `text-on-media-muted`, `border-on-media-border`, `bg-on-media-hover`, `bg-scrim` |
+| Canvas | `bg-canvas`: the achromatic grey around a picture being judged (Studio, the map of meaning); follows the theme |
+| Over media | `bg-media-black` viewer, `bg-media-panel` panels docked to it, `text-on-media`, `text-on-media-muted`, `border-on-media-border`, `bg-on-media-hover`, `bg-scrim` |
 | Type | `text-label` (11/16, 500, upper-case Latin), `text-caption` (12/16), `text-body` (14/20, the default), `text-body font-medium` (row names, button labels), `text-title` (16/24, 600), `text-page` (20/28, 600), `text-display` (28/36, 600, first run only), `font-mono text-mono` (technical strings) |
 | Weight | `font-normal`, `font-medium`, `font-semibold` |
 | Radius | `rounded-sm` 4 px, `rounded-md` 6 px, `rounded-lg` 10 px, `rounded-full`, `rounded-none` |
@@ -238,7 +239,7 @@ import { CoverTile, PersonTile, EmptyState, CollectionState, FilterChips } from 
 </LedgerPage>
 <LedgerPage kind="plain" header={…}>…</LedgerPage>
 
-<WorkbenchPage surround="black|surround|page" bar={…} leftRail={…}
+<WorkbenchPage surround="black|canvas|page" bar={…} leftRail={…}
                panel={<SidePanel title="Info" onClose width={360}>…</SidePanel>}>object</WorkbenchPage>
 
 <PageHeader title count facts="One line of facts." breadcrumb={…} actions={…} />

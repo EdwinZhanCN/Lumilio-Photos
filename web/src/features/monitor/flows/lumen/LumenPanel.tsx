@@ -17,8 +17,8 @@ import type {
 import { capabilityLabel, reindexable } from "./capabilityLabels";
 import { ThumbnailView } from "./ThumbnailView";
 
-const labelClass = "text-label text-on-media-muted";
-const ruleClass = "border-b border-on-media-border";
+const labelClass = "text-label text-fg-muted";
+const ruleClass = "border-b border-border";
 
 function CoverageRow({
   coverage,
@@ -46,7 +46,7 @@ function CoverageRow({
         aria-label={label}
       />
       <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-2">
-        <span className="whitespace-nowrap text-caption text-on-media-muted tabular-nums">
+        <span className="whitespace-nowrap text-caption text-fg-muted tabular-nums">
           {empty
             ? "—"
             : t("monitor.lumen.coverage.numbers", "{{understood}} of {{total}}", {
@@ -70,7 +70,7 @@ function CoverageRow({
         ) : null}
       </div>
       {noNodeProvides && !empty ? (
-        <span className="text-caption text-on-media-muted">
+        <span className="text-caption text-fg-muted">
           {t("monitor.lumen.coverage.noNode", "No connected node provides this.")}
         </span>
       ) : null}
@@ -83,7 +83,7 @@ function NodeRow({ node }: { node: LumenNodeFact }) {
   return (
     <div className={`flex items-baseline justify-between gap-3 py-2.5 ${ruleClass}`}>
       <span className="min-w-0 truncate text-body font-medium">{node.id}</span>
-      <span className="shrink-0 text-caption text-on-media-muted tabular-nums">
+      <span className="shrink-0 text-caption text-fg-muted tabular-nums">
         {node.verdict !== "active"
           ? stateLabel(t, node.verdict)
           : node.ratePerMinute === null
@@ -128,7 +128,7 @@ function SubjectSection({ map, focusRegion }: Pick<SummaryProps, "map" | "focusR
             {t("monitor.lumen.subject.hide", "Hide name")}
           </Button>
         </div>
-        <p className="text-caption text-on-media-muted">
+        <p className="text-caption text-fg-muted">
           {t(
             "monitor.lumen.subject.unavailable",
             "Subjects can be renamed or hidden once the Server provides the map.",
@@ -141,7 +141,7 @@ function SubjectSection({ map, focusRegion }: Pick<SummaryProps, "map" | "focusR
     return (
       <section className="flex flex-col gap-2 pt-4">
         <h3 className={labelClass}>{t("monitor.lumen.subject.label", "Subject")}</h3>
-        <p className="text-caption text-on-media-muted">
+        <p className="text-caption text-fg-muted">
           {t("monitor.lumen.subject.choose", "Choose a subject to rename it or hide its name.")}
         </p>
       </section>
@@ -195,7 +195,6 @@ export function LumenSummaryPanel({
   return (
     <SidePanel
       width={240}
-      onMedia
       className={className}
       aria-label={t("monitor.lumen.panel.label", "Lumen facts")}
     >
@@ -209,7 +208,7 @@ export function LumenSummaryPanel({
                 <div className="flex min-w-0 flex-col">
                   <span className="text-body">{attentionSentence(t, node)}</span>
                   {node.errorCode ? (
-                    <span className="text-caption text-on-media-muted">
+                    <span className="text-caption text-fg-muted">
                       {errorCodeLabel(t, node.errorCode)}
                     </span>
                   ) : null}
@@ -270,11 +269,11 @@ export function LumenSummaryPanel({
           {facts.nodes.status === "loading" ? (
             <Skeleton className="my-2.5 h-4 w-40" />
           ) : facts.nodes.status === "error" ? (
-            <p className="py-2 text-caption text-on-media-muted">
+            <p className="py-2 text-caption text-fg-muted">
               {t("monitor.lumen.nodes.error", "Nodes could not be read.")}
             </p>
           ) : facts.nodes.items.length === 0 ? (
-            <p className="py-2 text-caption text-on-media-muted">
+            <p className="py-2 text-caption text-fg-muted">
               {t("monitor.lumen.nodes.none", "None connected.")}
             </p>
           ) : (
@@ -313,7 +312,7 @@ export function LumenAssetPanel({
   const { t } = useI18n();
   const name = detail?.name ?? t("monitor.lumen.asset.unnamed", "Asset");
   return (
-    <SidePanel width={240} onMedia className={className} aria-label={name}>
+    <SidePanel width={240} className={className} aria-label={name}>
       <div className="flex flex-col gap-3 pt-4">
         <Button
           size="sm"
@@ -328,7 +327,6 @@ export function LumenAssetPanel({
         <span className="break-words text-body font-medium">{name}</span>
         {detail ? (
           <DefinitionList
-            onMedia
             labelWidth={72}
             items={[
               { label: t("monitor.lumen.asset.subject", "Subject"), value: subject },
@@ -344,14 +342,14 @@ export function LumenAssetPanel({
             ]}
           />
         ) : (
-          <p className="text-caption text-on-media-muted">
+          <p className="text-caption text-fg-muted">
             {t("monitor.lumen.asset.noDetail", "Lumen has no findings for this asset yet.")}
           </p>
         )}
         <h3 className={`${labelClass} pt-1`}>{t("monitor.lumen.asset.beside", "Sits beside")}</h3>
         <div className="flex flex-wrap gap-0.5">
           {neighbours.length === 0 ? (
-            <span className="text-caption text-on-media-muted">—</span>
+            <span className="text-caption text-fg-muted">—</span>
           ) : (
             neighbours.map((neighbour) => {
               const label =

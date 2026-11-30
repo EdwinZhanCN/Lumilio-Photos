@@ -214,7 +214,7 @@ export function LumenMapCanvas({
       aria-label={label}
       aria-describedby={describedBy}
       data-hover="false"
-      className="absolute inset-0 block size-full cursor-grab touch-none text-on-media active:cursor-grabbing data-[hover=true]:cursor-pointer"
+      className="absolute inset-0 block size-full cursor-grab touch-none text-fg active:cursor-grabbing data-[hover=true]:cursor-pointer"
     />
   );
 }

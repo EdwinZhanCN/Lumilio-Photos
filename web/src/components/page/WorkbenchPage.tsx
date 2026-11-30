@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cx } from "@lumilio/ui";
 
-export type WorkbenchSurround = "black" | "surround" | "page";
+export type WorkbenchSurround = "black" | "canvas" | "page";
 
 export interface WorkbenchPageProps {
   /** The object the page is built around; it fills the page. */
@@ -15,8 +15,9 @@ export interface WorkbenchPageProps {
   /** A strip docked to the bottom edge (a filmstrip, a status sentence). */
   footer?: ReactNode;
   /**
-   * Achromatic so colour judgement is not biased: `black` in the viewer and
-   * the map of meaning, `surround` in Studio, `page` where no photograph is judged.
+   * Achromatic so colour judgement is not biased. `black` is the viewer, dark
+   * in both themes; `canvas` is a neutral grey that follows the theme (Studio,
+   * the map of meaning); `page` is where no photograph is judged.
    */
   surround?: WorkbenchSurround;
   className?: string;
@@ -24,7 +25,7 @@ export interface WorkbenchPageProps {
 
 const surroundClass: Record<WorkbenchSurround, string> = {
   black: "bg-media-black text-on-media",
-  surround: "bg-media-surround text-on-media",
+  canvas: "bg-canvas text-fg",
   page: "bg-bg text-fg",
 };
 

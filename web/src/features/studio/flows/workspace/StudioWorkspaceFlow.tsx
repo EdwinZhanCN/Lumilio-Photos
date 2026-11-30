@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { Button, ThemeScopeProvider } from "@lumilio/ui";
+import { Button } from "@lumilio/ui";
+import { EmptyState } from "@/components/collection";
 import { PhotoPickerDialog } from "@/features/assets/picker";
 import { WorkbenchPage } from "@/components/page";
 import { useI18n } from "@/lib/i18n";
@@ -66,16 +67,18 @@ export function StudioEditMvp(): React.JSX.Element {
   }
 
   return (
-    <ThemeScopeProvider theme="dark">
-      <div data-theme="dark" className="h-full overflow-hidden" data-screen-label="Studio">
-        <WorkbenchPage surround="surround">
-          <div className="flex h-full flex-col items-start justify-center gap-4 p-6">
-            <p className="text-body text-on-media">
-              {t("studio.empty.sentence", { defaultValue: "Choose an asset to edit." })}
-            </p>
-            <Button variant="ink" onClick={() => setPickerOpen(true)}>
-              {t("studio.empty.action", { defaultValue: "Choose asset" })}
-            </Button>
+    <>
+      <div className="h-full overflow-hidden" data-screen-label="Studio">
+        <WorkbenchPage surround="canvas">
+          <div className="flex h-full items-center justify-center p-6">
+            <EmptyState
+              title={t("studio.empty.sentence", { defaultValue: "Choose an asset to edit." })}
+              action={
+                <Button variant="ink" onClick={() => setPickerOpen(true)}>
+                  {t("studio.empty.action", { defaultValue: "Choose asset" })}
+                </Button>
+              }
+            />
           </div>
         </WorkbenchPage>
         <PhotoPickerDialog
@@ -91,6 +94,6 @@ export function StudioEditMvp(): React.JSX.Element {
           onSelect={handlePicked}
         />
       </div>
-    </ThemeScopeProvider>
+    </>
   );
 }

@@ -54,7 +54,6 @@ export function ToolRail({ active, onSelect, orientation }: ToolRailProps): Reac
       <div key={id} className="relative">
         <Tooltip content={label} side={vertical ? "right" : "top"}>
           <IconButton
-            onMedia
             tooltip={false}
             label={label}
             icon={<Icon />}
@@ -79,10 +78,10 @@ export function ToolRail({ active, onSelect, orientation }: ToolRailProps): Reac
     <nav
       aria-label={t("studio.tools", { defaultValue: "Tools" })}
       className={cx(
-        "flex bg-media-panel text-on-media",
+        "flex bg-bg text-fg",
         vertical
-          ? "h-full w-12 flex-col items-center gap-1 border-r border-on-media-border px-2 py-2"
-          : "h-12 items-center justify-around border-t border-on-media-border px-2",
+          ? "h-full w-12 flex-col items-center gap-1 border-r border-border px-2 py-2"
+          : "h-12 items-center justify-around border-t border-border px-2",
       )}
     >
       {TOOLS.map(item)}
