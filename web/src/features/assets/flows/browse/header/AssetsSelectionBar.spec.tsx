@@ -61,9 +61,7 @@ describe("AssetsSelectionBar", () => {
       />,
     );
 
-    await expect
-      .element(screen.getByText(t("selection.count", { count: 1 })))
-      .toBeVisible();
+    await expect.element(screen.getByText(t("selection.count", { count: 1 }))).toBeVisible();
     await screen.getByRole("button", { name: "Custom action" }).click();
 
     await vi.waitFor(() => {

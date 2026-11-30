@@ -1,6 +1,7 @@
 import { MusicAgentResult } from "@/features/music";
 import { useEffect, useRef } from "react";
-import { AlertTriangle, AtSign, Images, WandSparkles } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
+import { Badge, Spinner } from "@lumilio/ui";
 import { Markdown } from "./markdown/Markdown";
 import { ToolCallBlock } from "./blocks/ToolCallBlock";
 import { ConfirmBlock } from "./blocks/ConfirmBlock";
@@ -21,7 +22,7 @@ function BlockView({ block, isAnimating = false }: { block: Block; isAnimating?:
         <Markdown
           content={block.markdown}
           isAnimating={isAnimating}
-          className="text-base leading-relaxed text-base-content"
+          className="text-body text-fg"
         />
       );
     case "tool":
@@ -80,39 +81,35 @@ function TurnScope({ request }: { request: AgentTurnSnapshot }) {
   }
   return (
     <div
-      className="mt-1.5 flex max-w-[80%] flex-wrap justify-end gap-1 text-[11px] text-base-content/60"
-      aria-label={t("lumilio.turnScope.label", "Scope sent to Lumilio Agent")}
+      className="mt-1.5 flex max-w-[80%] flex-wrap justify-end gap-1"
+      role="group"
+      aria-label={t("lumilio.turnScope.label", "Scope sent to the assistant")}
     >
       {request.mode !== "free" && (
-        <span className="badge badge-sm gap-1 border-primary/20 bg-primary/10 text-primary">
-          <WandSparkles size={11} />
-          {t(`lumilio.quickActions.${request.mode}.label`, request.mode)}
-        </span>
+        <Badge>{t(`lumilio.quickActions.${request.mode}.label`, request.mode)}</Badge>
       )}
       {request.context.map((item) => (
-        <span key={`${item.type}:${item.id}`} className="badge badge-ghost badge-sm gap-1">
-          <Images size={11} />
-          {item.label} · {item.count}
-        </span>
+        <Badge key={`${item.type}:${item.id}`}>
+          {item.label}
+          <span className="font-normal text-fg-subtle tabular-nums">{item.count}</span>
+        </Badge>
       ))}
       {request.mentions.map((mention) => (
-        <span
+        <Badge
           key={`${mention.type}:${mention.id}`}
-          className={`badge badge-sm gap-1 ${
-            mention.status === "dropped" ? "border-error/30 bg-error/10 text-error" : "badge-ghost"
-          }`}
+          tone={mention.status === "dropped" ? "warning" : "neutral"}
+          icon={mention.status === "dropped" ? <TriangleAlert aria-hidden /> : undefined}
           title={
             mention.status === "dropped"
               ? t("lumilio.turnScope.mentionDropped", {
-                  defaultValue: "This mention was not available to the Agent ({{reason}})",
+                  defaultValue: "This mention was not available to the assistant ({{reason}})",
                   reason: mention.reason ?? "rejected",
                 })
               : undefined
           }
         >
-          {mention.status === "dropped" ? <AlertTriangle size={11} /> : <AtSign size={11} />}
           {mention.label}
-        </span>
+        </Badge>
       ))}
     </div>
   );
@@ -150,7 +147,7 @@ export function ChatMessages({ messages, isGenerating }: ChatMessagesProps) {
 
   return (
     <div
-      className="mx-auto max-w-3xl space-y-8 px-4 py-6"
+      className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-4"
       aria-live="polite"
       aria-relevant="additions text"
     >
@@ -161,7 +158,7 @@ export function ChatMessages({ messages, isGenerating }: ChatMessagesProps) {
             .join("");
           return (
             <div key={message.id} className="flex flex-col items-end">
-              <div className="max-w-[80%] whitespace-pre-wrap rounded-2xl bg-primary px-4 py-2.5 text-sm leading-relaxed text-primary-content">
+              <div className="max-w-[80%] rounded-lg bg-bg-sunken px-3 py-2 text-body whitespace-pre-wrap text-fg">
                 {text}
               </div>
               {message.request && <TurnScope request={message.request} />}
@@ -176,7 +173,7 @@ export function ChatMessages({ messages, isGenerating }: ChatMessagesProps) {
               <BlockView key={block.id} block={block} isAnimating={isGenerating && isLastMessage} />
             ))}
             {message.status === "stopped" && (
-              <div className="mt-2 text-xs font-medium text-base-content/45">
+              <div className="mt-2 text-caption text-fg-subtle">
                 {t("lumilio.messages.stopped", "Stopped")}
               </div>
             )}
@@ -185,8 +182,8 @@ export function ChatMessages({ messages, isGenerating }: ChatMessagesProps) {
       })}
 
       {showSpinner && (
-        <div className="flex items-center gap-2 text-sm text-base-content/50">
-          <span className="h-4 w-4 animate-spin rounded-full border-2 border-base-content/30 border-t-base-content/60" />
+        <div className="flex items-center gap-2 text-body text-fg-muted">
+          <Spinner size={16} label={null} />
           <span>{t("lumilio.messages.thinking")}</span>
         </div>
       )}

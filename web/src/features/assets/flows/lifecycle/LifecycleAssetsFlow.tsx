@@ -263,6 +263,7 @@ export default function LifecycleAssetsFlow({ state }: { state: "missing" | "tra
           emptyState={
             isTrash
               ? {
+                  icon: "trash" as const,
                   title: t("assets.trash.emptyTitle"),
                   sentence: t("assets.trash.emptyDescription"),
                 }

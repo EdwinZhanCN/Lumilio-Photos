@@ -1,6 +1,6 @@
 import { MapContainer, Marker, Rectangle, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
-import L, { DivIcon, LatLngTuple } from "leaflet";
+import L, { type LatLngTuple } from "leaflet";
 import Supercluster, { type BBox, type ClusterFeature, type PointFeature } from "supercluster";
 import type { MapComponentProps, MapSelection, MapViewport, PhotoLocation } from "./types";
 import {
@@ -36,11 +36,7 @@ const isSameBBox = (left: BBox, right: BBox): boolean =>
   left.every((value, index) => Math.abs(value - right[index]) < 1e-6);
 
 const escapeHtml = (value: string): string =>
-  value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+  value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 type MarkerIconOptions = {
   thumbnailUrl?: string;
@@ -168,7 +164,9 @@ interface ClusterMarkerProps {
   locationById: Map<string, PhotoLocation>;
   selection?: MapSelection | null;
   label: (count: number) => string;
-  onSelect: (selection: MapSelection) => void;
+  maxZoom: number;
+  /** Without a selection handler a cluster zooms into itself. */
+  onSelect?: (selection: MapSelection) => void;
 }
 
 function ClusterMarker({
@@ -177,6 +175,7 @@ function ClusterMarker({
   locationById,
   selection,
   label,
+  maxZoom,
   onSelect,
 }: ClusterMarkerProps) {
   const map = useMap();
@@ -209,6 +208,14 @@ function ClusterMarker({
       icon={icon}
       eventHandlers={{
         click: () => {
+          if (!onSelect) {
+            const expansionZoom = Math.min(
+              clusterIndex.getClusterExpansionZoom(clusterId),
+              maxZoom,
+            );
+            map.flyTo([lat, lng], expansionZoom, { duration: 0.35 });
+            return;
+          }
           const ids = clusterIndex
             .getLeaves(clusterId, Infinity)
             .map((leaf) => leaf.properties.locationId);
@@ -233,7 +240,9 @@ function PhotoMarker({ location, selection, size, label, onActivate }: PhotoMark
   const selected = isSelectedPosition(map, selection, position, 1);
   const thumbnailUrl =
     location.thumbnailUrl ??
-    (location.asset?.asset_id ? assetUrls.getThumbnailUrl(location.asset.asset_id, "small") : undefined);
+    (location.asset?.asset_id
+      ? assetUrls.getThumbnailUrl(location.asset.asset_id, "small")
+      : undefined);
   const text = location.title || label(1);
   const icon = useMemo(
     () => createMarkerIcon({ thumbnailUrl, label: text, selected, size }),
@@ -406,8 +415,7 @@ function MapComponent({
   const isChina = region === "china";
 
   const markerLabel = useCallback(
-    (count: number) =>
-      t("assets.map.markerLabel", { count, defaultValue: "{{count}} assets" }),
+    (count: number) => t("assets.map.markerLabel", { count, defaultValue: "{{count}} assets" }),
     [t],
   );
 
@@ -669,7 +677,8 @@ function MapComponent({
                     locationById={locationById}
                     selection={selection}
                     label={markerLabel}
-                    onSelect={select}
+                    maxZoom={mapConfig.maxZoom}
+                    onSelect={onSelect ? select : undefined}
                   />
                 );
               }

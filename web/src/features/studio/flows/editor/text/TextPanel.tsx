@@ -1,17 +1,7 @@
 import React from "react";
 import type { TFunction } from "i18next";
-import {
-  AlignCenter,
-  AlignLeft,
-  AlignRight,
-  Copy,
-  Italic,
-  Layers,
-  Loader2,
-  Plus,
-  Trash2,
-  Type,
-} from "lucide-react";
+import { AlignCenter, AlignLeft, AlignRight, Copy, Italic, Plus, Trash2 } from "lucide-react";
+import { Button, cx, IconButton, Select, SegmentedControl, Switch, Textarea } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n";
 import type { DepthStatus } from "../StudioEditor";
 import { STUDIO_FONTS } from "../../../model/fonts";
@@ -26,6 +16,8 @@ import {
   type TextLayer,
 } from "../../../model/layers";
 import { ValueSlider } from "../../../components/ValueSlider";
+import { ColorInput } from "../ColorInput";
+import { PanelSection } from "../PanelSection";
 
 type TextPanelProps = {
   layers: readonly Layer[];
@@ -56,7 +48,7 @@ function depthActionLabel(t: TFunction, status: DepthStatus): string {
 /**
  * Text layers: the stack, and the properties of whichever one is selected.
  *
- * Logo layers appear in the stack but are not editable here — they are placed
+ * Logo layers appear in the stack but are not editable here: they are placed
  * by templates and carry no typography. Showing them keeps the stack honest
  * about draw order, which is what the list represents.
  */
@@ -101,109 +93,103 @@ export function TextPanel({
   };
 
   return (
-    <div className="space-y-3 px-1 py-3">
-      <div className="space-y-1">
-        {layers.length === 0 && (
-          <p className="px-1 py-3 text-center text-[11px] text-base-content/45">
-            {t("studio.text.empty", {
-              defaultValue: "No text yet. Add a layer, or apply a frame preset.",
-            })}
-          </p>
-        )}
-        {layers.map((layer) => {
-          const active = layer.id === selectedLayerId;
-          const isText = isTextLayer(layer);
-          return (
-            <div
-              key={layer.id}
-              className={`group flex items-center gap-2 rounded-lg border px-2 py-1.5 ${
-                active
-                  ? "border-primary bg-primary/5"
-                  : "border-base-300 bg-base-100 hover:border-base-content/25"
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => onSelectLayer(isText ? layer.id : null)}
-                disabled={disabled || !isText}
-                className="flex min-w-0 flex-1 items-center gap-2 text-left"
-              >
-                <Type
-                  size={13}
-                  className={active ? "shrink-0 text-primary" : "shrink-0 text-base-content/40"}
-                />
-                <span className="truncate text-[12px] text-base-content/80">
-                  {isText
-                    ? displayText(layer) ||
-                      t("studio.text.untitled", { defaultValue: "Empty text" })
-                    : `${layer.brand} · ${layer.variant}`}
-                </span>
-              </button>
-              {isText && (
-                <button
-                  type="button"
-                  onClick={() => duplicateLayer(layer)}
-                  disabled={disabled}
-                  aria-label={t("studio.text.duplicate", { defaultValue: "Duplicate" })}
-                  className="btn btn-ghost btn-xs btn-square text-base-content/50 opacity-0 group-hover:opacity-100"
-                >
-                  <Copy size={12} />
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => removeLayer(layer.id)}
-                disabled={disabled}
-                aria-label={t("common.delete", { defaultValue: "Delete" })}
-                className="btn btn-ghost btn-xs btn-square text-base-content/50 opacity-0 group-hover:opacity-100"
-              >
-                <Trash2 size={12} />
-              </button>
-            </div>
-          );
-        })}
-      </div>
-
-      <button
-        type="button"
-        onClick={addLayer}
-        disabled={disabled}
-        className="btn btn-sm w-full gap-1.5 border-base-300 bg-base-100 text-base-content/80"
-      >
-        <Plus size={14} />
-        {t("studio.text.add", { defaultValue: "Add text" })}
-      </button>
+    <>
+      <PanelSection title={t("studio.text.layers", { defaultValue: "Layers" })} defaultOpen>
+        <div className="flex flex-col gap-2">
+          {layers.length === 0 ? (
+            <p className="text-caption text-fg-subtle">
+              {t("studio.text.empty", {
+                defaultValue: "No text yet. Add a layer, or apply a frame preset.",
+              })}
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-1">
+              {layers.map((layer) => {
+                const active = layer.id === selectedLayerId;
+                const isText = isTextLayer(layer);
+                return (
+                  <li
+                    key={layer.id}
+                    className={cx(
+                      "flex items-center gap-1 rounded-md border pl-2",
+                      active ? "border-accent bg-hover" : "border-border",
+                    )}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onSelectLayer(isText ? layer.id : null)}
+                      disabled={disabled || !isText}
+                      aria-pressed={active}
+                      className="flex min-h-8 min-w-0 flex-1 cursor-pointer flex-col justify-center py-0.5 text-left disabled:cursor-default"
+                    >
+                      <span className="truncate text-body">
+                        {isText
+                          ? displayText(layer) ||
+                            t("studio.text.untitled", { defaultValue: "Empty text" })
+                          : layer.brand}
+                      </span>
+                      {isText ? null : (
+                        <span className="truncate text-caption text-fg-subtle">
+                          {layer.variant}
+                        </span>
+                      )}
+                    </button>
+                    {isText ? (
+                      <IconButton
+                        size="sm"
+                        icon={<Copy />}
+                        label={t("studio.text.duplicate", { defaultValue: "Duplicate" })}
+                        disabled={disabled}
+                        onClick={() => duplicateLayer(layer)}
+                      />
+                    ) : null}
+                    <IconButton
+                      size="sm"
+                      icon={<Trash2 />}
+                      label={t("common.delete", { defaultValue: "Delete" })}
+                      disabled={disabled}
+                      onClick={() => removeLayer(layer.id)}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <Button
+            variant="outline"
+            leadingIcon={<Plus />}
+            disabled={disabled}
+            onClick={addLayer}
+            className="self-start"
+          >
+            {t("studio.text.add", { defaultValue: "Add text" })}
+          </Button>
+        </div>
+      </PanelSection>
 
       {/* Scene depth: estimate once, then layers can sit behind nearer pixels. */}
-      <div className="rounded-lg border border-base-300 bg-base-100 p-2.5">
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-[12px] font-medium text-base-content/70">
-            <Layers size={13} />
-            {t("studio.depth.title", { defaultValue: "Scene depth" })}
-          </span>
-          <button
-            type="button"
+      <PanelSection title={t("studio.depth.title", { defaultValue: "Scene depth" })}>
+        <div className="flex flex-col gap-2">
+          <p className="text-caption text-fg-subtle">
+            {depthUnavailableReason ??
+              (depthReady
+                ? t("studio.depth.readyHint", {
+                    defaultValue: "Lower a layer's Depth to tuck it behind nearer objects.",
+                  })
+                : t("studio.depth.hint", {
+                    defaultValue: "Estimate depth to let text sit inside the scene.",
+                  }))}
+          </p>
+          <Button
+            variant="outline"
+            className="self-start"
+            pending={depthStatus === "generating"}
+            disabled={disabled || Boolean(depthUnavailableReason)}
             onClick={onGenerateDepth}
-            disabled={disabled || depthStatus === "generating" || Boolean(depthUnavailableReason)}
-            title={depthUnavailableReason}
-            className="btn btn-xs gap-1 border-base-300 bg-base-100 text-base-content/80"
           >
-            {depthStatus === "generating" && <Loader2 size={12} className="animate-spin" />}
             {depthActionLabel(t, depthStatus)}
-          </button>
-        </div>
-        <p className="mt-1 text-[11px] leading-relaxed text-base-content/45">
-          {depthUnavailableReason ??
-            (depthReady
-              ? t("studio.depth.readyHint", {
-                  defaultValue: "Lower a layer's Depth to tuck it behind nearer objects.",
-                })
-              : t("studio.depth.hint", {
-                  defaultValue: "Estimate depth to let text sit inside the scene.",
-                }))}
-        </p>
-        {depthReady && (
-          <div className="mt-2">
+          </Button>
+          {depthReady ? (
             <ValueSlider
               label={t("studio.depth.feather", { defaultValue: "Feather" })}
               value={depthFeather}
@@ -215,19 +201,21 @@ export function TextPanel({
               disabled={disabled}
               onChange={onDepthFeatherChange}
             />
-          </div>
-        )}
-      </div>
+          ) : null}
+        </div>
+      </PanelSection>
 
-      {selected && isTextLayer(selected) && (
-        <TextLayerEditor
-          layer={selected}
-          disabled={disabled}
-          depthReady={depthReady}
-          onChange={replaceLayer}
-        />
-      )}
-    </div>
+      {selected && isTextLayer(selected) ? (
+        <PanelSection title={t("studio.text.properties", { defaultValue: "Text" })} defaultOpen>
+          <TextLayerEditor
+            layer={selected}
+            disabled={disabled}
+            depthReady={depthReady}
+            onChange={replaceLayer}
+          />
+        </PanelSection>
+      ) : null}
+    </>
   );
 }
 
@@ -247,12 +235,6 @@ function caseLabel(t: TFunction, textCase: TextCase): string {
   }
 }
 
-const ALIGN_OPTIONS: Array<{ value: TextAlign; icon: typeof AlignLeft }> = [
-  { value: "left", icon: AlignLeft },
-  { value: "center", icon: AlignCenter },
-  { value: "right", icon: AlignRight },
-];
-
 function TextLayerEditor({
   layer,
   disabled,
@@ -271,92 +253,83 @@ function TextLayerEditor({
   const patchFont = (changes: Partial<TextLayer["font"]>) =>
     onChange({ ...layer, font: { ...layer.font, ...changes } });
 
+  const alignOptions: Array<{ value: TextAlign; icon: React.ReactNode; label: string }> = [
+    {
+      value: "left",
+      icon: <AlignLeft />,
+      label: t("studio.text.alignLeft", { defaultValue: "Align left" }),
+    },
+    {
+      value: "center",
+      icon: <AlignCenter />,
+      label: t("studio.text.alignCenter", { defaultValue: "Align center" }),
+    },
+    {
+      value: "right",
+      icon: <AlignRight />,
+      label: t("studio.text.alignRight", { defaultValue: "Align right" }),
+    },
+  ];
+
   return (
-    <div className="space-y-2 border-t border-base-300 pt-3">
-      <textarea
+    <div className="flex flex-col gap-2">
+      <Textarea
         value={layer.text}
         disabled={disabled}
         rows={2}
         onChange={(e) => patch({ text: e.target.value })}
         aria-label={t("studio.text.content", { defaultValue: "Text" })}
-        className="textarea textarea-bordered w-full resize-none bg-base-100 text-[13px] focus:border-primary/60 focus:outline-none focus:ring-1 focus:ring-primary/60"
       />
 
-      <div className="flex gap-1.5">
-        <select
+      <div className="flex gap-2">
+        <Select
+          className="min-w-0 flex-1"
           value={layer.font.family}
           disabled={disabled}
-          onChange={(e) => patchFont({ family: e.target.value })}
+          onValueChange={(family) => patchFont({ family })}
           aria-label={t("studio.text.font", { defaultValue: "Font" })}
-          className="select select-bordered select-xs h-7 min-w-0 flex-1 bg-base-100 text-[12px]"
-        >
-          {STUDIO_FONTS.map((option) => (
-            <option key={option.family} value={option.family}>
-              {option.family}
-            </option>
-          ))}
-        </select>
-        <select
-          value={layer.font.weight}
+          options={STUDIO_FONTS.map((option) => ({ value: option.family, label: option.family }))}
+        />
+        <Select
+          className="w-24"
+          value={String(layer.font.weight)}
           disabled={disabled}
-          onChange={(e) => patchFont({ weight: Number(e.target.value) })}
+          onValueChange={(weight) => patchFont({ weight: Number(weight) })}
           aria-label={t("studio.text.weight", { defaultValue: "Weight" })}
-          className="select select-bordered select-xs h-7 w-[72px] bg-base-100 font-mono text-[11px]"
-        >
-          {font.weights.map((weight) => (
-            <option key={weight} value={weight}>
-              {weight}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          onClick={() => patchFont({ italic: !layer.font.italic })}
+          options={font.weights.map((weight) => ({ value: String(weight), label: String(weight) }))}
+        />
+        <IconButton
+          variant="outline"
+          icon={<Italic />}
+          label={t("studio.text.italic", { defaultValue: "Italic" })}
+          pressed={layer.font.italic}
           disabled={disabled || !font.hasItalic}
-          aria-label={t("studio.text.italic", { defaultValue: "Italic" })}
-          aria-pressed={layer.font.italic}
-          className={`btn btn-xs h-7 w-8 border-base-300 bg-base-100 ${
-            layer.font.italic ? "btn-active text-primary" : "text-base-content/60"
-          }`}
-        >
-          <Italic size={12} />
-        </button>
+          onClick={() => patchFont({ italic: !layer.font.italic })}
+        />
       </div>
 
-      <div className="flex gap-1.5">
-        <div className="join flex-1">
-          {ALIGN_OPTIONS.map(({ value, icon: Icon }) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => patch({ align: value })}
-              disabled={disabled}
-              aria-label={value}
-              aria-pressed={layer.align === value}
-              className={`btn join-item btn-xs h-7 flex-1 border-base-300 bg-base-100 ${
-                layer.align === value ? "btn-active text-primary" : "text-base-content/60"
-              }`}
-            >
-              <Icon size={12} />
-            </button>
-          ))}
-        </div>
-        <div className="join flex-1">
-          {CASE_OPTIONS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              onClick={() => patch({ textCase: option })}
-              disabled={disabled}
-              aria-pressed={layer.textCase === option}
-              className={`btn join-item btn-xs h-7 flex-1 border-base-300 bg-base-100 text-[11px] ${
-                layer.textCase === option ? "btn-active text-primary" : "text-base-content/60"
-              }`}
-            >
-              {caseLabel(t, option)}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-wrap gap-2">
+        <SegmentedControl
+          aria-label={t("studio.text.align", { defaultValue: "Alignment" })}
+          value={layer.align}
+          disabled={disabled}
+          onValueChange={(align) => patch({ align: align as TextAlign })}
+          options={alignOptions.map((option) => ({
+            value: option.value,
+            icon: option.icon,
+            label: <span className="sr-only">{option.label}</span>,
+          }))}
+        />
+        <SegmentedControl
+          aria-label={t("studio.text.case", { defaultValue: "Letter case" })}
+          value={layer.textCase}
+          disabled={disabled}
+          onValueChange={(textCase) => patch({ textCase: textCase as TextCase })}
+          options={CASE_OPTIONS.map((option) => ({
+            value: option,
+            label: caseLabel(t, option),
+          }))}
+        />
       </div>
 
       <ValueSlider
@@ -393,47 +366,30 @@ function TextLayerEditor({
         onChange={(lineHeight) => patchFont({ lineHeight })}
       />
 
-      <div className="flex items-center justify-between py-1.5">
-        <span className="text-[13px] text-base-content/70">
+      <div className="flex items-center justify-between gap-2 py-1">
+        <span className="text-body text-fg-muted">
           {t("studio.text.color", { defaultValue: "Color" })}
         </span>
-        <input
-          type="color"
+        <ColorInput
           value={layer.fill.kind === "solid" ? layer.fill.color : layer.fill.from}
           disabled={disabled}
-          onChange={(e) => patch({ fill: { kind: "solid", color: e.target.value, opacity: 1 } })}
+          onChange={(color) => patch({ fill: { kind: "solid", color, opacity: 1 } })}
           aria-label={t("studio.text.color", { defaultValue: "Color" })}
-          className="h-6 w-12 cursor-pointer rounded border border-base-300 bg-base-100"
         />
       </div>
 
-      <label className="flex items-center justify-between py-1">
-        <span className="text-[13px] text-base-content/70">
-          {t("studio.text.shadow", { defaultValue: "Shadow" })}
-        </span>
-        <input
-          type="checkbox"
-          checked={layer.shadow !== null}
-          disabled={disabled}
-          onChange={(e) => patch({ shadow: e.target.checked ? { ...DEFAULT_SHADOW } : null })}
-          className="toggle toggle-primary toggle-xs"
-        />
-      </label>
-
-      <label className="flex items-center justify-between py-1">
-        <span className="text-[13px] text-base-content/70">
-          {t("studio.text.outline", { defaultValue: "Outline" })}
-        </span>
-        <input
-          type="checkbox"
-          checked={layer.stroke !== null}
-          disabled={disabled}
-          onChange={(e) =>
-            patch({ stroke: e.target.checked ? { color: "#000000", width: 0.002 } : null })
-          }
-          className="toggle toggle-primary toggle-xs"
-        />
-      </label>
+      <Switch
+        label={t("studio.text.shadow", { defaultValue: "Shadow" })}
+        checked={layer.shadow !== null}
+        disabled={disabled}
+        onCheckedChange={(on) => patch({ shadow: on ? { ...DEFAULT_SHADOW } : null })}
+      />
+      <Switch
+        label={t("studio.text.outline", { defaultValue: "Outline" })}
+        checked={layer.stroke !== null}
+        disabled={disabled}
+        onCheckedChange={(on) => patch({ stroke: on ? { color: "#000000", width: 0.002 } : null })}
+      />
 
       <ValueSlider
         label={t("studio.text.opacity", { defaultValue: "Opacity" })}

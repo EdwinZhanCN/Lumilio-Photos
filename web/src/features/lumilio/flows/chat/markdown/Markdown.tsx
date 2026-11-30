@@ -7,7 +7,7 @@ import { Img, Link } from "./MarkdownBlocks";
 
 const math = createMathPlugin({
   singleDollarTextMath: true,
-  errorColor: "var(--color-error)",
+  errorColor: "var(--color-danger)",
 });
 
 const plugins = { code, cjk, math };
@@ -35,7 +35,7 @@ export function getMarkdownControls(
 
 export const Markdown = ({
   content = "",
-  className = "text-base leading-relaxed",
+  className = "text-body",
   isAnimating = false,
 }: MarkdownProps) => {
   return (

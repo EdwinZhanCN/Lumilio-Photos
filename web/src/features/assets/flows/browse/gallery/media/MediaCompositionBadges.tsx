@@ -38,10 +38,7 @@ export const MediaCompositionBadges = memo(function MediaCompositionBadges({
       aria-label={t("assets.mediaThumbnail.composition_sr_only", "Media composition")}
     >
       {labels.map((label) => (
-        <span
-          key={label}
-          className="rounded-sm bg-scrim px-1.5 text-caption text-on-media"
-        >
+        <span key={label} className="rounded-sm bg-scrim px-1.5 text-caption text-on-media">
           {label}
         </span>
       ))}

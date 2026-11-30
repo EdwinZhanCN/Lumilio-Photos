@@ -60,7 +60,9 @@ export default function TrashHoldNotice({ repositoryId }: { repositoryId?: strin
     <>
       <Alert
         className="mb-4"
-        title={t("assets.trash.holds.title", "{{count}} files are kept until you decide", { count })}
+        title={t("assets.trash.holds.title", "{{count}} files are kept until you decide", {
+          count,
+        })}
         action={
           repositoryId ? (
             <Button size="sm" onClick={() => setConfirming(true)}>

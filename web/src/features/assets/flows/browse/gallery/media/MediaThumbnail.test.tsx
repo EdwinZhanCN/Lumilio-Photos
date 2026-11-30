@@ -4,9 +4,7 @@ import { renderWithProviders } from "@test/render";
 import type { Asset } from "@/lib/assets/types";
 import MediaThumbnail from "./MediaThumbnail";
 
-const tile = (child: React.ReactNode) => (
-  <div style={{ width: 200, height: 200 }}>{child}</div>
-);
+const tile = (child: React.ReactNode) => <div style={{ width: 200, height: 200 }}>{child}</div>;
 
 describe("MediaThumbnail", () => {
   it("does not create per-tile backdrop-filter layers", async () => {
@@ -30,7 +28,9 @@ describe("MediaThumbnail", () => {
 
   it("has square corners, no shadow, and no hover zoom", async () => {
     const asset: Asset = { asset_id: "a", original_filename: "a.jpg", type: "PHOTO" };
-    await renderWithProviders(tile(<MediaThumbnail asset={asset} thumbnailUrl="/x.jpg?size=small" />));
+    await renderWithProviders(
+      tile(<MediaThumbnail asset={asset} thumbnailUrl="/x.jpg?size=small" />),
+    );
 
     const picture = document.querySelector("[role='button'] > div") as HTMLElement;
     const style = getComputedStyle(picture);
@@ -93,9 +93,8 @@ describe("MediaThumbnail", () => {
       tile(<MediaThumbnail asset={asset} thumbnailUrl="/missing-picture.jpg?size=small" />),
     );
     // Three retries with growing delays are spent before the tile counts as failed.
-    await vi.waitFor(
-      () => expect(screen.getByText("No preview").elements().length).toBe(1),
-      { timeout: 12_000 },
-    );
+    await vi.waitFor(() => expect(screen.getByText("No preview").elements().length).toBe(1), {
+      timeout: 12_000,
+    });
   }, 15_000);
 });

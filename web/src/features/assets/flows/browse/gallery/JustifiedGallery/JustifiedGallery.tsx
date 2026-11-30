@@ -12,7 +12,11 @@ import { Asset } from "@/lib/assets/types";
 import { useI18n } from "@/lib/i18n";
 import { AssetGalleryProps, groupHasHeader } from "../gallery.types";
 import { formatAssetGroupLabel } from "../../../../model/assetGroups";
-import { BEST_MATCH_ROW_SCALE, bestMatchRowCount, splitBestMatches } from "../../../../model/bestMatches";
+import {
+  BEST_MATCH_ROW_SCALE,
+  bestMatchRowCount,
+  splitBestMatches,
+} from "../../../../model/bestMatches";
 import type { BrowseGroup, BrowseItem } from "../../../../types";
 import { getBrowseItemAsset } from "../../../../model/browseItems";
 import { isAudio } from "../../../../model/mediaTypes";
@@ -158,6 +162,9 @@ function VirtualizedJustifiedGroup({
   );
 }
 
+/** The target row height of the wall, in px. */
+const TARGET_ROW_HEIGHT = 220;
+
 /** An audio asset is a square tile; everything else keeps its own proportions. */
 const layoutBoxFor = (asset: Asset): LayoutBox =>
   isAudio(asset) ? { width: 1, height: 1 } : assetToLayoutBox(asset);
@@ -211,8 +218,16 @@ const JustifiedGallery: React.FC<AssetGalleryProps> = ({
 
   const { calculateMultipleLayouts, error: layoutServiceError } = useJustifiedLayoutService();
 
-  const layoutConfig = useMemo(
-    () => (containerWidth > 0 ? createResponsiveConfig(containerWidth) : null),
+  // The design's target is 220 px from the small breakpoint up; only a phone-width
+  // wall gets shorter rows.
+  const layoutConfig = useMemo<LayoutConfig | null>(
+    () =>
+      containerWidth > 0
+        ? {
+            ...createResponsiveConfig(containerWidth),
+            rowHeight: containerWidth < 520 ? 140 : TARGET_ROW_HEIGHT,
+          }
+        : null,
     [containerWidth],
   );
   const featuredConfig = useMemo<LayoutConfig | null>(

@@ -27,10 +27,9 @@ describe("ChoiceSections", () => {
   });
 
   it("offers no change while the field is locked by the view", async () => {
-    const screen = await renderWithProviders(
-      <LikeSection locked value onValueChange={vi.fn()} />,
-      { router: false },
-    );
+    const screen = await renderWithProviders(<LikeSection locked value onValueChange={vi.fn()} />, {
+      router: false,
+    });
 
     await expect
       .element(screen.getByRole("radio", { name: t("assets.filterTool.likeSection.unliked") }))

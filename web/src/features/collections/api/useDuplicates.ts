@@ -1,4 +1,5 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { $api } from "@/lib/http-commons/queryClient";
 import type {
   DuplicateGroup,
@@ -36,28 +37,6 @@ interface UseDuplicateGroupsOptions {
   repositoryId?: string;
   status?: DuplicateStatus;
   limit?: number;
-  offset?: number;
-}
-
-/**
- * Loads a page of duplicate groups for the Duplicates review page.
- */
-export function useDuplicateGroups({
-  repositoryId,
-  status = "pending",
-  limit = 20,
-  offset = 0,
-}: UseDuplicateGroupsOptions) {
-  return $api.useQuery("get", "/api/v1/duplicates/groups", {
-    params: {
-      query: {
-        repository_id: repositoryId,
-        status,
-        limit,
-        offset,
-      },
-    },
-  });
 }
 
 interface DetectMutationVariables {
@@ -140,30 +119,69 @@ export function useDismissDuplicateGroup() {
   });
 }
 
-export type DuplicateGroupItem = DuplicateGroup;
-
 /**
- * Convenience wrapper that exposes the same shape used by feature components.
+ * Loads the sets of the Duplicates review page a page at a time, so the page
+ * can offer Load more instead of silently stopping at the first page.
  */
-export function useDuplicateGroupList(options: UseDuplicateGroupsOptions): {
+export function useDuplicateGroupList({
+  repositoryId,
+  status = "pending",
+  limit = 20,
+}: UseDuplicateGroupsOptions): {
   groups: DuplicateGroup[];
   total: number;
   isLoading: boolean;
   isError: boolean;
   error: unknown;
   refetch: () => Promise<unknown>;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  isFetchNextPageError: boolean;
+  fetchNextPage: () => Promise<unknown>;
 } {
-  const query = useDuplicateGroups(options);
+  const query = $api.useInfiniteQuery(
+    "get",
+    "/api/v1/duplicates/groups",
+    {
+      params: { query: { repository_id: repositoryId, status, limit } },
+    },
+    {
+      pageParamName: "offset",
+      initialPageParam: 0,
+      getNextPageParam: (lastPage, _pages, lastPageParam) => {
+        const loaded = lastPage?.groups?.length ?? 0;
+        const offset = Number(lastPageParam ?? 0) || 0;
+        const total = lastPage?.total;
+        if (loaded === 0) return undefined;
+        const next = offset + loaded;
+        return typeof total === "number" ? (next < total ? next : undefined) : undefined;
+      },
+    },
+  );
+
+  const groups = useMemo(() => {
+    const seen = new Set<string>();
+    const merged: DuplicateGroup[] = [];
+    for (const page of query.data?.pages ?? []) {
+      for (const group of page.groups ?? []) {
+        if (!group.group_id || seen.has(group.group_id)) continue;
+        seen.add(group.group_id);
+        merged.push(group);
+      }
+    }
+    return merged;
+  }, [query.data?.pages]);
+
   return {
-    groups: query.data?.groups ?? [],
-    total: query.data?.total ?? 0,
+    groups,
+    total: query.data?.pages?.[0]?.total ?? 0,
     isLoading: query.isPending,
-    isError: query.isError,
+    isError: query.isError && !query.isFetchNextPageError,
     error: query.error,
     refetch: query.refetch,
+    hasNextPage: query.hasNextPage,
+    isFetchingNextPage: query.isFetchingNextPage,
+    isFetchNextPageError: query.isFetchNextPageError,
+    fetchNextPage: query.fetchNextPage,
   };
 }
-
-// Re-export the assertion helper for components that want the raw `useQuery`
-// returned object.
-export { useQuery };

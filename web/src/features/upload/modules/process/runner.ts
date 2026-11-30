@@ -30,6 +30,8 @@ export interface UploadProcessRunnerDependencies
     onHashReady: (result: UploadHashResult) => void,
   ) => Promise<unknown>;
   initializeFileProgress: (sessions: PlannedFileUploadSession[]) => void;
+  /** Marks files that never finished as stopped when the person stops the job. */
+  markUnfinishedStopped?: () => void;
   config: UploadTransportConfig;
 }
 
@@ -98,10 +100,19 @@ export const runUploadProcess = async (
     }
 
     await Promise.all(uploadTasks);
+    if (dependencies.control?.signal.aborted) {
+      dependencies.markUnfinishedStopped?.();
+      return transport.getResult();
+    }
     await transport.waitForMaterialization();
     return transport.getResult();
   } catch (error) {
     await Promise.allSettled(uploadTasks);
+    if (dependencies.control?.signal.aborted) {
+      // Stopping cancels hashing, which rejects; that is the person's choice, not a failure.
+      dependencies.markUnfinishedStopped?.();
+      return transport.getResult();
+    }
     const message = dependencies.localizeProblem(error, dependencies.messages.processFailed);
     plannedSessions.forEach((session) =>
       dependencies.updateFileProgress(session.sessionId, {

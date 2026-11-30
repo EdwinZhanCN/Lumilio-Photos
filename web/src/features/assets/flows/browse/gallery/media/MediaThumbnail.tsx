@@ -130,7 +130,9 @@ const MediaThumbnail: React.FC<MediaThumbnailProps> = ({
         {showTextTile ? (
           <div className="flex h-full w-full flex-col justify-between p-3 text-left">
             <span className="line-clamp-3 text-body font-medium text-fg">{title}</span>
-            {duration ? <span className="text-caption text-fg-muted tabular-nums">{duration}</span> : null}
+            {duration ? (
+              <span className="text-caption text-fg-muted tabular-nums">{duration}</span>
+            ) : null}
           </div>
         ) : null}
         {showWarning ? (
@@ -157,8 +159,12 @@ const MediaThumbnail: React.FC<MediaThumbnailProps> = ({
             {duration}
           </span>
         ) : null}
-        {videoAsset ? <span className="sr-only">{t("assets.mediaThumbnail.video_sr_only")}</span> : null}
-        {audioAsset ? <span className="sr-only">{t("assets.mediaThumbnail.audio_sr_only")}</span> : null}
+        {videoAsset ? (
+          <span className="sr-only">{t("assets.mediaThumbnail.video_sr_only")}</span>
+        ) : null}
+        {audioAsset ? (
+          <span className="sr-only">{t("assets.mediaThumbnail.audio_sr_only")}</span>
+        ) : null}
         {!isSelectionMode ? (
           <MediaCompositionBadges composition={composition} offsetTop={false} />
         ) : null}

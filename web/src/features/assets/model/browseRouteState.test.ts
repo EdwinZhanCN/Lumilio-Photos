@@ -59,10 +59,16 @@ describe("asset browse route state", () => {
     expect(
       parseAssetBrowseParams(
         new URLSearchParams(
-          "type=audio&composition=sidecar&stack_membership=grouped&stack_kind=panorama&rating=8&from=nope&bbox=200,95,-200,-95",
+          "type=document&composition=sidecar&stack_membership=grouped&stack_kind=panorama&rating=8&from=nope&bbox=200,95,-200,-95",
         ),
       ),
     ).toEqual({ query: "", similarAssetId: "", sort: "date_captured", filter: {} });
+  });
+
+  it("reads audio as a type, so the type switch can narrow the wall to it", () => {
+    expect(parseAssetBrowseParams(new URLSearchParams("type=audio")).filter).toEqual({
+      type: "AUDIO",
+    });
   });
 
   it("does not read the retired raw parameter", () => {

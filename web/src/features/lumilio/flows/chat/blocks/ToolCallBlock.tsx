@@ -1,5 +1,5 @@
-import { BadgeCheck, Ban, Hammer, Loader, TriangleAlert, X } from "lucide-react";
-import { useState } from "react";
+import { Ban, Check, TriangleAlert, X } from "lucide-react";
+import { cx, Disclosure, Spinner } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n.tsx";
 import type { ToolBlock } from "../../../model/chatTypes";
 
@@ -7,75 +7,74 @@ interface ToolCallBlockProps {
   block: ToolBlock;
 }
 
-/** One tool execution as a status chip: spinner while running, the receipt
- * summary on success, the typed error (with recovery hint) on failure.
- * An empty result set is surfaced loudly — INV-3's UI face. */
+/** One tool execution as a status line: a spinner while running, the result
+ * summary on success, the typed error (with its recovery hint) on failure.
+ * An empty result set is said plainly rather than shown as success. */
 export function ToolCallBlock({ block }: ToolCallBlockProps) {
   const { t } = useI18n();
-  const [showDetail, setShowDetail] = useState(false);
 
   const isEmptyResult =
     block.status === "success" && block.refId !== undefined && block.count === 0;
 
-  const accent =
-    block.status === "error"
-      ? "border-error/30 text-error"
-      : block.status === "cancelled"
-        ? "border-base-300 text-base-content/55"
-        : isEmptyResult
-          ? "border-warning/40 text-warning"
-          : block.status === "success"
-            ? "border-success/30 text-success"
-            : "border-info/30 text-info";
-
   const summary = isEmptyResult
-    ? t("lumilio.tools.emptyResult", "No matching photos")
+    ? t("lumilio.tools.emptyResult", "No matching assets")
     : block.status === "cancelled"
       ? t("lumilio.tools.cancelled", "Stopped")
       : (block.message ?? block.error?.message);
 
-  return (
-    <div className="my-2">
-      <button
-        onClick={() => setShowDetail(!showDetail)}
-        className={`inline-flex max-w-full items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-medium transition-colors duration-200 cursor-pointer ${accent}`}
-      >
-        <Hammer className="flex-shrink-0" size={12} strokeWidth={1.5} />
-        <span className="flex-shrink-0 whitespace-nowrap">{block.name}</span>
-        {block.status === "running" && <Loader className="flex-shrink-0 animate-spin" size={13} />}
-        {block.status === "success" &&
-          (isEmptyResult ? (
-            <TriangleAlert className="flex-shrink-0" size={13} />
-          ) : (
-            <BadgeCheck className="flex-shrink-0" size={13} />
-          ))}
-        {block.status === "error" && <X className="flex-shrink-0" size={13} />}
-        {block.status === "cancelled" && <Ban className="flex-shrink-0" size={13} />}
-        {summary && (
-          <span className="min-w-0 truncate text-left text-base-content/50 ml-0.5">{summary}</span>
-        )}
-        {block.count !== undefined && block.count > 0 && (
-          <span className="flex-shrink-0 text-base-content/40">· {block.count}</span>
-        )}
-      </button>
+  const fallback =
+    block.status === "running"
+      ? t("lumilio.tools.running", "Working on it.")
+      : block.status === "success"
+        ? t("lumilio.tools.done", "Done.")
+        : block.status === "error"
+          ? t("lumilio.tools.failed", "This step failed.")
+          : null;
 
-      {showDetail && (block.error || block.refId) && (
-        <div className="mt-2 ml-2 pl-3 border-l-2 border-base-300 text-xs text-base-content/60 space-y-1">
-          {block.error && (
-            <>
-              <div>
-                {block.error.code}: {block.error.message}
-              </div>
-              {block.error.hint && <div className="text-base-content/40">{block.error.hint}</div>}
-            </>
-          )}
-          {block.refId && (
-            <div className="text-base-content/40">
-              {t("lumilio.tools.resultSet", "Result set")} · {block.count}
-            </div>
-          )}
-        </div>
+  const icon =
+    block.status === "running" ? (
+      <Spinner size={12} label={null} />
+    ) : block.status === "error" ? (
+      <X className="size-3 shrink-0" aria-hidden />
+    ) : block.status === "cancelled" ? (
+      <Ban className="size-3 shrink-0" aria-hidden />
+    ) : isEmptyResult ? (
+      <TriangleAlert className="size-3 shrink-0" aria-hidden />
+    ) : (
+      <Check className="size-3 shrink-0" aria-hidden />
+    );
+
+  const tone =
+    block.status === "error"
+      ? "text-danger"
+      : isEmptyResult
+        ? "text-warning"
+        : "text-fg-muted";
+
+  const line = (
+    <span className={cx("inline-flex min-w-0 items-center gap-1.5 text-caption", tone)}>
+      {icon}
+      <span className="min-w-0 truncate">{summary ?? fallback}</span>
+      {block.count !== undefined && block.count > 0 && (
+        <span className="shrink-0 text-fg-subtle tabular-nums">{block.count}</span>
       )}
-    </div>
+    </span>
+  );
+
+  const hasDetail = Boolean(block.error?.hint || block.error?.code || block.refId);
+  if (!hasDetail) return <div className="my-2">{line}</div>;
+
+  return (
+    <Disclosure title={line} className="my-1">
+      <div className="space-y-1 pl-5 text-caption text-fg-muted">
+        {block.error && <p>{block.error.hint ?? block.error.message}</p>}
+        {block.refId && (
+          <p>
+            {t("lumilio.tools.resultSet", "Result set")}{" "}
+            <span className="text-fg-subtle tabular-nums">{block.count}</span>
+          </p>
+        )}
+      </div>
+    </Disclosure>
   );
 }

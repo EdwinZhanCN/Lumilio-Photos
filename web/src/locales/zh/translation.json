@@ -126,20 +126,20 @@
     },
     "assetsPageHeader": {
       "actions": {
-        "addTags": "",
-        "addToAlbum": "",
+        "addTags": "添加标签",
+        "addToAlbum": "添加到相册",
         "affectsAssets": "已选择 {{selectedCount}} 项，将影响 {{assetCount}} 个资源。",
         "affectsSelected_one": "已选择 {{count}} 项。",
         "affectsSelected_other": "已选择 {{count}} 项。",
-        "deleteSelected": "",
-        "downloadAll": "",
-        "like": "",
-        "likedMenu": "",
-        "setRating": "",
+        "deleteSelected": "移入回收站",
+        "downloadAll": "下载全部",
+        "like": "喜欢",
+        "likedMenu": "已喜欢",
+        "setRating": "设置评分",
         "stackSelected": "堆叠所选",
-        "title": "",
-        "unlike": "",
-        "unrated": ""
+        "title": "操作",
+        "unlike": "取消喜欢",
+        "unrated": "未评分"
       },
       "activeFilters": {
         "dateBetween": "{{from}} 至 {{to}}",
@@ -151,13 +151,13 @@
         "similarTo": "与 {{name}} 相似"
       },
       "addTagsModal": {
-        "apply_other": "",
-        "create": "",
-        "loading": "",
+        "apply_other": "应用 {{count}} 个标签",
+        "create": "创建「{{name}}」",
+        "loading": "正在加载标签…",
         "message_other": "为 {{count}} 个所选资源添加标签。",
-        "noResults": "",
-        "searchPlaceholder": "",
-        "title": ""
+        "noResults": "没有匹配的标签",
+        "searchPlaceholder": "搜索或创建标签…",
+        "title": "添加标签"
       },
       "addToAlbumModal": {
         "add": "添加",
@@ -191,15 +191,18 @@
         "stackSuccess_other": "已堆叠 {{count}} 个资源。"
       },
       "moreActions": "更多操作",
+      "scan": {
+        "label": ""
+      },
       "scope": {
         "title": "资源库范围"
       },
       "selectionMode": {
-        "label": ""
+        "label": "选择模式"
       },
       "sortByOptions": {
-        "dateCaptured": "",
-        "recentlyAdded": ""
+        "dateCaptured": "拍摄时间",
+        "recentlyAdded": "最近添加"
       },
       "sortLabel": "排序",
       "undo": "撤销"
@@ -328,7 +331,7 @@
       },
       "typeSection": {
         "photo": "照片",
-        "title": "",
+        "title": "类型",
         "video": "视频"
       }
     },
@@ -408,6 +411,9 @@
     },
     "livePhoto": {
       "playButton": "播放实况照片"
+    },
+    "map": {
+      "markerLabel_other": "{{count}} 项资源"
     },
     "mediaThumbnail": {
       "asset_alt_text": "资源",
@@ -490,6 +496,7 @@
     "ruler": {
       "count_other": "{{count}} 个资源"
     },
+    "searchAriaLabel": "",
     "searchByImageChipFallback": "已选照片",
     "stackCarousel": {
       "error": "堆叠资源暂时不可用。",
@@ -989,7 +996,27 @@
     },
     "newAlbum": "新建相册",
     "places": {
-      "mapViewTitle": "地点地图"
+      "clustersError": "无法加载地点列表。",
+      "crash": "无法显示地图。请重新加载页面再试。",
+      "emptySentence": "带有 GPS 坐标的资源会显示在这张地图上。",
+      "emptyTitle": "还没有资源带有位置。",
+      "panel": {
+        "assets": "资源",
+        "clearSelection": "清除所选",
+        "emptySentence": "移动或缩放地图，找到带有位置的资源。",
+        "emptyTitle": "此区域没有资源。",
+        "filteredSentence": "地图已移出所选地点。",
+        "filteredTitle": "所选范围内已没有资源。",
+        "latitude": "纬度",
+        "longitude": "经度",
+        "place": "地点",
+        "selectedTitle": "所选地点",
+        "selectionChip": "地图上所选",
+        "visibleTitle": "可见区域",
+        "zoomTo": "缩放到此"
+      },
+      "zoomIn": "放大",
+      "zoomOut": "缩小"
     },
     "scope": {
       "label": "资源库范围"
@@ -1101,7 +1128,6 @@
     "copy": "复制",
     "copyFailed": "复制失败。",
     "delete": "删除",
-    "dismiss": "关闭",
     "done": "完成",
     "edit": "编辑",
     "emptyState": {
@@ -1124,8 +1150,7 @@
     "select": "选择",
     "share": "",
     "undo": "撤销",
-    "unknown": "未知",
-    "uploaded": "上传于"
+    "unknown": "未知"
   },
   "delete": {
     "confirm": "移入回收站",
@@ -1137,48 +1162,56 @@
     "thisAsset": "这张照片"
   },
   "duplicates": {
-    "emptyDescription": "看起来你的资源库里每张照片都是独一无二的。",
-    "emptyTitle": "没有需要处理的重复项",
+    "candidate": {
+      "kept": "已保留",
+      "trashed": "已移到回收站"
+    },
+    "crash": "无法显示审阅页面。请重新加载页面再试。",
+    "dismiss": {
+      "action": "忽略此组",
+      "done": "已忽略这一组。",
+      "failed": "无法忽略这一组。{{message}}"
+    },
+    "emptyDescription": "所选资源库中的每项资源都是独一无二的。",
+    "emptyTitle": "没有发现重复资源。",
+    "fact": {
+      "date": "日期",
+      "format": "格式",
+      "repository": "资源库",
+      "resolution": "分辨率",
+      "size": "大小"
+    },
     "filters": {
       "dismissed": "已忽略",
       "merged": "已合并",
       "pending": "待处理",
       "status": "状态"
     },
-    "group": {
-      "candidateLabel": "候选",
-      "dismiss": "不是重复",
-      "dismissedLabel": "已忽略",
-      "dismissError": "标记失败：{{message}}",
-      "dismissing": "处理中...",
-      "dismissSuccess": "已标记为不是重复。",
-      "duplicateLabel": "将移入废纸篓",
-      "keeperLabel": "保留",
-      "membersCount_one": "{{count}} 张照片",
-      "membersCount_other": "{{count}} 张照片",
-      "merge": "合并",
-      "mergeError": "合并失败：{{message}}",
-      "mergeSuccess": "已合并，释放 {{size}}。",
-      "merging": "合并中...",
-      "saveSize": "回收 {{size}}",
-      "totalSize": "共 {{size}}"
+    "keep": {
+      "confirm_other": "将 {{count}} 项资源移到回收站",
+      "description": "{{name}} 保持原样。这一组中的其他资源会移到其所在资源库的回收站。",
+      "done_other": "已保留一项，并将 {{count}} 项移到回收站，释放 {{size}}。",
+      "failed": "无法合并这一组。{{message}}",
+      "title_other": "将 {{count}} 项资源移到回收站？"
     },
-    "loadError": "加载重复照片失败：{{message}}",
+    "keepThis": "保留这一项",
     "method": {
       "exact": "完全重复",
-      "mixed": "混合（精确 + 相似）",
+      "mixed": "完全相同与相似",
       "phash": "视觉相似"
     },
-    "noScanYet": "运行一次扫描以查找资源库中的重复照片。",
-    "pageTitle": "重复照片",
-    "summary": {
-      "lastDetected": "上次扫描",
-      "neverDetected": "尚未扫描",
-      "pendingGroups": "待处理合集",
-      "recoverableAssets": "可回收照片",
-      "recoverableBytes": "可回收空间"
+    "noScanYet": "扫描资源库时会查找重复资源。",
+    "pageTitle": "重复资源",
+    "sentence": {
+      "dismissed_other": "已忽略 {{count}} 组。",
+      "found_other": "发现 {{count}} 组重复资源。",
+      "free_other": "{{count}} 组重复资源可释放 {{size}}。",
+      "merged_other": "已合并 {{count}} 组。"
     },
-    "summaryLoadError": "加载重复照片摘要失败：{{message}}"
+    "set": {
+      "assets_other": "{{count}} 项资源"
+    },
+    "summaryLoadError": "无法加载总数。{{message}}"
   },
   "errorFallback": {
     "copied": "已复制！",
@@ -1285,15 +1318,6 @@
   "home": {
     "errors": {
       "unknown": "未知错误"
-    },
-    "map": {
-      "empty": "暂无带地理位置的照片。",
-      "loadedStatus": "定位照片 {{pointsCount}} 张 / 已加载 {{loadedCount}}",
-      "loadedStatusMore": "（继续加载中）",
-      "loadedStatusTotal": " / 总计 {{totalCount}}",
-      "loading": "正在加载地图数据...",
-      "placesCount_one": "{{count}} 个地点",
-      "placesCount_other": "{{count}} 个地点"
     }
   },
   "ledger": {
@@ -1308,21 +1332,6 @@
       "disabled": "Lumilio Agent 已禁用。请在“设置 > AI”中启用。",
       "notConfigured": "Lumilio Agent 尚未配置。请在“设置 > AI”中完成提供方、模型和 API Key。",
       "unreachable": "Lumilio Agent 暂时无法连接。请检查 Server 连接后重试。"
-    },
-    "board": {
-      "changeFailed": "未能保存看板更改，已恢复之前的布局。",
-      "deletePending": "小组件已移除。",
-      "desktopSizeOnly": "可在较宽的屏幕上调整卡片尺寸。",
-      "empty": "这里还没有固定内容。请在对话抽屉中向 Lumilio Agent 提问，再把结果固定到看板。",
-      "emptyHint": "试试“给我看去年夏天的海滩照片”",
-      "emptyTitle": "看板还是空的",
-      "interactionHint": "拖拽移动 · 用视图按钮切换展示 · ⋯ 菜单调尺寸",
-      "loadFailed": "无法加载 Lumilio Agent 看板。",
-      "mobileHint": "小屏幕会按单列阅读顺序显示小组件；只有在较大屏幕上调整的布局会被保存。",
-      "tidy": "整理",
-      "tidyHint": "向上收拢看板",
-      "unknownWidget": "未知的小组件类型：{{type}}",
-      "untitled": "未命名"
     },
     "chat": {
       "confirmation": {
@@ -1355,26 +1364,23 @@
       "busy": "处理中",
       "checking": "检查中",
       "close": "关闭",
-      "collapse": "折叠对话",
-      "conversation": "对话",
       "degraded": "需要处理",
       "disabled": "已禁用",
-      "expand": "展开对话",
       "notConfigured": "未配置",
-      "openBoard": "打开完整面板",
       "ready": "就绪",
-      "replyCount_one": "{{count}} 条回复",
-      "replyCount_other": "{{count}} 条回复",
       "title": "Lumilio Agent",
-      "tokens": "tokens",
       "unreachable": "不可用",
       "usageHint": "上次模型调用：{{prompt}} 上下文 + {{completion}} 输出 tokens"
     },
     "input": {
+      "label": "",
       "modePrompt": "在「{{mode}}」模式下继续…",
       "prompt": "向 Lumilio Agent 提问...",
       "send": "发送",
       "stop": "停止生成"
+    },
+    "markdown": {
+      "imageFailed": ""
     },
     "mention": {
       "album": "相册",
@@ -1399,7 +1405,20 @@
       "clear": "清除模式"
     },
     "nav": {
-      "board": "看板"
+      "board": "看板",
+      "pins": ""
+    },
+    "panel": {
+      "maximise": "",
+      "resize": "",
+      "restore": ""
+    },
+    "pins": {
+      "changeFailed": "",
+      "empty": "",
+      "emptyTitle": "",
+      "loadFailed": "",
+      "removePending": ""
     },
     "quickActions": {
       "analyze": {
@@ -1423,10 +1442,18 @@
         "template": "帮我回顾一下今年的摄影历程"
       }
     },
+    "tabs": {
+      "chat": "",
+      "label": "",
+      "pins": ""
+    },
     "tools": {
       "cancelled": "已停止",
+      "done": "",
       "emptyResult": "没有匹配的照片",
-      "resultSet": "结果集"
+      "failed": "",
+      "resultSet": "结果集",
+      "running": ""
     },
     "turnScope": {
       "label": "请求范围",
@@ -1436,28 +1463,29 @@
       "ask": "向 Lumilio Agent 询问这张照片"
     },
     "widgets": {
-      "frozen": "已冻结",
-      "live": "实时",
+      "fact": {
+        "assets": "",
+        "dates": "",
+        "images": "",
+        "liked": "",
+        "place": "",
+        "videos": ""
+      },
+      "frozen": "",
+      "live": "",
       "menu": {
         "more": "更多",
         "remove": "移除",
-        "rename": "重命名",
-        "renameHint": "双击重命名",
-        "size": "尺寸"
+        "rename": "重命名"
       },
       "mosaic": {
-        "overflow": "+{{value}}"
+        "more": ""
       },
-      "photos": "张照片",
       "pin": "固定到看板",
+      "pinFailed": "",
       "pinned": "已固定到看板",
-      "resultsTitle": "Lumilio Agent 找到的照片",
       "stat": {
-        "images": "图片",
-        "liked": "喜欢",
-        "likedLabel": "喜欢的照片",
-        "newDelta_other": "新增 {{count}} 张",
-        "videos": "视频"
+        "newDelta_other": "新增 {{count}} 张"
       },
       "state": {
         "empty": "这里没有照片",
@@ -1471,6 +1499,8 @@
         "byYear": "按年",
         "noData": "暂无时间线数据"
       },
+      "unknown": "",
+      "untitled": "",
       "view": {
         "cover": "封面",
         "mosaic": "拼图",
@@ -1481,9 +1511,6 @@
     }
   },
   "manage": {
-    "errorBoundaryMessage": "上传区域加载失败或操作过程中发生错误。",
-    "errorBoundaryTitle": "上传区域错误",
-    "pageTitle": "上传",
     "repositories": {
       "busyBadge": "忙碌",
       "candidates": {
@@ -1649,8 +1676,7 @@
         "immutableHint": "此选项决定磁盘目录布局，资源库创建后无法修改。",
         "label": "存储布局"
       },
-      "uploadBlockedReasons": "无法上传：{{reasons}}",
-      "uploadEligible": "可上传"
+      "uploadBlockedReasons": "无法上传：{{reasons}}"
     }
   },
   "monitor": {
@@ -3136,12 +3162,19 @@
     }
   },
   "studio": {
-    "backToStudio": "返回工作室",
+    "asset": {
+      "dim": "尺寸",
+      "exif": "拍摄信息",
+      "file": "文件",
+      "name": "名称",
+      "size": "大小",
+      "type": "类型"
+    },
     "crop": {
       "aspect": "宽高比",
-      "free": "",
+      "free": "自由",
       "hint": "拖动照片上的手柄来设置裁剪区域。",
-      "original": "",
+      "original": "原始比例",
       "reset": "重置裁剪"
     },
     "depth": {
@@ -3164,8 +3197,8 @@
       "contrast": "对比度",
       "detail": "细节",
       "exposure": "曝光",
-      "flipHorizontal": "",
-      "flipVertical": "",
+      "flipHorizontal": "水平翻转",
+      "flipVertical": "垂直翻转",
       "geometry": "几何",
       "highlights": "高光",
       "hint": "双击任意滑块重置",
@@ -3173,8 +3206,8 @@
       "noiseReduction": "降噪",
       "reset": "重置",
       "resetAll": "重置所有调整",
-      "rotateLeft": "",
-      "rotateRight": "",
+      "rotateLeft": "向左旋转",
+      "rotateRight": "向右旋转",
       "rotation": "旋转",
       "saturation": "饱和度",
       "shadows": "阴影",
@@ -3185,18 +3218,16 @@
       "whites": "白色"
     },
     "editor": {
-      "before": "原图",
       "beforeHold": "按住查看原图",
-      "change": "切换照片",
+      "dimensions": "尺寸",
       "export": "导出",
       "fit": "适应",
       "fitToScreen": "适应屏幕",
       "loadFailed": "加载 Studio 资源失败。",
       "loading": "加载中…",
+      "renderer": "渲染器",
       "renderFailed": "渲染失败",
       "rendering": "正在渲染预览…",
-      "resetAll": "全部重置",
-      "resetZoom": "重置缩放",
       "save": "保存",
       "saved": "已保存",
       "savedToast": "Sidecar 已保存",
@@ -3205,8 +3236,13 @@
       "unsaved": "未保存的更改",
       "upToDate": "已是最新",
       "waiting": "等待预览",
+      "zoom": "缩放",
       "zoomIn": "放大",
       "zoomOut": "缩小"
+    },
+    "empty": {
+      "action": "选择资源",
+      "sentence": "选择一个要编辑的资源。"
     },
     "exif": {
       "download": "下载 JSON",
@@ -3217,7 +3253,7 @@
       "title": "EXIF 元数据"
     },
     "frame": {
-      "background": "",
+      "background": "背景",
       "blur": "模糊",
       "border": "边框",
       "bottomExtra": "底部加宽",
@@ -3236,7 +3272,7 @@
       "gradient": "渐变",
       "gradientAngle": "角度",
       "gradientFrom": "渐变起色",
-      "gradientStops": "起止色",
+      "gradientStops": "渐变颜色",
       "gradientTo": "渐变止色",
       "innerRadius": "照片圆角",
       "noExif": "这张照片没有相机 EXIF，会打印相机信息的预设内容会比较空。",
@@ -3245,38 +3281,47 @@
       "resetBorder": "重置边框",
       "solid": "纯色",
       "template": {
-        "barDark": "信息条 · 黑",
-        "barExif": "信息条 · 参数",
-        "barFull": "信息条 · 全信息",
-        "barId": "信息条 · 机型",
-        "borderStack": "白边 · 居中",
-        "cornerLogo": "图内叠加 · 角标",
-        "cornerVertical": "大留白 · 角标竖参数",
-        "dualBar": "双标 · 信息条",
-        "dualStack": "双标 · 居中",
-        "gallerySplit": "画廊 · 两端对齐",
+        "barDark": "黑色",
+        "barExif": "参数",
+        "barFull": "全信息",
+        "barId": "机型",
+        "borderStack": "白边",
+        "cornerLogo": "角标",
+        "cornerVertical": "大留白",
+        "dualBar": "信息条",
+        "dualStack": "居中",
+        "gallerySplit": "画廊",
         "magazineCover": "杂志封面",
-        "marginGold": "留白 · 金标",
-        "marginLogo": "留白 · 标志居中",
-        "marginTopBottom": "留白 · 上下分置",
-        "overlayCorners": "图内叠加 · 四角",
-        "overlayExif": "图内叠加 · 居中",
-        "overlayMinimal": "图内叠加 · 仅参数",
-        "overlayStack": "图内叠加 · 左下",
-        "overlayTop": "图内叠加 · 顶标",
-        "textMargin": "留白 · 仅机型",
-        "verticalLeft": "竖排 · 左侧条",
-        "verticalRight": "竖排 · 右侧条"
+        "marginGold": "金标",
+        "marginLogo": "标志居中",
+        "marginTopBottom": "上下分置",
+        "overlayCorners": "四角",
+        "overlayExif": "居中",
+        "overlayMinimal": "仅参数",
+        "overlayStack": "左下",
+        "overlayTop": "顶标",
+        "textMargin": "仅机型",
+        "verticalLeft": "左侧条",
+        "verticalRight": "右侧条"
       },
       "templates": "预设",
       "vignette": "暗角"
     },
-    "panel": {
-      "edit": "编辑器",
-      "info": "信息面板",
-      "modified": ""
+    "info": {
+      "aperture": "光圈",
+      "camera": "相机",
+      "captured": "拍摄时间",
+      "focalLength": "焦距",
+      "iso": "ISO",
+      "lens": "镜头",
+      "shutter": "快门"
     },
-    "pickPhoto": "选择要编辑的照片",
+    "panel": {
+      "info": "信息",
+      "modified": "已更改",
+      "toggle": "面板"
+    },
+    "pickPhoto": "选择一个要编辑的资源。",
     "tab": {
       "crop": "裁剪",
       "develop": "调整",
@@ -3285,6 +3330,11 @@
     },
     "text": {
       "add": "添加文字",
+      "align": "对齐方式",
+      "alignCenter": "居中对齐",
+      "alignLeft": "左对齐",
+      "alignRight": "右对齐",
+      "case": "大小写",
       "caseLower": "aa",
       "caseNone": "Aa",
       "caseTitle": "Ab",
@@ -3296,19 +3346,22 @@
       "empty": "还没有文字。添加一个图层，或套用一个边框预设。",
       "font": "字体",
       "italic": "斜体",
+      "layers": "图层",
       "lineHeight": "行高",
       "newLayer": "输入文字",
       "opacity": "不透明度",
       "outline": "描边",
       "positionX": "水平位置",
       "positionY": "垂直位置",
+      "properties": "文字",
       "rotation": "旋转",
       "shadow": "阴影",
       "size": "字号",
       "tracking": "字距",
       "untitled": "空文字",
       "weight": "字重"
-    }
+    },
+    "tools": "工具"
   },
   "ui": {
     "cancel": "取消",
@@ -3328,66 +3381,81 @@
     "stepOf": "第 {{current}} 步，共 {{total}} 步"
   },
   "upload": {
-    "FileUploadProgress": {
-      "chunked_badge": "分块",
-      "status_completed": "已完成",
-      "status_duplicate": "重复",
-      "status_failed": "失败",
-      "status_pending": "等待中",
-      "status_processing": "处理中",
-      "status_uploading": "上传中"
+    "blocked": {
+      "lowSpace": "",
+      "offline": "",
+      "unavailable": ""
     },
-    "NavbarQueue": {
-      "active_one": "{{count}} 个进行中",
-      "active_other": "{{count}} 个进行中",
-      "backgroundHint": "浏览其他页面时上传仍会继续。",
-      "duplicate_other": "{{count}} 个重复",
-      "failed_one": "{{count}} 个失败",
-      "failed_other": "{{count}} 个失败",
-      "openPage": "打开上传页面",
-      "title": "上传队列"
+    "dialog": {
+      "action": "",
+      "chooseFiles": "",
+      "chooseFolder": "",
+      "clear": "",
+      "description": "",
+      "drop": "",
+      "leftOut_other": "",
+      "noneSupported": "",
+      "repository": "",
+      "staged_other": "",
+      "title": ""
     },
-    "SupportedFormatsModal": {
-      "category_audio": "音频",
-      "category_photos": "照片",
-      "category_raw_formats": "RAW 格式",
-      "category_videos": "视频",
-      "close_button_aria_label": "关闭",
-      "formats_count_one": "{{count}} 种格式",
-      "formats_count_other": "{{count}} 种格式",
-      "got_it_button": "知道了！",
-      "title": "支持的文件格式"
+    "drop": {
+      "here": "",
+      "leftOut_other": "",
+      "offline": "",
+      "toRepository": ""
+    },
+    "formats": {
+      "audio": "",
+      "photos": "",
+      "raw": "",
+      "title": "",
+      "videos": ""
+    },
+    "tray": {
+      "cancel": "",
+      "close": "",
+      "collapse": "",
+      "duplicates_other": "",
+      "duration": {
+        "hours_other": "",
+        "minutes_other": "",
+        "seconds_other": ""
+      },
+      "expand": "",
+      "failed_other": "",
+      "filesLeft": "",
+      "finished_other": "",
+      "history": "",
+      "label": "",
+      "nothingSent": "",
+      "notStarted_other": "",
+      "pause": "",
+      "paused": "",
+      "percent": "",
+      "progress": "",
+      "queued": "",
+      "resume": "",
+      "retry": "",
+      "sending": "",
+      "sizeLeft": "",
+      "speed": "",
+      "stop": "",
+      "stopped_other": "",
+      "stopping": "",
+      "timeLeft": {
+        "hours_other": "",
+        "minutes_other": "",
+        "moment": "",
+        "seconds_other": ""
+      },
+      "timeLeftLabel": "",
+      "uploading_other": "",
+      "uploadingTo_other": ""
     },
     "UnifiedUploadSection": {
-      "add_files_button": "添加文件",
-      "cannot_clear_while_processing": "处理过程中无法清除文件",
-      "clear_button": "清除",
-      "default_upload_target_hint": "当前未选择具体工作资源库；上传会进入主/默认资源库。",
-      "drag_drop_or_click": "拖拽或点击上传",
-      "low_space_blocked": "此资源库所在存储位置的可写空间不足，资源库已暂停。请释放空间，并等待容量检查完成后再上传。",
-      "low_space_title": "上传已暂停：空间不足",
-      "no_files_selected_for_upload": "未选择要上传的文件",
-      "no_valid_files_selected": "未选择有效文件",
       "repository_unavailable_for_upload": "此资源库当前无法接受上传。",
-      "repository_unavailable_title": "暂时无法上传",
-      "server_chunk_size": "服务器分块大小",
-      "server_concurrency": "服务器并发数",
-      "server_in_flight": "进行中的请求",
-      "supported_file_types_description": "支持图片、RAW 格式、视频和音频文件",
-      "upload_button": "上传{{countLabel}}",
-      "upload_information_title": "上传信息",
-      "upload_target_label": "上传目标",
-      "upload_target_none": "没有上传目标",
-      "upload_target_ready": "此资源库可以接收上传。",
-      "uploading_status": "上传中..."
-    },
-    "UploadAssets": {
-      "files_ready_to_upload_one": "{{count}} 个文件准备上传",
-      "files_ready_to_upload_other": "{{count}} 个文件准备上传",
-      "no_files_selected": "未选择文件",
-      "processing_files_one": "正在处理 {{count}} 个文件…",
-      "processing_files_other": "正在处理 {{count}} 个文件…",
-      "supported_formats_button": "支持的格式"
+      "upload_target_ready": "此资源库可以接收上传。"
     },
     "UploadProcess": {
       "noResult": "未返回结果",
@@ -3397,10 +3465,6 @@
       "summarySuccess_one": "成功上传 {{count}} 个文件。",
       "summarySuccess_other": "成功上传 {{count}} 个文件。",
       "uploadFailed": "上传失败"
-    },
-    "UploadProvider": {
-      "no_files_selected_for_upload_message": "未选择要上传的文件",
-      "upload_failed_generic": "上传失败"
     }
   }
 }

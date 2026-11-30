@@ -24,12 +24,13 @@ export default function MusicSortMenu({
     ["track", t("music.tracks.sort.track", "Track number")],
   ];
   const current = options.find(([value]) => value === sort)?.[1] ?? defaultLabel;
+  const label = t("music.tracks.sortBy", "Sort by {{sort}}", { sort: current });
   return (
     <Menu
       align="end"
       trigger={
-        <Button size="sm" variant="ghost" leadingIcon={<ArrowUpDown />}>
-          {t("music.tracks.sortBy", "Sort by {{sort}}", { sort: current })}
+        <Button size="sm" variant="ghost" leadingIcon={<ArrowUpDown />} aria-label={label}>
+          <span className="hidden sm:inline">{label}</span>
         </Button>
       }
     >

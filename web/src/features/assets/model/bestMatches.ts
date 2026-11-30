@@ -4,9 +4,10 @@ import type { BrowseGroup } from "../types";
 export const BEST_MATCH_ROW_SCALE = 1.5;
 
 /**
- * How many items fill one row at a given height, so the best matches form
- * exactly one taller row. Items are added while their natural widths still fit
- * the row; there is always at least one.
+ * How many items make the best matches one taller row. Justified rows are
+ * scaled to fill the width, so the count whose scaled height comes closest to
+ * the target height is the one that keeps the row "about" as tall as asked;
+ * there is always at least one.
  */
 export function bestMatchRowCount(
   aspectRatios: readonly number[],
@@ -15,16 +16,22 @@ export function bestMatchRowCount(
   spacing: number,
 ): number {
   if (aspectRatios.length === 0 || rowWidth <= 0) return aspectRatios.length;
-  let used = 0;
-  let count = 0;
-  for (const ratio of aspectRatios) {
-    const width = rowHeight * (ratio > 0 ? ratio : 1.5);
-    const next = used + (count > 0 ? spacing : 0) + width;
-    if (count > 0 && next > rowWidth) break;
-    used = next;
-    count += 1;
+  let natural = 0;
+  let best = 1;
+  let bestDeviation = Number.POSITIVE_INFINITY;
+  for (let count = 1; count <= aspectRatios.length; count += 1) {
+    const ratio = aspectRatios[count - 1];
+    natural += rowHeight * (ratio > 0 ? ratio : 1.5);
+    const scaledHeight = (rowHeight * (rowWidth - spacing * (count - 1))) / natural;
+    const deviation = Math.abs(Math.log(scaledHeight / rowHeight));
+    if (deviation < bestDeviation) {
+      bestDeviation = deviation;
+      best = count;
+    }
+    // Once the row is full, more items only shrink it further from the target.
+    if (natural + spacing * (count - 1) >= rowWidth) break;
   }
-  return count;
+  return best;
 }
 
 /**

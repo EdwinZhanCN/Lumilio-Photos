@@ -37,8 +37,17 @@ function stackLabel(filter: AssetUserFilter, t: TFunction): string {
 function dateLabel(filter: AssetUserFilter, t: TFunction): string {
   const from = filter.date?.from;
   const to = filter.date?.to;
-  if (from && to) return t("assets.assetsPageHeader.activeFilters.dateBetween", { from, to, defaultValue: "{{from}} to {{to}}" });
-  if (from) return t("assets.assetsPageHeader.activeFilters.dateFrom", { from, defaultValue: "From {{from}}" });
+  if (from && to)
+    return t("assets.assetsPageHeader.activeFilters.dateBetween", {
+      from,
+      to,
+      defaultValue: "{{from}} to {{to}}",
+    });
+  if (from)
+    return t("assets.assetsPageHeader.activeFilters.dateFrom", {
+      from,
+      defaultValue: "From {{from}}",
+    });
   return t("assets.assetsPageHeader.activeFilters.dateTo", { to, defaultValue: "Until {{to}}" });
 }
 
@@ -113,8 +122,7 @@ export function useBrowseChips({
     { enabled: Boolean(similarAssetId) },
   );
   const similarName =
-    similarQuery.data?.original_filename ??
-    t("assets.searchByImageChipFallback", "Selected photo");
+    similarQuery.data?.original_filename ?? t("assets.searchByImageChipFallback", "Selected photo");
   const normalized = useMemo(() => normalizeAssetUserFilter(filter), [filter]);
 
   const chips = useMemo<FilterChip[]>(() => {
@@ -159,7 +167,16 @@ export function useBrowseChips({
       });
     }
     return result;
-  }, [normalized, onClearQuery, onClearSimilar, onRemoveFilter, query, similarAssetId, similarName, t]);
+  }, [
+    normalized,
+    onClearQuery,
+    onClearSimilar,
+    onRemoveFilter,
+    query,
+    similarAssetId,
+    similarName,
+    t,
+  ]);
 
   const clearAll = onClearAll;
 

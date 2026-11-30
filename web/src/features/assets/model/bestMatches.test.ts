@@ -10,9 +10,12 @@ const item = (id: string): BrowseItem => ({
 });
 
 describe("bestMatchRowCount", () => {
-  it("takes the items whose natural widths fit one row", () => {
-    // 330 px tall at 3:2 is 495 px wide: two fit a 1000 px row, three do not.
+  it("takes the count whose scaled row height stays closest to the target", () => {
+    // 330 px tall at 3:2 is 495 px wide: two fill a 1000 px row at about 330,
+    // three would have to shrink to about 220.
     expect(bestMatchRowCount([1.5, 1.5, 1.5, 1.5], 1000, 330, 2)).toBe(2);
+    // Two would stretch a row of 3:2 photographs to about 450 px; three shrink it to about 300.
+    expect(bestMatchRowCount([1.5, 1.5, 1.5, 1.5], 1340, 330, 2)).toBe(3);
   });
 
   it("always takes at least one item, even when it is wider than the row", () => {
@@ -29,7 +32,11 @@ describe("splitBestMatches", () => {
   const group: BrowseGroup = { key: "search:top_results", items: ["a", "b", "c"].map(item) };
 
   it("keeps the first row under the key and the rest as an ordinary group", () => {
-    const result = splitBestMatches([group, { key: "search:results", items: [item("d")] }], group.key, 2);
+    const result = splitBestMatches(
+      [group, { key: "search:results", items: [item("d")] }],
+      group.key,
+      2,
+    );
     expect(result.map((entry) => [entry.key, entry.items.length])).toEqual([
       ["search:top_results", 2],
       ["search:top_results:rest", 1],

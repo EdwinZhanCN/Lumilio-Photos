@@ -247,3 +247,42 @@ describe("viewer bar", () => {
       .toBeVisible();
   });
 });
+
+describe("moving to the Trash from the viewer", () => {
+  it("previews the impact, confirms with the object named, and shows a failure inside the dialog", async () => {
+    await page.viewport(1280, 800);
+    serveViewer();
+    worker.use(
+      http.post("*/api/v1/assets/delete-impact", () =>
+        HttpResponse.json({
+          assets: 1,
+          files: 1,
+          bytes: 1024,
+          repositories: [],
+          retention_days: 30,
+        }),
+      ),
+      http.delete("*/api/v1/assets/:id", () =>
+        HttpResponse.json({ message: "fixture failure" }, { status: 500 }),
+      ),
+    );
+    const screen = await renderWithProviders(
+      <AssetViewer
+        photos={[first]}
+        initialSlide={0}
+        onClose={vi.fn()}
+        onNavigate={vi.fn()}
+        prefersReducedMotion
+      />,
+    );
+    await screen.getByRole("button", { name: t("assets.assetsPageHeader.moreActions") }).click();
+    await screen.getByRole("menuitem", { name: t("delete.confirm"), exact: true }).click();
+    const dialog = screen.getByRole("dialog", { name: t("delete.confirmTitle") });
+    await expect.element(dialog).toBeVisible();
+    const confirm = dialog.getByRole("button", { name: t("delete.confirm"), exact: true });
+    await expect.element(confirm).toBeEnabled();
+    await confirm.click();
+    await expect.element(dialog.getByRole("alert")).toBeVisible();
+    await expect.element(dialog).toBeVisible();
+  });
+});

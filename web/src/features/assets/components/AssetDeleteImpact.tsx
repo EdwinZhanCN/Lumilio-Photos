@@ -51,7 +51,10 @@ export function AssetDeleteImpact({
         items={[
           { label: t("assets.lifecycle.impactAssets", "Assets"), value: impact.assets },
           { label: t("assets.lifecycle.impactFiles", "Files"), value: impact.files },
-          { label: t("assets.lifecycle.impactSize", "Size"), value: formatBytes(impact.bytes ?? 0) },
+          {
+            label: t("assets.lifecycle.impactSize", "Size"),
+            value: formatBytes(impact.bytes ?? 0),
+          },
         ]}
       />
       <DefinitionList

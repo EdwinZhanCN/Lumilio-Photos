@@ -1,25 +1,6 @@
-import {
-  useCallback,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from "react";
-import {
-  Send,
-  User,
-  FolderOpen,
-  Pin,
-  Camera,
-  Aperture,
-  AtSign,
-  Sparkles,
-  ChevronRight,
-  Square,
-  X,
-} from "lucide-react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { AtSign, ChevronRight, Send, Sparkles, Square } from "lucide-react";
+import { Alert, cx, IconButton, Kbd, Textarea } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n.tsx";
 import { $api } from "@/lib/http-commons/queryClient";
 import { useAlbumOptions } from "@/lib/albums/useAlbumOptions";
@@ -34,21 +15,9 @@ import {
 } from "../../modules/mentions/mentionSources";
 import { useSlashMacros, type SlashMacro } from "../../modules/slash/slashMacros";
 import type { AgentMode } from "../../model/chatTypes";
+import { ScopeChip } from "./ScopeChip";
 
 const MAX_TEXTAREA_HEIGHT = 140;
-
-/** Per-type icon + theme-token chip styling for the command palette.
- * Colors are daisyUI semantic tokens only (no hardcoded values); the class
- * strings are literal so Tailwind's JIT keeps them. */
-const TYPE_STYLE: Record<MentionType, { icon: ReactNode; chip: string }> = {
-  person: { icon: <User size={14} />, chip: "bg-primary/15 text-primary" },
-  album: { icon: <FolderOpen size={14} />, chip: "bg-secondary/15 text-secondary" },
-  pin: { icon: <Pin size={14} />, chip: "bg-accent/15 text-accent" },
-  camera: { icon: <Camera size={14} />, chip: "bg-info/15 text-info" },
-  lens: { icon: <Aperture size={14} />, chip: "bg-success/15 text-success" },
-};
-
-const MACRO_CHIP = "bg-primary/15 text-primary";
 
 /** Two-level mention machine, mirroring the legacy RichInput phases:
  *  IDLE → (type "@") → "type"  → (pick type) → "entity"
@@ -413,71 +382,54 @@ export function MentionInput({
 
   const canStop = isGenerating || awaitingConfirmation;
   const canSend = !disabled && !canStop && value.trim().length > 0;
+  const typeLabel = (type: MentionType) => mentionTypes.find((m) => m.type === type)?.label;
 
   return (
-    <div className="relative">
+    <div className="relative flex flex-col gap-2">
       {mentions.length > 0 && (
         <div
-          className="mb-1.5 flex flex-wrap gap-1 px-1"
+          className="flex flex-wrap gap-1.5"
+          role="group"
           aria-label={t("lumilio.mention.selected", "Selected mentions")}
         >
           {mentions.map((mention) => (
-            <span
+            <ScopeChip
               key={`${mention.type}:${mention.id}`}
-              className={`badge badge-sm gap-1 pr-1 ${TYPE_STYLE[mention.type].chip}`}
+              removeLabel={t("lumilio.mention.remove", {
+                defaultValue: "Remove mention {{label}}",
+                label: mention.label,
+              })}
+              onRemove={() => removeMention(mention.type, mention.id)}
             >
-              {TYPE_STYLE[mention.type].icon}
-              <span className="max-w-40 truncate">{mention.label}</span>
-              <button
-                type="button"
-                className="btn btn-ghost btn-xs btn-circle h-4 min-h-0 w-4"
-                aria-label={t("lumilio.mention.remove", {
-                  defaultValue: "Remove mention {{label}}",
-                  label: mention.label,
-                })}
-                onClick={() => removeMention(mention.type, mention.id)}
-              >
-                <X size={11} />
-              </button>
-            </span>
+              {mention.label}
+            </ScopeChip>
           ))}
         </div>
       )}
       {mentionSourcesFailed && (
-        <div
-          className="mb-1.5 rounded-lg bg-warning/10 px-2 py-1 text-xs text-warning"
-          role="status"
-        >
+        <Alert tone="warning">
           {t(
             "lumilio.mention.partialFailure",
             "Some mention sources are unavailable. Existing selections can still be sent.",
           )}
-        </div>
+        </Alert>
       )}
       {menuOpen && (
         <div
-          className="absolute bottom-full left-0 z-10 mb-2 w-full overflow-hidden rounded-box border border-base-300 bg-base-100 shadow-2xl shadow-base-content/10"
+          className="absolute inset-x-0 bottom-full z-dropdown mb-2 overflow-hidden rounded-lg border border-border bg-bg-raised shadow-overlay"
           role="listbox"
           aria-label={menuHeader}
         >
-          <div className="px-3 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-wider text-base-content/45">
-            {menuHeader}
-          </div>
+          <div className="px-3 pt-2 pb-1 text-label text-fg-subtle">{menuHeader}</div>
           {items.length === 0 && (
-            <div className="px-3 py-4 text-center text-sm text-base-content/45">
+            <div className="px-3 py-3 text-body text-fg-muted">
               {t("lumilio.mention.noResults", "No results")}
             </div>
           )}
           {items.length > 0 && (
-            <ul className="max-h-64 overflow-y-auto px-1.5 pb-1.5" role="presentation">
+            <ul className="max-h-64 overflow-y-auto p-1" role="presentation">
               {items.map((item, index) => {
                 const active = index === safeIndex;
-                const style =
-                  item.kind === "macro"
-                    ? { icon: <Sparkles size={14} />, chip: MACRO_CHIP }
-                    : item.kind === "type"
-                      ? TYPE_STYLE[item.type]
-                      : TYPE_STYLE[item.entity.type];
                 const key =
                   item.kind === "type"
                     ? `t:${item.type}`
@@ -490,39 +442,42 @@ export function MentionInput({
                     : item.kind === "entity"
                       ? item.entity.label
                       : item.macro.label;
-                const desc = item.kind === "macro" ? item.macro.description : null;
+                const caption =
+                  item.kind === "macro"
+                    ? item.macro.description
+                    : item.kind === "entity"
+                      ? typeLabel(item.entity.type)
+                      : null;
                 return (
                   <li key={key}>
                     <button
                       type="button"
                       role="option"
                       aria-selected={active}
-                      className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors ${
-                        active ? "bg-base-200" : "hover:bg-base-200/60"
-                      }`}
+                      tabIndex={-1}
+                      className={cx(
+                        "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left",
+                        "transition-[background-color] duration-fast ease-enter",
+                        active ? "bg-hover" : "hover:bg-hover",
+                      )}
                       onMouseEnter={() => setSelectedIndex(index)}
                       onMouseDown={(e) => {
                         e.preventDefault();
                         choose(item);
                       }}
                     >
-                      <span
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${style.chip}`}
-                      >
-                        {style.icon}
-                      </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium text-base-content">
+                        <span className="block truncate text-body font-medium text-fg">
                           {label}
                         </span>
-                        {desc && (
-                          <span className="block truncate text-xs text-base-content/50">
-                            {desc}
+                        {caption && (
+                          <span className="block truncate text-caption text-fg-subtle">
+                            {caption}
                           </span>
                         )}
                       </span>
                       {item.kind === "type" && (
-                        <ChevronRight size={15} className="shrink-0 text-base-content/30" />
+                        <ChevronRight size={16} className="shrink-0 text-fg-subtle" aria-hidden />
                       )}
                     </button>
                   </li>
@@ -530,85 +485,63 @@ export function MentionInput({
               })}
             </ul>
           )}
-          <div className="flex items-center gap-3 border-t border-base-300 bg-base-200/40 px-3 py-1.5 text-[11px] text-base-content/45">
+          <div className="flex items-center gap-4 border-t border-border bg-bg-sunken px-3 py-1.5 text-caption text-fg-subtle">
             <span className="flex items-center gap-1">
-              <kbd className="kbd kbd-xs">↑</kbd>
-              <kbd className="kbd kbd-xs">↓</kbd>
+              <Kbd>↑</Kbd>
+              <Kbd>↓</Kbd>
               {t("lumilio.mention.navigate", "Navigate")}
             </span>
             <span className="flex items-center gap-1">
-              <kbd className="kbd kbd-xs">↵</kbd>
+              <Kbd>↵</Kbd>
               {t("lumilio.mention.select", "Select")}
             </span>
             <span className="ml-auto flex items-center gap-1">
-              <kbd className="kbd kbd-xs">esc</kbd>
+              <Kbd>esc</Kbd>
             </span>
           </div>
         </div>
       )}
 
-      <div
-        className={`overflow-hidden rounded-box border bg-base-100 transition-colors focus-within:border-primary ${
-          menuOpen ? "border-primary/50" : "border-base-300"
-        }`}
-      >
-        <textarea
-          ref={textareaRef}
-          rows={1}
-          value={value}
+      <Textarea
+        ref={textareaRef}
+        rows={1}
+        value={value}
+        disabled={disabled}
+        onChange={handleChange}
+        onKeyDown={handleKeyDown}
+        onClick={syncMenu}
+        onKeyUp={(e) => {
+          if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) syncMenu();
+        }}
+        placeholder={resolvedPlaceholder}
+        aria-label={t("lumilio.input.label", "Message to the assistant")}
+        className="max-h-35 min-h-10 resize-none"
+      />
+      <div className="flex items-center gap-1">
+        <IconButton
+          label={t("lumilio.mention.quickActions", "Quick Actions")}
+          icon={<Sparkles />}
+          pressed={Boolean(activeMode)}
           disabled={disabled}
-          onChange={handleChange}
-          onKeyDown={handleKeyDown}
-          onClick={syncMenu}
-          onKeyUp={(e) => {
-            if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) syncMenu();
-          }}
-          placeholder={resolvedPlaceholder}
-          className="block max-h-[140px] min-h-[2.5rem] w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-sm leading-relaxed outline-none placeholder:text-base-content/40 disabled:opacity-60"
+          onClick={() => openTrigger("/")}
         />
-        <div className="flex items-center gap-0.5 px-2 pb-2 pt-0.5">
-          <button
-            type="button"
-            className={`btn btn-ghost btn-sm btn-circle ${
-              activeMode ? "text-primary" : "text-base-content/45 hover:text-base-content"
-            }`}
-            disabled={disabled}
-            aria-pressed={Boolean(activeMode)}
-            title={t("lumilio.mention.quickActions", "Quick Actions")}
-            onClick={() => openTrigger("/")}
-          >
-            <Sparkles size={17} strokeWidth={1.8} />
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm btn-circle text-base-content/45 hover:text-base-content"
-            disabled={disabled}
-            title={t("lumilio.mention.mention", "Mention")}
-            onClick={() => openTrigger("@")}
-          >
-            <AtSign size={17} strokeWidth={1.8} />
-          </button>
-          <button
-            type="button"
-            className={`btn btn-sm btn-circle ml-auto ${canStop ? "" : "btn-primary"}`}
-            aria-label={
-              canStop ? t("lumilio.input.stop", "Stop generation") : t("lumilio.input.send", "Send")
-            }
-            title={
-              canStop ? t("lumilio.input.stop", "Stop generation") : t("lumilio.input.send", "Send")
-            }
-            disabled={canStop ? isStopping : !canSend}
-            onClick={canStop ? onStop : submit}
-          >
-            {isStopping ? (
-              <span className="loading loading-spinner loading-xs" />
-            ) : canStop ? (
-              <Square size={14} strokeWidth={2} fill="currentColor" />
-            ) : (
-              <Send size={16} strokeWidth={1.8} />
-            )}
-          </button>
-        </div>
+        <IconButton
+          label={t("lumilio.mention.mention", "Mention")}
+          icon={<AtSign />}
+          disabled={disabled}
+          onClick={() => openTrigger("@")}
+        />
+        <IconButton
+          className="ml-auto"
+          variant={canStop ? "outline" : "ink"}
+          label={
+            canStop ? t("lumilio.input.stop", "Stop generation") : t("lumilio.input.send", "Send")
+          }
+          icon={canStop ? <Square fill="currentColor" /> : <Send />}
+          pending={isStopping}
+          disabled={canStop ? false : !canSend}
+          onClick={canStop ? onStop : submit}
+        />
       </div>
     </div>
   );

@@ -48,7 +48,9 @@ export function TimeRuler({ scrollRef, groups, sortBy, histogram, contentKey }: 
   const railRef = useRef<HTMLDivElement>(null);
   const [measure, setMeasure] = useState<Measure>(EMPTY_MEASURE);
   const [scrollTop, setScrollTop] = useState(0);
-  const [pointer, setPointer] = useState<{ y: number; height: number; dragging: boolean } | null>(null);
+  const [pointer, setPointer] = useState<{ y: number; height: number; dragging: boolean } | null>(
+    null,
+  );
 
   const monthByGroup = useMemo(() => {
     const months = new Map<string, string | null>();
@@ -137,7 +139,9 @@ export function TimeRuler({ scrollRef, groups, sortBy, histogram, contentKey }: 
     const fraction = Math.min(1, Math.max(0, pointer.y / (pointer.height || 1)));
     if (histogram.status === "ready" && hairlines.length > 0) {
       const hairline = hairlines[Math.round(fraction * (hairlines.length - 1))];
-      const section = measure.sections.find((entry) => entry.month && entry.month <= hairline.month);
+      const section = measure.sections.find(
+        (entry) => entry.month && entry.month <= hairline.month,
+      );
       return {
         month: hairline.month,
         count: hairline.count,
@@ -213,9 +217,7 @@ export function TimeRuler({ scrollRef, groups, sortBy, histogram, contentKey }: 
           style={{ top: `${mark.at * 100}%` }}
         >
           {mark.year}
-          {histogram.status === "unavailable" ? (
-            <i className="block h-px w-2 bg-fg-faint" />
-          ) : null}
+          {histogram.status === "unavailable" ? <i className="block h-px w-2 bg-fg-faint" /> : null}
         </span>
       ))}
       <b

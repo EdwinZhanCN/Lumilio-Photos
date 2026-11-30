@@ -1,8 +1,9 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
+import { Check, X } from "lucide-react";
+import { Alert, Button, Spinner } from "@lumilio/ui";
 import { MusicAgentResult } from "@/features/music";
-import { AlertTriangle, CheckCircle2, LoaderCircle, ShieldQuestion, XCircle } from "lucide-react";
 import { useI18n } from "@/lib/i18n.tsx";
 import { useLumilioChatStore } from "../../../state/chatStore";
 import type { ConfirmationInfo, ConfirmBlock as ConfirmBlockData } from "../../../model/chatTypes";
@@ -16,8 +17,12 @@ const getCount = (info: ConfirmationInfo | undefined) => info?.count ?? info?.Co
 const getLegacyMessage = (info: ConfirmationInfo | undefined) => info?.message ?? info?.Message;
 const getTitle = (info: ConfirmationInfo | undefined) => info?.title ?? info?.Title;
 
-/** Inline confirmation card for a paused consequential action. The card does
- * not claim success until a durable effect receipt arrives from the server. */
+/** Inline confirmation for a paused consequential action. It does not claim
+ * success until a durable effect receipt arrives from the server. Every action
+ * the assistant can pause on (add to an album, create an album, save a
+ * playlist, like, tag) is reversible, so the primary button is the ink
+ * "Confirm"; an irreversible action would use a danger button naming its verb
+ * and object. */
 export function ConfirmBlock({ block }: ConfirmBlockProps) {
   const { t } = useI18n();
   const confirmInterrupt = useLumilioChatStore((state) => state.confirmInterrupt);
@@ -66,15 +71,15 @@ export function ConfirmBlock({ block }: ConfirmBlockProps) {
   const canRespond = block.state === "pending" || block.state === "failed";
 
   return (
-    <div className="my-3 max-w-md rounded-xl border border-warning/30 bg-warning/5 p-4">
-      <div className="flex items-center gap-2 text-sm font-medium text-warning">
-        <ShieldQuestion size={16} strokeWidth={1.5} />
-        {t("lumilio.chat.confirmation.title")}
-      </div>
-      {message && <p className="my-2 text-sm text-base-content/80">{message}</p>}
+    <section
+      aria-label={t("lumilio.chat.confirmation.title")}
+      className="my-3 flex flex-col gap-2 rounded-lg border border-border-strong bg-bg-sunken p-3"
+    >
+      <h3 className="text-body font-medium">{t("lumilio.chat.confirmation.title")}</h3>
+      {message && <p className="text-body text-fg">{message}</p>}
 
       {action === "save_music_playlist" && info?.skip_existing && (
-        <p className="text-xs">
+        <p className="text-caption text-fg-muted">
           {t("music.agent.skipExisting", "Tracks already in the playlist will be skipped.")}
         </p>
       )}
@@ -85,72 +90,59 @@ export function ConfirmBlock({ block }: ConfirmBlockProps) {
           <MusicAgentResult refId={info.ref_id} threadId={threadId} />
         )}
       {block.state === "committed" && playlistId && (
-        <Link className="link text-sm" to={`/music/playlists/${playlistId}`}>
+        <Link
+          className="w-fit text-body text-accent-text underline-offset-2 hover:underline"
+          to={`/music/playlists/${playlistId}`}
+        >
           {t("music.agent.openPlaylist", "Open playlist")}
         </Link>
       )}
       {block.state === "committed" && (
-        <div className="mt-2 flex items-start gap-2 text-xs text-success" role="status">
-          <CheckCircle2 size={15} className="mt-0.5 shrink-0" />
+        <p className="flex items-start gap-2 text-caption text-fg" role="status">
+          <Check className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
           <span>
             {block.receipt?.message ?? t("lumilio.chat.confirmation.committed", "Applied")}
           </span>
-        </div>
+        </p>
       )}
       {block.state === "rejected" && (
-        <div className="mt-2 flex items-start gap-2 text-xs text-base-content/55" role="status">
-          <XCircle size={15} className="mt-0.5 shrink-0" />
+        <p className="flex items-start gap-2 text-caption text-fg-muted" role="status">
+          <X className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           <span>
             {block.receipt?.message ?? t("lumilio.chat.confirmation.rejected", "Cancelled")}
           </span>
-        </div>
+        </p>
       )}
       {block.state === "cancelled" && (
-        <div className="mt-2 text-xs text-base-content/50">
-          {t("lumilio.messages.stopped", "Stopped")}
-        </div>
+        <p className="text-caption text-fg-muted">{t("lumilio.messages.stopped", "Stopped")}</p>
       )}
       {submitting && (
-        <div className="mt-2 flex items-center gap-2 text-xs text-base-content/60" role="status">
-          <LoaderCircle size={14} className="animate-spin" />
+        <p className="flex items-center gap-2 text-caption text-fg-muted" role="status">
+          <Spinner size={12} label={null} />
           {block.state === "submitting_approval"
             ? t("lumilio.chat.confirmation.applying", "Applying after server confirmation…")
             : t("lumilio.chat.confirmation.rejecting", "Cancelling on the server…")}
-        </div>
+        </p>
       )}
       {block.state === "failed" && (
-        <div
-          className="mt-2 flex items-start gap-2 rounded-lg bg-error/10 p-2 text-xs text-error"
-          role="alert"
-        >
-          <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-          <span>
-            {block.error ??
-              t("lumilio.chat.confirmation.failed", "The action was not confirmed. Retry safely.")}
-          </span>
-        </div>
+        <Alert tone="danger">
+          {block.error ??
+            t("lumilio.chat.confirmation.failed", "The action was not confirmed. Retry safely.")}
+        </Alert>
       )}
 
       {canRespond && (
-        <div className="mt-3 flex gap-2">
-          <button
-            type="button"
-            className="rounded-lg bg-success px-3 py-1.5 text-sm font-medium text-success-content transition-all hover:brightness-90"
-            onClick={() => void confirmInterrupt(rootCause.ID, true)}
-          >
+        <div className="flex gap-2 pt-1">
+          <Button variant="ink" onClick={() => void confirmInterrupt(rootCause.ID, true)}>
             {block.state === "failed"
               ? t("lumilio.chat.confirmation.retry", "Retry confirm")
               : t("lumilio.chat.confirmation.confirm")}
-          </button>
-          <button
-            type="button"
-            className="rounded-lg bg-base-200 px-3 py-1.5 text-sm font-medium text-base-content transition-all hover:bg-base-300"
-            onClick={() => void confirmInterrupt(rootCause.ID, false)}
-          >
+          </Button>
+          <Button variant="outline" onClick={() => void confirmInterrupt(rootCause.ID, false)}>
             {t("common.cancel")}
-          </button>
+          </Button>
         </div>
       )}
-    </div>
+    </section>
   );
 }

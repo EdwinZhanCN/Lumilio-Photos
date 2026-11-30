@@ -92,9 +92,14 @@ test("@smoke Trash restores album membership and permanently deletes the file", 
     await new GalleryPage(page).scopeTo(workspace.repositoryName);
     await selectAsset(page, workspace.scanFilename);
     // Moving to Trash is reversible: it runs at once and the toast offers Undo.
-    await runBulkAction(page, "assets.assetsPageHeader.actions.deleteSelected", "/api/v1/assets/trash", {
-      menu: true,
-    });
+    await runBulkAction(
+      page,
+      "assets.assetsPageHeader.actions.deleteSelected",
+      "/api/v1/assets/trash",
+      {
+        menu: true,
+      },
+    );
     container("test", "!", "-e", original);
     expect((await list("active")).items ?? []).toHaveLength(0);
     expect((await list("trashed")).items?.[0].media_item?.primary_asset?.asset_id).toBe(assetId);
@@ -119,9 +124,14 @@ test("@smoke Trash restores album membership and permanently deletes the file", 
   const finalTrashPath = await deleteFromGallery();
   await page.goto(`/storage/${workspace.repositoryId}/trash`);
   await selectAsset(page, workspace.scanFilename);
-  await runBulkAction(page, "assets.lifecycle.deletePermanently", "/api/v1/assets/delete-permanently", {
-    confirmKey: "assets.lifecycle.deletePermanently",
-  });
+  await runBulkAction(
+    page,
+    "assets.lifecycle.deletePermanently",
+    "/api/v1/assets/delete-permanently",
+    {
+      confirmKey: "assets.lifecycle.deletePermanently",
+    },
+  );
   container("test", "!", "-e", original);
   container("test", "!", "-e", finalTrashPath);
   expect(trashFiles()).toHaveLength(0);

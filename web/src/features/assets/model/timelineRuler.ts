@@ -27,8 +27,12 @@ export interface RulerYearMark {
 const pad = (value: number) => String(value).padStart(2, "0");
 
 /** The calendar month an asset belongs to in the order the wall is sorted by. */
-export function assetMonth(asset: Asset, sortBy: SortByType): { year: number; month: number } | null {
-  const raw = sortBy === "recently_added" ? asset.upload_time : (asset.taken_time ?? asset.upload_time);
+export function assetMonth(
+  asset: Asset,
+  sortBy: SortByType,
+): { year: number; month: number } | null {
+  const raw =
+    sortBy === "recently_added" ? asset.upload_time : (asset.taken_time ?? asset.upload_time);
   if (!raw) return null;
   const time = new Date(raw).getTime();
   if (Number.isNaN(time)) return null;

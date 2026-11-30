@@ -44,9 +44,10 @@ export async function runBulkAction(
     (candidate) =>
       candidate.request().method() === "POST" && new URL(candidate.url()).pathname === endpoint,
   );
-  await (menu
-    ? page.getByRole("menuitem", { name, exact: true })
-    : page.getByRole("button", { name, exact: true }).filter({ visible: true })
+  await (
+    menu
+      ? page.getByRole("menuitem", { name, exact: true })
+      : page.getByRole("button", { name, exact: true }).filter({ visible: true })
   ).click();
   if (confirmKey) {
     // The bar button and the dialog's confirm button can share a name; scope to the dialog.

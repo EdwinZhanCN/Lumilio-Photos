@@ -270,7 +270,7 @@ export default function MusicTrackDetailsFlow() {
           "Plain text or timed lines, kept with the Track.",
         )}
       >
-        <MusicLyrics key={track.track_id} trackId={track.track_id} editable />
+        <MusicLyrics key={track.track_id} trackId={track.track_id} editable showTitle={false} />
       </Section>
 
       <ConfirmDialog

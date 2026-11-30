@@ -4,11 +4,13 @@ import { waitForUploadOperations } from "@/lib/upload/uploadLifecycle";
 import type { BatchUploadVariables, ChunkedUploadVariables } from "../../api/useUploadMutations.ts";
 import { QUICK_FINGERPRINT_VERSION, QUICK_HASH_THRESHOLD } from "./config.ts";
 import { createSemaphore } from "./concurrency.ts";
+import { isAbortError } from "./control.ts";
 import { DUPLICATE_STATUS, isDuplicateResult, resolveResultStatus } from "./results.ts";
 import type {
   FileUploadSession,
   UploadProcessResult,
   UploadProcessMessages,
+  UploadControl,
   UploadProgressCallbacks,
   UploadRunResult,
   UploadTransportConfig,
@@ -16,6 +18,8 @@ import type {
 
 export interface UploadTransportDependencies extends UploadProgressCallbacks {
   repositoryId?: string;
+  /** Pause gate and abort signal of the job; absent for an uncontrolled run. */
+  control?: UploadControl;
   config: UploadTransportConfig;
   messages: Pick<UploadProcessMessages, "noResult" | "processFailed" | "uploadFailed">;
   localizeProblem: (problem: unknown, fallback: string) => string;
@@ -122,6 +126,14 @@ export const createUploadTransport = (
     });
   };
 
+  const stopped = (): boolean => dependencies.control?.signal.aborted === true;
+
+  const markStopped = (sessions: FileUploadSession[]): void => {
+    sessions.forEach((session) =>
+      dependencies.updateFileProgress(session.sessionId, { status: "stopped", progress: 0 }),
+    );
+  };
+
   const skipDuplicates = async (sessions: FileUploadSession[]): Promise<FileUploadSession[]> => {
     if (sessions.length === 0) return sessions;
 
@@ -167,8 +179,17 @@ export const createUploadTransport = (
     await semaphore.acquire();
     let sessions = allSessions;
     try {
+      await dependencies.control?.waitIfPaused();
+      if (stopped()) {
+        markStopped(allSessions);
+        return;
+      }
       sessions = await skipDuplicates(allSessions);
       if (sessions.length === 0) return;
+      if (stopped()) {
+        markStopped(sessions);
+        return;
+      }
 
       sessions.forEach((session) =>
         dependencies.updateFileProgress(session.sessionId, { status: "uploading" }),
@@ -181,6 +202,7 @@ export const createUploadTransport = (
         })),
         repositoryId: dependencies.repositoryId,
         options: {
+          signal: dependencies.control?.signal,
           onUploadProgress: (event) => {
             const progress = event.total ? Math.round((event.loaded * 100) / event.total) : 0;
             dependencies.setUploadProgress(progress);
@@ -210,6 +232,10 @@ export const createUploadTransport = (
         recordFailure(session, dependencies.messages.noResult);
       });
     } catch (error) {
+      if (stopped() || isAbortError(error)) {
+        markStopped(sessions);
+        return;
+      }
       const message = dependencies.localizeProblem(error, dependencies.messages.uploadFailed);
       sessions.forEach((session) => recordFailure(session, message));
     } finally {
@@ -220,8 +246,17 @@ export const createUploadTransport = (
   const uploadChunked = async (candidate: FileUploadSession): Promise<void> => {
     await semaphore.acquire();
     try {
+      await dependencies.control?.waitIfPaused();
+      if (stopped()) {
+        markStopped([candidate]);
+        return;
+      }
       const [session] = await skipDuplicates([candidate]);
       if (!session) return;
+      if (stopped()) {
+        markStopped([session]);
+        return;
+      }
 
       dependencies.updateFileProgress(session.sessionId, { status: "uploading" });
       const response = await dependencies.chunkedUpload({

@@ -681,7 +681,11 @@ test.describe("reinstall", () => {
       ),
     ).toBeVisible();
     await selectAsset(page, trashedName);
-    await runBulkAction(page, "assets.trash.bulkActions.restore.label_one", "/api/v1/assets/restore");
+    await runBulkAction(
+      page,
+      "assets.trash.bulkActions.restore.label_one",
+      "/api/v1/assets/restore",
+    );
     expect(containerChecksum(`${primaryPath}/${trashedName}`)).toBe(trashedChecksum);
     await expect.poll(() => heldCount(adoptedToken, identity)).toBe(held - 1);
     await waitForAsset(adoptedToken, identity, trashedName);

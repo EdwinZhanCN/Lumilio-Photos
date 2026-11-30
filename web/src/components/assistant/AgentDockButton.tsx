@@ -1,27 +1,24 @@
-import { useI18n } from "@/lib/i18n.tsx";
+import { Icon, IconButton } from "@lumilio/ui";
 import { useDockStore } from "@/lib/assistant";
-import { LumilioAvatar } from "./LumilioAvatar";
+import { useI18n } from "@/lib/i18n.tsx";
 
 interface AgentDockButtonProps {
   className?: string;
 }
 
+/** "Ask the assistant about this photo", drawn over the viewer: opens the panel. */
 export function AgentDockButton({ className }: AgentDockButtonProps) {
   const { t } = useI18n();
   const setCollapsed = useDockStore((s) => s.setCollapsed);
-  const isGenerating = useDockStore((s) => s.isGenerating);
-  const label = t("lumilio.viewer.ask", "Ask Lumilio Agent about this photo");
 
   return (
-    <button
-      type="button"
-      className={`cursor-pointer ${className ?? ""}`}
+    <IconButton
+      onMedia
+      label={t("lumilio.viewer.ask", "Ask the assistant about this photo")}
+      icon={<Icon name="assistant" />}
       aria-controls="lumilio-chat-dock-panel"
-      title={label}
-      aria-label={label}
+      className={className}
       onClick={() => setCollapsed(false)}
-    >
-      <LumilioAvatar start={isGenerating} size={0.16} />
-    </button>
+    />
   );
 }

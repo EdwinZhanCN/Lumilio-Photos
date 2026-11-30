@@ -1,14 +1,15 @@
-import { Download, FolderPlus, Heart, Layers2, MoreHorizontal, Star, Tags, Trash2 } from "lucide-react";
-import type { ReactNode } from "react";
 import {
-  Button,
-  ConfirmDialog,
-  Dialog,
-  Menu,
-  MenuItem,
-  MenuSeparator,
-  MenuSub,
-} from "@lumilio/ui";
+  Download,
+  FolderPlus,
+  Heart,
+  Layers2,
+  MoreHorizontal,
+  Star,
+  Tags,
+  Trash2,
+} from "lucide-react";
+import type { ReactNode } from "react";
+import { Button, ConfirmDialog, Dialog, Menu, MenuItem, MenuSeparator, MenuSub } from "@lumilio/ui";
 import { SelectionBar } from "@/components/page";
 import { Group, Row } from "@/components/ledger";
 import { useI18n } from "@/lib/i18n";
@@ -54,7 +55,15 @@ export function AssetsSelectionBar(props: SelectionActionOptions) {
   const noSelection = selection.selectedCount === 0;
 
   const customActions = bulk.visibleCustomBulkActions.map((action) => customAction(action, bulk));
-  const defaultsOnlyCustom = ["set-rating", "set-liked", "stack-selected", "add-tags", "add-to-album", "download", "delete-assets"].every((id) => isDefaultActionHidden(id));
+  const defaultsOnlyCustom = [
+    "set-rating",
+    "set-liked",
+    "stack-selected",
+    "add-tags",
+    "add-to-album",
+    "download",
+    "delete-assets",
+  ].every((id) => isDefaultActionHidden(id));
 
   // Few actions (a Trash, a picker) are visible buttons; the library's many go into one Menu.
   const flatCount =
@@ -93,7 +102,7 @@ export function AssetsSelectionBar(props: SelectionActionOptions) {
       align="end"
       trigger={
         <Button size="sm" disabled={noSelection} trailingIcon={<MoreHorizontal />}>
-          {t("assets.assetsPageHeader.actions.title")}
+          {t("assets.assetsPageHeader.actions.title", "Actions")}
         </Button>
       }
     >
@@ -152,19 +161,19 @@ export function AssetsSelectionBar(props: SelectionActionOptions) {
       ) : null}
       {!isDefaultActionHidden("add-to-album") ? (
         <MenuItem icon={<FolderPlus />} onSelect={bulk.handleAddToAlbumClick}>
-          {t("assets.assetsPageHeader.actions.addToAlbum")}
+          {t("assets.assetsPageHeader.actions.addToAlbum", "Add to Album")}
         </MenuItem>
       ) : null}
       {!isDefaultActionHidden("download") ? (
         <MenuItem icon={<Download />} onSelect={() => void bulk.handleDownloadAll()}>
-          {t("assets.assetsPageHeader.actions.downloadAll")}
+          {t("assets.assetsPageHeader.actions.downloadAll", "Download All")}
         </MenuItem>
       ) : null}
       {!isDefaultActionHidden("delete-assets") ? (
         <>
           <MenuSeparator />
           <MenuItem danger icon={<Trash2 />} onSelect={() => void bulk.handleTrashSelected()}>
-            {t("assets.assetsPageHeader.actions.deleteSelected")}
+            {t("assets.assetsPageHeader.actions.deleteSelected", "Move to Trash")}
           </MenuItem>
         </>
       ) : null}

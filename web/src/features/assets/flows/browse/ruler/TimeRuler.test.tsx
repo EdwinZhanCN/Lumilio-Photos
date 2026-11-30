@@ -79,9 +79,7 @@ describe("TimeRuler", () => {
     const scroller = screen.getByTestId("scroller").element() as HTMLElement;
 
     hover(rail, 0.5);
-    await expect
-      .element(screen.getByText(new RegExp("December 2024")))
-      .toBeVisible();
+    await expect.element(screen.getByText(new RegExp("December 2024"))).toBeVisible();
     expect(scroller.scrollTop).toBe(0);
 
     hover(rail, 0.9, "pointerdown", 1);

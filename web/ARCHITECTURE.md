@@ -48,7 +48,7 @@ src/features/<feature>/
 - A small feature omits unused directories. Uniformity means identical directory semantics, not identical directory counts.
 - The Assets feature expresses its main journeys as `flows/browse`, `flows/viewer`, and `flows/export`; pure filtering and browse-item rules live in `model`. It keeps `map/` and `picker/` as reviewed public sub-entry exceptions whose entry files remain narrow.
 - The Events feature owns its cursor-backed index, Event detail orchestration,
-  mutations, and presentation fallbacks. List and detail apply Repository
+  mutations, and presentation: an Event is titled by its date range unless a person named it. List and detail apply Repository
   Browse Scope as a read projection after owner authorization; counts, cover,
   and gallery come from that same resolved set. Rebuild status is polled only
   while a source revision is pending. Event detail composes

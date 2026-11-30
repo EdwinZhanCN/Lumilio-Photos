@@ -35,7 +35,10 @@ function ChoiceSelect<Value extends string>({
       disabled={locked}
       value={value ?? ALL}
       onValueChange={(next) => onValueChange(next === ALL ? undefined : (next as Value))}
-      options={[{ value: ALL, label: allLabel }, ...options.map((o) => ({ value: o.key, label: o.label }))]}
+      options={[
+        { value: ALL, label: allLabel },
+        ...options.map((o) => ({ value: o.key, label: o.label })),
+      ]}
     />
   );
 }

@@ -74,9 +74,7 @@ describe("Trash", () => {
     const emptied = serveTrash(["a", "b"]);
     const screen = await renderTrash();
 
-    await expect
-      .element(screen.getByText(t("assets.lifecycle.trashRetention")))
-      .toBeVisible();
+    await expect.element(screen.getByText(t("assets.lifecycle.trashRetention"))).toBeVisible();
     await screen.getByRole("button", { name: t("assets.lifecycle.emptyTrash") }).click();
 
     const dialog = screen.getByRole("alertdialog");

@@ -123,22 +123,22 @@
       "loading_assets": "Loading assets...",
       "loading_more_data": "Loading more data to find the asset...",
       "locating_asset": "Locating asset...",
-      "title": "assets.all.title"
+      "title": "Assets"
     },
     "assetsPageHeader": {
       "actions": {
         "addTags": "Add tags",
-        "addToAlbum": "assets.assetsPageHeader.actions.addToAlbum",
+        "addToAlbum": "Add to Album",
         "affectsAssets": "{{selectedCount}} selected items will affect {{assetCount}} assets.",
         "affectsSelected_one": "{{count}} selected items.",
         "affectsSelected_other": "{{count}} selected items.",
-        "deleteSelected": "assets.assetsPageHeader.actions.deleteSelected",
-        "downloadAll": "assets.assetsPageHeader.actions.downloadAll",
+        "deleteSelected": "Move to Trash",
+        "downloadAll": "Download All",
         "like": "Liked",
         "likedMenu": "Liked",
         "setRating": "Set Rating",
         "stackSelected": "Stack selected",
-        "title": "assets.assetsPageHeader.actions.title",
+        "title": "Actions",
         "unlike": "Unliked",
         "unrated": "Unrated"
       },
@@ -196,6 +196,9 @@
         "stackSuccess_other": "Stacked {{count}} assets."
       },
       "moreActions": "More actions",
+      "scan": {
+        "label": "assets.assetsPageHeader.scan.label"
+      },
       "scope": {
         "title": "Gallery scope"
       },
@@ -203,8 +206,8 @@
         "label": "Select"
       },
       "sortByOptions": {
-        "dateCaptured": "assets.assetsPageHeader.sortByOptions.dateCaptured",
-        "recentlyAdded": "assets.assetsPageHeader.sortByOptions.recentlyAdded"
+        "dateCaptured": "Date Captured",
+        "recentlyAdded": "Recently Added"
       },
       "sortLabel": "Sort",
       "undo": "Undo"
@@ -333,7 +336,7 @@
       },
       "typeSection": {
         "photo": "Photo",
-        "title": "assets.filterTool.typeSection.title",
+        "title": "Type",
         "video": "Video"
       }
     },
@@ -418,6 +421,10 @@
     },
     "livePhoto": {
       "playButton": "Play Live Photo"
+    },
+    "map": {
+      "markerLabel_one": "{{count}} asset",
+      "markerLabel_other": "{{count}} assets"
     },
     "mediaThumbnail": {
       "asset_alt_text": "Asset",
@@ -504,6 +511,7 @@
       "count_one": "{{count}} asset",
       "count_other": "{{count}} assets"
     },
+    "searchAriaLabel": "assets.searchAriaLabel",
     "searchByImageChipFallback": "Selected photo",
     "stackCarousel": {
       "error": "Stack assets are temporarily unavailable.",
@@ -1006,7 +1014,27 @@
     },
     "newAlbum": "New album",
     "places": {
-      "mapViewTitle": "Places Map"
+      "clustersError": "The list of places could not be loaded.",
+      "crash": "The map could not be shown. Reload the page to try again.",
+      "emptySentence": "Assets with GPS coordinates appear here on the map.",
+      "emptyTitle": "No assets have a location yet.",
+      "panel": {
+        "assets": "Assets",
+        "clearSelection": "Clear the selection",
+        "emptySentence": "Move or zoom the map to find assets with a location.",
+        "emptyTitle": "No assets in this area.",
+        "filteredSentence": "The map moved away from the selected place.",
+        "filteredTitle": "Nothing is left in the selection.",
+        "latitude": "Latitude",
+        "longitude": "Longitude",
+        "place": "Place",
+        "selectedTitle": "Selected place",
+        "selectionChip": "Selected on the map",
+        "visibleTitle": "Visible area",
+        "zoomTo": "Zoom to"
+      },
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out"
     },
     "scope": {
       "label": "Repository scope"
@@ -1124,7 +1152,6 @@
     "copy": "Copy",
     "copyFailed": "Copy failed.",
     "delete": "Delete",
-    "dismiss": "Dismiss",
     "done": "Done",
     "edit": "Edit",
     "emptyState": {
@@ -1147,8 +1174,7 @@
     "select": "Select",
     "share": "Share",
     "undo": "Undo",
-    "unknown": "Unknown",
-    "uploaded": "Uploaded"
+    "unknown": "Unknown"
   },
   "delete": {
     "confirm": "Move to Trash",
@@ -1160,48 +1186,64 @@
     "thisAsset": "this photo"
   },
   "duplicates": {
-    "emptyDescription": "Looks like every photo in the selected Repositories is one of a kind.",
-    "emptyTitle": "No duplicates to review",
+    "candidate": {
+      "kept": "Kept",
+      "trashed": "Moved to Trash"
+    },
+    "crash": "The review could not be shown. Reload the page to try again.",
+    "dismiss": {
+      "action": "Dismiss set",
+      "done": "The set was dismissed.",
+      "failed": "The set could not be dismissed. {{message}}"
+    },
+    "emptyDescription": "Every asset in the selected Repositories is one of a kind.",
+    "emptyTitle": "No duplicates were found.",
+    "fact": {
+      "date": "Date",
+      "format": "Format",
+      "repository": "Repository",
+      "resolution": "Resolution",
+      "size": "Size"
+    },
     "filters": {
       "dismissed": "Dismissed",
       "merged": "Merged",
       "pending": "Pending",
       "status": "Status"
     },
-    "group": {
-      "candidateLabel": "Candidate",
-      "dismiss": "Not a duplicate",
-      "dismissedLabel": "Dismissed",
-      "dismissError": "Failed to dismiss: {{message}}",
-      "dismissing": "Dismissing...",
-      "dismissSuccess": "Marked as not a duplicate.",
-      "duplicateLabel": "Will be moved to Trash",
-      "keeperLabel": "Keeping",
-      "membersCount_one": "{{count}} photo",
-      "membersCount_other": "{{count}} photos",
-      "merge": "Merge",
-      "mergeError": "Failed to merge: {{message}}",
-      "mergeSuccess": "Merged. Recovered {{size}}.",
-      "merging": "Merging...",
-      "saveSize": "Recover {{size}}",
-      "totalSize": "Total {{size}}"
+    "keep": {
+      "confirm_one": "Move {{count}} asset to Trash",
+      "confirm_other": "Move {{count}} assets to Trash",
+      "description": "{{name}} stays where it is. The other assets of this set move to the Trash of their Repository.",
+      "done_one": "Kept one and moved {{count}} to Trash, freeing {{size}}.",
+      "done_other": "Kept one and moved {{count}} to Trash, freeing {{size}}.",
+      "failed": "The set could not be merged. {{message}}",
+      "title_one": "Move {{count}} asset to Trash?",
+      "title_other": "Move {{count}} assets to Trash?"
     },
-    "loadError": "Failed to load duplicates: {{message}}",
+    "keepThis": "Keep this one",
     "method": {
       "exact": "Exact duplicate",
-      "mixed": "Mixed (exact + similar)",
+      "mixed": "Exact and similar",
       "phash": "Visually similar"
     },
-    "noScanYet": "Run a scan to find duplicate photos across your Repositories.",
+    "noScanYet": "Duplicates are found when a Repository is scanned.",
     "pageTitle": "Duplicates",
-    "summary": {
-      "lastDetected": "Last scan",
-      "neverDetected": "Not scanned yet",
-      "pendingGroups": "Pending sets",
-      "recoverableAssets": "Reclaimable photos",
-      "recoverableBytes": "Reclaimable space"
+    "sentence": {
+      "dismissed_one": "{{count}} set was dismissed.",
+      "dismissed_other": "{{count}} sets were dismissed.",
+      "found_one": "{{count}} set of duplicates was found.",
+      "found_other": "{{count}} sets of duplicates were found.",
+      "free_one": "{{count}} set could free {{size}}.",
+      "free_other": "{{count}} sets could free {{size}}.",
+      "merged_one": "{{count}} set was merged.",
+      "merged_other": "{{count}} sets were merged."
     },
-    "summaryLoadError": "Failed to load duplicate summary: {{message}}"
+    "set": {
+      "assets_one": "{{count}} asset",
+      "assets_other": "{{count}} assets"
+    },
+    "summaryLoadError": "The totals could not be loaded. {{message}}"
   },
   "errorFallback": {
     "copied": "Copied!",
@@ -1315,15 +1357,6 @@
   "home": {
     "errors": {
       "unknown": "Unknown error"
-    },
-    "map": {
-      "empty": "No photos with location data yet.",
-      "loadedStatus": "Located {{pointsCount}} photos / Loaded {{loadedCount}}",
-      "loadedStatusMore": " (loading more)",
-      "loadedStatusTotal": " / Total {{totalCount}}",
-      "loading": "Loading map data...",
-      "placesCount_one": "{{count}} place",
-      "placesCount_other": "{{count}} places"
     }
   },
   "ledger": {
@@ -1338,21 +1371,6 @@
       "disabled": "Lumilio Agent is disabled. Enable it in Settings > AI.",
       "notConfigured": "Lumilio Agent is not configured. Complete provider, model, and API key in Settings > AI.",
       "unreachable": "Lumilio Agent is temporarily unreachable. Check the Server connection and try again."
-    },
-    "board": {
-      "changeFailed": "The board change could not be saved. Your previous layout was restored.",
-      "deletePending": "Widget removed.",
-      "desktopSizeOnly": "Widget size can be adjusted on larger screens.",
-      "empty": "Nothing pinned yet. Ask Lumilio Agent in the dock, then pin a result to keep it on this board.",
-      "emptyHint": "Try “Show my beach photos from last summer”",
-      "emptyTitle": "Your board is empty",
-      "interactionHint": "Drag to move · use the View buttons to switch the look · the ⋯ menu sets size",
-      "loadFailed": "The Lumilio Agent board could not be loaded.",
-      "mobileHint": "Widgets use a single-column reading order on smaller screens. Layout changes are saved on larger screens.",
-      "tidy": "Tidy",
-      "tidyHint": "Compact the board upward",
-      "unknownWidget": "Unknown widget type: {{type}}",
-      "untitled": "Untitled"
     },
     "chat": {
       "confirmation": {
@@ -1386,26 +1404,23 @@
       "busy": "Working",
       "checking": "Checking",
       "close": "Close",
-      "collapse": "Collapse chat",
-      "conversation": "Conversation",
       "degraded": "Needs attention",
       "disabled": "Disabled",
-      "expand": "Expand chat",
       "notConfigured": "Not configured",
-      "openBoard": "Open full board",
       "ready": "Ready",
-      "replyCount_one": "{{count}} reply",
-      "replyCount_other": "{{count}} replies",
       "title": "Lumilio Agent",
-      "tokens": "tokens",
       "unreachable": "Unavailable",
       "usageHint": "Last model call: {{prompt}} context + {{completion}} output tokens"
     },
     "input": {
+      "label": "Message to the assistant",
       "modePrompt": "Continue in {{mode}} mode…",
       "prompt": "Ask Lumilio Agent...",
       "send": "Send",
       "stop": "Stop generation"
+    },
+    "markdown": {
+      "imageFailed": "This image could not be loaded."
     },
     "mention": {
       "album": "Album",
@@ -1430,7 +1445,20 @@
       "clear": "Clear mode"
     },
     "nav": {
-      "board": "Board"
+      "board": "Board",
+      "pins": "Pins"
+    },
+    "panel": {
+      "maximise": "Maximise the panel",
+      "resize": "Resize the assistant panel",
+      "restore": "Restore panel size"
+    },
+    "pins": {
+      "changeFailed": "The change could not be saved. The pin was restored.",
+      "empty": "Pin a result from the conversation to keep it here.",
+      "emptyTitle": "Nothing is pinned",
+      "loadFailed": "Your pins could not be loaded.",
+      "removePending": "{{title}} will be removed in 5 seconds."
     },
     "quickActions": {
       "analyze": {
@@ -1454,10 +1482,18 @@
         "template": "Help me review my photography journey this year"
       }
     },
+    "tabs": {
+      "chat": "Chat",
+      "label": "Assistant views",
+      "pins": "Pins"
+    },
     "tools": {
       "cancelled": "Stopped",
+      "done": "Done.",
       "emptyResult": "No matching photos",
-      "resultSet": "Result set"
+      "failed": "This step failed.",
+      "resultSet": "Result set",
+      "running": "Working on it."
     },
     "turnScope": {
       "label": "Request scope",
@@ -1467,29 +1503,30 @@
       "ask": "Ask Lumilio Agent about this photo"
     },
     "widgets": {
+      "fact": {
+        "assets": "Assets",
+        "dates": "Dates",
+        "images": "Images",
+        "liked": "Liked",
+        "place": "Place",
+        "videos": "Videos"
+      },
       "frozen": "Frozen",
       "live": "Live",
       "menu": {
         "more": "More",
         "remove": "Remove",
-        "rename": "Rename",
-        "renameHint": "Double-click to rename",
-        "size": "Size"
+        "rename": "Rename"
       },
       "mosaic": {
-        "overflow": "+{{value}}"
+        "more": "{{value}} more"
       },
-      "photos": "photos",
       "pin": "Pin to board",
+      "pinFailed": "This result could not be pinned.",
       "pinned": "Pinned to board",
-      "resultsTitle": "Photos from Lumilio Agent",
       "stat": {
-        "images": "images",
-        "liked": "liked",
-        "likedLabel": "liked photos",
         "newDelta_one": "+{{count}} new",
-        "newDelta_other": "+{{count}} new",
-        "videos": "videos"
+        "newDelta_other": "+{{count}} new"
       },
       "state": {
         "empty": "No photos here",
@@ -1503,6 +1540,8 @@
         "byYear": "by year",
         "noData": "No timeline data"
       },
+      "unknown": "This result type is not supported: {{type}}",
+      "untitled": "Untitled",
       "view": {
         "cover": "Cover",
         "mosaic": "Mosaic",
@@ -1513,9 +1552,6 @@
     }
   },
   "manage": {
-    "errorBoundaryMessage": "The upload section failed to load or hit an error.",
-    "errorBoundaryTitle": "Upload section error",
-    "pageTitle": "Upload",
     "repositories": {
       "busyBadge": "Busy",
       "candidates": {
@@ -1681,8 +1717,7 @@
         "immutableHint": "This choice determines the on-disk layout and cannot be changed after creation.",
         "label": "Storage layout"
       },
-      "uploadBlockedReasons": "Upload unavailable: {{reasons}}",
-      "uploadEligible": "Ready for upload"
+      "uploadBlockedReasons": "Upload unavailable: {{reasons}}"
     }
   },
   "monitor": {
@@ -3217,7 +3252,14 @@
     }
   },
   "studio": {
-    "backToStudio": "Back to Studio",
+    "asset": {
+      "dim": "Dimensions",
+      "exif": "Capture",
+      "file": "File",
+      "name": "Name",
+      "size": "Size",
+      "type": "Type"
+    },
     "crop": {
       "aspect": "Aspect ratio",
       "free": "Free",
@@ -3266,18 +3308,16 @@
       "whites": "Whites"
     },
     "editor": {
-      "before": "Before",
       "beforeHold": "Hold to view before",
-      "change": "Change Photo",
+      "dimensions": "Dimensions",
       "export": "Export",
       "fit": "Fit",
       "fitToScreen": "Fit to screen",
       "loadFailed": "Failed to load the Studio asset.",
       "loading": "Loading…",
+      "renderer": "Renderer",
       "renderFailed": "Render failed",
       "rendering": "Rendering preview…",
-      "resetAll": "Reset all",
-      "resetZoom": "Reset zoom",
       "save": "Save",
       "saved": "Saved",
       "savedToast": "Sidecar saved",
@@ -3286,8 +3326,13 @@
       "unsaved": "Unsaved changes",
       "upToDate": "Up to date",
       "waiting": "Waiting for preview",
+      "zoom": "Zoom",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out"
+    },
+    "empty": {
+      "action": "Choose asset",
+      "sentence": "Choose an asset to edit."
     },
     "exif": {
       "download": "Download JSON",
@@ -3317,7 +3362,7 @@
       "gradient": "Gradient",
       "gradientAngle": "Angle",
       "gradientFrom": "Gradient from",
-      "gradientStops": "From / to",
+      "gradientStops": "Gradient colors",
       "gradientTo": "Gradient to",
       "innerRadius": "Photo corners",
       "noExif": "This photo has no camera EXIF, so presets that print camera details will come out sparse.",
@@ -3326,38 +3371,47 @@
       "resetBorder": "Reset border",
       "solid": "Solid",
       "template": {
-        "barDark": "Info Bar · Dark",
-        "barExif": "Info Bar · Settings",
-        "barFull": "Info Bar · Full",
-        "barId": "Info Bar · Model",
-        "borderStack": "White Border · Centered",
-        "cornerLogo": "Overlay · Corner Mark",
-        "cornerVertical": "Wide Margin · Vertical Settings",
-        "dualBar": "Dual Mark · Info Bar",
-        "dualStack": "Dual Mark · Centered",
-        "gallerySplit": "Gallery · Justified",
-        "magazineCover": "Magazine Cover",
-        "marginGold": "Margin · Gold",
-        "marginLogo": "Margin · Centered Mark",
-        "marginTopBottom": "Margin · Top & Bottom",
-        "overlayCorners": "Overlay · Corners",
-        "overlayExif": "Overlay · Centered",
-        "overlayMinimal": "Overlay · Settings Only",
-        "overlayStack": "Overlay · Bottom Left",
-        "overlayTop": "Overlay · Top Mark",
-        "textMargin": "Margin · Model Only",
-        "verticalLeft": "Vertical · Left Strip",
-        "verticalRight": "Vertical · Right Strip"
+        "barDark": "Dark",
+        "barExif": "Settings",
+        "barFull": "Full",
+        "barId": "Model",
+        "borderStack": "White border",
+        "cornerLogo": "Corner mark",
+        "cornerVertical": "Wide margin",
+        "dualBar": "Info bar",
+        "dualStack": "Centered",
+        "gallerySplit": "Gallery",
+        "magazineCover": "Magazine cover",
+        "marginGold": "Gold",
+        "marginLogo": "Centered mark",
+        "marginTopBottom": "Top and bottom",
+        "overlayCorners": "Corners",
+        "overlayExif": "Centered",
+        "overlayMinimal": "Settings only",
+        "overlayStack": "Bottom left",
+        "overlayTop": "Top mark",
+        "textMargin": "Model only",
+        "verticalLeft": "Left strip",
+        "verticalRight": "Right strip"
       },
       "templates": "Presets",
       "vignette": "Vignette"
     },
-    "panel": {
-      "edit": "Editor",
-      "info": "Info panel",
-      "modified": "Changed"
+    "info": {
+      "aperture": "Aperture",
+      "camera": "Camera",
+      "captured": "Captured",
+      "focalLength": "Focal length",
+      "iso": "ISO",
+      "lens": "Lens",
+      "shutter": "Shutter"
     },
-    "pickPhoto": "Pick a photo to edit",
+    "panel": {
+      "info": "Info",
+      "modified": "Changed",
+      "toggle": "Panel"
+    },
+    "pickPhoto": "Choose an asset to edit.",
     "tab": {
       "crop": "Crop",
       "develop": "Develop",
@@ -3366,6 +3420,11 @@
     },
     "text": {
       "add": "Add text",
+      "align": "Alignment",
+      "alignCenter": "Align center",
+      "alignLeft": "Align left",
+      "alignRight": "Align right",
+      "case": "Letter case",
       "caseLower": "aa",
       "caseNone": "Aa",
       "caseTitle": "Ab",
@@ -3377,19 +3436,22 @@
       "empty": "No text yet. Add a layer, or apply a frame preset.",
       "font": "Font",
       "italic": "Italic",
+      "layers": "Layers",
       "lineHeight": "Line height",
       "newLayer": "Your text",
       "opacity": "Opacity",
       "outline": "Outline",
       "positionX": "Horizontal",
       "positionY": "Vertical",
+      "properties": "Text",
       "rotation": "Rotation",
       "shadow": "Shadow",
       "size": "Size",
       "tracking": "Letter spacing",
       "untitled": "Empty text",
       "weight": "Weight"
-    }
+    },
+    "tools": "Tools"
   },
   "ui": {
     "cancel": "Cancel",
@@ -3409,67 +3471,97 @@
     "stepOf": "Step {{current}} of {{total}}"
   },
   "upload": {
-    "FileUploadProgress": {
-      "chunked_badge": "Chunked",
-      "status_completed": "Completed",
-      "status_duplicate": "Duplicate",
-      "status_failed": "Failed",
-      "status_pending": "Pending",
-      "status_processing": "Processing",
-      "status_uploading": "Uploading"
+    "blocked": {
+      "lowSpace": "This Repository is paused because its Storage Location is low on writable space. Free space and wait for the capacity check before uploading.",
+      "offline": "You are offline. Uploading needs a connection to the Server.",
+      "unavailable": "This Repository is not currently available for uploads."
     },
-    "NavbarQueue": {
-      "active_one": "{{count}} active",
-      "active_other": "{{count}} active",
-      "backgroundHint": "Uploads keep running while you browse.",
-      "duplicate_one": "{{count}} duplicate",
-      "duplicate_other": "{{count}} duplicates",
-      "failed_one": "{{count}} failed",
-      "failed_other": "{{count}} failed",
-      "openPage": "Open upload page",
-      "title": "Upload Queue"
+    "dialog": {
+      "action": "Upload",
+      "chooseFiles": "Choose files",
+      "chooseFolder": "Choose a folder",
+      "clear": "Clear",
+      "description": "Choose the Repository and the files to send. Dropping files anywhere in the app uploads them at once to the Repository used last.",
+      "drop": "Drop files or folders here, or choose them.",
+      "leftOut_one": "{{count, number}} files were left out because their format is not supported.",
+      "leftOut_other": "{{count, number}} files were left out because their format is not supported.",
+      "noneSupported": "None of those files can be uploaded.",
+      "repository": "Repository",
+      "staged_one": "{{count, number}} files, {{size}}, are ready to upload.",
+      "staged_other": "{{count, number}} files, {{size}}, are ready to upload.",
+      "title": "Upload"
     },
-    "SupportedFormatsModal": {
-      "category_audio": "Audio",
-      "category_photos": "Photos",
-      "category_raw_formats": "RAW Formats",
-      "category_videos": "Videos",
-      "close_button_aria_label": "Close",
-      "formats_count_one": "{{count}} format",
-      "formats_count_other": "{{count}} formats",
-      "got_it_button": "Got it!",
-      "title": "Supported File Formats"
+    "drop": {
+      "here": "Drop to upload.",
+      "leftOut_one": "{{count, number}} files were left out because their format is not supported.",
+      "leftOut_other": "{{count, number}} files were left out because their format is not supported.",
+      "offline": "You are offline, so nothing was uploaded.",
+      "toRepository": "Drop to upload to {{repository}}."
+    },
+    "formats": {
+      "audio": "Audio",
+      "photos": "Photos",
+      "raw": "RAW",
+      "title": "Supported formats",
+      "videos": "Videos"
+    },
+    "tray": {
+      "cancel": "Cancel upload",
+      "close": "Close",
+      "collapse": "Hide details",
+      "duplicates_one": "{{count, number}} files were already here and were not sent.",
+      "duplicates_other": "{{count, number}} files were already here and were not sent.",
+      "duration": {
+        "hours_one": "{{count}} hours",
+        "hours_other": "{{count}} hours",
+        "minutes_one": "{{count}} minutes",
+        "minutes_other": "{{count}} minutes",
+        "seconds_one": "{{count}} seconds",
+        "seconds_other": "{{count}} seconds"
+      },
+      "expand": "Show details",
+      "failed_one": "{{count, number}} files failed.",
+      "failed_other": "{{count, number}} files failed.",
+      "filesLeft": "Files left",
+      "finished_one": "{{count, number}} files uploaded in {{duration}}.",
+      "finished_other": "{{count, number}} files uploaded in {{duration}}.",
+      "history": "History is in Processing",
+      "label": "Uploads",
+      "nothingSent": "No files needed uploading.",
+      "notStarted_one": "{{count, number}} files were not sent.",
+      "notStarted_other": "{{count, number}} files were not sent.",
+      "pause": "Pause upload",
+      "paused": "Paused. Files already being sent will finish.",
+      "percent": "{{percent}}% complete",
+      "progress": "Upload progress",
+      "queued": "Waiting for the upload before it.",
+      "resume": "Resume upload",
+      "retry": "Retry",
+      "sending": "Sending",
+      "sizeLeft": "Size left",
+      "speed": "{{rate}} a second",
+      "stop": "Stop upload",
+      "stopped_one": "Stopped. {{count, number}} files were uploaded in {{duration}}.",
+      "stopped_other": "Stopped. {{count, number}} files were uploaded in {{duration}}.",
+      "stopping": "Stopping. Files already being sent will finish.",
+      "timeLeft": {
+        "hours_one": "About {{count}} hours",
+        "hours_other": "About {{count}} hours",
+        "minutes_one": "About {{count}} minutes",
+        "minutes_other": "About {{count}} minutes",
+        "moment": "A few seconds",
+        "seconds_one": "About {{count}} seconds",
+        "seconds_other": "About {{count}} seconds"
+      },
+      "timeLeftLabel": "Time left",
+      "uploading_one": "Uploading {{count, number}} files.",
+      "uploading_other": "Uploading {{count, number}} files.",
+      "uploadingTo_one": "Uploading {{count, number}} files to {{repository}}.",
+      "uploadingTo_other": "Uploading {{count, number}} files to {{repository}}."
     },
     "UnifiedUploadSection": {
-      "add_files_button": "Add Files",
-      "cannot_clear_while_processing": "Cannot clear files while processing",
-      "clear_button": "Clear",
-      "default_upload_target_hint": "No working Repository is selected; uploads will use the Primary Repository.",
-      "drag_drop_or_click": "Drag & Drop or Click to Upload",
-      "low_space_blocked": "This Repository is paused because its Storage Location is low on writable space. Free space and wait for the capacity check before uploading.",
-      "low_space_title": "Upload paused: low space",
-      "no_files_selected_for_upload": "No files selected for upload",
-      "no_valid_files_selected": "No valid files selected",
       "repository_unavailable_for_upload": "This Repository is not currently available for uploads.",
-      "repository_unavailable_title": "Upload unavailable",
-      "server_chunk_size": "Server chunk size",
-      "server_concurrency": "Server concurrency",
-      "server_in_flight": "In-flight requests",
-      "supported_file_types_description": "Supports images, RAW formats, videos, and audio files",
-      "upload_button": "Upload{{countLabel}}",
-      "upload_information_title": "Upload Information",
-      "upload_target_label": "Upload target",
-      "upload_target_none": "No upload target",
-      "upload_target_ready": "This Repository can accept uploads.",
-      "uploading_status": "Uploading..."
-    },
-    "UploadAssets": {
-      "files_ready_to_upload_one": "{{count}} file ready to upload",
-      "files_ready_to_upload_other": "{{count}} files ready to upload",
-      "no_files_selected": "No files selected",
-      "processing_files_one": "Processing {{count}} file...",
-      "processing_files_other": "Processing {{count}} files...",
-      "supported_formats_button": "Supported Formats"
+      "upload_target_ready": "This Repository can accept uploads."
     },
     "UploadProcess": {
       "noResult": "No result returned",
@@ -3480,10 +3572,6 @@
       "summarySuccess_one": "Successfully uploaded {{count}} file.",
       "summarySuccess_other": "Successfully uploaded {{count}} files.",
       "uploadFailed": "Upload failed"
-    },
-    "UploadProvider": {
-      "no_files_selected_for_upload_message": "No files selected for upload",
-      "upload_failed_generic": "Upload failed"
     }
   }
 }

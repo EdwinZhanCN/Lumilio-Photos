@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { Alert, Button, Spinner } from "@lumilio/ui";
-import { EmptyState, CollectionState, FilterChips, type CollectionStatus } from "@/components/collection";
+import { Alert, Button, Spinner, type IconName } from "@lumilio/ui";
+import {
+  EmptyState,
+  CollectionState,
+  FilterChips,
+  type CollectionStatus,
+} from "@/components/collection";
 import { PageHeader, TablePage } from "@/components/page";
 import { usePreference } from "@/lib/preferences/preferences";
 import type { AssetsBulkActionId, AssetsBulkActionInput } from "@/lib/assets/bulkActions";
@@ -32,6 +37,7 @@ import {
 import { classifySearchError } from "../../model/visualSearch";
 import { useAssetBrowseRouteState } from "./useAssetBrowseRouteState";
 import { useBrowseScope } from "@/features/repositories";
+import { useCapabilities } from "@/lib/capabilities/useCapabilities";
 
 type PinNavigationOrigin = {
   from?: string;
@@ -61,7 +67,7 @@ export type AssetBrowserProps = {
   /** Extra quiet controls in the header row, after the browse controls. */
   headerActions?: ReactNode;
   /** Replaces the sentence of the empty state. */
-  emptyState?: { title: string; sentence: string };
+  emptyState?: { title: string; sentence: string; icon?: IconName };
   /**
    * The page already has a `TablePage` header (an Album, a Tag, a Folder): the
    * browser then renders only its controls row and the wall, filling the page's
@@ -94,6 +100,8 @@ export function AssetBrowser({
   const isPinMode = Boolean(pinId);
   const selection = useAssetSelection();
   const { scopedRepositoryId } = useBrowseScope();
+  const { capabilities } = useCapabilities();
+  const semanticConfigured = Boolean(capabilities?.ml.tasks.semanticTextEmbed.enabled);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -109,7 +117,8 @@ export function AssetBrowser({
   } = useAssetBrowseRouteState({ migrateLegacyState });
   const similarAssetId = similarFromRoute ?? "";
   const isCarouselOpen = Boolean(assetId);
-  const isSearchActive = searchEnabled && (searchQuery.trim().length > 0 || similarAssetId.length > 0);
+  const isSearchActive =
+    searchEnabled && (searchQuery.trim().length > 0 || similarAssetId.length > 0);
   const hasActiveFilters = countActiveAssetUserFilters(userFilter) > 0;
   const handleViewerNavigate = useCallback(
     (nextAssetId: string) => {
@@ -286,7 +295,7 @@ export function AssetBrowser({
     }),
   });
 
-  const emptyCopy = useMemo(() => {
+  const emptyCopy = useMemo<{ title: string; sentence: string; icon?: IconName }>(() => {
     if (emptyStateOverride) return emptyStateOverride;
     return {
       title: t("assets.all.emptyTitle"),
@@ -400,7 +409,13 @@ export function AssetBrowser({
     <CollectionState
       status={status}
       loading={<PhotosLoadingSkeleton />}
-      empty={<EmptyState icon="assets" title={emptyCopy.title} sentence={emptyCopy.sentence} />}
+      empty={
+        <EmptyState
+          icon={emptyCopy.icon ?? "assets"}
+          title={emptyCopy.title}
+          sentence={emptyCopy.sentence}
+        />
+      }
       filteredEmpty={{
         onClear: () => clearNarrowing(),
         title: filteredEmptyCopy.title,
@@ -411,7 +426,7 @@ export function AssetBrowser({
         onRetry: () => void refetchView(),
       }}
     >
-      {isSearchActive && topResultsMeta.degraded ? (
+      {isSearchActive && semanticConfigured && topResultsMeta.degraded ? (
         <Alert tone="warning" className="mb-4">
           {t("search.semanticUnavailable", {
             defaultValue:
@@ -541,7 +556,7 @@ export function AssetBrowser({
         scroll="content"
         header={
           <PageHeader
-            title={isPinMode ? pinHeader.title : (title ?? t("assets.all.title"))}
+            title={isPinMode ? pinHeader.title : (title ?? t("assets.all.title", "Assets"))}
             count={pageInfo.total}
             facts={isPinMode ? pinHeader.facts : facts}
             actions={

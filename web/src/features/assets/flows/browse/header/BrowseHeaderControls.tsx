@@ -57,7 +57,10 @@ export function BrowseHeaderControls({
 }: BrowseHeaderControlsProps) {
   const { t } = useI18n();
   const selection = useAssetSelection();
-  const lockedFields = useMemo(() => Array.from(getConstrainedFilterKeys(constraint)), [constraint]);
+  const lockedFields = useMemo(
+    () => Array.from(getConstrainedFilterKeys(constraint)),
+    [constraint],
+  );
   const typeLocked = lockedFields.includes("type");
   const inbound = useMemo(
     () => normalizeAssetUserFilter({ ...filter, ...getConstraintUserFilter(constraint) }),
@@ -68,19 +71,25 @@ export function BrowseHeaderControls({
 
   const sortLabel =
     sortBy === "recently_added"
-      ? t("assets.assetsPageHeader.sortByOptions.recentlyAdded")
-      : t("assets.assetsPageHeader.sortByOptions.dateCaptured");
+      ? t("assets.assetsPageHeader.sortByOptions.recentlyAdded", "Recently Added")
+      : t("assets.assetsPageHeader.sortByOptions.dateCaptured", "Date Captured");
 
   return (
     <>
       {!typeLocked ? (
         <SegmentedControl
           size="sm"
-          aria-label={t("assets.filterTool.typeSection.title")}
+          aria-label={t("assets.filterTool.typeSection.title", "Type")}
           value={toTypeValue(inbound.type)}
           onValueChange={(next) => {
             const type =
-              next === "photo" ? "PHOTO" : next === "video" ? "VIDEO" : next === "audio" ? "AUDIO" : undefined;
+              next === "photo"
+                ? "PHOTO"
+                : next === "video"
+                  ? "VIDEO"
+                  : next === "audio"
+                    ? "AUDIO"
+                    : undefined;
             const { type: _previous, ...rest } = inbound;
             commit(type ? { ...rest, type } : rest);
           }}
@@ -104,17 +113,22 @@ export function BrowseHeaderControls({
         <MenuLabel>{t("assets.assetsPageHeader.sortLabel", "Sort")}</MenuLabel>
         <MenuRadioGroup<SortByType> value={sortBy} onValueChange={onSortByChange}>
           <MenuRadioItem value="date_captured">
-            {t("assets.assetsPageHeader.sortByOptions.dateCaptured")}
+            {t("assets.assetsPageHeader.sortByOptions.dateCaptured", "Date Captured")}
           </MenuRadioItem>
           <MenuRadioItem value="recently_added">
-            {t("assets.assetsPageHeader.sortByOptions.recentlyAdded")}
+            {t("assets.assetsPageHeader.sortByOptions.recentlyAdded", "Recently Added")}
           </MenuRadioItem>
         </MenuRadioGroup>
       </Menu>
 
       {!scopeHidden ? <BrowseScopeSelect className="w-44" /> : null}
 
-      <FilterTool initial={inbound} onChange={commit} autoApply={false} lockedFields={lockedFields} />
+      <FilterTool
+        initial={inbound}
+        onChange={commit}
+        autoApply={false}
+        lockedFields={lockedFields}
+      />
 
       {!selectHidden ? (
         <Button

@@ -11,11 +11,14 @@ export default function MusicLyrics({
   editable = false,
   currentTime = 0,
   onSeek,
+  showTitle = true,
 }: {
   trackId?: string;
   editable?: boolean;
   currentTime?: number;
   onSeek?: (time: number) => void;
+  /** Hide the heading where a section label already names the lyrics. */
+  showTitle?: boolean;
 }) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
@@ -37,7 +40,7 @@ export default function MusicLyrics({
   }, [active]);
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-title">{t("music.lyrics.title", "Lyrics")}</h2>
+      {showTitle ? <h2 className="text-title">{t("music.lyrics.title", "Lyrics")}</h2> : null}
       {lyrics.isPending ? (
         <Spinner />
       ) : lyrics.isError ? (
@@ -94,7 +97,7 @@ export default function MusicLyrics({
             disabled={pending}
           />
           <div>
-            <Button type="submit" variant="ink" size="sm" pending={pending}>
+            <Button type="submit" size="sm" pending={pending}>
               {t("music.actions.save", "Save changes")}
             </Button>
           </div>

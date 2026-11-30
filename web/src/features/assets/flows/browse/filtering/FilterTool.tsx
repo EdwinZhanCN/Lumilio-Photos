@@ -140,9 +140,7 @@ export default function FilterTool({
       aria-label={t("assets.filterTool.main.filters_button_title")}
     >
       {t("assets.filterTool.main.filters_header")}
-      {enabledCount > 0 ? (
-        <span className="text-fg-muted tabular-nums">{enabledCount}</span>
-      ) : null}
+      {enabledCount > 0 ? <span className="text-fg-muted tabular-nums">{enabledCount}</span> : null}
     </Button>
   );
 
