@@ -146,6 +146,8 @@ export default defineConfig({
 
   resolve: {
     alias: {
+      "@lumilio/ui/gallery": path.resolve(__dirname, "./src/ui/gallery/index.tsx"),
+      "@lumilio/ui": path.resolve(__dirname, "./src/ui/index.ts"),
       "@": path.resolve(__dirname, "./src"),
       "@test": path.resolve(__dirname, "./test"),
       "node:fs/promises": path.resolve(__dirname, "./src/shims/nodeFsPromises.browser.ts"),

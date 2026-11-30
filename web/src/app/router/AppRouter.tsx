@@ -1,4 +1,4 @@
-import { Suspense, type ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Outlet, Route, Routes } from "react-router-dom";
 import { BootstrapGate, PrimaryRepositoryGate, ProtectedRoute, RoleRoute } from "@/features/auth";
 import { WorkerProvider } from "@/contexts/WorkerProvider";
@@ -14,6 +14,10 @@ import {
   shareRoutes,
 } from "@/app/router/routes";
 
+// The primitive gallery is a DEV-only review surface (UI system plan, D4). The
+// static `import.meta.env.DEV` test removes the import from production builds.
+const UiGallery = import.meta.env.DEV ? lazy(() => import("@lumilio/ui/gallery")) : null;
+
 /** Owns route registration and the gates/providers attached to route groups. */
 export default function AppRouter(): ReactNode {
   return (
@@ -22,6 +26,16 @@ export default function AppRouter(): ReactNode {
         {/* Public share routes render outside BootstrapGate:
             a recipient with a valid token must never be redirected
             through first-run setup or forced to authenticate. */}
+        {UiGallery ? (
+          <Route
+            path="/__ui"
+            element={
+              <Suspense fallback={null}>
+                <UiGallery />
+              </Suspense>
+            }
+          />
+        ) : null}
         {shareRoutes.map((route) => (
           <Route key={route.path} path={route.path} element={route.element} />
         ))}

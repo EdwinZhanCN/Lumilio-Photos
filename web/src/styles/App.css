@@ -1,32 +1,78 @@
 @import "tailwindcss";
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-600.css";
 @source "../../node_modules/streamdown/dist/*.js";
 @source "../../node_modules/@streamdown/code/dist/*.js";
 @source "../../node_modules/@streamdown/math/dist/*.js";
 @source "../../node_modules/@streamdown/cjk/dist/*.js";
+
+/*
+ * Tokens: docs/DESIGN.md section 4 is the specification. The raw values live
+ * in the two theme blocks below as --lm-* custom properties; @theme maps them
+ * to Tailwind utilities (bg-bg, text-fg-muted, border-border-strong,
+ * rounded-lg, shadow-overlay, text-caption, ...).
+ *
+ * daisyUI stays installed only while unmigrated pages still use its classes
+ * (UI system plan, D5). Its two themes are named "light" and "dark" and carry
+ * the same values under the legacy variable names, so old pages shift with the
+ * tokens. Phase 9 removes the plugin and the legacy names.
+ */
 @plugin "daisyui" {
-  themes: all;
+  themes: false;
 }
 
 @theme inline {
-  --color-background: var(--color-base-100);
-  --color-foreground: var(--color-base-content);
-  --color-card: var(--color-base-100);
-  --color-card-foreground: var(--color-base-content);
-  --color-popover: var(--color-base-100);
-  --color-popover-foreground: var(--color-base-content);
-  --color-primary-foreground: var(--color-primary-content);
-  --color-secondary-foreground: var(--color-secondary-content);
-  --color-muted: var(--color-base-200);
-  --color-muted-foreground: color-mix(in oklch, var(--color-base-content) 62%, transparent);
-  --color-accent-foreground: var(--color-accent-content);
-  --color-destructive: var(--color-error);
-  --color-destructive-foreground: var(--color-error-content);
-  --color-border: var(--color-base-300);
-  --color-input: var(--color-base-300);
-  --color-ring: var(--color-primary);
-  --color-sidebar: var(--color-base-100);
-  --color-sidebar-foreground: var(--color-base-content);
-  --color-sidebar-border: var(--color-base-300);
+  /* colour */
+  --color-bg: var(--lm-bg);
+  --color-bg-sunken: var(--lm-bg-sunken);
+  --color-bg-raised: var(--lm-bg-raised);
+  --color-border: var(--lm-border);
+  --color-border-strong: var(--lm-border-strong);
+  --color-fg: var(--lm-fg);
+  --color-fg-muted: var(--lm-fg-muted);
+  --color-fg-subtle: var(--lm-fg-subtle);
+  --color-fg-faint: var(--lm-fg-faint);
+  --color-ink-fg: var(--lm-ink-fg);
+  --color-accent: var(--lm-accent);
+  --color-accent-text: var(--lm-accent-text);
+  --color-accent-soft: var(--lm-accent-soft);
+  --color-danger: var(--lm-danger);
+  --color-warning: var(--lm-warning);
+  --color-success: var(--lm-success);
+  --color-hover: var(--lm-hover);
+  --color-media-black: oklch(0% 0 0);
+  --color-media-surround: oklch(24% 0 0);
+  --color-media-panel: oklch(14% 0 0);
+  --color-on-media: oklch(100% 0 0);
+  --color-on-media-muted: oklch(100% 0 0 / 0.66);
+  --color-on-media-border: oklch(100% 0 0 / 0.12);
+  --color-on-media-hover: oklch(100% 0 0 / 0.14);
+  --color-scrim: oklch(0% 0 0 / 0.5);
+
+  /* depth: two levels, floating layers only */
+  --shadow-overlay: var(--lm-shadow-overlay);
+  --shadow-modal: var(--lm-shadow-modal);
+
+  /* names third-party markup (streamdown) expects */
+  --color-background: var(--lm-bg);
+  --color-foreground: var(--lm-fg);
+  --color-card: var(--lm-bg);
+  --color-card-foreground: var(--lm-fg);
+  --color-popover: var(--lm-bg-raised);
+  --color-popover-foreground: var(--lm-fg);
+  --color-primary-foreground: var(--lm-ink-fg);
+  --color-secondary-foreground: var(--lm-ink-fg);
+  --color-muted: var(--lm-bg-sunken);
+  --color-muted-foreground: var(--lm-fg-muted);
+  --color-accent-foreground: var(--lm-ink-fg);
+  --color-destructive: var(--lm-danger);
+  --color-destructive-foreground: var(--lm-ink-fg);
+  --color-input: var(--lm-border-strong);
+  --color-ring: var(--lm-accent);
+  --color-sidebar: var(--lm-bg-sunken);
+  --color-sidebar-foreground: var(--lm-fg);
+  --color-sidebar-border: var(--lm-border);
 
   --z-index-sticky: 100;
   --z-index-dropdown: 200;
@@ -38,91 +84,228 @@
   --z-index-toast: 700;
 }
 
+@theme {
+  /* type: seven steps, three weights */
+  --font-sans:
+    "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --text-label: 11px;
+  --text-label--line-height: 16px;
+  --text-label--font-weight: 500;
+  --text-label--letter-spacing: 0.06em;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-mono: 12.5px;
+  --text-mono--line-height: 16px;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-title: 16px;
+  --text-title--line-height: 24px;
+  --text-title--font-weight: 600;
+  --text-page: 20px;
+  --text-page--line-height: 28px;
+  --text-page--font-weight: 600;
+  --text-display: 28px;
+  --text-display--line-height: 36px;
+  --text-display--font-weight: 600;
+
+  /* shape */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  /* motion */
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --duration-fast: 120ms;
+  --duration-fast-exit: 100ms;
+  --duration-base: 180ms;
+  --duration-base-exit: 120ms;
+  --duration-slow: 240ms;
+  --duration-slow-exit: 160ms;
+}
+
+@utility duration-fast {
+  transition-duration: var(--duration-fast);
+}
+@utility duration-fast-exit {
+  transition-duration: var(--duration-fast-exit);
+}
+@utility duration-base {
+  transition-duration: var(--duration-base);
+}
+@utility duration-base-exit {
+  transition-duration: var(--duration-base-exit);
+}
+@utility duration-slow {
+  transition-duration: var(--duration-slow);
+}
+@utility duration-slow-exit {
+  transition-duration: var(--duration-slow-exit);
+}
+
 @plugin "daisyui/theme" {
-  name: "lumilio";
+  name: "light";
   default: true;
   prefersdark: false;
   color-scheme: light;
-  /*
-    Lumilio Light Theme
-    主色规则：
-    - 主色淡橙：低到中等饱和度，避免刺眼
-    - 灰阶带轻微暖橙色倾向
-    - 状态色统一降低饱和度，保证整体品牌调性统一
-  */
-  --color-base-100: oklch(98.5% 0.008 72);
-  --color-base-200: oklch(96.2% 0.014 72);
-  --color-base-300: oklch(91.5% 0.022 72);
-  --color-base-content: oklch(25% 0.025 55);
-  --color-primary: oklch(78% 0.115 57);
-  --color-primary-content: oklch(23% 0.045 48);
-  --color-secondary: oklch(70% 0.075 305);
-  --color-secondary-content: oklch(24% 0.035 305);
-  --color-accent: oklch(82% 0.135 78);
-  --color-accent-content: oklch(25% 0.05 65);
-  --color-neutral: oklch(36% 0.026 58);
-  --color-neutral-content: oklch(96% 0.01 72);
-  --color-info: oklch(72% 0.08 225);
-  --color-info-content: oklch(24% 0.035 230);
-  --color-success: oklch(68% 0.105 145);
-  --color-success-content: oklch(22% 0.04 145);
-  --color-warning: oklch(82% 0.13 82);
-  --color-warning-content: oklch(25% 0.05 68);
-  --color-error: oklch(68% 0.13 28);
-  --color-error-content: oklch(98% 0.01 28);
-  /* radius */
-  --radius-selector: 0.7rem;
-  --radius-field: 0.8rem;
-  --radius-box: 1.1rem;
-  /* sizing */
+  --color-base-100: oklch(99% 0.002 75);
+  --color-base-200: oklch(97% 0.003 75);
+  --color-base-300: oklch(91% 0.004 75);
+  --color-base-content: oklch(22% 0.006 75);
+  --color-primary: oklch(22% 0.006 75);
+  --color-primary-content: oklch(99% 0.002 75);
+  --color-secondary: oklch(46% 0.006 75);
+  --color-secondary-content: oklch(99% 0.002 75);
+  --color-accent: oklch(62% 0.16 50);
+  --color-accent-content: oklch(99% 0.002 75);
+  --color-neutral: oklch(22% 0.006 75);
+  --color-neutral-content: oklch(99% 0.002 75);
+  --color-info: oklch(46% 0.006 75);
+  --color-info-content: oklch(99% 0.002 75);
+  --color-success: oklch(50% 0.12 150);
+  --color-success-content: oklch(99% 0.002 75);
+  --color-warning: oklch(52% 0.1 75);
+  --color-warning-content: oklch(99% 0.002 75);
+  --color-error: oklch(55% 0.19 27);
+  --color-error-content: oklch(99% 0.002 75);
+  --radius-selector: 4px;
+  --radius-field: 6px;
+  --radius-box: 10px;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
-  /* border */
   --border: 1px;
-  /* effects */
-  --depth: 1;
+  --depth: 0;
   --noise: 0;
 }
 
 @plugin "daisyui/theme" {
-  name: "lumilio-dark";
+  name: "dark";
   default: false;
   prefersdark: true;
   color-scheme: dark;
-  /*
-    Lumilio Dark Theme
-    不是纯黑，而是 warm charcoal。
-    这样照片浏览界面不会太刺眼，也更接近专业图库 / 编辑器背景。
-  */
-  --color-base-100: oklch(18% 0.012 58);
-  --color-base-200: oklch(22% 0.014 58);
-  --color-base-300: oklch(28% 0.018 58);
-  --color-base-content: oklch(91% 0.015 72);
-  --color-primary: oklch(76% 0.105 57);
-  --color-primary-content: oklch(18% 0.035 48);
-  --color-secondary: oklch(72% 0.07 305);
-  --color-secondary-content: oklch(18% 0.03 305);
-  --color-accent: oklch(80% 0.12 78);
-  --color-accent-content: oklch(18% 0.04 65);
-  --color-neutral: oklch(82% 0.018 62);
-  --color-neutral-content: oklch(18% 0.012 58);
-  --color-info: oklch(74% 0.075 225);
-  --color-info-content: oklch(18% 0.03 230);
-  --color-success: oklch(72% 0.095 145);
-  --color-success-content: oklch(17% 0.035 145);
-  --color-warning: oklch(82% 0.12 82);
-  --color-warning-content: oklch(20% 0.045 68);
-  --color-error: oklch(70% 0.12 28);
-  --color-error-content: oklch(98% 0.01 28);
-  --radius-selector: 0.7rem;
-  --radius-field: 0.8rem;
-  --radius-box: 1.1rem;
+  --color-base-100: oklch(17% 0.003 75);
+  --color-base-200: oklch(14% 0.003 75);
+  --color-base-300: oklch(28% 0.004 75);
+  --color-base-content: oklch(93% 0.004 75);
+  --color-primary: oklch(93% 0.004 75);
+  --color-primary-content: oklch(17% 0.003 75);
+  --color-secondary: oklch(72% 0.005 75);
+  --color-secondary-content: oklch(17% 0.003 75);
+  --color-accent: oklch(74% 0.14 58);
+  --color-accent-content: oklch(17% 0.003 75);
+  --color-neutral: oklch(93% 0.004 75);
+  --color-neutral-content: oklch(17% 0.003 75);
+  --color-info: oklch(72% 0.005 75);
+  --color-info-content: oklch(17% 0.003 75);
+  --color-success: oklch(74% 0.13 150);
+  --color-success-content: oklch(17% 0.003 75);
+  --color-warning: oklch(80% 0.13 82);
+  --color-warning-content: oklch(17% 0.003 75);
+  --color-error: oklch(70% 0.17 25);
+  --color-error-content: oklch(17% 0.003 75);
+  --radius-selector: 4px;
+  --radius-field: 6px;
+  --radius-box: 10px;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 1px;
-  --depth: 1;
+  --depth: 0;
   --noise: 0;
 }
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --lm-bg: oklch(99% 0.002 75);
+  --lm-bg-sunken: oklch(97% 0.003 75);
+  --lm-bg-raised: oklch(100% 0 0);
+  --lm-border: oklch(91% 0.004 75);
+  --lm-border-strong: oklch(83% 0.005 75);
+  --lm-fg: oklch(22% 0.006 75);
+  --lm-fg-muted: oklch(46% 0.006 75);
+  --lm-fg-subtle: oklch(54% 0.005 75);
+  --lm-fg-faint: oklch(70% 0.005 75);
+  --lm-ink-fg: oklch(99% 0.002 75);
+  --lm-accent: oklch(62% 0.16 50);
+  --lm-accent-text: oklch(52% 0.13 48);
+  --lm-accent-soft: oklch(95% 0.03 60);
+  --lm-danger: oklch(55% 0.19 27);
+  --lm-warning: oklch(52% 0.1 75);
+  --lm-success: oklch(50% 0.12 150);
+  --lm-hover: oklch(22% 0.006 75 / 0.06);
+  --lm-shadow-overlay: 0 4px 16px oklch(0% 0 0 / 0.1), 0 0 0 1px oklch(0% 0 0 / 0.04);
+  --lm-shadow-modal: 0 16px 48px oklch(0% 0 0 / 0.16), 0 0 0 1px oklch(0% 0 0 / 0.04);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --lm-bg: oklch(17% 0.003 75);
+  --lm-bg-sunken: oklch(14% 0.003 75);
+  --lm-bg-raised: oklch(21% 0.003 75);
+  --lm-border: oklch(28% 0.004 75);
+  --lm-border-strong: oklch(36% 0.005 75);
+  --lm-fg: oklch(93% 0.004 75);
+  --lm-fg-muted: oklch(72% 0.005 75);
+  --lm-fg-subtle: oklch(62% 0.005 75);
+  --lm-fg-faint: oklch(48% 0.005 75);
+  --lm-ink-fg: oklch(17% 0.003 75);
+  --lm-accent: oklch(74% 0.14 58);
+  --lm-accent-text: oklch(78% 0.13 60);
+  --lm-accent-soft: oklch(27% 0.04 60);
+  --lm-danger: oklch(70% 0.17 25);
+  --lm-warning: oklch(80% 0.13 82);
+  --lm-success: oklch(74% 0.13 150);
+  --lm-hover: oklch(93% 0.004 75 / 0.08);
+  --lm-shadow-overlay: 0 4px 16px oklch(0% 0 0 / 0.5), 0 0 0 1px oklch(100% 0 0 / 0.06);
+  --lm-shadow-modal: 0 16px 48px oklch(0% 0 0 / 0.6), 0 0 0 1px oklch(100% 0 0 / 0.06);
+}
+
+/* Chinese sets body text on a 22 px line. */
+:root:lang(zh) {
+  --text-body--line-height: 22px;
+}
+
+@layer base {
+  body {
+    background-color: var(--lm-bg);
+    color: var(--lm-fg);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* One focus ring, the same everywhere. */
+  :focus-visible {
+    outline: 2px solid var(--lm-accent);
+    outline-offset: 2px;
+  }
+
+  /* Under reduced motion every transition is an opacity change or nothing. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-property: opacity, color, background-color, border-color !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  /* Archive labels: Latin text is upper-case and tracked; Chinese is not. */
+  .text-label {
+    text-transform: uppercase;
+  }
+  :lang(zh) .text-label {
+    letter-spacing: 0;
+  }
+}
+
 :root:has(:is(.modal-open, .modal:target, .modal-toggle:checked + .modal, .modal[open])) {
   scrollbar-gutter: auto !important;
 }
@@ -221,23 +404,6 @@
 
 .animate-fade-in-x {
   animation: fadeInX 0.3s ease-in-out;
-}
-
-/* Agent widget board: pulsing "live" dot on LiveBadge. */
-@keyframes lumpulse {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.4;
-    transform: scale(0.78);
-  }
-}
-
-.lumilio-livedot {
-  animation: lumpulse 1.4s ease-in-out infinite;
 }
 
 /* Search button active / animation styles */
