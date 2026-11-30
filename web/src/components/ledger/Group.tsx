@@ -151,7 +151,7 @@ export function Row({
         className,
       )}
     >
-      <div role={cellRole} className="flex min-w-0 flex-1 items-center gap-3">
+      <div role={cellRole} className="flex min-w-40 flex-1 items-center gap-3 sm:min-w-0">
         {icon ? <Icon name={icon} className="shrink-0 text-fg-muted" /> : leading}
         <div className="flex min-w-0 flex-col">
           {to ? (
@@ -183,13 +183,18 @@ export function Row({
           </div>
         );
       })}
-      {tabular || state ? (
-        <div role={cellRole} className="flex items-center">
-          {state}
-        </div>
-      ) : null}
-      {tabular || action || menu ? (
-        <div role={cellRole} className="relative flex items-center justify-end gap-1.5">
+      {/* Both trailing cells are always present so every row keeps the group's grid. */}
+      <div role={cellRole} className={cx("flex items-center", !state && "max-sm:hidden")}>
+        {state}
+      </div>
+      {
+        <div
+          role={cellRole}
+          className={cx(
+            "relative flex items-center justify-end gap-1.5",
+            !action && !menu && "max-sm:hidden",
+          )}
+        >
           {action}
           {menu ? (
             <Menu
@@ -206,7 +211,7 @@ export function Row({
             </Menu>
           ) : null}
         </div>
-      ) : null}
+      }
     </div>
   );
 }

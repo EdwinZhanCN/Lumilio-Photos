@@ -43,7 +43,13 @@ export default function AboutSection() {
             { label: t("settings.about.productLabel", "Product"), value: "Lumilio Photos" },
             {
               label: t("settings.about.versionLabel", "Version"),
-              value: version ? <span className="font-mono text-mono">{version}</span> : null,
+              value: version ? (
+                <span className="font-mono text-mono">{version}</span>
+              ) : (
+                <span className="text-fg-muted">
+                  {t("settings.about.versionUnknown", "Not reported by this server.")}
+                </span>
+              ),
             },
           ]}
         />

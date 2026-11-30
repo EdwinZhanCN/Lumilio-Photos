@@ -1,9 +1,10 @@
+import { useProcessingSummary } from "@/features/monitor";
 import { $api } from "@/lib/http-commons/queryClient";
 
 /**
  * The shape `@/features/monitor` publishes as `useProcessingSummary()` for the
- * sidebar status line. Kept here so the shell compiles whether or not the
- * monitor feature exports it yet.
+ * sidebar status line. The shell reads it through this file so the line has one
+ * place that adapts the signal.
  */
 export interface ProcessingState {
   state: "idle" | "busy" | "attention" | "unknown";
@@ -11,21 +12,8 @@ export interface ProcessingState {
   failed: number;
 }
 
-const UNKNOWN: ProcessingState = { state: "unknown", waiting: 0, failed: 0 };
-
-// The monitor feature's public entry is resolved at build time: while it has no
-// `useProcessingSummary` export the line stays silent instead of breaking the app.
-const monitorModules = import.meta.glob<{ useProcessingSummary?: () => ProcessingState }>(
-  "../../features/monitor/index.ts",
-  { eager: true },
-);
-const monitorHook = Object.values(monitorModules)[0]?.useProcessingSummary;
-
 /** Processing totals for the status line. Admin only: the endpoint is an administration read. */
-export const useProcessingState: () => ProcessingState = monitorHook ?? (() => UNKNOWN);
-
-/** Whether the processing signal is wired to the monitor feature. */
-export const processingStateAvailable = Boolean(monitorHook);
+export const useProcessingState: () => ProcessingState = useProcessingSummary;
 
 export type Reachability = "reachable" | "unreachable" | "unknown";
 

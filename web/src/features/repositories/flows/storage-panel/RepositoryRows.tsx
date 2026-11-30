@@ -42,7 +42,12 @@ type Props = {
  * badge only when it is not normal; one contextual action sits on the right and
  * the rest are in the overflow menu.
  */
-export default function RepositoryRows({ rows, onCommand, nativeHostAvailable, scanningIds }: Props) {
+export default function RepositoryRows({
+  rows,
+  onCommand,
+  nativeHostAvailable,
+  scanningIds,
+}: Props) {
   const { t } = useI18n();
   return (
     <>
@@ -72,7 +77,8 @@ export default function RepositoryRows({ rows, onCommand, nativeHostAvailable, s
                       to={`/storage/${row.id}/missing`}
                       className="relative text-accent-text hover:underline"
                     >
-                      {missingLabel(t)} <span className="tabular-nums">{missing.toLocaleString()}</span>
+                      {missingLabel(t)}{" "}
+                      <span className="tabular-nums">{missing.toLocaleString()}</span>
                     </Link>
                   ) : null}
                   {trashed > 0 ? (
@@ -80,7 +86,8 @@ export default function RepositoryRows({ rows, onCommand, nativeHostAvailable, s
                       to={`/storage/${row.id}/trash`}
                       className="relative text-accent-text hover:underline"
                     >
-                      {trashLabel(t)} <span className="tabular-nums">{trashed.toLocaleString()}</span>
+                      {trashLabel(t)}{" "}
+                      <span className="tabular-nums">{trashed.toLocaleString()}</span>
                     </Link>
                   ) : null}
                 </span>
@@ -89,7 +96,9 @@ export default function RepositoryRows({ rows, onCommand, nativeHostAvailable, s
             cells={[
               <span
                 key="assets"
-                className={row.assetCount === 0 ? "text-fg-faint tabular-nums" : "text-fg tabular-nums"}
+                className={
+                  row.assetCount === 0 ? "text-fg-faint tabular-nums" : "text-fg tabular-nums"
+                }
               >
                 {row.assetCount.toLocaleString()}
               </span>,

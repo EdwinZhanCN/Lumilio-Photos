@@ -50,8 +50,8 @@ export function useAlbums(t: (key: string, options?: any) => string, repositoryI
       gcTime: 5 * 60_000,
       getNextPageParam: (lastPage, _pages, lastPageParam) => {
         const offset = Number(lastPageParam ?? 0) || 0;
-        const loaded = lastPage.albums?.length ?? 0;
-        const total = lastPage.total ?? 0;
+        const loaded = lastPage?.albums?.length ?? 0;
+        const total = lastPage?.total ?? 0;
         return offset + loaded < total ? offset + loaded : undefined;
       },
     },

@@ -1,5 +1,7 @@
+import "@/styles/App.css";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 import { http, HttpResponse, worker } from "@test/msw";
 import { renderWithProviders } from "@test/render";
 import { t } from "@test/i18n";
@@ -68,7 +70,7 @@ describe("Albums index", () => {
     worker.use(
       http.get("*/api/v1/albums", () => {
         calls += 1;
-        if (calls === 1) return new HttpResponse(null, { status: 500 });
+        if (calls === 1) return HttpResponse.json({ title: "Failed" }, { status: 500 });
         return HttpResponse.json({
           total: 1,
           albums: [{ album_id: 1, album_name: "Recovered", asset_count: 3 }],
@@ -91,7 +93,7 @@ describe("Albums index", () => {
     await screen.getByRole("button", { name: t("collections.newAlbum") }).click();
 
     await expect
-      .element(screen.getByRole("dialog", { name: t("collections.newAlbum") }))
+      .element(page.getByRole("dialog", { name: t("collections.newAlbum") }))
       .toBeVisible();
   });
 });

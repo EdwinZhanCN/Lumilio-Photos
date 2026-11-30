@@ -1,7 +1,16 @@
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Group, Row } from "@/components/ledger";
-import { Alert, Badge, Button, Dialog, MenuItem, Skeleton, Spinner, type BadgeProps } from "@lumilio/ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  Dialog,
+  MenuItem,
+  Skeleton,
+  Spinner,
+  type BadgeProps,
+} from "@lumilio/ui";
 import { useMessage } from "@/features/notifications";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -172,9 +181,7 @@ export default function RepositoryCandidateModal({
     ...(candidate.allowed_resolutions?.includes("update_location")
       ? (["update_location"] as const)
       : []),
-    ...(candidate.allowed_resolutions?.includes("add_separate")
-      ? (["add_separate"] as const)
-      : []),
+    ...(candidate.allowed_resolutions?.includes("add_separate") ? (["add_separate"] as const) : []),
   ];
   const reviewed = pending
     ? candidates.find((candidate) => candidate.directory_name === pending.directoryName)
@@ -225,9 +232,7 @@ export default function RepositoryCandidateModal({
           className="flex flex-col gap-3"
         >
           <div className="flex flex-col">
-            <span className="text-body font-medium">
-              {reviewed?.name || pending.directoryName}
-            </span>
+            <span className="text-body font-medium">{reviewed?.name || pending.directoryName}</span>
             <span className="font-mono text-mono text-fg-muted">{pending.directoryName}</span>
           </div>
           {pending.action === "add_separate" ? (
@@ -273,11 +278,7 @@ export default function RepositoryCandidateModal({
               {reviewProblem}
             </Alert>
           ) : null}
-          {reviewNotice ? (
-            <Alert tone="neutral">
-              {reviewNotice}
-            </Alert>
-          ) : null}
+          {reviewNotice ? <Alert tone="neutral">{reviewNotice}</Alert> : null}
           {review && !review.problem ? (
             <StorageRiskConfirmation
               risks={reviewRisks}
@@ -296,12 +297,19 @@ export default function RepositoryCandidateModal({
         <Alert
           tone="danger"
           action={
-            <Button size="sm" leadingIcon={<RefreshCw />} onClick={() => void candidatesQuery.refetch()}>
+            <Button
+              size="sm"
+              leadingIcon={<RefreshCw />}
+              onClick={() => void candidatesQuery.refetch()}
+            >
               {t("common.retry", "Retry")}
             </Button>
           }
         >
-          {t("manage.repositories.candidates.unavailable", "Repository candidates are unavailable.")}
+          {t(
+            "manage.repositories.candidates.unavailable",
+            "Repository candidates are unavailable.",
+          )}
         </Alert>
       ) : candidates.length === 0 ? (
         <p className="text-body text-fg-muted">

@@ -1,5 +1,10 @@
 import type { StorageDiagnostic } from "../../types";
-import type { RepositoryRow, RepositoryState, StorageLocationGroup, StorageView } from "./storageViewModel";
+import type {
+  RepositoryRow,
+  RepositoryState,
+  StorageLocationGroup,
+  StorageView,
+} from "./storageViewModel";
 
 /**
  * What the Server measured at one Storage Location's folder, from the
@@ -32,7 +37,8 @@ export function locationFactsFrom(
   locationId: string,
 ): LocationFacts {
   const item = items?.find(
-    (candidate) => candidate.entityType === "storage_location" && candidate.target_id === locationId,
+    (candidate) =>
+      candidate.entityType === "storage_location" && candidate.target_id === locationId,
   );
   if (!item) return UNMEASURED_LOCATION;
   const measured =

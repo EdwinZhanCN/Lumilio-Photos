@@ -81,7 +81,11 @@ export function createCanvas2dRenderer(
         context.font = LABEL_FONT;
         context.textAlign = "left";
         context.textBaseline = "middle";
-        context.fillText(scene.waitingLabel.text.toLocaleUpperCase(), scene.waitingLabel.x, scene.waitingLabel.y);
+        context.fillText(
+          scene.waitingLabel.text.toLocaleUpperCase(),
+          scene.waitingLabel.x,
+          scene.waitingLabel.y,
+        );
       }
 
       for (const flight of scene.flights) drawTile(flight);

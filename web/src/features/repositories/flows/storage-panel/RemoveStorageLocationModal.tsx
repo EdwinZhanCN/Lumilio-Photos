@@ -91,7 +91,9 @@ export default function RemoveStorageLocationModal({
         items={[
           {
             label: t("manage.repositories.storageLocationFolder", "Folder"),
-            value: root.path ? <span className="font-mono text-mono break-all">{root.path}</span> : null,
+            value: root.path ? (
+              <span className="font-mono text-mono break-all">{root.path}</span>
+            ) : null,
           },
           {
             label: t("manage.repositories.storageLocationRepositories", "Repositories"),

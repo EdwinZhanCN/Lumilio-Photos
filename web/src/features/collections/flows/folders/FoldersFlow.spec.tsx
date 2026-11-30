@@ -1,3 +1,4 @@
+import "@/styles/App.css";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vite-plus/test";
 import { http, HttpResponse, worker } from "@test/msw";
@@ -78,7 +79,11 @@ describe("Folders index", () => {
   });
 
   it("shows the failure with a retry", async () => {
-    worker.use(http.get("*/api/v1/assets/folders", () => new HttpResponse(null, { status: 500 })));
+    worker.use(
+      http.get("*/api/v1/assets/folders", () =>
+        HttpResponse.json({ title: "Failed" }, { status: 500 }),
+      ),
+    );
 
     const screen = await renderFolders();
 

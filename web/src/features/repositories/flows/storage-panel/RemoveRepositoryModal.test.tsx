@@ -38,7 +38,7 @@ describe("RemoveRepositoryModal", () => {
       .element(screen.getByText(t("manage.repositories.removeSafetyWarning"), { exact: true }))
       .toBeVisible();
     const action = screen.getByRole("button", {
-      name: t("manage.repositories.removeAction"),
+      name: t("manage.repositories.removeAction", { name: repository.rawName }),
       exact: true,
     });
     await expect.element(action).toBeDisabled();

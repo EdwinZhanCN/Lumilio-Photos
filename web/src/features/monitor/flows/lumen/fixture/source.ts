@@ -1,8 +1,4 @@
-import type {
-  LumenMapData,
-  LumenMapState,
-  LumenRegion,
-} from "../../../model/lumenMap";
+import type { LumenMapData, LumenMapState, LumenRegion } from "../../../model/lumenMap";
 import type { Fixture } from "./generateFixture";
 
 export interface FixtureSource {
@@ -57,7 +53,7 @@ export function createFixtureSource(
     release(count) {
       const batch = fixture.future.slice(released, released + count);
       released += batch.length;
-      if (batch.length > 0) for (const listener of [...listeners]) listener(batch);
+      if (batch.length > 0) for (const listener of listeners) listener(batch);
       return batch.length;
     },
     get released() {

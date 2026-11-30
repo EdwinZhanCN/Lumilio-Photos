@@ -44,7 +44,13 @@ export function renderFixtureAtlas(fixture: Fixture): string {
     context.globalAlpha = 0.5;
     context.fillStyle = "white";
     context.beginPath();
-    context.arc(x + tile * (0.2 + ((index * 53) % 60) / 100), y + tile * 0.28, tile * 0.09, 0, Math.PI * 2);
+    context.arc(
+      x + tile * (0.2 + ((index * 53) % 60) / 100),
+      y + tile * 0.28,
+      tile * 0.09,
+      0,
+      Math.PI * 2,
+    );
     context.fill();
     context.globalAlpha = 1;
   }

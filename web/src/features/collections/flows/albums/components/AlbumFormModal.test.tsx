@@ -1,4 +1,6 @@
+import "@/styles/App.css";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 import { http, HttpResponse, worker } from "@test/msw";
 import { renderWithProviders } from "@test/render";
 import { t } from "@test/i18n";
@@ -20,18 +22,14 @@ function serveThumbnails() {
 describe("AlbumFormModal", () => {
   it("seeds the form from the album being edited", async () => {
     serveThumbnails();
-    const screen = await renderWithProviders(
-      <AlbumFormModal open mode="edit" album={album} onClose={() => {}} />,
-    );
+    await renderWithProviders(<AlbumFormModal open mode="edit" album={album} onClose={() => {}} />);
 
     await expect
-      .element(
-        screen.getByRole("textbox", { name: t("collections.createModal.fields.name.label") }),
-      )
+      .element(page.getByLabelText(t("collections.createModal.fields.name.label")))
       .toHaveValue("Summer Trip");
     await expect
       .element(
-        screen.getByRole("textbox", {
+        page.getByRole("textbox", {
           name: t("collections.createModal.fields.description.label"),
         }),
       )
@@ -39,31 +37,27 @@ describe("AlbumFormModal", () => {
   });
 
   it("keeps a new album from being created without a cover", async () => {
-    const screen = await renderWithProviders(
-      <AlbumFormModal open mode="create" onClose={() => {}} />,
-    );
+    await renderWithProviders(<AlbumFormModal open mode="create" onClose={() => {}} />);
 
-    await screen
-      .getByRole("textbox", { name: t("collections.createModal.fields.name.label") })
-      .fill("Autumn");
+    await page.getByLabelText(t("collections.createModal.fields.name.label")).fill("Autumn");
 
     await expect
-      .element(screen.getByRole("button", { name: t("collections.createModal.actions.create") }))
+      .element(page.getByRole("button", { name: t("collections.createModal.actions.create") }))
       .toBeDisabled();
   });
 
   it("shows a failed save inside the dialog and stays open", async () => {
     serveThumbnails();
     const onClose = vi.fn();
-    worker.use(http.put("*/api/v1/albums/4", () => new HttpResponse(null, { status: 500 })));
-
-    const screen = await renderWithProviders(
-      <AlbumFormModal open mode="edit" album={album} onClose={onClose} />,
+    worker.use(
+      http.put("*/api/v1/albums/4", () => HttpResponse.json({ title: "Failed" }, { status: 500 })),
     );
-    await screen.getByRole("button", { name: t("collections.albumForm.save") }).click();
+
+    await renderWithProviders(<AlbumFormModal open mode="edit" album={album} onClose={onClose} />);
+    await page.getByRole("button", { name: t("collections.albumForm.save") }).click();
 
     await expect
-      .element(screen.getByRole("alert"))
+      .element(page.getByRole("alert"))
       .toHaveTextContent(t("collections.albumForm.saveError"));
     expect(onClose).not.toHaveBeenCalled();
   });

@@ -56,6 +56,7 @@ export function SecuritySection({ onOpen }: SecuritySectionProps) {
             "settings.account.passwordDescription",
             "Change your account password. You will be signed out afterwards.",
           )}
+          state={<span aria-hidden />}
           action={
             <Button size="sm" onClick={() => onOpen("password")}>
               {t("settings.account.change", "Change")}

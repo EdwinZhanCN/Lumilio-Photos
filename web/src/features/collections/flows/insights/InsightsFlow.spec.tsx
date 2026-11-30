@@ -1,3 +1,4 @@
+import "@/styles/App.css";
 import { describe, expect, it } from "vite-plus/test";
 import { http, HttpResponse, worker } from "@test/msw";
 import { renderWithProviders } from "@test/render";
@@ -85,7 +86,9 @@ describe("Insights", () => {
 
   it("shows a failed section with a retry while the others stay", async () => {
     serve([
-      http.get("*/api/v1/stats/time-distribution", () => new HttpResponse(null, { status: 500 })),
+      http.get("*/api/v1/stats/time-distribution", () =>
+        HttpResponse.json({ title: "Failed" }, { status: 500 }),
+      ),
     ]);
 
     const screen = await renderWithProviders(<Insights />);

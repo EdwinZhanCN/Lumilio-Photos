@@ -1,25 +1,43 @@
 import { useAssetLifecycle } from "@/lib/assets/useAssetLifecycle";
-import { removeMissingLabel, emptyTrashLabel } from "@/lib/assets/lifecycleCopy";
-import { Modal } from "@/components/ui/Modal";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import {
   CalendarRange,
+  CircleAlert,
   Download,
   FolderCheck,
   FolderOpen,
   FolderPlus,
-  HardDrive,
-  Link2Off,
+  MoreHorizontal,
+  TriangleAlert,
   Users,
-  Wrench,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { CloudSourcesModal } from "@/features/cloud";
 import { useMessage } from "@/features/notifications";
-import AnchoredMenu, { MenuItem } from "@/components/ui/AnchoredMenu";
-import PageHeader from "@/components/ui/PageHeader";
+import { CollectionState, EmptyState } from "@/components/collection";
+import {
+  AttentionGroup,
+  formatRelativeTime,
+  Group,
+  Row,
+  StatusSentence,
+  toDate,
+} from "@/components/ledger";
+import { LedgerPage, PageHeader, Section } from "@/components/page";
+import {
+  Alert,
+  Button,
+  ConfirmDialog,
+  IconButton,
+  Menu,
+  MenuItem,
+  MenuLabel,
+  MenuSeparator,
+} from "@lumilio/ui";
 import { $api } from "@/lib/http-commons/queryClient";
 import { useI18n } from "@/lib/i18n";
 import { localizeAPIProblem } from "@/lib/http-commons/problem";
+import { formatBytes } from "@/lib/utils/formatters";
 import {
   type HostActionKind,
   useNativeHostCapability,
@@ -28,9 +46,11 @@ import {
 import { useRepositoryDuplicateDetect } from "../../api/useRepositoryDuplicateDetect";
 import { useRepositoryScan } from "../../api/useRepositoryScan";
 import { useRepositoryVerificationCancel } from "../../api/useRepositoryVerifications";
-import { useStorageSupportBundle } from "../../api/useStorageDiagnostics";
+import { useStorageDiagnostics, useStorageSupportBundle } from "../../api/useStorageDiagnostics";
 import { useStorageView } from "../../api/useStorageView";
+import { getStorageEntityDisplayName } from "../../model/storageEntities";
 import type { RepositoryRef, StorageLocationOption } from "../../types";
+import ActivityLog from "./ActivityLog";
 import AddRepositoryModal from "./AddRepositoryModal";
 import NativeHostActionModal from "./NativeHostActionModal";
 import RecoveryInventoryModal from "./RecoveryInventoryModal";
@@ -38,13 +58,13 @@ import RemoveRepositoryModal from "./RemoveRepositoryModal";
 import RemoveStorageLocationModal from "./RemoveStorageLocationModal";
 import RenameRepositoryModal from "./RenameRepositoryModal";
 import RepositoryCandidateModal from "./RepositoryCandidateModal";
-import RepositoryRowActions, { type RepositoryCommand } from "./RepositoryRowActions";
-import RepositoryTable from "./RepositoryTable";
+import { RepositoryDetailsDialog } from "./RepositoryInspector";
+import RepositoryRows, { useRepositoryColumns } from "./RepositoryRows";
+import type { RepositoryCommand } from "./RepositoryRowActions";
 import StorageLocationSection from "./StorageLocationSection";
-import StorageViewTabs, { type StorageViewMode } from "./StorageViewTabs";
-import LifecycleHistory from "./LifecycleHistory";
 import VerificationHistoryModal from "./VerificationHistoryModal";
-import { formatClockTime } from "./storageTime";
+import { repositoryAttentionCopy } from "./attentionCopy";
+import { locationFactsFrom, summarizeStorage } from "./storageStatus";
 import { buildStorageView, type RepositoryRow } from "./storageViewModel";
 
 export type StorageMaintenanceCommands = {
@@ -55,11 +75,12 @@ export type StorageMaintenanceCommands = {
 };
 
 /**
- * Administrator storage surface. One page, one structure: Storage Location
- * groups, Repository rows, and capacity as a Repository column carrying the
- * storage it was measured at. Capacity is deliberately absent from the page
- * header and from Location headers — a Location can hold Repositories on
- * different mounts, so a single figure there would misattribute free space.
+ * Administrator storage page, a status Ledger. It opens with one sentence that
+ * answers "does anything need me?", then an attention group while something
+ * does, then one group per Storage Location with its Repositories as rows, and
+ * last the Activity written as sentences. Capacity belongs to the folder the
+ * Server measured it at, so each Location carries its own figures and a figure
+ * that was not measured is a dash.
  */
 export default function StoragePanelFlow({
   maintenance,
@@ -69,14 +90,18 @@ export default function StoragePanelFlow({
   const { t, i18n } = useI18n();
   const showMessage = useMessage();
   const viewQuery = useStorageView();
+  const diagnosticsQuery = useStorageDiagnostics(true);
   const lifecycle = useAssetLifecycle();
+  const columns = useRepositoryColumns();
   const [lifecycleAction, setLifecycleAction] = useState<{
     row: RepositoryRow;
     kind: "removeMissing" | "emptyTrash";
   } | null>(null);
+  const [lifecycleFailure, setLifecycleFailure] = useState<string | null>(null);
   const lifecyclePending = lifecycle.removeMissing.isPending || lifecycle.emptyTrash.isPending;
   const confirmLifecycle = async () => {
     if (!lifecycleAction || lifecyclePending) return;
+    setLifecycleFailure(null);
     try {
       const mutation =
         lifecycleAction.kind === "emptyTrash" ? lifecycle.emptyTrash : lifecycle.removeMissing;
@@ -86,8 +111,7 @@ export default function StoragePanelFlow({
       setLifecycleAction(null);
       showMessage("success", t("assets.lifecycle.actionComplete", "Action completed."));
     } catch (error) {
-      showMessage(
-        "error",
+      setLifecycleFailure(
         localizeAPIProblem(
           error,
           t,
@@ -97,6 +121,11 @@ export default function StoragePanelFlow({
     }
   };
   const model = useMemo(() => buildStorageView(viewQuery.data), [viewQuery.data]);
+  const factsFor = useCallback(
+    (locationId: string) => locationFactsFrom(diagnosticsQuery.data?.items, locationId),
+    [diagnosticsQuery.data?.items],
+  );
+  const summary = useMemo(() => summarizeStorage(model, factsFor), [model, factsFor]);
 
   const { scanRepository, detectStacks, scanningIds } = useRepositoryScan();
   const { cancelVerification } = useRepositoryVerificationCancel();
@@ -108,9 +137,6 @@ export default function StoragePanelFlow({
   const nativeHostAvailable = nativeHostQuery.data?.available === true;
   const pendingHostActions = useUnfinishedNativeHostActions(nativeHostAvailable);
 
-  const [mode, setMode] = useState<StorageViewMode>("browse");
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [createStorageLocationId, setCreateStorageLocationId] = useState<string | undefined>();
   const [isCandidateOpen, setIsCandidateOpen] = useState(false);
@@ -119,6 +145,7 @@ export default function StoragePanelFlow({
   const [renameRepository, setRenameRepository] = useState<RepositoryRef | null>(null);
   const [removeRepository, setRemoveRepository] = useState<RepositoryRef | null>(null);
   const [cloudRepository, setCloudRepository] = useState<RepositoryRef | null>(null);
+  const [detailsRepository, setDetailsRepository] = useState<RepositoryRow | null>(null);
   const [hostAction, setHostAction] = useState<{
     kind: HostActionKind;
     storageLocationId?: string;
@@ -137,8 +164,12 @@ export default function StoragePanelFlow({
     async (command: RepositoryCommand, row: RepositoryRow) => {
       const ref: RepositoryRef = { id: row.id, rawName: row.name, role: row.role };
       switch (command) {
+        case "details":
+          setDetailsRepository(row);
+          return;
         case "removeMissing":
         case "emptyTrash":
+          setLifecycleFailure(null);
           setLifecycleAction({ row, kind: command });
           return;
         case "verify":
@@ -279,17 +310,9 @@ export default function StoragePanelFlow({
       t,
     ],
   );
-
-  const renderRowActions = useCallback(
-    (row: RepositoryRow) => (
-      <RepositoryRowActions
-        row={row}
-        onCommand={(command, target) => void runCommand(command, target)}
-        nativeHostAvailable={nativeHostAvailable}
-        isScanning={scanningIds.has(row.id)}
-      />
-    ),
-    [nativeHostAvailable, runCommand, scanningIds],
+  const onCommand = useCallback(
+    (command: RepositoryCommand, row: RepositoryRow) => void runCommand(command, row),
+    [runCommand],
   );
 
   const openAuthorizeLocation = () => {
@@ -306,57 +329,378 @@ export default function StoragePanelFlow({
     }
   };
 
-  const observedAt = model.observedAt ? formatClockTime(model.observedAt, i18n.language) : null;
+  const repositoryName = (row: RepositoryRow) =>
+    getStorageEntityDisplayName(
+      { entityType: "repository", role: row.role, rawName: row.name, path: "" },
+      t,
+    );
+  const locationName = (group: (typeof model.locations)[number]) =>
+    getStorageEntityDisplayName(
+      { entityType: "storage_location", kind: group.kind, rawName: group.name, path: "" },
+      t,
+    );
+
   const pendingCount = pendingHostActions.data?.length ?? 0;
-  const summary = [
-    t("storagePanel.summaryLocations", "{{count}} Storage Locations", {
-      count: model.locations.length,
-    }),
-    t("storagePanel.summaryRepositories", "{{count}} Repositories", {
-      count: model.repositoryCount,
-    }),
-    model.attentionCount > 0
-      ? t("storagePanel.summaryAttention", "{{count}} need attention", {
-          count: model.attentionCount,
-        })
-      : null,
-    observedAt
-      ? t("storagePanel.summaryObserved", "measured at {{time}}", { time: observedAt })
-      : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const observed = toDate(model.observedAt);
+  const noStorage = model.locations.length === 0 && model.unlinked.length === 0;
+
+  // Attention: only what needs the person, each with its one contextual action.
+  const attentionRows: ReactNode[] = [];
+  for (const group of summary.unreachableLocations) {
+    const reconnectable = nativeHostAvailable && group.actions.includes("reconnect");
+    attentionRows.push(
+      <Row
+        key={`location-${group.id}`}
+        leading={<TriangleAlert aria-hidden className="size-4 shrink-0 text-warning" />}
+        name={t("storagePanel.attention.locationUnreachable", "{{name}} is unreachable.", {
+          name: locationName(group),
+        })}
+        description={t(
+          "storagePanel.attention.locationUnreachableHint",
+          "Its folder cannot be found. Files on disk are untouched.",
+        )}
+        action={
+          reconnectable ? (
+            <Button
+              size="sm"
+              onClick={() =>
+                setHostAction({ kind: "locate_storage_location", storageLocationId: group.id })
+              }
+            >
+              {t("storagePanel.attention.reconnect", "Reconnect")}
+            </Button>
+          ) : undefined
+        }
+      />,
+    );
+  }
+  for (const row of [...summary.offlineRepositories, ...summary.attentionRepositories]) {
+    const copy = repositoryAttentionCopy(t, row.state, repositoryName(row));
+    const failure = row.state === "identity_error";
+    let action: ReactNode;
+    if (row.state === "offline" && nativeHostAvailable && row.actions.includes("reconnect")) {
+      action = (
+        <Button size="sm" onClick={() => onCommand("locate", row)}>
+          {t("storagePanel.attention.reconnect", "Reconnect")}
+        </Button>
+      );
+    } else if (row.state === "recovery_required") {
+      action = (
+        <Button size="sm" onClick={() => onCommand("recovery", row)}>
+          {t("storagePanel.attention.reviewRecovery", "Review recovery")}
+        </Button>
+      );
+    } else {
+      action = (
+        <Button size="sm" onClick={() => onCommand("details", row)}>
+          {t("storagePanel.action.details", "Details")}
+        </Button>
+      );
+    }
+    attentionRows.push(
+      <Row
+        key={`repository-${row.id}`}
+        leading={
+          failure ? (
+            <CircleAlert aria-hidden className="size-4 shrink-0 text-danger" />
+          ) : (
+            <TriangleAlert aria-hidden className="size-4 shrink-0 text-warning" />
+          )
+        }
+        name={copy.title}
+        description={copy.description || undefined}
+        action={action}
+      />,
+    );
+  }
+  for (const row of summary.missingRepositories) {
+    attentionRows.push(
+      <Row
+        key={`missing-${row.id}`}
+        leading={<TriangleAlert aria-hidden className="size-4 shrink-0 text-warning" />}
+        name={t("storagePanel.attention.missing", "{{name}} has {{count}} missing assets.", {
+          name: repositoryName(row),
+          count: row.missingCount ?? 0,
+        })}
+        description={t(
+          "storagePanel.attention.missingHint",
+          "They were present at the last scan and are no longer on disk. Their details are kept.",
+        )}
+        action={
+          <Button size="sm" render={<Link to={`/storage/${row.id}/missing`} />}>
+            {t("storagePanel.action.reviewMissing", "Review missing")}
+          </Button>
+        }
+      />,
+    );
+  }
+
+  // The status sentence: only facts the served view and diagnostics carry.
+  const clauses: string[] = [];
+  if (summary.unreachableLocations.length > 0) {
+    clauses.push(
+      t(
+        "storagePanel.status.locationsUnreachable",
+        "{{count}} Storage Locations are unreachable.",
+        { count: summary.unreachableLocations.length },
+      ),
+    );
+  }
+  if (summary.offlineRepositories.length > 0) {
+    clauses.push(
+      t("storagePanel.status.repositoriesOffline", "{{count}} Repositories are offline.", {
+        count: summary.offlineRepositories.length,
+      }),
+    );
+  }
+  if (summary.attentionRepositories.length > 0) {
+    clauses.push(
+      t("storagePanel.status.repositoriesNeedAttention", "{{count}} Repositories need attention.", {
+        count: summary.attentionRepositories.length,
+      }),
+    );
+  }
+  if (summary.missingAssets > 0) {
+    clauses.push(
+      t("storagePanel.status.assetsMissing", "{{count}} assets are missing.", {
+        count: summary.missingAssets,
+      }),
+    );
+  }
+  const unreachable = summary.unreachableLocations.length + summary.offlineRepositories.length > 0;
+  const reachableSentence = unreachable
+    ? null
+    : summary.freeBytes !== null
+      ? t(
+          "storagePanel.status.reachableWithFree",
+          "All storage is reachable, with {{free}} free.",
+          {
+            free: formatBytes(summary.freeBytes, 1),
+          },
+        )
+      : t("storagePanel.status.reachable", "All storage is reachable.");
+
+  const caption = observed
+    ? t("storagePanel.status.checked", "Checked {{time}}.", {
+        time: formatRelativeTime(observed, i18n.language),
+      })
+    : undefined;
+
+  const status = viewQuery.isLoading ? (
+    <StatusSentence tone="busy">
+      {t("storagePanel.status.checking", "Checking storage.")}
+    </StatusSentence>
+  ) : viewQuery.isError ? (
+    <StatusSentence tone="attention">
+      {t("storagePanel.status.unknown", "Storage could not be checked.")}
+    </StatusSentence>
+  ) : noStorage ? (
+    <StatusSentence tone="ok" caption={caption}>
+      {t("storagePanel.status.none", "No Storage Location is registered yet.")}
+    </StatusSentence>
+  ) : (
+    <StatusSentence tone={clauses.length > 0 ? "attention" : "ok"} caption={caption}>
+      {clauses.length > 0 ? <b>{clauses[0]}</b> : null}
+      {clauses.length > 1 ? ` ${clauses.slice(1).join(" ")}` : null}
+      {clauses.length > 0 && reachableSentence ? " " : null}
+      {reachableSentence}
+    </StatusSentence>
+  );
+
+  const header = (
+    <PageHeader
+      title={t("storagePanel.title", "Storage")}
+      actions={
+        <>
+          <Menu
+            align="end"
+            trigger={
+              <IconButton
+                label={t("storagePanel.moreActions", "More storage actions")}
+                icon={<MoreHorizontal />}
+              />
+            }
+          >
+            <MenuItem icon={<FolderOpen aria-hidden />} onSelect={() => setIsCandidateOpen(true)}>
+              {t("manage.repositories.openExisting", "Open Existing Repository")}
+            </MenuItem>
+            <MenuItem icon={<FolderCheck aria-hidden />} onSelect={openAuthorizeLocation}>
+              {t("storagePanel.authorize", "Authorize Storage Location")}
+            </MenuItem>
+            <MenuItem
+              icon={<Download aria-hidden />}
+              disabled={supportBundle.isFetching}
+              onSelect={() => void supportBundle.refetch()}
+            >
+              {t("storagePanel.action.supportBundle", "Download support bundle")}
+            </MenuItem>
+            {maintenance ? (
+              <>
+                <MenuSeparator />
+                <MenuLabel>{t("storagePanel.maintenance", "Maintenance")}</MenuLabel>
+                <MenuItem
+                  icon={<CalendarRange aria-hidden />}
+                  disabled={maintenance.isRebuildingEvents}
+                  onSelect={maintenance.rebuildEvents}
+                >
+                  {t("manage.repositories.rebuildEvents", "Rebuild events")}
+                </MenuItem>
+                <MenuItem
+                  icon={<Users aria-hidden />}
+                  disabled={maintenance.isRebuildingPeople}
+                  onSelect={maintenance.rebuildPeople}
+                >
+                  {t("manage.repositories.rebuildPeople", "Rebuild people")}
+                </MenuItem>
+              </>
+            ) : null}
+          </Menu>
+          <Button variant="ink" leadingIcon={<FolderPlus />} onClick={() => setIsCreateOpen(true)}>
+            {t("storagePanel.action.addRepository", "Add Repository")}
+          </Button>
+        </>
+      }
+    />
+  );
+
+  const sectionStatus = viewQuery.isLoading
+    ? "loading"
+    : viewQuery.isError
+      ? "error"
+      : noStorage
+        ? "empty"
+        : "ready";
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <Modal
-        open={lifecycleAction !== null}
-        onClose={() => setLifecycleAction(null)}
-        dismissable={!lifecyclePending}
-        size="sm"
-        title={lifecycleAction?.kind === "emptyTrash" ? emptyTrashLabel(t) : removeMissingLabel(t)}
-        footer={
-          <>
-            <button
-              className="btn btn-ghost"
-              disabled={lifecyclePending}
-              onClick={() => setLifecycleAction(null)}
-            >
-              {t("common.cancel")}
-            </button>
-            <button
-              className="btn btn-error"
-              disabled={lifecyclePending}
-              onClick={() => void confirmLifecycle()}
-            >
-              {t("common.confirm", "Confirm")}
-            </button>
-          </>
+    <>
+      <LedgerPage
+        kind="status"
+        header={header}
+        status={status}
+        attention={
+          attentionRows.length > 0 ? <AttentionGroup>{attentionRows}</AttentionGroup> : undefined
         }
       >
-        <p className="font-medium">{lifecycleAction?.row.name}</p>
-        <p className="py-3">
-          {lifecycleAction?.kind === "emptyTrash"
+        {pendingCount > 0 ? (
+          <Alert tone="neutral">
+            {t(
+              "storagePanel.pendingHostActions",
+              "{{count}} storage request(s) are waiting for approval in the Desktop app.",
+              { count: pendingCount },
+            )}
+          </Alert>
+        ) : null}
+
+        <Section
+          label={t("storagePanel.locations.label", "Storage Locations")}
+          description={t(
+            "storagePanel.locations.description",
+            "Where original files live. Lumilio never moves or alters them.",
+          )}
+        >
+          <CollectionState
+            status={sectionStatus}
+            empty={
+              <EmptyState
+                icon="storage-location"
+                title={t("storagePanel.empty.title", "No Repositories yet")}
+                sentence={t(
+                  "storagePanel.empty.sentence",
+                  "Add a Repository to choose where your original files live.",
+                )}
+              />
+            }
+            error={{
+              message: t("storagePanel.loadFailed", "Storage view could not be loaded."),
+              onRetry: () => void viewQuery.refetch(),
+            }}
+          >
+            <div className="flex flex-col gap-4">
+              {model.locations.map((group) => (
+                <StorageLocationSection
+                  key={group.id}
+                  group={group}
+                  facts={factsFor(group.id)}
+                  onCommand={onCommand}
+                  nativeHostAvailable={nativeHostAvailable}
+                  scanningIds={scanningIds}
+                  onAddRepository={() => {
+                    setCreateStorageLocationId(group.id);
+                    setIsCreateOpen(true);
+                  }}
+                  onRemoveLocation={() =>
+                    setRemoveLocation({
+                      id: group.id,
+                      entityType: "storage_location",
+                      kind: group.kind,
+                      rawName: group.name,
+                      path: factsFor(group.id).path ?? "",
+                      repository_count: group.repositories.length,
+                      can_remove: group.canRemove,
+                    })
+                  }
+                  onReconnectLocation={() =>
+                    setHostAction({ kind: "locate_storage_location", storageLocationId: group.id })
+                  }
+                />
+              ))}
+            </div>
+          </CollectionState>
+        </Section>
+
+        {sectionStatus === "ready" && model.unlinked.length > 0 ? (
+          <Section
+            label={t("storagePanel.unlinked.title", "Repositories without a Storage Location")}
+            description={t(
+              "storagePanel.unlinked.description",
+              "Their Storage Location is not registered here. Files are untouched; reconnecting or locating them restores access.",
+            )}
+          >
+            <Group
+              aria-label={t(
+                "storagePanel.unlinked.title",
+                "Repositories without a Storage Location",
+              )}
+              columns={columns}
+              nameLabel={t("storagePanel.column.name", "Repository")}
+            >
+              <RepositoryRows
+                rows={model.unlinked}
+                onCommand={onCommand}
+                nativeHostAvailable={nativeHostAvailable}
+                scanningIds={scanningIds}
+              />
+            </Group>
+          </Section>
+        ) : null}
+
+        <Section
+          label={t("storagePanel.activity.label", "Activity")}
+          description={t("storagePanel.activity.description", "What changed, in plain words.")}
+        >
+          <ActivityLog view={model} />
+        </Section>
+      </LedgerPage>
+
+      <ConfirmDialog
+        open={lifecycleAction !== null}
+        onOpenChange={(open) => {
+          if (!open) setLifecycleAction(null);
+        }}
+        tone="danger"
+        title={
+          lifecycleAction?.kind === "emptyTrash"
+            ? t("storagePanel.lifecycle.emptyTrashTitle", "Empty the trash of {{name}}?", {
+                name: lifecycleAction.row.name,
+              })
+            : t(
+                "storagePanel.lifecycle.removeMissingTitle",
+                "Remove the missing items of {{name}}?",
+                { name: lifecycleAction?.row.name ?? "" },
+              )
+        }
+        description={
+          lifecycleAction?.kind === "emptyTrash"
             ? t(
                 "assets.lifecycle.emptyWarning",
                 "All trashed files in this scope will be permanently deleted, including trashed copies of active assets. Other copies are kept. Assets with no remaining entry and their metadata are removed. This cannot be undone.",
@@ -364,188 +708,21 @@ export default function StoragePanelFlow({
             : t(
                 "assets.lifecycle.missingWarning",
                 "Missing entries will be removed. Assets with no remaining copy and their metadata will be removed. No files are deleted. If a file returns later, it is imported as new.",
-              )}
-        </p>
-      </Modal>
-      <PageHeader
-        title={t("storagePanel.title", "Storage")}
-        subtitle={summary}
-        icon={<HardDrive className="size-5 text-primary" />}
-      >
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
-          onClick={() => setIsCreateOpen(true)}
-        >
-          <FolderPlus className="size-4" aria-hidden />
-          {t("storagePanel.action.addRepository", "Add Repository")}
-        </button>
-        <AnchoredMenu
-          label={t("storagePanel.moreActions", "More storage actions")}
-          menuWidth={256}
-          menuHeight={maintenance ? 260 : 190}
-          triggerClassName="btn btn-square btn-ghost btn-sm"
-        >
-          {({ close }) => (
-            <>
-              <MenuItem
-                onSelect={() => {
-                  close();
-                  setIsCandidateOpen(true);
-                }}
-              >
-                <FolderOpen className="size-4" aria-hidden />
-                {t("manage.repositories.openExisting", "Open Existing Repository")}
-              </MenuItem>
-              <MenuItem
-                onSelect={() => {
-                  close();
-                  openAuthorizeLocation();
-                }}
-              >
-                <FolderCheck className="size-4" aria-hidden />
-                {t("storagePanel.authorize", "Authorize Storage Location")}
-              </MenuItem>
-              <MenuItem
-                disabled={supportBundle.isFetching}
-                onSelect={() => {
-                  close();
-                  void supportBundle.refetch();
-                }}
-              >
-                <Download className="size-4" aria-hidden />
-                {t("storagePanel.action.supportBundle", "Download support bundle")}
-              </MenuItem>
-              {maintenance ? (
-                <>
-                  <li role="none" className="menu-title">
-                    {t("storagePanel.maintenance", "Maintenance")}
-                  </li>
-                  <MenuItem
-                    disabled={maintenance.isRebuildingEvents}
-                    onSelect={() => {
-                      close();
-                      maintenance.rebuildEvents();
-                    }}
-                  >
-                    <CalendarRange className="size-4" aria-hidden />
-                    {t("manage.repositories.rebuildEvents", "Rebuild events")}
-                  </MenuItem>
-                  <MenuItem
-                    disabled={maintenance.isRebuildingPeople}
-                    onSelect={() => {
-                      close();
-                      maintenance.rebuildPeople();
-                    }}
-                  >
-                    <Users className="size-4" aria-hidden />
-                    {t("manage.repositories.rebuildPeople", "Rebuild people")}
-                  </MenuItem>
-                </>
-              ) : null}
-            </>
-          )}
-        </AnchoredMenu>
-      </PageHeader>
-
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-6 pt-3 sm:px-4">
-        <StorageViewTabs mode={mode} onModeChange={setMode} />
-
-        {viewQuery.isError ? (
-          <div role="alert" className="alert alert-error alert-soft">
-            <span>{t("storagePanel.loadFailed", "Storage view could not be loaded.")}</span>
-            <button type="button" className="btn btn-sm" onClick={() => void viewQuery.refetch()}>
-              {t("common.retry", "Retry")}
-            </button>
-          </div>
-        ) : null}
-
-        {pendingCount > 0 ? (
-          <div role="alert" className="alert alert-info alert-soft">
-            <Wrench className="size-4" aria-hidden />
-            <span>
-              {t(
-                "storagePanel.pendingHostActions",
-                "{{count}} storage request(s) are waiting for approval in the Desktop app.",
-                { count: pendingCount },
-              )}
-            </span>
-          </div>
-        ) : null}
-
-        {viewQuery.isLoading ? (
-          <div className="flex flex-col gap-2">
-            {[0, 1, 2].map((index) => (
-              <div key={index} className="skeleton h-16 w-full" />
-            ))}
-          </div>
-        ) : mode === "history" ? (
-          <section className="overflow-hidden rounded-box border border-base-300 bg-base-100">
-            <LifecycleHistory />
-          </section>
-        ) : (
-          <>
-            {model.locations.map((group) => (
-              <StorageLocationSection
-                key={group.id}
-                group={group}
-                expandedId={expandedId}
-                onToggleRow={(id) => setExpandedId((current) => (current === id ? null : id))}
-                renderActions={renderRowActions}
-                onAddRepository={() => {
-                  setCreateStorageLocationId(group.id);
-                  setIsCreateOpen(true);
-                }}
-                onRemoveLocation={() =>
-                  setRemoveLocation({
-                    id: group.id,
-                    entityType: "storage_location",
-                    kind: group.kind,
-                    rawName: group.name,
-                    path: "",
-                    can_remove: group.canRemove,
-                  } as StorageLocationOption)
-                }
-                nativeHostAvailable={nativeHostAvailable}
-                onReconnectLocation={() =>
-                  setHostAction({ kind: "locate_storage_location", storageLocationId: group.id })
-                }
-              />
-            ))}
-
-            {model.unlinked.length > 0 ? (
-              <section className="overflow-hidden rounded-box border border-warning/40 bg-base-100">
-                <header className="flex items-start gap-2 px-4 py-3">
-                  <Link2Off
-                    className="mt-0.5 size-4 shrink-0 text-warning"
-                    strokeWidth={1.6}
-                    aria-hidden
-                  />
-                  <div className="min-w-0">
-                    <h2 className="text-sm font-semibold">
-                      {t("storagePanel.unlinked.title", "Repositories without a Storage Location")}
-                    </h2>
-                    <p className="mt-0.5 text-xs text-base-content/55">
-                      {t(
-                        "storagePanel.unlinked.description",
-                        "Their Storage Location is not registered here. Files are untouched; reconnecting or locating them restores access.",
-                      )}
-                    </p>
-                  </div>
-                </header>
-                <div className="border-t border-base-200">
-                  <RepositoryTable
-                    rows={model.unlinked}
-                    expandedId={expandedId}
-                    onToggleRow={(id) => setExpandedId((current) => (current === id ? null : id))}
-                    renderActions={renderRowActions}
-                  />
-                </div>
-              </section>
-            ) : null}
-          </>
-        )}
-      </div>
+              )
+        }
+        confirmLabel={
+          lifecycleAction?.kind === "emptyTrash"
+            ? t("storagePanel.lifecycle.emptyTrashConfirm", "Empty trash of {{name}}", {
+                name: lifecycleAction.row.name,
+              })
+            : t("storagePanel.lifecycle.removeMissingConfirm", "Remove missing items of {{name}}", {
+                name: lifecycleAction?.row.name ?? "",
+              })
+        }
+        pending={lifecyclePending}
+        error={lifecycleFailure ? <Alert tone="danger">{lifecycleFailure}</Alert> : undefined}
+        onConfirm={() => void confirmLifecycle()}
+      />
 
       <AddRepositoryModal
         isOpen={isCreateOpen}
@@ -640,6 +817,11 @@ export default function StoragePanelFlow({
           onClose={() => setRecoveryRepository(null)}
         />
       ) : null}
-    </div>
+      <RepositoryDetailsDialog
+        repository={detailsRepository}
+        displayName={detailsRepository ? repositoryName(detailsRepository) : ""}
+        onClose={() => setDetailsRepository(null)}
+      />
+    </>
   );
 }

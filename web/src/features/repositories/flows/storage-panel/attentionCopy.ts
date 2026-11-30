@@ -22,9 +22,13 @@ export function repositoryAttentionCopy(
       };
     case "identity_error":
       return {
-        title: t("storagePanel.attention.identityError", "{{name}} does not match its registration.", {
-          name,
-        }),
+        title: t(
+          "storagePanel.attention.identityError",
+          "{{name}} does not match its registration.",
+          {
+            name,
+          },
+        ),
         description: t(
           "storagePanel.attention.identityErrorHint",
           "Its folder holds a different identity than the one registered. Nothing was changed.",

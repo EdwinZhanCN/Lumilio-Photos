@@ -104,7 +104,8 @@ export interface LumenMapData {
 
 export type LumenMapState =
   /** The Server serves no map layers (today's state). */
-  { status: "unavailable" } | { status: "ready"; data: LumenMapData };
+  | { status: "unavailable" }
+  | { status: "ready"; data: LumenMapData; regions: readonly LumenRegion[] };
 
 /** Coverage of one capability, as the indexing stats report it. */
 export interface LumenCoverage {
@@ -167,8 +168,7 @@ export function regionsMatching(regions: readonly LumenRegion[], query: string):
   if (!needle) return new Set();
   const matched = regions
     .filter(
-      (region) =>
-        region.name && !region.hidden && region.name.toLocaleLowerCase().includes(needle),
+      (region) => region.name && !region.hidden && region.name.toLocaleLowerCase().includes(needle),
     )
     .map((region) => region.id);
   return withDescendants(regions, matched);

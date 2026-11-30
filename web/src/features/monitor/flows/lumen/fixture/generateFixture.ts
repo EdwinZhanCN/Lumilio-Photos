@@ -100,11 +100,16 @@ export function generateFixture(options: FixtureOptions = {}): Fixture {
   // Share the collection across the clusters.
   const shareTotal = CLUSTERS.reduce((sum, cluster) => sum + cluster.share, 0);
   const sizes = CLUSTERS.map((cluster) => Math.floor((cluster.share / shareTotal) * total));
-  for (let i = 0; sizes.reduce((a, b) => a + b, 0) < total; i = (i + 1) % sizes.length) sizes[i] += 1;
+  for (let i = 0; sizes.reduce((a, b) => a + b, 0) < total; i = (i + 1) % sizes.length)
+    sizes[i] += 1;
   const waitingSizes = CLUSTERS.map((cluster) =>
     Math.floor((cluster.share / shareTotal) * waitingCount),
   );
-  for (let i = 0; waitingSizes.reduce((a, b) => a + b, 0) < waitingCount; i = (i + 1) % sizes.length) {
+  for (
+    let i = 0;
+    waitingSizes.reduce((a, b) => a + b, 0) < waitingCount;
+    i = (i + 1) % sizes.length
+  ) {
     waitingSizes[i] += 1;
   }
 
@@ -127,7 +132,7 @@ export function generateFixture(options: FixtureOptions = {}): Fixture {
   });
 
   // Which of them wait: the last `waitingSizes[c]` of each cluster.
-  const isWaiting = new Array<boolean>(raws.length).fill(false);
+  const isWaiting = Array.from({ length: raws.length }, () => false);
   let offset = 0;
   CLUSTERS.forEach((_, c) => {
     for (let k = 0; k < waitingSizes[c]; k += 1) isWaiting[offset + sizes[c] - 1 - k] = true;
@@ -142,7 +147,7 @@ export function generateFixture(options: FixtureOptions = {}): Fixture {
 
   // Regions: the clusters, and (for a larger collection) two children each.
   const regions: LumenRegion[] = [];
-  const regionOfAsset = new Array<string>(raws.length);
+  const regionOfAsset = Array.from<string>({ length: raws.length });
   const withChildren = total >= 400;
   CLUSTERS.forEach((cluster, c) => {
     const members = raws.map((raw, i) => ({ raw, i })).filter(({ raw }) => raw.cluster === c);

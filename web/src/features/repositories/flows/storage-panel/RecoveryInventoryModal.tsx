@@ -130,7 +130,10 @@ export default function RecoveryInventoryModal({
                   label: t("storagePanel.recovery.heldTrash", "Held in Trash"),
                   value:
                     held > 0 ? (
-                      <Link className="text-accent-text hover:underline" to={`/storage/${repositoryId}/trash`}>
+                      <Link
+                        className="text-accent-text hover:underline"
+                        to={`/storage/${repositoryId}/trash`}
+                      >
                         {t(
                           "storagePanel.recovery.heldTrashValue",
                           "{{count}} files, decide in Trash",

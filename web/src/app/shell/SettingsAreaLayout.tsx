@@ -39,7 +39,7 @@ export default function SettingsAreaLayout(): ReactNode {
       ],
     },
     {
-      label: t("settings.nav.library", "Library"),
+      label: t("settings.nav.media", "Media"),
       items: [
         ...(isAdmin
           ? [

@@ -275,15 +275,18 @@ export class MapEngine {
     const x = this.store.xs[index];
     const y = this.store.ys[index];
     const reach = this.tileWorld * 2.2;
-    this.tree.query({ minX: x - reach, minY: y - reach, maxX: x + reach, maxY: y + reach }, (other) => {
-      if (other === index) return;
-      const dx = this.store.xs[other] - x;
-      const dy = this.store.ys[other] - y;
-      const d = Math.hypot(dx, dy);
-      if (d === 0 || d >= reach) return;
-      const push = ((reach - d) / reach) * this.tileWorld * NUDGE_TILES;
-      this.nudges.set(other, { dx: (dx / d) * push, dy: (dy / d) * push, t0: now });
-    });
+    this.tree.query(
+      { minX: x - reach, minY: y - reach, maxX: x + reach, maxY: y + reach },
+      (other) => {
+        if (other === index) return;
+        const dx = this.store.xs[other] - x;
+        const dy = this.store.ys[other] - y;
+        const d = Math.hypot(dx, dy);
+        if (d === 0 || d >= reach) return;
+        const push = ((reach - d) / reach) * this.tileWorld * NUDGE_TILES;
+        this.nudges.set(other, { dx: (dx / d) * push, dy: (dy / d) * push, t0: now });
+      },
+    );
   }
 
   // Camera -------------------------------------------------------------------
@@ -445,11 +448,7 @@ export class MapEngine {
 
   private layoutWaitingPoints(): void {
     const { width, height } = this.viewport;
-    const points = layoutWaiting(
-      Math.min(this.waiting.length, MAX_WAITING_POINTS),
-      width,
-      height,
-    );
+    const points = layoutWaiting(Math.min(this.waiting.length, MAX_WAITING_POINTS), width, height);
     this.slots = new Map(points.map((point) => [this.waiting[point.index].id, point]));
   }
 
@@ -516,9 +515,7 @@ export class MapEngine {
     }
     if (visible.level === "density") {
       const speck = Math.max(2, tilePx);
-      const every = Math.max(1, Math.ceil(visible.items.length / 6000));
-      for (let k = 0; k < visible.items.length; k += every) {
-        const index = visible.items[k];
+      for (const index of visible.items) {
         const at = position(index);
         scene.cells.push({
           x: at.x,
@@ -650,7 +647,11 @@ export class MapEngine {
         text: label.text,
         x: label.x,
         y: label.y,
-        alpha: lit ? (this.focusRegions ? 1 : LABEL_ALPHA) : LABEL_ALPHA - focusDim * (LABEL_ALPHA - LABEL_DIM_ALPHA),
+        alpha: lit
+          ? this.focusRegions
+            ? 1
+            : LABEL_ALPHA
+          : LABEL_ALPHA - focusDim * (LABEL_ALPHA - LABEL_DIM_ALPHA),
       });
     }
 
@@ -662,8 +663,7 @@ export class MapEngine {
       level: visible.level,
       tilePx,
     };
-    const animating =
-      step.active || ringsActive || nudgesActive || !this.focusDim.settled(now);
+    const animating = step.active || ringsActive || nudgesActive || !this.focusDim.settled(now);
     return { scene, animating };
   }
 

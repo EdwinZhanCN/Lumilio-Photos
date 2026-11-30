@@ -68,5 +68,10 @@ export function selectVisible(
     (cell) => cells.push(cell),
     (index) => items.push(index),
   );
+  if (level === "density" && items.length > MAX_VISIBLE_ITEMS) {
+    // Specks in sparse areas are sampled, not all drawn: the cells carry the density.
+    const every = Math.ceil(items.length / MAX_VISIBLE_ITEMS);
+    return { level, cells, items: items.filter((_, k) => k % every === 0) };
+  }
   return { level, cells, items };
 }

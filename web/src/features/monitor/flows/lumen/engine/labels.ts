@@ -48,10 +48,8 @@ export function labelCandidates(
   for (const region of regions) {
     if (!region.name || region.hidden) continue;
     const spanPx =
-      Math.max(
-        region.extent.maxX - region.extent.minX,
-        region.extent.maxY - region.extent.minY,
-      ) * viewport.scale;
+      Math.max(region.extent.maxX - region.extent.minX, region.extent.maxY - region.extent.minY) *
+      viewport.scale;
     out.push({
       region,
       spanPx,
@@ -87,6 +85,7 @@ export function selectLabels(
   const margin = options.margin ?? { top: 52, bottom: 96, side: 12 };
 
   const passes = (candidate: LabelCandidate): boolean => {
+    if (!candidate.region.name || candidate.region.hidden) return false;
     const shown = previous.has(candidate.region.id);
     const factor = shown ? HYSTERESIS : 1;
     return candidate.spanPx >= MIN_SPAN_PX * factor && candidate.visible >= MIN_VISIBLE * factor;
@@ -131,12 +130,19 @@ export function selectLabels(
     if (placed.length >= max) break;
     const text = candidate.region.name ?? "";
     const w = textWidth(text.toLocaleUpperCase()) + 8;
-    const x = Math.min(viewport.width - margin.side - w / 2, Math.max(margin.side + w / 2, candidate.x));
+    const x = Math.min(
+      viewport.width - margin.side - w / 2,
+      Math.max(margin.side + w / 2, candidate.x),
+    );
     const y = Math.min(viewport.height - margin.bottom, Math.max(margin.top, candidate.y));
     if (candidate.x < -w || candidate.x > viewport.width + w) continue;
     if (candidate.y < 0 || candidate.y > viewport.height) continue;
     const box = { x0: x - w / 2, x1: x + w / 2, y0: y - 10, y1: y + 10 };
-    if (boxes.some((other) => box.x0 < other.x1 && box.x1 > other.x0 && box.y0 < other.y1 && box.y1 > other.y0)) {
+    if (
+      boxes.some(
+        (other) => box.x0 < other.x1 && box.x1 > other.x0 && box.y0 < other.y1 && box.y1 > other.y0,
+      )
+    ) {
       continue;
     }
     boxes.push(box);
@@ -158,7 +164,7 @@ export function visibleCountsByRegion(
   parentOf: readonly number[],
   viewport: Viewport,
 ): Map<string, number> {
-  const counts = new Array<number>(regionIds.length).fill(0);
+  const counts = Array.from({ length: regionIds.length }, () => 0);
   const left = viewport.cx - viewport.width / 2 / viewport.scale;
   const right = viewport.cx + viewport.width / 2 / viewport.scale;
   const top = viewport.cy - viewport.height / 2 / viewport.scale;

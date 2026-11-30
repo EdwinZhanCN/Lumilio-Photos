@@ -129,7 +129,10 @@ export function activitySentence(t: TFunction, action: string, name: string | nu
     case "trash_hold_released":
       return t("storagePanel.activity.trashHoldReleased", "Released held files in Trash.");
     case "studio_reassociated":
-      return t("storagePanel.activity.studioReassociated", "Reattached a Studio edit to its asset.");
+      return t(
+        "storagePanel.activity.studioReassociated",
+        "Reattached a Studio edit to its asset.",
+      );
     case "recovery_item_deleted":
       return t(
         "storagePanel.activity.recoveryItemDeleted",

@@ -1,8 +1,32 @@
 import { describe, expect, it, vi } from "vite-plus/test";
+import { http, HttpResponse, worker } from "@test/msw";
 import { renderWithProviders } from "@test/render";
 import { t } from "@test/i18n";
-import RepositoryRowActions from "./RepositoryRowActions";
+import { Group } from "@/components/ledger";
+import RepositoryRows, { useRepositoryColumns } from "./RepositoryRows";
 import type { RepositoryRow } from "./storageViewModel";
+
+function Rows({
+  subject,
+  nativeHostAvailable,
+  onCommand,
+}: {
+  subject: RepositoryRow;
+  nativeHostAvailable: boolean;
+  onCommand: () => void;
+}) {
+  const columns = useRepositoryColumns();
+  return (
+    <Group columns={columns}>
+      <RepositoryRows
+        rows={[subject]}
+        onCommand={onCommand}
+        nativeHostAvailable={nativeHostAvailable}
+        scanningIds={new Set()}
+      />
+    </Group>
+  );
+}
 
 function row(overrides: Partial<RepositoryRow>): RepositoryRow {
   return {
@@ -22,15 +46,19 @@ function row(overrides: Partial<RepositoryRow>): RepositoryRow {
   };
 }
 
-async function openMenu(subject: RepositoryRow, nativeHostAvailable = true) {
-  const screen = await renderWithProviders(
-    <RepositoryRowActions
-      row={subject}
-      onCommand={vi.fn()}
-      nativeHostAvailable={nativeHostAvailable}
-      isScanning={false}
-    />,
+async function render(subject: RepositoryRow, nativeHostAvailable = true) {
+  worker.use(
+    http.get("*/api/v1/storage/repositories/:id/verifications/latest", () =>
+      HttpResponse.json({}, { status: 404 }),
+    ),
   );
+  return renderWithProviders(
+    <Rows subject={subject} nativeHostAvailable={nativeHostAvailable} onCommand={vi.fn()} />,
+  );
+}
+
+async function openMenu(subject: RepositoryRow, nativeHostAvailable = true) {
+  const screen = await render(subject, nativeHostAvailable);
   await screen
     .getByRole("button", {
       name: t("storagePanel.actionsFor", {
@@ -51,7 +79,51 @@ const locateCopy = t("storagePanel.action.reconnect", { defaultValue: "Reconnect
 
 // R10: the menu renders from the Server's role-aware actions and never
 // invents a protected or inapplicable command.
-describe("RepositoryRowActions", () => {
+describe("Repository row actions", () => {
+  it("offers one contextual action by what the row needs most", async () => {
+    const scan = await render(row({}));
+    await expect
+      .element(scan.getByRole("button", { name: t("storagePanel.actionName.verify"), exact: true }))
+      .toBeVisible();
+    await scan.unmount();
+
+    const missing = await render(row({ missingCount: 2 }));
+    await expect
+      .element(missing.getByRole("link", { name: t("storagePanel.action.reviewMissing") }))
+      .toHaveAttribute("href", "/storage/repo-1/missing");
+    await missing.unmount();
+
+    const reconnect = await render(
+      row({ state: "offline", actions: ["detach", "reconnect"], missingCount: 2 }),
+    );
+    await expect
+      .element(
+        reconnect.getByRole("button", {
+          name: t("storagePanel.actionName.reconnect"),
+          exact: true,
+        }),
+      )
+      .toBeVisible();
+    await reconnect.unmount();
+
+    const scanning = await render(row({ state: "scanning" }));
+    await expect
+      .element(
+        scanning.getByRole("button", {
+          name: t("storagePanel.action.cancelVerification"),
+          exact: true,
+        }),
+      )
+      .toBeVisible();
+  });
+
+  it("shows no state badge for an available Repository", async () => {
+    const screen = await render(row({}));
+    await expect
+      .element(screen.getByText(t("storagePanel.state.available"), { exact: true }))
+      .not.toBeInTheDocument();
+  });
+
   it("offers rename and remove only when the Server lists them", async () => {
     const items = await openMenu(row({}));
     expect(items).toContain(renameCopy);

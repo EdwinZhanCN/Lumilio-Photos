@@ -199,7 +199,7 @@ export default function AssistantSection() {
               action={
                 <Select
                   aria-label={t("settings.aiSettings.provider", "Provider")}
-                  className="w-44"
+                  className="w-36 sm:w-44"
                   value={draft.llm.provider}
                   onValueChange={(value) => {
                     const provider = value as AgentProvider;
@@ -235,7 +235,7 @@ export default function AssistantSection() {
               action={
                 <Input
                   size="sm"
-                  className="w-56"
+                  className="w-40 sm:w-56"
                   aria-label={t("settings.aiSettings.modelName", "Model name")}
                   value={draft.llm.modelName}
                   onChange={(event) =>
@@ -260,7 +260,7 @@ export default function AssistantSection() {
               action={
                 <Input
                   size="sm"
-                  className="w-56"
+                  className="w-40 sm:w-56"
                   aria-label={t("settings.aiSettings.baseUrl", "Base URL")}
                   autoComplete="off"
                   spellCheck={false}
@@ -282,7 +282,7 @@ export default function AssistantSection() {
               action={
                 <PasswordInput
                   size="sm"
-                  className="w-56"
+                  className="w-40 sm:w-56"
                   aria-label={t("settings.aiSettings.apiKey", "API key")}
                   autoComplete="new-password"
                   spellCheck={false}

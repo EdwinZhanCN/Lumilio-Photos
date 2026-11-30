@@ -1,3 +1,4 @@
+import "@/styles/App.css";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vite-plus/test";
 import { http, HttpResponse, worker } from "@test/msw";
@@ -65,7 +66,9 @@ describe("Tags index", () => {
     await empty.unmount();
 
     worker.use(
-      http.get("*/api/v1/assets/tag-summaries", () => new HttpResponse(null, { status: 500 })),
+      http.get("*/api/v1/assets/tag-summaries", () =>
+        HttpResponse.json({ title: "Failed" }, { status: 500 }),
+      ),
     );
     const failed = await renderTags();
     await expect.element(failed.getByText(t("collections.tags.loadError"))).toBeVisible();

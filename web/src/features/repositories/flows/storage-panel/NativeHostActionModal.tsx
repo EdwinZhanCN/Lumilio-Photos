@@ -219,7 +219,8 @@ export default function NativeHostActionModal({
   const terminal = Boolean(action) && terminalStatuses.has(status);
   const waiting = action?.status === "pending" || action?.status === "running";
   const riskDecision = action?.status === "needs_decision" && conflict?.type === "storage_risk";
-  const identityDecision = action?.status === "needs_decision" && Boolean(conflict) && !riskDecision;
+  const identityDecision =
+    action?.status === "needs_decision" && Boolean(conflict) && !riskDecision;
   const finished = action?.status === "succeeded";
   const retryable = terminal && !finished;
 

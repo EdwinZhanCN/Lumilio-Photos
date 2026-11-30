@@ -9,7 +9,7 @@ interface ThumbnailViewProps {
   color: string;
   /** Edge in CSS pixels. */
   size: number;
-  /** What the picture is, for assistive technology. */
+  /** What the picture is, for assistive technology. Empty when a control around it carries the name. */
   label: string;
   className?: string;
 }
@@ -40,8 +40,9 @@ export function ThumbnailView({ thumbnail, color, size, label, className }: Thum
   return (
     <canvas
       ref={ref}
-      role="img"
-      aria-label={label}
+      role={label ? "img" : undefined}
+      aria-hidden={label ? undefined : true}
+      aria-label={label || undefined}
       className={cx("block shrink-0 rounded-sm", className)}
       style={{ width: size, height: size }}
     />

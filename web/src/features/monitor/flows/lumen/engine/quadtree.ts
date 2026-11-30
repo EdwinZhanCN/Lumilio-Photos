@@ -139,7 +139,10 @@ export class QuadTree {
     const items = node.items!;
     node.items = null;
     for (const index of items) {
-      this.insertInto(node.kids[this.quadrant(node, this.store.xs[index], this.store.ys[index])], index);
+      this.insertInto(
+        node.kids[this.quadrant(node, this.store.xs[index], this.store.ys[index])],
+        index,
+      );
     }
   }
 
@@ -200,7 +203,11 @@ export class QuadTree {
     const { xs, ys } = this.store;
     const walk = (node: QNode) => {
       if (node.count === 0 || !intersects(node, rect)) return;
-      if (cellWorld > 0 && node.size <= cellWorld) {
+      // A leaf of a few assets just over the cell size is drawn as one cell too.
+      const small =
+        node.size <= cellWorld ||
+        (node.kids === null && node.count > 1 && node.size <= cellWorld * 2);
+      if (cellWorld > 0 && small) {
         onCell(node);
         return;
       }

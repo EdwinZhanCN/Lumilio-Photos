@@ -41,7 +41,10 @@ function RunDetail({ run }: { run: RepositoryScanRunDTO }) {
           label: t("storagePanel.verificationHistory.fieldSeen", "Items seen"),
           value: number(run.seen),
         },
-        { label: t("storagePanel.verificationHistory.fieldNew", "New"), value: number(run.new_entries) },
+        {
+          label: t("storagePanel.verificationHistory.fieldNew", "New"),
+          value: number(run.new_entries),
+        },
         {
           label: t("storagePanel.verificationHistory.fieldChanged", "Changed"),
           value: number(run.changed),

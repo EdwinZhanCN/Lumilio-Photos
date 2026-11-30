@@ -12,6 +12,7 @@ import {
   Trash2,
   XCircle,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Button, MenuItem, MenuSeparator } from "@lumilio/ui";
 import { removeMissingLabel, emptyTrashLabel } from "@/lib/assets/lifecycleCopy";
@@ -98,7 +99,7 @@ export function RepositoryMenuItems({ row, onCommand, nativeHostAvailable }: Pro
   const allows = (action: (typeof row.actions)[number]) => row.actions.includes(action);
   const item = (
     command: RepositoryCommand,
-    icon: React.ReactNode,
+    icon: ReactNode,
     label: string,
     options?: { danger?: boolean },
   ) => (
@@ -140,13 +141,25 @@ export function RepositoryMenuItems({ row, onCommand, nativeHostAvailable }: Pro
         <MapPin aria-hidden />,
         t("storagePanel.action.rebuild", "Rebuild location"),
       )}
-      {item("recovery", <Archive aria-hidden />, t("storagePanel.action.recovery", "Recovery inventory"))}
+      {item(
+        "recovery",
+        <Archive aria-hidden />,
+        t("storagePanel.action.recovery", "Recovery inventory"),
+      )}
       {nativeHostAvailable && allows("reconnect")
-        ? item("locate", <FolderSearch aria-hidden />, t("storagePanel.action.reconnect", "Reconnect"))
+        ? item(
+            "locate",
+            <FolderSearch aria-hidden />,
+            t("storagePanel.action.reconnect", "Reconnect"),
+          )
         : null}
       <MenuSeparator />
       {allows("rename")
-        ? item("rename", <Pencil aria-hidden />, t("storagePanel.action.rename", "Rename Repository"))
+        ? item(
+            "rename",
+            <Pencil aria-hidden />,
+            t("storagePanel.action.rename", "Rename Repository"),
+          )
         : null}
       {item(
         "cloudSources",

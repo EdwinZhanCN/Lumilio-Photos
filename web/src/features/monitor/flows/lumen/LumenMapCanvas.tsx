@@ -1,9 +1,6 @@
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { useI18n } from "@/lib/i18n.tsx";
-import type {
-  LumenMapAsset,
-  LumenMapState,
-} from "../../model/lumenMap";
+import type { LumenMapAsset, LumenMapState } from "../../model/lumenMap";
 import { MapEngine } from "./engine/MapEngine";
 import { createCanvas2dRenderer } from "./render/canvas2d";
 
@@ -44,7 +41,8 @@ export function LumenMapCanvas({
   const callbacks = useRef({ onSelect, waiting: (count: number) => String(count) });
   callbacks.current = {
     onSelect,
-    waiting: (count: number) => t("monitor.lumen.map.waiting", { count, defaultValue: "Not yet understood {{count}}" }),
+    waiting: (count: number) =>
+      t("monitor.lumen.map.waiting", { count, defaultValue: "Not yet understood {{count}}" }),
   };
 
   // The engine lives as long as the canvas.
@@ -121,7 +119,8 @@ export function LumenMapCanvas({
       pinch = 0;
     };
     const onLeave = (event: PointerEvent) => {
-      if (event.pointerType === "mouse" && !pointers.has(event.pointerId)) engine.setHover(null, null);
+      if (event.pointerType === "mouse" && !pointers.has(event.pointerId))
+        engine.setHover(null, null);
     };
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();

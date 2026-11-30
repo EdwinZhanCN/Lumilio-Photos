@@ -136,7 +136,9 @@ export default function StorageLocationSection({
         <CapacityBar
           used={facts.usedBytes ?? 0}
           total={facts.totalBytes ?? 0}
-          aria-label={t("storagePanel.capacityBar", "Space used in {{name}}", { name: displayName })}
+          aria-label={t("storagePanel.capacityBar", "Space used in {{name}}", {
+            name: displayName,
+          })}
         />
       ) : null}
       <SpecStrip
@@ -150,7 +152,12 @@ export default function StorageLocationSection({
   );
 
   return (
-    <Group aria-label={displayName} columns={columns} nameLabel={t("storagePanel.column.name", "Repository")} lead={lead}>
+    <Group
+      aria-label={displayName}
+      columns={columns}
+      nameLabel={t("storagePanel.column.name", "Repository")}
+      lead={lead}
+    >
       {group.repositories.length === 0 ? (
         <div role="row" className="px-3.5 py-3 sm:col-span-full">
           <p role="cell" className="text-caption text-fg-muted">

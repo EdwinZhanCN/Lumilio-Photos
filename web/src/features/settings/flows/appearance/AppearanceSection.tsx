@@ -76,7 +76,7 @@ export default function AppearanceSection() {
             action={
               <Select
                 aria-label={regionLabel}
-                className="w-56"
+                className="w-40 sm:w-56"
                 value={region}
                 onValueChange={(next) => setRegion(next === "china" ? "china" : "other")}
                 options={[

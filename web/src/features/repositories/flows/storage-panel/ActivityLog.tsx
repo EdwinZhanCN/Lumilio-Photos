@@ -26,7 +26,10 @@ export default function ActivityLog({ view }: { view: StorageView }) {
 
   const names = useMemo(() => {
     const byId = new Map<string, string>();
-    const repositories = [...view.locations.flatMap((group) => group.repositories), ...view.unlinked];
+    const repositories = [
+      ...view.locations.flatMap((group) => group.repositories),
+      ...view.unlinked,
+    ];
     for (const row of repositories) {
       byId.set(
         row.id,

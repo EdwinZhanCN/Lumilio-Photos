@@ -1,3 +1,4 @@
+import "@/styles/App.css";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vite-plus/test";
 import { http, HttpResponse, worker } from "@test/msw";
@@ -67,9 +68,15 @@ describe("Utilities", () => {
   it("draws a dash instead of a count while the Server has not answered", async () => {
     worker.use(
       http.get("*/api/v1/storage/targets", () => HttpResponse.json({ targets: [] })),
-      http.get("*/api/v1/duplicates/summary", () => new HttpResponse(null, { status: 500 })),
-      http.get("*/api/v1/share-links", () => new HttpResponse(null, { status: 500 })),
-      http.get("*/api/v1/assets/tag-summaries", () => new HttpResponse(null, { status: 500 })),
+      http.get("*/api/v1/duplicates/summary", () =>
+        HttpResponse.json({ title: "Failed" }, { status: 500 }),
+      ),
+      http.get("*/api/v1/share-links", () =>
+        HttpResponse.json({ title: "Failed" }, { status: 500 }),
+      ),
+      http.get("*/api/v1/assets/tag-summaries", () =>
+        HttpResponse.json({ title: "Failed" }, { status: 500 }),
+      ),
     );
 
     const screen = await renderUtilities();

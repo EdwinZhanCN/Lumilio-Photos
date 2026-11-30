@@ -50,7 +50,10 @@ export default function RepositoryInspector({ repository, displayName }: Props) 
   const items: DefinitionListItem[] = [
     { label: t("storagePanel.inspector.repository", "Repository"), value: displayName },
     { label: t("storagePanel.inspector.storage", "Storage"), value: storageName },
-    { label: t("storagePanel.inspector.filesystem", "Filesystem"), value: repository.filesystem || null },
+    {
+      label: t("storagePanel.inspector.filesystem", "Filesystem"),
+      value: repository.filesystem || null,
+    },
     {
       label: t("storagePanel.inspector.available", "Capacity"),
       value: repository.capacity?.capacityKnown
@@ -64,7 +67,10 @@ export default function RepositoryInspector({ repository, displayName }: Props) 
       label: t("storagePanel.inspector.state", "State"),
       value: storageStateLabel(t, repository.state),
     },
-    { label: t("storagePanel.inspector.assets", "Assets"), value: repository.assetCount.toLocaleString() },
+    {
+      label: t("storagePanel.inspector.assets", "Assets"),
+      value: repository.assetCount.toLocaleString(),
+    },
     {
       label: t("storagePanel.inspector.verification", "Scan"),
       value: verificationLabel(t, repository.verification),

@@ -40,7 +40,7 @@ function AppShellContent(): ReactNode {
     <div className="grid h-dvh grid-cols-1 bg-bg lg:grid-cols-[220px_minmax(0,1fr)]">
       {narrow ? (
         <Drawer open={menuOpen} onOpenChange={setMenuOpen} side="left" title={t("app.name")}>
-          <div className="-mx-4 -mb-4 h-full">
+          <div className="-mx-4 -mb-4 h-[calc(100%+1rem)] pt-1">
             <SideBar withBrand={false} />
           </div>
         </Drawer>

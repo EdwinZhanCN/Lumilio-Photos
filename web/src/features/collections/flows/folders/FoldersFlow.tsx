@@ -31,7 +31,7 @@ function FolderNode({ folder, depth }: { folder: FolderSummary; depth: number })
         leading={
           <div className="flex items-center" style={{ paddingLeft: depth * INDENT_PX }}>
             <IconButton
-              className="relative"
+              className="relative z-10"
               size="sm"
               variant="ghost"
               aria-expanded={open}

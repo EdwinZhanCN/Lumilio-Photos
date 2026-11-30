@@ -390,7 +390,10 @@ export default function AddRepositoryModal({
             <Disclosure
               open={folderOpen || directoryNameError !== null}
               onOpenChange={setFolderOpen}
-              title={t("manage.repositories.createWizard.advancedFolder", "Advanced: storage folder")}
+              title={t(
+                "manage.repositories.createWizard.advancedFolder",
+                "Advanced: storage folder",
+              )}
             >
               <div className="flex flex-col gap-3 pt-2">
                 <Field
@@ -412,7 +415,10 @@ export default function AddRepositoryModal({
                       setDirectoryName(event.target.value);
                       setDirectoryNameCustomized(true);
                     }}
-                    placeholder={t("manage.repositories.createDirectoryPlaceholder", "family-media")}
+                    placeholder={t(
+                      "manage.repositories.createDirectoryPlaceholder",
+                      "family-media",
+                    )}
                     disabled={submitting}
                     className="font-mono"
                   />
@@ -421,7 +427,10 @@ export default function AddRepositoryModal({
                   <div
                     className="flex flex-wrap gap-2"
                     role="group"
-                    aria-label={t("manage.repositories.candidates.emptyWritable", "Empty and writable")}
+                    aria-label={t(
+                      "manage.repositories.candidates.emptyWritable",
+                      "Empty and writable",
+                    )}
                   >
                     {creatableCandidates.map((candidate) => (
                       <Button
@@ -463,7 +472,10 @@ export default function AddRepositoryModal({
                 {t("manage.repositories.storageLocationEmpty", "No writable location")}
               </p>
             ) : (
-              <Field label={t("manage.repositories.storageLocationLabel", "Storage Location")} required>
+              <Field
+                label={t("manage.repositories.storageLocationLabel", "Storage Location")}
+                required
+              >
                 {locationOptions.length <= 5 ? (
                   <RadioGroup
                     value={storageLocationId}
@@ -509,7 +521,10 @@ export default function AddRepositoryModal({
             ) : null}
             {storageLocationsQuery.isError ? (
               <Alert tone="danger">
-                {t("manage.repositories.storageLocationError", "Storage Locations are unavailable.")}
+                {t(
+                  "manage.repositories.storageLocationError",
+                  "Storage Locations are unavailable.",
+                )}
               </Alert>
             ) : null}
           </>
@@ -568,7 +583,10 @@ export default function AddRepositoryModal({
                 {localizeAPIProblem(
                   assessmentQuery.error,
                   t,
-                  t("manage.repositories.review.failed", "The storage target could not be reviewed."),
+                  t(
+                    "manage.repositories.review.failed",
+                    "The storage target could not be reviewed.",
+                  ),
                 )}
               </Alert>
             ) : null}

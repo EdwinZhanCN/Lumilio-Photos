@@ -137,7 +137,7 @@ export function ProfileSection({ onViewPermissions }: ProfileSectionProps) {
           action={
             <Input
               size="sm"
-              className="w-56"
+              className="w-40 sm:w-56"
               aria-label={nameLabel}
               value={displayName}
               maxLength={DISPLAY_NAME_MAX_LENGTH}

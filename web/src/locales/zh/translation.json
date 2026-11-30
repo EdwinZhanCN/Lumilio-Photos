@@ -1547,7 +1547,7 @@
         "description": "选择已配置默认存储位置的直接子目录。不能提交任意服务器路径。",
         "empty": "默认存储位置中没有直接子文件夹。",
         "emptyWritable": "空且可写",
-        "found": "",
+        "found": "由你的创建操作找到",
         "identityError": "身份已经注册",
         "invalidMarker": "资源库标记无效",
         "mountPoint": "已挂载",
@@ -1581,7 +1581,7 @@
       "createNameRequired": "请输入资源库名称。",
       "createNameTooManyBytes": "名称的 UTF-8 编码不能超过 240 字节。",
       "createNameTooManyCharacters": "名称不能超过 80 个字符。",
-      "createRiskConfirmationDescription": "Lumilio 已审查此确切目标。请仅为本次操作确认下列风险；磁盘或文件夹发生变化时会再次询问。",
+      "createRiskConfirmationDescription": "Lumilio 已检查这个具体的目标。仅针对本次操作确认上面的风险；磁盘或文件夹发生变化时会再次询问。",
       "createRiskConfirmationTitle": "确认存储风险",
       "createSubmit": "创建资源库",
       "createSuccess": "已添加 {{name}}。",
@@ -1632,7 +1632,7 @@
         "unknownActor": "未知管理员",
         "updateLocation": "作为移动后的原件使用",
         "waiting": "正在等待 Desktop 批准",
-        "waitingHint": "打开 Desktop 设置 → 存储，在本机检查此请求并选择文件夹。"
+        "waitingHint": "打开 Desktop 设置并选择存储，检查此请求，然后在本机选择文件夹。"
       },
       "identityErrorBadge": "资源库身份不匹配",
       "locationRebuildFailed": "无法加入位置重建队列。",
@@ -1646,7 +1646,7 @@
       "rebuildEvents": "重建活动",
       "rebuildPeople": "重建人物",
       "recoveryRequiredBadge": "需要恢复",
-      "removeAction": "从流明集中移除",
+      "removeAction": "移除 {{name}}",
       "removeAlbumCount": "受影响的相册",
       "removeAssetCount": "目录中的资产",
       "removeCatalogBytes": "目录记录的媒体大小",
@@ -1657,7 +1657,7 @@
       "removeSafetyWarning": "磁盘中的文件将保留，连同其评分、喜欢和标签，重新打开此资源库时会恢复。相册、人物、事件和分享链接只保存在流明集目录中，不会恢复。",
       "removeSuccess": "已从流明集中移除“{{name}}”。磁盘中的文件已保留。",
       "removeTaskCount": "排队中或活动任务",
-      "removeTitle": "从流明集中移除",
+      "removeTitle": "从 Lumilio 移除 {{name}}？",
       "renameFailed": "无法重命名资源库。",
       "renameLabel": "显示名称",
       "renameSubmit": "保存名称",
@@ -1682,15 +1682,15 @@
       "scanQueued": "已为 {{name}} 加入扫描队列。扫描运行时，你仍可继续使用流明集。",
       "storageLocationEmpty": "没有可写的位置",
       "storageLocationError": "无法获取存储位置。",
-      "storageLocationFolder": "",
+      "storageLocationFolder": "文件夹",
       "storageLocationHint": "一个存储位置可以容纳多个资源库；请在 Desktop 控制面板中授权外部存储位置。",
       "storageLocationLabel": "存储位置",
-      "storageLocationRemove": "移除",
-      "storageLocationRemoveConfirmation": "从流明集中移除“{{name}}”？其目录、.lumilioroot 标记和磁盘中的全部文件都会保留。",
+      "storageLocationRemove": "移除 {{name}}",
+      "storageLocationRemoveConfirmation": "它的文件夹、.lumilioroot 标记和磁盘上的所有文件都会保留。",
       "storageLocationRemoved": "已从流明集中移除存储位置。",
       "storageLocationRemoveFailed": "无法移除存储位置。",
-      "storageLocationRemoveTitle": "移除存储位置",
-      "storageLocationRepositories": "",
+      "storageLocationRemoveTitle": "移除存储位置 {{name}}？",
+      "storageLocationRepositories": "资源库",
       "storageLocationRepositoryCount_one": "{{count}} 个资源库",
       "storageLocationRepositoryCount_other": "{{count}} 个资源库",
       "storageStrategy": {
@@ -1789,6 +1789,86 @@
       "queue": "队列",
       "remaining": "剩余",
       "review_other": "查看 {{count}} 个错误"
+    },
+    "lumen": {
+      "asset": {
+        "back": "返回概览",
+        "beside": "相邻",
+        "faces": "人物",
+        "noDetail": "Lumen 尚未识别出此资源的任何内容。",
+        "species": "物种",
+        "subject": "主题",
+        "text": "文字",
+        "unnamed": "资源"
+      },
+      "attention": {
+        "incompatible": "{{node}} 与此服务器不兼容。",
+        "unavailable": "{{node}} 不可用。"
+      },
+      "chips": {
+        "label": "主题"
+      },
+      "coverage": {
+        "error": "无法读取覆盖率，将每隔几秒重试。",
+        "label": "已理解",
+        "noNode": "没有已连接的节点提供此能力。",
+        "numbers": "{{understood}} 个，共 {{total}} 个",
+        "reindex": "重建索引",
+        "reindexNamed": "重建{{capability}}索引"
+      },
+      "map": {
+        "label": "语义地图。含义相近的资源彼此靠近。",
+        "labelUnavailable": "语义地图，暂不可用。",
+        "waiting_other": "尚未理解 {{count}}"
+      },
+      "nodes": {
+        "error": "无法读取节点。",
+        "label": "节点",
+        "none": "暂无已连接的节点。",
+        "rate": "每分钟 {{value}} 个"
+      },
+      "panel": {
+        "label": "Lumen 概况"
+      },
+      "preview": {
+        "read": "让 Lumen 开始阅读"
+      },
+      "reindex": {
+        "all_other": "Lumen 将重新处理全部 {{count}} 个资源。",
+        "confirm": "开始重建索引",
+        "disabled": "以下能力在设置中已关闭：{{names}}。",
+        "everything": "重新处理所有资源，而不仅是缺失的",
+        "failed": "无法开始重建索引，请重试。",
+        "missing_other": "Lumen 将处理尚未理解的 {{count}} 个资源。",
+        "queued_other": "已有 {{count}} 个重建索引任务在队列中。",
+        "title": "重建索引：{{capability}}"
+      },
+      "search": {
+        "label": "搜索主题",
+        "noMatch": "没有匹配的主题。",
+        "placeholder": "搜索主题"
+      },
+      "status": {
+        "allUnderstood_other": "全部 {{count}} 个资源都已理解。",
+        "empty": "还没有可供 Lumen 处理的资源。",
+        "error": "无法确认 Lumen 已处理的进度。",
+        "loading": "正在确认 Lumen 的处理进度。",
+        "mapUnavailable": "地图所需的位置数据，服务器暂未提供。",
+        "noNode": "没有已连接的 Lumen 节点。其他功能无需节点也能使用。",
+        "noSemantic": "已连接的 Lumen 节点都不提供图像语义分析，因此资源尚未被处理。",
+        "progress_other": "已理解 {{understood}} 个，共 {{count}} 个资源。",
+        "reading_other": "Lumen 正在处理。已理解 {{understood}} 个，共 {{count}} 个资源。"
+      },
+      "subject": {
+        "choose": "选择一个主题，即可重命名或隐藏其名称。",
+        "hide": "隐藏名称",
+        "label": "主题",
+        "nameEmpty": "名称不能为空。",
+        "nameLabel": "主题名称",
+        "rename": "重命名",
+        "show": "显示名称",
+        "unavailable": "服务器提供地图后，即可重命名或隐藏主题。"
+      }
     },
     "ml": {
       "bioAlbumCoverage": "生物图鉴相册覆盖率",
@@ -2345,6 +2425,7 @@
       "versionDescription": "此页面所属的 Lumilio Photos 版本。",
       "versionLabel": "版本",
       "versionTitle": "版本",
+      "versionUnknown": "服务器未提供版本信息。",
       "viewLicense": "查看许可证",
       "viewNotices": "查看声明"
     },
@@ -2569,8 +2650,8 @@
       "appearance": "外观",
       "assistant": "助手",
       "cloudImport": "云导入",
-      "library": "内容",
       "lumen": "Lumen 智能",
+      "media": "媒体",
       "personal": "个人",
       "processing": "处理",
       "server": "服务器",
@@ -2860,7 +2941,7 @@
       "addRepository": "添加资源库",
       "cancelVerification": "取消扫描",
       "cloudSources": "云来源",
-      "details": "",
+      "details": "详情",
       "detectDuplicates": "检测重复项",
       "rebuild": "重建位置",
       "reconnect": "重新连接",
@@ -2869,7 +2950,7 @@
       "remove": "从流明集中移除",
       "removeLocation": "移除存储位置",
       "rename": "重命名资源库",
-      "reviewMissing": "",
+      "reviewMissing": "查看缺失项",
       "scan": "立即扫描",
       "stacks": "检测堆叠",
       "supportBundle": "下载支持包",
@@ -2883,58 +2964,65 @@
     },
     "actionsFor": "{{name}} 的操作",
     "activity": {
-      "adoptPrimaryRepository": "",
-      "adoptPrimaryRepositoryPlain": "",
-      "authorizeStorageLocation": "",
-      "authorizeStorageLocationPlain": "",
-      "createRepository": "",
-      "createRepositoryPlain": "",
-      "createStorageLocation": "",
-      "createStorageLocationPlain": "",
-      "emptyTrash": "",
-      "failed": "",
-      "label": "",
-      "openRepository": "",
-      "openRepositoryPlain": "",
-      "reconnectRepository": "",
-      "reconnectRepositoryPlain": "",
-      "reconnectStorageLocation": "",
-      "reconnectStorageLocationPlain": "",
-      "recoveryItemDeleted": "",
-      "refused": "",
-      "registerRepositoryCopy": "",
-      "registerRepositoryCopyPlain": "",
-      "removeMissing": "",
-      "removeRepository": "",
-      "removeRepositoryPlain": "",
-      "removeStorageLocation": "",
-      "removeStorageLocationPlain": "",
-      "renameRepository": "",
-      "renameRepositoryPlain": "",
-      "restoreAssets": "",
-      "showAll_other": "",
-      "showFewer": "",
-      "studioReassociated": "",
-      "switchDefaultStorageLocation": "",
-      "switchDefaultStorageLocationPlain": "",
-      "trashAssets": "",
-      "trashHoldReleased": "",
-      "unknown": "",
-      "updateRepositoryLocation": "",
-      "updateRepositoryLocationPlain": ""
+      "adoptPrimaryRepository": "接管了主资源库 {{name}}。",
+      "adoptPrimaryRepositoryPlain": "接管了主资源库。",
+      "authorizeStorageLocation": "授权了存储位置 {{name}}。",
+      "authorizeStorageLocationPlain": "授权了一个存储位置。",
+      "createRepository": "创建了资源库 {{name}}。",
+      "createRepositoryPlain": "创建了一个资源库。",
+      "createStorageLocation": "添加了存储位置 {{name}}。",
+      "createStorageLocationPlain": "添加了一个存储位置。",
+      "description": "发生了哪些变化，用平实的话说明。",
+      "emptyTrash": "永久删除了回收站中的文件。",
+      "failed": "失败",
+      "label": "动态",
+      "openRepository": "打开了现有资源库 {{name}}。",
+      "openRepositoryPlain": "打开了一个现有资源库。",
+      "reconnectRepository": "重新连接了资源库 {{name}}。",
+      "reconnectRepositoryPlain": "重新连接了一个资源库。",
+      "reconnectStorageLocation": "重新连接了存储位置 {{name}}。",
+      "reconnectStorageLocationPlain": "重新连接了一个存储位置。",
+      "recoveryItemDeleted": "从恢复清单中删除了一个保留的文件。",
+      "refused": "已拒绝",
+      "registerRepositoryCopy": "将 {{name}} 添加为独立的资源库。",
+      "registerRepositoryCopyPlain": "将一个文件夹添加为独立的资源库。",
+      "removeMissing": "移除了缺失项。",
+      "removeRepository": "从 Lumilio 移除了资源库 {{name}}。",
+      "removeRepositoryPlain": "从 Lumilio 移除了一个资源库。",
+      "removeStorageLocation": "移除了存储位置 {{name}}。",
+      "removeStorageLocationPlain": "移除了一个存储位置。",
+      "renameRepository": "将一个资源库重命名为 {{name}}。",
+      "renameRepositoryPlain": "重命名了一个资源库。",
+      "restoreAssets": "从回收站恢复了资源。",
+      "showAll_other": "显示全部 {{count}} 条",
+      "showFewer": "收起",
+      "studioReassociated": "将一份 Studio 编辑重新关联到它的资源。",
+      "switchDefaultStorageLocation": "将默认存储位置改为 {{name}}。",
+      "switchDefaultStorageLocationPlain": "更改了默认存储位置。",
+      "trashAssets": "将资源移入了回收站。",
+      "trashHoldReleased": "释放了回收站中被保留的文件。",
+      "unknown": "记录了一次存储变更。",
+      "updateRepositoryLocation": "更新了资源库 {{name}} 的文件夹。",
+      "updateRepositoryLocationPlain": "更新了一个资源库的文件夹。"
     },
     "attention": {
-      "generic": "",
-      "identityError": "",
-      "identityErrorHint": "",
-      "lowSpace": "",
-      "lowSpaceHint": "",
-      "offline": "",
-      "offlineHint": "",
-      "readOnly": "",
-      "readOnlyHint": "",
-      "recoveryRequired": "",
-      "recoveryRequiredHint": ""
+      "generic": "{{name}} 需要处理。",
+      "identityError": "{{name}} 与其注册信息不一致。",
+      "identityErrorHint": "它的文件夹中是另一个身份，与已注册的不同。未做任何更改。",
+      "locationUnreachable": "{{name}} 无法访问。",
+      "locationUnreachableHint": "找不到它的文件夹。磁盘上的文件不受影响。",
+      "lowSpace": "{{name}} 的空间不足。",
+      "lowSpaceHint": "在有足够空间之前，新的导入已暂停。",
+      "missing_other": "{{name}} 有 {{count}} 个缺失的资源。",
+      "missingHint": "它们在上次扫描时存在，现在已不在磁盘上。它们的详情仍会保留。",
+      "offline": "{{name}} 已离线。",
+      "offlineHint": "无法访问它的文件夹。磁盘上的文件不受影响。",
+      "readOnly": "{{name}} 是只读的。",
+      "readOnlyHint": "无法写入它的文件夹，因此新的导入会被拒绝。",
+      "reconnect": "重新连接",
+      "recoveryRequired": "{{name}} 需要你做出恢复决定。",
+      "recoveryRequiredHint": "来自早先注册的文件正等待你决定保留还是删除。",
+      "reviewRecovery": "查看恢复项"
     },
     "audit": {
       "empty": "尚无生命周期操作记录。",
@@ -2946,36 +3034,39 @@
     "cancelVerificationFailed": "无法取消扫描。",
     "cancelVerificationSuccess": "已为 {{name}} 请求取消扫描。",
     "capacity": {
-      "free": "",
-      "total": "",
-      "used": ""
+      "free": "可用",
+      "total": "总计",
+      "used": "已用"
     },
-    "capacityBar": "",
-    "capacityUnknownShort": "当前无法获取容量信息。",
+    "capacityBar": "{{name}} 的已用空间",
     "capacityValue": "{{available}} 可用 / 共 {{total}}",
     "column": {
       "assets": "资产",
-      "lastScan": "",
+      "lastScan": "上次扫描",
       "name": "资源库"
     },
     "details": {
-      "description": ""
+      "description": "此资源库在何处被测量，以及服务器对它允许哪些操作。"
     },
     "detectDuplicatesCompleted": "已在 {{name}} 完成重复扫描：发现 {{groups}} 组。",
     "detectDuplicatesFailed": "无法完成重复检测。",
+    "empty": {
+      "sentence": "添加一个资源库，选择原始文件存放的位置。",
+      "title": "还没有资源库"
+    },
     "emptyLocationFacts": "已注册的存储位置，尚无资源库。移除注册仅取消登记，不会删除磁盘上的任何内容。",
     "inspector": {
       "assets": "资产",
       "available": "容量",
-      "filesystem": "",
+      "filesystem": "文件系统",
       "mountPath": "挂载点",
       "recovery": "恢复",
       "recoveryItems_other": "{{count}} 个文件等待决定",
       "repository": "资源库",
       "state": "状态",
       "storage": "存储",
-      "trashHeld": "",
-      "trashSize": "",
+      "trashHeld": "回收站中保留的文件",
+      "trashSize": "回收站大小",
       "verification": "扫描",
       "withheld": "{{action}}已被暂停"
     },
@@ -2983,10 +3074,20 @@
       "external": "外部"
     },
     "lastScan": {
-      "never": ""
+      "never": "从未"
+    },
+    "lifecycle": {
+      "emptyTrashConfirm": "清空 {{name}} 的回收站",
+      "emptyTrashTitle": "清空 {{name}} 的回收站？",
+      "removeMissingConfirm": "移除 {{name}} 的缺失项",
+      "removeMissingTitle": "移除 {{name}} 的缺失项？"
     },
     "loadFailed": "无法加载存储视图。",
     "locationActions": "{{name}} 的操作",
+    "locations": {
+      "description": "原始文件存放的位置。Lumilio 从不移动或改动它们。",
+      "label": "存储位置"
+    },
     "maintenance": "维护",
     "moreActions": "更多存储操作",
     "pendingHostActions_other": "有 {{count}} 个存储请求正在等待桌面应用批准。",
@@ -3003,15 +3104,15 @@
         "unknown": "未知文件"
       },
       "column": {
-        "file": "",
-        "kept": "",
-        "size": ""
+        "file": "文件",
+        "kept": "保留方式",
+        "size": "大小"
       },
-      "confirmDelete": "删除文件",
+      "confirmDelete": "删除 {{name}}",
       "deleted": "已删除 {{name}}。",
       "deleteItem": "删除 {{name}}",
-      "deleteTitle": "",
-      "deleteWarning": "要从磁盘中删除 {{name}} 吗？此操作无法撤销。如果你可能还需要它，请先导出。",
+      "deleteTitle": "从磁盘删除 {{name}}？",
+      "deleteWarning": "此操作无法撤销。如果你以后可能还需要它，请先导出。",
       "disposition": {
         "ambiguous": "需要审核",
         "deleted": "已删除",
@@ -3024,30 +3125,30 @@
       "export": "导出",
       "exportItem": "导出 {{name}}",
       "heldTrash": "回收站中保留",
-      "heldTrashValue_other": "{{count}} 个文件 · 在回收站中决定",
+      "heldTrashValue_other": "{{count}} 个文件，请在回收站中决定",
       "intro": "{{name}} 从先前的登记中带来的文件。在你做出决定之前，这里的内容不会被删除或过期。",
       "loadFailed": "无法加载恢复清单。",
       "none": "无",
-      "receipt": "",
-      "receiptNumbered": "",
+      "receipt": "回执",
+      "receiptNumbered": "回执 {{number}}",
       "title": "恢复清单"
     },
     "removeBlocked": "请先移除其下的资源库。",
     "scanMode": {
-      "manual": "",
-      "periodic": "",
-      "settle": "",
-      "startup": "",
-      "watcher": ""
+      "manual": "由你发起",
+      "periodic": "按计划",
+      "settle": "变更稳定之后",
+      "startup": "启动时",
+      "watcher": "发现了变更"
     },
     "scanStatus": {
-      "cancelled": "",
-      "completed": "",
-      "failed": "",
-      "offline": "",
-      "queued": "",
-      "sweeping": "",
-      "walking": ""
+      "cancelled": "已取消",
+      "completed": "已完成",
+      "failed": "失败",
+      "offline": "已停止，资源库当时处于离线状态",
+      "queued": "排队中",
+      "sweeping": "正在检查缺失的文件",
+      "walking": "正在读取文件夹"
     },
     "state": {
       "available": "可用",
@@ -3061,14 +3162,22 @@
       "recoveryRequired": "需要恢复",
       "scanning": "正在扫描"
     },
+    "status": {
+      "assetsMissing_other": "有 {{count}} 个资源缺失。",
+      "checked": "{{time}}检查。",
+      "checking": "正在检查存储。",
+      "locationsUnreachable_other": "{{count}} 个存储位置无法访问。",
+      "none": "还没有注册任何存储位置。",
+      "reachable": "所有存储均可访问。",
+      "reachableWithFree": "所有存储均可访问，可用空间 {{free}}。",
+      "repositoriesNeedAttention_other": "{{count}} 个资源库需要处理。",
+      "repositoriesOffline_other": "{{count}} 个资源库已离线。",
+      "unknown": "无法检查存储。"
+    },
     "storage": {
       "system": "内置存储",
       "unknown": "未识别存储"
     },
-    "summaryAttention_other": "{{count}} 项需要处理",
-    "summaryLocations_other": "{{count}} 个存储位置",
-    "summaryObserved": "实测于 {{time}}",
-    "summaryRepositories_other": "{{count}} 个资源库",
     "technical": {
       "caseBehavior": "大小写行为",
       "caseInsensitive": "不区分大小写",
@@ -3079,7 +3188,6 @@
       "mount": "挂载"
     },
     "title": "存储",
-    "trashHeld_other": "{{count}} 个保留",
     "unlinked": {
       "description": "它们的存储位置未在此注册。文件未被改动；重新连接或定位后即可恢复访问。",
       "title": "没有存储位置的资源库"
@@ -3104,9 +3212,6 @@
       "loadFailed": "无法加载扫描历史。",
       "selectRun": "选择一次扫描以查看详情。",
       "title": "扫描历史"
-    },
-    "view": {
-      "history": "历史"
     }
   },
   "studio": {

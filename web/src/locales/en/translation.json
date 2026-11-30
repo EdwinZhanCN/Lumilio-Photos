@@ -1599,7 +1599,7 @@
       "createNameRequired": "Enter a Repository name.",
       "createNameTooManyBytes": "The name cannot exceed 240 UTF-8 bytes.",
       "createNameTooManyCharacters": "The name cannot exceed 80 characters.",
-      "createRiskConfirmationDescription": "Lumilio reviewed this exact target. Acknowledge the risks below for this action only; a changed disk or folder asks again.",
+      "createRiskConfirmationDescription": "Lumilio reviewed this exact target. Acknowledge the risks above for this action only; a changed disk or folder asks again.",
       "createRiskConfirmationTitle": "Acknowledge storage risks",
       "createSubmit": "Create Repository",
       "createSuccess": "{{name}} was added.",
@@ -1650,7 +1650,7 @@
         "unknownActor": "Unknown administrator",
         "updateLocation": "Use as moved original",
         "waiting": "Waiting for Desktop approval",
-        "waitingHint": "Open Desktop Settings → Storage, review this request, then choose a folder locally."
+        "waitingHint": "Open Desktop Settings and choose Storage, review this request, then choose a folder locally."
       },
       "identityErrorBadge": "Repository identity mismatch",
       "locationRebuildFailed": "Location rebuild could not be queued.",
@@ -1664,7 +1664,7 @@
       "rebuildEvents": "Rebuild events",
       "rebuildPeople": "Rebuild people",
       "recoveryRequiredBadge": "Recovery required",
-      "removeAction": "Remove from Lumilio",
+      "removeAction": "Remove {{name}}",
       "removeAlbumCount": "Affected albums",
       "removeAssetCount": "Catalog assets",
       "removeCatalogBytes": "Cataloged media size",
@@ -1675,7 +1675,7 @@
       "removeSafetyWarning": "Files on disk will be preserved, with their ratings, likes and tags, which come back if you reopen this Repository. Albums, People, Events and share links live only in the Lumilio catalog and do not come back.",
       "removeSuccess": "Removed \"{{name}}\" from Lumilio. Files on disk were preserved.",
       "removeTaskCount": "Queued or active tasks",
-      "removeTitle": "Remove from Lumilio",
+      "removeTitle": "Remove {{name}} from Lumilio?",
       "renameFailed": "Repository could not be renamed.",
       "renameLabel": "Display name",
       "renameSubmit": "Save name",
@@ -1703,11 +1703,11 @@
       "storageLocationFolder": "Folder",
       "storageLocationHint": "A Storage Location can contain multiple Repositories. Authorize external Storage Locations in the Desktop Control Panel.",
       "storageLocationLabel": "Storage Location",
-      "storageLocationRemove": "Remove",
-      "storageLocationRemoveConfirmation": "Remove \"{{name}}\" from Lumilio? Its folder, .lumilioroot marker, and every file on disk will be preserved.",
+      "storageLocationRemove": "Remove {{name}}",
+      "storageLocationRemoveConfirmation": "Its folder, .lumilioroot marker, and every file on disk will be preserved.",
       "storageLocationRemoved": "Storage Location removed from Lumilio.",
       "storageLocationRemoveFailed": "Storage Location could not be removed.",
-      "storageLocationRemoveTitle": "Remove Storage Location",
+      "storageLocationRemoveTitle": "Remove the Storage Location {{name}}?",
       "storageLocationRepositories": "Repositories",
       "storageLocationRepositoryCount_one": "{{count}} Repository",
       "storageLocationRepositoryCount_other": "{{count}} Repositories",
@@ -1808,6 +1808,93 @@
       "remaining": "Remaining",
       "review_one": "Review {{count}} error",
       "review_other": "Review {{count}} errors"
+    },
+    "lumen": {
+      "asset": {
+        "back": "Back to summary",
+        "beside": "Sits beside",
+        "faces": "People",
+        "noDetail": "Lumen has no findings for this asset yet.",
+        "species": "Species",
+        "subject": "Subject",
+        "text": "Text",
+        "unnamed": "Asset"
+      },
+      "attention": {
+        "incompatible": "{{node}} is incompatible with this Server.",
+        "unavailable": "{{node}} is unavailable."
+      },
+      "chips": {
+        "label": "Subjects"
+      },
+      "coverage": {
+        "error": "Coverage could not be read. It is tried again every few seconds.",
+        "label": "Understood",
+        "noNode": "No connected node provides this.",
+        "numbers": "{{understood}} of {{total}}",
+        "reindex": "Reindex",
+        "reindexNamed": "Reindex {{capability}}"
+      },
+      "map": {
+        "label": "Map of meaning. Assets that mean the same sit together.",
+        "labelUnavailable": "Map of meaning. It is not available yet.",
+        "waiting_one": "Not yet understood {{count}}",
+        "waiting_other": "Not yet understood {{count}}"
+      },
+      "nodes": {
+        "error": "Nodes could not be read.",
+        "label": "Nodes",
+        "none": "None connected.",
+        "rate": "{{value}} a minute"
+      },
+      "panel": {
+        "label": "Lumen facts"
+      },
+      "preview": {
+        "read": "Let Lumen read them"
+      },
+      "reindex": {
+        "all_one": "Lumen will read the asset again.",
+        "all_other": "Lumen will read all {{count}} assets again.",
+        "confirm": "Start reindexing",
+        "disabled": "These capabilities are turned off in the settings: {{names}}.",
+        "everything": "Read every asset again, not only the missing ones",
+        "failed": "Reindexing could not be started. Try again.",
+        "missing_one": "Lumen will read the asset it has not read yet.",
+        "missing_other": "Lumen will read the {{count}} assets it has not read yet.",
+        "queued_one": "A reindex job is already queued.",
+        "queued_other": "{{count}} reindex jobs are already queued.",
+        "title": "Reindex {{capability}}"
+      },
+      "search": {
+        "label": "Search subjects",
+        "noMatch": "No subject matches that.",
+        "placeholder": "Search subjects"
+      },
+      "status": {
+        "allUnderstood_one": "The asset is understood.",
+        "allUnderstood_other": "All {{count}} assets are understood.",
+        "empty": "There are no assets for Lumen to read yet.",
+        "error": "What Lumen has read could not be checked.",
+        "loading": "Checking what Lumen has read.",
+        "mapUnavailable": "The map itself needs positions the Server does not provide yet.",
+        "noNode": "No Lumen node is connected. Everything else works without one.",
+        "noSemantic": "No connected Lumen node provides Image Semantic Analysis, so assets are not read.",
+        "progress_one": "{{understood}} of {{count}} asset is understood.",
+        "progress_other": "{{understood}} of {{count}} assets are understood.",
+        "reading_one": "Lumen is reading. {{understood}} of {{count}} asset is understood.",
+        "reading_other": "Lumen is reading. {{understood}} of {{count}} assets are understood."
+      },
+      "subject": {
+        "choose": "Choose a subject to rename it or hide its name.",
+        "hide": "Hide name",
+        "label": "Subject",
+        "nameEmpty": "A name cannot be empty.",
+        "nameLabel": "Subject name",
+        "rename": "Rename",
+        "show": "Show name",
+        "unavailable": "Subjects can be renamed or hidden once the Server provides the map."
+      }
     },
     "ml": {
       "bioAlbumCoverage": "Bio album species coverage",
@@ -2392,6 +2479,7 @@
       "versionDescription": "The build of Lumilio Photos this page belongs to.",
       "versionLabel": "Version",
       "versionTitle": "Version",
+      "versionUnknown": "Not reported by this server.",
       "viewLicense": "View license",
       "viewNotices": "View notices"
     },
@@ -2616,8 +2704,8 @@
       "appearance": "Appearance",
       "assistant": "Assistant",
       "cloudImport": "Cloud import",
-      "library": "Library",
       "lumen": "Lumen Intelligence",
+      "media": "Media",
       "personal": "Personal",
       "processing": "Processing",
       "server": "Server",
@@ -2942,6 +3030,7 @@
       "createRepositoryPlain": "Created a Repository.",
       "createStorageLocation": "Added the Storage Location {{name}}.",
       "createStorageLocationPlain": "Added a Storage Location.",
+      "description": "What changed, in plain words.",
       "emptyTrash": "Deleted trashed files permanently.",
       "failed": "Failed",
       "label": "Activity",
@@ -2979,19 +3068,26 @@
       "generic": "{{name}} needs attention.",
       "identityError": "{{name}} does not match its registration.",
       "identityErrorHint": "Its folder holds a different identity than the one registered. Nothing was changed.",
+      "locationUnreachable": "{{name}} is unreachable.",
+      "locationUnreachableHint": "Its folder cannot be found. Files on disk are untouched.",
       "lowSpace": "{{name}} is low on space.",
       "lowSpaceHint": "New imports are paused until there is room again.",
+      "missing_one": "{{name}} has {{count}} missing asset.",
+      "missing_other": "{{name}} has {{count}} missing assets.",
+      "missingHint": "They were present at the last scan and are no longer on disk. Their details are kept.",
       "offline": "{{name}} is offline.",
       "offlineHint": "Its folder cannot be reached. Files on disk are untouched.",
       "readOnly": "{{name}} is read-only.",
       "readOnlyHint": "Its folder cannot be written to, so new imports are refused.",
+      "reconnect": "Reconnect",
       "recoveryRequired": "{{name}} needs a recovery decision.",
-      "recoveryRequiredHint": "Files from an earlier registration are waiting for you to keep or delete them."
+      "recoveryRequiredHint": "Files from an earlier registration are waiting for you to keep or delete them.",
+      "reviewRecovery": "Review recovery"
     },
     "audit": {
       "empty": "No lifecycle actions have been recorded yet.",
       "loadFailed": "Lifecycle history could not be loaded.",
-      "time": "Time"
+      "time": "When"
     },
     "authorize": "Authorize Storage Location",
     "authorizeNativeOnly": "Authorizing a Storage Location requires the Lumilio desktop app.",
@@ -3003,7 +3099,6 @@
       "used": "Used"
     },
     "capacityBar": "Space used in {{name}}",
-    "capacityUnknownShort": "Capacity is unknown right now.",
     "capacityValue": "{{available}} available of {{total}}",
     "column": {
       "assets": "Assets",
@@ -3015,6 +3110,10 @@
     },
     "detectDuplicatesCompleted": "Duplicate scan finished for {{name}}: {{groups}} groups found.",
     "detectDuplicatesFailed": "Duplicate detection could not be completed.",
+    "empty": {
+      "sentence": "Add a Repository to choose where your original files live.",
+      "title": "No Repositories yet"
+    },
     "emptyLocationFacts": "Registered Storage Location with no Repositories. Detaching removes the registration only; nothing on disk is deleted.",
     "inspector": {
       "assets": "Assets",
@@ -3038,8 +3137,18 @@
     "lastScan": {
       "never": "Never"
     },
+    "lifecycle": {
+      "emptyTrashConfirm": "Empty trash of {{name}}",
+      "emptyTrashTitle": "Empty the trash of {{name}}?",
+      "removeMissingConfirm": "Remove missing items of {{name}}",
+      "removeMissingTitle": "Remove the missing items of {{name}}?"
+    },
     "loadFailed": "Storage view could not be loaded.",
     "locationActions": "Actions for {{name}}",
+    "locations": {
+      "description": "Where original files live. Lumilio never moves or alters them.",
+      "label": "Storage Locations"
+    },
     "maintenance": "Maintenance",
     "moreActions": "More storage actions",
     "pendingHostActions_one": "{{count}} storage request is waiting for approval in the Desktop app.",
@@ -3061,11 +3170,11 @@
         "kept": "Kept as",
         "size": "Size"
       },
-      "confirmDelete": "Delete file",
+      "confirmDelete": "Delete {{name}}",
       "deleted": "{{name}} was deleted.",
       "deleteItem": "Delete {{name}}",
       "deleteTitle": "Delete {{name}} from disk?",
-      "deleteWarning": "Delete {{name}} from disk? This cannot be undone. Export it first if you may still need it.",
+      "deleteWarning": "This cannot be undone. Export it first if you may still need it.",
       "disposition": {
         "ambiguous": "Needs review",
         "deleted": "Deleted",
@@ -3078,8 +3187,8 @@
       "export": "Export",
       "exportItem": "Export {{name}}",
       "heldTrash": "Held in Trash",
-      "heldTrashValue_one": "{{count}} files · decide in Trash",
-      "heldTrashValue_other": "{{count}} files · decide in Trash",
+      "heldTrashValue_one": "{{count}} file, decide in Trash",
+      "heldTrashValue_other": "{{count}} files, decide in Trash",
       "intro": "Files that {{name}} brought along from an earlier registration. Nothing here is deleted or expired until you decide.",
       "loadFailed": "The recovery inventory could not be loaded.",
       "none": "None",
@@ -3116,17 +3225,26 @@
       "recoveryRequired": "Recovery required",
       "scanning": "Scanning"
     },
+    "status": {
+      "assetsMissing_one": "{{count}} asset is missing.",
+      "assetsMissing_other": "{{count}} assets are missing.",
+      "checked": "Checked {{time}}.",
+      "checking": "Checking storage.",
+      "locationsUnreachable_one": "{{count}} Storage Location is unreachable.",
+      "locationsUnreachable_other": "{{count}} Storage Locations are unreachable.",
+      "none": "No Storage Location is registered yet.",
+      "reachable": "All storage is reachable.",
+      "reachableWithFree": "All storage is reachable, with {{free}} free.",
+      "repositoriesNeedAttention_one": "{{count}} Repository needs attention.",
+      "repositoriesNeedAttention_other": "{{count}} Repositories need attention.",
+      "repositoriesOffline_one": "{{count}} Repository is offline.",
+      "repositoriesOffline_other": "{{count}} Repositories are offline.",
+      "unknown": "Storage could not be checked."
+    },
     "storage": {
       "system": "Built-in storage",
       "unknown": "Storage not resolved"
     },
-    "summaryAttention_one": "{{count}} needs attention",
-    "summaryAttention_other": "{{count}} need attention",
-    "summaryLocations_one": "{{count}} Storage Location",
-    "summaryLocations_other": "{{count}} Storage Locations",
-    "summaryObserved": "measured at {{time}}",
-    "summaryRepositories_one": "{{count}} Repository",
-    "summaryRepositories_other": "{{count}} Repositories",
     "technical": {
       "caseBehavior": "Case behavior",
       "caseInsensitive": "Case-insensitive",
@@ -3137,8 +3255,6 @@
       "mount": "Mount"
     },
     "title": "Storage",
-    "trashHeld_one": "{{count}} held",
-    "trashHeld_other": "{{count}} held",
     "unlinked": {
       "description": "Their Storage Location is not registered here. Files are untouched; reconnecting or locating them restores access.",
       "title": "Repositories without a Storage Location"
@@ -3163,9 +3279,6 @@
       "loadFailed": "Scan history could not be loaded.",
       "selectRun": "Select a scan to see its details.",
       "title": "Scan history"
-    },
-    "view": {
-      "history": "History"
     }
   },
   "studio": {

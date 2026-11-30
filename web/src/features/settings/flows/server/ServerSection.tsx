@@ -164,7 +164,7 @@ export default function ServerSection() {
                   value={seconds}
                   onValueChange={setSeconds}
                 />
-                <span className="w-12 text-right font-mono text-mono tabular-nums">
+                <span className="w-16 text-right font-mono text-mono whitespace-nowrap tabular-nums">
                   {seconds.toFixed(1)} s
                 </span>
                 <Button
