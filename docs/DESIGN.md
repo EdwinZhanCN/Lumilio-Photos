@@ -279,7 +279,8 @@ Two tiers, split by what the icon stands for.
 - **An empty state may carry one tier-one icon** at 32 px in `fg-faint`, above
   its title. This replaces illustration; it is never boxed.
 - Tier-one icons are generated from editable source into `@lumilio/ui`, each
-  layer a separate path so that a layer can move (see Feedback). The
+  layer a separate path so that a layer can move when pointed at (see
+  Feedback). The
   generated files are not edited by hand.
 
 ### Motion
@@ -302,12 +303,13 @@ opacity change or nothing.
 
 | When | What moves | Token |
 | --- | --- | --- |
-| Pointer over a control | its background fades in; nothing changes position | `fast` |
+| Pointer over a control | its background fades in; the control does not change size or position | `fast` |
+| Pointer resting on a navigation entry | one layer of its tier-one icon moves once and returns, in a way that belongs to that icon (a lid lifts, a pin drops, sliders slide, a page settles). It starts after 90 ms, so a pointer sweeping past moves nothing. On a touch screen, where nothing hovers, it plays on the tap instead | `slow` |
 | Pressing a button, a tile, a row action | it shrinks by 3% (6% for an icon button) and returns on release | `fast` |
 | Toggling a switch or checkbox | the thumb slides; the tick is drawn | `fast` |
 | Selecting a thumbnail | it insets and gains the accent ring | `fast` |
 | Favouriting | the heart fills and pops once | `slow` |
-| Arriving at a navigation entry | its tier-one icon takes the accent, and one layer moves once in a way that belongs to that icon (a lid lifts, a pin drops, sliders slide, a page settles) | `slow` |
+| Choosing a navigation entry | its tier-one icon and label take their selected colours | `base` |
 | A count changing while you watch | the number is replaced with a short vertical slide | `fast` |
 | Picking something up to drag | it lifts onto the `overlay` shadow; on drop it settles | `base` |
 | A list reordering or an item leaving | neighbours close the gap | `base` |
@@ -315,8 +317,9 @@ opacity change or nothing.
 | An error | colour and words; nothing shakes | — |
 
 - Feedback answers something the person just did, or a state that just
-  changed in front of them. It never plays on its own, on hover alone, or to
-  draw attention.
+  changed in front of them. Pointing counts: the eye is on the icon while
+  the pointer rests there, and has left for the page by the time of the
+  click. It never plays on its own or to draw attention.
 - One thing moves per action: the thing that was touched.
 - Every state is readable without the motion. The motion only confirms it.
 - Nothing runs longer than 240 ms or repeats, except a spinner on a control

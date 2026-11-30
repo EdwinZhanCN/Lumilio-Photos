@@ -374,7 +374,7 @@ Sign-in, registration, MFA, password change, first-run setup, and the
 moments of `DESIGN.md` section 3: the time ruler, into an asset and back,
 Developing, contact sheets with the route strip, best matches, the map of
 meaning for Lumen Intelligence, the assistant glyph, the expanded music
-player, and the per-icon arrival motions. Register Lumen Intelligence in the
+player, and the per-icon hover motions. Register Lumen Intelligence in the
 terminology registry. Each moment lands with a component test
 that it plays once and that reduced motion removes its movement.
 

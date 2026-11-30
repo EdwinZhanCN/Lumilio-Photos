@@ -195,7 +195,9 @@ corrected the same day after the owner questioned them.
   thing beside the photographs.
 - **Motion gained a second job.** Besides the moments, Feedback is specified
   as small confirmations on every control, including one layer of a
-  navigation icon moving once on arrival.
+  navigation icon moving once when the pointer rests on it. It was first
+  tied to selection; the owner pointed out that icons animate on hover, and
+  the reason holds: at the click the eye has already left for the page.
 - **Rule 2 now says "the person's media"**, so that album artwork and video
   frames are pictures and an audio asset has a defined tile.
 
