@@ -140,7 +140,7 @@ describe("AssistantSection", () => {
     });
   });
 
-  it("says what the assistant does and that the library works without it", async () => {
+  it("says what the assistant does and that everything else works without it", async () => {
     worker.use(http.get("*/api/v1/settings/system", () => HttpResponse.json(settingsResponse)));
 
     const screen = await renderWithProviders(<AssistantSection />);

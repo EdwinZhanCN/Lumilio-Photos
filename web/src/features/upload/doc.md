@@ -56,7 +56,7 @@ samples a second, [smoothRate](./model/transfer-meter.ts) averages them, [mergeS
 files them into 240 buckets by progress fraction, and [estimateTimeLeft](./model/transfer-meter.ts)
 rounds the remaining time into bands and stays hidden until it has enough
 samples. [buildGraph](./model/graph.ts) draws the buckets as an SVG area; no chart
-library and no animation loop, it redraws only when a sample arrives. The
+dependency and no animation loop, it redraws only when a sample arrives. The
 browser makes no thumbnails.
 
 The browser fingerprint mirrors backend BLAKE3 policy: full content through

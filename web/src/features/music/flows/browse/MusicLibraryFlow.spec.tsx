@@ -52,7 +52,7 @@ describe("Music page", () => {
       .toBeVisible();
   });
 
-  it("says an empty library in one sentence and offers no filter to clear", async () => {
+  it("says there are no Tracks yet in one sentence and offers no filter to clear", async () => {
     worker.use(http.get("*/api/v1/music/tracks", () => HttpResponse.json({ items: [], total: 0 })));
     const screen = await renderMusic("/music?view=tracks");
     await expect.element(screen.getByText(t("music.tracks.emptyDescription"))).toBeVisible();

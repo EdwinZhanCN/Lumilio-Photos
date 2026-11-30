@@ -56,10 +56,10 @@ export type MusicTrackTableProps = {
   tracks: MusicTrack[];
   source: MusicPlaybackSource;
   /**
-   * `library`: 32 px artwork, title with artist beneath, Music Album column.
+   * `tracks`: 32 px artwork, title with artist beneath, Music Album column.
    * `album`: numbered by track number and grouped by disc, no artwork.
    */
-  variant?: "library" | "album";
+  variant?: "tracks" | "album";
   /** Album variant only: draw a "Disc N" row where the disc changes (default true). */
   groupByDisc?: boolean;
   /** Map a track to the playlist entry id (used to tell duplicate occurrences apart). */
@@ -79,7 +79,7 @@ type RowProps = {
   track: MusicTrack;
   index: number;
   source: MusicPlaybackSource;
-  variant: "library" | "album";
+  variant: "tracks" | "album";
   entryId?: string;
   indexOffset: number;
   onRemove?: () => void;
@@ -284,7 +284,7 @@ function SortableTrackRow({ id, ...props }: RowProps & { id: string }) {
 export default function MusicTrackTable({
   tracks,
   source,
-  variant = "library",
+  variant = "tracks",
   groupByDisc: groupRequested = true,
   getEntryId,
   indexOffset = 0,
