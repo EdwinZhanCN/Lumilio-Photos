@@ -1163,7 +1163,7 @@
     "retry": "重试",
     "save": "保存",
     "select": "选择",
-    "share": "",
+    "share": "分享",
     "undo": "撤销",
     "unknown": "未知"
   },
@@ -1475,8 +1475,8 @@
         "place": "地点",
         "videos": "视频"
       },
-      "frozen": "",
-      "live": "",
+      "frozen": "已冻结",
+      "live": "实时",
       "menu": {
         "more": "更多",
         "remove": "移除",
@@ -1942,7 +1942,7 @@
         "rebuild_projection_batch": "重建目录投影",
         "scan_repository_batch": "扫描资源库批次",
         "transcode_media": "准备可播放媒体",
-        "unknown": "其他后台任务 · {{name}}"
+        "unknown": "其他后台任务 {{name}}"
       },
       "queues": {
         "catalog_macro": {

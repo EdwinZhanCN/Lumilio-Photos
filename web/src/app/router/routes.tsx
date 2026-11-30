@@ -33,6 +33,7 @@ import {
 } from "./legacyRedirects";
 import SettingsAreaLayout from "@/app/shell/SettingsAreaLayout";
 import Insights from "@/features/collections/routes/Insights";
+import Edited from "@/features/collections/routes/Edited";
 import Music from "@/features/music/routes/Music";
 import MusicTrackDetails from "@/features/music/flows/detail/MusicTrackDetailsFlow";
 import MusicAlbumDetails from "@/features/music/flows/detail/MusicAlbumDetailsFlow";
@@ -160,6 +161,10 @@ export const appRoutes: RouteDefinition[] = [
   {
     path: "/collections/utilities/insights",
     element: <Insights />,
+  },
+  {
+    path: "/collections/utilities/edited",
+    element: <Edited />,
   },
   {
     path: "/music",
