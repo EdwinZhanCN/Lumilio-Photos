@@ -1,0 +1,284 @@
+/*
+ * Tier-one icon motion (DESIGN.md "Icon motion"). The drawings are generated
+ * into icons.generated.tsx; this file only moves them. A rigid object is a
+ * `.lm-g-<group>`, a real moving part is a `.lm-p-<part>`.
+ *
+ * Holds take a pose while the pointer rests (300 ms each way); gestures play
+ * once (500 to 800 ms). Motion starts 90 ms after the pointer arrives, plays
+ * for a pointer only (never on keyboard focus), plays on a tap for gestures
+ * through `data-icon-play`, and does not play under reduced motion. At most
+ * 2.5 units of travel and 15 degrees. Icons not listed here do not move.
+ */
+
+.lm-icon {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.lm-icon[data-icon="places"] {
+  --lm-pin: lm-pin 700ms ease-in-out;
+}
+.lm-icon[data-icon="tags"] {
+  --lm-swing: lm-swing 800ms ease-in-out;
+}
+.lm-icon[data-icon="favourites"] {
+  --lm-beat: lm-beat 600ms ease-in-out;
+}
+.lm-icon[data-icon="music"] {
+  --lm-bob: lm-bob 700ms ease-in-out;
+}
+.lm-icon[data-icon="utilities"] {
+  --lm-lift: lm-lift 600ms ease-in-out;
+}
+.lm-icon[data-icon="albums"] {
+  --lm-tilt: lm-tilt 600ms ease-in-out;
+}
+.lm-icon[data-icon="people"] {
+  --lm-nod: lm-nod 600ms ease-in-out;
+}
+.lm-icon[data-icon="events"] {
+  --lm-hop: lm-hop 500ms ease-in-out;
+}
+
+/* Pivots: user-unit points of the 16-unit drawing. */
+.lm-icon[data-icon="places"] .lm-g-pin {
+  transform-origin: 8px 15px;
+}
+.lm-icon[data-icon="tags"] .lm-g-tag {
+  transform-origin: 5.5px 5.5px;
+}
+.lm-icon[data-icon="favourites"] .lm-g-heart {
+  transform-origin: 8px 9px;
+}
+.lm-icon[data-icon="utilities"] .lm-g-box {
+  transform-origin: 8px 3px;
+}
+.lm-icon[data-icon="albums"] .lm-g-book {
+  transform-origin: 2px 15px;
+}
+.lm-icon[data-icon="trash"] .lm-p-lid {
+  transform-origin: 3px 4.5px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Gestures on a tap: `playIconGesture` sets data-icon-play for one run. */
+  .lm-icon[data-icon="places"][data-icon-play] .lm-g-pin {
+    animation: var(--lm-pin);
+  }
+  .lm-icon[data-icon="tags"][data-icon-play] .lm-g-tag {
+    animation: var(--lm-swing);
+  }
+  .lm-icon[data-icon="favourites"][data-icon-play] .lm-g-heart {
+    animation: var(--lm-beat);
+  }
+  .lm-icon[data-icon="music"][data-icon-play] .lm-g-notes {
+    animation: var(--lm-bob);
+  }
+  .lm-icon[data-icon="utilities"][data-icon-play] .lm-g-box {
+    animation: var(--lm-lift);
+  }
+  .lm-icon[data-icon="albums"][data-icon-play] .lm-g-book {
+    animation: var(--lm-tilt);
+  }
+  .lm-icon[data-icon="people"][data-icon-play] .lm-p-head {
+    animation: lm-nod-head 600ms ease-in-out;
+  }
+  .lm-icon[data-icon="people"][data-icon-play] .lm-p-torso {
+    animation: lm-nod-torso 600ms ease-in-out;
+  }
+  .lm-icon[data-icon="events"][data-icon-play] .lm-p-ring1 {
+    animation: var(--lm-hop);
+  }
+  .lm-icon[data-icon="events"][data-icon-play] .lm-p-ring2 {
+    animation: var(--lm-hop) 80ms;
+  }
+
+  @media (hover: hover) {
+    /* Holds: a real moving part takes its pose while the pointer rests. */
+    .lm-icon[data-icon="assets"] .lm-p-rear,
+    .lm-icon[data-icon="assets"] .lm-g-front,
+    .lm-icon[data-icon="folders"] .lm-p-tab,
+    .lm-icon[data-icon="folders"] .lm-g-front,
+    .lm-icon[data-icon="trash"] .lm-p-lid,
+    .lm-icon[data-icon="settings"] .lm-p-knob1,
+    .lm-icon[data-icon="settings"] .lm-p-knob2 {
+      transition: transform 300ms var(--ease-enter, cubic-bezier(0.2, 0, 0, 1));
+    }
+
+    [data-icon-host]:hover .lm-icon[data-icon="assets"] .lm-p-rear {
+      transform: translate(1px, -1px);
+      transition-delay: 90ms;
+    }
+    [data-icon-host]:hover .lm-icon[data-icon="assets"] .lm-g-front {
+      transform: translate(-0.5px, 0.5px);
+      transition-delay: 90ms;
+    }
+    [data-icon-host]:hover .lm-icon[data-icon="folders"] .lm-p-tab {
+      transform: translateY(-1px);
+      transition-delay: 90ms;
+    }
+    [data-icon-host]:hover .lm-icon[data-icon="folders"] .lm-g-front {
+      transform: translateY(1px);
+      transition-delay: 90ms;
+    }
+    [data-icon-host]:hover .lm-icon[data-icon="trash"] .lm-p-lid {
+      transform: translateY(-0.5px) rotate(-14deg);
+      transition-delay: 90ms;
+    }
+    [data-icon-host]:hover .lm-icon[data-icon="settings"] .lm-p-knob1 {
+      transform: translateX(-2.5px);
+      transition-delay: 90ms;
+    }
+    [data-icon-host]:hover .lm-icon[data-icon="settings"] .lm-p-knob2 {
+      transform: translateX(2.5px);
+      transition-delay: 90ms;
+    }
+
+    /* Gestures: the whole object moves once about where it is held. */
+    [data-icon-host]:hover .lm-icon[data-icon="places"] .lm-g-pin {
+      animation: var(--lm-pin) 90ms;
+    }
+    [data-icon-host]:hover .lm-icon[data-icon="tags"] .lm-g-tag {
+      animation: var(--lm-swing) 90ms;
+    }
+    [data-icon-host]:hover .lm-icon[data-icon="favourites"] .lm-g-heart {
+      animation: var(--lm-beat) 90ms;
+    }
+    [data-icon-host]:hover .lm-icon[data-icon="music"] .lm-g-notes {
+      animation: var(--lm-bob) 90ms;
+    }
+    [data-icon-host]:hover .lm-icon[data-icon="utilities"] .lm-g-box {
+      animation: var(--lm-lift) 90ms;
+    }
+    [data-icon-host]:hover .lm-icon[data-icon="albums"] .lm-g-book {
+      animation: var(--lm-tilt) 90ms;
+    }
+    [data-icon-host]:hover .lm-icon[data-icon="people"] .lm-p-head {
+      animation: lm-nod-head 600ms ease-in-out 90ms;
+    }
+    [data-icon-host]:hover .lm-icon[data-icon="people"] .lm-p-torso {
+      animation: lm-nod-torso 600ms ease-in-out 90ms;
+    }
+    [data-icon-host]:hover .lm-icon[data-icon="events"] .lm-p-ring1 {
+      animation: var(--lm-hop) 90ms;
+    }
+    [data-icon-host]:hover .lm-icon[data-icon="events"] .lm-p-ring2 {
+      animation: var(--lm-hop) 170ms;
+    }
+  }
+}
+
+@keyframes lm-pin {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(-2.5px) rotate(12deg) scale(0.92);
+  }
+  62% {
+    transform: rotate(-6deg);
+  }
+}
+@keyframes lm-swing {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: rotate(10deg);
+  }
+  50% {
+    transform: rotate(-7deg);
+  }
+  75% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes lm-beat {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: scale(0.92);
+  }
+  60% {
+    transform: scale(1.14);
+  }
+}
+@keyframes lm-bob {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateY(-1.5px);
+  }
+  75% {
+    transform: translateY(-0.6px);
+  }
+}
+@keyframes lm-lift {
+  0%,
+  100% {
+    transform: none;
+  }
+  35% {
+    transform: translateY(-1.5px) rotate(4deg);
+  }
+  70% {
+    transform: rotate(-2deg);
+  }
+}
+@keyframes lm-tilt {
+  0%,
+  100% {
+    transform: none;
+  }
+  35% {
+    transform: rotate(-9deg);
+  }
+  70% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes lm-nod-head {
+  0%,
+  100% {
+    transform: none;
+  }
+  35% {
+    transform: translateY(1.5px);
+  }
+  70% {
+    transform: translateY(-0.5px);
+  }
+}
+@keyframes lm-nod-torso {
+  0%,
+  100% {
+    transform: none;
+  }
+  35% {
+    transform: translateY(0.75px);
+  }
+  70% {
+    transform: translateY(-0.25px);
+  }
+}
+@keyframes lm-hop {
+  0%,
+  55%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(-1px);
+  }
+  75% {
+    transform: translateY(-0.3px);
+  }
+}

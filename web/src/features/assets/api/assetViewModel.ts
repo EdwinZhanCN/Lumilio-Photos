@@ -30,6 +30,8 @@ export const DEFAULT_TOP_RESULTS_META: SearchTopResultsMeta = {
 
 export const TOP_RESULTS_LIMIT = 9;
 export const DEFAULT_ASSET_TYPES: AssetMediaType[] = ["photos", "videos"];
+/** The wall holds every kind of asset: photos, videos, and audio. */
+export const ALL_ASSET_TYPES: AssetMediaType[] = ["photos", "videos", "audios"];
 
 function getApiMimeTypes(mediaTypes: AssetMediaType[]): ("PHOTO" | "VIDEO" | "AUDIO")[] {
   return mediaTypes.map((type) => {

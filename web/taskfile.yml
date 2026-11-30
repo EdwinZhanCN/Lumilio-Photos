@@ -61,7 +61,14 @@ tasks:
       - vp check --no-fmt --no-lint
       - vp lint
       - vp node scripts/check-source-boundaries.ts
+      - vp run ui-gates:test
+      - vp node src/ui/icon/generate.ts --check
       - vp test
+
+  icons:
+    desc: Generate the tier-one icon components from their editable source
+    cmds:
+      - vp node src/ui/icon/generate.ts
 
   docs:
     desc: Render every feature doc.ts into its sibling doc.md

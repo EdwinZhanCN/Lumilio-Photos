@@ -1,10 +1,11 @@
-import { AtSignIcon, Globe2Icon, LanguagesIcon, MapPinIcon } from "lucide-react";
+import { Alert, Button, Input, Select, Skeleton } from "@lumilio/ui";
+import { Section } from "@/components/page";
+import { Group, Row } from "@/components/ledger";
 import { useI18n } from "@/lib/i18n.tsx";
-import { SettingsGroup, SettingsRow, SettingsBlock } from "../../components/SettingsGroup";
-import { SettingsDropdown } from "../../components/SettingsDropdown";
-import { SettingsSaveBar } from "../../components/SettingsSaveBar";
+import { SaveBar } from "../../components/SaveBar";
 import { useGeocodingSettingsDraft, type GeocodingProvider } from "./useGeocodingSettingsDraft";
 
+/** Reverse geocoding: which provider, if any, turns coordinates into place names. */
 export default function GeocodingSection() {
   const { t } = useI18n();
   const {
@@ -21,44 +22,44 @@ export default function GeocodingSection() {
     query,
   } = useGeocodingSettingsDraft();
 
+  const label = t("settings.serverSettings.geocoding.title", "Reverse geocoding");
+  const description = t(
+    "settings.serverSettings.geocoding.description",
+    "Enabling a provider sends asset coordinates to the configured endpoint; Disabled keeps them local.",
+  );
+
   if (query.isError) {
     return (
-      <SettingsGroup
-        title={t("settings.serverSettings.geocoding.title", "Reverse geocoding")}
-        description={t(
-          "settings.serverSettings.geocoding.description",
-          "Enabling a provider sends photo coordinates to the configured endpoint; Disabled keeps them local.",
-        )}
-      >
-        <SettingsBlock>
-          <p className="text-sm text-warning">
-            {t(
-              "settings.serverSettings.geocoding.loadError",
-              "Reverse-geocoding settings are temporarily unavailable.",
-            )}
-          </p>
-        </SettingsBlock>
-      </SettingsGroup>
+      <Section label={label} description={description}>
+        <Alert
+          tone="warning"
+          action={
+            <Button size="sm" onClick={() => void query.refetch()}>
+              {t("common.retry", "Retry")}
+            </Button>
+          }
+        >
+          {t(
+            "settings.serverSettings.geocoding.loadError",
+            "Reverse-geocoding settings are temporarily unavailable.",
+          )}
+        </Alert>
+      </Section>
     );
   }
 
   if (isLoading || !draft) {
     return (
-      <SettingsGroup
-        title={t("settings.serverSettings.geocoding.title", "Reverse geocoding")}
-        description={t(
-          "settings.serverSettings.geocoding.description",
-          "Enabling a provider sends photo coordinates to the configured endpoint; Disabled keeps them local.",
-        )}
-      >
-        <SettingsBlock>
-          <p className="text-sm text-base-content/60">{t("common.loading", "Loading...")}</p>
-        </SettingsBlock>
-      </SettingsGroup>
+      <Section label={label} description={description}>
+        <div className="flex flex-col gap-2" aria-busy="true">
+          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-11 w-full" />
+        </div>
+      </Section>
     );
   }
 
-  const providerOptions: ReadonlyArray<{ value: GeocodingProvider; label: string }> = [
+  const providerOptions: Array<{ value: GeocodingProvider; label: string }> = [
     {
       value: "disabled",
       label: t("settings.serverSettings.geocoding.providers.disabled", "Disabled"),
@@ -68,128 +69,108 @@ export default function GeocodingSection() {
       label: t("settings.serverSettings.geocoding.providers.nominatim", "Nominatim"),
     },
   ];
+  const providerLabel = t("settings.serverSettings.geocoding.providerLabel", "Provider");
+  const endpointLabel = t("settings.serverSettings.geocoding.endpointLabel", "Nominatim endpoint");
+  const languageLabel = t("settings.serverSettings.geocoding.languageLabel", "Language");
+  const userAgentLabel = t("settings.serverSettings.geocoding.userAgentLabel", "User-Agent");
 
   return (
-    <>
-      <SettingsGroup
-        title={t("settings.serverSettings.geocoding.title", "Reverse geocoding")}
-        description={t(
-          "settings.serverSettings.geocoding.description",
-          "Enabling a provider sends photo coordinates to the configured endpoint; Disabled keeps them local.",
-        )}
-      >
-        <SettingsRow
-          icon={<MapPinIcon className="size-4" />}
-          iconColor="bg-primary text-primary-content"
-          label={t("settings.serverSettings.geocoding.providerLabel", "Provider")}
+    <Section label={label} description={description}>
+      <Group>
+        <Row
+          icon="places"
+          name={providerLabel}
           description={t(
             "settings.serverSettings.geocoding.providerDescription",
             "Disabled keeps coordinates local and performs no provider requests.",
           )}
-          control={
-            <SettingsDropdown
+          action={
+            <Select
+              aria-label={providerLabel}
+              className="w-40"
               value={draft.provider}
-              options={providerOptions}
-              onChange={(provider) => setField("provider", provider)}
               disabled={isSaving}
-              ariaLabel={t("settings.serverSettings.geocoding.providerLabel", "Provider")}
-              className="w-36"
+              onValueChange={(provider) => setField("provider", provider as GeocodingProvider)}
+              options={providerOptions}
             />
           }
         />
-
-        <SettingsBlock>
-          <label
-            htmlFor="geocoding-endpoint"
-            className="flex items-center gap-2 text-sm font-medium"
-          >
-            <Globe2Icon className="size-3.5 text-base-content/50" />
-            {t("settings.serverSettings.geocoding.endpointLabel", "Nominatim endpoint")}
-          </label>
-          <input
-            id="geocoding-endpoint"
-            type="url"
-            className="input input-bordered input-sm mt-2 w-full"
-            value={draft.nominatim_endpoint}
-            maxLength={2048}
-            autoComplete="off"
-            spellCheck={false}
-            disabled={isSaving}
-            onChange={(event) => setField("nominatim_endpoint", event.target.value)}
-          />
-          <p className="mt-1.5 text-xs text-base-content/55">
-            {t(
-              "settings.serverSettings.geocoding.endpointDescription",
-              "Use an absolute HTTP(S) URL. Loopback and private-network endpoints are allowed.",
-            )}
-          </p>
-        </SettingsBlock>
-
-        <SettingsRow
-          icon={<LanguagesIcon className="size-4" />}
-          iconColor="bg-info text-info-content"
-          label={t("settings.serverSettings.geocoding.languageLabel", "Language")}
+        <Row
+          name={endpointLabel}
+          description={t(
+            "settings.serverSettings.geocoding.endpointDescription",
+            "Use an absolute HTTP(S) URL. Loopback and private-network endpoints are allowed.",
+          )}
+          action={
+            <Input
+              size="sm"
+              type="url"
+              className="w-full sm:w-64"
+              aria-label={endpointLabel}
+              value={draft.nominatim_endpoint}
+              maxLength={2048}
+              autoComplete="off"
+              spellCheck={false}
+              disabled={isSaving}
+              onChange={(event) => setField("nominatim_endpoint", event.target.value)}
+            />
+          }
+        />
+        <Row
+          name={languageLabel}
           description={t(
             "settings.serverSettings.geocoding.languageDescription",
             "Sent as the provider's language preference.",
           )}
-          control={
-            <input
-              type="text"
-              className="input input-bordered input-sm w-28"
+          action={
+            <Input
+              size="sm"
+              className="w-28"
+              aria-label={languageLabel}
+              list="geocoding-language-options"
               value={draft.language}
               maxLength={64}
-              list="geocoding-language-options"
               autoComplete="off"
               spellCheck={false}
               disabled={isSaving}
-              aria-label={t("settings.serverSettings.geocoding.languageLabel", "Language")}
               onChange={(event) => setField("language", event.target.value)}
             />
           }
         />
-        <datalist id="geocoding-language-options">
-          <option value="en" />
-          <option value="zh" />
-        </datalist>
-
-        <SettingsBlock>
-          <label
-            htmlFor="geocoding-user-agent"
-            className="flex items-center gap-2 text-sm font-medium"
-          >
-            <AtSignIcon className="size-3.5 text-base-content/50" />
-            {t("settings.serverSettings.geocoding.userAgentLabel", "User-Agent")}
-          </label>
-          <input
-            id="geocoding-user-agent"
-            type="text"
-            className="input input-bordered input-sm mt-2 w-full"
-            value={draft.user_agent}
-            maxLength={512}
-            autoComplete="off"
-            spellCheck={false}
-            disabled={isSaving}
-            onChange={(event) => setField("user_agent", event.target.value)}
-          />
-          <p className="mt-1.5 text-xs text-base-content/55">
-            {t(
-              "settings.serverSettings.geocoding.userAgentDescription",
-              "Requests identify themselves with this value. Do not include credentials or personal data.",
-            )}
-          </p>
-        </SettingsBlock>
-      </SettingsGroup>
-
-      <SettingsSaveBar
-        isDirty={isDirty}
-        isSaving={isSaving}
-        justSaved={justSaved}
+        <Row
+          name={userAgentLabel}
+          description={t(
+            "settings.serverSettings.geocoding.userAgentDescription",
+            "Requests identify themselves with this value. Do not include credentials or personal data.",
+          )}
+          action={
+            <Input
+              size="sm"
+              className="w-full sm:w-64"
+              aria-label={userAgentLabel}
+              value={draft.user_agent}
+              maxLength={512}
+              autoComplete="off"
+              spellCheck={false}
+              disabled={isSaving}
+              onChange={(event) => setField("user_agent", event.target.value)}
+            />
+          }
+        />
+      </Group>
+      <datalist id="geocoding-language-options">
+        <option value="en" />
+        <option value="zh" />
+      </datalist>
+      <SaveBar
+        dirty={isDirty}
+        saving={isSaving}
+        saved={justSaved}
         error={saveError}
         canSave={canSave}
         onSave={save}
         onReset={reset}
       />
-    </>
+    </Section>
   );
 }

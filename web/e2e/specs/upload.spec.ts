@@ -51,13 +51,18 @@ test("@smoke user completes the compact upload, album, viewer, Trash, and restor
   test.setTimeout(120_000);
 
   await new LoginPage(page).signIn(workspace.username, workspace.password);
-  await page.goto("/upload");
-  await page
-    .getByLabel(t("upload.UnifiedUploadSection.upload_target_label"))
-    .selectOption({ label: workspace.repositoryName });
+  await page.getByRole("button", { name: t("shell.upload"), exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: t("upload.dialog.title") });
+  await dialog.getByRole("combobox", { name: t("upload.dialog.repository") }).click();
+  await page.getByRole("option", { name: workspace.repositoryName }).click();
+
   // Uploaded under the worker's own name so the assertion below cannot be
   // satisfied by another worker's upload of the same source image.
-  await page.locator('input[type="file"]').setInputFiles({
+  const chooser = page.waitForEvent("filechooser");
+  await dialog.getByRole("button", { name: t("upload.dialog.chooseFiles") }).click();
+  await (
+    await chooser
+  ).setFiles({
     name: workspace.uploadFilename,
     mimeType: "image/jpeg",
     buffer: readFileSync(workspace.uploadSource),
@@ -72,11 +77,7 @@ test("@smoke user completes the compact upload, album, viewer, Trash, and restor
       response.ok(),
     { timeout: 60_000 },
   );
-  await page
-    .getByRole("button", {
-      name: t("upload.UnifiedUploadSection.upload_button", { countLabel: " (1)" }),
-    })
-    .click();
+  await dialog.getByRole("button", { name: t("upload.dialog.action"), exact: true }).click();
   await accepted;
 
   // Ingestion continues after the accept response, and the gallery query does not
@@ -129,11 +130,10 @@ test("@smoke user completes the compact upload, album, viewer, Trash, and restor
     .filter({ visible: true })
     .click();
   await page
-    .getByRole("button", {
-      name: t("common.delete"),
+    .getByRole("menuitem", {
+      name: t("delete.confirm"),
       exact: true,
     })
-    .filter({ visible: true })
     .click();
   const deleteResponse = page.waitForResponse(
     (response) =>
@@ -159,19 +159,8 @@ test("@smoke user completes the compact upload, album, viewer, Trash, and restor
     .filter({ visible: true })
     .click();
   await trashedAsset.click();
-  await page
-    .getByRole("button", {
-      name: new RegExp(`^${t("assets.assetsPageHeader.actions.title")}`),
-    })
-    .filter({ visible: true })
-    .click();
-  await page
-    .getByRole("button", {
-      name: t("assets.trash.bulkActions.restore.label_one", { count: 1 }),
-      exact: true,
-    })
-    .click();
 
+  // Restoring is reversible, so it runs from the selection bar with no confirmation.
   const restoreResponse = page.waitForResponse(
     (response) =>
       response.request().method() === "POST" &&
@@ -179,7 +168,7 @@ test("@smoke user completes the compact upload, album, viewer, Trash, and restor
   );
   await page
     .getByRole("button", {
-      name: t("common.confirm"),
+      name: t("assets.trash.bulkActions.restore.label_one", { count: 1 }),
       exact: true,
     })
     .click();

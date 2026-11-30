@@ -120,9 +120,7 @@ describe("AddRepositoryModal", () => {
       .fill("Local Archive");
     await advanceWizard(screen, 2);
     await screen
-      .getByLabelText(t("manage.repositories.storageStrategy.flatLabel"), {
-        exact: false,
-      })
+      .getByRole("radio", { name: t("manage.repositories.storageStrategy.flatLabel") })
       .click();
     await advanceWizard(screen);
     expect(body).toBeUndefined();

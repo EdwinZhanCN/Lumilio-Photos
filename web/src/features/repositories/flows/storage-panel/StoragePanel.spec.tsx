@@ -3,6 +3,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 import { http, HttpResponse, worker } from "@test/msw";
 import { renderWithProviders } from "@test/render";
 import { t } from "@test/i18n";
+import { formatRelativeTime } from "@/components/ledger";
 import { formatBytes } from "@/lib/utils/formatters";
 import type { components } from "@/lib/http-commons/schema";
 import type { StorageViewResponse } from "../../api/useStorageView";
@@ -10,6 +11,13 @@ import StoragePanel from "../../routes/StoragePanel";
 import "@/styles/App.css";
 
 const GIB = 1024 ** 3;
+
+/**
+ * Asserts on the text an element holds. Browser Mode's `toHaveTextContent` takes
+ * a string only and then matches the whole text, so containment is polled here.
+ */
+const textOf = (locator: { element(): Element }) =>
+  expect.poll(() => locator.element().textContent ?? "");
 
 const storageViewFixture = {
   observed_at: "2026-09-19T00:00:00Z",
@@ -118,6 +126,9 @@ const storageViewFixture = {
       storage_location_id: "loc-primary",
       capacity_group_id: "cg-photos",
       trash_held_count: 2,
+      trash_count: 14,
+      trash_bytes: 4096,
+      missing_count: 2,
       recovery_item_count: 3,
       mount_path: "/Volumes/Photos",
       filesystem: "apfs",
@@ -177,27 +188,99 @@ const storageViewFixture = {
   ],
 } satisfies StorageViewResponse;
 
+const lastScan = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
+
+type DiagnosticItem = NonNullable<
+  components["schemas"]["dto.StorageDiagnosticsResponseDTO"]["items"]
+>[number];
+
+/** What the Server measured at each Storage Location's folder. */
+const diagnosticsFixture: DiagnosticItem[] = [
+  {
+    target_type: "storage_location",
+    target_id: "loc-primary",
+    path: "/data/storage",
+    reachability: "active",
+    capacity_known: true,
+    total_bytes: 2000 * GIB,
+    available_bytes: 700 * GIB,
+    device: "dev-1",
+  },
+  {
+    target_type: "storage_location",
+    target_id: "loc-archive",
+    path: "/Volumes/Archive",
+    reachability: "active",
+    capacity_known: true,
+    total_bytes: 4000 * GIB,
+    available_bytes: 1150 * GIB,
+    device: "dev-2",
+  },
+  {
+    target_type: "storage_location",
+    target_id: "loc-scratch",
+    path: "/Volumes/Scratch",
+    reachability: "active",
+    capacity_known: true,
+    total_bytes: 500 * GIB,
+    available_bytes: 400 * GIB,
+    device: "dev-3",
+  },
+];
+
+const auditFixture: NonNullable<
+  components["schemas"]["dto.ListLifecycleAuditEventsResponseDTO"]["events"]
+> = [
+  {
+    event_id: "audit-1",
+    occurred_at: "2026-09-19T00:00:00Z",
+    action: "create_repository",
+    target_type: "repository",
+    target_id: "repo-family",
+    actor: "web:user:1",
+    result: "succeeded",
+  },
+  {
+    event_id: "audit-2",
+    occurred_at: "2026-09-18T00:00:00Z",
+    action: "rename_repository",
+    target_type: "repository",
+    target_id: "repo-gone",
+    actor: "web:user:1",
+    result: "failed",
+  },
+  {
+    event_id: "audit-3",
+    occurred_at: "2026-09-17T00:00:00Z",
+    action: "something_new",
+    actor: "server",
+    result: "succeeded",
+  },
+];
+
+/** A view with nothing wrong: every Repository available, every Location measured. */
+const healthyView = {
+  ...storageViewFixture,
+  repositories: storageViewFixture.repositories
+    .filter((repository) => repository.storage_location_id)
+    .filter((repository) => repository.reachability === "active")
+    .map((repository) => ({ ...repository, missing_count: 0 })),
+} satisfies StorageViewResponse;
+
 function mockStoragePanelApis() {
   worker.use(
     http.get("*/api/v1/storage/view", () => HttpResponse.json(storageViewFixture)),
     http.get("*/api/v1/storage/native-capability", () => HttpResponse.json({ available: false })),
     http.get("*/api/v1/storage/native-tasks", () => HttpResponse.json([])),
-    http.get("*/api/v1/storage/diagnostics", () => HttpResponse.json({ items: [] })),
-    http.get("*/api/v1/storage/audit", () =>
-      HttpResponse.json({
-        events: [
-          {
-            event_id: "audit-1",
-            occurred_at: "2026-09-19T00:00:00Z",
-            action: "repository.verify",
-            target_type: "repository",
-            target_id: "repo-family",
-            actor: "admin",
-            result: "succeeded",
-          },
-        ],
-      }),
+    http.get("*/api/v1/storage/diagnostics", () =>
+      HttpResponse.json({ items: diagnosticsFixture }),
     ),
+    http.get("*/api/v1/storage/repositories/:id/verifications/latest", ({ params }) =>
+      params.id === "repo-family"
+        ? HttpResponse.json({ operation_id: "op-last", status: "completed", finished_at: lastScan })
+        : HttpResponse.json({}, { status: 404 }),
+    ),
+    http.get("*/api/v1/storage/audit", () => HttpResponse.json({ events: auditFixture })),
     http.get("*/api/v1/events/rebuild/status", () => HttpResponse.json({ pending: false })),
   );
 }
@@ -208,53 +291,131 @@ async function renderPanel(width = 1280) {
   return renderWithProviders(<StoragePanel />);
 }
 
-test("lists Repositories grouped by Storage Location with capacity as a row column", async () => {
+test("opens with a sentence that says what needs the person, then the attention group", async () => {
   const screen = await renderPanel();
 
+  await expect.element(screen.getByText("Family Archive", { exact: true }).first()).toBeVisible();
+  const sentence = screen.getByRole("status").first();
+  await textOf(sentence).toContain(t("storagePanel.status.repositoriesOffline", { count: 1 }));
+  await textOf(sentence).toContain(t("storagePanel.status.assetsMissing", { count: 2 }));
+  // The reachable half of the sentence is not said while a Repository is offline.
+  await textOf(sentence).not.toContain(t("storagePanel.status.reachable"));
+  await textOf(sentence).toContain(
+    t("storagePanel.status.checked", {
+      time: formatRelativeTime(new Date("2026-09-19T00:00:00Z"), "en"),
+    }),
+  );
+
+  // Only what needs the person, each with its one contextual action.
   await expect
-    .element(screen.getByRole("heading", { name: "Default Storage", exact: false }))
+    .element(screen.getByRole("heading", { name: t("ledger.attention.label"), exact: true }))
     .toBeVisible();
   await expect
-    .element(screen.getByRole("heading", { name: "Archive Disk", exact: false }))
+    .element(
+      screen.getByText(t("storagePanel.attention.missing", { name: "Family Archive", count: 2 }), {
+        exact: true,
+      }),
+    )
     .toBeVisible();
-
-  // The storage label names where each figure was measured; two Repositories on
-  // one storage repeat it so the column reads as one storage.
-  const photosLabels = screen.getByText("Photos", { exact: true }).all();
-  expect(photosLabels.length).toBe(2);
-
-  // Capacity is text in a row column, never a page or Location figure, and
-  // never a second visual form. The row count guard keeps this from passing on
-  // an empty tree.
-  expect(document.querySelectorAll("table tbody tr").length).toBeGreaterThan(4);
-  expect(document.querySelectorAll(".radial-progress").length).toBe(0);
+  await expect
+    .element(
+      screen.getByText(t("storagePanel.attention.offline", { name: "Client Projects" }), {
+        exact: true,
+      }),
+    )
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole("link", { name: t("storagePanel.action.reviewMissing") }).first())
+    .toHaveAttribute("href", "/storage/repo-family/missing");
 });
 
-test("expanding a row shows one plain-text fact grid with no second level", async () => {
-  const screen = await renderPanel();
+test("a healthy page says so, with the free space of distinct storage", async () => {
+  mockStoragePanelApis();
+  worker.use(http.get("*/api/v1/storage/view", () => HttpResponse.json(healthyView)));
+  await page.viewport(1280, 1000);
+  const screen = await renderWithProviders(<StoragePanel />);
 
-  await screen.getByRole("button", { name: "Family Archive", exact: true }).click();
-
-  await expect.element(screen.getByText("/Volumes/Photos", { exact: true })).toBeVisible();
   await expect
     .element(
       screen.getByText(
-        t("storagePanel.capacityValue", {
-          defaultValue: "{{available}} available of {{total}}",
-          available: formatBytes(700 * GIB),
-          total: formatBytes(2000 * GIB),
-        }),
+        t("storagePanel.status.reachableWithFree", { free: formatBytes(2250 * GIB, 1) }),
         { exact: true },
       ),
     )
     .toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: t("ledger.attention.label") }).elements(),
+  ).toHaveLength(0);
+});
 
-  // One level: no nested disclosure inside the opened row, and no gauge.
-  const expanded = document.querySelector("table tbody tr td[colspan]");
-  expect(expanded?.querySelector("details")).toBeNull();
-  expect(document.querySelectorAll(".radial-progress").length).toBe(0);
-  const grid = expanded?.querySelector("dl");
-  expect(grid?.className).toContain("sm:grid-cols-2");
+test("free space is left out of the sentence while any Location is unmeasured", async () => {
+  mockStoragePanelApis();
+  worker.use(
+    http.get("*/api/v1/storage/view", () => HttpResponse.json(healthyView)),
+    http.get("*/api/v1/storage/diagnostics", () => HttpResponse.json({ items: [] })),
+  );
+  await page.viewport(1280, 1000);
+  const screen = await renderWithProviders(<StoragePanel />);
+
+  await expect
+    .element(screen.getByText(t("storagePanel.status.reachable"), { exact: true }))
+    .toBeVisible();
+  // Nothing was measured: no bar is drawn and every figure slot is a dash.
+  expect(screen.getByRole("progressbar").elements()).toHaveLength(0);
+  expect(screen.getByText("—", { exact: true }).elements().length).toBeGreaterThanOrEqual(9);
+});
+
+test("each Storage Location shows its folder, a capacity bar, and Used, Free, Total", async () => {
+  const screen = await renderPanel();
+
+  await expect
+    .element(screen.getByRole("heading", { name: t("productTerms.defaultStorageLocation") }))
+    .toBeVisible();
+  await expect.element(screen.getByText("/data/storage", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText("/Volumes/Archive", { exact: true })).toBeVisible();
+  expect(screen.getByRole("progressbar").elements()).toHaveLength(3);
+
+  await expect.element(screen.getByText(formatBytes(1300 * GIB, 1), { exact: true })).toBeVisible();
+  await expect.element(screen.getByText(formatBytes(700 * GIB, 1), { exact: true })).toBeVisible();
+  await expect.element(screen.getByText(formatBytes(2000 * GIB, 1), { exact: true })).toBeVisible();
+  // One grammar: no tabs, no cards.
+  expect(screen.getByRole("tablist").elements()).toHaveLength(0);
+});
+
+test("Repositories are rows: assets, last scan, a state badge only when not normal", async () => {
+  const screen = await renderPanel();
+  await expect.element(screen.getByText("Family Archive", { exact: true }).first()).toBeVisible();
+
+  const columns = screen
+    .getByRole("columnheader")
+    .elements()
+    .map((cell) => cell.textContent);
+  expect(columns).toContain(t("storagePanel.column.assets"));
+  expect(columns).toContain(t("storagePanel.column.lastScan"));
+
+  // The last scan comes from the Repository's latest run; never-scanned reads "Never".
+  await expect
+    .element(screen.getByText(formatRelativeTime(new Date(lastScan), "en"), { exact: true }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByText(t("storagePanel.lastScan.never"), { exact: true }).first())
+    .toBeVisible();
+
+  // Offline is a state word; an available Repository carries none.
+  await expect
+    .element(screen.getByText(t("storagePanel.state.offline"), { exact: true }))
+    .toBeVisible();
+  expect(
+    screen.getByText(t("storagePanel.state.available"), { exact: true }).elements(),
+  ).toHaveLength(0);
+
+  // Missing and trash counts appear only above zero, and link to their views.
+  await expect
+    .element(screen.getByRole("link", { name: `${t("assets.trash.title")} 14` }))
+    .toHaveAttribute("href", "/storage/repo-family/trash");
+  expect(
+    screen.getByRole("link", { name: t("assets.trash.title"), exact: true }).elements(),
+  ).toHaveLength(0);
 });
 
 test("an empty Storage Location states that nothing on disk is deleted", async () => {
@@ -273,85 +434,12 @@ test("an empty Storage Location states that nothing on disk is deleted", async (
     .toBeVisible();
 });
 
-test("an unmeasured storage reports an unknown figure instead of a number", async () => {
-  const screen = await renderPanel();
-
-  // Wait for the served rows before counting raw DOM nodes: the counts below
-  // are synchronous, and the query has not resolved on the first paint.
-  await expect.element(screen.getByText("Client Projects", { exact: true })).toBeVisible();
-
-  // Both an unmeasured storage (grouping unproven) and a Repository with no
-  // capacity group at all report unknown rather than a fabricated number.
-  const unknownCopy = t("storagePanel.capacityUnknownShort", {
-    defaultValue: "Capacity is unknown right now.",
-  });
-  const unknownFigures = [...document.querySelectorAll("td")].filter(
-    (cell) => cell.textContent === unknownCopy,
-  );
-  expect(unknownFigures.length).toBe(2);
-});
-
-test("clicking anywhere on a row opens its facts", async () => {
-  const screen = await renderPanel();
-  await expect.element(screen.getByText("Family Archive", { exact: true })).toBeVisible();
-
-  // No expander icon: the row itself is the target.
-  expect(document.querySelector("table tbody svg.lucide-chevron-right")).toBeNull();
-
-  const row = screen.getByText("Family Archive", { exact: true }).element().closest("tr");
-  expect(row).not.toBeNull();
-  (row as HTMLElement).querySelector<HTMLElement>("td")?.click();
-
-  await expect.element(screen.getByText("/Volumes/Photos", { exact: true })).toBeVisible();
-});
-
-test("columns share one alignment and both overflow buttons share one right edge", async () => {
-  const screen = await renderPanel();
-  await expect.element(screen.getByText("Family Archive", { exact: true })).toBeVisible();
-
-  // Data columns read from a common leading edge; only the command column
-  // trails, which is what lets the two overflow buttons line up.
-  const alignment = [...document.querySelectorAll("table thead th")].map((cell) => ({
-    label: cell.textContent?.trim(),
-    align: getComputedStyle(cell).textAlign,
-  }));
-  expect(
-    alignment.filter(({ label }) => label !== "Actions").every(({ align }) => align === "left"),
-  ).toBe(true);
-  expect(alignment.find(({ label }) => label === "Actions")?.align).toBe("right");
-
-  const right = (label: string) => {
-    const element = document.querySelector<HTMLElement>(`button[aria-label="${label}"]`);
-    expect(element, label).not.toBeNull();
-    return window.innerWidth - element!.getBoundingClientRect().right;
-  };
-  expect(
-    Math.abs(
-      right("Actions for Default Storage Location") - right("Actions for Primary Repository"),
-    ),
-  ).toBeLessThanOrEqual(1);
-
-  // The section header and the table cells share one horizontal padding, which
-  // is what keeps the leading column and both trailing buttons on one edge.
-  const header = document.querySelector("section > header");
-  const firstHeaderCell = document.querySelector("table thead th");
-  const lastHeaderCell = document.querySelector("table thead th:last-child");
-  const padding = (element: Element | null, side: "Left" | "Right") =>
-    element ? getComputedStyle(element)[`padding${side}` as const] : null;
-  expect(padding(header, "Left")).toBe(padding(firstHeaderCell, "Left"));
-  expect(padding(header, "Right")).toBe(padding(lastHeaderCell, "Right"));
-});
-
 test("a Storage Location that cannot be removed explains why on the entry itself", async () => {
   const screen = await renderPanel();
 
-  await expect
-    .element(screen.getByRole("heading", { name: "Default Storage Location" }))
-    .toBeVisible();
   await screen
     .getByRole("button", {
       name: t("storagePanel.locationActions", {
-        defaultValue: "Actions for {{name}}",
         // The default Location renders under its canonical product term, not
         // the fixture's raw name.
         name: t("productTerms.defaultStorageLocation"),
@@ -360,77 +448,118 @@ test("a Storage Location that cannot be removed explains why on the entry itself
     })
     .click();
 
-  const remove = screen.getByRole("menuitem", {
-    name: t("storagePanel.action.removeLocation", { defaultValue: "Remove Storage Location" }),
-    exact: true,
-  });
-  await expect.element(remove).toBeDisabled();
-
-  const hint = t("storagePanel.removeBlocked", {
-    defaultValue: "Remove its Repositories first.",
-  });
-  // The hint is a tooltip on that entry, not a row of its own.
-  const entry = remove.element().closest("li");
-  expect(entry?.getAttribute("data-tip")).toBe(hint);
-  expect(entry?.className).toContain("tooltip");
-  expect(
-    [...document.querySelectorAll('[role="menu"] li')].some(
-      (item) => item.textContent?.trim() === hint,
-    ),
-  ).toBe(false);
-
-  // Every entry carries an icon, so the rows read alike.
-  for (const item of document.querySelectorAll('[role="menuitem"]')) {
-    expect(item.querySelector("svg"), item.textContent ?? "").not.toBeNull();
-  }
+  // A withheld entry is inert and keeps the reason on its own second line.
+  const reason = screen.getByText(t("storagePanel.removeBlocked"), { exact: true });
+  await expect.element(reason).toBeVisible();
+  const entry = reason.element().closest('[role="menuitem"]');
+  expect(entry?.getAttribute("aria-disabled")).toBe("true");
+  expect(entry?.textContent).toContain(t("storagePanel.action.removeLocation"));
 });
 
-test("the page header overflow menu uses the same portaled menu mechanism", async () => {
-  const screen = await renderPanel();
-  await expect.element(screen.getByText("Family Archive", { exact: true })).toBeVisible();
-
-  const trigger = screen.getByRole("button", {
-    name: t("storagePanel.moreActions", { defaultValue: "More storage actions" }),
-    exact: true,
-  });
-  await trigger.click();
-
-  const items = [...document.querySelectorAll('[role="menuitem"]')];
-  expect(items.length).toBeGreaterThanOrEqual(3);
-  for (const item of items) {
-    expect(item.querySelector("svg"), item.textContent ?? "").not.toBeNull();
-  }
-  // Portaled out of the header, like the section and row menus.
-  const header = document.querySelector("header");
-  expect(header?.querySelector('[role="menu"]')).toBeNull();
-  expect(document.querySelector("body > [role='menu']")).not.toBeNull();
-});
-
-test("the view tabs are page content, not page-header chrome", async () => {
-  const screen = await renderPanel();
-  await expect.element(screen.getByText("Family Archive", { exact: true })).toBeVisible();
-
-  const tablist = screen.getByRole("tablist").element();
-  // No header ancestor: the tabs must not read as part of the page header, and
-  // they must live in the scrolling content area with the sections.
-  expect(tablist.closest("header")).toBeNull();
-  expect(tablist.closest(".overflow-y-auto")).not.toBeNull();
-  expect(document.querySelector("header")?.contains(tablist)).toBe(false);
-});
-
-test("the History tab lists the lifecycle audit without row expansion", async () => {
-  const screen = await renderPanel();
-
-  await screen
-    .getByRole("tab", { name: t("storagePanel.view.history", { defaultValue: "History" }) })
-    .click();
-
-  await expect.element(screen.getByText("repository.verify", { exact: true })).toBeVisible();
-  // The History list is flat: no disclosure and no expandable row.
-  expect(document.querySelector("details")).toBeNull();
-  expect([...document.querySelectorAll("button")].map((b) => b.textContent?.trim())).not.toContain(
-    "Family Archive",
+test("the page header overflow menu holds the secondary and maintenance actions", async () => {
+  const rebuilt: string[] = [];
+  mockStoragePanelApis();
+  await page.viewport(1280, 1000);
+  const screen = await renderWithProviders(
+    <StoragePanel
+      maintenance={{
+        rebuildEvents: () => rebuilt.push("events"),
+        rebuildPeople: () => rebuilt.push("people"),
+        isRebuildingEvents: false,
+        isRebuildingPeople: false,
+      }}
+    />,
   );
+  await expect.element(screen.getByText("Family Archive", { exact: true }).first()).toBeVisible();
+
+  // Add Repository is the page's one ink action, rightmost.
+  const add = screen.getByRole("button", {
+    name: t("storagePanel.action.addRepository"),
+    exact: true,
+  });
+  await expect.element(add.first()).toBeVisible();
+
+  await screen.getByRole("button", { name: t("storagePanel.moreActions"), exact: true }).click();
+  const items = [...document.querySelectorAll('[role="menuitem"]')].map((item) =>
+    item.textContent?.trim(),
+  );
+  expect(items).toEqual(
+    expect.arrayContaining([
+      t("manage.repositories.openExisting"),
+      t("storagePanel.authorize"),
+      t("storagePanel.action.supportBundle"),
+      t("manage.repositories.rebuildEvents"),
+      t("manage.repositories.rebuildPeople"),
+    ]),
+  );
+  await screen
+    .getByRole("menuitem", { name: t("manage.repositories.rebuildEvents"), exact: true })
+    .click();
+  expect(rebuilt).toEqual(["events"]);
+});
+
+test("Activity is written as sentences, never as action codes or actor identifiers", async () => {
+  const screen = await renderPanel();
+
+  await expect
+    .element(screen.getByRole("heading", { name: t("storagePanel.activity.label"), exact: true }))
+    .toBeVisible();
+  // The object is named while it is still registered.
+  await expect
+    .element(
+      screen.getByText(t("storagePanel.activity.createRepository", { name: "Family Archive" }), {
+        exact: true,
+      }),
+    )
+    .toBeVisible();
+  // A removed object is left out of the sentence, and a failure is a state word.
+  await expect
+    .element(screen.getByText(t("storagePanel.activity.renameRepositoryPlain"), { exact: true }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByText(t("storagePanel.activity.failed"), { exact: true }))
+    .toBeVisible();
+  // An action the Web does not know reads as a generic sentence.
+  await expect
+    .element(screen.getByText(t("storagePanel.activity.unknown"), { exact: true }))
+    .toBeVisible();
+  for (const raw of ["create_repository", "web:user:1", "something_new"]) {
+    expect(screen.getByText(raw, { exact: false }).elements()).toHaveLength(0);
+  }
+});
+
+test("Activity has loading-free empty and error states", async () => {
+  mockStoragePanelApis();
+  worker.use(http.get("*/api/v1/storage/audit", () => HttpResponse.json({ events: [] })));
+  await page.viewport(1280, 1000);
+  const empty = await renderWithProviders(<StoragePanel />);
+  await expect
+    .element(empty.getByText(t("storagePanel.audit.empty"), { exact: true }))
+    .toBeVisible();
+  await empty.unmount();
+
+  worker.use(http.get("*/api/v1/storage/audit", () => HttpResponse.json({}, { status: 500 })));
+  const failed = await renderWithProviders(<StoragePanel />);
+  await expect
+    .element(failed.getByText(t("storagePanel.audit.loadFailed"), { exact: true }))
+    .toBeVisible();
+  await expect
+    .element(failed.getByRole("button", { name: t("common.retry") }).first())
+    .toBeVisible();
+});
+
+test("a failed Storage view says so and offers a retry", async () => {
+  mockStoragePanelApis();
+  worker.use(http.get("*/api/v1/storage/view", () => HttpResponse.json({}, { status: 500 })));
+  await page.viewport(1280, 1000);
+  const screen = await renderWithProviders(<StoragePanel />);
+
+  await expect
+    .element(screen.getByText(t("storagePanel.status.unknown"), { exact: true }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByText(t("storagePanel.loadFailed"), { exact: true }))
+    .toBeVisible();
 });
 
 test("Repositories without a registered Storage Location are listed separately", async () => {
@@ -463,7 +592,7 @@ test("Repositories without a registered Storage Location are listed separately",
 test("row commands follow the Repository: the primary offers no removal", async () => {
   const screen = await renderPanel();
 
-  await expect.element(screen.getByText("Family Archive", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText("Family Archive", { exact: true }).first()).toBeVisible();
   const removeCopy = t("storagePanel.action.remove", { defaultValue: "Remove from Lumilio" });
   const openMenu = (name: string) =>
     screen.getByRole("button", {
@@ -499,15 +628,25 @@ test("row commands follow the Repository: the primary offers no removal", async 
     .toBeVisible();
 });
 
-test("verifying from a row menu queues a scan for that Repository", async () => {
-  let scannedRepository = "";
+test("scanning from the visible action or the row menu queues a scan for that Repository", async () => {
+  const scanned: string[] = [];
   worker.use(
     http.post("*/api/v1/storage/repositories/:id/verifications", ({ params }) => {
-      scannedRepository = String(params.id);
+      scanned.push(String(params.id));
       return HttpResponse.json({ operation_id: "op-1", coalesced: false });
     }),
   );
   const screen = await renderPanel();
+
+  // The Primary has nothing else to do, so its visible action is Scan.
+  await expect
+    .element(screen.getByText("Primary Repository", { exact: true }).first())
+    .toBeVisible();
+  await screen
+    .getByRole("button", { name: t("storagePanel.actionName.verify"), exact: true })
+    .first()
+    .click();
+  await expect.poll(() => scanned).toEqual(["repo-primary"]);
 
   await screen
     .getByRole("button", {
@@ -525,7 +664,74 @@ test("verifying from a row menu queues a scan for that Repository", async () => 
     })
     .click();
 
-  await expect.poll(() => scannedRepository).toBe("repo-family");
+  await expect.poll(() => scanned).toEqual(["repo-primary", "repo-family"]);
+});
+
+test("Details opens one Repository's facts in a dialog", async () => {
+  const screen = await renderPanel();
+  await expect.element(screen.getByText("Family Archive", { exact: true }).first()).toBeVisible();
+
+  await screen
+    .getByRole("button", {
+      name: t("storagePanel.actionsFor", { name: "Family Archive" }),
+      exact: true,
+    })
+    .click();
+  await screen
+    .getByRole("menuitem", { name: t("storagePanel.action.details"), exact: true })
+    .click();
+
+  const dialog = screen.getByRole("dialog");
+  await expect.element(dialog).toBeVisible();
+  await expect.element(dialog.getByText("/Volumes/Photos", { exact: true })).toBeVisible();
+  await expect
+    .element(
+      dialog.getByText(
+        t("storagePanel.capacityValue", {
+          available: formatBytes(700 * GIB),
+          total: formatBytes(2000 * GIB),
+        }),
+        { exact: true },
+      ),
+    )
+    .toBeVisible();
+  // Held trash and awaiting recovery files are counted here.
+  await expect.element(dialog.getByText(t("storagePanel.inspector.trashHeld"))).toBeVisible();
+  await textOf(dialog).toContain(t("storagePanel.inspector.recoveryItems", { count: 3 }));
+});
+
+test("removing missing items names the Repository and the consequence before it acts", async () => {
+  let body: unknown;
+  worker.use(
+    http.post("*/api/v1/assets/remove-missing", async ({ request }) => {
+      body = await request.json();
+      return HttpResponse.json({});
+    }),
+  );
+  const screen = await renderPanel();
+  await expect.element(screen.getByText("Family Archive", { exact: true }).first()).toBeVisible();
+
+  await screen
+    .getByRole("button", {
+      name: t("storagePanel.actionsFor", { name: "Family Archive" }),
+      exact: true,
+    })
+    .click();
+  await screen.getByRole("menuitem", { name: t("assets.lifecycle.removeMissing") }).click();
+
+  const dialog = screen.getByRole("alertdialog");
+  await textOf(dialog).toContain(
+    t("storagePanel.lifecycle.removeMissingTitle", { name: "Family Archive" }),
+  );
+  await textOf(dialog).toContain(t("assets.lifecycle.missingWarning"));
+  expect(body).toBeUndefined();
+  await dialog
+    .getByRole("button", {
+      name: t("storagePanel.lifecycle.removeMissingConfirm", { name: "Family Archive" }),
+      exact: true,
+    })
+    .click();
+  await expect.poll(() => body).toEqual({ repository_id: "repo-family", confirm: true });
 });
 
 // R1 of the storage refactor (.agents/decisions/2026-10-26-storage-command-boundary.md): in Desktop
@@ -581,9 +787,7 @@ test("Desktop create on a removable external Storage Location reviews, acknowled
     .fill("Travel 2026");
   await screen.getByRole("button", { name: t("common.next"), exact: true }).click();
   // Choose the removable external Location instead of the preselected default.
-  await screen
-    .getByLabelText(t("manage.repositories.storageLocationLabel"), { exact: true })
-    .selectOptions("loc-archive");
+  await screen.getByRole("radio", { name: "Archive Disk" }).click();
   await screen.getByRole("button", { name: t("common.next"), exact: true }).click();
   await screen.getByRole("button", { name: t("common.next"), exact: true }).click();
 
@@ -691,8 +895,9 @@ test("a create conflict continues in Open Existing with the folder highlighted",
     .element(screen.getByRole("heading", { name: t("manage.repositories.candidates.title") }))
     .toBeVisible();
   await expect
-    .poll(() => document.querySelector("[data-focused='true']")?.textContent)
-    .toContain("Old Archive");
+    .element(screen.getByText(t("manage.repositories.candidates.found"), { exact: true }))
+    .toBeVisible();
+  await expect.element(screen.getByText("Old Archive", { exact: true }).first()).toBeVisible();
 });
 
 type HostActionTask = Record<string, unknown>;
@@ -834,7 +1039,8 @@ test("an expired Desktop request keeps the form and can be sent again", async ()
   await expect
     .element(screen.getByText(t("manage.repositories.hostAction.expired"), { exact: true }))
     .toBeVisible();
-  expect(document.querySelector('[role="alert"].alert-error')).toBeNull();
+  // An expired request is a finished outcome, not an error: no alert is raised.
+  expect(screen.getByRole("alert").elements()).toHaveLength(0);
   await screen
     .getByRole("button", { name: t("manage.repositories.hostAction.sendAgain"), exact: true })
     .click();
@@ -929,16 +1135,14 @@ test("a withheld Storage Location Reconnect shows the Server's reason on the ent
       exact: true,
     })
     .click();
-  const reconnect = screen.getByRole("menuitem", {
-    name: t("storagePanel.action.reconnectLocation", {
-      defaultValue: "Reconnect Storage Location",
-    }),
+  const reason = screen.getByText(t("apiErrors.storage.actionUnavailable.originalAvailable"), {
     exact: true,
   });
-  await expect.element(reconnect).toBeDisabled();
-  expect(reconnect.element().closest("li")?.getAttribute("data-tip")).toBe(
-    t("apiErrors.storage.actionUnavailable.originalAvailable"),
-  );
+  await expect.element(reason).toBeVisible();
+  const entry = reason.element().closest('[role="menuitem"]');
+  expect(entry?.getAttribute("aria-disabled")).toBe("true");
+  expect(entry?.textContent).toContain(t("storagePanel.action.reconnectLocation"));
+  await userEvent.keyboard("{Escape}");
 
   await screen
     .getByRole("button", {
@@ -949,24 +1153,13 @@ test("a withheld Storage Location Reconnect shows the Server's reason on the ent
       exact: true,
     })
     .click();
+  // The Default Storage Location is protected: it offers no Reconnect at all.
   await expect
-    .element(
-      screen.getByRole("menuitem", {
-        name: t("storagePanel.action.removeLocation", { defaultValue: "Remove Storage Location" }),
-        exact: true,
-      }),
-    )
+    .element(screen.getByText(t("storagePanel.removeBlocked"), { exact: true }))
     .toBeVisible();
-  await expect
-    .element(
-      screen.getByRole("menuitem", {
-        name: t("storagePanel.action.reconnectLocation", {
-          defaultValue: "Reconnect Storage Location",
-        }),
-        exact: true,
-      }),
-    )
-    .not.toBeInTheDocument();
+  expect(
+    screen.getByText(t("storagePanel.action.reconnectLocation"), { exact: true }).elements(),
+  ).toHaveLength(0);
 });
 
 // R9: when the Server reports the Location's original as positively
@@ -1122,11 +1315,6 @@ test("the recovery inventory exports and deletes preserved files explicitly", as
   try {
     const screen = await renderPanel();
     await expect.element(screen.getByText("Family Archive", { exact: true })).toBeVisible();
-    // The Trash column names the held files beside the ordinary count.
-    await expect
-      .element(screen.getByText(t("storagePanel.trashHeld", { count: 2 }), { exact: false }))
-      .toBeVisible();
-
     await screen
       .getByRole("button", {
         name: t("storagePanel.actionsFor", {
@@ -1180,28 +1368,39 @@ test("the recovery inventory exports and deletes preserved files explicitly", as
     await expect.poll(() => downloads).toEqual(["abandoned.part"]);
     expect(deleted).toEqual([]);
 
+    // Delete is a rare, destructive action: it sits in the row's menu and asks
+    // once, naming the file and saying it cannot be undone.
     await screen
       .getByRole("button", {
+        name: t("storagePanel.actionsFor", { name: "abandoned.part" }),
+        exact: true,
+      })
+      .click();
+    await screen
+      .getByRole("menuitem", {
         name: t("storagePanel.recovery.deleteItem", { name: "abandoned.part" }),
         exact: true,
       })
       .click();
-    await expect
-      .element(
-        screen.getByText(t("storagePanel.recovery.deleteWarning", { name: "abandoned.part" })),
-      )
-      .toBeVisible();
+    const confirmation = screen.getByRole("alertdialog");
+    await textOf(confirmation).toContain(
+      t("storagePanel.recovery.deleteTitle", { name: "abandoned.part" }),
+    );
+    await textOf(confirmation).toContain(t("storagePanel.recovery.deleteWarning"));
     expect(deleted).toEqual([]);
-    await screen
-      .getByRole("button", { name: t("storagePanel.recovery.confirmDelete"), exact: true })
+    await confirmation
+      .getByRole("button", {
+        name: t("storagePanel.recovery.confirmDelete", { name: "abandoned.part" }),
+        exact: true,
+      })
       .click();
     await expect.poll(() => deleted).toEqual([stagingItem.id]);
     await expect
       .element(
-        screen.getByText(
-          `${t("storagePanel.recovery.class.staging")} · ${t("storagePanel.recovery.disposition.deleted")}`,
-          { exact: false },
-        ),
+        screen.getByRole("cell", {
+          name: t("storagePanel.recovery.disposition.deleted"),
+          exact: true,
+        }),
       )
       .toBeVisible();
     await expect

@@ -27,7 +27,9 @@ flowchart TD
     AUTH --> MFA["MFA flow"]
     AUTH --> PASSWORD["Password-change flow"]
     SETUP["Bootstrap flow"] --> REGISTER["first admin"]
-    SETUP --> REPOSITORY["primary repository"]
+    REGISTER --> REPOSITORY["primary repository"]
+    REPOSITORY --> SECURITY["optional two-factor"]
+    SECURITY --> PHOTOS["first photographs"]
     AUTH --> GATES["ProtectedRoute / setup gates"]
     GATES --> APP["authenticated app"]
 ```
@@ -38,13 +40,24 @@ password fallback, MFA challenge, and redirect recovery.
 passkey, and recovery-code onboarding. [useMFAFlow](./flows/mfa/useMFAFlow.ts) owns authenticated
 MFA management, with its `mfa` and `action` URL parameters authoritative.
 [useBootstrapFlow](./flows/bootstrap/useBootstrapFlow.ts) composes first-admin registration with the Primary
-Repository setup step without copying either domain's server state;
+Repository setup step without copying either domain's server state. First-run
+setup is four numbered steps shown as a caption above the title: the account,
+storage (the administrator is signed in by then), optional two-factor
+security that can be skipped, and the first photographs, which ends on the
+Assets wall;
 [usePrimarySetup](./flows/primary-setup/usePrimarySetup.ts) is that step, shared with the access gate: it reads
 the Server's review of the fixed primary target (create, adopt the
 Repository already there, or start fresh elsewhere through the host) and
 binds the administrator's acknowledgement to that review. [useSignOut](./flows/sign-out/useSignOut.ts)
 is the only sign-out path: it awaits `logout` before opening `/login`, so the
 login form never mounts while the session is still authenticated.
+
+Every entry page is one centred 360 px column on the page background with
+the colour-fan mark, a title, fields, and one ink button: no card, no shadow.
+The column is [EntryShell](./components/EntryShell.tsx); a gate's loading or blocked fallback is
+[EntryNotice](./components/EntryShell.tsx), one sentence and at most one action. Warnings and
+failures use the `Alert` primitive, and a one-time code is one numeric input,
+[OneTimeCodeInput](./components/OneTimeCodeInput.tsx), that keeps only digits so a pasted code works.
 
 [ProtectedRoute](./modules/access/ProtectedRoute.tsx), [BootstrapGate](./modules/access/BootstrapGate.tsx), and
 [PrimaryRepositoryGate](./modules/access/PrimaryRepositoryGate.tsx) are composition capabilities, not page

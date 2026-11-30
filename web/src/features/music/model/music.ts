@@ -29,7 +29,7 @@ export function trackArtist(track: MusicTrack): string {
   const credits = track.artists
     ?.map((credit) => credit.display_name?.trim())
     .filter((name): name is string => Boolean(name));
-  return credits?.join(" · ") || track.artist_name?.trim() || "Unknown artist";
+  return credits?.join(", ") || track.artist_name?.trim() || "Unknown artist";
 }
 
 export function trackAlbum(track: MusicTrack): string {

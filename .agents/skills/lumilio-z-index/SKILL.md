@@ -44,10 +44,15 @@ children should use DOM order or small local values. If an in-tree floating
 layer is trapped by a component's `isolate`, portal the layer root to
 `document.body`.
 
-React-controlled daisyUI `.modal-open` roots must carry `z-modal`, which
-overrides daisyUI's library default. Native dialogs opened with `showModal()`
-live in the browser top layer and are the exception: do not add a token merely
-to compete with document stacking contexts.
+`@lumilio/ui` applies these tokens itself; a feature does not set a z-index on a
+primitive. `Dialog` and `Drawer` are Base UI layers under `z-modal`, never
+native `<dialog>`: a native modal dialog sits in the browser top layer and
+makes the rest of the document inert, so popups portaled to `body` and the
+toast region could not be used above it. Menus, popovers, selects, and
+comboboxes portal to `body` on `z-dropdown`, and on `z-tooltip` when opened
+from inside a dialog, a drawer, or the lightbox. A fullscreen viewer wraps its
+content in `<OverlayLayer level="lightbox">` so the popups it opens, and any
+dialog it opens, stack above it.
 
 Inline styles use `var(--z-index-<token-name>)`. Do not introduce new numeric
 z-index values for cross-component layers; extend the token scale in `App.css`

@@ -1,137 +1,96 @@
 import React, { useCallback, useState } from "react";
-import { ArrowLeft } from "lucide-react";
-import { useSearchParams } from "react-router-dom";
-import PhotoPicker from "@/features/assets/picker";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Button, ThemeScopeProvider } from "@lumilio/ui";
+import { PhotoPickerDialog } from "@/features/assets/picker";
+import { WorkbenchPage } from "@/components/page";
 import { useI18n } from "@/lib/i18n";
-import { StudioHome } from "../home/StudioHome";
 import { StudioEditor, type StudioEditorActivity } from "../editor/StudioEditor";
-import type { EditorTab } from "../editor/EditorPanel";
-import {
-  clearRecentEdits,
-  readRecentEdits,
-  recordRecentEdit,
-  type RecentEditRecord,
-} from "../../state/recentEdits";
+import { recordRecentEdit } from "../../state/recentEdits";
 
 /**
- * Studio shell: a single `/studio` route that switches between the Home
- * dashboard, a photo picker, and the develop editor. The app already provides
- * global navigation, so Studio deliberately does not render its own nav rail.
- *
- * The open photo is owned by the URL (`?assetId=`), so a refresh or a shared
- * link restores the editor instead of dropping back to Home. The picker is a
- * transient sub-view and stays local.
+ * The `/studio` route. An asset in the URL (`?assetId=`, which is where the
+ * viewer's Edit action sends the person) opens the editor on it; with none,
+ * Studio asks for one on the surround. The open asset is owned by the URL, so
+ * a refresh or a shared link restores the editor.
  */
 export function StudioEditMvp(): React.JSX.Element {
   const { t } = useI18n();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const assetId = searchParams.get("assetId");
-  const [showPicker, setShowPicker] = useState(false);
-  const [focusTab, setFocusTab] = useState<EditorTab>("develop");
-  const [recent, setRecent] = useState<RecentEditRecord[]>(() => readRecentEdits());
+  const [pickerOpen, setPickerOpen] = useState(false);
 
-  const openEditor = useCallback(
-    (id: string, tab: EditorTab) => {
-      setFocusTab(tab);
-      setShowPicker(false);
-      setSearchParams((prev) => {
-        const next = new URLSearchParams(prev);
-        next.set("assetId", id);
-        return next;
-      });
+  // Back returns to where the person came from; a link opened cold has no
+  // earlier entry in this app, so it falls back to the assets wall.
+  const handleBack = useCallback(() => {
+    if (location.key !== "default") void navigate(-1);
+    else void navigate("/assets");
+  }, [location.key, navigate]);
+
+  const handlePicked = useCallback(
+    (id: string) => {
+      setPickerOpen(false);
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.set("assetId", id);
+          return next;
+        },
+        { replace: true },
+      );
     },
     [setSearchParams],
   );
 
-  const closeEditor = useCallback(() => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.delete("assetId");
-      return next;
-    });
-  }, [setSearchParams]);
-
-  // Pick a photo, then open the editor on the chosen tool.
-  const openPicker = useCallback((tab: EditorTab) => {
-    setFocusTab(tab);
-    setShowPicker(true);
-  }, []);
-
-  const resume = useCallback((id: string) => openEditor(id, "develop"), [openEditor]);
-  const handlePicked = useCallback(
-    (id: string) => openEditor(id, focusTab),
-    [openEditor, focusTab],
-  );
-
   const handleActivity = useCallback((activity: StudioEditorActivity) => {
-    setRecent(
-      recordRecentEdit({
-        assetId: activity.assetId,
-        name: activity.name,
-        width: activity.width,
-        height: activity.height,
-      }),
-    );
-  }, []);
-
-  const handleClearRecent = useCallback(() => {
-    clearRecentEdits();
-    setRecent([]);
+    recordRecentEdit({
+      assetId: activity.assetId,
+      name: activity.name,
+      width: activity.width,
+      height: activity.height,
+    });
   }, []);
 
   if (assetId) {
     return (
-      <div className="h-full overflow-hidden bg-base-100">
+      <div className="h-full overflow-hidden">
         <StudioEditor
           key={assetId}
           assetId={assetId}
-          initialTab={focusTab}
-          onBack={closeEditor}
+          onBack={handleBack}
           onActivity={handleActivity}
         />
       </div>
     );
   }
 
-  if (showPicker) {
-    return (
-      <div className="flex h-full flex-col overflow-hidden bg-base-100">
-        <div className="flex h-12 shrink-0 items-center border-b border-base-300 px-3">
-          <button
-            type="button"
-            onClick={() => setShowPicker(false)}
-            className="btn btn-ghost btn-sm gap-2 text-base-content/80"
-          >
-            <ArrowLeft size={16} />
-            {t("studio.backToStudio", { defaultValue: "Back to Studio" })}
-          </button>
-        </div>
-        <div className="min-h-0 flex-1 overflow-hidden">
-          <PhotoPicker
-            scopeId="studio:editor"
-            title={t("studio.pickPhoto", {
-              defaultValue: "Pick a photo to edit",
-            })}
-            // No composition filter: the editor's working source comes from the
-            // server export endpoint, which decodes RAW via its embedded preview,
-            // so every photo is editable regardless of component makeup.
-            initialFilters={{ type: "PHOTO" }}
-            lockedFields={["type"]}
-            onSelect={handlePicked}
-          />
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="h-full overflow-hidden bg-base-100">
-      <StudioHome
-        recent={recent}
-        onOpenTool={openPicker}
-        onResume={resume}
-        onClearRecent={handleClearRecent}
-      />
-    </div>
+    <ThemeScopeProvider theme="dark">
+      <div data-theme="dark" className="h-full overflow-hidden" data-screen-label="Studio">
+        <WorkbenchPage surround="surround">
+          <div className="flex h-full flex-col items-start justify-center gap-4 p-6">
+            <p className="text-body text-on-media">
+              {t("studio.empty.sentence", { defaultValue: "Choose an asset to edit." })}
+            </p>
+            <Button variant="ink" onClick={() => setPickerOpen(true)}>
+              {t("studio.empty.action", { defaultValue: "Choose asset" })}
+            </Button>
+          </div>
+        </WorkbenchPage>
+        <PhotoPickerDialog
+          open={pickerOpen}
+          onOpenChange={setPickerOpen}
+          scopeId="studio:editor"
+          title={t("studio.pickPhoto", { defaultValue: "Choose an asset to edit." })}
+          // No composition filter: the editor's working source comes from the
+          // server export endpoint, which decodes RAW via its embedded preview,
+          // so every photo is editable regardless of component makeup.
+          initialFilters={{ type: "PHOTO" }}
+          lockedFields={["type"]}
+          onSelect={handlePicked}
+        />
+      </div>
+    </ThemeScopeProvider>
   );
 }

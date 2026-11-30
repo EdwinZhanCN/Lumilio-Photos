@@ -12,29 +12,30 @@ state. The list read follows [usePeople](./api/usePeople.ts)'s browse scope, but
 detail and mutations are owner-scoped rather than repository-scoped because
 one identity can span repositories.
 
-Rename-modal tabs, face selection, and merge target are flow-local
-interaction. No person or face collection is mirrored into Context,
-Zustand, URL state, or browser persistence.
+Face selection and merge targets are dialog-local interaction. No person or
+face collection is mirrored into Context, Zustand, URL state, or browser
+persistence.
 
 ## Flows
 
 ```mermaid
 flowchart TD
     COLLECTIONS["Collections people entry"] --> DETAIL["PersonDetails"]
-    DETAIL --> HERO["identity hero"]
+    DETAIL --> HEADER["64 px circle, InlineEdit name, count"]
     DETAIL --> PHOTOS["AssetBrowser"]
-    HERO --> MODAL["PersonRenameModal"]
-    MODAL --> FACES["PersonFacesPanel"]
-    MODAL --> PICKER["PersonPicker"]
-    FACES --> CORRECT["cover / move / remove"]
-    PICKER --> MERGE["merge people"]
+    DETAIL --> FACES["PersonFacesDialog"]
+    DETAIL --> MERGE["PersonMergeDialog"]
+    FACES --> PICKER["PersonPicker"]
+    MERGE --> PICKER
 ```
 
-[PersonDetails](./flows/detail/PersonDetailsFlow.tsx) renders a collection hero and a person-constrained
-[AssetBrowser](../assets/index.ts). The gallery contains photos, not face crops.
-[PersonRenameModal](./flows/detail/PersonRenameModal.tsx) owns identity info, hidden state, face correction,
-and merge tabs. [PersonFacesPanel](./flows/detail/PersonFacesPanel.tsx) works on face crops and
-[PersonPicker](./flows/detail/PersonPicker.tsx) selects move/merge targets.
+[PersonDetails](./flows/detail/PersonDetailsFlow.tsx) is a Table page: a typographic header led by the
+person's 64 px circle, the name edited in place, the count, then a
+person-constrained [AssetBrowser](../assets/index.ts). The gallery contains assets, not
+face crops. Face review is [PersonFacesDialog](./flows/detail/PersonFacesDialog.tsx): crops chosen by
+pressing, with cover, move, and remove. [PersonMergeDialog](./flows/detail/PersonMergeDialog.tsx) folds other
+people into this one after a confirmation. [PersonPicker](./flows/detail/PersonPicker.tsx) is the
+searchable list both share.
 
 ## Data
 
@@ -48,4 +49,6 @@ mutations and invalidation.
 Moves and merges preserve manual assignments so a later clustering rebuild
 cannot discard user corrections. Removing a face detaches its membership;
 original media is never modified. The root `index.ts` exports only list,
-rebuild, and summary contracts needed by Collections and Manage.
+rebuild, and summary contracts needed by Collections and Manage. The People
+index page itself lives in Collections and shows one sentence with a link to
+Processing while Person Recognition is unavailable.

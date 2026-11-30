@@ -1,5 +1,16 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, Copy, FolderOpen, RefreshCw, X } from "lucide-react";
+import { RefreshCw } from "lucide-react";
+import { Group, Row } from "@/components/ledger";
+import {
+  Alert,
+  Badge,
+  Button,
+  Dialog,
+  MenuItem,
+  Skeleton,
+  Spinner,
+  type BadgeProps,
+} from "@lumilio/ui";
 import { useMessage } from "@/features/notifications";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -142,8 +153,6 @@ export default function RepositoryCandidateModal({
     }
   };
 
-  if (!isOpen) return null;
-
   const confirmLabel = (action: CandidateAction) => {
     switch (action) {
       case "open":
@@ -157,252 +166,208 @@ export default function RepositoryCandidateModal({
         );
     }
   };
+  const actionLabel = (action: CandidateAction) => {
+    switch (action) {
+      case "open":
+        return t("common.open", "Open");
+      case "update_location":
+        return t("manage.repositories.hostAction.updateLocation", "Use as moved original");
+      default:
+        return t("manage.repositories.hostAction.addSeparate", "Add as separate Repository");
+    }
+  };
+  const actionsOf = (candidate: RepositoryCandidate): CandidateAction[] => [
+    ...(candidate.can_open ? (["open"] as const) : []),
+    ...(candidate.allowed_resolutions?.includes("update_location")
+      ? (["update_location"] as const)
+      : []),
+    ...(candidate.allowed_resolutions?.includes("add_separate") ? (["add_separate"] as const) : []),
+  ];
+  const reviewed = pending
+    ? candidates.find((candidate) => candidate.directory_name === pending.directoryName)
+    : undefined;
+  // The folder a create handed over reads first, so the journey continues where it stopped.
+  const ordered = [...candidates].sort(
+    (a, b) =>
+      Number(b.directory_name === focusDirectoryName) -
+      Number(a.directory_name === focusDirectoryName),
+  );
+  const confirmDisabled =
+    busy || !review || Boolean(review.problem) || (reviewRisks.length > 0 && !acknowledged);
 
   return (
-    <div className="modal modal-open z-modal">
-      <div className="modal-box max-w-2xl">
-        <div className="mb-5 flex items-start justify-between gap-4">
-          <div>
-            <h3 className="text-base font-semibold">
-              {t("manage.repositories.candidates.title", "Open Existing Repository")}
-            </h3>
-            <p className="mt-1 text-sm text-base-content/60">
-              {t(
-                "manage.repositories.candidates.description",
-                "Choose a direct child of the configured default Storage Location. Arbitrary server paths are not accepted.",
-              )}
-            </p>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (open) return;
+        if (pending) cancelAction();
+        else onClose();
+      }}
+      size="lg"
+      title={t("manage.repositories.candidates.title", "Open Existing Repository")}
+      description={
+        pending
+          ? t("manage.repositories.candidates.reviewTitle", "Folder review")
+          : t(
+              "manage.repositories.candidates.description",
+              "Choose a direct child of the configured default Storage Location. Arbitrary server paths are not accepted.",
+            )
+      }
+      cancelLabel={pending ? undefined : t("common.close", "Close")}
+      dismissible={!busy}
+      primaryAction={
+        pending
+          ? {
+              label: confirmLabel(pending.action),
+              onClick: () => void confirmAction(),
+              pending: busy,
+              disabled: confirmDisabled,
+            }
+          : undefined
+      }
+    >
+      {pending ? (
+        <section
+          aria-label={t("manage.repositories.candidates.reviewTitle", "Folder review")}
+          className="flex flex-col gap-3"
+        >
+          <div className="flex flex-col">
+            <span className="text-body font-medium">{reviewed?.name || pending.directoryName}</span>
+            <span className="font-mono text-mono text-fg-muted">{pending.directoryName}</span>
           </div>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm btn-circle"
-            onClick={onClose}
-            disabled={busy}
-            aria-label={t("common.close", { defaultValue: "Close" })}
-          >
-            <X size={18} />
-          </button>
+          {pending.action === "add_separate" ? (
+            <Alert tone="warning">
+              {t(
+                "manage.repositories.candidates.copyConfirmation",
+                "Add this as a separate Repository? Lumilio will create a new identity and isolate copied private state. This is not synchronization or a backup link.",
+              )}
+            </Alert>
+          ) : null}
+          {pending.action === "open" ? <PortableFactsNote /> : null}
+          {reviewQuery.isPending ? (
+            <div className="flex items-center gap-2 text-body text-fg-muted" role="status">
+              <Spinner size={16} label={null} />
+              {t("manage.repositories.review.assessing", "Reviewing the storage target…")}
+            </div>
+          ) : null}
+          {reviewQuery.isError ? (
+            <Alert
+              tone="danger"
+              action={
+                <Button size="sm" onClick={() => void reviewQuery.refetch()}>
+                  {t("common.retry", "Retry")}
+                </Button>
+              }
+            >
+              {localizeAPIProblem(
+                reviewQuery.error,
+                t,
+                t("manage.repositories.review.failed", "The target could not be reviewed."),
+              )}
+            </Alert>
+          ) : null}
+          {reviewProblem && review?.problem ? (
+            <Alert
+              tone="danger"
+              action={
+                <ProblemRecoveryLink
+                  problem={{ type: `https://lumilio.org/problems/${review.problem}` }}
+                />
+              }
+            >
+              {reviewProblem}
+            </Alert>
+          ) : null}
+          {reviewNotice ? <Alert tone="neutral">{reviewNotice}</Alert> : null}
+          {review && !review.problem ? (
+            <StorageRiskConfirmation
+              risks={reviewRisks}
+              checked={acknowledged}
+              onChange={setAcknowledged}
+              disabled={busy}
+            />
+          ) : null}
+        </section>
+      ) : candidatesQuery.isLoading ? (
+        <div className="flex flex-col gap-2" aria-busy="true">
+          <Skeleton className="h-11 w-full" />
+          <Skeleton className="h-11 w-full" />
         </div>
-
-        {candidatesQuery.isLoading ? (
-          <div className="flex min-h-32 items-center justify-center">
-            <span className="loading loading-spinner loading-md" />
-          </div>
-        ) : candidatesQuery.isError ? (
-          <div role="alert" className="alert alert-error alert-soft text-sm">
-            <span>
-              {t(
-                "manage.repositories.candidates.unavailable",
-                "Repository candidates are unavailable.",
-              )}
-            </span>
-            <button
-              type="button"
-              className="btn btn-sm"
+      ) : candidatesQuery.isError ? (
+        <Alert
+          tone="danger"
+          action={
+            <Button
+              size="sm"
+              leadingIcon={<RefreshCw />}
               onClick={() => void candidatesQuery.refetch()}
             >
-              <RefreshCw size={15} /> {t("common.retry")}
-            </button>
-          </div>
-        ) : candidates.length === 0 ? (
-          <div className="rounded-lg border border-base-300 px-5 py-8 text-center text-sm text-base-content/60">
-            {t(
-              "manage.repositories.candidates.empty",
-              "No direct-child folders were found in the default Storage Location.",
-            )}
-          </div>
-        ) : (
-          <div className="max-h-[55vh] space-y-2 overflow-y-auto pr-1">
-            {candidates.map((candidate) => {
-              const isPending = pending?.directoryName === candidate.directory_name;
-              return (
-                <div
-                  key={candidate.directory_name}
-                  data-testid="repository-candidate"
-                  data-directory={candidate.directory_name}
-                  className={`rounded-lg border px-4 py-3 ${focusDirectoryName && candidate.directory_name === focusDirectoryName ? "border-primary ring-1 ring-primary/40" : "border-base-300"}`}
-                  data-focused={
-                    focusDirectoryName && candidate.directory_name === focusDirectoryName
-                      ? "true"
-                      : undefined
-                  }
-                >
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate font-medium">
-                        {candidate.name || candidate.directory_name}
-                      </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-base-content/55">
-                        <span className="font-mono">{candidate.directory_name}</span>
-                        <span
-                          className={`badge badge-sm ${candidateBadgeClass(candidate.classification)}`}
-                        >
-                          {candidateLabel(candidate.classification, t)}
-                        </span>
-                      </div>
-                    </div>
-                    {isPending ? null : (
-                      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-                        {candidate.can_open ? (
-                          <button
-                            type="button"
-                            className="btn btn-primary btn-sm"
-                            onClick={() => beginAction(candidate, "open")}
-                            disabled={busy || pending !== null}
-                          >
-                            <FolderOpen size={15} />
-                            {t("common.open", "Open")}
-                          </button>
-                        ) : null}
-                        {candidate.allowed_resolutions?.includes("update_location") ? (
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => beginAction(candidate, "update_location")}
-                            disabled={busy || pending !== null}
-                          >
-                            <FolderOpen size={15} />
-                            {t(
-                              "manage.repositories.hostAction.updateLocation",
-                              "Use as moved original",
-                            )}
-                          </button>
-                        ) : null}
-                        {candidate.allowed_resolutions?.includes("add_separate") ? (
-                          <button
-                            type="button"
-                            className="btn btn-primary btn-sm"
-                            onClick={() => beginAction(candidate, "add_separate")}
-                            disabled={busy || pending !== null}
-                          >
-                            <Copy size={15} />
-                            {t(
-                              "manage.repositories.hostAction.addSeparate",
-                              "Add as separate Repository",
-                            )}
-                          </button>
-                        ) : null}
-                      </div>
-                    )}
-                  </div>
-                  {isPending && pending ? (
-                    <section
-                      aria-label={t("manage.repositories.candidates.reviewTitle", "Folder review")}
-                      className="mt-3 space-y-3"
-                    >
-                      {pending.action === "add_separate" ? (
-                        <div
-                          role="note"
-                          className="alert alert-warning alert-soft flex-wrap items-center gap-2 py-2 text-xs"
-                        >
-                          <AlertTriangle className="size-4 shrink-0" />
-                          <span className="min-w-0 flex-1">
-                            {t(
-                              "manage.repositories.candidates.copyConfirmation",
-                              "Add this as a separate Repository? Lumilio will create a new identity and isolate copied private state. This is not synchronization or a backup link.",
-                            )}
-                          </span>
-                        </div>
-                      ) : null}
-                      {pending.action === "open" ? <PortableFactsNote /> : null}
-                      {reviewQuery.isPending ? (
-                        <div className="flex items-center gap-2 text-xs text-base-content/60">
-                          <span className="loading loading-spinner loading-xs" />
-                          {t(
-                            "manage.repositories.review.assessing",
-                            "Reviewing the storage target…",
-                          )}
-                        </div>
-                      ) : null}
-                      {reviewQuery.isError ? (
-                        <div role="alert" className="alert alert-error alert-soft py-2 text-sm">
-                          <span>
-                            {localizeAPIProblem(
-                              reviewQuery.error,
-                              t,
-                              t(
-                                "manage.repositories.review.failed",
-                                "The target could not be reviewed.",
-                              ),
-                            )}
-                          </span>
-                          <button
-                            type="button"
-                            className="btn btn-sm"
-                            onClick={() => void reviewQuery.refetch()}
-                          >
-                            <RefreshCw size={15} /> {t("common.retry")}
-                          </button>
-                        </div>
-                      ) : null}
-                      {reviewProblem && review?.problem ? (
-                        <div role="alert" className="alert alert-error alert-soft py-2 text-sm">
-                          <span>{reviewProblem}</span>
-                          <ProblemRecoveryLink
-                            problem={{ type: `https://lumilio.org/problems/${review.problem}` }}
-                          />
-                        </div>
-                      ) : null}
-                      {reviewNotice ? (
-                        <div role="status" className="alert alert-warning alert-soft py-2 text-sm">
-                          <RefreshCw size={16} className="shrink-0" />
-                          <span>{reviewNotice}</span>
-                        </div>
-                      ) : null}
-                      {review && !review.problem ? (
-                        <StorageRiskConfirmation
-                          risks={reviewRisks}
-                          checked={acknowledged}
-                          onChange={setAcknowledged}
-                          disabled={busy}
-                        />
-                      ) : null}
-                      <div className="flex flex-wrap items-center justify-end gap-2">
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-sm"
-                          onClick={cancelAction}
-                          disabled={busy}
-                        >
-                          {t("common.cancel", { defaultValue: "Cancel" })}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm"
-                          onClick={() => void confirmAction()}
-                          disabled={
-                            busy ||
-                            !review ||
-                            Boolean(review.problem) ||
-                            (reviewRisks.length > 0 && !acknowledged)
-                          }
-                        >
-                          {busy ? (
-                            <span className="loading loading-spinner loading-xs" />
-                          ) : pending.action === "add_separate" ? (
-                            <Copy size={15} />
-                          ) : (
-                            <FolderOpen size={15} />
-                          )}
-                          {confirmLabel(pending.action)}
-                        </button>
-                      </div>
-                    </section>
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-      <button
-        type="button"
-        className="modal-backdrop"
-        onClick={onClose}
-        disabled={busy}
-        aria-label={t("common.close", { defaultValue: "Close" })}
-      />
-    </div>
+              {t("common.retry", "Retry")}
+            </Button>
+          }
+        >
+          {t(
+            "manage.repositories.candidates.unavailable",
+            "Repository candidates are unavailable.",
+          )}
+        </Alert>
+      ) : candidates.length === 0 ? (
+        <p className="text-body text-fg-muted">
+          {t(
+            "manage.repositories.candidates.empty",
+            "No direct-child folders were found in the default Storage Location.",
+          )}
+        </p>
+      ) : (
+        <Group aria-label={t("manage.repositories.candidates.title", "Open Existing Repository")}>
+          {ordered.map((candidate) => {
+            const actions = actionsOf(candidate);
+            const [first, ...rest] = actions;
+            const focused =
+              Boolean(focusDirectoryName) && candidate.directory_name === focusDirectoryName;
+            const begin = (action: CandidateAction) => beginAction(candidate, action);
+            return (
+              <Row
+                key={candidate.directory_name}
+                name={candidate.name || candidate.directory_name}
+                mono={candidate.directory_name}
+                className={focused ? "bg-accent-soft" : undefined}
+                state={
+                  <span className="flex items-center gap-2">
+                    {focused ? (
+                      <Badge tone="accent">
+                        {t("manage.repositories.candidates.found", "Found by your create")}
+                      </Badge>
+                    ) : null}
+                    <Badge tone={candidateTone(candidate.classification)}>
+                      {candidateLabel(candidate.classification, t)}
+                    </Badge>
+                  </span>
+                }
+                action={
+                  first ? (
+                    <Button size="sm" disabled={busy} onClick={() => begin(first)}>
+                      {actionLabel(first)}
+                    </Button>
+                  ) : undefined
+                }
+                menu={
+                  rest.length > 0 ? (
+                    <>
+                      {rest.map((action) => (
+                        <MenuItem key={action} onSelect={() => begin(action)}>
+                          {actionLabel(action)}
+                        </MenuItem>
+                      ))}
+                    </>
+                  ) : undefined
+                }
+              />
+            );
+          })}
+        </Group>
+      )}
+    </Dialog>
   );
 }
 
@@ -429,11 +394,11 @@ function candidateLabel(
   }
 }
 
-function candidateBadgeClass(classification: string | undefined): string {
+function candidateTone(classification: string | undefined): NonNullable<BadgeProps["tone"]> {
   if (classification === "existing_repository" || classification === "empty_writable") {
-    return "badge-success badge-soft";
+    return "neutral";
   }
-  if (classification === "registered_repository") return "badge-info badge-soft";
-  if (classification === "nonempty_unmarked") return "badge-warning badge-soft";
-  return "badge-error badge-soft";
+  if (classification === "registered_repository") return "neutral";
+  if (classification === "nonempty_unmarked") return "warning";
+  return "danger";
 }

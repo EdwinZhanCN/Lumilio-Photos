@@ -145,13 +145,15 @@ test("@agent-trust Lumilio Agent exposes scope and waits for an effect receipt",
   await new LoginPage(page).signIn(workspace.username, workspace.password);
   await page.goto("/lumilio");
   await expect(page.getByText(t("lumilio.dock.title"), { exact: true })).toBeVisible();
+  // `/lumilio` opens the panel on Pins; the quick actions live on the Chat tab.
+  await page.getByRole("tab", { name: t("lumilio.tabs.chat"), exact: true }).click();
 
   await page
     .getByRole("button", {
       name: new RegExp(`^${t("lumilio.quickActions.organize.label")}\\b`),
     })
     .click();
-  await page.getByTitle(t("lumilio.mention.mention")).click();
+  await page.getByRole("button", { name: t("lumilio.mention.mention"), exact: true }).click();
   await page.getByRole("option", { name: t("lumilio.mention.album"), exact: true }).click();
   await page.getByRole("option", { name: "Trust Review", exact: true }).click();
 

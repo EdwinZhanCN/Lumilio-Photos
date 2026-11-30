@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { ShieldCheck } from "lucide-react";
-import { Modal } from "@/components/ui/Modal";
+import { Alert, Button, ConfirmDialog } from "@lumilio/ui";
 import { useMessage } from "@/features/notifications";
 import { useAssetLifecycle } from "@/lib/assets/useAssetLifecycle";
 import { localizeAPIProblem } from "@/lib/http-commons/problem";
@@ -58,58 +57,37 @@ export default function TrashHoldNotice({ repositoryId }: { repositoryId?: strin
   };
 
   return (
-    <div role="status" className="alert alert-info alert-soft mx-4 mt-3 py-2 text-sm">
-      <ShieldCheck className="size-4 shrink-0" aria-hidden />
-      <div className="min-w-0 flex-1">
-        <p className="font-medium">
-          {t("assets.trash.holds.title", "{{count}} files are kept until you decide", { count })}
-        </p>
-        <p className="text-xs text-base-content/70">
-          {t(
-            "assets.trash.holds.help",
-            "They were in the Trash before this Repository was opened here, so they never expire on their own. Restore them, delete them permanently, or keep them with the normal retention.",
-          )}
-        </p>
-      </div>
-      {repositoryId ? (
-        <button type="button" className="btn btn-sm" onClick={() => setConfirming(true)}>
-          {t("assets.trash.holds.acceptAll", "Keep with normal retention")}
-        </button>
-      ) : null}
-      <Modal
-        open={confirming}
-        onClose={() => setConfirming(false)}
-        dismissable={!lifecycle.acceptRetention.isPending}
-        size="sm"
-        title={t("assets.trash.holds.acceptAll", "Keep with normal retention")}
-        footer={
-          <>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              disabled={lifecycle.acceptRetention.isPending}
-              onClick={() => setConfirming(false)}
-            >
-              {t("common.cancel", "Cancel")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={lifecycle.acceptRetention.isPending}
-              onClick={() => void acceptAll()}
-            >
-              {t("common.confirm", "Confirm")}
-            </button>
-          </>
+    <>
+      <Alert
+        className="mb-4"
+        title={t("assets.trash.holds.title", "{{count}} files are kept until you decide", {
+          count,
+        })}
+        action={
+          repositoryId ? (
+            <Button size="sm" onClick={() => setConfirming(true)}>
+              {t("assets.trash.holds.acceptAll", "Keep with normal retention")}
+            </Button>
+          ) : undefined
         }
       >
-        <p>
-          {t(
-            "assets.trash.holds.acceptWarning",
-            "The held files in this Repository will be deleted permanently when the normal retention runs out, counted from now. You can still restore them until then.",
-          )}
-        </p>
-      </Modal>
-    </div>
+        {t(
+          "assets.trash.holds.help",
+          "They were in the Trash before this Repository was opened here, so they never expire on their own. Restore them, delete them permanently, or keep them with the normal retention.",
+        )}
+      </Alert>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={t("assets.trash.holds.acceptAll", "Keep with normal retention")}
+        description={t(
+          "assets.trash.holds.acceptWarning",
+          "The held files in this Repository will be deleted permanently when the normal retention runs out, counted from now. You can still restore them until then.",
+        )}
+        confirmLabel={t("common.confirm", "Confirm")}
+        pending={lifecycle.acceptRetention.isPending}
+        onConfirm={() => void acceptAll()}
+      />
+    </>
   );
 }

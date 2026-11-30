@@ -27,7 +27,9 @@ flowchart TD
 Settings composes provider and credential setup. Admin Storage opens
 [CloudSourcesModal](./flows/repository-sources/CloudSourcesModal.tsx) to bind one or more connected accounts (including a
 provider-specific remote scope), render their durable receipts, and start,
-cancel, or resume repository-scoped imports.
+cancel, or resume repository-scoped imports. The dialog lists each source as a
+ledger row with its import state and one action, keeps failures inside the
+dialog, and cannot be dismissed while an action is pending.
 
 ## Data
 

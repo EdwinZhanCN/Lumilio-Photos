@@ -19,6 +19,18 @@ describe("canonical product terminology", () => {
     expect(en.assets.lifecycle.removeMissing).toBe("Remove missing items");
     expect(zh.assets.lifecycle.removeMissing).toBe("移除缺失项");
   });
+  it("names the navigation entries with the registered terms", () => {
+    expect(en.shell.nav.assets).toBe("Assets");
+    expect(zh.shell.nav.assets).toBe("资源");
+    expect(en.shell.nav.favourites).toBe("Favourites");
+    expect(zh.shell.nav.favourites).toBe("收藏");
+    expect(en.shell.nav.trash).toBe("Trash");
+    expect(zh.shell.nav.trash).toBe("回收站");
+    // 资源库 names a Repository; no navigation label may use it for Assets.
+    expect(zh.shell.nav.assets).not.toBe("资源库");
+    expect(zh.shell.status.processing_other).toContain("资源");
+  });
+
   it("does not expose Library as a Repository synonym", () => {
     const violations = translationValues(en).filter((value) => /\blibrar(?:y|ies)\b/i.test(value));
     expect(violations).toEqual([]);
@@ -102,12 +114,13 @@ describe("canonical product terminology", () => {
     expect(en.manage.repositories.removeSafetyWarning).toBe(
       "Files on disk will be preserved, with their ratings, likes and tags, which come back if you reopen this Repository. Albums, People, Events and share links live only in the Lumilio catalog and do not come back.",
     );
-    expect(en.manage.repositories.removeAction).toBe("Remove from Lumilio");
+    // The destructive button is labelled verb plus object (lumilio-ui selection matrix).
+    expect(en.manage.repositories.removeAction).toBe("Remove {{name}}");
     expect(en.manage.repositories.removeConfirmationLabel).toBe('Type "{{name}}" to confirm');
     expect(zh.manage.repositories.removeSafetyWarning).toBe(
       "磁盘中的文件将保留，连同其评分、喜欢和标签，重新打开此资源库时会恢复。相册、人物、事件和分享链接只保存在流明集目录中，不会恢复。",
     );
-    expect(zh.manage.repositories.removeAction).toBe("从流明集中移除");
+    expect(zh.manage.repositories.removeAction).toBe("移除 {{name}}");
     expect(zh.manage.repositories.removeConfirmationLabel).toBe("输入“{{name}}”以确认");
   });
 });

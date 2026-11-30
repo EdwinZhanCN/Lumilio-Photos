@@ -98,11 +98,10 @@ test("@smoke owner shares a photo, a logged-out recipient opens it, and revoke c
     .filter({ visible: true })
     .click();
   await page
-    .getByRole("button", {
+    .getByRole("menuitem", {
       name: t("assets.assetsPageHeader.bulkActions.share.label"),
       exact: true,
     })
-    .filter({ visible: true })
     .click();
 
   const shareDialog = page.getByRole("dialog", { name: t("share.create.title") });
@@ -167,7 +166,14 @@ test("@smoke owner shares a photo, a logged-out recipient opens it, and revoke c
         new URL(response.url()).pathname === `/api/v1/share-links/${created.share_id}/revoke` &&
         response.request().method() === "POST",
     );
-    await row.getByRole("button", { name: t("share.manage.actions.revoke"), exact: true }).click();
+    await row.getByRole("button", { name: t("common.moreActions"), exact: true }).click();
+    await page
+      .getByRole("menuitem", { name: t("share.manage.actions.revoke"), exact: true })
+      .click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: t("share.manage.revoke.confirm"), exact: true })
+      .click();
     const revokeResponse = await revoked;
     expect(revokeResponse.status()).toBe(200);
     expect(((await revokeResponse.json()) as RevokedShare).status).toBe("revoked");

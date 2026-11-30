@@ -9,6 +9,7 @@ export function useUploadProgressState() {
     setFileProgress(
       sessions.map((session) => ({
         fileName: session.file.name,
+        size: session.file.size,
         progress: 0,
         status: "pending",
         sessionId: session.sessionId,
@@ -26,6 +27,17 @@ export function useUploadProgressState() {
     [],
   );
 
+  /** Files that never finished are marked stopped; finished ones keep their status. */
+  const markUnfinishedStopped = useCallback(() => {
+    setFileProgress((previous) =>
+      previous.map((item) =>
+        item.status === "pending" || item.status === "uploading"
+          ? { ...item, status: "stopped", progress: 0 }
+          : item,
+      ),
+    );
+  }, []);
+
   const reset = useCallback(() => {
     setUploadProgress(0);
     setFileProgress([]);
@@ -37,6 +49,7 @@ export function useUploadProgressState() {
     setUploadProgress,
     initializeFileProgress,
     updateFileProgress,
+    markUnfinishedStopped,
     reset,
   };
 }

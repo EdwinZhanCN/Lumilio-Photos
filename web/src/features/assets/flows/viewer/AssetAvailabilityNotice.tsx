@@ -1,5 +1,6 @@
 import { useMessage } from "@/features/notifications";
 import { RotateCcw } from "lucide-react";
+import { Alert, Button } from "@lumilio/ui";
 import { localizeAPIProblem, normalizeProblem } from "@/lib/http-commons/problem";
 import { useAssetLifecycle } from "@/lib/assets/useAssetLifecycle";
 import { useI18n } from "@/lib/i18n";
@@ -39,38 +40,38 @@ export function AssetAvailabilityNotice({
   return (
     <div
       role="status"
-      className="flex h-full min-h-64 flex-col items-center justify-center gap-4 p-8 text-center"
+      className="flex h-full min-h-64 w-full flex-col items-start justify-center gap-4 px-8 py-8 sm:items-center sm:text-center"
     >
-      <p>
+      <p className="max-w-md text-body text-on-media">
         {localizeAPIProblem(
           error,
           t,
           t("assets.lifecycle.unavailable", "The original is unavailable."),
         )}
       </p>
-      {trashed && (
-        <button
-          className="btn btn-primary"
-          disabled={restore.isPending}
-          onClick={() => void handleRestore()}
-        >
-          <RotateCcw size={16} />
-          {t("assets.lifecycle.restore", "Restore")}
-        </button>
-      )}
-      {onRetry && (
-        <button className="btn btn-ghost" onClick={onRetry}>
-          {t("common.retry", "Retry")}
-        </button>
+      {(trashed || onRetry) && (
+        <div className="flex items-center gap-2">
+          {trashed && (
+            <Button
+              variant="ink"
+              leadingIcon={<RotateCcw />}
+              pending={restore.isPending}
+              onClick={() => void handleRestore()}
+            >
+              {t("assets.lifecycle.restore", "Restore")}
+            </Button>
+          )}
+          {onRetry && <Button onClick={onRetry}>{t("common.retry", "Retry")}</Button>}
+        </div>
       )}
       {restore.error && (
-        <p role="alert">
+        <Alert tone="danger" className="max-w-md text-left">
           {localizeAPIProblem(
             restore.error,
             t,
             t("assets.lifecycle.actionFailed", "The lifecycle action could not be completed."),
           )}
-        </p>
+        </Alert>
       )}
     </div>
   );

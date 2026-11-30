@@ -1,75 +1,79 @@
 # Monitor
 
-Monitor owns the admin-only `/server-monitor` operational dashboard for
-current Catalog processing, ML indexing coverage, rebuild commands, and
-runtime capabilities. It observes and triggers backend work but does not
-define task enablement, queue semantics, or repository configuration.
+Monitor owns the admin-only operational pages: Processing at
+`/settings/processing` and Lumen Intelligence at `/settings/lumen`. It
+observes and triggers backend work but does not define task enablement,
+queue semantics, or repository configuration. The route table gates both
+routes by role, so no page draws its own "admin only" card.
 
 ## State
 
-[MonitorOverview](./flows/overview/MonitorOverview.tsx) keeps the selected queue/ML/capabilities tab in the
-`tab` URL parameter, and [ProcessingMonitor](./flows/overview/ProcessingMonitor.tsx) keeps the selected stage
-in `stage` beside it. The ML view's optional repository scope is local to
-the route and is not persisted as browse or upload preference.
-[QueueSummaryList](./flows/overview/QueueSummaryList.tsx) keeps only expanded rows and transient copied status;
-[MLMonitor](./flows/overview/MLMonitor.tsx) keeps its confirmation dialog and missing-only/full choice.
-Node selection and capability filtering remain local to the overview; nodes
-are ordered by identity, four per orbit page.
-
-Processing, capability, Lumen runtime, and indexing results remain TanStack
-Query server state. The route checks the authenticated user before monitor
-queries render.
+[ProcessingPage](./flows/processing/ProcessingPage.tsx) holds only the open state of Diagnostics and of one
+failed file's Details dialog ([FailedStage](./flows/processing/FailedStage.tsx)). Everything else is
+TanStack Query server state: the processing snapshot, a failing stage's
+failed files (a bounded page, grown by Show more), and the diagnostics read,
+which runs only while its dialog is open. [LumenIntelligenceView](./flows/lumen/LumenIntelligenceView.tsx)
+holds the map's selection, search text, and chosen subject; none of it is
+persisted.
 
 ## Flows
 
 ```mermaid
 flowchart TD
-    ROUTE["/server-monitor"] --> ADMIN["admin gate"]
-    ADMIN --> TABS["queue / ML / capabilities"]
-    TABS --> QUEUE["ProcessingMonitor"]
-    QUEUE --> GRID["StageCard grid"]
-    QUEUE --> PANEL["OverviewPanel / StageDetailPanel"]
-    QUEUE --> DIAG["DiagnosticsDialog + QueueSummaryList"]
-    TABS --> ML["MLMonitor"]
-    TABS --> CAP["CapabilitiesMonitor"]
-    ML --> REPOSITORY["optional repository scope"]
-    ML --> REBUILD["task rebuild"]
+    ROUTE["/settings/processing"] --> PAGE["ProcessingPage (status Ledger)"]
+    PAGE --> SENTENCE["status sentence"]
+    PAGE --> ATTENTION["attention group: FailedStage rows"]
+    PAGE --> PIPELINE["PipelineTable"]
+    PAGE --> DIAG["DiagnosticsDialog + QueueList"]
+    ATTENTION --> RETRY["retry stage / retry file"]
+    ATTENTION --> DETAILS["FailureDetails"]
 ```
 
-[MonitorFrame](./flows/overview/MonitorFrame.tsx) gives every tab one compact snapshot heading: the
-successful-read timestamp, that tab's actions, and refresh. The route header
-already names the tab and the primary visual already enumerates its subjects,
-so the heading never repeats a title or tallies targets. A failed background
-read retains cached facts with an explicit stale warning. Each tab retains
-its own polling interval.
+[ProcessingPage](./flows/processing/ProcessingPage.tsx) is a status Ledger. It opens with one sentence made
+by [processingSentence](./model/processingStatus.ts) from the snapshot's overview: "Everything is
+processed.", "12 files are waiting.", or "1 file needs attention and 12 are
+waiting." Files are the overview's distinct media counts, never a sum over
+stages (one file passes through several); Catalog updates are counted apart
+as updates. Work already running reads "in progress" rather than "waiting".
+A caption says when the snapshot was generated, and a failed refresh keeps
+the last numbers under a warning.
 
-[ProcessingMonitor](./flows/overview/ProcessingMonitor.tsx) is a grid of identical [StageCard](./flows/overview/StageCard.tsx)s beside one
-panel. Media cards (Import, Scan, Metadata, Thumbnails, Video, Analysis)
-count files or Repositories; Catalog cards (Events, Places, Text search,
-Backup) count updates or runs. Each card shows its status, the remaining
-count in its unit, and one line: failures first, otherwise running work.
-With nothing selected the panel is [OverviewPanel](./flows/overview/StagePanel.tsx): the Rive tray
-driven by media in progress and six totals. Selecting a card turns it into
-[StageDetailPanel](./flows/overview/StagePanel.tsx): four counts, facts (done, requesting sources,
-oldest waiting, last activity), failed items with per-file and whole-stage
-retry, then waiting items. Back or re-selecting the card restores the
-overview. [DiagnosticsDialog](./flows/overview/DiagnosticsDialog.tsx) holds River delivery totals and queue
-error samples, labelled as delivery attempts rather than file progress.
-The Rive [ProcessingTray](./modules/rive/ProcessingTray.tsx) appears once; reduced motion and runtime failure use static
-geometry.
+The attention group exists only while a stage has failures. For each
+failing stage, [FailedStage](./flows/processing/FailedStage.tsx) lists one row for the stage (how many
+failed, with whole-stage Retry all where the Server accepts it) and one row
+per failed file with its reason in plain words, Retry (for stages that
+reprocess a single file), and Details. If the files cannot be listed, the
+stage row alone still says how many failed and offers the stage retry.
+[FailureDetails](./flows/processing/FailureDetails.tsx) shows the stage, reason, attempts, and last attempt
+the Server records; it has no raw error text to show.
 
-ML uses equal hundred-cell coverage fields with one shared detail region.
-A cell is approximately one percent, not a file; no-applicable-content is
-separate from complete coverage. The five fields collapse to three, then two
-columns at narrow container widths.
-[CapabilityOrbit](./flows/overview/CapabilityOrbit.tsx) shows actual Lumi node endpoints and their advertised
-capabilities; layout encodes no hardware, latency, or performance topology.
-Advertisements filter nodes but do not override public capability composition.
-Agent configuration, backend and full node diagnostics remain expandable.
-[MLMonitor](./flows/overview/MLMonitor.tsx) combines coverage, repository options, and one confirmed
-rebuild command. It reports no job backlog, cross-tab links, or hidden
-legend: files still awaiting analysis are a Processing lane. [CapabilitiesMonitor](./flows/overview/CapabilitiesMonitor.tsx) is display-only; durable ML and
-agent settings stay in Settings.
+[PipelineTable](./flows/processing/PipelineTable.tsx) follows: one row per stage with waiting, running, and
+failed as tabular numbers (zeros muted), a state badge only for a stage that
+is failing or retrying, and the stage's last activity. Diagnostics is a
+header action. [DiagnosticsDialog](./flows/processing/DiagnosticsDialog.tsx) holds River delivery totals and,
+through [QueueList](./flows/processing/QueueList.tsx), each queue's remaining work, errors, and latest
+activity, with error samples folded below; they are labelled as delivery
+attempts, not file progress.
+
+The tray animation, overview tiles, grid charts, and orbit of the earlier
+Monitor are retired. Indexing coverage and the Lumi nodes belong to Lumen
+Intelligence.
+
+`useProcessingSummary` from the public entry ([useProcessingStatusLine](./api/useProcessingStatus.ts)) gives the app shell's
+sidebar status line one state (idle, busy, attention, or unknown) with the
+waiting and failed counts. It shares the snapshot query, so it adds no
+polling, and it returns unknown without a request for non-administrators.
+
+Lumen Intelligence (`/settings/lumen`) is a black Workbench: the map of
+meaning. [LumenIntelligenceView](./flows/lumen/LumenIntelligenceView.tsx) draws a Canvas 2D map engine behind
+a renderer seam, fed by [useLumenMap](./api/useLumenMap.ts), beside a docked panel of real
+coverage and nodes from [useLumenFacts](./api/useLumenFacts.ts). Its status sentence at the
+foot is true in every state: reading, all understood, no node connected.
+Until the Server serves positions, regions, colours, thumbnail atlases,
+neighbours, and an arrival feed, [useLumenMap](./api/useLumenMap.ts) reports the map as
+unavailable: the canvas stays black under the sentence and no position is
+invented. The engine is exercised without the Server by a deterministic
+fixture used by tests and by the DEV-only `?preview=fixture`.
 
 Storage administration is not a Monitor tab. Storage Locations,
 Repositories, capacity, verification, and the lifecycle audit belong to the

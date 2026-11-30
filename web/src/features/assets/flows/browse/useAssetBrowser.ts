@@ -10,11 +10,18 @@ import {
 import { useAssetsList } from "../../api/useAssetsList";
 import { useAssetsSearch } from "../../api/useAssetsSearch";
 import { mergeAssetFilters } from "../../model/filter";
-import type { AssetViewDefinition, SortByType, ViewDefinitionOptions } from "../../types";
+import type {
+  AssetMediaType,
+  AssetViewDefinition,
+  SortByType,
+  ViewDefinitionOptions,
+} from "../../types";
 
 export type AssetBrowserOptions = ViewDefinitionOptions & {
   sortBy?: SortByType;
   pageSize?: number;
+  /** Media kinds the view lists when no type filter narrows it. */
+  types?: AssetMediaType[];
 };
 
 const EMPTY_SEARCH_FIELDS = {
@@ -38,6 +45,7 @@ export function useAssetBrowser(options: AssetBrowserOptions = {}): AssetBrowser
   const {
     sortBy = "date_captured",
     pageSize = 50,
+    types = DEFAULT_ASSET_TYPES,
     constraint,
     userFilter = {},
     searchQuery = "",
@@ -67,7 +75,7 @@ export function useAssetBrowser(options: AssetBrowserOptions = {}): AssetBrowser
     normalizedQuery.length > 0 || normalizedSimilar.length > 0 || Boolean(fileQuery);
   const definition = useMemo<AssetViewDefinition>(
     () => ({
-      types: DEFAULT_ASSET_TYPES,
+      types,
       filter: effectiveFilter,
       sortBy,
       pageSize,
@@ -87,6 +95,7 @@ export function useAssetBrowser(options: AssetBrowserOptions = {}): AssetBrowser
       pageSize,
       searchActive,
       sortBy,
+      types,
       viewKey,
     ],
   );

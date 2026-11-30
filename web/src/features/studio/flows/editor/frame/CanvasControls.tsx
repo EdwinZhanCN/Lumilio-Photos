@@ -1,5 +1,7 @@
 import React from "react";
+import { Button } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n";
+import { ColorInput } from "../ColorInput";
 import {
   DEFAULT_CANVAS,
   type CanvasBackground,
@@ -47,7 +49,7 @@ export function CanvasControls({
   const setBottomExtra = (value: number) => setPad({ ...canvas.pad, bottom: evenPad + value });
 
   return (
-    <div>
+    <div className="flex flex-col">
       <ValueSlider
         label={t("studio.frame.padding", { defaultValue: "Border width" })}
         value={evenPad}
@@ -72,21 +74,14 @@ export function CanvasControls({
       />
 
       {canvas.background.kind === "solid" && (
-        <label className="flex items-center justify-between py-1.5">
-          <span className="text-[13px] text-base-content/70">
-            {t("studio.frame.color", { defaultValue: "Color" })}
-          </span>
-          <input
-            type="color"
+        <ColorRow label={t("studio.frame.color", { defaultValue: "Color" })}>
+          <ColorInput
             value={canvas.background.color}
             disabled={disabled}
-            onChange={(e) =>
-              onChange({ ...canvas, background: { kind: "solid", color: e.target.value } })
-            }
-            className="h-6 w-12 cursor-pointer rounded border border-base-300 bg-base-100"
+            onChange={(color) => onChange({ ...canvas, background: { kind: "solid", color } })}
             aria-label={t("studio.frame.color", { defaultValue: "Color" })}
           />
-        </label>
+        </ColorRow>
       )}
 
       {canvas.background.kind === "gradient" && (
@@ -139,14 +134,14 @@ export function CanvasControls({
         onChange={(vignette) => onChange({ ...canvas, vignette })}
       />
 
-      <button
-        type="button"
-        className="btn btn-ghost btn-xs mt-1 w-full text-base-content/60"
+      <Button
+        variant="ghost"
+        className="mt-1 self-start"
         disabled={disabled}
         onClick={() => onChange({ ...DEFAULT_CANVAS, pad: { ...DEFAULT_CANVAS.pad } })}
       >
         {t("studio.frame.resetBorder", { defaultValue: "Reset border" })}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -163,29 +158,20 @@ function GradientControls({
   const { t } = useI18n();
   return (
     <>
-      <div className="flex items-center justify-between py-1.5">
-        <span className="text-[13px] text-base-content/70">
-          {t("studio.frame.gradientStops", { defaultValue: "From / to" })}
-        </span>
-        <div className="flex items-center gap-1">
-          <input
-            type="color"
-            value={background.from}
-            disabled={disabled}
-            onChange={(e) => onChange({ ...background, from: e.target.value })}
-            className="h-6 w-9 cursor-pointer rounded border border-base-300 bg-base-100"
-            aria-label={t("studio.frame.gradientFrom", { defaultValue: "Gradient from" })}
-          />
-          <input
-            type="color"
-            value={background.to}
-            disabled={disabled}
-            onChange={(e) => onChange({ ...background, to: e.target.value })}
-            className="h-6 w-9 cursor-pointer rounded border border-base-300 bg-base-100"
-            aria-label={t("studio.frame.gradientTo", { defaultValue: "Gradient to" })}
-          />
-        </div>
-      </div>
+      <ColorRow label={t("studio.frame.gradientStops", { defaultValue: "Gradient colors" })}>
+        <ColorInput
+          value={background.from}
+          disabled={disabled}
+          onChange={(from) => onChange({ ...background, from })}
+          aria-label={t("studio.frame.gradientFrom", { defaultValue: "Gradient from" })}
+        />
+        <ColorInput
+          value={background.to}
+          disabled={disabled}
+          onChange={(to) => onChange({ ...background, to })}
+          aria-label={t("studio.frame.gradientTo", { defaultValue: "Gradient to" })}
+        />
+      </ColorRow>
       <ValueSlider
         label={t("studio.frame.gradientAngle", { defaultValue: "Angle" })}
         value={background.angle}
@@ -237,5 +223,20 @@ function FrostedControls({
         onChange={(brightness) => onChange({ ...background, brightness })}
       />
     </>
+  );
+}
+
+function ColorRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}): React.JSX.Element {
+  return (
+    <div className="flex items-center justify-between gap-2 py-1">
+      <span className="text-body text-fg-muted">{label}</span>
+      <div className="flex items-center gap-1">{children}</div>
+    </div>
   );
 }

@@ -1,12 +1,11 @@
 import { execFileSync } from "node:child_process";
-import type { Page } from "playwright/test";
 import type { components } from "../../src/lib/http-commons/schema.d.ts";
 import { expect, test } from "../fixtures/test";
 import { GalleryPage } from "../pages/gallery.page";
 import { LoginPage } from "../pages/login.page";
+import { runBulkAction, selectAsset } from "../support/assetActions";
 import { api, baseURL } from "../support/api";
 import { compose, docker, repositoryRoot } from "../support/docker";
-import { t } from "../support/i18n";
 
 type Schema = components["schemas"];
 type AssetList = Schema["dto.QueryAssetsResponseDTO"];
@@ -19,44 +18,6 @@ function container(...command: string[]): string {
     cwd: repositoryRoot,
     encoding: "utf8",
   }).trim();
-}
-
-async function selectAsset(page: Page, filename: string) {
-  await page
-    .getByRole("button", { name: t("assets.assetsPageHeader.selectionMode.label"), exact: true })
-    .filter({ visible: true })
-    .click();
-  await page.getByRole("button", { name: new RegExp(filename, "i") }).click();
-  await page
-    .getByRole("button", { name: new RegExp(t("assets.assetsPageHeader.actions.title")) })
-    .filter({ visible: true })
-    .click();
-}
-
-async function confirmedAction(
-  page: Page,
-  actionKey: string,
-  confirmKey: string,
-  endpoint: string,
-) {
-  await page
-    .getByRole("button", { name: t(actionKey, { count: 1 }), exact: true })
-    .filter({ visible: true })
-    .click();
-  const response = page.waitForResponse(
-    (candidate) =>
-      candidate.request().method() === "POST" && new URL(candidate.url()).pathname === endpoint,
-  );
-  // The header menu and legacy confirmation modal can expose the same
-  // translated action name. Scope confirmation to the open modal.
-  await page
-    .locator(".modal-open")
-    .getByRole("button", { name: t(confirmKey), exact: true })
-    .filter({ visible: true })
-    .click();
-  const completed = await response;
-  expect(completed.ok()).toBe(true);
-  return completed;
 }
 
 test("@smoke Trash restores album membership and permanently deletes the file", async ({
@@ -130,11 +91,14 @@ test("@smoke Trash restores album membership and permanently deletes the file", 
   const deleteFromGallery = async () => {
     await new GalleryPage(page).scopeTo(workspace.repositoryName);
     await selectAsset(page, workspace.scanFilename);
-    await confirmedAction(
+    // Moving to Trash is reversible: it runs at once and the toast offers Undo.
+    await runBulkAction(
       page,
       "assets.assetsPageHeader.actions.deleteSelected",
-      "assets.assetsPageHeader.deleteConfirmModal.deleteButton",
       "/api/v1/assets/trash",
+      {
+        menu: true,
+      },
     );
     container("test", "!", "-e", original);
     expect((await list("active")).items ?? []).toHaveLength(0);
@@ -147,12 +111,7 @@ test("@smoke Trash restores album membership and permanently deletes the file", 
   const firstTrashPath = await deleteFromGallery();
   await page.goto(`/storage/${workspace.repositoryId}/trash`);
   await selectAsset(page, workspace.scanFilename);
-  await confirmedAction(
-    page,
-    "assets.trash.bulkActions.restore.label_one",
-    "common.confirm",
-    "/api/v1/assets/restore",
-  );
+  await runBulkAction(page, "assets.trash.bulkActions.restore.label_one", "/api/v1/assets/restore");
   expect(container("sha256sum", original).split(" ")[0]).toBe(checksum);
   container("test", "!", "-e", firstTrashPath);
   expect((await list("active")).items?.[0].media_item?.primary_asset?.asset_id).toBe(assetId);
@@ -165,11 +124,13 @@ test("@smoke Trash restores album membership and permanently deletes the file", 
   const finalTrashPath = await deleteFromGallery();
   await page.goto(`/storage/${workspace.repositoryId}/trash`);
   await selectAsset(page, workspace.scanFilename);
-  await confirmedAction(
+  await runBulkAction(
     page,
     "assets.lifecycle.deletePermanently",
-    "common.confirm",
     "/api/v1/assets/delete-permanently",
+    {
+      confirmKey: "assets.lifecycle.deletePermanently",
+    },
   );
   container("test", "!", "-e", original);
   container("test", "!", "-e", finalTrashPath);

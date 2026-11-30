@@ -82,7 +82,7 @@ export function isMacroJobKind(value: string | undefined): value is MacroJobKind
 
 export function unknownKindLabel(t: TFunction, kind: string | undefined): string {
   return t("monitor.queueSummary.kinds.unknown", {
-    defaultValue: "Other background task · {{name}}",
+    defaultValue: "Other background task {{name}}",
     name: kind || t("common.unknown", { defaultValue: "Unknown" }),
   });
 }

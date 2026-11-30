@@ -4,9 +4,23 @@ Keep this list short. Each item must describe current behavior, name a concrete
 owner path, and explain the user or release impact. Completed history belongs in
 the relevant exec plan, not in this file.
 
-Last aligned with the codebase: 2026-09-23.
+Last aligned with the codebase: 2026-11-30.
 
 ## Product paths
+
+- **The browser E2E specs have not run against the rebuilt interface.** Owner:
+  `web/e2e/specs` and `web/e2e/pages`. The light-table rebuild changed the
+  controls the specs drive (the browse scope is a combobox, bulk actions are
+  menu items under "Actions", moving to Trash has no confirmation, first-run
+  setup submits storage before the authenticator step, upload starts from a
+  dialog). The specs and page objects were updated by reading the new markup
+  in an environment without the Compose stack, so their first run is still
+  owed; a failure there is a locator or flow mismatch to fix in the spec or
+  the page, not evidence of a product regression by itself.
+- **Stop cannot abort a chunked upload mid-file.** Owner:
+  `web/src/lib/upload/uploadTransport.ts` `uploadFileInChunks`, which takes no
+  abort signal. The tray shows "Stopping" until the large file in flight
+  ends; batch requests abort at once.
 
 - **Linux bind-mount capacity grouping is unexecuted without mount privileges.**
   Owner: `server/internal/storage/storage_path_info_linux_test.go`

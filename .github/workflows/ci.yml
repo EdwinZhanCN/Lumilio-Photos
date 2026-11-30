@@ -103,6 +103,8 @@ jobs:
                           - 'web/e2e/specs/storage-admin.spec.ts'
                           - 'web/e2e/specs/upload.spec.ts'
                           - 'web/src/app/**'
+                          - 'web/src/ui/**'
+                          - 'web/src/components/**'
                           - 'web/src/contexts/WorkerProvider.tsx'
                           - 'web/src/features/assets/**'
                           - 'web/src/features/collections/**'

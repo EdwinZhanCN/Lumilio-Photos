@@ -72,7 +72,7 @@ export function useEventBulkActions(event: EventDetail, operations: EventCorrect
           confirmationTitle: t("events.splitConfirmTitle", "Split this Event?"),
           confirmationMessage: t(
             "events.splitConfirmMessage",
-            "A new Event will begin at the selected item. The original files remain unchanged.",
+            "A new Event will begin at the selected asset. The original files remain unchanged.",
           ),
           onRun: async () => {
             if (!single) return;
@@ -109,10 +109,10 @@ export function useEventBulkActions(event: EventDetail, operations: EventCorrect
             mediaIds.length >= (event.media_count ?? 0) ||
             operations.isCorrecting,
           requiresConfirmation: true,
-          confirmationTitle: t("events.removeConfirmTitle", "Remove selected media?"),
+          confirmationTitle: t("events.removeConfirmTitle", "Remove selected assets?"),
           confirmationMessage: t(
             "events.removeConfirmMessage",
-            "The media stays in its Repository and will be excluded from this Event.",
+            "The assets stay in their Repository and will be excluded from this Event.",
           ),
           onRun: async () => {
             try {
@@ -120,14 +120,14 @@ export function useEventBulkActions(event: EventDetail, operations: EventCorrect
               context.clearSelection();
               showMessage(
                 "success",
-                t("events.removeSuccess", "Removed {{count}} items from the Event", {
+                t("events.removeSuccess", "Removed {{count}} assets from the Event", {
                   count: mediaIds.length,
                 }),
               );
             } catch (error) {
               showMessage(
                 "error",
-                t("events.removeError", "Failed to remove media: {{message}}", {
+                t("events.removeError", "Failed to remove assets: {{message}}", {
                   message: localizeAPIProblem(error, t, t("home.errors.unknown")),
                 }),
               );

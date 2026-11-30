@@ -405,8 +405,9 @@ tasks:
       - task: dto
       - task: config:examples
       - task: web:docs
+      - task: web:icons
       - task: atlas:generate
-      - git diff --exit-code -- docs/atlas server/docs web/src/lib/http-commons/schema.d.ts web/src/lib/http-commons/problemRecovery.ts web/src/features server/config/examples server/config/schema site/docs/public/redoc-static.html site/docs/public/problems
+      - git diff --exit-code -- docs/atlas web/src/ui/icon server/docs web/src/lib/http-commons/schema.d.ts web/src/lib/http-commons/problemRecovery.ts web/src/features server/config/examples server/config/schema site/docs/public/redoc-static.html site/docs/public/problems
 
   # CI contracts exist only when they orchestrate more than one module target.
   # One-to-one wrappers are forbidden: workflows call the module target

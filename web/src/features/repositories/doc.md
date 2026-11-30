@@ -26,13 +26,13 @@ flowchart TD
     BROWSE["browse pages"] --> BSCOPE["BrowseScopeSelect"]
     UPLOAD["Upload"] --> WORKING["useWorkingRepository"]
     MANAGE["Manage"] --> TARGETS["useRepositoryOptions"]
-    STORAGE["admin Storage"] --> BROWSE["Browse: grouped table"]
-    STORAGE --> HISTORY["History: LifecycleHistory"]
-    BROWSE --> VIEW["useStorageView"]
-    VIEW --> TABLE["RepositoryTable"]
-    TABLE --> ROW["RepositoryRowActions"]
-    TABLE --> INSPECTOR["RepositoryInspector"]
-    INSPECTOR --> DIAGNOSTICS["useStorageDiagnostics"]
+    STORAGE["admin Storage: status Ledger"] --> VIEW["useStorageView"]
+    STORAGE --> ACTIVITY["ActivityLog"]
+    STORAGE --> DIAGNOSTICS["useStorageDiagnostics"]
+    VIEW --> ROWS["RepositoryRows"]
+    ROWS --> ROW["RepositoryRowActions"]
+    ROW --> INSPECTOR["RepositoryInspector"]
+    INSPECTOR --> DIAGNOSTICS
     VIEW --> CREATE["AddRepositoryModal"]
     VIEW --> HOST["NativeHostActionModal"]
     HOST --> DESKTOP["local Desktop approval"]
@@ -44,31 +44,44 @@ flowchart TD
 [useRepositoryOptions](./api/useRepositoryOptions.ts) for its upload target only; it never renders an
 administration surface.
 
-Admin Storage is [StoragePanelFlow](./flows/storage-panel/StoragePanelFlow.tsx): one page with two views and a
-structure that never changes shape with the data. Browse groups Repositories
-by Storage Location; [RepositoryTable](./flows/storage-panel/RepositoryTable.tsx) carries capacity as a Repository
-column together with the storage label that names where the figure was
-measured. History is [LifecycleHistory](./flows/storage-panel/LifecycleHistory.tsx) as a flat audit list with no
-row expansion.
-Repository rows expose Missing Asset counts and Trash file counts/bytes as
-links to scoped galleries. Remove missing items and Empty trash require
-explicit confirmation, target only that Repository's entries, and refresh
-the Storage projection after success or partial failure.
-Row commands live in [RepositoryRowActions](./flows/storage-panel/RepositoryRowActions.tsx), one menu per row, so an
-action always names its Repository instead of relying on a page-level
-selection.
-[RepositoryInspector](./flows/storage-panel/RepositoryInspector.tsx) opens inline beneath the selected row as one
-level of plain text — a single column on narrow screens, two from `sm` up.
-Capacity has exactly one visual form there, a sentence naming its storage
-once, and the diagnostic facts sit in the same grid rather than a nested
-disclosure. Every action the Server withholds is explained there in the
-same grid: the action's name from [storageActionLabel](./model/storageActionCopy.ts), the Server's
-blockers, and the legal alternatives it listed, so a reader learns why a
-command is missing from the menu without trying it.
+Admin Storage is [StoragePanelFlow](./flows/storage-panel/StoragePanelFlow.tsx), a status Ledger. It opens with
+one sentence that answers "does anything need me?", written from the served
+view and diagnostics only (reachability, free space on distinct storage,
+missing assets), with the time of the last check as its caption. An
+attention group exists only while a Storage Location is unreachable, a
+Repository is offline, mismatched, read-only, low on space or awaiting a
+recovery decision, or has missing assets; each row carries its one
+contextual action. Then comes one group per Storage Location, built by
+[StorageLocationSection](./flows/storage-panel/StorageLocationSection.tsx): its name, its folder in monospace, a
+capacity bar, and a Used, Free, Total strip, all read from the Location's
+entry in [useStorageDiagnostics](./api/useStorageDiagnostics.ts). A figure the Server did not measure
+is a dash, never an estimate, and the status sentence states free space only
+when every reachable Location was measured and shared storage is counted
+once. Its Repositories are [RepositoryRows](./flows/storage-panel/RepositoryRows.tsx): assets, the last scan from
+[useRepositoryLatestScan](./api/useRepositoryLatestScan.ts), a state badge only when the state is not
+normal, and one contextual action chosen by
+[RepositoryRowAction](./flows/storage-panel/RepositoryRowActions.tsx) (Cancel scan, Reconnect, Review missing, or
+Scan) with every other command in the overflow menu of
+[RepositoryMenuItems](./flows/storage-panel/RepositoryRowActions.tsx). Missing and trash counts appear under the name
+only above zero and link to their scoped views. Add Repository is the page's
+one ink action; the maintenance rebuilds passed by the app shell sit in the
+header overflow menu. [ActivityLog](./flows/storage-panel/ActivityLog.tsx) closes the page: the durable audit
+trail written as sentences by [activitySentence](./flows/storage-panel/activityCopy.ts), never as action
+codes or actor identifiers, with an object's name resolved from the storage
+view while it is still registered.
+Remove missing items and Empty trash require a confirmation that names the
+Repository, target only that Repository's entries, and refresh the Storage
+projection after success or partial failure.
+[RepositoryInspector](./flows/storage-panel/RepositoryInspector.tsx) is the read-only Details dialog of one
+Repository: a definition list of where it is measured, its state, every
+action the Server withholds with the Server's blockers and the legal
+alternatives (the action's name from [storageActionLabel](./model/storageActionCopy.ts)), and the
+technical identity an operator may need to copy. Capacity has exactly one
+form there, a sentence naming its storage once.
 [deriveStorageLabel](./model/storageLabels.ts) turns the Server's mount path into the storage
 identity a reader recognizes; nothing is grouped by backing storage, because
 one Storage Location can hold Repositories on different mounts.
-Creation is a four-step [AddRepositoryModal](./flows/storage-panel/AddRepositoryModal.tsx) wizard that selects an
+Creation is a four-step [AddRepositoryModal](./flows/storage-panel/AddRepositoryModal.tsx) dialog with its step count visible that selects an
 authorized Storage Location, an explicit stable direct-child storage folder,
 and an immutable storage strategy through [useCreateRepository](./api/useCreateRepository.ts).
 Its Review step asks the Server to assess that exact target through
@@ -96,7 +109,7 @@ re-points a registration at the folder that holds it now and never moves
 files: the row offers it only while the Server reports the registered
 original as positively unavailable, and the external Storage Location menu
 carries a direct **Reconnect Storage Location** entry on a Desktop host,
-disabled with the Server's reason while the policy withholds it. A task
+disabled with the Server's reason beneath it while the policy withholds it. A task
 the role-aware policy withheld carries its typed Problem and blockers, and
 an expired or declined request is a normal outcome that keeps the form and
 offers to send it again. Standalone and Docker deployments use
@@ -104,6 +117,13 @@ offers to send it again. Standalone and Docker deployments use
 [PortableFactsNote](./components/PortableFactsNote.tsx): ratings, likes and tags come back from the
 folder's asset sidecars, while Albums, People, Events and share links
 need a catalog backup.
+
+Every dialog of the flow is a `@lumilio/ui` `Dialog` or `ConfirmDialog`
+with its fields in `Field`s, showing a failure inside and refusing dismissal
+while its action is pending; an irreversible confirmation names the object
+and its danger button is labelled with the verb and the object. Renaming a
+Repository stays a dialog rather than an inline edit because it is reached
+from a menu and carries Server validation.
 
 Repository rows keep unavailable repositories visible for diagnosis.
 Parent Storage Location status does not veto a healthy child. Cloud
@@ -116,8 +136,8 @@ registration wrote: the inherited Trash still held out of automatic expiry
 (decided in the Trash view), Studio records attached to their proven photo
 or kept for review, and unfinished uploads, interrupted writes, and
 unknown files kept for export. Export leaves an item in place; delete is an explicit, confirmed
-removal recorded in the receipt. The row and the Inspector carry the held
-and pending counts from the Storage view; nothing in the inventory changes
+removal recorded in the receipt. The Details dialog carries the held and
+pending counts from the Storage view; nothing in the inventory changes
 without the user.
 
 ## Data
@@ -140,10 +160,10 @@ admission: reading and writing eligibility remain the Server's
 [useNativeHostAction](./api/useNativeHostActions.ts) resumes an outstanding task after refresh.
 [useRepositoryCandidates](./api/useRepositoryCandidates.ts) provides the bounded standalone directory
 classification surface.
-[useStorageDiagnostics](./api/useStorageDiagnostics.ts) feeds the folded technical details and
-[LifecycleHistory](./flows/storage-panel/LifecycleHistory.tsx) renders the durable audit trail, both on the
-admin-only Storage page. The support-bundle query downloads the diagnostic
-archive from that page.
+[useStorageDiagnostics](./api/useStorageDiagnostics.ts) feeds each Storage Location's folder and
+capacity and the technical details, and [ActivityLog](./flows/storage-panel/ActivityLog.tsx) renders the
+durable audit trail, both on the admin-only Storage page. The support-bundle
+query downloads the diagnostic archive from that page.
 
 [useRepositoryScan](./api/useRepositoryScan.ts) starts verification and stack detection.
 [useRepositoryVerificationCancel](./api/useRepositoryVerifications.ts) cancels the latest active run, and

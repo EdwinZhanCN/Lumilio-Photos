@@ -1,14 +1,32 @@
 # Studio
 
-Studio owns the authenticated `/studio` workspace for non-destructive photo
-editing. It selects an existing photo, edits sidecar instructions, renders a
-preview, and exports a new file without changing the preserved original.
+Studio owns the authenticated `/studio` workbench for non-destructive photo
+editing. It is entered from a photograph (the viewer's Edit action links to
+`/studio?assetId=`), edits sidecar instructions, renders a preview, and
+exports a new file without changing the preserved original.
+
+## Layout
+
+Studio is a Workbench: the canvas fills the page on the achromatic
+`media-surround`, and everything drawn around it uses the on-media tokens.
+[StudioEditor](./flows/editor/StudioEditor.tsx) wraps the page in `data-theme="dark"` so the form
+primitives inside take the neutral dark set whatever the app theme is.
+[TopBar](./flows/editor/TopBar.tsx) is the one bar (back, asset name and save state, undo,
+compare, save, and the single ink Export button). [ToolRail](./flows/editor/ToolRail.tsx) lists the
+tools as icons with tooltips on the left, with the accent marker only on the
+selected one; below `md` it becomes a bottom row. [EditorPanel](./flows/editor/EditorPanel.tsx) docks
+the selected tool's properties as a 360 px side panel that pushes the canvas,
+and raises the same content as a bottom sheet on narrow screens. Closing the
+panel leaves only the canvas and the bars. [StatusBar](./flows/editor/StatusBar.tsx) carries zoom,
+output dimensions and the render backend, and says a failure in a row above
+it instead of floating over the picture.
 
 ## State
 
-[StudioEditMvp](./flows/workspace/StudioWorkspaceFlow.tsx) is a route-local state machine between
-[StudioHome](./flows/home/StudioHome.tsx), a photo-only [PhotoPicker](../assets/picker/index.ts), and
-[StudioEditor](./flows/editor/StudioEditor.tsx). An `assetId` query parameter opens an edit directly.
+[StudioEditMvp](./flows/workspace/StudioWorkspaceFlow.tsx) is the route: an `assetId` query parameter opens
+[StudioEditor](./flows/editor/StudioEditor.tsx); without one it shows a single sentence and the asset
+picker ([PhotoPicker](../assets/picker/index.ts)). Back returns to the previous entry in the
+app's history. The landing page with tool cards is retired.
 
 [StudioEditor](./flows/editor/StudioEditor.tsx) owns the active session: asset metadata, normalized
 adjustments, undo history, preview URLs, and save/export status.
@@ -18,7 +36,8 @@ template previews, and logo rasterization. Durable instructions combine
 [LumilioSidecarV1](./model/editTypes.ts).
 
 Recent-edit shortcuts are refresh-safe convenience state stored under
-[STUDIO_RECENT_EDITS_KEY](./state/recentEdits.ts). [readRecentEdits](./state/recentEdits.ts),
+[STUDIO_RECENT_EDITS_KEY](./state/recentEdits.ts). [useRecentEdits](./state/useRecentEdits.ts) is the public hook the
+"Edited" view of Utilities reads; [readRecentEdits](./state/recentEdits.ts),
 [recordRecentEdit](./state/recentEdits.ts), and [clearRecentEdits](./state/recentEdits.ts) retain only asset
 identity, display metadata, and timestamps; losing them does not lose the
 sidecar or original media.
@@ -27,8 +46,8 @@ sidecar or original media.
 
 ```mermaid
 flowchart LR
-    ROUTE["/studio"] --> SHELL["StudioEditMvp"]
-    SHELL --> HOME["StudioHome"]
+    VIEWER["Viewer: Edit"] --> ROUTE["/studio?assetId="]
+    ROUTE --> SHELL["StudioEditMvp"]
     SHELL --> PICKER["PhotoPicker"]
     SHELL --> EDITOR["StudioEditor"]
     EDITOR --> WORKER["Render worker"]
@@ -47,8 +66,11 @@ Slider previews stay on the GPU; only export encodes a blob.
 
 [PhotoExportDialog](../../components/PhotoExportDialog/PhotoExportDialog.tsx) shares format, quality, size, naming and download lifecycle
 with Fullscreen. Defaults are JPEG at 92% and maximum available dimensions.
-Export snapshots the current edits without saving them; failures keep settings
-open for retry. Size choices apply to the final cropped, rotated, framed image.
+The dialog shows the output pixel dimensions and file name as the choices
+change; no byte estimate is shown because the file is encoded only on export.
+It cannot be dismissed while an export runs, and a failure is shown inside it
+with the settings kept. Export snapshots the current edits without saving them.
+Size choices apply to the final cropped, rotated, framed image.
 [studioExportSize](./modules/rendering/exportSize.ts) prevents upscaling and respects GPU limits, then
 [preserveExif](./modules/export/exif.ts) copies compatible EXIF to the rendered output with an
 upright orientation and corrected dimensions. Metadata preservation is best-effort;
@@ -62,12 +84,15 @@ adjustments transform the source, while composition is drawn around or on
 top of that result.
 
 [CropOverlay](./flows/editor/crop/CropOverlay.tsx) edits displayed geometry and
-[mapRectDisplayedToSource](./modules/rendering/coordinateSystem.ts) commits a source-pixel crop.
-[estimateDepthField](./modules/depth/depthEstimation.ts) optionally supplies a self-hosted WebGPU depth
-field for layer occlusion; absence of WebGPU or the model simply disables
-that effect. [applyTemplate](./modules/frame/applyTemplate.ts) expands declarative frame templates into
-the same canvas and layer data used by manual edits.
+[mapRectDisplayedToSource](./modules/rendering/coordinateSystem.ts) commits a source-pixel crop; its handles and
+the text overlay's are on-media white with a scrim outline, and only the
+handle being dragged takes the accent. [estimateDepthField](./modules/depth/depthEstimation.ts) optionally
+supplies a self-hosted WebGPU depth field for layer occlusion; absence of
+WebGPU or the model simply disables that effect. [applyTemplate](./modules/frame/applyTemplate.ts)
+expands declarative frame templates into the same canvas and layer data used
+by manual edits.
 
-Studio has no cross-feature public barrel. The application router owns its
-entry, and worker, rendering, editor, crop, depth, frame, and export details
-remain feature-private.
+The feature's public entry is `index.ts`: [useRecentEdits](./state/useRecentEdits.ts) and the
+`studioPath` link builder. The application router owns the route, and worker,
+rendering, editor, crop, depth, frame, and export details remain
+feature-private.

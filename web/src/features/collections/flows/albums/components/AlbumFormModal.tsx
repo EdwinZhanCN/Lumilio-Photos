@@ -1,14 +1,13 @@
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bird, FolderPen, FolderPlus, Image as ImageIcon, MoveLeft } from "lucide-react";
+import { Alert, Button, Dialog, Field, Input, Switch, Textarea } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n.tsx";
 import { $api } from "@/lib/http-commons/queryClient";
-import { ALBUMS_QUERY_KEY } from "../../../api/useAlbums";
+import { localizeProblem } from "@/lib/http-commons/problem";
 import { assetUrls } from "@/lib/assets/assetUrls";
-import { useMessage } from "@/features/notifications";
 import PhotoPicker from "@/features/assets/picker";
-import Modal from "@/components/ui/Modal";
 import type { Album } from "@/lib/albums/types";
+import { ALBUMS_QUERY_KEY } from "../../../api/useAlbums";
 
 interface AlbumFormModalProps {
   open: boolean;
@@ -21,10 +20,10 @@ interface AlbumFormModalProps {
 }
 
 /**
- * Create or edit an album. One controlled modal serves both flows so the
- * create and edit experiences stay identical. Drives `POST /albums` in create
- * mode and `PATCH /albums/{id}` in edit mode; reuses {@link PhotoPicker} for
- * the cover via an overlay over the modal body.
+ * Create or edit an album in one dialog, so the two jobs stay identical. Drives
+ * `POST /albums` in create mode and `PUT /albums/{id}` in edit mode. The cover is
+ * chosen by swapping the dialog body for {@link PhotoPicker}; Back returns to the form.
+ * A failure is shown inside the dialog, which cannot be dismissed while saving.
  */
 export function AlbumFormModal({
   open,
@@ -32,22 +31,23 @@ export function AlbumFormModal({
   album,
   onClose,
   onSaved,
-}: AlbumFormModalProps): React.ReactNode {
+}: AlbumFormModalProps): ReactNode {
   const { t } = useI18n();
   const queryClient = useQueryClient();
-  const showMessage = useMessage();
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [coverId, setCoverId] = useState<string | null>(null);
-  const [isBioAlbum, setIsBioAlbum] = useState(false);
+  const [isFieldGuide, setIsFieldGuide] = useState(false);
   const [isChoosingCover, setIsChoosingCover] = useState(false);
+  const [failure, setFailure] = useState<unknown>(null);
 
   const createMutation = $api.useMutation("post", "/api/v1/albums");
   const updateMutation = $api.useMutation("put", "/api/v1/albums/{id}");
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
+  const isEdit = mode === "edit";
 
-  // Seed the form whenever the modal opens (or targets a different album).
+  // Seed the form whenever the dialog opens (or targets a different album).
   const seedKey = open ? `${mode}:${album?.album_id ?? "new"}` : "closed";
   useEffect(() => {
     if (!open) return;
@@ -55,14 +55,15 @@ export function AlbumFormModal({
       setName(album.album_name ?? "");
       setDescription(album.description ?? "");
       setCoverId(album.cover_asset_id ?? album.display_cover_asset_id ?? null);
-      setIsBioAlbum(album.album_type === "bio");
+      setIsFieldGuide(album.album_type === "bio");
     } else {
       setName("");
       setDescription("");
       setCoverId(null);
-      setIsBioAlbum(false);
+      setIsFieldGuide(false);
     }
     setIsChoosingCover(false);
+    setFailure(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seedKey]);
 
@@ -71,17 +72,13 @@ export function AlbumFormModal({
     setIsChoosingCover(false);
   }, []);
 
-  const close = () => {
-    if (isSubmitting) return;
-    onClose();
-  };
-
   const canSubmit =
     name.trim().length > 0 && (mode === "edit" || Boolean(coverId)) && !isSubmitting;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
     if (!canSubmit) return;
+    setFailure(null);
     try {
       if (mode === "edit" && album?.album_id != null) {
         await updateMutation.mutateAsync({
@@ -89,7 +86,7 @@ export function AlbumFormModal({
           body: {
             album_name: name.trim(),
             description,
-            album_type: isBioAlbum ? "bio" : "default",
+            album_type: isFieldGuide ? "bio" : "default",
             ...(coverId ? { cover_asset_id: coverId } : {}),
           },
         });
@@ -99,182 +96,132 @@ export function AlbumFormModal({
             album_name: name.trim(),
             description,
             cover_asset_id: coverId ?? undefined,
-            album_type: isBioAlbum ? "bio" : undefined,
+            album_type: isFieldGuide ? "bio" : undefined,
           },
         });
       }
       await queryClient.invalidateQueries({ queryKey: ALBUMS_QUERY_KEY });
       if (mode === "edit" && album?.album_id != null) {
-        await queryClient.invalidateQueries({
-          queryKey: ["get", "/api/v1/albums/{id}"],
-        });
+        await queryClient.invalidateQueries({ queryKey: ["get", "/api/v1/albums/{id}"] });
       }
       onSaved?.();
       onClose();
     } catch (error) {
       console.error("Failed to save album:", error);
-      showMessage(
-        "error",
-        mode === "edit"
-          ? t("collections.albumForm.saveError", "Failed to save album.")
-          : t("collections.messages.createError", "Failed to create album."),
-      );
+      setFailure(error);
     }
   };
 
-  const isEdit = mode === "edit";
-
-  const footer = (
-    <>
-      <button
-        type="button"
-        className="btn btn-ghost shadow-none"
-        onClick={close}
-        disabled={isSubmitting}
-      >
-        {t("common.cancel")}
-      </button>
-      <button
-        type="submit"
-        form="album-form"
-        className="btn btn-primary shadow-none"
-        disabled={!canSubmit}
-      >
-        {isSubmitting && <span className="loading loading-spinner loading-sm" />}
-        {isSubmitting
-          ? isEdit
-            ? t("collections.albumForm.saving", "Saving...")
-            : t("collections.createModal.actions.creating")
-          : isEdit
-            ? t("collections.albumForm.save", "Save changes")
-            : t("collections.createModal.actions.create")}
-      </button>
-    </>
-  );
+  const failureText = failure
+    ? localizeProblem(
+        failure,
+        t,
+        isEdit
+          ? t("collections.albumForm.saveError", "The album could not be saved.")
+          : t("collections.messages.createError", "The album could not be created."),
+      )
+    : null;
 
   return (
-    <Modal
+    <Dialog
       open={open}
-      onClose={close}
-      size="md"
-      className={isChoosingCover ? "h-[85vh]" : ""}
-      dismissable={!isChoosingCover && !isSubmitting}
-      icon={isEdit ? <FolderPen size={22} /> : <FolderPlus size={22} />}
+      onOpenChange={(next) => {
+        if (next) return;
+        if (isChoosingCover) setIsChoosingCover(false);
+        else onClose();
+      }}
+      size={isChoosingCover ? "lg" : "md"}
       title={
-        isEdit ? t("collections.albumForm.editTitle", "Edit album") : t("collections.newAlbum")
+        isChoosingCover
+          ? t("collections.createModal.coverPicker.title", "Choose a cover")
+          : isEdit
+            ? t("collections.albumForm.editTitle", "Edit album")
+            : t("collections.newAlbum", "New album")
       }
-      footer={footer}
+      cancelLabel={isChoosingCover ? t("common.back", "Back") : undefined}
+      primaryAction={
+        isChoosingCover
+          ? undefined
+          : {
+              label: isEdit
+                ? t("collections.albumForm.save", "Save changes")
+                : t("collections.createModal.actions.create", "Create album"),
+              form: "album-form",
+              pending: isSubmitting,
+              disabled: !canSubmit,
+            }
+      }
+      error={
+        failureText && !isChoosingCover ? <Alert tone="danger">{failureText}</Alert> : undefined
+      }
     >
-      <form id="album-form" onSubmit={handleSubmit}>
-        <div className="grid grid-cols-1 items-start gap-4 p-4 md:grid-cols-[minmax(0,1fr)_minmax(11rem,14rem)] md:p-5">
-          <div className="space-y-4">
-            <fieldset className="fieldset w-full py-0">
-              <legend className="fieldset-legend pb-1 text-xs font-semibold uppercase tracking-wide text-base-content/55">
-                {t("collections.createModal.fields.name.label")}
-              </legend>
-              <input
-                type="text"
-                placeholder={t("collections.createModal.fields.name.placeholder")}
-                className="input input-bordered w-full"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-            </fieldset>
-
-            <fieldset className="fieldset w-full py-0">
-              <legend className="fieldset-legend pb-1 text-xs font-semibold uppercase tracking-wide text-base-content/55">
-                {t("collections.createModal.fields.description.label")}
-              </legend>
-              <textarea
-                className="textarea textarea-bordered h-24 w-full resize-none"
-                placeholder={t("collections.createModal.fields.description.placeholder")}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-              />
-            </fieldset>
-
-            <div className="border-t border-base-200 pt-4">
-              <button
-                type="button"
-                className={`btn btn-sm w-fit gap-2 shadow-none ${
-                  isBioAlbum ? "btn-primary" : "btn-outline"
-                }`}
-                aria-pressed={isBioAlbum}
-                onClick={() => setIsBioAlbum((v) => !v)}
-              >
-                <Bird className="size-4" />
-                {t("collections.createModal.fields.bioAlbum.label")}
-              </button>
-              <p className="mt-2 text-xs leading-5 text-base-content/60">
-                {t("collections.createModal.fields.bioAlbum.hint")}
-              </p>
-            </div>
-          </div>
-
-          <fieldset className="fieldset w-full py-0">
-            <legend className="fieldset-legend pb-1 text-xs font-semibold uppercase tracking-wide text-base-content/55">
-              {t("collections.createModal.fields.cover.label")}
-            </legend>
-            <button
-              type="button"
-              onClick={() => setIsChoosingCover(true)}
-              className={`group relative flex aspect-square w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-xl border transition-colors ${
-                coverId
-                  ? "border-base-300 bg-base-100"
-                  : "border-base-300 bg-base-200/35 hover:border-primary/50 hover:bg-base-200/60"
-              }`}
-            >
-              {coverId ? (
-                <>
+      {isChoosingCover ? (
+        <div className="-mx-5 -my-4 h-112">
+          <PhotoPicker scopeId="photo-picker:album-cover" onSelect={handlePhotoSelect} />
+        </div>
+      ) : (
+        <form id="album-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <Field label={t("collections.createModal.fields.name.label", "Album name")} required>
+            <Input
+              value={name}
+              placeholder={t(
+                "collections.createModal.fields.name.placeholder",
+                "For example, Summer 2024",
+              )}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </Field>
+          <Field label={t("collections.createModal.fields.description.label", "Description")}>
+            <Textarea
+              rows={3}
+              value={description}
+              placeholder={t(
+                "collections.createModal.fields.description.placeholder",
+                "What this album holds.",
+              )}
+              onChange={(event) => setDescription(event.target.value)}
+            />
+          </Field>
+          <Field
+            label={t("collections.createModal.fields.cover.label", "Cover")}
+            hint={
+              mode === "create" && !coverId
+                ? t(
+                    "collections.createModal.fields.cover.requiredHint",
+                    "A new album needs a cover.",
+                  )
+                : undefined
+            }
+          >
+            <div className="flex items-center gap-3">
+              <div className="size-20 shrink-0 overflow-hidden rounded-sm bg-bg-sunken">
+                {coverId ? (
                   <img
                     src={assetUrls.getThumbnailUrl(coverId, "medium")}
-                    className="h-full w-full object-cover"
-                    alt={t("collections.createModal.fields.cover.selectedAlt")}
+                    alt=""
+                    className="size-full object-cover"
                   />
-                  <div className="absolute inset-0 flex items-center justify-center bg-base-300/40 opacity-0 backdrop-blur-[2px] transition-opacity group-hover:opacity-100">
-                    <span className="btn btn-primary btn-sm rounded-full shadow-none">
-                      {t("collections.createModal.fields.cover.change")}
-                    </span>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="rounded-full bg-base-100 p-3 text-base-content/45">
-                    <ImageIcon size={28} />
-                  </div>
-                  <div className="px-4 text-center">
-                    <span className="block text-sm font-semibold text-base-content">
-                      {t("collections.createModal.fields.cover.choose")}
-                    </span>
-                    <span className="mt-1 block text-xs text-base-content/60">
-                      {t("collections.createModal.fields.cover.requiredHint")}
-                    </span>
-                  </div>
-                </>
-              )}
-            </button>
-          </fieldset>
-        </div>
-      </form>
-
-      {isChoosingCover && (
-        <div className="absolute inset-0 z-10 isolate flex flex-col bg-base-100">
-          <div className="sticky top-0 z-10 flex items-center border-b border-base-200 bg-base-100 p-3">
-            <button
-              type="button"
-              className="btn btn-circle btn-ghost btn-sm shadow-none"
-              onClick={() => setIsChoosingCover(false)}
-            >
-              <MoveLeft size={20} />
-            </button>
-          </div>
-          <div className="flex-1 overflow-hidden">
-            <PhotoPicker scopeId="photo-picker:album-cover" onSelect={handlePhotoSelect} />
-          </div>
-        </div>
+                ) : null}
+              </div>
+              <Button onClick={() => setIsChoosingCover(true)}>
+                {coverId
+                  ? t("collections.createModal.fields.cover.change", "Change cover")
+                  : t("collections.createModal.fields.cover.choose", "Choose a cover")}
+              </Button>
+            </div>
+          </Field>
+          <Switch
+            checked={isFieldGuide}
+            onCheckedChange={setIsFieldGuide}
+            label={t("collections.createModal.fields.bioAlbum.label", "Field guide")}
+            description={t(
+              "collections.createModal.fields.bioAlbum.hint",
+              "Identify species in assets added to this album with BioCLIP Species Recognition.",
+            )}
+          />
+        </form>
       )}
-    </Modal>
+    </Dialog>
   );
 }
 

@@ -1,5 +1,5 @@
-import { Plus } from "lucide-react";
-import Modal from "@/components/ui/Modal";
+import { useEffect, useState } from "react";
+import { Alert, Dialog } from "@lumilio/ui";
 import { PhotoPicker } from "@/features/assets";
 import { useMessage } from "@/features/notifications";
 import { useI18n } from "@/lib/i18n";
@@ -13,7 +13,7 @@ type EventAddMediaModalProps = {
   onAdd: (assetIds: string[]) => Promise<unknown>;
 };
 
-/** Multi-select media picker for explicitly adding members to an Event. */
+/** Multi-select asset picker for explicitly adding members to an Event. */
 export default function EventAddMediaModal({
   open,
   eventId,
@@ -23,54 +23,52 @@ export default function EventAddMediaModal({
 }: EventAddMediaModalProps) {
   const { t } = useI18n();
   const showMessage = useMessage();
+  const [failure, setFailure] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) setFailure(null);
+  }, [open]);
 
   const handleAdd = async (assetIds: string[]) => {
     if (assetIds.length === 0) return;
+    setFailure(null);
     try {
       await onAdd(assetIds);
       showMessage(
         "success",
-        t("events.addMediaSuccess", "Added {{count}} items to the Event", {
+        t("events.addMediaSuccess", "Added {{count}} assets to the Event", {
           count: assetIds.length,
         }),
       );
       onClose();
     } catch (error) {
-      showMessage(
-        "error",
-        t("events.addMediaError", "Failed to add media: {{message}}", {
-          message: localizeAPIProblem(error, t, t("home.errors.unknown")),
-        }),
+      setFailure(
+        localizeAPIProblem(error, t, t("events.addMediaError", "The assets could not be added.")),
       );
-      throw error;
     }
   };
 
   return (
-    <Modal
+    <Dialog
       open={open}
-      onClose={onClose}
-      size="xl"
-      dismissable={!isAdding}
-      icon={<Plus size={20} />}
-      title={t("events.addMedia", "Add media")}
-      className="h-[min(820px,90vh)]"
-      bodyClassName="overflow-hidden"
-      footer={
-        <button type="button" className="btn btn-ghost" onClick={onClose} disabled={isAdding}>
-          {t("common.close", "Close")}
-        </button>
-      }
+      onOpenChange={(next) => !next && onClose()}
+      size="lg"
+      title={t("events.addMedia", "Add assets")}
+      dismissible={!isAdding}
+      error={failure ? <Alert tone="danger">{failure}</Alert> : undefined}
+      cancelLabel={t("common.close", "Close")}
     >
-      <PhotoPicker
-        scopeId={`event-add:${eventId}`}
-        title={t("events.addMediaPickerTitle", "Choose media")}
-        selectionMode="multiple"
-        typeFilter={null}
-        confirmLabel={t("events.addSelectedMedia", "Add selected")}
-        isConfirming={isAdding}
-        onConfirm={handleAdd}
-      />
-    </Modal>
+      <div className="h-[60vh]">
+        <PhotoPicker
+          scopeId={`event-add:${eventId}`}
+          title={t("events.addMediaPickerTitle", "Choose assets")}
+          selectionMode="multiple"
+          typeFilter={null}
+          confirmLabel={t("events.addSelectedMedia", "Add selected assets")}
+          isConfirming={isAdding}
+          onConfirm={handleAdd}
+        />
+      </div>
+    </Dialog>
   );
 }

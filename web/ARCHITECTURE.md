@@ -8,6 +8,7 @@ This document defines where frontend code belongs and which imports are allowed.
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/app/`                | Application composition only: root providers, routing, shell, fatal-error handling, and process-wide effects. Domain behavior does not belong here.                                                                                       |
 | `src/features/<feature>/` | One product/domain capability. A feature owns its routes, flows, model rules, API adapters, state lifecycles, tests, and feature-specific styles.                                                                                         |
+| `src/ui/`                 | The primitive layer, imported only as `@lumilio/ui`: every control (buttons, overlays, forms, display, tier-one icons) built on Base UI and the project tokens. It imports React, `@base-ui/react`, `lucide-react`, and itself; nothing else from `src`, and it holds no user-facing copy. Contract: [lumilio-ui](../.agents/skills/lumilio-ui/SKILL.md).                                                |
 | `src/components/`         | Reusable presentational UI with no feature/API/store dependency. Components accept plain data and callbacks; semantic families such as `collection` are allowed when multiple domains use them. Do not create a generic `shared/` bucket. |
 | `src/lib/`                | Non-visual lower-layer code: HTTP/runtime adapters, algorithms, formatting, preferences, and stable contracts shared across features (for example `albums`, `assets`, or `upload`). It must not import or orchestrate a feature.          |
 | `src/contexts/`           | Truly application-wide infrastructure such as global notifications or worker access. Feature-scoped contexts stay inside their feature.                                                                                                   |
@@ -47,7 +48,7 @@ src/features/<feature>/
 - A small feature omits unused directories. Uniformity means identical directory semantics, not identical directory counts.
 - The Assets feature expresses its main journeys as `flows/browse`, `flows/viewer`, and `flows/export`; pure filtering and browse-item rules live in `model`. It keeps `map/` and `picker/` as reviewed public sub-entry exceptions whose entry files remain narrow.
 - The Events feature owns its cursor-backed index, Event detail orchestration,
-  mutations, and presentation fallbacks. List and detail apply Repository
+  mutations, and presentation: an Event is titled by its date range unless a person named it. List and detail apply Repository
   Browse Scope as a read projection after owner authorization; counts, cover,
   and gallery come from that same resolved set. Rebuild status is polled only
   while a source revision is pending. Event detail composes
@@ -62,11 +63,12 @@ src/features/<feature>/
 The normal direction is:
 
 ```text
-main.tsx -> app -> features -> components / contexts / hooks / lib / workers / types
+main.tsx -> app -> features -> components / contexts / hooks / lib / workers / types -> ui
                          \-> another feature's public API (acyclic only)
 e2e -> public browser UI -> real API / database / storage / queues
 ```
 
+- Pages compose patterns from `src/components/{page,ledger,collection}` and primitives from `@lumilio/ui`; a page does not lay itself out. Only `src/ui` imports `@base-ui/react`. The DEV-only gallery route (`/__ui`, `@lumilio/ui/gallery`) is imported by `app/router` alone and is absent from production builds.
 - Lower layers (`components`, `config`, `contexts`, `hooks`, `lib`, `types`, and shared worker code) never import features.
 - Nothing imports `app` except `main.tsx` and modules already inside `app`. `app` is the composition root and may import route implementations directly; this does not make those paths public to other features. Playwright E2E tests exercise public browser UI against isolated real services and do not import production feature internals. Attempts own distinct users and repositories through the shared workspace fixture; a global queue reaching zero is not completion for one test.
 - Inside one feature, use relative imports. Do not import `@/features/<same-feature>/...` and do not route internal code through the feature's root public barrel. A cohesive submodule may use its own local `index.ts` through a relative path. Use the `@/...` alias when an import leaves the feature.
@@ -239,7 +241,7 @@ task web:test
 
 If no direct test covers the change, run the nearest characterization tests plus typecheck, lint, and `vp node scripts/check-source-boundaries.ts`; add coverage when behavior is being changed or moved without it. The full gate remains required. Select broader evidence per [lumilio-select-checks](../.agents/skills/lumilio-select-checks/SKILL.md).
 
-`task web:test` runs TypeScript checking, linting, the source-boundary checker, and the frontend test suite. The standalone `vp node scripts/check-source-boundaries.ts` command gives faster architectural feedback while editing. The checker rejects unresolved internal imports, non-standard feature roots, misplaced shared-state or persistence modules, reusable server queries under `hooks/`, same-feature aliases, cross-feature deep imports, reverse dependencies on `app`, lower-layer imports of features, unapproved worker registrations, runtime import cycles, and feature dependency cycles. Tests/specs participate in ownership and public-entry checks but stay out of the production cycle graph. `doc.ts`, WASM, and the generated schema are intentionally excluded from the runtime graph; `doc.ts` links are checked by the documentation lint rule instead.
+`task web:test` runs TypeScript checking, linting, the source-boundary checker, the gate tests, the icon freshness check, and the frontend test suite. `vp node scripts/check-source-boundaries.ts` also enforces the UI-system gates (`web/scripts/ui-gates.ts`): layering around `src/ui` and `@lumilio/ui` is a hard error, and the daisyUI, token, native-dialog, and fact-separator rules are measured against `web/scripts/ui-gates.baseline.json`, which may only shrink. Run it with `--ui-report <path>` to list the findings under one directory, with `--update-ui-baseline` to ratchet the baseline down, and run `vp run ui-gates:test` after changing a rule. The standalone `vp node scripts/check-source-boundaries.ts` command gives faster architectural feedback while editing. The checker rejects unresolved internal imports, non-standard feature roots, misplaced shared-state or persistence modules, reusable server queries under `hooks/`, same-feature aliases, cross-feature deep imports, reverse dependencies on `app`, lower-layer imports of features, unapproved worker registrations, runtime import cycles, and feature dependency cycles. Tests/specs participate in ownership and public-entry checks but stay out of the production cycle graph. `doc.ts`, WASM, and the generated schema are intentionally excluded from the runtime graph; `doc.ts` links are checked by the documentation lint rule instead.
 
 Also run `vp run test:bundle` from `web/` after changes to workers, WASM, upload recovery/lifecycle, bundling, or other production-only browser paths: it builds the production app and checks the bundle budget (a local check, not a CI gate). Browser-capability tests (`*.browser.test.ts`) run in real Chromium as part of `task web:test`.
 

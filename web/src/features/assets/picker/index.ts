@@ -1,1 +1,1 @@
-export { default } from "./PhotoPicker";
+export { default, PhotoPickerDialog, type PhotoPickerProps } from "./PhotoPicker";

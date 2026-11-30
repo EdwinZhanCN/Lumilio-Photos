@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import { ShareLinkCreateModal } from "@/features/share";
 import { useI18n } from "@/lib/i18n";
-import type { EventDetail, EventShareRequest } from "../../../model/event";
-import { eventTitle } from "../../../model/event";
+import type { EventShareRequest } from "../../../model/event";
 
 type EventShareModalProps = {
   open: boolean;
-  event: EventDetail;
+  /** The Event's title, offered as the share's default title. */
+  title: string;
   isSharing: boolean;
   onClose: () => void;
   onShare: (request: EventShareRequest) => Promise<{ token?: string }>;
@@ -15,7 +15,7 @@ type EventShareModalProps = {
 /** Event-specific snapshot creation backed by the shared share-link UX. */
 export default function EventShareModal({
   open,
-  event,
+  title,
   isSharing,
   onClose,
   onShare,
@@ -26,7 +26,7 @@ export default function EventShareModal({
     <ShareLinkCreateModal
       open={open}
       onClose={onClose}
-      defaultTitle={eventTitle(event, t)}
+      defaultTitle={title}
       isCreating={isSharing}
       errorMessage={t("events.shareError", "Failed to share Event.")}
       onCreate={(values) =>

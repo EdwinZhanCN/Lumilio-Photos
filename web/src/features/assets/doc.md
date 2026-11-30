@@ -5,15 +5,28 @@ selection, filtering, viewer inspection, and export/bulk asset actions.
 Collection, People, Home, Share, Studio, and Lumilio reuse its reviewed
 public surfaces instead of implementing another gallery or viewer.
 
+Every browsing page is a Table: one header row (title, count, a type switch,
+then Sort, Repository scope, Filter, and Select), applied filters as
+removable chips beneath it, and the wall edge to edge. Selecting replaces the
+header row with [AssetsSelectionBar](./flows/browse/header/AssetsSelectionBar.tsx). Scanning a Repository is not here;
+it lives in Storage.
+
 ## State
 
 [useAssetBrowseRouteState](./flows/browse/useAssetBrowseRouteState.ts) makes search, sort, and applied filters URL
-state (`q` for text, `similar` for a catalog image query). [FilterTool](./flows/browse/filtering/FilterTool.tsx)
-keeps an unapplied draft in a local reducer and commits normalized values to
-that route state. Page constraints are combined through
-[mergeAssetFilters](./model/filter.ts); constrained fields remain locked and cannot be
-removed by user controls. A local file query stays in [SearchFAB](./flows/browse/SearchFAB.tsx)
-React state and is not URL-addressable.
+state (`q` for text, `similar` for a catalog image query). Search has no
+control of its own on the page: the top bar's one field navigates to `?q=`,
+and the query is shown as the first removable chip, so text and semantic
+search share one field and the Server decides by capability whether the
+query is matched by meaning or by names, tags, and text. A picture is the one query that
+cannot live in the URL: "Search by image…" in the Sort menu, present only while
+Image Semantic Analysis is on and reachable, holds the chosen file in the page's
+state and shows it as a removable chip named by the file. [FilterTool](./flows/browse/filtering/FilterTool.tsx)
+is a popover that keeps an unapplied draft in a local reducer and commits
+normalized values to that route state; the type switch in
+[BrowseHeaderControls](./flows/browse/header/BrowseHeaderControls.tsx) writes the same route state. Page constraints
+are combined through [mergeAssetFilters](./model/filter.ts); constrained fields remain
+locked and cannot be removed by user controls.
 
 [AssetBrowserScope](./flows/browse/selection/AssetBrowserScope.tsx) creates one scoped Zustand selection store through
 [createAssetSelectionStore](./flows/browse/selection/selection.store.ts). It holds only selected [BrowseItem](./types.ts)
@@ -38,7 +51,9 @@ flowchart TD
 
 [Assets](./flows/library/AssetsFlow.tsx) and [AssetsTrash](./flows/trash/AssetsTrashFlow.tsx) are thin route flows over
 [AssetBrowser](./flows/browse/AssetBrowser.tsx); album, person, folder, tag, classifier, and pin
-surfaces pass a constraint or source instead. [JustifiedGallery](./flows/browse/gallery/JustifiedGallery/JustifiedGallery.tsx) and
+surfaces pass a constraint or source instead. A page that already draws its
+own `TablePage` header passes `embedded`, and the browser then draws only
+its controls row and the wall. [JustifiedGallery](./flows/browse/gallery/JustifiedGallery/JustifiedGallery.tsx) and
 [SquareGallery](./flows/browse/gallery/SquareGallery/SquareGallery.tsx) share the same browse model and virtualize the mounted
 viewport. [AssetViewer](./flows/viewer/AssetViewer.tsx) keeps the logical primary as the carousel item
 while allowing the active RAW/JPEG physical component to drive metadata and
@@ -48,21 +63,48 @@ OCR Text Recognition output without triggering inference.
 [AssetSimilarRail](./flows/viewer/AssetSimilarRail.tsx) previews visually similar media for the current
 asset from the share/export menu; See all opens the main Repository view with
 `?similar=`.
-[SearchFAB](./flows/browse/SearchFAB.tsx) defaults to text search. Image mode keeps the same-width
-slot as a repository [PhotoPicker](./picker/PhotoPicker.tsx) primary button and a circular local-file
-control. The text input uses the same height as the FAB close control so the
-image-mode toggle does not shift it.
 
-[AssetActionsDialog](./flows/viewer/AssetActionsDialog.tsx) owns viewer actions and reprocessing; it opens
-[AssetExportDialog](./flows/export/AssetExportDialog.tsx) for photo export. The shared PhotoExportDialog owns
+The wall is justified rows at a 220 px target, 2 px gaps and square corners.
+[MediaThumbnail](./flows/browse/gallery/media/MediaThumbnail.tsx) draws one tile: a video shows its poster with the
+duration at the bottom right, an audio asset its artwork as a square or,
+without artwork, its title and duration as text. A tile is a neutral field
+until its picture is ready and the picture comes up once; a picture that
+cannot load stays a neutral tile with a warning mark. The Server delivers no
+colour placeholder yet, so the field is neutral (see `assetPlaceholder`).
+Selecting insets the tile and gives it an accent ring.
+
+[TimeRuler](./flows/browse/ruler/TimeRuler.tsx) is the scrubber at the wall's right edge. It draws one
+hairline per month, as long as the month is busy, when
+[useTimelineHistogram](./api/useTimelineHistogram.ts) can say how many assets each month holds; the
+Server cannot today, so it shows year labels read from the loaded wall.
+Hovering shows the date beside the pointer, and dragging moves the wall.
+
+Best matches: when a semantic search marks its cut (`top_items` with an
+enabled `top_results_meta`), [JustifiedGallery](./flows/browse/gallery/JustifiedGallery/JustifiedGallery.tsx) draws those results as
+one row 1.5 times taller ([splitBestMatches](./model/bestMatches.ts)) and the wall continues
+at the normal height. Nothing is labelled or scored; without Image Semantic
+Analysis the wall is plain.
+
+[AssetViewer](./flows/viewer/AssetViewer.tsx) is a Workbench on a solid black surround: one 48 px bar
+(close, the date with its position beneath it when known, then favourite,
+share, edit, download, info and more), previous and next at the edges on
+hover, and a filmstrip for stacks only. Info is a 360 px [SidePanel](@/components/page/SidePanel.tsx)
+that pushes the image, or a bottom Drawer on a narrow screen; it holds spec
+strips and definition lists, tags, rating, OCR text and species reference.
+The thumbnail itself grows to the image's place on opening and returns to
+its tile on closing; the tile is found by its `data-asset-id`, and without
+one, or under reduced motion, the viewer only fades. The bar's download and
+more menus open [AssetExportDialog](./flows/export/AssetExportDialog.tsx) for photo export and the Retry
+Processing dialog. The shared PhotoExportDialog owns
 format, quality, size, naming and the download lifecycle, defaulting to JPEG
 at 92% and maximum available dimensions. Assets transcodes the unedited source
 through the server, preserving compatible metadata and color profiles where
 available. Original download bypasses conversion. Failed exports keep their
 settings open for retry; only a successful browser download handoff closes them.
 [PhotoPicker](./picker/PhotoPicker.tsx) is the isolated single-selection entry used by other
-features, while [AssetPreviewGrid](./flows/browse/AssetPreviewGrid.tsx) is the finite dashboard-preview
-entry. Neither exposes gallery implementation details.
+features and [PhotoPickerDialog](./picker/PhotoPicker.tsx) puts it in a large `Dialog`, while
+[AssetPreviewGrid](./flows/browse/AssetPreviewGrid.tsx) is the finite dashboard-preview entry. Neither
+exposes gallery implementation details.
 
 ## Data
 
@@ -80,11 +122,15 @@ visual-search recovery branches on exact Problem type rather than message
 text.
 
 Missing and Trash reuse the lifecycle-constrained gallery. Missing is reached
-from each Repository's Storage count; selection and Repository-wide purge
-require explicit confirmation. Trash restores a selection in one command,
-reports non-overwriting destination names, and offers permanent delete and
-Empty trash. Delete previews enumerate Assets, files, bytes, Repositories,
-and the configured retention before the whole-selection preflight.
+from each Repository's Storage count. Moving to Trash and restoring are
+reversible, so they run at once and the toast carries Undo; only the
+irreversible commands (permanent delete, Empty trash, removing missing
+entries) ask first, in a dialog that names the count. Trash restores a
+selection in one command and reports non-overwriting destination names.
+Empty trash is a quiet control in the header, present only while the view
+holds something. Delete previews enumerate Assets, files, bytes,
+Repositories, and the configured retention before the whole-selection
+preflight.
 [TrashHoldNotice](./flows/lifecycle/TrashHoldNotice.tsx) names the trashed files the Trash inherited from a
 Repository opened, copied, or restored into this catalog: they are held out
 of automatic deletion until the user restores them, deletes them

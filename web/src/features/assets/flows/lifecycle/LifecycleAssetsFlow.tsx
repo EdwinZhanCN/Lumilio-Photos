@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
-import { RotateCcw, ShieldCheck, Trash2, ImageOff } from "lucide-react";
-import { Modal } from "@/components/ui/Modal";
+import { RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button, ConfirmDialog } from "@lumilio/ui";
 import { AssetBrowserScope } from "../browse/selection/AssetBrowserScope";
 import { AssetBrowser } from "../browse/AssetBrowser";
 import type { AssetsBulkActionContext, AssetsBulkActionItem } from "@/lib/assets/bulkActions";
@@ -17,6 +18,7 @@ import {
   emptyTrashLabel,
 } from "@/lib/assets/lifecycleCopy";
 import { localizeAPIProblem } from "@/lib/http-commons/problem";
+import { $api } from "@/lib/http-commons/queryClient";
 import { useI18n } from "@/lib/i18n";
 import TrashHoldNotice, { useTrashHolds } from "./TrashHoldNotice";
 
@@ -29,6 +31,26 @@ const HIDDEN_ACTIONS = [
   "download",
   "delete-assets",
 ] as const;
+
+/** How long the Undo toast of a restore stays. */
+const UNDO_TOAST_MS = 8000;
+
+/** How many assets the view holds in this lifecycle state, in the scope the whole-view command acts on. */
+function useLifecycleCount(state: "missing" | "trashed", repositoryId?: string) {
+  const query = $api.useQuery(
+    "post",
+    "/api/v1/assets/list",
+    {
+      body: {
+        filter: { lifecycle_state: state, repository_id: repositoryId },
+        pagination: { limit: 1, offset: 0 },
+        stack_mode: "expanded",
+      },
+    },
+    { staleTime: 5_000 },
+  );
+  return query.data?.total_visible ?? 0;
+}
 
 export default function LifecycleAssetsFlow({ state }: { state: "missing" | "trashed" }) {
   const { repositoryId } = useParams<{ repositoryId: string }>();
@@ -44,17 +66,17 @@ export default function LifecycleAssetsFlow({ state }: { state: "missing" | "tra
   );
   const title = isTrash ? trashLabel(t) : missingLabel(t);
   const [running, setRunning] = useState(false);
+  const total = useLifecycleCount(state, repositoryId);
   const basePath = repositoryId
     ? `/storage/${repositoryId}/${isTrash ? "trash" : "missing"}`
     : "/collections/trash";
   useBreadcrumbs([
-    { label: t("sidebar.home", "Home"), to: "/" },
     ...(repositoryId
-      ? [{ label: t("storagePanel.title", "Storage"), to: "/storage" }]
-      : [
-          { label: t("sidebar.collections", "Collections"), to: "/collections" },
-          { label: t("collections.sections.utilities", "Utilities"), to: "/collections/utilities" },
-        ]),
+      ? [
+          { label: t("routes.settings", "Settings"), to: "/settings" },
+          { label: t("storagePanel.title", "Storage"), to: "/storage" },
+        ]
+      : []),
     { label: title },
   ]);
   const irreversibleCopy = isTrash
@@ -98,21 +120,28 @@ export default function LifecycleAssetsFlow({ state }: { state: "missing" | "tra
           id: "restore-assets",
           label: t("assets.trash.bulkActions.restore.label", { count: context.affectedAssetCount }),
           icon: <RotateCcw size={16} />,
-          tone: "info",
-          requiresConfirmation: true,
-          confirmationTitle: t("assets.trash.bulkActions.restore.confirmTitle"),
-          confirmationMessage: t("assets.trash.bulkActions.restore.confirmMessage", {
-            count: context.affectedAssetCount,
-          }),
+          // Restoring is reversible: it happens at once and the toast carries Undo.
           onRun: async ({ selectedAssetIds, clearSelection }) => {
             try {
               const result = await lifecycle.restore.mutateAsync({
                 body: { asset_ids: selectedAssetIds },
               });
               clearSelection();
-              showMessage(
-                "success",
+              toast.success(
                 t("assets.trash.messages.restoreSuccess", { count: selectedAssetIds.length }),
+                {
+                  duration: UNDO_TOAST_MS,
+                  action: {
+                    label: t("assets.assetsPageHeader.undo", "Undo"),
+                    onClick: () => {
+                      lifecycle.trash
+                        .mutateAsync({ body: { asset_ids: selectedAssetIds } })
+                        .catch((error: unknown) =>
+                          showMessage("error", localizeAPIProblem(error, t, failedCopy)),
+                        );
+                    },
+                  },
+                },
               );
               if (result.renamed?.length)
                 showMessage(
@@ -171,6 +200,12 @@ export default function LifecycleAssetsFlow({ state }: { state: "missing" | "tra
         icon: <Trash2 size={16} />,
         tone: "danger",
         requiresConfirmation: true,
+        confirmationTitle: isTrash
+          ? t("assets.lifecycle.deleteTitle", {
+              count: context.affectedAssetCount,
+              defaultValue: "Delete {{count}} assets permanently?",
+            })
+          : undefined,
         confirmationMessage: irreversibleCopy,
         onRun: async ({ selectedAssetIds, clearSelection }) => {
           try {
@@ -194,6 +229,21 @@ export default function LifecycleAssetsFlow({ state }: { state: "missing" | "tra
     },
     [failedCopy, heldIds, irreversibleCopy, isTrash, lifecycle, showMessage, t],
   );
+
+  // The retention period belongs to the Server's configuration and is exposed
+  // only inside a delete preview, so the sentence states what is true without a number.
+  const facts = isTrash
+    ? t(
+        "assets.lifecycle.trashRetention",
+        "Trashed assets can be restored until the retention period ends, then they are deleted permanently.",
+      )
+    : t(
+        "assets.lifecycle.missingHelp",
+        "Metadata is kept. Missing assets return automatically when their files are found by a scan.",
+      );
+  const wholeViewAction = isTrash ? emptyTrashLabel(t) : removeMissingLabel(t);
+  const canActOnAll = total > 0 && (isTrash || Boolean(repositoryId));
+
   return (
     <AssetBrowserScope
       scopeId={`assets:${state}:${repositoryId ?? "all"}`}
@@ -203,69 +253,80 @@ export default function LifecycleAssetsFlow({ state }: { state: "missing" | "tra
       <WorkerProvider>
         <AssetBrowser
           title={title}
-          icon={isTrash ? <Trash2 /> : <ImageOff />}
+          facts={facts}
           constraint={{ lifecycle_state: state, repository_id: repositoryId }}
           viewKey={`assets:${state}:${repositoryId ?? "all"}`}
           bulkActions={bulkActions}
           hiddenBulkActions={HIDDEN_ACTIONS}
           searchEnabled={false}
-          hero={
-            <>
-              {isTrash ? <TrashHoldNotice repositoryId={repositoryId} /> : null}
-              <div className="flex items-center justify-between gap-4 px-4 py-3">
-                <p className="text-sm text-base-content/70">
-                  {isTrash
-                    ? t(
-                        "assets.lifecycle.trashHelp",
-                        "Restore files before their retention expires, or delete them permanently.",
-                      )
-                    : t(
-                        "assets.lifecycle.missingHelp",
-                        "Metadata is kept. Missing assets return automatically when their files are found by a scan.",
-                      )}
-                </p>
-                <button className="btn btn-error btn-sm" onClick={() => setConfirmAll(true)}>
-                  {isTrash ? emptyTrashLabel(t) : removeMissingLabel(t)}
-                </button>
-              </div>
-            </>
+          emptyState={
+            isTrash
+              ? {
+                  icon: "trash" as const,
+                  title: t("assets.trash.emptyTitle"),
+                  sentence: t("assets.trash.emptyDescription"),
+                }
+              : {
+                  title: t("assets.lifecycle.missingEmpty", "No missing assets"),
+                  sentence: t(
+                    "assets.lifecycle.missingEmptyHelp",
+                    "Files found again by a scan return automatically.",
+                  ),
+                }
           }
+          headerActions={
+            canActOnAll ? (
+              <Button variant="outline" size="sm" onClick={() => setConfirmAll(true)}>
+                {wholeViewAction}
+              </Button>
+            ) : null
+          }
+          hero={isTrash ? <TrashHoldNotice repositoryId={repositoryId} /> : null}
         />
-        <Modal
+        <ConfirmDialog
           open={confirmAll}
-          onClose={() => setConfirmAll(false)}
-          dismissable={!running}
-          title={isTrash ? emptyTrashLabel(t) : removeMissingLabel(t)}
-          size="sm"
-          footer={
+          onOpenChange={setConfirmAll}
+          title={
+            isTrash
+              ? t("assets.lifecycle.emptyTitle", {
+                  count: total,
+                  defaultValue: "Delete {{count}} assets permanently?",
+                })
+              : t("assets.lifecycle.removeMissingTitle", {
+                  count: total,
+                  defaultValue: "Remove {{count}} missing assets?",
+                })
+          }
+          description={
             <>
-              <button
-                className="btn btn-ghost"
-                disabled={running}
-                onClick={() => setConfirmAll(false)}
-              >
-                {t("common.cancel")}
-              </button>
-              <button className="btn btn-error" disabled={running} onClick={() => void runAll()}>
-                {t("common.confirm", "Confirm")}
-              </button>
+              {!repositoryId ? (
+                <span className="mb-2 block font-medium">
+                  {t("assets.lifecycle.allRepositories", "All Repositories")}
+                </span>
+              ) : null}
+              {isTrash
+                ? t(
+                    "assets.lifecycle.emptyWarning",
+                    "All trashed files in this scope will be permanently deleted, including trashed copies of active assets. Other copies are kept. Assets with no remaining entry and their metadata are removed. This cannot be undone.",
+                  )
+                : irreversibleCopy}
             </>
           }
-        >
-          {!repositoryId && (
-            <p className="mb-3 font-medium">
-              {t("assets.lifecycle.allRepositories", "All Repositories")}
-            </p>
-          )}
-          <p>
-            {isTrash
-              ? t(
-                  "assets.lifecycle.emptyWarning",
-                  "All trashed files in this scope will be permanently deleted, including trashed copies of active assets. Other copies are kept. Assets with no remaining entry and their metadata are removed. This cannot be undone.",
-                )
-              : irreversibleCopy}
-          </p>
-        </Modal>
+          confirmLabel={
+            isTrash
+              ? t("assets.lifecycle.emptyConfirm", {
+                  count: total,
+                  defaultValue: "Delete {{count}} assets",
+                })
+              : t("assets.lifecycle.removeMissingConfirm", {
+                  count: total,
+                  defaultValue: "Remove {{count}} assets",
+                })
+          }
+          tone="danger"
+          pending={running}
+          onConfirm={() => void runAll()}
+        />
       </WorkerProvider>
     </AssetBrowserScope>
   );

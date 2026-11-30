@@ -42,4 +42,47 @@ describe("persisted preferences", () => {
       ].sort(),
     );
   });
+
+  it("migrates a v2 envelope: keeps other fields and reduces the theme to two themes", async () => {
+    localStorage.setItem(
+      PREFERENCES_STORAGE_KEY,
+      JSON.stringify({
+        version: 2,
+        state: {
+          region: "china",
+          theme: {
+            followSystem: false,
+            mode: "dark",
+            themes: { light: "cupcake", dark: "lumilio-dark" },
+          },
+        },
+      }),
+    );
+
+    await usePreferencesStore.persist.rehydrate();
+
+    const state = usePreferencesStore.getState();
+    expect(state.region).toBe("china");
+    expect(state.theme).toEqual({ followSystem: true, mode: "dark" });
+  });
+
+  it("migrates a v2 envelope that still used the product themes", async () => {
+    localStorage.setItem(
+      PREFERENCES_STORAGE_KEY,
+      JSON.stringify({
+        version: 2,
+        state: {
+          theme: {
+            followSystem: false,
+            mode: "dark",
+            themes: { light: "lumilio", dark: "lumilio-dark" },
+          },
+        },
+      }),
+    );
+
+    await usePreferencesStore.persist.rehydrate();
+
+    expect(usePreferencesStore.getState().theme).toEqual({ followSystem: false, mode: "dark" });
+  });
 });

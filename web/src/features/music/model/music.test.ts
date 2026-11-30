@@ -11,7 +11,7 @@ describe("music model helpers", () => {
         ],
         artist_name: "ignored",
       }),
-    ).toBe("A & B · C");
+    ).toBe("A & B, C");
   });
 
   it("uses filename and saved tombstone text as display fallbacks", () => {

@@ -60,7 +60,7 @@ describe("macro job vocabulary", () => {
     expect(calls[0]).toEqual({
       key: "monitor.queueSummary.kinds.unknown",
       options: {
-        defaultValue: "Other background task · {{name}}",
+        defaultValue: "Other background task {{name}}",
         name: "future_kind",
       },
     });

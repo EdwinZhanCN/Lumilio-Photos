@@ -146,6 +146,8 @@ export default defineConfig({
 
   resolve: {
     alias: {
+      "@lumilio/ui/gallery": path.resolve(__dirname, "./src/ui/gallery/index.tsx"),
+      "@lumilio/ui": path.resolve(__dirname, "./src/ui/index.ts"),
       "@": path.resolve(__dirname, "./src"),
       "@test": path.resolve(__dirname, "./test"),
       "node:fs/promises": path.resolve(__dirname, "./src/shims/nodeFsPromises.browser.ts"),
@@ -266,6 +268,25 @@ export default defineConfig({
     // @immich/justified-layout-wasm is excluded) and hangs `vp test` until the
     // job timeout.
     include: [
+      "@base-ui/react/avatar",
+      "@base-ui/react/checkbox",
+      "@base-ui/react/collapsible",
+      "@base-ui/react/combobox",
+      "@base-ui/react/context-menu",
+      "@base-ui/react/dialog",
+      "@base-ui/react/drawer",
+      "@base-ui/react/field",
+      "@base-ui/react/input",
+      "@base-ui/react/menu",
+      "@base-ui/react/popover",
+      "@base-ui/react/radio",
+      "@base-ui/react/radio-group",
+      "@base-ui/react/select",
+      "@base-ui/react/slider",
+      "@base-ui/react/switch",
+      "@base-ui/react/tabs",
+      "@base-ui/react/tooltip",
+      "@base-ui/react/use-render",
       "@microsoft/fetch-event-source",
       "@tanstack/react-query",
       "@vidstack/react",

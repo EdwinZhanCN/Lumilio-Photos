@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Layers, X } from "lucide-react";
+import { X } from "lucide-react";
+import { IconButton, Spinner } from "@lumilio/ui";
 import type { Asset } from "@/lib/assets/types";
 import { useI18n } from "@/lib/i18n";
 import { useStackCarouselAssets } from "../../../../api/useStackCarouselAssets";
@@ -14,7 +15,7 @@ interface StackCarouselOverlayProps {
 }
 
 const overlayMessageClasses =
-  "fixed inset-0 z-lightbox isolate flex items-center justify-center bg-black/90";
+  "fixed inset-0 z-lightbox isolate flex items-center justify-center bg-media-black";
 
 export default function StackCarouselOverlay({
   asset,
@@ -50,26 +51,17 @@ export default function StackCarouselOverlay({
   if (isLoading) {
     return renderOverlay(
       <div className={overlayMessageClasses}>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm absolute left-4 top-2 z-10 text-white"
+        <IconButton
+          label={t("assets.stackDetail.close", { defaultValue: "Close stack details" })}
+          icon={<X />}
+          onMedia
+          className="absolute top-2 left-4"
           onClick={onClose}
-          aria-label={t("assets.stackDetail.close", {
-            defaultValue: "Close stack details",
-          })}
-        >
-          <X className="size-6" />
-        </button>
-        <div className="rounded-3xl border border-white/10 bg-white/5 px-8 py-7 text-center text-white shadow-2xl backdrop-blur-sm">
-          <div className="mb-4 flex justify-center">
-            <span className="loading loading-spinner loading-lg"></span>
-          </div>
-          <p className="text-lg font-medium">
-            {t("assets.stackCarousel.loading", {
-              defaultValue: "Loading stack assets...",
-            })}
-          </p>
-        </div>
+        />
+        <p className="flex items-center gap-2 text-body text-on-media">
+          <Spinner label={null} />
+          {t("assets.stackCarousel.loading", { defaultValue: "Loading stack assets..." })}
+        </p>
       </div>,
     );
   }
@@ -77,39 +69,22 @@ export default function StackCarouselOverlay({
   if (error || assets.length === 0) {
     return renderOverlay(
       <div className={overlayMessageClasses}>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm absolute left-4 top-2 z-10 text-white"
+        <IconButton
+          label={t("assets.stackDetail.close", { defaultValue: "Close stack details" })}
+          icon={<X />}
+          onMedia
+          className="absolute top-2 left-4"
           onClick={onClose}
-          aria-label={t("assets.stackDetail.close", {
-            defaultValue: "Close stack details",
-          })}
-        >
-          <X className="size-6" />
-        </button>
-        <div className="mx-4 w-full max-w-md rounded-3xl border border-white/10 bg-white/5 p-8 text-center text-white shadow-2xl backdrop-blur-sm">
-          <div className="mb-4 flex justify-center">
-            <div className="flex size-14 items-center justify-center rounded-2xl border border-white/10 bg-white/10">
-              <Layers className="size-6" />
-            </div>
-          </div>
-          <p className="text-lg font-medium">
+        />
+        <div className="mx-4 flex max-w-md flex-col items-start gap-2 text-on-media">
+          <p className="text-title">
             {t("assets.stackCarousel.error", {
               defaultValue: "Stack assets are temporarily unavailable.",
             })}
           </p>
-          <p className="mt-2 text-sm text-white/70">
-            {t("assets.stackCarousel.errorHint", {
-              defaultValue: "Try again in a moment.",
-            })}
+          <p className="text-body text-on-media-muted">
+            {t("assets.stackCarousel.errorHint", { defaultValue: "Try again in a moment." })}
           </p>
-          <div className="mt-6">
-            <button type="button" className="btn btn-outline btn-sm" onClick={onClose}>
-              {t("common.close", {
-                defaultValue: "Close",
-              })}
-            </button>
-          </div>
         </div>
       </div>,
     );
@@ -122,6 +97,7 @@ export default function StackCarouselOverlay({
       slideIndex={slideIndex >= 0 ? slideIndex : undefined}
       onClose={onClose}
       onNavigate={setActiveAssetId}
+      stack
     />,
   );
 }

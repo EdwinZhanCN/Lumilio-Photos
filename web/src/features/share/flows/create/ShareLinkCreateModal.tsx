@@ -1,8 +1,9 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Check, Copy, Link2, Share2 } from "lucide-react";
-import Modal from "@/components/ui/Modal";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Check, Copy } from "lucide-react";
+import { Button, Dialog, Field, Input, SegmentedControl, Switch, Textarea } from "@lumilio/ui";
 import { useMessage } from "@/features/notifications";
 import { copyText } from "@/lib/clipboard";
+import { localizeAPIProblem } from "@/lib/http-commons/problem";
 import { useI18n } from "@/lib/i18n.tsx";
 import { shareUrls } from "../../model/shareUrls";
 
@@ -49,6 +50,7 @@ export function ShareLinkCreateModal<T extends CreatedShareLink>({
   const [includeOriginals, setIncludeOriginals] = useState(false);
   const [created, setCreated] = useState<T | null>(null);
   const [copied, setCopied] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -59,16 +61,15 @@ export function ShareLinkCreateModal<T extends CreatedShareLink>({
     setIncludeOriginals(false);
     setCreated(null);
     setCopied(false);
+    setFailure(null);
   }, [defaultTitle, open]);
 
-  const close = () => {
-    if (!isCreating) onClose();
-  };
   const canSubmit = title.trim().length > 0 && !isCreating;
 
-  const handleSubmit = async (event: React.FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!canSubmit) return;
+    setFailure(null);
     try {
       const link = await onCreate({
         title: title.trim(),
@@ -81,7 +82,13 @@ export function ShareLinkCreateModal<T extends CreatedShareLink>({
       onCreated?.(link);
     } catch (error) {
       console.error("Failed to create share link:", error);
-      showMessage("error", errorMessage ?? t("share.create.error", "Failed to create share link."));
+      setFailure(
+        localizeAPIProblem(
+          error,
+          t,
+          errorMessage ?? t("share.create.error", "The link could not be created."),
+        ),
+      );
     }
   };
 
@@ -90,161 +97,123 @@ export function ShareLinkCreateModal<T extends CreatedShareLink>({
     try {
       await copyText(shareUrls.publicShareUrl(created.token));
       setCopied(true);
-      showMessage("success", t("share.create.copied", "Link copied to clipboard."));
+      showMessage("success", t("share.create.copied", "Link copied"));
     } catch (error) {
       console.error("Failed to copy share link:", error);
-      showMessage("error", t("share.create.copyError", "Could not copy the link."));
+      setFailure(t("share.create.copyError", "Could not copy the link."));
     }
   };
 
-  const footer = created ? (
-    <button type="button" className="btn btn-primary shadow-none" onClick={onClose}>
-      {t("common.done", "Done")}
-    </button>
-  ) : (
-    <>
-      <button
-        type="button"
-        className="btn btn-ghost shadow-none"
-        onClick={close}
-        disabled={isCreating}
-      >
-        {t("common.cancel")}
-      </button>
-      <button
-        type="submit"
-        form="create-share-link-form"
-        className="btn btn-primary shadow-none"
-        disabled={!canSubmit}
-      >
-        {isCreating && <span className="loading loading-spinner loading-sm" />}
-        {isCreating
-          ? t("share.create.creating", "Creating…")
-          : t("share.create.submit", "Create link")}
-      </button>
-    </>
-  );
+  const showingLink = Boolean(created?.token);
 
   return (
-    <Modal
+    <Dialog
       open={open}
-      onClose={close}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
       size="sm"
-      dismissable={!isCreating}
-      icon={<Share2 size={20} />}
       title={
-        created ? t("share.create.createdTitle", "Link created") : t("share.create.title", "Share")
+        showingLink
+          ? t("share.create.createdTitle", "Link created")
+          : t("share.create.title", "Share")
       }
-      footer={footer}
-    >
-      {created?.token ? (
-        <div className="space-y-4 p-6">
-          <p className="text-sm leading-6 text-base-content/70">
-            {t(
+      description={
+        showingLink
+          ? t(
               "share.create.createdHint",
-              "Copy this link now — it won't be shown again after you close this dialog.",
-            )}
+              "Copy this link now. It will not be shown again after you close this dialog.",
+            )
+          : undefined
+      }
+      hideCancel={showingLink}
+      error={
+        failure ? (
+          <p role="alert" className="text-caption text-danger">
+            {failure}
           </p>
-          <div className="flex items-center gap-2 rounded-lg border border-base-300 bg-base-200/40 px-3 py-2">
-            <Link2 className="size-4 shrink-0 text-base-content/45" />
-            <input
-              type="text"
-              readOnly
-              value={shareUrls.publicShareUrl(created.token)}
-              className="min-w-0 flex-1 truncate bg-transparent text-sm outline-none"
-              onFocus={(event) => event.currentTarget.select()}
-            />
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm gap-1.5 shadow-none"
-              onClick={handleCopy}
-            >
-              {copied ? <Check className="size-4 text-success" /> : <Copy className="size-4" />}
-              {copied ? t("common.copied", "Copied") : t("common.copy", "Copy")}
-            </button>
-          </div>
-        </div>
+        ) : undefined
+      }
+      primaryAction={
+        showingLink
+          ? { label: t("common.done", "Done"), onClick: onClose }
+          : {
+              label: t("share.create.submit", "Create link"),
+              form: "create-share-link-form",
+              type: "submit",
+              pending: isCreating,
+              disabled: !canSubmit,
+            }
+      }
+    >
+      {showingLink && created?.token ? (
+        <Field label={t("share.create.linkLabel", "Link")}>
+          <Input
+            readOnly
+            value={shareUrls.publicShareUrl(created.token)}
+            onFocus={(event) => event.currentTarget.select()}
+            trailing={
+              <Button
+                size="sm"
+                variant="ghost"
+                leadingIcon={copied ? <Check /> : <Copy />}
+                onClick={() => void handleCopy()}
+              >
+                {copied ? t("common.copied", "Copied") : t("common.copy", "Copy")}
+              </Button>
+            }
+          />
+        </Field>
       ) : (
-        <form id="create-share-link-form" onSubmit={handleSubmit} className="space-y-5 p-6">
-          <fieldset className="fieldset w-full py-0">
-            <legend className="fieldset-legend pb-1 text-xs font-semibold tracking-wide text-base-content/55">
-              {t("share.create.fields.title.label", "Title")}
-            </legend>
-            <input
-              type="text"
+        <form id="create-share-link-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <Field label={t("share.create.fields.title.label", "Title")} required>
+            <Input
               placeholder={t("share.create.fields.title.placeholder", "Shared with family")}
-              className="input input-bordered w-full"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              required
             />
-          </fieldset>
-
-          <fieldset className="fieldset w-full py-0">
-            <legend className="fieldset-legend pb-1 text-xs font-semibold tracking-wide text-base-content/55">
-              {t("share.create.fields.description.label", "Description")}
-            </legend>
-            <textarea
+          </Field>
+          <Field label={t("share.create.fields.description.label", "Description")}>
+            <Textarea
+              rows={3}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               placeholder={t(
                 "share.create.fields.description.placeholder",
                 "Add an optional note for the people receiving this link",
               )}
-              className="textarea textarea-bordered min-h-20 w-full resize-y"
             />
-          </fieldset>
-
-          <fieldset className="fieldset w-full py-0">
-            <legend className="fieldset-legend pb-1 text-xs font-semibold tracking-wide text-base-content/55">
-              {t("share.create.fields.expiry.label", "Expires in")}
-            </legend>
-            <div className="join">
-              {EXPIRY_PRESETS.map((days) => (
-                <button
-                  key={days}
-                  type="button"
-                  className={`btn join-item btn-sm ${expiresInDays === days ? "btn-primary" : "btn-outline"}`}
-                  onClick={() => setExpiresInDays(days)}
-                >
-                  {t("share.create.fields.expiry.days", {
-                    count: days,
-                    defaultValue: "{{count}} days",
-                  })}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-
-          <div className="space-y-3 border-t border-base-200 pt-4">
-            <label className="flex cursor-pointer items-center justify-between gap-3">
-              <span className="text-sm">
-                {t("share.create.fields.allowDownload.label", "Allow download")}
-              </span>
-              <input
-                type="checkbox"
-                className="toggle toggle-primary"
-                checked={allowDownload}
-                onChange={(event) => setAllowDownload(event.target.checked)}
+          </Field>
+          <Field label={t("share.create.fields.expiry.label", "Expires in")}>
+            <SegmentedControl
+              value={String(expiresInDays)}
+              onValueChange={(value) => setExpiresInDays(Number(value))}
+              options={EXPIRY_PRESETS.map((days) => ({
+                value: String(days),
+                label: t("share.create.fields.expiry.days", {
+                  count: days,
+                  defaultValue: "{{count}} days",
+                }),
+              }))}
+            />
+          </Field>
+          <div className="flex flex-col gap-3 border-t border-border pt-4">
+            <Switch
+              checked={allowDownload}
+              onCheckedChange={setAllowDownload}
+              label={t("share.create.fields.allowDownload.label", "Allow download")}
+            />
+            {allowDownload ? (
+              <Switch
+                checked={includeOriginals}
+                onCheckedChange={setIncludeOriginals}
+                label={t("share.create.fields.includeOriginals.label", "Include originals")}
               />
-            </label>
-            {allowDownload && (
-              <label className="flex cursor-pointer items-center justify-between gap-3">
-                <span className="text-sm">
-                  {t("share.create.fields.includeOriginals.label", "Include originals")}
-                </span>
-                <input
-                  type="checkbox"
-                  className="toggle toggle-primary"
-                  checked={includeOriginals}
-                  onChange={(event) => setIncludeOriginals(event.target.checked)}
-                />
-              </label>
-            )}
+            ) : null}
           </div>
         </form>
       )}
-    </Modal>
+    </Dialog>
   );
 }
 

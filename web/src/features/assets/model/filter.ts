@@ -35,7 +35,7 @@ export type AssetLocationBBox = {
 };
 
 export type AssetUserFilter = {
-  type?: Extract<AssetType, "PHOTO" | "VIDEO">;
+  type?: Extract<AssetType, "PHOTO" | "VIDEO" | "AUDIO">;
   media_item?: {
     composition?: MediaComposition;
   };
@@ -149,7 +149,9 @@ export const isCompleteLocationBBox = (
 export function normalizeAssetUserFilter(filter: AssetUserFilter): AssetUserFilter {
   const normalized: AssetUserFilter = {};
 
-  if (filter.type === "PHOTO" || filter.type === "VIDEO") normalized.type = filter.type;
+  if (filter.type === "PHOTO" || filter.type === "VIDEO" || filter.type === "AUDIO") {
+    normalized.type = filter.type;
+  }
 
   const composition = filter.media_item?.composition;
   if (isMediaComposition(composition)) normalized.media_item = { composition };
@@ -209,7 +211,7 @@ export function isAssetUserFilterFieldActive(
 ): boolean {
   switch (key) {
     case "type":
-      return filter.type === "PHOTO" || filter.type === "VIDEO";
+      return filter.type === "PHOTO" || filter.type === "VIDEO" || filter.type === "AUDIO";
     case "media_item":
       return isMediaComposition(filter.media_item?.composition);
     case "stack":
@@ -251,7 +253,10 @@ export function getConstraintUserFilter(
   if (!constraint) return {};
 
   return normalizeAssetUserFilter({
-    type: constraint.type === "PHOTO" || constraint.type === "VIDEO" ? constraint.type : undefined,
+    type:
+      constraint.type === "PHOTO" || constraint.type === "VIDEO" || constraint.type === "AUDIO"
+        ? constraint.type
+        : undefined,
     media_item: constraint.media_item,
     stack: constraint.stack,
     rating: constraint.rating,

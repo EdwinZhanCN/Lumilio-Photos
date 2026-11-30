@@ -1,7 +1,8 @@
+import { Download, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Archive, Download, Trash2 } from "lucide-react";
-import Modal from "@/components/ui/Modal";
+import { DefinitionList, Group, Row } from "@/components/ledger";
+import { Alert, Button, ConfirmDialog, Dialog, MenuItem, Skeleton } from "@lumilio/ui";
 import { useMessage } from "@/features/notifications";
 import { localizeAPIProblem } from "@/lib/http-commons/problem";
 import { useI18n } from "@/lib/i18n";
@@ -41,6 +42,7 @@ export default function RecoveryInventoryModal({
   const inventory = useRepositoryRecovery(repositoryId, isOpen);
   const deleteItem = useDeleteRecoveryItem(repositoryId);
   const [pendingDelete, setPendingDelete] = useState<RepositoryRecoveryItem | null>(null);
+  const [deleteFailure, setDeleteFailure] = useState<string | null>(null);
   const [exporting, setExporting] = useState<string | null>(null);
 
   const items = inventory.data?.items ?? [];
@@ -65,6 +67,7 @@ export default function RecoveryInventoryModal({
 
   const confirmDelete = async () => {
     if (!pendingDelete?.id || deleteItem.isPending) return;
+    setDeleteFailure(null);
     try {
       await deleteItem.mutateAsync({
         params: { path: { id: repositoryId, item: pendingDelete.id } },
@@ -77,175 +80,174 @@ export default function RecoveryInventoryModal({
       );
       setPendingDelete(null);
     } catch (error) {
-      showMessage("error", localizeAPIProblem(error, t, failedCopy));
+      setDeleteFailure(localizeAPIProblem(error, t, failedCopy));
     }
   };
 
   return (
-    <Modal
-      open={isOpen}
-      onClose={onClose}
-      dismissable={!deleteItem.isPending}
-      size="lg"
-      icon={<Archive className="size-5" aria-hidden />}
-      title={t("storagePanel.recovery.title", "Recovery inventory")}
-      footer={
-        pendingDelete ? (
-          <>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              disabled={deleteItem.isPending}
-              onClick={() => setPendingDelete(null)}
-            >
-              {t("common.cancel", "Cancel")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-error"
-              disabled={deleteItem.isPending}
-              onClick={() => void confirmDelete()}
-            >
-              {t("storagePanel.recovery.confirmDelete", "Delete file")}
-            </button>
-          </>
-        ) : (
-          <button type="button" className="btn btn-ghost" onClick={onClose}>
-            {t("common.close", "Close")}
-          </button>
-        )
-      }
-    >
-      <p className="text-sm text-base-content/70">
-        {t(
+    <>
+      <Dialog
+        open={isOpen}
+        onOpenChange={(open) => {
+          if (!open) onClose();
+        }}
+        size="lg"
+        title={t("storagePanel.recovery.title", "Recovery inventory")}
+        description={t(
           "storagePanel.recovery.intro",
           "Files that {{name}} brought along from an earlier registration. Nothing here is deleted or expired until you decide.",
           { name: repositoryName },
         )}
-      </p>
-
-      {pendingDelete ? (
-        <div role="alert" className="alert alert-warning alert-soft mt-3 py-2 text-sm">
-          {t(
-            "storagePanel.recovery.deleteWarning",
-            "Delete {{name}} from disk? This cannot be undone. Export it first if you may still need it.",
-            { name: recoveryItemFilename(pendingDelete) },
-          )}
-        </div>
-      ) : null}
-
-      {inventory.isPending ? (
-        <p className="py-6 text-sm text-base-content/60">{t("common.loading", "Loading…")}</p>
-      ) : inventory.isError ? (
-        <div role="alert" className="alert alert-error alert-soft mt-3 py-2 text-sm">
-          {localizeAPIProblem(
-            inventory.error,
-            t,
-            t("storagePanel.recovery.loadFailed", "The recovery inventory could not be loaded."),
-          )}
-        </div>
-      ) : (
-        <>
-          <dl className="m-0 mt-3 grid grid-cols-1 gap-x-8 gap-y-1.5 sm:grid-cols-2">
-            <div className="flex min-w-0 items-baseline gap-3">
-              <dt className="w-28 shrink-0 text-xs text-base-content/55">
-                {t("storagePanel.recovery.heldTrash", "Held in Trash")}
-              </dt>
-              <dd className="m-0 min-w-0 text-xs text-base-content/85">
-                {held > 0 ? (
-                  <Link className="link" to={`/storage/${repositoryId}/trash`}>
-                    {t(
-                      "storagePanel.recovery.heldTrashValue",
-                      "{{count}} files · decide in Trash",
-                      {
-                        count: held,
-                      },
-                    )}
-                  </Link>
-                ) : (
-                  t("storagePanel.recovery.none", "None")
-                )}
-              </dd>
-            </div>
-            <div className="flex min-w-0 items-baseline gap-3">
-              <dt className="w-28 shrink-0 text-xs text-base-content/55">
-                {t("storagePanel.recovery.receipts", "Receipts")}
-              </dt>
-              <dd className="m-0 min-w-0 text-xs text-base-content/85">
-                {receipts.length === 0
-                  ? t("storagePanel.recovery.none", "None")
-                  : receipts
-                      .map((receipt) =>
-                        t("storagePanel.recovery.receiptLine", "{{event}} · {{at}}", {
-                          event: receipt.event,
-                          at: formatDateTime(receipt.recorded_at, i18n.language),
-                        }),
-                      )
-                      .join(" · ")}
-              </dd>
-            </div>
-          </dl>
-
-          {items.length === 0 ? (
-            <p className="py-6 text-sm text-base-content/60">
-              {t("storagePanel.recovery.empty", "No preserved files need a decision.")}
-            </p>
-          ) : (
-            <ul className="mt-4 divide-y divide-base-300/60">
-              {items.map((item) => {
-                const actions = item.actions ?? [];
-                return (
-                  <li key={item.id} className="flex flex-wrap items-center gap-3 py-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm" title={item.path}>
-                        {recoveryItemFilename(item)}
-                      </p>
-                      <p className="text-xs text-base-content/60">
-                        {[
-                          recoveryClassLabel(t, item.class),
-                          recoveryDispositionLabel(t, item.disposition),
-                          item.size ? formatBytes(item.size) : null,
-                          item.detail || null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                    </div>
-                    {actions.includes("export") ? (
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-xs"
-                        disabled={exporting === item.id}
-                        onClick={() => void runExport(item)}
-                        aria-label={t("storagePanel.recovery.exportItem", "Export {{name}}", {
-                          name: recoveryItemFilename(item),
-                        })}
+        cancelLabel={t("common.close", "Close")}
+      >
+        {inventory.isPending ? (
+          <div className="flex flex-col gap-2" aria-busy="true">
+            <Skeleton className="h-4 w-48" />
+            <Skeleton className="h-11 w-full" />
+            <Skeleton className="h-11 w-full" />
+          </div>
+        ) : inventory.isError ? (
+          <Alert
+            tone="danger"
+            action={
+              <Button size="sm" onClick={() => void inventory.refetch()}>
+                {t("common.retry", "Retry")}
+              </Button>
+            }
+          >
+            {localizeAPIProblem(
+              inventory.error,
+              t,
+              t("storagePanel.recovery.loadFailed", "The recovery inventory could not be loaded."),
+            )}
+          </Alert>
+        ) : (
+          <div className="flex flex-col gap-4">
+            <DefinitionList
+              labelWidth={128}
+              items={[
+                {
+                  label: t("storagePanel.recovery.heldTrash", "Held in Trash"),
+                  value:
+                    held > 0 ? (
+                      <Link
+                        className="text-accent-text hover:underline"
+                        to={`/storage/${repositoryId}/trash`}
                       >
-                        <Download className="size-4" aria-hidden />
-                        {t("storagePanel.recovery.export", "Export")}
-                      </button>
-                    ) : null}
-                    {actions.includes("delete") ? (
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-xs text-error"
-                        disabled={deleteItem.isPending}
-                        onClick={() => setPendingDelete(item)}
-                        aria-label={t("storagePanel.recovery.deleteItem", "Delete {{name}}", {
-                          name: recoveryItemFilename(item),
-                        })}
-                      >
-                        <Trash2 className="size-4" aria-hidden />
-                        {t("storagePanel.recovery.delete", "Delete")}
-                      </button>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </>
-      )}
-    </Modal>
+                        {t(
+                          "storagePanel.recovery.heldTrashValue",
+                          "{{count}} files, decide in Trash",
+                          { count: held },
+                        )}
+                      </Link>
+                    ) : (
+                      t("storagePanel.recovery.none", "None")
+                    ),
+                },
+                ...receipts.map((receipt, index) => ({
+                  label:
+                    receipts.length > 1
+                      ? t("storagePanel.recovery.receiptNumbered", "Receipt {{number}}", {
+                          number: index + 1,
+                        })
+                      : t("storagePanel.recovery.receipt", "Receipt"),
+                  value: formatDateTime(receipt.recorded_at, i18n.language),
+                })),
+              ]}
+            />
+
+            {items.length === 0 ? (
+              <p className="text-body text-fg-muted">
+                {t("storagePanel.recovery.empty", "No preserved files need a decision.")}
+              </p>
+            ) : (
+              <Group
+                aria-label={t("storagePanel.recovery.title", "Recovery inventory")}
+                columns={[
+                  {
+                    label: t("storagePanel.recovery.column.kept", "Kept as"),
+                    width: 136,
+                  },
+                  {
+                    label: t("storagePanel.recovery.column.size", "Size"),
+                    align: "right",
+                    width: 80,
+                  },
+                ]}
+                nameLabel={t("storagePanel.recovery.column.file", "File")}
+              >
+                {items.map((item) => {
+                  const actions = item.actions ?? [];
+                  const name = recoveryItemFilename(item);
+                  return (
+                    <Row
+                      key={item.id}
+                      name={name}
+                      description={[recoveryClassLabel(t, item.class), item.detail]
+                        .filter(Boolean)
+                        .join(". ")}
+                      cells={[
+                        recoveryDispositionLabel(t, item.disposition),
+                        item.size ? formatBytes(item.size, 1) : null,
+                      ]}
+                      action={
+                        actions.includes("export") ? (
+                          <Button
+                            size="sm"
+                            leadingIcon={<Download />}
+                            pending={exporting === item.id}
+                            onClick={() => void runExport(item)}
+                            aria-label={t("storagePanel.recovery.exportItem", "Export {{name}}", {
+                              name,
+                            })}
+                          >
+                            {t("storagePanel.recovery.export", "Export")}
+                          </Button>
+                        ) : undefined
+                      }
+                      menuLabel={t("storagePanel.actionsFor", "Actions for {{name}}", { name })}
+                      menu={
+                        actions.includes("delete") ? (
+                          <MenuItem
+                            danger
+                            icon={<Trash2 aria-hidden />}
+                            onSelect={() => {
+                              setDeleteFailure(null);
+                              setPendingDelete(item);
+                            }}
+                          >
+                            {t("storagePanel.recovery.deleteItem", "Delete {{name}}", { name })}
+                          </MenuItem>
+                        ) : undefined
+                      }
+                    />
+                  );
+                })}
+              </Group>
+            )}
+          </div>
+        )}
+      </Dialog>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title={t("storagePanel.recovery.deleteTitle", "Delete {{name}} from disk?", {
+          name: pendingDelete ? recoveryItemFilename(pendingDelete) : "",
+        })}
+        description={t(
+          "storagePanel.recovery.deleteWarning",
+          "This cannot be undone. Export it first if you may still need it.",
+        )}
+        confirmLabel={t("storagePanel.recovery.confirmDelete", "Delete {{name}}", {
+          name: pendingDelete ? recoveryItemFilename(pendingDelete) : "",
+        })}
+        tone="danger"
+        pending={deleteItem.isPending}
+        error={deleteFailure ? <Alert tone="danger">{deleteFailure}</Alert> : undefined}
+        onConfirm={() => void confirmDelete()}
+      />
+    </>
   );
 }

@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { Field, Input, Select } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n";
 import type { FilenameOperator } from "../types";
 import { SectionShell } from "./SectionShell";
@@ -28,20 +29,23 @@ export const FilenameSection = memo(function FilenameSection({
       locked={locked}
     >
       <div className="flex flex-col gap-2">
-        <select
-          className="select select-bordered select-xs w-full"
+        <Select
+          size="sm"
+          aria-label={t("assets.filterTool.filenameSection.title")}
           disabled={locked}
           value={operator}
-          onChange={(event) => onOperatorChange(event.target.value as FilenameOperator)}
-        >
-          <option value="contains">{t("assets.filterTool.filenameSection.contains")}</option>
-          <option value="matches">{t("assets.filterTool.filenameSection.matches")}</option>
-          <option value="starts_with">{t("assets.filterTool.filenameSection.starts_with")}</option>
-          <option value="ends_with">{t("assets.filterTool.filenameSection.ends_with")}</option>
-        </select>
-        <input
+          onValueChange={(next) => onOperatorChange(next as FilenameOperator)}
+          options={[
+            { value: "contains", label: t("assets.filterTool.filenameSection.contains") },
+            { value: "matches", label: t("assets.filterTool.filenameSection.matches") },
+            { value: "starts_with", label: t("assets.filterTool.filenameSection.starts_with") },
+            { value: "ends_with", label: t("assets.filterTool.filenameSection.ends_with") },
+          ]}
+        />
+        <Input
+          size="sm"
           type="text"
-          className="input input-bordered input-xs w-full"
+          aria-label={t("assets.filterTool.filenameSection.placeholder")}
           placeholder={t("assets.filterTool.filenameSection.placeholder")}
           disabled={locked}
           value={value}
@@ -79,27 +83,25 @@ export const DateSection = memo(function DateSection({
       }}
       locked={locked}
     >
-      <div className="flex flex-col gap-2">
-        <label className="input input-bordered input-xs w-full flex items-center gap-2">
-          <span className="text-xs opacity-70 w-8">{t("assets.filterTool.dateSection.from")}</span>
-          <input
+      <div className="grid grid-cols-2 gap-2">
+        <Field label={t("assets.filterTool.dateSection.from")}>
+          <Input
+            size="sm"
             type="date"
-            className="grow text-xs"
             value={from}
             disabled={locked}
             onChange={(event) => onFromChange(event.target.value)}
           />
-        </label>
-        <label className="input input-bordered input-xs w-full flex items-center gap-2">
-          <span className="text-xs opacity-70 w-8">{t("assets.filterTool.dateSection.to")}</span>
-          <input
+        </Field>
+        <Field label={t("assets.filterTool.dateSection.to")}>
+          <Input
+            size="sm"
             type="date"
-            className="grow text-xs"
             value={to}
             disabled={locked}
             onChange={(event) => onToChange(event.target.value)}
           />
-        </label>
+        </Field>
       </div>
     </SectionShell>
   );

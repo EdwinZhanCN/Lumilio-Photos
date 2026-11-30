@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { AlertCircle, KeyRound, ShieldCheck } from "lucide-react";
+import { Alert, Button, Field, PasswordInput } from "@lumilio/ui";
 import { $api } from "@/lib/http-commons/queryClient";
 import { localizeProblem } from "@/lib/http-commons/problem";
 import { useI18n } from "@/lib/i18n.tsx";
+import { EntryShell } from "../../components/EntryShell.tsx";
 import { useAuth } from "../../state/useAuth.ts";
 import { takeRequiredPasswordChangeChallenge } from "../../state/passwordChangeChallenge.ts";
 import { usePasswordConfirmation } from "../../hooks/usePasswordConfirmation.ts";
@@ -59,93 +60,51 @@ export default function RequiredPasswordChangeFlow(): React.ReactNode {
   };
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-base-200 px-4 py-12">
-      <div className="card w-full max-w-lg bg-base-100 shadow-xl">
-        <div className="card-body gap-5 p-8 sm:p-10">
-          <div className="flex flex-col items-center gap-3 text-center">
-            <ShieldCheck className="size-10 text-primary" aria-hidden="true" />
-            <div>
-              <h1 className="card-title justify-center text-2xl">
-                {t("auth.requiredPasswordChange.title", "Choose a new password")}
-              </h1>
-              <p className="mt-2 text-sm text-base-content/70">
-                {t(
-                  "auth.requiredPasswordChange.description",
-                  "Your temporary password was accepted. Set a permanent password before continuing.",
-                )}
-              </p>
-              {challenge.username && (
-                <p className="mt-1 text-sm font-medium text-base-content">{challenge.username}</p>
-              )}
-            </div>
-          </div>
-
-          {error && (
-            <div role="alert" className="alert alert-error">
-              <AlertCircle className="size-4" aria-hidden="true" />
-              <span>{error}</span>
-            </div>
+    <EntryShell
+      title={t("auth.requiredPasswordChange.title", "Choose a new password")}
+      description={
+        <>
+          {t(
+            "auth.requiredPasswordChange.description",
+            "Your temporary password was accepted. Set a permanent password before continuing.",
           )}
-
-          <form className="flex flex-col gap-4" onSubmit={submit}>
-            <fieldset className="fieldset">
-              <legend className="fieldset-legend">
-                {t("auth.requiredPasswordChange.newPassword", "New password")}
-              </legend>
-              <label className="input flex w-full items-center gap-2">
-                <KeyRound className="size-4 text-base-content/60" aria-hidden="true" />
-                <input
-                  type="password"
-                  aria-label={t("auth.requiredPasswordChange.newPassword", "New password")}
-                  className="grow"
-                  value={newPassword}
-                  onChange={(event) => setNewPassword(event.target.value)}
-                  minLength={PASSWORD_MIN_LENGTH}
-                  maxLength={PASSWORD_MAX_LENGTH}
-                  pattern={PASSWORD_PATTERN}
-                  autoComplete="new-password"
-                  required
-                />
-              </label>
-              <p className="label">
-                {t("auth.requiredPasswordChange.passwordHint", PASSWORD_HINT)}
-              </p>
-            </fieldset>
-
-            <fieldset className="fieldset">
-              <legend className="fieldset-legend">
-                {t("auth.requiredPasswordChange.confirmPassword", "Confirm new password")}
-              </legend>
-              <label className="input flex w-full items-center gap-2">
-                <KeyRound className="size-4 text-base-content/60" aria-hidden="true" />
-                <input
-                  ref={confirmRef}
-                  type="password"
-                  aria-label={t(
-                    "auth.requiredPasswordChange.confirmPassword",
-                    "Confirm new password",
-                  )}
-                  className="grow"
-                  value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                  autoComplete="new-password"
-                  required
-                />
-              </label>
-            </fieldset>
-
-            <button
-              type="submit"
-              className="btn btn-primary btn-block"
-              disabled={mutation.isPending}
-            >
-              {mutation.isPending
-                ? t("auth.requiredPasswordChange.saving", "Saving…")
-                : t("auth.requiredPasswordChange.submit", "Set password and continue")}
-            </button>
-          </form>
-        </div>
-      </div>
-    </div>
+          {challenge.username ? (
+            <span className="mt-1 block font-medium text-fg">{challenge.username}</span>
+          ) : null}
+        </>
+      }
+    >
+      <form className="flex flex-col gap-4" onSubmit={submit}>
+        <Field
+          label={t("auth.requiredPasswordChange.newPassword", "New password")}
+          hint={t("auth.requiredPasswordChange.passwordHint", PASSWORD_HINT)}
+          required
+        >
+          <PasswordInput
+            value={newPassword}
+            onChange={(event) => setNewPassword(event.target.value)}
+            minLength={PASSWORD_MIN_LENGTH}
+            maxLength={PASSWORD_MAX_LENGTH}
+            pattern={PASSWORD_PATTERN}
+            autoComplete="new-password"
+          />
+        </Field>
+        <Field
+          label={t("auth.requiredPasswordChange.confirmPassword", "Confirm new password")}
+          required
+        >
+          <PasswordInput
+            ref={confirmRef}
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.target.value)}
+            autoComplete="new-password"
+          />
+        </Field>
+        {error ? <Alert tone="danger">{error}</Alert> : null}
+        <Button type="submit" variant="ink" fullWidth pending={mutation.isPending}>
+          {t("auth.requiredPasswordChange.submit", "Set password and continue")}
+        </Button>
+      </form>
+    </EntryShell>
   );
 }

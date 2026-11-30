@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RotateCw } from "lucide-react";
+import { cx } from "@lumilio/ui";
 import { displayText, isTextLayer, type Layer, type TextLayer } from "../../../model/layers";
 import { measureTextLayer } from "../../../modules/rendering/renderLayers";
 import { ensureStudioFontsLoaded } from "../../../modules/rendering/fonts/loadStudioFonts";
@@ -61,6 +62,8 @@ export function TextOverlay({
   const [fontsReady, setFontsReady] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  // Which handle is being dragged, so it alone is drawn in the accent.
+  const [dragMode, setDragMode] = useState<DragState["mode"] | null>(null);
   const draftRef = useRef<Draft | null>(null);
   const dragRef = useRef<DragState | null>(null);
 
@@ -182,6 +185,7 @@ export function TextOverlay({
     const finished = draftRef.current;
     if (finished) commit(finished);
     setActiveDraft(null);
+    setDragMode(null);
     onInteractRef.current(null);
   }, [onMove, commit, setActiveDraft]);
 
@@ -192,6 +196,7 @@ export function TextOverlay({
       const from = draftOf(layer);
       setActiveDraft(from);
       dragRef.current = drag(from);
+      setDragMode(dragRef.current.mode);
       onInteractRef.current(layer.id);
       window.addEventListener("pointermove", onMove);
       window.addEventListener("pointerup", onUp);
@@ -255,11 +260,12 @@ export function TextOverlay({
             )}
 
             <div
-              className={`absolute inset-0 cursor-move rounded-sm ${
+              className={cx(
+                "absolute inset-0 cursor-move",
                 selected
-                  ? "outline outline-1 outline-primary"
-                  : "hover:outline hover:outline-1 hover:outline-white/60"
-              }`}
+                  ? "border border-on-media outline outline-1 outline-scrim"
+                  : "hover:border hover:border-on-media/60",
+              )}
               onPointerDown={(event) => {
                 onSelectLayer(layer.id);
                 beginDrag(
@@ -284,7 +290,10 @@ export function TextOverlay({
                 {CORNERS.map((corner) => (
                   <div
                     key={`${corner.x}-${corner.y}`}
-                    className="absolute h-3 w-3 rounded-full border border-primary bg-base-100"
+                    className={cx(
+                      "absolute size-2.5 outline outline-1 outline-scrim",
+                      dragging && dragMode === "scale" ? "bg-accent" : "bg-on-media",
+                    )}
                     style={{
                       left: `${corner.x * 100}%`,
                       top: `${corner.y * 100}%`,
@@ -310,7 +319,10 @@ export function TextOverlay({
                   />
                 ))}
                 <div
-                  className="absolute left-1/2 flex h-5 w-5 -translate-x-1/2 items-center justify-center rounded-full border border-primary bg-base-100 text-primary"
+                  className={cx(
+                    "absolute left-1/2 flex size-5 -translate-x-1/2 items-center justify-center text-media-black outline outline-1 outline-scrim",
+                    dragging && dragMode === "rotate" ? "bg-accent" : "bg-on-media",
+                  )}
                   style={{ top: -26, cursor: "grab" }}
                   onPointerDown={(event) =>
                     beginDrag(layer, () => ({ mode: "rotate", cx: rect.cx, cy: rect.cy }), event)
@@ -330,7 +342,7 @@ export function TextOverlay({
                 onKeyDown={(event) => {
                   if (event.key === "Escape") setEditingId(null);
                 }}
-                className="absolute inset-0 resize-none rounded-sm border border-primary bg-base-100/90 p-0.5 text-center text-xs text-base-content outline-none"
+                className="absolute inset-0 resize-none border border-on-media bg-media-panel p-0.5 text-center text-caption text-on-media outline-none"
                 style={{ transform: `rotate(${-layer.rotation}deg)` }}
               />
             )}

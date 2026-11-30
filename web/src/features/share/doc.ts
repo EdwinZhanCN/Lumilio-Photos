@@ -41,6 +41,22 @@
  * {@link PublicShareGrid} and {@link PublicShareLightbox} without passing
  * recipients through authentication or first-run setup.
  *
+ * ## Pages
+ *
+ * Shared links is a Ledger: state filters with counts above one group of rows
+ * (what is shared, kind, asset count, expiry, a state badge only when a link
+ * is expired or revoked), Extend and Revoke or Delete in the row's overflow
+ * menu, and a danger confirmation that names the link. The Server keeps only
+ * an HMAC of each token, so an existing link's address cannot be read back:
+ * the Link column and the Copy action appear only when
+ * `shareLinkAddress` can supply one, which it cannot today, and the page says
+ * so in one sentence. The public share is a Table: title, asset count,
+ * Download, a justified grid with 2 px gaps and square corners, and the
+ * colour-fan mark in the footer. Its lightbox is a black Workbench with one
+ * top bar. An expired, revoked, or unknown token reads as one sentence,
+ * because the Server answers all three with 404. The public page follows the
+ * visitor's system theme through the app-wide theme effects.
+ *
  * ## Data
  *
  * The public API returns a minimal asset shape without owner, storage-path, or

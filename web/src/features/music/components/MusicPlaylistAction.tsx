@@ -1,194 +1,184 @@
-import type { MusicPlaylist } from "../model/music";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { ListMusic, Plus, X } from "lucide-react";
+import { ListMusic, Plus } from "lucide-react";
+import { Alert, Button, Dialog, Field, Input, Spinner } from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n";
 import { useMusicMutations, useMusicPlaylists } from "../api/useMusic";
+import type { MusicPlaylist } from "../model/music";
 import { useMusicFeedback } from "../state/useMusicFeedback";
 
-/** Shared create/add flow; native dialog owns focus, Escape and focus restoration. */
-export default function MusicPlaylistAction({
+const PAGE = 20;
+const FORM_ID = "music-playlist-form";
+
+/**
+ * Create a Playlist, or add one track to a Playlist (creating one on the way).
+ * Controlled, so a menu item can open it after the menu has closed.
+ */
+export function MusicPlaylistDialog({
+  open,
+  onOpenChange,
   trackId,
-  showLabel = false,
-  variant = "ghost",
 }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   trackId?: string;
-  showLabel?: boolean;
-  variant?: "ghost" | "primary";
 }) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
   const [offset, setOffset] = useState(0);
   const [title, setTitle] = useState("");
   const [creating, setCreating] = useState(!trackId);
   const createdPlaylist = useRef<MusicPlaylist | undefined>(undefined);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const playlists = useMusicPlaylists({ enabled: open && Boolean(trackId), limit: 20, offset });
+  const playlists = useMusicPlaylists({ enabled: open && Boolean(trackId), limit: PAGE, offset });
   const { createPlaylist, addEntry, invalidateMusic } = useMusicMutations();
-  const { run, feedback, pending } = useMusicFeedback();
+  const { run, reset, status, message, pending } = useMusicFeedback();
   useEffect(() => {
-    if (open) dialog.current?.showModal();
-    else dialog.current?.close();
-  }, [open]);
+    if (!open) return;
+    createdPlaylist.current = undefined;
+    setCreating(!trackId);
+    setTitle("");
+    setOffset(0);
+    reset();
+  }, [open, trackId]);
   const add = async (id: string, revision?: number) => {
     if (!trackId) return;
     await addEntry.mutateAsync({
       params: { path: { id } },
-      body: {
-        track_id: trackId,
-        revision,
-        idempotency_key: crypto.randomUUID(),
-      },
+      body: { track_id: trackId, revision, idempotency_key: crypto.randomUUID() },
     });
     await invalidateMusic();
   };
-  const label = trackId
-    ? t("music.playlists.addLabel", "Add to playlist")
-    : t("music.playlists.create", "Create playlist");
+  const create = () =>
+    void run(async () => {
+      const playlist =
+        createdPlaylist.current ??
+        (await createPlaylist.mutateAsync({ body: { title: title.trim() } }));
+      createdPlaylist.current = playlist;
+      await invalidateMusic();
+      if (playlist?.playlist_id && trackId) await add(playlist.playlist_id, playlist.revision);
+      setTitle("");
+      onOpenChange(false);
+    });
+  const heading =
+    creating || !trackId
+      ? t("music.playlists.create", "Create playlist")
+      : t("music.playlists.addLabel", "Add to playlist");
   return (
-    <>
-      <button
-        type="button"
-        className={variant === "primary" ? "btn btn-sm btn-primary gap-2" : "btn btn-ghost btn-sm"}
-        aria-label={label}
-        onClick={() => {
-          createdPlaylist.current = undefined;
-          setCreating(!trackId);
-          setTitle("");
-          setOffset(0);
-          setOpen(true);
-        }}
-      >
-        {variant === "primary" ? <Plus className="size-4" /> : <ListMusic className="size-4" />}
-        {(!trackId || showLabel) && label}
-      </button>
-      {createPortal(
-        <dialog
-          ref={dialog}
-          className="modal music-modal"
-          onClose={() => setOpen(false)}
-          onClick={(event) => {
-            if (event.target === event.currentTarget && !pending) setOpen(false);
-          }}
-          onCancel={(event) => {
-            if (pending) event.preventDefault();
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={heading}
+      size="sm"
+      dismissible={!pending}
+      error={status === "error" ? <Alert tone="danger">{message}</Alert> : undefined}
+      primaryAction={
+        creating
+          ? {
+              label: t("music.playlists.create", "Create playlist"),
+              type: "submit",
+              form: FORM_ID,
+              pending,
+              disabled: !title.trim(),
+            }
+          : undefined
+      }
+    >
+      {creating ? (
+        <form
+          id={FORM_ID}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (title.trim()) create();
           }}
         >
-          <div className="modal-box max-w-md p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold">
-                {creating ? t("music.playlists.create", "Create playlist") : label}
-              </h2>
-              <button
-                type="button"
-                className="btn btn-ghost btn-circle btn-sm"
-                disabled={pending}
-                onClick={() => setOpen(false)}
-                aria-label={t("common.close", "Close")}
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-            {feedback}
-            {creating && (
-              <form
-                className="space-y-4"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void run(async () => {
-                    const playlist =
-                      createdPlaylist.current ??
-                      (await createPlaylist.mutateAsync({
-                        body: { title: title.trim() },
-                      }));
-                    createdPlaylist.current = playlist;
-                    await invalidateMusic();
-                    if (playlist?.playlist_id && trackId)
-                      await add(playlist.playlist_id, playlist.revision);
-                    setTitle("");
-                    setOpen(false);
-                  });
-                }}
-              >
-                <label className="block space-y-2">
-                  <span className="text-sm font-medium">
-                    {t("music.fields.playlistTitle", "Playlist title")}
-                  </span>
-                  <input
-                    className="input input-bordered w-full"
-                    required
-                    maxLength={40}
-                    disabled={pending || Boolean(createdPlaylist.current)}
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
-                    aria-label={t("music.fields.playlistTitle", "Playlist title")}
-                  />
-                </label>
-                <button className="btn btn-primary w-full" disabled={pending || !title.trim()}>
-                  {t("music.playlists.create", "Create playlist")}
-                </button>
-              </form>
-            )}
-            {trackId && !creating && (
-              <div className="mt-4 space-y-2">
-                <button
-                  className="btn btn-ghost w-full justify-start"
-                  onClick={() => setCreating(true)}
-                >
-                  <Plus className="size-5" />
-                  {t("music.playlists.create", "Create playlist")}
-                </button>
-                {playlists.isPending && <span className="loading loading-spinner" />}
-                {playlists.isError && (
-                  <button className="btn btn-error" onClick={() => void playlists.refetch()}>
-                    {t("common.retry", "Retry")}
-                  </button>
-                )}
-                {(playlists.data?.items ?? []).map((playlist) => (
-                  <button
-                    key={playlist.playlist_id}
-                    className="btn btn-ghost w-full justify-start truncate"
-                    disabled={pending}
-                    onClick={() =>
-                      void run(async () => {
-                        await add(playlist.playlist_id ?? "", playlist.revision);
-                        setOpen(false);
-                      })
-                    }
-                  >
-                    <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-base-200">
-                      <ListMusic className="size-5" />
-                    </span>
-                    <span className="min-w-0 text-left">
-                      <span className="block truncate">{playlist.title}</span>
-                      <span className="block text-xs font-normal opacity-50">
-                        {playlist.entry_count ?? 0} {t("music.tracks.count", "tracks")}
-                      </span>
-                    </span>
-                  </button>
-                ))}
-                <div className="flex justify-between">
-                  <button
-                    className="btn btn-sm"
-                    disabled={offset === 0 || pending}
-                    onClick={() => setOffset(Math.max(0, offset - 20))}
-                  >
-                    {t("common.previous", "Previous")}
-                  </button>
-                  <button
-                    className="btn btn-sm"
-                    disabled={pending || (playlists.data?.items?.length ?? 0) < 20}
-                    onClick={() => setOffset(offset + 20)}
-                  >
-                    {t("common.next", "Next")}
-                  </button>
-                </div>
-              </div>
-            )}
+          <Field label={t("music.fields.playlistTitle", "Playlist title")} required>
+            <Input
+              maxLength={40}
+              disabled={pending || Boolean(createdPlaylist.current)}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </Field>
+        </form>
+      ) : (
+        <div className="flex flex-col gap-1">
+          <Button
+            variant="ghost"
+            fullWidth
+            leadingIcon={<Plus />}
+            onClick={() => setCreating(true)}
+          >
+            {t("music.playlists.create", "Create playlist")}
+          </Button>
+          {playlists.isPending ? <Spinner /> : null}
+          {playlists.isError ? (
+            <Button onClick={() => void playlists.refetch()}>{t("common.retry", "Retry")}</Button>
+          ) : null}
+          {(playlists.data?.items ?? []).map((playlist) => (
+            <Button
+              key={playlist.playlist_id}
+              variant="ghost"
+              fullWidth
+              disabled={pending}
+              onClick={() =>
+                void run(async () => {
+                  await add(playlist.playlist_id ?? "", playlist.revision);
+                  onOpenChange(false);
+                })
+              }
+            >
+              <span className="min-w-0 truncate">
+                {playlist.title || t("music.playlists.untitled", "Untitled playlist")}
+              </span>
+              <span className="text-caption font-normal text-fg-muted tabular-nums">
+                {playlist.entry_count ?? 0}
+              </span>
+            </Button>
+          ))}
+          <div className="flex justify-between pt-2">
+            <Button
+              size="sm"
+              disabled={offset === 0 || pending}
+              onClick={() => setOffset(Math.max(0, offset - PAGE))}
+            >
+              {t("common.previous", "Previous")}
+            </Button>
+            <Button
+              size="sm"
+              disabled={pending || (playlists.data?.items?.length ?? 0) < PAGE}
+              onClick={() => setOffset(offset + PAGE)}
+            >
+              {t("common.next", "Next")}
+            </Button>
           </div>
-        </dialog>,
-        document.body,
+        </div>
       )}
+    </Dialog>
+  );
+}
+
+/** A button that opens the playlist dialog: "Create playlist", or "Add to playlist" for one track. */
+export default function MusicPlaylistAction({
+  trackId,
+  variant = "ghost",
+}: {
+  trackId?: string;
+  variant?: "ghost" | "ink";
+}) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const label = trackId
+    ? t("music.playlists.addLabel", "Add to playlist")
+    : t("music.playlists.new", "New playlist");
+  return (
+    <>
+      <Button
+        size="sm"
+        variant={variant}
+        leadingIcon={trackId ? <ListMusic /> : <Plus />}
+        onClick={() => setOpen(true)}
+      >
+        {label}
+      </Button>
+      <MusicPlaylistDialog open={open} onOpenChange={setOpen} trackId={trackId} />
     </>
   );
 }

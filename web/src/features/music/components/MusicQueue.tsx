@@ -1,48 +1,87 @@
-import { Play, X } from "lucide-react";
+import { X } from "lucide-react";
+import {
+  IconButton,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  cx,
+} from "@lumilio/ui";
 import { useI18n } from "@/lib/i18n";
-import { trackArtist, trackTitle } from "../model/music";
+import { formatMusicDuration, trackArtist, trackTitle } from "../model/music";
 import { useMusicPlayer } from "../state/MusicPlayerProvider";
 
+/** The play queue as a table. Choosing a row plays it; the playing row takes `accent-soft`. */
 export default function MusicQueue() {
   const { t } = useI18n();
   const { queue, currentIndex, playQueueIndex, removeQueueIndex } = useMusicPlayer();
+  if (queue.length === 0) {
+    return (
+      <p className="text-body text-fg-muted">{t("music.queue.empty", "The queue is empty.")}</p>
+    );
+  }
   return (
-    <div className="w-full">
-      <h2 className="mb-6 text-3xl font-bold">{t("music.queue.title", "Play queue")}</h2>
-      <ol>
-        {queue.map((item, index) => (
-          <li
-            key={`${item.entryId ?? item.track.track_id}-${index}`}
-            className={`flex items-center gap-3 rounded-lg px-2 py-1 ${index === currentIndex ? "bg-primary/10 text-primary" : ""}`}
-          >
-            <button
-              type="button"
-              className="btn btn-ghost btn-circle btn-sm"
-              disabled={!item.available}
-              onClick={() => playQueueIndex(index)}
-              aria-label={t("music.player.play", "Play")}
+    <Table density="compact" aria-label={t("music.queue.title", "Play queue")}>
+      <TableHead>
+        <TableRow>
+          <TableHeaderCell align="right" width={48}>
+            {t("music.columns.number", "No.")}
+          </TableHeaderCell>
+          <TableHeaderCell>{t("music.columns.track", "Track")}</TableHeaderCell>
+          <TableHeaderCell align="right" width={64}>
+            {t("music.columns.time", "Time")}
+          </TableHeaderCell>
+          <TableHeaderCell width={40}>
+            <span className="sr-only">{t("music.queue.remove", "Remove from queue")}</span>
+          </TableHeaderCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {queue.map((item, index) => {
+          const isCurrent = index === currentIndex;
+          return (
+            <TableRow
+              key={`${item.entryId ?? item.track.track_id}-${index}`}
+              selected={isCurrent}
+              onClick={
+                item.available
+                  ? (event) => {
+                      if ((event.target as HTMLElement).closest("button")) return;
+                      playQueueIndex(index);
+                    }
+                  : undefined
+              }
             >
-              <Play className="size-4" />
-            </button>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm">{trackTitle(item.track)}</p>
-              <p className="truncate text-xs opacity-60">
-                {item.available
-                  ? trackArtist(item.track)
-                  : t("music.queue.unavailable", "Unavailable")}
-              </p>
-            </div>
-            <button
-              type="button"
-              className="btn btn-ghost btn-circle btn-sm"
-              onClick={() => removeQueueIndex(index)}
-              aria-label={t("music.queue.remove", "Remove from queue")}
-            >
-              <X className="size-4" />
-            </button>
-          </li>
-        ))}
-      </ol>
-    </div>
+              <TableCell numeric muted className="w-12">
+                {index + 1}
+              </TableCell>
+              <TableCell className="max-w-0">
+                <span className={cx("block truncate font-medium", isCurrent && "text-accent-text")}>
+                  {trackTitle(item.track)}
+                </span>
+                <span className="block truncate text-caption text-fg-muted">
+                  {item.available
+                    ? trackArtist(item.track)
+                    : t("music.queue.unavailable", "Unavailable")}
+                </span>
+              </TableCell>
+              <TableCell numeric muted className="w-16">
+                {formatMusicDuration(item.track.duration)}
+              </TableCell>
+              <TableCell className="w-10 px-1">
+                <IconButton
+                  size="sm"
+                  label={t("music.queue.remove", "Remove from queue")}
+                  icon={<X />}
+                  onClick={() => removeQueueIndex(index)}
+                />
+              </TableCell>
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
   );
 }

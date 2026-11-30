@@ -1,12 +1,15 @@
-import { useAuth } from "@/features/auth";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import { Drawer } from "@lumilio/ui";
 import { BreadcrumbProvider } from "@/components/breadcrumbs";
+import { useAuth } from "@/features/auth";
 import { ChatDock } from "@/features/lumilio";
+import { UploadDropTarget, UploadTray } from "@/features/upload";
 import { MusicPlayerDock, MusicPlayerProvider, useMusicPlayer } from "@/features/music";
 import { useI18n } from "@/lib/i18n.tsx";
 import NavBar from "@/app/shell/NavBar";
 import SideBar from "@/app/shell/SideBar";
+import { useNarrow } from "@/app/shell/useNarrow";
 
 /** Shared navigation shell for authenticated application routes. */
 export default function AppShellLayout(): ReactNode {
@@ -22,43 +25,53 @@ export default function AppShellLayout(): ReactNode {
 
 function AppShellContent(): ReactNode {
   const { t } = useI18n();
-  const location = useLocation();
+  const { user } = useAuth();
+  const { pathname } = useLocation();
   const { current, isLoading, error } = useMusicPlayer();
-  // The /lumilio board embeds its own dock; everywhere else gets the global
-  // agent drawer (launched from the NavBar button, see AgentDockLauncher).
-  const showAgentDock = location.pathname !== "/lumilio";
+  const narrow = useNarrow();
+  const [menuOpen, setMenuOpen] = useState(false);
   const hasPlayer = Boolean(current || isLoading || error);
 
+  // Choosing a destination closes the narrow-screen drawer.
+  useEffect(() => setMenuOpen(false), [pathname]);
+
   return (
-    <div className="drawer lg:drawer-open h-screen">
-      <input id="app-drawer" type="checkbox" className="drawer-toggle" />
-      <div className="drawer-content flex h-screen min-h-0 flex-col overflow-hidden">
-        <NavBar />
-        <div
-          id="app-scroll-container"
-          className={`flex min-h-0 flex-1 flex-col overflow-hidden ${hasPlayer ? "pb-16" : ""}`}
-        >
-          <div className="min-h-0 flex-1 overflow-hidden">
-            <Outlet />
+    <UploadDropTarget>
+      <div className="grid h-dvh grid-cols-1 bg-bg lg:grid-cols-[220px_minmax(0,1fr)]">
+        {narrow ? (
+          <Drawer open={menuOpen} onOpenChange={setMenuOpen} side="left" title={t("app.name")}>
+            <div className="-mx-4 -mb-4 h-[calc(100%+1rem)] pt-1">
+              <SideBar withBrand={false} />
+            </div>
+          </Drawer>
+        ) : (
+          <aside
+            className={`min-h-0 border-r border-border bg-bg-sunken ${hasPlayer ? "pb-16" : ""}`}
+          >
+            <SideBar />
+          </aside>
+        )}
+        <div className="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden">
+          <NavBar narrow={narrow} onOpenMenu={() => setMenuOpen(true)} />
+          {/* The assistant docks beside the page and pushes it; it never floats over it. */}
+          <div className={`flex min-h-0 flex-1 ${hasPlayer ? "pb-16" : ""}`}>
+            <div
+              id="app-scroll-container"
+              className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+            >
+              <div className="min-h-0 flex-1 overflow-hidden">
+                <Outlet />
+              </div>
+            </div>
+            <ChatDock />
           </div>
-        </div>
-        <MusicPlayerDock />
-        {showAgentDock && <ChatDock variant="fab" />}
-      </div>
-      <div className="drawer-side z-overlay lg:z-auto">
-        <label
-          htmlFor="app-drawer"
-          aria-label={t("sidebar.closeMenu", { defaultValue: "Close menu" })}
-          className="drawer-overlay"
-        />
-        <div
-          className={`flex h-full w-64 flex-col overflow-hidden bg-base-200 shadow-lg lg:w-56 ${
-            hasPlayer ? "pb-16" : ""
-          }`}
-        >
-          <SideBar />
+          <MusicPlayerDock />
+          <UploadTray
+            bottomOffset={hasPlayer ? 64 : 0}
+            historyHref={user?.role === "admin" ? "/settings/processing" : null}
+          />
         </div>
       </div>
-    </div>
+    </UploadDropTarget>
   );
 }

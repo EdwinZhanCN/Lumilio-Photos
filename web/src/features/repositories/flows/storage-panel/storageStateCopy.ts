@@ -33,44 +33,6 @@ export function storageStateLabel(t: TFunction, state: RepositoryState): string 
   return STATE_LABELS[state](t);
 }
 
-/**
- * daisyUI badge color class per state. Only states needing action get a color;
- * a healthy row stays neutral so color never becomes decoration.
- */
-export function storageStateBadgeClass(state: RepositoryState): string {
-  switch (state) {
-    case "identity_error":
-    case "recovery_required":
-      return "badge-error";
-    case "offline":
-    case "read_only":
-    case "low_space":
-    case "paused":
-      return "badge-warning";
-    case "scanning":
-    case "importing":
-    case "maintenance":
-      return "badge-info";
-    case "available":
-    default:
-      return "badge-ghost";
-  }
-}
-
 export function verificationLabel(t: TFunction, state: VerificationState): string {
   return VERIFICATION_LABELS[state](t);
-}
-
-export function verificationBadgeClass(state: VerificationState): string {
-  switch (state) {
-    case "failed":
-      return "badge-error";
-    case "partial":
-      return "badge-warning";
-    case "verified":
-      return "badge-ghost";
-    case "never":
-    default:
-      return "badge-ghost";
-  }
 }

@@ -84,6 +84,8 @@ the skill before running its workflow. Current set:
 - `frontend-i18n` — extract-then-fill and the canonical bilingual product terminology registry
 - `e2e-environment` — Compose stack, seeds, slices
 - `lumen-fixtures` — record/replay Lumi inference
+- `ui` — `@lumilio/ui` primitives, page patterns, token utilities, selection matrix, mandatory states
+- `layered-icons` — drawing and generating a tier-one icon
 - `z-index` — stacking tokens
 - `add-task-target` — Taskfile / CI wiring
 - `feature-doc` — `doc.ts` / `doc.md`

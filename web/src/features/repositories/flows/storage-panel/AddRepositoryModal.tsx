@@ -1,15 +1,19 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { FolderPlus, RefreshCw } from "lucide-react";
+import { DefinitionList } from "@/components/ledger";
 import {
-  AlertTriangle,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  FolderPlus,
-  HardDrive,
-  LayoutGrid,
-  RefreshCw,
-  X,
-} from "lucide-react";
+  Alert,
+  Badge,
+  Button,
+  Dialog,
+  Disclosure,
+  Field,
+  Input,
+  RadioGroup,
+  Select,
+  Skeleton,
+  Spinner,
+} from "@lumilio/ui";
 import { useMessage } from "@/features/notifications";
 import { useI18n } from "@/lib/i18n.tsx";
 import {
@@ -92,6 +96,7 @@ export default function AddRepositoryModal({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitProblem, setSubmitProblem] = useState<unknown>(null);
   const [step, setStep] = useState<CreateRepositoryStep>(0);
+  const [folderOpen, setFolderOpen] = useState(false);
   const nameError = validateRepositoryName(name);
   const nameErrorMessage = repositoryNameErrorMessage(nameError, t);
   const directoryNameError = validateRepositoryDirectoryName(directoryName);
@@ -164,6 +169,7 @@ export default function AddRepositoryModal({
     setRiskAcknowledged(false);
     setReviewNotice(null);
     setSubmitError(null);
+    setFolderOpen(false);
     setStep(0);
   }, []);
 
@@ -262,513 +268,342 @@ export default function AddRepositoryModal({
     ],
   );
 
-  if (!isOpen) return null;
+  const FORM_ID = "create-repository-form";
+  const totalSteps = 4;
+  const submitting = createRepositoryMutation.isPending;
 
-  const wizardSteps = [
-    t("manage.repositories.createWizard.details", "Details"),
-    t("manage.repositories.createWizard.location", "Storage Location"),
-    t("manage.repositories.createWizard.layout", "Storage layout"),
-    t("manage.repositories.createWizard.review", "Review"),
-  ];
+  const nextDisabled =
+    (step === 0 && !basicStepValid) || (step === 1 && !storageLocationId) || submitting;
+  const createDisabled =
+    submitting ||
+    !assessment ||
+    Boolean(assessment.problem) ||
+    (reviewRisks.length > 0 && !riskAcknowledged);
+
+  const stepHeading: Record<CreateRepositoryStep, { title: string; description: string }> = {
+    0: {
+      title: t("manage.repositories.createWizard.detailsTitle", "Name the Repository"),
+      description: t(
+        "manage.repositories.createWizard.detailsDescription",
+        "Choose the name shown in Lumilio. The storage folder follows it unless you customize the folder below.",
+      ),
+    },
+    1: {
+      title: t("manage.repositories.createWizard.locationTitle", "Choose a Storage Location"),
+      description: t(
+        "manage.repositories.createWizard.locationDescription",
+        "A Storage Location is an authorized parent location. Lumilio creates this Repository as its direct child.",
+      ),
+    },
+    2: {
+      title: t("manage.repositories.createWizard.layoutTitle", "Choose how new files are placed"),
+      description: t(
+        "manage.repositories.createWizard.layoutDescription",
+        "This controls the on-disk layout for future imports and cannot be changed after creation.",
+      ),
+    },
+    3: {
+      title: t("manage.repositories.createWizard.reviewTitle", "Review and create"),
+      description: t(
+        "manage.repositories.createWizard.reviewDescription",
+        "Confirm the Repository identity and its permanent storage layout before creating it.",
+      ),
+    },
+  };
+
+  const locationOptions = activeStorageLocations.map((location) => ({
+    value: location.id,
+    label: getStorageEntityDisplayName(location, t),
+    description: t("manage.repositories.storageLocationRepositoryCount", "{{count}} Repositories", {
+      count: location.repository_count ?? 0,
+    }),
+  }));
 
   return (
-    <div className="modal modal-open z-modal">
-      <div className="modal-box max-w-2xl p-0">
-        <div className="flex items-start justify-between gap-4 border-b border-base-300 px-6 py-5">
-          <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <FolderPlus size={20} />
-            </div>
-            <div>
-              <h3 className="text-base font-semibold">{t("manage.repositories.createTitle")}</h3>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm btn-circle"
-            onClick={handleClose}
-            disabled={createRepositoryMutation.isPending}
-            aria-label={t("common.close", { defaultValue: "Close" })}
-          >
-            <X size={18} />
-          </button>
-        </div>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) handleClose();
+      }}
+      size="md"
+      step={{ current: step + 1, total: totalSteps }}
+      title={t("manage.repositories.createTitle", "Add Repository")}
+      description={stepHeading[step].description}
+      secondaryAction={
+        step > 0
+          ? {
+              label: t("common.back", "Back"),
+              onClick: () => setStep((step - 1) as CreateRepositoryStep),
+              disabled: submitting,
+            }
+          : undefined
+      }
+      primaryAction={
+        step < 3
+          ? {
+              label: t("common.next", "Next"),
+              form: FORM_ID,
+              disabled: nextDisabled,
+            }
+          : {
+              label: t("manage.repositories.createSubmit", "Create Repository"),
+              form: FORM_ID,
+              pending: submitting,
+              disabled: createDisabled,
+            }
+      }
+      error={
+        submitError ? (
+          <Alert tone="danger" action={<ProblemRecoveryLink problem={submitProblem} />}>
+            {submitError}
+          </Alert>
+        ) : undefined
+      }
+    >
+      <form id={FORM_ID} onSubmit={handleSubmit} className="flex min-h-64 flex-col gap-4">
+        <h3 className="text-body font-medium">{stepHeading[step].title}</h3>
 
-        <ol
-          className="grid grid-cols-4 border-b border-base-300 px-6"
-          aria-label={t("manage.repositories.createWizard.progress", "Creation progress")}
-        >
-          {wizardSteps.map((label, index) => (
-            <li
-              key={label}
-              className={`relative flex min-w-0 items-center gap-2 border-b-2 py-3 text-xs font-medium ${index === step ? "border-primary text-primary" : index < step ? "border-transparent text-base-content" : "border-transparent text-base-content/45"}`}
-              aria-current={index === step ? "step" : undefined}
+        {step === 0 ? (
+          <>
+            <Field
+              label={t("manage.repositories.createNameLabel", "Repository name")}
+              hint={t(
+                "manage.repositories.createNameHint",
+                "This display name can be changed later without moving files.",
+              )}
+              error={name.length > 0 && nameError ? nameErrorMessage : undefined}
+              required
             >
-              <span
-                className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] ${index < step ? "bg-primary text-primary-content" : index === step ? "bg-primary/15 text-primary" : "bg-base-200 text-base-content/55"}`}
-              >
-                {index < step ? <Check size={12} /> : index + 1}
-              </span>
-              <span className="hidden truncate sm:block">{label}</span>
-            </li>
-          ))}
-        </ol>
+              <Input
+                value={name}
+                onChange={(event) => {
+                  const nextName = event.target.value;
+                  setName(nextName);
+                  if (!directoryNameCustomized) setDirectoryName(nextName);
+                }}
+                placeholder={t("manage.repositories.createNamePlaceholder", "Family Media")}
+                disabled={submitting}
+                autoFocus
+              />
+            </Field>
 
-        <form onSubmit={handleSubmit}>
-          <div className="min-h-[22rem] px-6 py-5">
-            {step === 0 ? (
-              <section aria-labelledby="create-repository-details-step" className="space-y-5">
-                <div>
-                  <h4 id="create-repository-details-step" className="text-sm font-semibold">
-                    {t("manage.repositories.createWizard.detailsTitle", "Name the Repository")}
-                  </h4>
-                  <p className="mt-1 max-w-xl text-sm text-base-content/60">
-                    {t(
-                      "manage.repositories.createWizard.detailsDescription",
-                      "Choose the name shown in Lumilio. The storage folder follows it unless you customize the folder below.",
-                    )}
-                  </p>
-                </div>
-                <div className="fieldset w-full gap-1">
-                  <label
-                    className="fieldset-legend p-0 text-sm font-medium"
-                    htmlFor="repository-name"
-                  >
-                    {t("manage.repositories.createNameLabel")}
-                  </label>
-                  <input
-                    id="repository-name"
-                    type="text"
-                    className={`input input-bordered w-full ${name.length > 0 && nameError ? "input-error" : ""}`}
-                    value={name}
-                    onChange={(event) => {
-                      const nextName = event.target.value;
-                      setName(nextName);
-                      if (!directoryNameCustomized) setDirectoryName(nextName);
-                    }}
-                    placeholder={t("manage.repositories.createNamePlaceholder")}
-                    disabled={createRepositoryMutation.isPending}
-                    aria-invalid={name.length > 0 && nameError !== null}
-                    aria-describedby="repository-name-hint"
-                    autoFocus
-                    required
-                  />
-                  <span
-                    id="repository-name-hint"
-                    className={`label text-xs leading-snug ${name.length > 0 && nameError ? "text-error" : "text-base-content/55"}`}
-                  >
-                    {name.length > 0 && nameError
-                      ? nameErrorMessage
-                      : t(
-                          "manage.repositories.createNameHint",
-                          "This display name can be changed later without moving files.",
-                        )}
-                  </span>
-                </div>
-
-                <details
-                  className="rounded-lg border border-base-300 bg-base-100 px-4 py-3"
-                  open={directoryNameCustomized || directoryNameError !== null}
+            <Disclosure
+              open={folderOpen || directoryNameError !== null}
+              onOpenChange={setFolderOpen}
+              title={t(
+                "manage.repositories.createWizard.advancedFolder",
+                "Advanced: storage folder",
+              )}
+            >
+              <div className="flex flex-col gap-3 pt-2">
+                <Field
+                  label={t("manage.repositories.createDirectoryLabel", "Storage folder")}
+                  hint={t(
+                    "manage.repositories.createDirectoryHint",
+                    "A stable folder directly inside the selected Storage Location.",
+                  )}
+                  error={
+                    directoryName.length > 0 && directoryNameError
+                      ? directoryNameErrorMessage
+                      : undefined
+                  }
+                  required
                 >
-                  <summary className="cursor-pointer text-sm font-medium">
-                    {t(
-                      "manage.repositories.createWizard.advancedFolder",
-                      "Advanced: storage folder",
-                    )}
-                  </summary>
-                  <div className="fieldset mt-3 w-full gap-1">
-                    <label
-                      className="fieldset-legend p-0 text-sm font-medium"
-                      htmlFor="repository-directory-name"
-                    >
-                      {t("manage.repositories.createDirectoryLabel", "Storage folder")}
-                    </label>
-                    <input
-                      id="repository-directory-name"
-                      type="text"
-                      className={`input input-bordered w-full ${directoryName.length > 0 && directoryNameError ? "input-error" : ""}`}
-                      value={directoryName}
-                      onChange={(event) => {
-                        setDirectoryName(event.target.value);
-                        setDirectoryNameCustomized(true);
-                      }}
-                      placeholder={t(
-                        "manage.repositories.createDirectoryPlaceholder",
-                        "family-media",
-                      )}
-                      disabled={createRepositoryMutation.isPending}
-                      aria-invalid={directoryName.length > 0 && directoryNameError !== null}
-                      aria-describedby="repository-directory-name-hint"
-                      required
-                    />
-                    <span
-                      id="repository-directory-name-hint"
-                      className={`label text-xs leading-snug ${directoryName.length > 0 && directoryNameError ? "text-error" : "text-base-content/55"}`}
-                    >
-                      {directoryName.length > 0 && directoryNameError
-                        ? directoryNameErrorMessage
-                        : t(
-                            "manage.repositories.createDirectoryHint",
-                            "A stable folder directly inside the selected Storage Location.",
-                          )}
-                    </span>
-                    {showServerCandidates && creatableCandidates.length > 0 ? (
-                      <div
-                        className="mt-2 flex flex-wrap gap-2"
-                        aria-label={t(
-                          "manage.repositories.candidates.emptyWritable",
-                          "Empty and writable",
-                        )}
-                      >
-                        {creatableCandidates.map((candidate) => (
-                          <button
-                            key={candidate.directory_name}
-                            type="button"
-                            className={`btn btn-xs ${directoryName === candidate.directory_name ? "btn-primary" : "btn-soft"}`}
-                            onClick={() => {
-                              setDirectoryName(candidate.directory_name ?? "");
-                              setDirectoryNameCustomized(true);
-                            }}
-                          >
-                            {candidate.directory_name}
-                            {candidate.mount_point
-                              ? ` · ${t("manage.repositories.candidates.mountPoint", "mounted")}`
-                              : ""}
-                          </button>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
-                </details>
-              </section>
-            ) : null}
-
-            {step === 1 ? (
-              <section aria-labelledby="create-repository-location-step" className="space-y-5">
-                <div>
-                  <h4 id="create-repository-location-step" className="text-sm font-semibold">
-                    {t(
-                      "manage.repositories.createWizard.locationTitle",
-                      "Choose a Storage Location",
-                    )}
-                  </h4>
-                  <p className="mt-1 max-w-xl text-sm text-base-content/60">
-                    {t(
-                      "manage.repositories.createWizard.locationDescription",
-                      "A Storage Location is an authorized parent location. Lumilio creates this Repository as its direct child.",
-                    )}
-                  </p>
-                </div>
-                <div className="fieldset gap-1">
-                  <label
-                    className="fieldset-legend p-0 text-sm font-medium"
-                    htmlFor="repository-storage-location"
-                  >
-                    {t("manage.repositories.storageLocationLabel", "Storage Location")}
-                  </label>
-                  <select
-                    id="repository-storage-location"
-                    className="select select-bordered w-full"
-                    value={storageLocationId}
+                  <Input
+                    value={directoryName}
                     onChange={(event) => {
-                      setStorageLocationId(event.target.value);
+                      setDirectoryName(event.target.value);
+                      setDirectoryNameCustomized(true);
+                    }}
+                    placeholder={t(
+                      "manage.repositories.createDirectoryPlaceholder",
+                      "family-media",
+                    )}
+                    disabled={submitting}
+                    className="font-mono"
+                  />
+                </Field>
+                {showServerCandidates && creatableCandidates.length > 0 ? (
+                  <div
+                    className="flex flex-wrap gap-2"
+                    role="group"
+                    aria-label={t(
+                      "manage.repositories.candidates.emptyWritable",
+                      "Empty and writable",
+                    )}
+                  >
+                    {creatableCandidates.map((candidate) => (
+                      <Button
+                        key={candidate.directory_name}
+                        size="sm"
+                        aria-pressed={directoryName === candidate.directory_name}
+                        className={
+                          directoryName === candidate.directory_name
+                            ? "border-accent! bg-accent-soft"
+                            : undefined
+                        }
+                        onClick={() => {
+                          setDirectoryName(candidate.directory_name ?? "");
+                          setDirectoryNameCustomized(true);
+                        }}
+                      >
+                        {candidate.directory_name}
+                        {candidate.mount_point ? (
+                          <Badge>{t("manage.repositories.candidates.mountPoint", "mounted")}</Badge>
+                        ) : null}
+                      </Button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            </Disclosure>
+          </>
+        ) : null}
+
+        {step === 1 ? (
+          <>
+            {storageLocationsQuery.isLoading ? (
+              <div className="flex flex-col gap-2" aria-busy="true">
+                <Skeleton className="h-5 w-48" />
+                <Skeleton className="h-5 w-40" />
+              </div>
+            ) : activeStorageLocations.length === 0 ? (
+              <p className="text-body text-fg-muted">
+                {t("manage.repositories.storageLocationEmpty", "No writable location")}
+              </p>
+            ) : (
+              <Field
+                label={t("manage.repositories.storageLocationLabel", "Storage Location")}
+                required
+              >
+                {locationOptions.length <= 5 ? (
+                  <RadioGroup
+                    value={storageLocationId}
+                    onValueChange={(next) => {
+                      setStorageLocationId(next);
                       setRiskAcknowledged(false);
                     }}
-                    disabled={createRepositoryMutation.isPending || storageLocationsQuery.isLoading}
-                    required
-                  >
-                    {activeStorageLocations.length === 0 ? (
-                      <option value="">
-                        {storageLocationsQuery.isLoading
-                          ? t("manage.repositories.storageLocationLoading", "Loading locations…")
-                          : t("manage.repositories.storageLocationEmpty", "No writable location")}
-                      </option>
-                    ) : null}
-                    {activeStorageLocations.map((location) => (
-                      <option key={location.id} value={location.id}>
-                        {getStorageEntityDisplayName(location, t)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                {selectedStorageLocation ? (
-                  <div className="rounded-xl border border-base-300 bg-base-200/35 p-4">
-                    <div className="flex items-start gap-3">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-base-200 text-base-content/70">
-                        <HardDrive size={18} />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="font-medium">
-                          {getStorageEntityDisplayName(selectedStorageLocation, t)}
-                        </div>
-                        <div className="mt-2 text-xs text-base-content/65">
-                          {t(
-                            "manage.repositories.storageLocationRepositoryCount",
-                            "{{count}} Repositories",
-                            {
-                              count: selectedStorageLocation.repository_count ?? 0,
-                            },
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ) : null}
-                <p className="text-xs leading-snug text-base-content/55">
-                  {t(
-                    "manage.repositories.storageLocationHint",
-                    "A Storage Location can contain multiple Repositories. Authorize external Storage Locations in the Desktop Control Panel.",
-                  )}
-                </p>
-                {!storageLocationsQuery.isLoading &&
-                activeStorageLocations.length === 0 &&
-                canRequestStorageLocation ? (
-                  <button
-                    type="button"
-                    className="btn btn-soft btn-sm self-start"
-                    onClick={onRequestStorageLocation}
-                  >
-                    <FolderPlus size={15} />
-                    {t(
-                      "manage.repositories.hostAction.requestLocation",
-                      "Request a Storage Location from Desktop",
-                    )}
-                  </button>
-                ) : null}
-                {storageLocationsQuery.isError ? (
-                  <div role="alert" className="alert alert-error alert-soft py-2 text-xs">
-                    {t(
-                      "manage.repositories.storageLocationError",
-                      "Storage Locations are unavailable.",
-                    )}
-                  </div>
-                ) : null}
-              </section>
-            ) : null}
-
-            {step === 2 ? (
-              <section aria-labelledby="create-repository-layout-step" className="space-y-5">
-                <div>
-                  <h4 id="create-repository-layout-step" className="text-sm font-semibold">
-                    {t(
-                      "manage.repositories.createWizard.layoutTitle",
-                      "Choose how new files are placed",
-                    )}
-                  </h4>
-                  <p className="mt-1 max-w-xl text-sm text-base-content/60">
-                    {t(
-                      "manage.repositories.createWizard.layoutDescription",
-                      "This controls the on-disk layout for future imports and cannot be changed after creation.",
-                    )}
-                  </p>
-                </div>
-                <StorageStrategyPicker
-                  value={storageStrategy}
-                  onChange={setStorageStrategy}
-                  disabled={createRepositoryMutation.isPending}
-                  idPrefix="manage-repository"
-                />
-              </section>
-            ) : null}
-
-            {step === 3 ? (
-              <section aria-labelledby="create-repository-review-step" className="space-y-5">
-                <div>
-                  <h4 id="create-repository-review-step" className="text-sm font-semibold">
-                    {t("manage.repositories.createWizard.reviewTitle", "Review and create")}
-                  </h4>
-                  <p className="mt-1 max-w-xl text-sm text-base-content/60">
-                    {t(
-                      "manage.repositories.createWizard.reviewDescription",
-                      "Confirm the Repository identity and its permanent storage layout before creating it.",
-                    )}
-                  </p>
-                </div>
-                <dl className="divide-y divide-base-300 rounded-xl border border-base-300 bg-base-100">
-                  <ReviewRow label={t("manage.repositories.createNameLabel")} value={name} />
-                  <ReviewRow
-                    label={t("manage.repositories.createDirectoryLabel", "Storage folder")}
-                    value={directoryName}
-                    mono
+                    disabled={submitting}
+                    options={locationOptions}
                   />
-                  <ReviewRow
-                    label={t("manage.repositories.storageLocationLabel", "Storage Location")}
-                    value={
-                      selectedStorageLocation
-                        ? getStorageEntityDisplayName(selectedStorageLocation, t)
-                        : "—"
-                    }
-                  />
-                  <ReviewRow
-                    label={t("manage.repositories.storageStrategy.label", "Storage layout")}
-                    value={storageStrategyLabel(storageStrategy, t)}
-                    icon={<LayoutGrid size={15} />}
-                  />
-                </dl>
-                {assessmentQuery.isPending && reviewEnabled ? (
-                  <p className="flex items-center gap-2 text-sm text-base-content/60" role="status">
-                    <span className="loading loading-spinner loading-xs" />
-                    {t("manage.repositories.review.assessing", "Reviewing the storage target…")}
-                  </p>
-                ) : null}
-                {assessmentQuery.isError ? (
-                  <div role="alert" className="alert alert-error alert-soft py-2 text-sm">
-                    <span className="min-w-0 flex-1">
-                      {localizeAPIProblem(
-                        assessmentQuery.error,
-                        t,
-                        t(
-                          "manage.repositories.review.failed",
-                          "The storage target could not be reviewed.",
-                        ),
-                      )}
-                    </span>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-xs gap-1"
-                      onClick={() => void assessmentQuery.refetch()}
-                    >
-                      <RefreshCw size={14} />
-                      {t("manage.repositories.review.retry", "Review again")}
-                    </button>
-                  </div>
-                ) : null}
-                {reviewProblem ? (
-                  <div role="alert" className="alert alert-warning alert-soft py-2 text-sm">
-                    <AlertTriangle size={16} className="shrink-0" />
-                    <span>{reviewProblem}</span>
-                  </div>
-                ) : null}
-                {reviewNotice ? (
-                  <div role="status" className="alert alert-info alert-soft py-2 text-sm">
-                    <RefreshCw size={16} className="shrink-0" />
-                    <span>{reviewNotice}</span>
-                  </div>
-                ) : null}
-                {assessment && !assessment.problem ? (
-                  <StorageRiskConfirmation
-                    risks={reviewRisks}
-                    checked={riskAcknowledged}
-                    onChange={setRiskAcknowledged}
-                    disabled={createRepositoryMutation.isPending}
-                  />
-                ) : null}
-                {submitError ? (
-                  <div role="alert" className="alert alert-error alert-soft py-2 text-sm">
-                    <span>{submitError}</span>
-                    <ProblemRecoveryLink problem={submitProblem} />
-                  </div>
-                ) : null}
-              </section>
-            ) : null}
-          </div>
-
-          <div className="flex items-center justify-between border-t border-base-300 px-6 py-4">
-            <div className="text-xs text-base-content/50">
-              {t("manage.repositories.createWizard.stepCount", "Step {{current}} of {{total}}", {
-                current: step + 1,
-                total: wizardSteps.length,
-              })}
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() =>
-                  step === 0 ? handleClose() : setStep((step - 1) as CreateRepositoryStep)
-                }
-                disabled={createRepositoryMutation.isPending}
-              >
-                {step === 0 ? (
-                  t("common.cancel", { defaultValue: "Cancel" })
                 ) : (
-                  <>
-                    <ChevronLeft size={16} />
-                    {t("common.back", "Back")}
-                  </>
+                  <Select
+                    value={storageLocationId}
+                    onValueChange={(next) => {
+                      setStorageLocationId(next);
+                      setRiskAcknowledged(false);
+                    }}
+                    disabled={submitting}
+                    options={locationOptions.map(({ value, label }) => ({ value, label }))}
+                  />
                 )}
-              </button>
-              {step < 3 ? (
-                <button
-                  type="button"
-                  className="btn btn-primary gap-2"
-                  disabled={
-                    (step === 0 && !basicStepValid) ||
-                    (step === 1 && !storageLocationId) ||
-                    createRepositoryMutation.isPending
-                  }
-                  onClick={(event) => {
-                    event.preventDefault();
-                    setStep((step + 1) as CreateRepositoryStep);
-                  }}
-                >
-                  {t("common.next", "Next")}
-                  <ChevronRight size={16} />
-                </button>
-              ) : (
-                <button
-                  type="submit"
-                  className="btn btn-primary gap-2"
-                  disabled={
-                    createRepositoryMutation.isPending ||
-                    !assessment ||
-                    Boolean(assessment.problem) ||
-                    (reviewRisks.length > 0 && !riskAcknowledged)
-                  }
-                >
-                  {createRepositoryMutation.isPending ? (
-                    <span className="loading loading-spinner loading-xs" />
-                  ) : (
-                    <FolderPlus size={16} />
-                  )}
-                  {t("manage.repositories.createSubmit")}
-                </button>
+              </Field>
+            )}
+            <p className="text-caption text-fg-muted">
+              {t(
+                "manage.repositories.storageLocationHint",
+                "A Storage Location can contain multiple Repositories. Authorize external Storage Locations in the Desktop Control Panel.",
               )}
-            </div>
-          </div>
-        </form>
-      </div>
-      <button
-        type="button"
-        className="modal-backdrop"
-        onClick={handleClose}
-        aria-label={t("common.close", { defaultValue: "Close" })}
-      />
-    </div>
-  );
-}
-
-function ReviewRow({
-  label,
-  value,
-  detail,
-  mono = false,
-  icon,
-}: {
-  label: string;
-  value: string;
-  detail?: string;
-  mono?: boolean;
-  icon?: ReactNode;
-}) {
-  return (
-    <div className="grid gap-1 px-4 py-3 sm:grid-cols-[9rem_1fr] sm:gap-4">
-      <dt className="text-xs font-medium text-base-content/55">{label}</dt>
-      <dd className="min-w-0 text-sm">
-        <span className={`flex items-center gap-2 ${mono ? "font-mono text-xs" : "font-medium"}`}>
-          {icon}
-          {value}
-        </span>
-        {detail ? (
-          <span
-            className="mt-0.5 block truncate font-mono text-[11px] text-base-content/50"
-            title={detail}
-          >
-            {detail}
-          </span>
+            </p>
+            {!storageLocationsQuery.isLoading &&
+            activeStorageLocations.length === 0 &&
+            canRequestStorageLocation ? (
+              <Button
+                className="self-start"
+                leadingIcon={<FolderPlus />}
+                onClick={onRequestStorageLocation}
+              >
+                {t(
+                  "manage.repositories.hostAction.requestLocation",
+                  "Request a Storage Location from Desktop",
+                )}
+              </Button>
+            ) : null}
+            {storageLocationsQuery.isError ? (
+              <Alert tone="danger">
+                {t(
+                  "manage.repositories.storageLocationError",
+                  "Storage Locations are unavailable.",
+                )}
+              </Alert>
+            ) : null}
+          </>
         ) : null}
-      </dd>
-    </div>
+
+        {step === 2 ? (
+          <StorageStrategyPicker
+            value={storageStrategy}
+            onChange={setStorageStrategy}
+            disabled={submitting}
+            idPrefix="manage-repository"
+          />
+        ) : null}
+
+        {step === 3 ? (
+          <>
+            <DefinitionList
+              labelWidth={128}
+              items={[
+                { label: t("manage.repositories.createNameLabel", "Repository name"), value: name },
+                {
+                  label: t("manage.repositories.createDirectoryLabel", "Storage folder"),
+                  value: <span className="font-mono text-mono">{directoryName}</span>,
+                },
+                {
+                  label: t("manage.repositories.storageLocationLabel", "Storage Location"),
+                  value: selectedStorageLocation
+                    ? getStorageEntityDisplayName(selectedStorageLocation, t)
+                    : null,
+                },
+                {
+                  label: t("manage.repositories.storageStrategy.label", "Storage layout"),
+                  value: storageStrategyLabel(storageStrategy, t),
+                },
+              ]}
+            />
+            {assessmentQuery.isPending && reviewEnabled ? (
+              <div className="flex items-center gap-2 text-body text-fg-muted" role="status">
+                <Spinner size={16} label={null} />
+                {t("manage.repositories.review.assessing", "Reviewing the storage target…")}
+              </div>
+            ) : null}
+            {assessmentQuery.isError ? (
+              <Alert
+                tone="danger"
+                action={
+                  <Button
+                    size="sm"
+                    leadingIcon={<RefreshCw />}
+                    onClick={() => void assessmentQuery.refetch()}
+                  >
+                    {t("manage.repositories.review.retry", "Review again")}
+                  </Button>
+                }
+              >
+                {localizeAPIProblem(
+                  assessmentQuery.error,
+                  t,
+                  t(
+                    "manage.repositories.review.failed",
+                    "The storage target could not be reviewed.",
+                  ),
+                )}
+              </Alert>
+            ) : null}
+            {reviewProblem ? <Alert tone="warning">{reviewProblem}</Alert> : null}
+            {reviewNotice ? <Alert tone="neutral">{reviewNotice}</Alert> : null}
+            {assessment && !assessment.problem ? (
+              <StorageRiskConfirmation
+                risks={reviewRisks}
+                checked={riskAcknowledged}
+                onChange={setRiskAcknowledged}
+                disabled={submitting}
+              />
+            ) : null}
+          </>
+        ) : null}
+      </form>
+    </Dialog>
   );
 }
 

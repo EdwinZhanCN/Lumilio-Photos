@@ -1,5 +1,6 @@
 import type { Page } from "playwright/test";
 import { expect, test } from "playwright/test";
+import { chooseBrowseScope } from "../pages/gallery.page";
 import { api } from "../support/api";
 import { t } from "../support/i18n";
 import { sampleJPEG } from "../support/sample-image";
@@ -28,17 +29,13 @@ const password = process.env.LUMILIO_SMOKE_PASSWORD ?? "Lumilio-Smoke-2026!";
 const filename = "release-smoke.jpg";
 
 async function fillOTP(page: Page, code: string) {
-  const inputs = page.locator('input[inputmode="numeric"]');
-  await expect(inputs).toHaveCount(6);
-  for (let index = 0; index < code.length; index += 1) {
-    await inputs.nth(index).fill(code[index] ?? "");
-  }
+  // One numeric field takes the whole code.
+  await page.locator('input[inputmode="numeric"]').fill(code);
 }
 
-/** The first-run wizard: admin account, TOTP, recovery codes, Primary Repository. */
+/** The first-run wizard: admin account, Primary Repository, TOTP, recovery codes, first photographs. */
 async function completeSetup(page: Page): Promise<void> {
   await page.goto("/bootstrap");
-  await page.getByRole("button", { name: t("auth.bootstrap.welcome.cta") }).click();
   await page.getByLabel(t("auth.register.username"), { exact: true }).fill(username);
   await page.getByLabel(t("auth.register.password"), { exact: true }).fill(password);
   await page.getByLabel(t("auth.register.confirmPassword"), { exact: true }).fill(password);
@@ -52,6 +49,8 @@ async function completeSetup(page: Page): Promise<void> {
   expect(setupResponse.ok(), await setupResponse.text()).toBe(true);
   const setup = (await setupResponse.json()) as { secret?: string };
   expect(setup.secret).toBeTruthy();
+  // Storage comes second; the optional security steps follow it.
+  await page.getByRole("button", { name: t("auth.bootstrap.repository.submit") }).click();
   await fillOTP(page, totpCode(setup.secret as string));
   await page.getByRole("button", { name: t("auth.register.verifyAndEnable") }).click();
   // The passkey step is offered only where the browser can use WebAuthn; on
@@ -62,7 +61,7 @@ async function completeSetup(page: Page): Promise<void> {
   if (await skipPasskey.isVisible()) await skipPasskey.click();
   await savedCodes.check();
   await page.getByRole("button", { name: t("auth.bootstrap.recovery.cta") }).click();
-  await page.getByRole("button", { name: t("auth.bootstrap.repository.submit") }).click();
+  await page.getByRole("button", { name: t("auth.bootstrap.photos.open") }).click();
   await expect(page).toHaveURL(/\/$/);
 }
 
@@ -149,10 +148,7 @@ test("@release-smoke a fresh install completes setup, uploads, browses, backs up
   // Browse until ingestion lands it, then open the detail view.
   const scopeToPrimary = async () => {
     await page.goto("/assets");
-    await page
-      .getByLabel(t("assets.assetsPageHeader.scope.title"))
-      .filter({ visible: true })
-      .selectOption(primary.id as string);
+    await chooseBrowseScope(page, primary.name as string);
   };
   await expect(async () => {
     await scopeToPrimary();

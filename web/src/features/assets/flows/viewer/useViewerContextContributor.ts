@@ -21,7 +21,7 @@ export function useViewerContextContributor(assetId: string | undefined) {
       id: CONTRIBUTOR_ID,
       type: "viewing",
       assetIds: [assetId],
-      label: t("lumilio.context.viewing", "Viewing photo"),
+      label: t("lumilio.context.viewing", "Viewing asset"),
     });
     return () => unregister(CONTRIBUTOR_ID);
   }, [assetId, register, unregister, t]);
