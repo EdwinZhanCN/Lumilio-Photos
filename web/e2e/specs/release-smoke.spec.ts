@@ -1,5 +1,6 @@
 import type { Page } from "playwright/test";
 import { expect, test } from "playwright/test";
+import { chooseBrowseScope } from "../pages/gallery.page";
 import { api } from "../support/api";
 import { t } from "../support/i18n";
 import { sampleJPEG } from "../support/sample-image";
@@ -147,10 +148,7 @@ test("@release-smoke a fresh install completes setup, uploads, browses, backs up
   // Browse until ingestion lands it, then open the detail view.
   const scopeToPrimary = async () => {
     await page.goto("/assets");
-    await page
-      .getByLabel(t("assets.assetsPageHeader.scope.title"))
-      .filter({ visible: true })
-      .selectOption(primary.id as string);
+    await chooseBrowseScope(page, primary.name as string);
   };
   await expect(async () => {
     await scopeToPrimary();

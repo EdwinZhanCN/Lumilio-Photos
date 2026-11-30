@@ -17,8 +17,8 @@ import type { RepositoryRow } from "./storageViewModel";
 export function useRepositoryColumns(): GroupColumn[] {
   const { t } = useI18n();
   return [
-    { label: t("storagePanel.column.assets", "Assets"), align: "right", width: 88 },
-    { label: t("storagePanel.column.lastScan", "Last scan"), width: 128 },
+    { label: t("storagePanel.column.assets", "Assets"), align: "right", width: 64 },
+    { label: t("storagePanel.column.lastScan", "Last scan"), width: 104 },
   ];
 }
 

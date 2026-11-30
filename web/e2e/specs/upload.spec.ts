@@ -158,19 +158,8 @@ test("@smoke user completes the compact upload, album, viewer, Trash, and restor
     .filter({ visible: true })
     .click();
   await trashedAsset.click();
-  await page
-    .getByRole("button", {
-      name: new RegExp(`^${t("assets.assetsPageHeader.actions.title")}`),
-    })
-    .filter({ visible: true })
-    .click();
-  await page
-    .getByRole("button", {
-      name: t("assets.trash.bulkActions.restore.label_one", { count: 1 }),
-      exact: true,
-    })
-    .click();
 
+  // Restoring is reversible, so it runs from the selection bar with no confirmation.
   const restoreResponse = page.waitForResponse(
     (response) =>
       response.request().method() === "POST" &&
@@ -178,7 +167,7 @@ test("@smoke user completes the compact upload, album, viewer, Trash, and restor
   );
   await page
     .getByRole("button", {
-      name: t("common.confirm"),
+      name: t("assets.trash.bulkActions.restore.label_one", { count: 1 }),
       exact: true,
     })
     .click();

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { APIRequestContext, APIResponse } from "playwright/test";
 import { expect, test, type Workspace } from "../fixtures/test";
+import { chooseBrowseScope } from "../pages/gallery.page";
 import { LoginPage } from "../pages/login.page";
 import { t } from "../support/i18n";
 import type { components } from "../../src/lib/http-commons/schema.d.ts";
@@ -430,10 +431,7 @@ test("@auth-hardening exhausted session clears user A before user B data loads",
 
   await new LoginPage(page).signIn(workspace.username, workspace.password);
   await page.goto("/assets");
-  await page
-    .getByLabel(t("assets.assetsPageHeader.scope.title"))
-    .filter({ visible: true })
-    .selectOption({ label: workspace.repositoryName });
+  await chooseBrowseScope(page, workspace.repositoryName);
   await expect(page.getByLabel(new RegExp(privateFilename, "i"))).toBeVisible({
     timeout: 30_000,
   });

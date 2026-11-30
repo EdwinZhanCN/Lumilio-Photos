@@ -112,7 +112,7 @@ export default function MusicNowPlaying({
       {surface?.scrim ? (
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-scrim" />
       ) : null}
-      <div className="relative flex min-w-0 flex-1 flex-col gap-4 p-4 sm:p-6">
+      <div className="relative flex min-w-0 flex-1 flex-col gap-4 p-4 sm:p-6 lg:overflow-y-auto">
         <div>
           <IconButton
             ref={closeRef}
@@ -122,7 +122,7 @@ export default function MusicNowPlaying({
             onClick={onClose}
           />
         </div>
-        <div className="mx-auto flex w-full max-w-sm flex-col gap-5 lg:my-auto">
+        <div className="mx-auto flex w-full max-w-xs flex-col gap-4 lg:my-auto lg:max-w-sm">
           <MusicArtwork
             assetId={trackIdValue}
             alt={track ? trackTitle(track) : ""}

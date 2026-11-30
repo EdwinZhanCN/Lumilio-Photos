@@ -1,6 +1,19 @@
 import type { Page } from "playwright/test";
 import { t } from "../support/i18n";
 
+/**
+ * Chooses a Repository in the browse scope select of an assets page. The scope
+ * is a combobox with a popup of options, not a native `<select>`; an option's
+ * name contains the Repository's name, so the name alone is enough.
+ */
+export async function chooseBrowseScope(page: Page, repositoryName: string) {
+  await page
+    .getByRole("combobox", { name: t("assets.assetsPageHeader.scope.title") })
+    .filter({ visible: true })
+    .click();
+  await page.getByRole("option", { name: repositoryName }).click();
+}
+
 export class GalleryPage {
   constructor(private readonly page: Page) {}
 
@@ -11,11 +24,6 @@ export class GalleryPage {
    */
   async scopeTo(repositoryName: string) {
     await this.page.goto("/assets");
-    // The scope select is rendered twice for the responsive layouts; only one is
-    // visible at a given viewport.
-    await this.page
-      .getByLabel(t("assets.assetsPageHeader.scope.title"))
-      .filter({ visible: true })
-      .selectOption({ label: repositoryName });
+    await chooseBrowseScope(this.page, repositoryName);
   }
 }

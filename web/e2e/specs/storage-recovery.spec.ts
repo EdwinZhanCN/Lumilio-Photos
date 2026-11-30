@@ -4,7 +4,7 @@ import type { components } from "../../src/lib/http-commons/schema.d.ts";
 import { expect, test } from "../fixtures/test";
 import { LoginPage } from "../pages/login.page";
 import { api } from "../support/api";
-import { confirmedAction, selectAsset } from "../support/assetActions";
+import { runBulkAction, selectAsset } from "../support/assetActions";
 import { SMOKE_SCAN_ASSET, smokeAsset } from "../support/assets";
 import {
   container,
@@ -513,12 +513,7 @@ test("@storage-recovery a found folder is opened through the shared review, reco
     page.getByText(t("assets.trash.holds.title_one", { count: 1 }), { exact: true }),
   ).toBeVisible();
   await selectAsset(page, scanFilename);
-  await confirmedAction(
-    page,
-    "assets.trash.bulkActions.restore.label_one",
-    "common.confirm",
-    "/api/v1/assets/restore",
-  );
+  await runBulkAction(page, "assets.trash.bulkActions.restore.label", "/api/v1/assets/restore");
   const restored = `${movedPath}/${scanFilename}`;
   expect(containerChecksum(restored)).toBe(checksum);
   expect(containerFiles(`${movedPath}/.lumilio/trash/files`)).toHaveLength(0);
@@ -686,12 +681,7 @@ test.describe("reinstall", () => {
       ),
     ).toBeVisible();
     await selectAsset(page, trashedName);
-    await confirmedAction(
-      page,
-      "assets.trash.bulkActions.restore.label_one",
-      "common.confirm",
-      "/api/v1/assets/restore",
-    );
+    await runBulkAction(page, "assets.trash.bulkActions.restore.label", "/api/v1/assets/restore");
     expect(containerChecksum(`${primaryPath}/${trashedName}`)).toBe(trashedChecksum);
     await expect.poll(() => heldCount(adoptedToken, identity)).toBe(held - 1);
     await waitForAsset(adoptedToken, identity, trashedName);
