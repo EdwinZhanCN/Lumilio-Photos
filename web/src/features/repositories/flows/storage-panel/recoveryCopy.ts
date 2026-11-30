@@ -36,7 +36,7 @@ const CLASS_LABELS: Record<RecoveryItemClass, (t: TFunction) => string> = {
 const DISPOSITION_LABELS: Record<RecoveryDisposition, (t: TFunction) => string> = {
   preserved: (t) => t("storagePanel.recovery.disposition.preserved", "Kept in place"),
   moved: (t) => t("storagePanel.recovery.disposition.moved", "Kept for export"),
-  reassociated: (t) => t("storagePanel.recovery.disposition.reassociated", "Attached to its photo"),
+  reassociated: (t) => t("storagePanel.recovery.disposition.reassociated", "Attached to its asset"),
   ambiguous: (t) => t("storagePanel.recovery.disposition.ambiguous", "Needs review"),
   unreadable: (t) => t("storagePanel.recovery.disposition.unreadable", "Newer format"),
   deleted: (t) => t("storagePanel.recovery.disposition.deleted", "Deleted"),

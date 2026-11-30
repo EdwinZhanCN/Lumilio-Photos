@@ -38,7 +38,7 @@ function RunDetail({ run }: { run: RepositoryScanRunDTO }) {
           value: run.finished_at ? formatDateTime(run.finished_at, locale) : null,
         },
         {
-          label: t("storagePanel.verificationHistory.fieldSeen", "Items seen"),
+          label: t("storagePanel.verificationHistory.fieldSeen", "Assets seen"),
           value: number(run.seen),
         },
         {

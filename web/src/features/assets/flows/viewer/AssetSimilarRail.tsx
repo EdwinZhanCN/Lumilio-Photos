@@ -113,7 +113,7 @@ export function AssetSimilarRail({
     body = sentence(
       t(
         "assets.mediaViewer.similarMissingEmbedding",
-        "This photo has no Image Semantic Analysis embedding yet.",
+        "This asset has no Image Semantic Analysis embedding yet.",
       ),
     );
   } else if (errorKind === "unavailable") {

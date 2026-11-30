@@ -1,9 +1,9 @@
 # Decision: The product tone is a light table; three page grammars; daisyUI and the theme gallery go
 
-Status: accepted, 2026-11-30. Not yet implemented; sequenced by
-[the UI system plan](../../docs/exec-plans/active/ui-system.md). The tone and
-every page target are specified in [DESIGN.md](../../docs/DESIGN.md), which
-this decision replaced in full. The owner delegated every open choice.
+Status: implemented, 2026-11-30. The tone and every page target are specified
+in [DESIGN.md](../../docs/DESIGN.md), which this decision replaced in full.
+The owner delegated every open choice. How it was built is in
+[the UI system decision](2026-11-30-ui-system.md).
 
 ## Problem
 

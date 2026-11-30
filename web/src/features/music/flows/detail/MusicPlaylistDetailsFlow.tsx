@@ -52,7 +52,6 @@ export default function MusicPlaylistDetailsFlow() {
   const [description, setDescription] = useState("");
   const playlist = playlistQuery.data;
   useBreadcrumbs([
-    { label: t("sidebar.home", "Home"), to: "/" },
     { label: t("music.title"), to: "/music" },
     { label: t("music.views.playlists", "Playlists"), to: "/music?view=playlists" },
     { label: playlist?.title || t("music.views.playlists", "Playlists") },

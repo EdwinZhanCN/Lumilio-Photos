@@ -1,14 +1,16 @@
 # Design
 
 Adopted 2026-11-30 and closed the same day: from here a change to this
-document goes through a decision record. It replaces the earlier design
-guidance in full; it
-describes the product Lumilio Photos is being rebuilt into, not the current
-implementation. The evidence, the alternatives that lost, and the audit of
-the current app are in
+document goes through a decision record. It describes the product as built:
+the web app was rebuilt to it on 2026-11-30. The evidence, the alternatives
+that lost, and the audit of the app it replaced are in
 [the product-tone decision](../.agents/decisions/2026-11-30-product-tone-light-table.md).
-The work is sequenced in
-[the UI system plan](exec-plans/active/ui-system.md).
+How it is built and enforced, and the few places the build departs from this
+text, are in
+[the UI system decision](../.agents/decisions/2026-11-30-ui-system.md). Where
+a target shows a fact the Server does not expose yet, the page keeps its
+designed form and shows the fact as unavailable; that work is sequenced in
+[Server data for the light table](exec-plans/active/light-table-server-data.md).
 
 ## 1. Tone: the light table
 
@@ -505,8 +507,7 @@ the product's nouns, and with nothing otherwise.
 
 - Controls come from `@lumilio/ui` and nowhere else. Which primitive serves
   which job, and the states every surface must handle, are in the
-  `lumilio-ui` skill once the plan's first phase lands; until then the plan
-  holds them.
+  `lumilio-ui` skill.
 - A page is assembled from the three grammars' patterns (`TablePage`,
   `LedgerPage` with `Section`, `Group`, `Row`, and `WorkbenchPage`). A page
   does not lay itself out.

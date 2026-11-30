@@ -61,7 +61,7 @@ export function ConfirmBlock({ block }: ConfirmBlockProps) {
       : action === "create_album" && title && typeof count === "number"
         ? t("lumilio.chat.confirmation.createAlbum", { count, title })
         : action === "add_to_album" && typeof count === "number"
-          ? t("lumilio.chat.confirmation.addToAlbum", "Add {{count}} photos to this album?", {
+          ? t("lumilio.chat.confirmation.addToAlbum", "Add {{count}} assets to this album?", {
               count,
             })
           : getLegacyMessage(info);

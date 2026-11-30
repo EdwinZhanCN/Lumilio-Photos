@@ -29,7 +29,7 @@ function toRouteObjects(definitions: RouteDefinition[]): RouteObject[] {
 }
 
 // Every URL the app served before the light-table rebuild. Each must keep
-// resolving, directly or by redirect (UI system plan, "Navigation").
+// resolving, directly or by redirect.
 const preExistingUrls = [
   "/",
   "/assets",

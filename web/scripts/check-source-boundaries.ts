@@ -579,7 +579,7 @@ for (const locale of ["en", "zh"]) {
   }
 }
 
-// UI-system gates (docs/exec-plans/active/ui-system.md): layering is a hard
+// UI-system gates (.agents/decisions/2026-11-30-ui-system.md): layering is a hard
 // error; token and class rules are measured against a per-file baseline that
 // can only shrink.
 const uiBaselineFile = fileURLToPath(new URL("./ui-gates.baseline.json", import.meta.url));

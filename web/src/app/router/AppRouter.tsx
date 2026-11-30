@@ -15,7 +15,7 @@ import {
   shareRoutes,
 } from "@/app/router/routes";
 
-// The primitive gallery is a DEV-only review surface (UI system plan, D4). The
+// The primitive gallery is a DEV-only review surface. The
 // static `import.meta.env.DEV` test removes the import from production builds.
 const UiGallery = import.meta.env.DEV ? lazy(() => import("@lumilio/ui/gallery")) : null;
 

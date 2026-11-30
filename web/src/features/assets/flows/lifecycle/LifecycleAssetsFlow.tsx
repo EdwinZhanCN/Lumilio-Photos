@@ -71,13 +71,12 @@ export default function LifecycleAssetsFlow({ state }: { state: "missing" | "tra
     ? `/storage/${repositoryId}/${isTrash ? "trash" : "missing"}`
     : "/collections/trash";
   useBreadcrumbs([
-    { label: t("sidebar.home", "Home"), to: "/" },
     ...(repositoryId
-      ? [{ label: t("storagePanel.title", "Storage"), to: "/storage" }]
-      : [
-          { label: t("sidebar.collections", "Collections"), to: "/collections" },
-          { label: t("collections.sections.utilities", "Utilities"), to: "/collections/utilities" },
-        ]),
+      ? [
+          { label: t("routes.settings", "Settings"), to: "/settings" },
+          { label: t("storagePanel.title", "Storage"), to: "/storage" },
+        ]
+      : []),
     { label: title },
   ]);
   const irreversibleCopy = isTrash

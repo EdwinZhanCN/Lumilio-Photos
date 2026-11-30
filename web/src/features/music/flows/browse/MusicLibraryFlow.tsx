@@ -93,7 +93,7 @@ export default function MusicLibraryFlow() {
   const likedOnly = searchParams.get("liked") === "1";
   const offsetValue = Number(searchParams.get("offset") ?? 0);
   const offset = Number.isSafeInteger(offsetValue) && offsetValue >= 0 ? offsetValue : 0;
-  useBreadcrumbs([{ label: t("sidebar.home", "Home"), to: "/" }, { label: t("music.title") }]);
+  useBreadcrumbs([{ label: t("music.title") }]);
 
   const tracksQuery = useMusicTracks({
     query,

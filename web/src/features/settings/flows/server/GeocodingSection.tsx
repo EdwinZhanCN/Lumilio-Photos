@@ -25,7 +25,7 @@ export default function GeocodingSection() {
   const label = t("settings.serverSettings.geocoding.title", "Reverse geocoding");
   const description = t(
     "settings.serverSettings.geocoding.description",
-    "Enabling a provider sends photo coordinates to the configured endpoint; Disabled keeps them local.",
+    "Enabling a provider sends asset coordinates to the configured endpoint; Disabled keeps them local.",
   );
 
   if (query.isError) {

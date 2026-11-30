@@ -336,7 +336,7 @@ export function AssetBrowser({
         title: t("assets.all.emptySimilarMissingTitle", "Not analyzed yet"),
         sentence: t(
           "assets.all.emptySimilarMissingDescription",
-          "This photo has no Image Semantic Analysis embedding yet.",
+          "This asset has no Image Semantic Analysis embedding yet.",
         ),
       };
     }
@@ -412,7 +412,7 @@ export function AssetBrowser({
     searchErrorKind === "embedding_missing"
       ? t(
           "assets.all.emptySimilarMissingDescription",
-          "This photo has no Image Semantic Analysis embedding yet.",
+          "This asset has no Image Semantic Analysis embedding yet.",
         )
       : searchErrorKind === "unavailable"
         ? t(

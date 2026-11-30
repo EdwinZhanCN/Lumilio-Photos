@@ -7,7 +7,7 @@ import { OverlayGallery } from "./OverlayGallery";
 
 /**
  * The DEV-only gallery (`/__ui`): every primitive in every variant and state.
- * It is the review surface that replaces Storybook (UI system plan, D4) and is
+ * It is the review surface that replaces Storybook and is
  * absent from the production build.
  */
 export default function UiGallery() {

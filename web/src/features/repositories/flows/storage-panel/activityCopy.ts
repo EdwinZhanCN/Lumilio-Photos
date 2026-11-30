@@ -123,7 +123,7 @@ export function activitySentence(t: TFunction, action: string, name: string | nu
     case "restore_assets":
       return t("storagePanel.activity.restoreAssets", "Restored assets from Trash.");
     case "remove_missing":
-      return t("storagePanel.activity.removeMissing", "Removed missing items.");
+      return t("storagePanel.activity.removeMissing", "Removed missing assets.");
     case "empty_trash":
       return t("storagePanel.activity.emptyTrash", "Deleted trashed files permanently.");
     case "trash_hold_released":

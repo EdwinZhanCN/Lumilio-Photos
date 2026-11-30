@@ -75,8 +75,7 @@ export function useBreadcrumbItems(): BreadcrumbItem[] {
  *
  * ```tsx
  * useBreadcrumbs([
- *   { label: t("nav.home", "Home"), to: "/" },
- *   { label: t("collections.title", "Collections"), to: "/collections" },
+ *   { label: t("collections.albums", "Albums"), to: "/collections/albums" },
  *   { label: album?.title ?? t("collections.album", "Album") },
  * ]);
  * ```

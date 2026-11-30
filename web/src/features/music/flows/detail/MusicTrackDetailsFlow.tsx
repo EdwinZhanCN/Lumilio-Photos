@@ -41,7 +41,6 @@ export default function MusicTrackDetailsFlow() {
 
   const track = trackQuery.data;
   useBreadcrumbs([
-    { label: t("sidebar.home", "Home"), to: "/" },
     { label: t("music.title"), to: "/music" },
     { label: t("music.views.tracks", "Tracks"), to: "/music?view=tracks" },
     { label: track?.title || t("music.views.tracks", "Tracks") },

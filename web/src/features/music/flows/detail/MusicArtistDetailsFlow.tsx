@@ -29,7 +29,6 @@ export default function MusicArtistDetailsFlow() {
   const artistQuery = useMusicArtist(artistId);
   const artist = artistQuery.data;
   useBreadcrumbs([
-    { label: t("sidebar.home", "Home"), to: "/" },
     { label: t("music.title"), to: "/music" },
     { label: t("music.views.artists", "Artists"), to: "/music?view=artists" },
     { label: artist?.display_name || t("music.views.artists", "Artists") },

@@ -34,7 +34,6 @@ export default function MusicAlbumDetailsFlow() {
   const [title, setTitle] = useState("");
   const album = albumQuery.data;
   useBreadcrumbs([
-    { label: t("sidebar.home", "Home"), to: "/" },
     { label: t("music.title"), to: "/music" },
     { label: t("music.views.albums", "Albums"), to: "/music?view=albums" },
     { label: album?.title || t("music.views.albums", "Albums") },

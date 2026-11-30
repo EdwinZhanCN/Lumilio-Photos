@@ -26,8 +26,8 @@ export function Table({ density = "comfortable", bare = false, className, ...res
     <DensityContext.Provider value={density}>
       <div
         className={cx(
-          "overflow-x-auto",
-          !bare && "overflow-hidden rounded-lg border border-border",
+          "max-w-full overflow-x-auto",
+          !bare && "rounded-lg border border-border",
         )}
       >
         <table
@@ -107,7 +107,7 @@ export function TableHeaderCell({
       aria-sort={ariaSort}
       style={width ? { width, ...style } : style}
       className={cx(
-        "bg-bg-sunken px-3 py-2 text-label font-medium text-fg-subtle",
+        "bg-bg-sunken px-3 py-2 text-label whitespace-nowrap font-medium text-fg-subtle",
         alignClass[align],
         className,
       )}
@@ -164,7 +164,7 @@ export function TableCell({
   return (
     <td
       className={cx(
-        "px-3",
+        "px-3 whitespace-nowrap",
         density === "compact" ? "h-8" : "h-11",
         alignClass[resolved],
         numeric && "tabular-nums",
