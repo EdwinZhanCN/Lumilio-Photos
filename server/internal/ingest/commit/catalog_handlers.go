@@ -13,6 +13,7 @@ import (
 	"server/internal/catalog/repo"
 	"server/internal/event"
 	"server/internal/service"
+	"server/internal/species"
 	storageartifact "server/internal/storage/artifact"
 	"server/internal/storage/assetsidecar"
 	"server/internal/work/pipeline"
@@ -273,7 +274,7 @@ func applyEnrichment(ctx context.Context, tx *sql.Tx, payload EnrichmentApplied,
 		}
 	}
 	if payload.Species != nil {
-		if err := service.ApplySpeciesPredictionsTx(ctx, queries, payload.AssetID, payload.Species.Predictions); err != nil {
+		if err := species.ApplyPredictionsTx(ctx, queries, payload.AssetID, payload.Species.Predictions); err != nil {
 			return 0, err
 		}
 	}

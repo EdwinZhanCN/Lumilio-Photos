@@ -16,8 +16,10 @@ flowchart LR
         n_in_http[/"HTTP API"/]
         n_in_ingest[/"Ingest and execution"/]
         n_in_media[/"Media utilities"/]
+        n_in_music[/"Music"/]
         n_in_runtime[/"Server runtime"/]
         n_in_service[/"Services"/]
+        n_in_species[/"Species"/]
         n_in_storage[/"Storage"/]
     end
     subgraph n_g_Foundation["Foundation"]
@@ -39,13 +41,15 @@ flowchart LR
     n_in_http -.-> n_g_Foundation
     n_in_ingest -.-> n_g_Foundation
     n_in_media -.-> n_g_Foundation
+    n_in_music -.-> n_g_Foundation
     n_in_runtime -.-> n_g_Foundation
     n_in_service -.-> n_g_Foundation
+    n_in_species -.-> n_g_Foundation
     n_in_storage -.-> n_g_Foundation
     n_server_internal_foundation_logging --> n_server_internal_foundation_fsprivacy
     n_server_internal_foundation_secretbox --> n_server_internal_foundation_fsprivacy
     classDef external stroke-dasharray:4 3
-    class n_in_agent,n_in_catalog,n_in_desktop_runtime,n_in_domain,n_in_http,n_in_ingest,n_in_media,n_in_runtime,n_in_service,n_in_storage external
+    class n_in_agent,n_in_catalog,n_in_desktop_runtime,n_in_domain,n_in_http,n_in_ingest,n_in_media,n_in_music,n_in_runtime,n_in_service,n_in_species,n_in_storage external
 ```
 
 ## Elements
@@ -59,8 +63,10 @@ flowchart LR
 | HTTP API |  | `group:http` |
 | Ingest and execution |  | `group:ingest` |
 | Media utilities |  | `group:media` |
+| Music |  | `group:music` |
 | Server runtime |  | `group:runtime` |
 | Services |  | `group:service` |
+| Species |  | `group:species` |
 | Storage |  | `group:storage` |
 | config | Package config is the strict runtime-immutable configuration boundary. | `mod:server/config` [`server/config/doc.go`](../../../../server/config/doc.go) |
 | catalog/dbtypes | Package dbtypes holds the value types the catalog persists in JSON and text columns: [AssetType], per-type metadata ([PhotoSpecificMetadata], [VideoSpecificMetadata], [AudioSpecificMetadata]), ML result payloads (faces, OCR, classification), [StackKind], vectors, and nullable collection types. | `mod:server/internal/catalog/dbtypes` [`server/internal/catalog/dbtypes/doc.go`](../../../../server/internal/catalog/dbtypes/doc.go) |

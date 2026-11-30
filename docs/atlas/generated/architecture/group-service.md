@@ -4,7 +4,7 @@
 
 _architecture · source: `derived: atlas.yaml group service + imports`_
 
-Business logic behind the HTTP API: authentication and MFA, assets, albums, people, music, settings, setup, search orchestration, cloud import planning, and ML adapters.
+Business logic behind the HTTP API not yet moved into a capability package: authentication and MFA, assets, albums, people, places, settings, setup, search orchestration, and ML adapters.
 
 ```mermaid
 flowchart LR
@@ -22,6 +22,7 @@ flowchart LR
         n_out_domain[/"Domain semantics"/]
         n_out_foundation[/"Foundation"/]
         n_out_media[/"Media utilities"/]
+        n_out_music[/"Music"/]
         n_out_storage[/"Storage"/]
         n_out_work[/"Work contracts"/]
     end
@@ -33,10 +34,11 @@ flowchart LR
     n_g_Services -.-> n_out_domain
     n_g_Services -.-> n_out_foundation
     n_g_Services -.-> n_out_media
+    n_g_Services -.-> n_out_music
     n_g_Services -.-> n_out_storage
     n_g_Services -.-> n_out_work
     classDef external stroke-dasharray:4 3
-    class n_in_http,n_in_ingest,n_in_runtime,n_out_agent,n_out_catalog,n_out_domain,n_out_foundation,n_out_media,n_out_storage,n_out_work external
+    class n_in_http,n_in_ingest,n_in_runtime,n_out_agent,n_out_catalog,n_out_domain,n_out_foundation,n_out_media,n_out_music,n_out_storage,n_out_work external
 ```
 
 ## Elements
@@ -52,5 +54,6 @@ flowchart LR
 | Domain semantics |  | `group:domain` |
 | Foundation |  | `group:foundation` |
 | Media utilities |  | `group:media` |
+| Music |  | `group:music` |
 | Storage |  | `group:storage` |
 | Work contracts |  | `group:work` |

@@ -12,6 +12,8 @@ flowchart TB
     n_media["Media utilities"]
     n_catalog["Catalog"]
     n_work["Work contracts"]
+    n_music["Music"]
+    n_species["Species"]
     n_domain["Domain semantics"]
     n_storage["Storage"]
     n_agent["Lumilio Agent"]
@@ -25,10 +27,14 @@ flowchart TB
     n_domain -->|"1"| n_work
     n_http -->|"2"| n_ingest
     n_ingest -->|"2"| n_service
+    n_ingest -->|"1"| n_species
     n_media -->|"3"| n_foundation
+    n_music -->|"2"| n_catalog
     n_runtime -->|"5"| n_http
     n_service -->|"1"| n_agent
+    n_service -->|"1"| n_music
     n_service -->|"3"| n_storage
+    n_species -->|"1"| n_catalog
     n_storage -->|"3"| n_domain
     n_work -->|"2"| n_catalog
     linkStyle 2 stroke:#d9480f,stroke-width:1.5px
@@ -43,10 +49,12 @@ flowchart TB
 | Media utilities | Stateless file and media mechanics: content hashing, EXIF extraction, libvips imaging, LibRaw decoding, perceptual hashes, and geohash. Pure functions over bytes and paths; no catalog access. | `group:media` |
 | Catalog | The embedded SQLite catalog and its QueueDB sibling: the single-writer runtime, named transactions, sqlc queries, the Vec1 vector index, SQLite file URIs, migrations, verified backups, and the driver conformance tests. The catalog is product truth. | `group:catalog` |
 | Work contracts | Catalog-owned asynchronous work vocabulary: desired/applied pipeline contracts, the closed River macro-job catalog, work QoS classes, the process-wide execution governor, and the administrator processing read model. | `group:work` |
+| Music | The owner-scoped Music projection over audio Assets: tracks, releases, artists, field-level corrections, playlists, lyrics, and bounded playback snapshots, plus the transaction-scoped track sync the metadata commit calls. | `group:music` |
+| Species | Computed species predictions of an Asset, their transaction-scoped writer for the commit coordinator, and the iNaturalist reference shown beside a species. | `group:species` |
 | Domain semantics | Derived product meaning that is independent of storage and transport: Event topology, the Asset lifecycle rules, search (FTS5, vectors, OCR sidecar), zero-shot classification math, and the LLM provider adapter. | `group:domain` |
 | Storage | Storage Locations and Repositories on disk: repository lifecycle and layout, the scan index that mirrors each repository tree in repository_entries, the journaled repository trash, and immutable derived artifacts. | `group:storage` |
 | Lumilio Agent | The in-app assistant: the agent run loop, typed references and facets, pinned widgets, prompt injection of library context, and the tools the model may call over the catalog. | `group:agent` |
-| Services | Business logic behind the HTTP API: authentication and MFA, assets, albums, people, music, settings, setup, search orchestration, cloud import planning, and ML adapters. | `group:service` |
+| Services | Business logic behind the HTTP API not yet moved into a capability package: authentication and MFA, assets, albums, people, places, settings, setup, search orchestration, and ML adapters. | `group:service` |
 | Ingest and execution | Everything that moves bytes and background results into the catalog: staged sourcing for upload and cloud import, the River workers and scheduler, media processors, and the commit coordinator that is the only writer of asynchronous results. | `group:ingest` |
 | HTTP API | The transport edge: router and auth boundaries, handlers, DTOs, RFC 9457 Problem responses, rate limiting, request-origin policy, and the plaintext/ACME listeners. | `group:http` |
 | Server runtime | Process composition: the CLI entry point, the Docker entrypoint, and server/app, the only place that wires every subsystem together and owns startup and graceful shutdown. Desktop hosts the same runtime in-process. | `group:runtime` |
@@ -71,7 +79,9 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `http` → `foundation`: 10 package import(s), declared
 - `http` → `ingest`: 2 package import(s), declared
 - `http` → `media`: 4 package import(s), declared
+- `http` → `music`: 1 package import(s), declared
 - `http` → `service`: 2 package import(s), declared
+- `http` → `species`: 2 package import(s), declared
 - `http` → `storage`: 9 package import(s), declared
 - `http` → `work`: 3 package import(s), declared
 - `ingest` → `catalog`: 10 package import(s), declared
@@ -79,9 +89,12 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `ingest` → `foundation`: 12 package import(s), declared
 - `ingest` → `media`: 8 package import(s), declared
 - `ingest` → `service`: 2 package import(s), declared
+- `ingest` → `species`: 1 package import(s), declared
 - `ingest` → `storage`: 16 package import(s), declared
 - `ingest` → `work`: 7 package import(s), declared
 - `media` → `foundation`: 3 package import(s), declared
+- `music` → `catalog`: 2 package import(s), declared
+- `music` → `foundation`: 1 package import(s), declared
 - `runtime` → `agent`: 5 package import(s), declared
 - `runtime` → `catalog`: 4 package import(s), declared
 - `runtime` → `domain`: 2 package import(s), declared
@@ -89,7 +102,9 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `runtime` → `http`: 5 package import(s), declared
 - `runtime` → `ingest`: 5 package import(s), declared
 - `runtime` → `media`: 1 package import(s), declared
+- `runtime` → `music`: 1 package import(s), declared
 - `runtime` → `service`: 1 package import(s), declared
+- `runtime` → `species`: 1 package import(s), declared
 - `runtime` → `storage`: 12 package import(s), declared
 - `runtime` → `work`: 4 package import(s), declared
 - `service` → `agent`: 1 package import(s), declared
@@ -97,8 +112,11 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `service` → `domain`: 5 package import(s), declared
 - `service` → `foundation`: 5 package import(s), declared
 - `service` → `media`: 3 package import(s), declared
+- `service` → `music`: 1 package import(s), declared
 - `service` → `storage`: 3 package import(s), declared
 - `service` → `work`: 2 package import(s), declared
+- `species` → `catalog`: 1 package import(s), declared
+- `species` → `foundation`: 1 package import(s), declared
 - `storage` → `catalog`: 15 package import(s), declared
 - `storage` → `domain`: 3 package import(s), declared
 - `storage` → `foundation`: 11 package import(s), declared

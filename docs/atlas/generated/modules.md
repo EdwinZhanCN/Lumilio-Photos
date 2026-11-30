@@ -10,7 +10,7 @@ Every Go package and Web module, its group, and its one-line purpose. The full d
 
 Process composition: the CLI entry point, the Docker entrypoint, and server/app, the only place that wires every subsystem together and owns startup and graceful shutdown. Desktop hosts the same runtime in-process.
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `service`, `ingest`, `http`
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `service`, `ingest`, `http`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `s
 
 The transport edge: router and auth boundaries, handlers, DTOs, RFC 9457 Problem responses, rate limiting, request-origin policy, and the plaintext/ACME listeners.
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `service`, `ingest`
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`, `species`, `service`, `ingest`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `s
 
 Everything that moves bytes and background results into the catalog: staged sourcing for upload and cloud import, the River workers and scheduler, media processors, and the commit coordinator that is the only writer of asynchronous results.
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `service`
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `species`, `service`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -52,9 +52,9 @@ Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `service`
 
 ### Services (`service`)
 
-Business logic behind the HTTP API: authentication and MFA, assets, albums, people, music, settings, setup, search orchestration, cloud import planning, and ML adapters.
+Business logic behind the HTTP API not yet moved into a capability package: authentication and MFA, assets, albums, people, places, settings, setup, search orchestration, and ML adapters.
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `music`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -126,6 +126,26 @@ Uses: `catalog`
 | `server/internal/work/pipeline` | Package pipeline defines catalog-owned asynchronous work contracts. | [`server/internal/work/pipeline/doc.go`](../../../server/internal/work/pipeline/doc.go) |
 | `server/internal/work/processing` | Package processing is the administrator read model for background work: one closed catalog of user-facing stages, each counted in one declared unit from Catalog desired/applied facts, with River contributing only the execution facts (running and retryable deliveries). | [`server/internal/work/processing/doc.go`](../../../server/internal/work/processing/doc.go) |
 | `server/internal/work/qos` | Package qos defines the durable service class of catalog-owned work. | [`server/internal/work/qos/doc.go`](../../../server/internal/work/qos/doc.go) |
+
+### Music (`music`)
+
+The owner-scoped Music projection over audio Assets: tracks, releases, artists, field-level corrections, playlists, lyrics, and bounded playback snapshots, plus the transaction-scoped track sync the metadata commit calls.
+
+Uses: `foundation`, `catalog`
+
+| Module | Purpose | Doc |
+| --- | --- | --- |
+| `server/internal/music` | Package music is the Music capability: a first-class owner-scoped projection over Assets. | [`server/internal/music/doc.go`](../../../server/internal/music/doc.go) |
+
+### Species (`species`)
+
+Computed species predictions of an Asset, their transaction-scoped writer for the commit coordinator, and the iNaturalist reference shown beside a species.
+
+Uses: `foundation`, `catalog`
+
+| Module | Purpose | Doc |
+| --- | --- | --- |
+| `server/internal/species` | Package species is the species capability: the computed species predictions of an Asset and the public reference shown beside a species. | [`server/internal/species/doc.go`](../../../server/internal/species/doc.go) |
 
 ### Catalog (`catalog`)
 

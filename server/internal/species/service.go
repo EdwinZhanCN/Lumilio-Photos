@@ -1,4 +1,4 @@
-package service
+package species
 
 import (
 	"context"
@@ -10,8 +10,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// SpeciesService defines species prediction related operations interface
-type SpeciesService interface {
+// Service defines species prediction related operations interface
+type Service interface {
 	SaveSpeciesPredictions(ctx context.Context, assetID uuid.UUID, predictions []dbtypes.SpeciesPredictionMeta) error
 	GetSpeciesPredictionsByAsset(ctx context.Context, assetID uuid.UUID) ([]repo.SpeciesPrediction, error)
 	GetTopSpeciesForAsset(ctx context.Context, assetID uuid.UUID, minScore float32, limit int) ([]repo.SpeciesPrediction, error)
@@ -22,9 +22,9 @@ type SpeciesService interface {
 	GetTopSpeciesLabels(ctx context.Context, limit int) ([]repo.GetTopSpeciesLabelsRow, error)
 }
 
-// ApplySpeciesPredictionsTx replaces an asset's computed species facts inside
+// ApplyPredictionsTx replaces an asset's computed species facts inside
 // a caller-owned catalog transaction.
-func ApplySpeciesPredictionsTx(ctx context.Context, queries *repo.Queries, assetID uuid.UUID, predictions []dbtypes.SpeciesPredictionMeta) error {
+func ApplyPredictionsTx(ctx context.Context, queries *repo.Queries, assetID uuid.UUID, predictions []dbtypes.SpeciesPredictionMeta) error {
 	if queries == nil || assetID == uuid.Nil {
 		return fmt.Errorf("species prediction commit is incomplete")
 	}
@@ -43,8 +43,8 @@ type speciesService struct {
 	queries *repo.Queries
 }
 
-// NewSpeciesService creates a new species service instance
-func NewSpeciesService(queries *repo.Queries) SpeciesService {
+// New creates a new species service instance
+func New(queries *repo.Queries) Service {
 	return &speciesService{
 		queries: queries,
 	}
@@ -52,7 +52,7 @@ func NewSpeciesService(queries *repo.Queries) SpeciesService {
 
 // SaveSpeciesPredictions saves species predictions to database
 func (s *speciesService) SaveSpeciesPredictions(ctx context.Context, assetID uuid.UUID, predictions []dbtypes.SpeciesPredictionMeta) error {
-	return ApplySpeciesPredictionsTx(ctx, s.queries, assetID, predictions)
+	return ApplyPredictionsTx(ctx, s.queries, assetID, predictions)
 }
 
 // GetSpeciesPredictionsByAsset retrieves all species predictions for an asset

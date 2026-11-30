@@ -1,4 +1,4 @@
-package service
+package music
 
 import (
 	"context"
@@ -25,93 +25,93 @@ const (
 )
 
 var (
-	ErrMusicNotFound    = errors.New("music item not found")
-	ErrMusicConflict    = errors.New("music item changed; refresh and retry")
-	ErrMusicInvalid     = errors.New("invalid music request")
+	ErrNotFound         = errors.New("music item not found")
+	ErrConflict         = errors.New("music item changed; refresh and retry")
+	ErrInvalid          = errors.New("invalid music request")
 	ErrPlaybackExpired  = errors.New("playback session expired")
 	ErrPlaybackTooLarge = errors.New("playback result exceeds the session limit")
-	ErrMusicUnavailable = errors.New("music track is unavailable")
+	ErrUnavailable      = errors.New("music track is unavailable")
 )
 
-// MusicCredit is an ordered, owner-scoped credit. A display name is never
+// Credit is an ordered, owner-scoped credit. A display name is never
 // split on punctuation; one embedded credit remains one credit.
-type MusicCredit struct {
+type Credit struct {
 	ArtistID    uuid.UUID `json:"artist_id"`
 	DisplayName string    `json:"display_name"`
 	Position    int64     `json:"position"`
 	Role        string    `json:"role"`
 }
 
-type MusicOverride struct {
+type Override struct {
 	Field   string  `json:"field"`
 	Value   *string `json:"value,omitempty"`
 	Present bool    `json:"present"`
 }
 
-type MusicTrack struct {
-	TrackID                 uuid.UUID       `json:"track_id"`
-	OwnerID                 int32           `json:"owner_id"`
-	Designation             string          `json:"designation"`
-	AlbumID                 *uuid.UUID      `json:"album_id,omitempty"`
-	Title                   string          `json:"title"`
-	AlbumTitle              string          `json:"album_title"`
-	ArtistName              string          `json:"artist_name"`
-	AlbumArtistName         string          `json:"album_artist_name"`
-	Genre                   string          `json:"genre"`
-	ReleaseDate             *string         `json:"release_date,omitempty"`
-	ReleasePrecision        string          `json:"release_precision"`
-	Edition                 string          `json:"edition"`
-	ReleaseIdentifier       string          `json:"release_identifier"`
-	DiscNumber              *int64          `json:"disc_number,omitempty"`
-	DiscTotal               *int64          `json:"disc_total,omitempty"`
-	TrackNumber             *int64          `json:"track_number,omitempty"`
-	TrackTotal              *int64          `json:"track_total,omitempty"`
-	Compilation             bool            `json:"compilation"`
-	ExtractedSourceRevision int64           `json:"extracted_source_revision"`
-	Revision                int64           `json:"revision"`
-	OriginalFilename        string          `json:"original_filename"`
-	MimeType                string          `json:"mime_type"`
-	Duration                *float64        `json:"duration,omitempty"`
-	TakenAt                 *time.Time      `json:"taken_at,omitempty"`
-	LifecycleState          string          `json:"lifecycle_state"`
-	Rating                  *int64          `json:"rating,omitempty"`
-	Liked                   bool            `json:"liked"`
-	Artists                 []MusicCredit   `json:"artists,omitempty"`
-	Overrides               []MusicOverride `json:"overrides,omitempty"`
+type Track struct {
+	TrackID                 uuid.UUID  `json:"track_id"`
+	OwnerID                 int32      `json:"owner_id"`
+	Designation             string     `json:"designation"`
+	AlbumID                 *uuid.UUID `json:"album_id,omitempty"`
+	Title                   string     `json:"title"`
+	AlbumTitle              string     `json:"album_title"`
+	ArtistName              string     `json:"artist_name"`
+	AlbumArtistName         string     `json:"album_artist_name"`
+	Genre                   string     `json:"genre"`
+	ReleaseDate             *string    `json:"release_date,omitempty"`
+	ReleasePrecision        string     `json:"release_precision"`
+	Edition                 string     `json:"edition"`
+	ReleaseIdentifier       string     `json:"release_identifier"`
+	DiscNumber              *int64     `json:"disc_number,omitempty"`
+	DiscTotal               *int64     `json:"disc_total,omitempty"`
+	TrackNumber             *int64     `json:"track_number,omitempty"`
+	TrackTotal              *int64     `json:"track_total,omitempty"`
+	Compilation             bool       `json:"compilation"`
+	ExtractedSourceRevision int64      `json:"extracted_source_revision"`
+	Revision                int64      `json:"revision"`
+	OriginalFilename        string     `json:"original_filename"`
+	MimeType                string     `json:"mime_type"`
+	Duration                *float64   `json:"duration,omitempty"`
+	TakenAt                 *time.Time `json:"taken_at,omitempty"`
+	LifecycleState          string     `json:"lifecycle_state"`
+	Rating                  *int64     `json:"rating,omitempty"`
+	Liked                   bool       `json:"liked"`
+	Artists                 []Credit   `json:"artists,omitempty"`
+	Overrides               []Override `json:"overrides,omitempty"`
 }
 
-type MusicTrackPage struct {
-	Items  []MusicTrack `json:"items"`
-	Total  int64        `json:"total"`
-	Offset int          `json:"offset"`
-	Limit  int          `json:"limit"`
+type TrackPage struct {
+	Items  []Track `json:"items"`
+	Total  int64   `json:"total"`
+	Offset int     `json:"offset"`
+	Limit  int     `json:"limit"`
 }
 
-type MusicAlbum struct {
-	Favorite          bool          `json:"favorite"`
-	AlbumID           uuid.UUID     `json:"album_id"`
-	OwnerID           int32         `json:"owner_id"`
-	Title             string        `json:"title"`
-	ReleaseDate       *string       `json:"release_date,omitempty"`
-	ReleasePrecision  string        `json:"release_precision"`
-	Edition           string        `json:"edition"`
-	ReleaseIdentifier string        `json:"release_identifier"`
-	CoverAssetID      *uuid.UUID    `json:"cover_asset_id,omitempty"`
-	Revision          int64         `json:"revision"`
-	TrackCount        int64         `json:"track_count"`
-	Artists           []MusicCredit `json:"artists,omitempty"`
-	Tracks            []MusicTrack  `json:"tracks,omitempty"`
+type Album struct {
+	Favorite          bool       `json:"favorite"`
+	AlbumID           uuid.UUID  `json:"album_id"`
+	OwnerID           int32      `json:"owner_id"`
+	Title             string     `json:"title"`
+	ReleaseDate       *string    `json:"release_date,omitempty"`
+	ReleasePrecision  string     `json:"release_precision"`
+	Edition           string     `json:"edition"`
+	ReleaseIdentifier string     `json:"release_identifier"`
+	CoverAssetID      *uuid.UUID `json:"cover_asset_id,omitempty"`
+	Revision          int64      `json:"revision"`
+	TrackCount        int64      `json:"track_count"`
+	Artists           []Credit   `json:"artists,omitempty"`
+	Tracks            []Track    `json:"tracks,omitempty"`
 	artistSource      string
 }
 
-type MusicAlbumPage struct {
-	Items  []MusicAlbum `json:"items"`
-	Total  int64        `json:"total"`
-	Offset int          `json:"offset"`
-	Limit  int          `json:"limit"`
+type AlbumPage struct {
+	Items  []Album `json:"items"`
+	Total  int64   `json:"total"`
+	Offset int     `json:"offset"`
+	Limit  int     `json:"limit"`
 }
 
-type MusicArtist struct {
+type Artist struct {
 	Favorite    bool      `json:"favorite"`
 	ArtistID    uuid.UUID `json:"artist_id"`
 	OwnerID     int32     `json:"owner_id"`
@@ -121,14 +121,14 @@ type MusicArtist struct {
 	AlbumCount  int64     `json:"album_count"`
 }
 
-type MusicArtistPage struct {
-	Items  []MusicArtist `json:"items"`
-	Total  int64         `json:"total"`
-	Offset int           `json:"offset"`
-	Limit  int           `json:"limit"`
+type ArtistPage struct {
+	Items  []Artist `json:"items"`
+	Total  int64    `json:"total"`
+	Offset int      `json:"offset"`
+	Limit  int      `json:"limit"`
 }
 
-type MusicPlaylist struct {
+type Playlist struct {
 	CoverAssetID string    `json:"cover_asset_id,omitempty"`
 	PlaylistID   uuid.UUID `json:"playlist_id"`
 	OwnerID      int32     `json:"owner_id"`
@@ -138,25 +138,25 @@ type MusicPlaylist struct {
 	EntryCount   int64     `json:"entry_count"`
 }
 
-type MusicPlaylistPage struct {
-	Items  []MusicPlaylist `json:"items"`
-	Total  int64           `json:"total"`
-	Offset int             `json:"offset"`
-	Limit  int             `json:"limit"`
+type PlaylistPage struct {
+	Items  []Playlist `json:"items"`
+	Total  int64      `json:"total"`
+	Offset int        `json:"offset"`
+	Limit  int        `json:"limit"`
 }
 
-type MusicPlaylistEntry struct {
-	EntryID        string      `json:"entry_id"`
-	PlaylistID     uuid.UUID   `json:"playlist_id"`
-	TrackID        *uuid.UUID  `json:"track_id,omitempty"`
-	SavedTitle     string      `json:"saved_title"`
-	Position       int64       `json:"position"`
-	IdempotencyKey *string     `json:"idempotency_key,omitempty"`
-	Available      bool        `json:"available"`
-	Track          *MusicTrack `json:"track,omitempty"`
+type PlaylistEntry struct {
+	EntryID        string     `json:"entry_id"`
+	PlaylistID     uuid.UUID  `json:"playlist_id"`
+	TrackID        *uuid.UUID `json:"track_id,omitempty"`
+	SavedTitle     string     `json:"saved_title"`
+	Position       int64      `json:"position"`
+	IdempotencyKey *string    `json:"idempotency_key,omitempty"`
+	Available      bool       `json:"available"`
+	Track          *Track     `json:"track,omitempty"`
 }
 
-type MusicEntryPosition struct {
+type EntryPosition struct {
 	EntryID  string `json:"entry_id"`
 	Position int64  `json:"position"`
 }
@@ -170,7 +170,7 @@ type PlaybackSource struct {
 	LikedOnly bool   `json:"liked_only,omitempty"`
 }
 
-type MusicPlaybackSession struct {
+type PlaybackSession struct {
 	SessionID      uuid.UUID `json:"session_id"`
 	OwnerID        int32     `json:"owner_id"`
 	SourceKind     string    `json:"source_kind"`
@@ -181,7 +181,7 @@ type MusicPlaybackSession struct {
 	TotalEntries   int64     `json:"total_entries"`
 }
 
-type MusicPlaybackEntry struct {
+type PlaybackEntry struct {
 	EntryID       string     `json:"entry_id"`
 	Sequence      int64      `json:"sequence"`
 	TrackID       *uuid.UUID `json:"track_id,omitempty"`
@@ -195,14 +195,14 @@ type MusicPlaybackEntry struct {
 	Duration      *float64   `json:"duration,omitempty"`
 }
 
-type MusicPlaybackPage struct {
-	Items  []MusicPlaybackEntry `json:"items"`
-	Total  int64                `json:"total"`
-	Offset int                  `json:"offset"`
-	Limit  int                  `json:"limit"`
+type PlaybackPage struct {
+	Items  []PlaybackEntry `json:"items"`
+	Total  int64           `json:"total"`
+	Offset int             `json:"offset"`
+	Limit  int             `json:"limit"`
 }
 
-type MusicTrackPatch struct {
+type TrackPatch struct {
 	Title            *string
 	AlbumTitle       *string
 	ArtistName       *string
@@ -222,7 +222,7 @@ type MusicTrackPatch struct {
 	AlbumArtists     *[]string
 }
 
-type MusicAlbumPatch struct {
+type AlbumPatch struct {
 	Favorite         *bool
 	Title            *string
 	ReleaseDate      *string
@@ -232,48 +232,48 @@ type MusicAlbumPatch struct {
 	ArtistNames      *[]string
 }
 
-type MusicArtistPatch struct {
+type ArtistPatch struct {
 	Favorite    *bool
 	DisplayName *string
 }
 
-type MusicLyrics struct {
+type Lyrics struct {
 	Content  string
 	Revision int64
 }
 
-type MusicService interface {
+type Service interface {
 	ApplyAgentPlaylistTx(context.Context, *sql.Tx, int32, uuid.UUID, []uuid.UUID, string, uuid.UUID, int64, bool) (uuid.UUID, int, error)
-	GetLyrics(context.Context, int32, uuid.UUID) (MusicLyrics, error)
-	UpdateLyrics(context.Context, int32, uuid.UUID, string, int64) (MusicLyrics, error)
-	ListTracks(context.Context, int32, string, string, string, bool, int, int) (MusicTrackPage, error)
-	GetTrack(context.Context, int32, uuid.UUID) (MusicTrack, error)
-	UpdateTrack(context.Context, int32, uuid.UUID, MusicTrackPatch, int64) (MusicTrack, error)
-	ResetTrackOverrides(context.Context, int32, uuid.UUID) (MusicTrack, error)
-	SetTrackDesignation(context.Context, int32, uuid.UUID, string, int64) (MusicTrack, error)
+	GetLyrics(context.Context, int32, uuid.UUID) (Lyrics, error)
+	UpdateLyrics(context.Context, int32, uuid.UUID, string, int64) (Lyrics, error)
+	ListTracks(context.Context, int32, string, string, string, bool, int, int) (TrackPage, error)
+	GetTrack(context.Context, int32, uuid.UUID) (Track, error)
+	UpdateTrack(context.Context, int32, uuid.UUID, TrackPatch, int64) (Track, error)
+	ResetTrackOverrides(context.Context, int32, uuid.UUID) (Track, error)
+	SetTrackDesignation(context.Context, int32, uuid.UUID, string, int64) (Track, error)
 
-	ListAlbums(context.Context, int32, string, bool, int, int) (MusicAlbumPage, error)
-	GetAlbum(context.Context, int32, uuid.UUID) (MusicAlbum, error)
-	CreateAlbum(context.Context, int32, string, *string, string, string, *uuid.UUID, []string) (MusicAlbum, error)
-	UpdateAlbum(context.Context, int32, uuid.UUID, MusicAlbumPatch, int64) (MusicAlbum, error)
+	ListAlbums(context.Context, int32, string, bool, int, int) (AlbumPage, error)
+	GetAlbum(context.Context, int32, uuid.UUID) (Album, error)
+	CreateAlbum(context.Context, int32, string, *string, string, string, *uuid.UUID, []string) (Album, error)
+	UpdateAlbum(context.Context, int32, uuid.UUID, AlbumPatch, int64) (Album, error)
 	AssignTrackAlbum(context.Context, int32, uuid.UUID, *uuid.UUID, int64) error
 
-	ListArtists(context.Context, int32, string, bool, int, int) (MusicArtistPage, error)
-	GetArtist(context.Context, int32, uuid.UUID) (MusicArtist, error)
-	UpdateArtist(context.Context, int32, uuid.UUID, MusicArtistPatch, int64) (MusicArtist, error)
+	ListArtists(context.Context, int32, string, bool, int, int) (ArtistPage, error)
+	GetArtist(context.Context, int32, uuid.UUID) (Artist, error)
+	UpdateArtist(context.Context, int32, uuid.UUID, ArtistPatch, int64) (Artist, error)
 
-	ListPlaylists(context.Context, int32, int, int) (MusicPlaylistPage, error)
-	GetPlaylist(context.Context, int32, uuid.UUID) (MusicPlaylist, error)
-	CreatePlaylist(context.Context, int32, string, string) (MusicPlaylist, error)
-	UpdatePlaylist(context.Context, int32, uuid.UUID, string, string, int64) (MusicPlaylist, error)
+	ListPlaylists(context.Context, int32, int, int) (PlaylistPage, error)
+	GetPlaylist(context.Context, int32, uuid.UUID) (Playlist, error)
+	CreatePlaylist(context.Context, int32, string, string) (Playlist, error)
+	UpdatePlaylist(context.Context, int32, uuid.UUID, string, string, int64) (Playlist, error)
 	DeletePlaylist(context.Context, int32, uuid.UUID) error
-	ListPlaylistEntries(context.Context, int32, uuid.UUID) ([]MusicPlaylistEntry, error)
-	AddPlaylistEntry(context.Context, int32, uuid.UUID, uuid.UUID, string, *string, int64) (MusicPlaylistEntry, error)
+	ListPlaylistEntries(context.Context, int32, uuid.UUID) ([]PlaylistEntry, error)
+	AddPlaylistEntry(context.Context, int32, uuid.UUID, uuid.UUID, string, *string, int64) (PlaylistEntry, error)
 	RemovePlaylistEntry(context.Context, int32, uuid.UUID, string, int64) error
-	ReorderPlaylist(context.Context, int32, uuid.UUID, []MusicEntryPosition, int64) error
+	ReorderPlaylist(context.Context, int32, uuid.UUID, []EntryPosition, int64) error
 
-	CreatePlaybackSession(context.Context, int32, PlaybackSource) (MusicPlaybackSession, error)
-	ListPlaybackEntries(context.Context, int32, uuid.UUID, int, int) (MusicPlaybackPage, error)
+	CreatePlaybackSession(context.Context, int32, PlaybackSource) (PlaybackSession, error)
+	ListPlaybackEntries(context.Context, int32, uuid.UUID, int, int) (PlaybackPage, error)
 	ExpirePlaybackSession(context.Context, int32, uuid.UUID) error
 	BackfillAll(context.Context, int) error
 }
@@ -284,7 +284,7 @@ type musicService struct {
 	writer      *catalogtx.Writer
 }
 
-func NewMusicService(queries, readQueries *repo.Queries, writer *catalogtx.Writer) MusicService {
+func New(queries, readQueries *repo.Queries, writer *catalogtx.Writer) Service {
 	if readQueries == nil {
 		readQueries = queries
 	}
@@ -336,8 +336,8 @@ func clampMusicPage(limit, offset int) (int, int) {
 	return limit, offset
 }
 
-func trackFromListRow(row repo.ListMusicTracksRow) MusicTrack {
-	return MusicTrack{
+func trackFromListRow(row repo.ListMusicTracksRow) Track {
+	return Track{
 		TrackID: row.TrackID, OwnerID: row.OwnerID, Designation: row.Designation,
 		AlbumID: nullUUIDPointer(row.AlbumID), Title: row.Title, AlbumTitle: row.AlbumTitle,
 		ArtistName: row.ArtistName, AlbumArtistName: row.AlbumArtistName, Genre: row.Genre,
@@ -350,8 +350,8 @@ func trackFromListRow(row repo.ListMusicTracksRow) MusicTrack {
 	}
 }
 
-func trackFromDetailRow(row repo.GetMusicTrackRow) MusicTrack {
-	return MusicTrack{
+func trackFromDetailRow(row repo.GetMusicTrackRow) Track {
+	return Track{
 		TrackID: row.TrackID, OwnerID: row.OwnerID, Designation: row.Designation,
 		AlbumID: nullUUIDPointer(row.AlbumID), Title: row.Title, AlbumTitle: row.AlbumTitle,
 		ArtistName: row.ArtistName, AlbumArtistName: row.AlbumArtistName, Genre: row.Genre,
@@ -364,45 +364,45 @@ func trackFromDetailRow(row repo.GetMusicTrackRow) MusicTrack {
 	}
 }
 
-func creditsFromTrackRows(rows []repo.ListMusicTrackArtistsRow) []MusicCredit {
-	credits := make([]MusicCredit, 0, len(rows))
+func creditsFromTrackRows(rows []repo.ListMusicTrackArtistsRow) []Credit {
+	credits := make([]Credit, 0, len(rows))
 	for _, row := range rows {
-		credits = append(credits, MusicCredit{ArtistID: row.ArtistID, DisplayName: row.DisplayName, Position: row.Position, Role: row.Role})
+		credits = append(credits, Credit{ArtistID: row.ArtistID, DisplayName: row.DisplayName, Position: row.Position, Role: row.Role})
 	}
 	return credits
 }
 
-func creditsFromAlbumRows(rows []repo.ListMusicAlbumArtistsRow) []MusicCredit {
-	credits := make([]MusicCredit, 0, len(rows))
+func creditsFromAlbumRows(rows []repo.ListMusicAlbumArtistsRow) []Credit {
+	credits := make([]Credit, 0, len(rows))
 	for _, row := range rows {
-		credits = append(credits, MusicCredit{ArtistID: row.ArtistID, DisplayName: row.DisplayName, Position: row.Position, Role: row.Role})
+		credits = append(credits, Credit{ArtistID: row.ArtistID, DisplayName: row.DisplayName, Position: row.Position, Role: row.Role})
 	}
 	return credits
 }
 
-func overrideValues(rows []repo.MusicTrackOverride) []MusicOverride {
-	result := make([]MusicOverride, 0, len(rows))
+func overrideValues(rows []repo.MusicTrackOverride) []Override {
+	result := make([]Override, 0, len(rows))
 	for _, row := range rows {
-		result = append(result, MusicOverride{Field: row.Field, Value: row.Value, Present: row.IsPresent != 0})
+		result = append(result, Override{Field: row.Field, Value: row.Value, Present: row.IsPresent != 0})
 	}
 	return result
 }
 
-func (s *musicService) enrichTrack(ctx context.Context, ownerID int32, track MusicTrack) (MusicTrack, error) {
+func (s *musicService) enrichTrack(ctx context.Context, ownerID int32, track Track) (Track, error) {
 	artists, err := s.readQueries.ListMusicTrackArtists(ctx, repo.ListMusicTrackArtistsParams{TrackID: track.TrackID, OwnerID: ownerID})
 	if err != nil {
-		return MusicTrack{}, err
+		return Track{}, err
 	}
 	overrides, err := s.readQueries.ListMusicTrackOverrides(ctx, track.TrackID.String())
 	if err != nil {
-		return MusicTrack{}, err
+		return Track{}, err
 	}
 	track.Artists = creditsFromTrackRows(artists)
 	track.Overrides = overrideValues(overrides)
 	return track, nil
 }
 
-func (s *musicService) ListTracks(ctx context.Context, ownerID int32, query, sort, artistFilter string, likedOnly bool, limit, offset int) (MusicTrackPage, error) {
+func (s *musicService) ListTracks(ctx context.Context, ownerID int32, query, sort, artistFilter string, likedOnly bool, limit, offset int) (TrackPage, error) {
 	limit, offset = clampMusicPage(limit, offset)
 	switch sort {
 	case "title", "artist", "album", "track":
@@ -413,21 +413,21 @@ func (s *musicService) ListTracks(ctx context.Context, ownerID int32, query, sor
 		OwnerID: ownerID, ArtistFilter: artistFilter, Query: query, SortOrder: sort, LikedOnly: boolInt(likedOnly), Limit: int64(limit), Offset: int64(offset),
 	})
 	if err != nil {
-		return MusicTrackPage{}, err
+		return TrackPage{}, err
 	}
 	total, err := s.readQueries.CountMusicTracks(ctx, repo.CountMusicTracksParams{OwnerID: ownerID, ArtistFilter: artistFilter, Query: query, LikedOnly: boolInt(likedOnly)})
 	if err != nil {
-		return MusicTrackPage{}, err
+		return TrackPage{}, err
 	}
-	items := make([]MusicTrack, 0, len(rows))
+	items := make([]Track, 0, len(rows))
 	for _, row := range rows {
 		track, enrichErr := s.enrichTrack(ctx, ownerID, trackFromListRow(row))
 		if enrichErr != nil {
-			return MusicTrackPage{}, enrichErr
+			return TrackPage{}, enrichErr
 		}
 		items = append(items, track)
 	}
-	return MusicTrackPage{Items: items, Total: total, Offset: offset, Limit: limit}, nil
+	return TrackPage{Items: items, Total: total, Offset: offset, Limit: limit}, nil
 }
 
 func boolInt(value bool) int64 {
@@ -437,10 +437,10 @@ func boolInt(value bool) int64 {
 	return 0
 }
 
-func (s *musicService) GetTrack(ctx context.Context, ownerID int32, trackID uuid.UUID) (MusicTrack, error) {
+func (s *musicService) GetTrack(ctx context.Context, ownerID int32, trackID uuid.UUID) (Track, error) {
 	row, err := s.readQueries.GetMusicTrack(ctx, repo.GetMusicTrackParams{TrackID: trackID, OwnerID: ownerID})
 	if err != nil {
-		return MusicTrack{}, err
+		return Track{}, err
 	}
 	return s.enrichTrack(ctx, ownerID, trackFromDetailRow(row))
 }
@@ -743,10 +743,10 @@ func replaceAlbumArtistsTx(ctx context.Context, q *repo.Queries, ownerID int32, 
 	return nil
 }
 
-// SyncMusicTrackFromAssetTx is called by the metadata commit coordinator. It
+// SyncTrackFromAssetTx is called by the metadata commit coordinator. It
 // is intentionally transaction-scoped so extracted facts, effective values,
 // and searchable credits become visible together.
-func SyncMusicTrackFromAssetTx(ctx context.Context, tx *sql.Tx, q *repo.Queries, trackID uuid.UUID, metadata dbtypes.SpecificMetadata) error {
+func SyncTrackFromAssetTx(ctx context.Context, tx *sql.Tx, q *repo.Queries, trackID uuid.UUID, metadata dbtypes.SpecificMetadata) error {
 	if tx == nil || q == nil || trackID == uuid.Nil {
 		return errors.New("music metadata sync requires transaction, queries, and asset")
 	}
@@ -877,10 +877,10 @@ func SyncMusicTrackFromAssetTx(ctx context.Context, tx *sql.Tx, q *repo.Queries,
 	return nil
 }
 
-func (s *musicService) UpdateTrack(ctx context.Context, ownerID int32, trackID uuid.UUID, patch MusicTrackPatch, expectedRevision int64) (MusicTrack, error) {
+func (s *musicService) UpdateTrack(ctx context.Context, ownerID int32, trackID uuid.UUID, patch TrackPatch, expectedRevision int64) (Track, error) {
 	current, err := s.GetTrack(ctx, ownerID, trackID)
 	if err != nil {
-		return MusicTrack{}, err
+		return Track{}, err
 	}
 	if expectedRevision <= 0 {
 		expectedRevision = current.Revision
@@ -907,7 +907,7 @@ func (s *musicService) UpdateTrack(ctx context.Context, ownerID int32, trackID u
 	if patch.ReleasePrecision != nil {
 		updated.ReleasePrecision = strings.TrimSpace(*patch.ReleasePrecision)
 		if _, err := validateMusicReleasePrecision(updated.ReleasePrecision); err != nil {
-			return MusicTrack{}, err
+			return Track{}, err
 		}
 	}
 	if patch.Edition != nil {
@@ -930,14 +930,14 @@ func (s *musicService) UpdateTrack(ctx context.Context, ownerID int32, trackID u
 	}
 	if patch.Designation != nil {
 		if *patch.Designation != "music" && *patch.Designation != "other" {
-			return MusicTrack{}, fmt.Errorf("%w: designation must be music or other", ErrMusicInvalid)
+			return Track{}, fmt.Errorf("%w: designation must be music or other", ErrInvalid)
 		}
 		updated.Designation = *patch.Designation
 	}
 	if patch.AlbumID != nil {
 		if *patch.AlbumID != uuid.Nil {
 			if _, albumErr := s.readQueries.GetMusicAlbum(ctx, repo.GetMusicAlbumParams{AlbumID: *patch.AlbumID, OwnerID: ownerID}); albumErr != nil {
-				return MusicTrack{}, albumErr
+				return Track{}, albumErr
 			}
 		}
 		updated.AlbumID = patch.AlbumID
@@ -983,7 +983,7 @@ func (s *musicService) UpdateTrack(ctx context.Context, ownerID int32, trackID u
 		"disc_number": patch.DiscNumber, "disc_total": patch.DiscTotal,
 		"track_number": patch.TrackNumber, "track_total": patch.TrackTotal,
 	}
-	returnValue := MusicTrack{}
+	returnValue := Track{}
 	err = s.write(ctx, func(tx *sql.Tx, q *repo.Queries) error {
 		_, updateErr := q.UpdateMusicTrack(ctx, repo.UpdateMusicTrackParams{
 			Designation: values.Designation, AlbumID: values.AlbumID, Title: values.Title,
@@ -995,7 +995,7 @@ func (s *musicService) UpdateTrack(ctx context.Context, ownerID int32, trackID u
 		})
 		if updateErr != nil {
 			if errors.Is(updateErr, sql.ErrNoRows) {
-				return ErrMusicConflict
+				return ErrConflict
 			}
 			return updateErr
 		}
@@ -1080,7 +1080,7 @@ func (s *musicService) UpdateTrack(ctx context.Context, ownerID int32, trackID u
 		return nil
 	})
 	if err != nil {
-		return MusicTrack{}, err
+		return Track{}, err
 	}
 	returnValue, err = s.GetTrack(ctx, ownerID, trackID)
 	return returnValue, err
@@ -1093,10 +1093,10 @@ func positiveOrNil(value int64) *int64 {
 	return &value
 }
 
-func (s *musicService) ResetTrackOverrides(ctx context.Context, ownerID int32, trackID uuid.UUID) (MusicTrack, error) {
+func (s *musicService) ResetTrackOverrides(ctx context.Context, ownerID int32, trackID uuid.UUID) (Track, error) {
 	_, err := s.GetTrack(ctx, ownerID, trackID)
 	if err != nil {
-		return MusicTrack{}, err
+		return Track{}, err
 	}
 	err = s.write(ctx, func(tx *sql.Tx, q *repo.Queries) error {
 		if err := q.DeleteMusicTrackOverrides(ctx, trackID.String()); err != nil {
@@ -1106,16 +1106,16 @@ func (s *musicService) ResetTrackOverrides(ctx context.Context, ownerID int32, t
 		if err != nil {
 			return err
 		}
-		return SyncMusicTrackFromAssetTx(ctx, tx, q, trackID, asset.SpecificMetadata)
+		return SyncTrackFromAssetTx(ctx, tx, q, trackID, asset.SpecificMetadata)
 	})
 	if err != nil {
-		return MusicTrack{}, err
+		return Track{}, err
 	}
 	return s.GetTrack(ctx, ownerID, trackID)
 }
 
-func (s *musicService) SetTrackDesignation(ctx context.Context, ownerID int32, trackID uuid.UUID, designation string, expectedRevision int64) (MusicTrack, error) {
-	return s.UpdateTrack(ctx, ownerID, trackID, MusicTrackPatch{Designation: &designation}, expectedRevision)
+func (s *musicService) SetTrackDesignation(ctx context.Context, ownerID int32, trackID uuid.UUID, designation string, expectedRevision int64) (Track, error) {
+	return s.UpdateTrack(ctx, ownerID, trackID, TrackPatch{Designation: &designation}, expectedRevision)
 }
 
 func validateMusicReleasePrecision(value string) (string, error) {
@@ -1127,12 +1127,12 @@ func validateMusicReleasePrecision(value string) (string, error) {
 	case "unknown", "year", "month", "day":
 		return value, nil
 	default:
-		return "", fmt.Errorf("%w: release precision must be unknown, year, month, or day", ErrMusicInvalid)
+		return "", fmt.Errorf("%w: release precision must be unknown, year, month, or day", ErrInvalid)
 	}
 }
 
-func albumFromListRow(row repo.ListMusicAlbumsRow) MusicAlbum {
-	return MusicAlbum{
+func albumFromListRow(row repo.ListMusicAlbumsRow) Album {
+	return Album{
 		AlbumID: row.AlbumID, OwnerID: row.OwnerID, Title: row.Title,
 		ReleaseDate: row.ReleaseDate, ReleasePrecision: row.ReleasePrecision,
 		Edition: row.Edition, ReleaseIdentifier: row.ReleaseIdentifier,
@@ -1141,8 +1141,8 @@ func albumFromListRow(row repo.ListMusicAlbumsRow) MusicAlbum {
 	}
 }
 
-func albumFromDetailRow(row repo.GetMusicAlbumRow) MusicAlbum {
-	return MusicAlbum{
+func albumFromDetailRow(row repo.GetMusicAlbumRow) Album {
+	return Album{
 		AlbumID: row.AlbumID, OwnerID: row.OwnerID, Title: row.Title,
 		ReleaseDate: row.ReleaseDate, ReleasePrecision: row.ReleasePrecision,
 		Edition: row.Edition, ReleaseIdentifier: row.ReleaseIdentifier,
@@ -1151,8 +1151,8 @@ func albumFromDetailRow(row repo.GetMusicAlbumRow) MusicAlbum {
 	}
 }
 
-func trackFromAlbumTrackRow(row repo.ListMusicAlbumTracksRow) MusicTrack {
-	return MusicTrack{
+func trackFromAlbumTrackRow(row repo.ListMusicAlbumTracksRow) Track {
+	return Track{
 		TrackID: row.TrackID, OwnerID: row.OwnerID, Designation: row.Designation,
 		AlbumID: nullUUIDPointer(row.AlbumID), Title: row.Title, AlbumTitle: row.AlbumTitle,
 		ArtistName: row.ArtistName, AlbumArtistName: row.AlbumArtistName, Genre: row.Genre,
@@ -1165,58 +1165,58 @@ func trackFromAlbumTrackRow(row repo.ListMusicAlbumTracksRow) MusicTrack {
 	}
 }
 
-func (s *musicService) ListAlbums(ctx context.Context, ownerID int32, query string, favoritesOnly bool, limit, offset int) (MusicAlbumPage, error) {
+func (s *musicService) ListAlbums(ctx context.Context, ownerID int32, query string, favoritesOnly bool, limit, offset int) (AlbumPage, error) {
 	limit, offset = clampMusicPage(limit, offset)
 	query = strings.TrimSpace(query)
 	rows, err := s.readQueries.ListMusicAlbums(ctx, repo.ListMusicAlbumsParams{
 		OwnerID: ownerID, FavoritesOnly: boolInt(favoritesOnly), Query: query, Limit: int64(limit), Offset: int64(offset),
 	})
 	if err != nil {
-		return MusicAlbumPage{}, err
+		return AlbumPage{}, err
 	}
 	total, err := s.readQueries.CountMusicAlbums(ctx, repo.CountMusicAlbumsParams{OwnerID: ownerID, FavoritesOnly: boolInt(favoritesOnly), Query: query})
 	if err != nil {
-		return MusicAlbumPage{}, err
+		return AlbumPage{}, err
 	}
-	items := make([]MusicAlbum, 0, len(rows))
+	items := make([]Album, 0, len(rows))
 	for _, row := range rows {
 		album := albumFromListRow(row)
 		credits, err := s.readQueries.ListMusicAlbumArtists(ctx, repo.ListMusicAlbumArtistsParams{AlbumID: row.AlbumID, OwnerID: ownerID})
 		if err != nil {
-			return MusicAlbumPage{}, err
+			return AlbumPage{}, err
 		}
 		album.Artists = creditsFromAlbumRows(credits)
 		if err := s.resolveAlbumCover(ctx, ownerID, &album); err != nil {
-			return MusicAlbumPage{}, err
+			return AlbumPage{}, err
 		}
 		items = append(items, album)
 	}
-	return MusicAlbumPage{Items: items, Total: total, Offset: offset, Limit: limit}, nil
+	return AlbumPage{Items: items, Total: total, Offset: offset, Limit: limit}, nil
 }
 
-func (s *musicService) GetAlbum(ctx context.Context, ownerID int32, albumID uuid.UUID) (MusicAlbum, error) {
+func (s *musicService) GetAlbum(ctx context.Context, ownerID int32, albumID uuid.UUID) (Album, error) {
 	row, err := s.readQueries.GetMusicAlbum(ctx, repo.GetMusicAlbumParams{AlbumID: albumID, OwnerID: ownerID})
 	if err != nil {
-		return MusicAlbum{}, err
+		return Album{}, err
 	}
 	album := albumFromDetailRow(row)
 	if err := s.resolveAlbumCover(ctx, ownerID, &album); err != nil {
-		return MusicAlbum{}, err
+		return Album{}, err
 	}
 	artistRows, err := s.readQueries.ListMusicAlbumArtists(ctx, repo.ListMusicAlbumArtistsParams{AlbumID: albumID, OwnerID: ownerID})
 	if err != nil {
-		return MusicAlbum{}, err
+		return Album{}, err
 	}
 	album.Artists = creditsFromAlbumRows(artistRows)
 	trackRows, err := s.readQueries.ListMusicAlbumTracks(ctx, repo.ListMusicAlbumTracksParams{AlbumID: uuidNull(&albumID), OwnerID: ownerID})
 	if err != nil {
-		return MusicAlbum{}, err
+		return Album{}, err
 	}
-	album.Tracks = make([]MusicTrack, 0, len(trackRows))
+	album.Tracks = make([]Track, 0, len(trackRows))
 	for _, trackRow := range trackRows {
 		track, enrichErr := s.enrichTrack(ctx, ownerID, trackFromAlbumTrackRow(trackRow))
 		if enrichErr != nil {
-			return MusicAlbum{}, enrichErr
+			return Album{}, enrichErr
 		}
 		album.Tracks = append(album.Tracks, track)
 	}
@@ -1232,22 +1232,22 @@ func (s *musicService) validateCoverAsset(ctx context.Context, ownerID int32, as
 		return err
 	}
 	if asset.OwnerID == nil || *asset.OwnerID != ownerID || asset.LifecycleState != "active" {
-		return fmt.Errorf("%w: cover asset is not owned by the current user", ErrMusicInvalid)
+		return fmt.Errorf("%w: cover asset is not owned by the current user", ErrInvalid)
 	}
 	return nil
 }
 
-func (s *musicService) CreateAlbum(ctx context.Context, ownerID int32, title string, releaseDate *string, releasePrecision, edition string, coverAssetID *uuid.UUID, artistNames []string) (MusicAlbum, error) {
+func (s *musicService) CreateAlbum(ctx context.Context, ownerID int32, title string, releaseDate *string, releasePrecision, edition string, coverAssetID *uuid.UUID, artistNames []string) (Album, error) {
 	title = strings.TrimSpace(title)
 	if title == "" {
-		return MusicAlbum{}, fmt.Errorf("%w: album title is required", ErrMusicInvalid)
+		return Album{}, fmt.Errorf("%w: album title is required", ErrInvalid)
 	}
 	precision, err := validateMusicReleasePrecision(releasePrecision)
 	if err != nil {
-		return MusicAlbum{}, err
+		return Album{}, err
 	}
 	if err := s.validateCoverAsset(ctx, ownerID, coverAssetID); err != nil {
-		return MusicAlbum{}, err
+		return Album{}, err
 	}
 	if releaseDate != nil {
 		value := strings.TrimSpace(*releaseDate)
@@ -1267,15 +1267,15 @@ func (s *musicService) CreateAlbum(ctx context.Context, ownerID int32, title str
 		return replaceAlbumArtistsTx(ctx, q, ownerID, albumID, artistNames, nil)
 	})
 	if err != nil {
-		return MusicAlbum{}, err
+		return Album{}, err
 	}
 	return s.GetAlbum(ctx, ownerID, albumID)
 }
 
-func (s *musicService) UpdateAlbum(ctx context.Context, ownerID int32, albumID uuid.UUID, patch MusicAlbumPatch, expectedRevision int64) (MusicAlbum, error) {
+func (s *musicService) UpdateAlbum(ctx context.Context, ownerID int32, albumID uuid.UUID, patch AlbumPatch, expectedRevision int64) (Album, error) {
 	row, err := s.readQueries.GetMusicAlbum(ctx, repo.GetMusicAlbumParams{AlbumID: albumID, OwnerID: ownerID})
 	if err != nil {
-		return MusicAlbum{}, err
+		return Album{}, err
 	}
 	// Persist only explicit artwork; a read-time embedded cover must stay derived.
 	current := albumFromDetailRow(row)
@@ -1290,7 +1290,7 @@ func (s *musicService) UpdateAlbum(ctx context.Context, ownerID int32, albumID u
 		updated.Title = strings.TrimSpace(*patch.Title)
 	}
 	if updated.Title == "" {
-		return MusicAlbum{}, fmt.Errorf("%w: album title is required", ErrMusicInvalid)
+		return Album{}, fmt.Errorf("%w: album title is required", ErrInvalid)
 	}
 	if patch.ReleaseDate != nil {
 		updated.ReleaseDate = optionalString(strings.TrimSpace(*patch.ReleaseDate))
@@ -1298,7 +1298,7 @@ func (s *musicService) UpdateAlbum(ctx context.Context, ownerID int32, albumID u
 	if patch.ReleasePrecision != nil {
 		updated.ReleasePrecision, err = validateMusicReleasePrecision(*patch.ReleasePrecision)
 		if err != nil {
-			return MusicAlbum{}, err
+			return Album{}, err
 		}
 	}
 	if patch.Edition != nil {
@@ -1306,7 +1306,7 @@ func (s *musicService) UpdateAlbum(ctx context.Context, ownerID int32, albumID u
 	}
 	if patch.CoverAssetID != nil {
 		if err := s.validateCoverAsset(ctx, ownerID, patch.CoverAssetID); err != nil {
-			return MusicAlbum{}, err
+			return Album{}, err
 		}
 		updated.CoverAssetID = patch.CoverAssetID
 	}
@@ -1328,7 +1328,7 @@ func (s *musicService) UpdateAlbum(ctx context.Context, ownerID int32, albumID u
 			OwnerID: ownerID, ExpectedRevision: expectedRevision,
 		})
 		if errors.Is(updateErr, sql.ErrNoRows) {
-			return ErrMusicConflict
+			return ErrConflict
 		}
 		if updateErr != nil {
 			return updateErr
@@ -1339,7 +1339,7 @@ func (s *musicService) UpdateAlbum(ctx context.Context, ownerID int32, albumID u
 		return nil
 	})
 	if err != nil {
-		return MusicAlbum{}, err
+		return Album{}, err
 	}
 	return s.GetAlbum(ctx, ownerID, albumID)
 }
@@ -1349,56 +1349,56 @@ func (s *musicService) AssignTrackAlbum(ctx context.Context, ownerID int32, trac
 		cleared := uuid.Nil
 		albumID = &cleared
 	}
-	_, err := s.UpdateTrack(ctx, ownerID, trackID, MusicTrackPatch{AlbumID: albumID}, expectedRevision)
+	_, err := s.UpdateTrack(ctx, ownerID, trackID, TrackPatch{AlbumID: albumID}, expectedRevision)
 	return err
 }
 
-func artistFromListRow(row repo.ListMusicArtistsRow) MusicArtist {
-	return MusicArtist{
+func artistFromListRow(row repo.ListMusicArtistsRow) Artist {
+	return Artist{
 		ArtistID: row.ArtistID, OwnerID: row.OwnerID, DisplayName: row.DisplayName,
 		Favorite: row.Favorite != 0, Revision: row.Revision, TrackCount: row.TrackCount, AlbumCount: row.AlbumCount,
 	}
 }
 
-func artistFromDetailRow(row repo.GetMusicArtistRow) MusicArtist {
-	return MusicArtist{
+func artistFromDetailRow(row repo.GetMusicArtistRow) Artist {
+	return Artist{
 		ArtistID: row.ArtistID, OwnerID: row.OwnerID, DisplayName: row.DisplayName,
 		Favorite: row.Favorite != 0, Revision: row.Revision, TrackCount: row.TrackCount, AlbumCount: row.AlbumCount,
 	}
 }
 
-func (s *musicService) ListArtists(ctx context.Context, ownerID int32, query string, favoritesOnly bool, limit, offset int) (MusicArtistPage, error) {
+func (s *musicService) ListArtists(ctx context.Context, ownerID int32, query string, favoritesOnly bool, limit, offset int) (ArtistPage, error) {
 	limit, offset = clampMusicPage(limit, offset)
 	query = strings.TrimSpace(query)
 	rows, err := s.readQueries.ListMusicArtists(ctx, repo.ListMusicArtistsParams{
 		OwnerID: ownerID, FavoritesOnly: boolInt(favoritesOnly), Query: query, Limit: int64(limit), Offset: int64(offset),
 	})
 	if err != nil {
-		return MusicArtistPage{}, err
+		return ArtistPage{}, err
 	}
 	total, err := s.readQueries.CountMusicArtists(ctx, repo.CountMusicArtistsParams{OwnerID: ownerID, FavoritesOnly: boolInt(favoritesOnly), Query: query})
 	if err != nil {
-		return MusicArtistPage{}, err
+		return ArtistPage{}, err
 	}
-	items := make([]MusicArtist, 0, len(rows))
+	items := make([]Artist, 0, len(rows))
 	for _, row := range rows {
 		items = append(items, artistFromListRow(row))
 	}
-	return MusicArtistPage{Items: items, Total: total, Offset: offset, Limit: limit}, nil
+	return ArtistPage{Items: items, Total: total, Offset: offset, Limit: limit}, nil
 }
 
-func (s *musicService) GetArtist(ctx context.Context, ownerID int32, artistID uuid.UUID) (MusicArtist, error) {
+func (s *musicService) GetArtist(ctx context.Context, ownerID int32, artistID uuid.UUID) (Artist, error) {
 	row, err := s.readQueries.GetMusicArtist(ctx, repo.GetMusicArtistParams{ArtistID: artistID, OwnerID: ownerID})
 	if err != nil {
-		return MusicArtist{}, err
+		return Artist{}, err
 	}
 	return artistFromDetailRow(row), nil
 }
 
-func (s *musicService) UpdateArtist(ctx context.Context, ownerID int32, artistID uuid.UUID, patch MusicArtistPatch, expectedRevision int64) (MusicArtist, error) {
+func (s *musicService) UpdateArtist(ctx context.Context, ownerID int32, artistID uuid.UUID, patch ArtistPatch, expectedRevision int64) (Artist, error) {
 	current, err := s.GetArtist(ctx, ownerID, artistID)
 	if err != nil {
-		return MusicArtist{}, err
+		return Artist{}, err
 	}
 	if expectedRevision <= 0 {
 		expectedRevision = current.Revision
@@ -1412,7 +1412,7 @@ func (s *musicService) UpdateArtist(ctx context.Context, ownerID int32, artistID
 		name = strings.TrimSpace(*patch.DisplayName)
 	}
 	if name == "" {
-		return MusicArtist{}, fmt.Errorf("%w: artist name is required", ErrMusicInvalid)
+		return Artist{}, fmt.Errorf("%w: artist name is required", ErrInvalid)
 	}
 	err = s.write(ctx, func(_ *sql.Tx, q *repo.Queries) error {
 		_, updateErr := q.UpdateMusicArtist(ctx, repo.UpdateMusicArtistParams{
@@ -1420,32 +1420,32 @@ func (s *musicService) UpdateArtist(ctx context.Context, ownerID int32, artistID
 			OwnerID: ownerID, ExpectedRevision: expectedRevision,
 		})
 		if errors.Is(updateErr, sql.ErrNoRows) {
-			return ErrMusicConflict
+			return ErrConflict
 		}
 		return updateErr
 	})
 	if err != nil {
-		return MusicArtist{}, err
+		return Artist{}, err
 	}
 	return s.GetArtist(ctx, ownerID, artistID)
 }
 
-func playlistFromListRow(row repo.ListMusicPlaylistsRow) MusicPlaylist {
-	return MusicPlaylist{
+func playlistFromListRow(row repo.ListMusicPlaylistsRow) Playlist {
+	return Playlist{
 		PlaylistID: row.PlaylistID, OwnerID: row.OwnerID, Title: row.Title,
 		Description: row.Description, Revision: row.Revision, EntryCount: row.EntryCount, CoverAssetID: row.CoverAssetID,
 	}
 }
 
-func playlistFromDetailRow(row repo.GetMusicPlaylistRow) MusicPlaylist {
-	return MusicPlaylist{
+func playlistFromDetailRow(row repo.GetMusicPlaylistRow) Playlist {
+	return Playlist{
 		PlaylistID: row.PlaylistID, OwnerID: row.OwnerID, Title: row.Title,
 		Description: row.Description, Revision: row.Revision, EntryCount: row.EntryCount, CoverAssetID: row.CoverAssetID,
 	}
 }
 
-func playlistEntryFromRow(row repo.ListMusicPlaylistEntriesRow) MusicPlaylistEntry {
-	entry := MusicPlaylistEntry{
+func playlistEntryFromRow(row repo.ListMusicPlaylistEntriesRow) PlaylistEntry {
+	entry := PlaylistEntry{
 		EntryID: row.EntryID, PlaylistID: row.PlaylistID, TrackID: nullUUIDPointer(row.TrackID),
 		SavedTitle: row.SavedTitle, Position: row.Position, IdempotencyKey: row.IdempotencyKey,
 	}
@@ -1453,37 +1453,37 @@ func playlistEntryFromRow(row repo.ListMusicPlaylistEntriesRow) MusicPlaylistEnt
 	return entry
 }
 
-func (s *musicService) ListPlaylists(ctx context.Context, ownerID int32, limit, offset int) (MusicPlaylistPage, error) {
+func (s *musicService) ListPlaylists(ctx context.Context, ownerID int32, limit, offset int) (PlaylistPage, error) {
 	limit, offset = clampMusicPage(limit, offset)
 	rows, err := s.readQueries.ListMusicPlaylists(ctx, repo.ListMusicPlaylistsParams{
 		OwnerID: ownerID, Limit: int64(limit), Offset: int64(offset),
 	})
 	if err != nil {
-		return MusicPlaylistPage{}, err
+		return PlaylistPage{}, err
 	}
 	total, err := s.readQueries.CountMusicPlaylists(ctx, ownerID)
 	if err != nil {
-		return MusicPlaylistPage{}, err
+		return PlaylistPage{}, err
 	}
-	items := make([]MusicPlaylist, 0, len(rows))
+	items := make([]Playlist, 0, len(rows))
 	for _, row := range rows {
 		items = append(items, playlistFromListRow(row))
 	}
-	return MusicPlaylistPage{Items: items, Total: total, Offset: offset, Limit: limit}, nil
+	return PlaylistPage{Items: items, Total: total, Offset: offset, Limit: limit}, nil
 }
 
-func (s *musicService) GetPlaylist(ctx context.Context, ownerID int32, playlistID uuid.UUID) (MusicPlaylist, error) {
+func (s *musicService) GetPlaylist(ctx context.Context, ownerID int32, playlistID uuid.UUID) (Playlist, error) {
 	row, err := s.readQueries.GetMusicPlaylist(ctx, repo.GetMusicPlaylistParams{PlaylistID: playlistID, OwnerID: ownerID})
 	if err != nil {
-		return MusicPlaylist{}, err
+		return Playlist{}, err
 	}
 	return playlistFromDetailRow(row), nil
 }
 
-func (s *musicService) CreatePlaylist(ctx context.Context, ownerID int32, title, description string) (MusicPlaylist, error) {
+func (s *musicService) CreatePlaylist(ctx context.Context, ownerID int32, title, description string) (Playlist, error) {
 	title = strings.TrimSpace(title)
 	if title == "" {
-		return MusicPlaylist{}, fmt.Errorf("%w: playlist title is required", ErrMusicInvalid)
+		return Playlist{}, fmt.Errorf("%w: playlist title is required", ErrInvalid)
 	}
 	var playlistID uuid.UUID
 	err := s.write(ctx, func(_ *sql.Tx, q *repo.Queries) error {
@@ -1497,22 +1497,22 @@ func (s *musicService) CreatePlaylist(ctx context.Context, ownerID int32, title,
 		return nil
 	})
 	if err != nil {
-		return MusicPlaylist{}, err
+		return Playlist{}, err
 	}
 	return s.GetPlaylist(ctx, ownerID, playlistID)
 }
 
-func (s *musicService) UpdatePlaylist(ctx context.Context, ownerID int32, playlistID uuid.UUID, title, description string, expectedRevision int64) (MusicPlaylist, error) {
+func (s *musicService) UpdatePlaylist(ctx context.Context, ownerID int32, playlistID uuid.UUID, title, description string, expectedRevision int64) (Playlist, error) {
 	current, err := s.GetPlaylist(ctx, ownerID, playlistID)
 	if err != nil {
-		return MusicPlaylist{}, err
+		return Playlist{}, err
 	}
 	if expectedRevision <= 0 {
 		expectedRevision = current.Revision
 	}
 	title = strings.TrimSpace(title)
 	if title == "" {
-		return MusicPlaylist{}, fmt.Errorf("%w: playlist title is required", ErrMusicInvalid)
+		return Playlist{}, fmt.Errorf("%w: playlist title is required", ErrInvalid)
 	}
 	err = s.write(ctx, func(_ *sql.Tx, q *repo.Queries) error {
 		_, updateErr := q.UpdateMusicPlaylist(ctx, repo.UpdateMusicPlaylistParams{
@@ -1520,12 +1520,12 @@ func (s *musicService) UpdatePlaylist(ctx context.Context, ownerID int32, playli
 			OwnerID: ownerID, ExpectedRevision: expectedRevision,
 		})
 		if errors.Is(updateErr, sql.ErrNoRows) {
-			return ErrMusicConflict
+			return ErrConflict
 		}
 		return updateErr
 	})
 	if err != nil {
-		return MusicPlaylist{}, err
+		return Playlist{}, err
 	}
 	return s.GetPlaylist(ctx, ownerID, playlistID)
 }
@@ -1539,7 +1539,7 @@ func (s *musicService) DeletePlaylist(ctx context.Context, ownerID int32, playli
 	})
 }
 
-func (s *musicService) ListPlaylistEntries(ctx context.Context, ownerID int32, playlistID uuid.UUID) ([]MusicPlaylistEntry, error) {
+func (s *musicService) ListPlaylistEntries(ctx context.Context, ownerID int32, playlistID uuid.UUID) ([]PlaylistEntry, error) {
 	if _, err := s.GetPlaylist(ctx, ownerID, playlistID); err != nil {
 		return nil, err
 	}
@@ -1547,14 +1547,14 @@ func (s *musicService) ListPlaylistEntries(ctx context.Context, ownerID int32, p
 	if err != nil {
 		return nil, err
 	}
-	entries := make([]MusicPlaylistEntry, 0, len(rows))
+	entries := make([]PlaylistEntry, 0, len(rows))
 	for _, row := range rows {
 		entry := playlistEntryFromRow(row)
 		if entry.Available && entry.TrackID != nil {
 			track, trackErr := s.GetTrack(ctx, ownerID, *entry.TrackID)
 			if trackErr == nil {
 				entry.Track = &track
-			} else if errors.Is(trackErr, sql.ErrNoRows) || errors.Is(trackErr, ErrMusicNotFound) {
+			} else if errors.Is(trackErr, sql.ErrNoRows) || errors.Is(trackErr, ErrNotFound) {
 				entry.Available = false
 			} else {
 				return nil, trackErr
@@ -1565,13 +1565,13 @@ func (s *musicService) ListPlaylistEntries(ctx context.Context, ownerID int32, p
 	return entries, nil
 }
 
-func findPlaylistEntry(entries []MusicPlaylistEntry, entryID string) (MusicPlaylistEntry, error) {
+func findPlaylistEntry(entries []PlaylistEntry, entryID string) (PlaylistEntry, error) {
 	for _, entry := range entries {
 		if entry.EntryID == entryID {
 			return entry, nil
 		}
 	}
-	return MusicPlaylistEntry{}, ErrMusicNotFound
+	return PlaylistEntry{}, ErrNotFound
 }
 
 func normalizeOptionalKey(value *string) *string {
@@ -1585,13 +1585,13 @@ func normalizeOptionalKey(value *string) *string {
 	return &trimmed
 }
 
-func (s *musicService) AddPlaylistEntry(ctx context.Context, ownerID int32, playlistID, trackID uuid.UUID, idempotencyKey string, savedTitle *string, expectedRevision int64) (MusicPlaylistEntry, error) {
+func (s *musicService) AddPlaylistEntry(ctx context.Context, ownerID int32, playlistID, trackID uuid.UUID, idempotencyKey string, savedTitle *string, expectedRevision int64) (PlaylistEntry, error) {
 	playlist, err := s.GetPlaylist(ctx, ownerID, playlistID)
 	if err != nil {
-		return MusicPlaylistEntry{}, err
+		return PlaylistEntry{}, err
 	}
 	if _, err := s.GetTrack(ctx, ownerID, trackID); err != nil {
-		return MusicPlaylistEntry{}, err
+		return PlaylistEntry{}, err
 	}
 	if expectedRevision <= 0 {
 		expectedRevision = playlist.Revision
@@ -1617,7 +1617,7 @@ func (s *musicService) AddPlaylistEntry(ctx context.Context, ownerID int32, play
 			return getErr
 		}
 		if current.Revision != expectedRevision {
-			return ErrMusicConflict
+			return ErrConflict
 		}
 		if _, getErr := q.GetMusicTrack(ctx, repo.GetMusicTrackParams{TrackID: trackID, OwnerID: ownerID}); getErr != nil {
 			return getErr
@@ -1647,11 +1647,11 @@ func (s *musicService) AddPlaylistEntry(ctx context.Context, ownerID int32, play
 		return bumpMusicPlaylistRevisionTx(ctx, q, playlistID, ownerID, expectedRevision)
 	})
 	if err != nil {
-		return MusicPlaylistEntry{}, err
+		return PlaylistEntry{}, err
 	}
 	entries, err := s.ListPlaylistEntries(ctx, ownerID, playlistID)
 	if err != nil {
-		return MusicPlaylistEntry{}, err
+		return PlaylistEntry{}, err
 	}
 	return findPlaylistEntry(entries, savedEntryID)
 }
@@ -1664,13 +1664,13 @@ func bumpMusicPlaylistRevisionTx(ctx context.Context, q *repo.Queries, playlistI
 	}
 	updated, err := q.GetMusicPlaylist(ctx, repo.GetMusicPlaylistParams{PlaylistID: playlistID, OwnerID: ownerID})
 	if errors.Is(err, sql.ErrNoRows) {
-		return ErrMusicConflict
+		return ErrConflict
 	}
 	if err != nil {
 		return err
 	}
 	if updated.Revision <= expectedRevision {
-		return ErrMusicConflict
+		return ErrConflict
 	}
 	return nil
 }
@@ -1689,7 +1689,7 @@ func (s *musicService) RemovePlaylistEntry(ctx context.Context, ownerID int32, p
 			return getErr
 		}
 		if current.Revision != expectedRevision {
-			return ErrMusicConflict
+			return ErrConflict
 		}
 		entries, listErr := q.ListMusicPlaylistEntries(ctx, repo.ListMusicPlaylistEntriesParams{PlaylistID: playlistID, OwnerID: ownerID})
 		if listErr != nil {
@@ -1723,10 +1723,10 @@ func findRepoPlaylistEntry(entries []repo.ListMusicPlaylistEntriesRow, entryID s
 			return entry, nil
 		}
 	}
-	return repo.ListMusicPlaylistEntriesRow{}, ErrMusicNotFound
+	return repo.ListMusicPlaylistEntriesRow{}, ErrNotFound
 }
 
-func (s *musicService) ReorderPlaylist(ctx context.Context, ownerID int32, playlistID uuid.UUID, positions []MusicEntryPosition, expectedRevision int64) error {
+func (s *musicService) ReorderPlaylist(ctx context.Context, ownerID int32, playlistID uuid.UUID, positions []EntryPosition, expectedRevision int64) error {
 	playlist, err := s.GetPlaylist(ctx, ownerID, playlistID)
 	if err != nil {
 		return err
@@ -1740,14 +1740,14 @@ func (s *musicService) ReorderPlaylist(ctx context.Context, ownerID int32, playl
 			return getErr
 		}
 		if current.Revision != expectedRevision {
-			return ErrMusicConflict
+			return ErrConflict
 		}
 		entries, listErr := q.ListMusicPlaylistEntries(ctx, repo.ListMusicPlaylistEntriesParams{PlaylistID: playlistID, OwnerID: ownerID})
 		if listErr != nil {
 			return listErr
 		}
 		if len(entries) != len(positions) {
-			return fmt.Errorf("%w: reorder must contain every playlist entry", ErrMusicInvalid)
+			return fmt.Errorf("%w: reorder must contain every playlist entry", ErrInvalid)
 		}
 		expectedIDs := make(map[string]struct{}, len(entries))
 		for _, entry := range entries {
@@ -1756,23 +1756,23 @@ func (s *musicService) ReorderPlaylist(ctx context.Context, ownerID int32, playl
 		seenPositions := make(map[int64]struct{}, len(positions))
 		for _, requested := range positions {
 			if _, ok := expectedIDs[requested.EntryID]; !ok {
-				return fmt.Errorf("%w: reorder contains an unknown entry", ErrMusicInvalid)
+				return fmt.Errorf("%w: reorder contains an unknown entry", ErrInvalid)
 			}
 			if requested.Position < 0 || requested.Position >= int64(len(entries)) {
-				return fmt.Errorf("%w: reorder position is out of range", ErrMusicInvalid)
+				return fmt.Errorf("%w: reorder position is out of range", ErrInvalid)
 			}
 			if _, ok := seenPositions[requested.Position]; ok {
-				return fmt.Errorf("%w: reorder positions must be unique", ErrMusicInvalid)
+				return fmt.Errorf("%w: reorder positions must be unique", ErrInvalid)
 			}
 			seenPositions[requested.Position] = struct{}{}
 		}
 		if len(seenPositions) != len(entries) {
-			return fmt.Errorf("%w: reorder positions must be contiguous", ErrMusicInvalid)
+			return fmt.Errorf("%w: reorder positions must be contiguous", ErrInvalid)
 		}
 		seenIDs := make(map[string]struct{}, len(positions))
 		for _, requested := range positions {
 			if _, ok := seenIDs[requested.EntryID]; ok {
-				return fmt.Errorf("%w: reorder entries must be unique", ErrMusicInvalid)
+				return fmt.Errorf("%w: reorder entries must be unique", ErrInvalid)
 			}
 			seenIDs[requested.EntryID] = struct{}{}
 			if err := q.UpdateMusicPlaylistEntryPosition(ctx, repo.UpdateMusicPlaylistEntryPositionParams{
@@ -1835,7 +1835,7 @@ func (s *musicService) collectPlaybackItems(ctx context.Context, ownerID int32, 
 	case "album":
 		albumID, err := uuid.Parse(strings.TrimSpace(source.ID))
 		if err != nil || albumID == uuid.Nil {
-			return nil, 0, 0, fmt.Errorf("%w: album source id is invalid", ErrMusicInvalid)
+			return nil, 0, 0, fmt.Errorf("%w: album source id is invalid", ErrInvalid)
 		}
 		album, err := s.GetAlbum(ctx, ownerID, albumID)
 		if err != nil {
@@ -1852,7 +1852,7 @@ func (s *musicService) collectPlaybackItems(ctx context.Context, ownerID int32, 
 	case "playlist":
 		playlistID, err := uuid.Parse(strings.TrimSpace(source.ID))
 		if err != nil || playlistID == uuid.Nil {
-			return nil, 0, 0, fmt.Errorf("%w: playlist source id is invalid", ErrMusicInvalid)
+			return nil, 0, 0, fmt.Errorf("%w: playlist source id is invalid", ErrInvalid)
 		}
 		playlist, err := s.GetPlaylist(ctx, ownerID, playlistID)
 		if err != nil {
@@ -1873,7 +1873,7 @@ func (s *musicService) collectPlaybackItems(ctx context.Context, ownerID int32, 
 		}
 		total = int64(len(items))
 	default:
-		return nil, 0, 0, fmt.Errorf("%w: playback source kind is invalid", ErrMusicInvalid)
+		return nil, 0, 0, fmt.Errorf("%w: playback source kind is invalid", ErrInvalid)
 	}
 	if total > maxPlaybackEntries || len(items) > maxPlaybackEntries {
 		return nil, total, sourceRevision, ErrPlaybackTooLarge
@@ -1881,17 +1881,17 @@ func (s *musicService) collectPlaybackItems(ctx context.Context, ownerID int32, 
 	return items, total, sourceRevision, nil
 }
 
-func playbackSessionFromRow(row repo.MusicPlaybackSession) MusicPlaybackSession {
-	return MusicPlaybackSession{
+func playbackSessionFromRow(row repo.MusicPlaybackSession) PlaybackSession {
+	return PlaybackSession{
 		SessionID: row.SessionID, OwnerID: row.OwnerID, SourceKind: row.SourceKind,
 		SourceID: row.SourceID, SourceRevision: row.SourceRevision, Status: row.Status,
 		ExpiresAt: row.ExpiresAt.Time, TotalEntries: 0,
 	}
 }
 
-func playbackEntryFromRow(row repo.ListMusicPlaybackEntriesRow) MusicPlaybackEntry {
+func playbackEntryFromRow(row repo.ListMusicPlaybackEntriesRow) PlaybackEntry {
 	title := stringOrEmpty(row.TrackTitle)
-	return MusicPlaybackEntry{
+	return PlaybackEntry{
 		EntryID: row.EntryID, Sequence: row.Sequence, TrackID: nullUUIDPointer(row.TrackID),
 		SourceEntryID: row.SourceEntryID, SavedTitle: row.SavedTitle,
 		Available:  row.TrackID.Valid && title != "" && isActiveLifecycle(row.LifecycleState),
@@ -1900,14 +1900,14 @@ func playbackEntryFromRow(row repo.ListMusicPlaybackEntriesRow) MusicPlaybackEnt
 	}
 }
 
-func (s *musicService) CreatePlaybackSession(ctx context.Context, ownerID int32, source PlaybackSource) (MusicPlaybackSession, error) {
+func (s *musicService) CreatePlaybackSession(ctx context.Context, ownerID int32, source PlaybackSource) (PlaybackSession, error) {
 	source.Kind = strings.ToLower(strings.TrimSpace(source.Kind))
 	items, total, sourceRevision, err := s.collectPlaybackItems(ctx, ownerID, source)
 	if err != nil {
-		return MusicPlaybackSession{}, err
+		return PlaybackSession{}, err
 	}
 	if total > maxPlaybackEntries {
-		return MusicPlaybackSession{}, ErrPlaybackTooLarge
+		return PlaybackSession{}, ErrPlaybackTooLarge
 	}
 	sourceID := strings.TrimSpace(source.ID)
 	if source.Kind == "query" && sourceID == "" {
@@ -1936,37 +1936,37 @@ func (s *musicService) CreatePlaybackSession(ctx context.Context, ownerID int32,
 		return nil
 	})
 	if err != nil {
-		return MusicPlaybackSession{}, err
+		return PlaybackSession{}, err
 	}
 	result := playbackSessionFromRow(created)
 	result.TotalEntries = total
 	return result, nil
 }
 
-func (s *musicService) ListPlaybackEntries(ctx context.Context, ownerID int32, sessionID uuid.UUID, limit, offset int) (MusicPlaybackPage, error) {
+func (s *musicService) ListPlaybackEntries(ctx context.Context, ownerID int32, sessionID uuid.UUID, limit, offset int) (PlaybackPage, error) {
 	limit, offset = clampMusicPage(limit, offset)
 	session, err := s.readQueries.GetMusicPlaybackSession(ctx, repo.GetMusicPlaybackSessionParams{SessionID: sessionID, OwnerID: ownerID})
 	if err != nil {
-		return MusicPlaybackPage{}, err
+		return PlaybackPage{}, err
 	}
 	if session.Status != "active" || !session.ExpiresAt.Valid || !session.ExpiresAt.Time.After(time.Now().UTC()) {
-		return MusicPlaybackPage{}, ErrPlaybackExpired
+		return PlaybackPage{}, ErrPlaybackExpired
 	}
 	rows, err := s.readQueries.ListMusicPlaybackEntries(ctx, repo.ListMusicPlaybackEntriesParams{
 		SessionID: sessionID, OwnerID: ownerID, Limit: int64(limit), Offset: int64(offset),
 	})
 	if err != nil {
-		return MusicPlaybackPage{}, err
+		return PlaybackPage{}, err
 	}
 	total, err := s.readQueries.CountMusicPlaybackEntries(ctx, repo.CountMusicPlaybackEntriesParams{SessionID: sessionID, OwnerID: ownerID})
 	if err != nil {
-		return MusicPlaybackPage{}, err
+		return PlaybackPage{}, err
 	}
-	items := make([]MusicPlaybackEntry, 0, len(rows))
+	items := make([]PlaybackEntry, 0, len(rows))
 	for _, row := range rows {
 		items = append(items, playbackEntryFromRow(row))
 	}
-	return MusicPlaybackPage{Items: items, Total: total, Offset: offset, Limit: limit}, nil
+	return PlaybackPage{Items: items, Total: total, Offset: offset, Limit: limit}, nil
 }
 
 func (s *musicService) ExpirePlaybackSession(ctx context.Context, ownerID int32, sessionID uuid.UUID) error {
@@ -1998,7 +1998,7 @@ func (s *musicService) BackfillAll(ctx context.Context, limit int) error {
 		for _, asset := range assets {
 			asset := asset
 			if err := s.write(ctx, func(tx *sql.Tx, q *repo.Queries) error {
-				return SyncMusicTrackFromAssetTx(ctx, tx, q, asset.AssetID, asset.SpecificMetadata)
+				return SyncTrackFromAssetTx(ctx, tx, q, asset.AssetID, asset.SpecificMetadata)
 			}); err != nil {
 				return err
 			}
@@ -2009,7 +2009,7 @@ func (s *musicService) BackfillAll(ctx context.Context, limit int) error {
 
 // Explicit artwork wins; otherwise use an available embedded cover from this
 // owner's live album tracks. Reading a cover never mutates album metadata.
-func (s *musicService) resolveAlbumCover(ctx context.Context, ownerID int32, album *MusicAlbum) error {
+func (s *musicService) resolveAlbumCover(ctx context.Context, ownerID int32, album *Album) error {
 	if album.CoverAssetID != nil {
 		return nil
 	}
@@ -2024,17 +2024,17 @@ func (s *musicService) resolveAlbumCover(ctx context.Context, ownerID int32, alb
 	return nil
 }
 
-func (s *musicService) GetLyrics(ctx context.Context, ownerID int32, trackID uuid.UUID) (MusicLyrics, error) {
+func (s *musicService) GetLyrics(ctx context.Context, ownerID int32, trackID uuid.UUID) (Lyrics, error) {
 	row, err := s.readQueries.GetMusicTrackLyrics(ctx, repo.GetMusicTrackLyricsParams{TrackID: trackID, OwnerID: ownerID})
 	if err != nil {
-		return MusicLyrics{}, err
+		return Lyrics{}, err
 	}
-	return MusicLyrics{Content: row.Content, Revision: row.Revision}, nil
+	return Lyrics{Content: row.Content, Revision: row.Revision}, nil
 }
 
-func (s *musicService) UpdateLyrics(ctx context.Context, ownerID int32, trackID uuid.UUID, content string, revision int64) (MusicLyrics, error) {
+func (s *musicService) UpdateLyrics(ctx context.Context, ownerID int32, trackID uuid.UUID, content string, revision int64) (Lyrics, error) {
 	if len(content) > 65536 || revision < 0 {
-		return MusicLyrics{}, ErrMusicInvalid
+		return Lyrics{}, ErrInvalid
 	}
 	err := s.write(ctx, func(_ *sql.Tx, q *repo.Queries) error {
 		current, err := q.GetMusicTrackLyrics(ctx, repo.GetMusicTrackLyricsParams{TrackID: trackID, OwnerID: ownerID})
@@ -2042,12 +2042,12 @@ func (s *musicService) UpdateLyrics(ctx context.Context, ownerID int32, trackID 
 			return err
 		}
 		if current.Revision != revision {
-			return ErrMusicConflict
+			return ErrConflict
 		}
 		return q.UpsertMusicTrackLyrics(ctx, repo.UpsertMusicTrackLyricsParams{TrackID: trackID.String(), Content: content})
 	})
 	if err != nil {
-		return MusicLyrics{}, err
+		return Lyrics{}, err
 	}
 	return s.GetLyrics(ctx, ownerID, trackID)
 }
@@ -2087,7 +2087,7 @@ func (s *musicService) ApplyAgentPlaylistTx(ctx context.Context, tx *sql.Tx, own
 			return uuid.Nil, 0, err
 		}
 		if revision <= 0 || p.Revision != revision {
-			return uuid.Nil, 0, ErrMusicConflict
+			return uuid.Nil, 0, ErrConflict
 		}
 	}
 	// One set-based insertion preserves the supplied selection order and bounds writer work.

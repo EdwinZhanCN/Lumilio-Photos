@@ -27,7 +27,7 @@ SC4 done 2026-11-29 (#296) and completed the portable asset sidecars plan
 it changed the catalog baseline again, so `.local/dev` needs another rebuild.
 Section-SC4 full run done 2026-11-29 on the Radxa at `e292aec1` (Server gate,
 all 9 Docker E2E slices including the extended `storage-recovery` slice with
-no flaky result, and Desktop tests). Next step: **B3**.
+no flaky result, and Desktop tests). B3 done 2026-11-29 (#298). Next step: **B4**.
 Update the row of each step in the PR that lands it.
 
 Goal: every open plan lands on `dev` in the order below, then the
@@ -120,7 +120,7 @@ the plan it names.
 | SC2 | **Done 2026-11-29 (#294).** Sidecars Phase 2: outbox triggers in the baseline, commit-woken drain under `work/` | [decision](../../../.agents/decisions/2026-11-29-portable-asset-sidecars.md) | SC1 | Rebuild `.local/dev` (baseline changed) |
 | SC3 | **Done 2026-11-29 (#295).** Sidecars Phase 3: read when an asset is created; the Phase 0 test is inverted. Also fixed OCR index scheduling: later Assets' text was not indexed after the first pass (postmortem 0006) | [decision](../../../.agents/decisions/2026-11-29-portable-asset-sidecars.md) | SC2 | Rebuild `.local/dev` (baseline changed); release note: OCR fix under Fixed |
 | SC4 | **Done 2026-11-29 (#296).** Sidecars Phases 4–5: lifecycle integration; copy, docs, and the superseding decision | [decision](../../../.agents/decisions/2026-11-29-portable-asset-sidecars.md) | SC3 | User-visible: release notes and adopt/open disclosures |
-| B3 | `music`, `species` | [server-structure.md](server-structure.md) | SC4 | Capability moves start once the storage code is settled |
+| B3 | **Done 2026-11-29 (#298).** `music`, `species` | [server-structure.md](server-structure.md) | SC4 | Capability moves start once the storage code is settled |
 | B4 | `auth` | [server-structure.md](server-structure.md) | B3 | |
 | B5 | `system`, `lumen` | [server-structure.md](server-structure.md) | B4 | |
 | B6 | `places`, `people` | [server-structure.md](server-structure.md) | B5 | Moves the face code RA3 fixed |

@@ -1,4 +1,4 @@
-package service
+package species
 
 import (
 	"io"
@@ -45,7 +45,7 @@ func TestINaturalistSpeciesReferenceFetchesWikiAndReferenceImage(t *testing.T) {
 	})}
 
 	service := newINaturalistSpeciesReferenceService("https://inat.test", client)
-	ref, err := service.FetchReference(t.Context(), SpeciesReferenceQuery{
+	ref, err := service.FetchReference(t.Context(), ReferenceQuery{
 		ScientificName: "Rucervus duvaucelii",
 		CommonName:     "Barasingha",
 		Locale:         "zh",
@@ -90,7 +90,7 @@ func TestINaturalistSpeciesReferenceFallsBackToCommonName(t *testing.T) {
 	})}
 
 	service := newINaturalistSpeciesReferenceService("https://inat.test", client)
-	ref, err := service.FetchReference(t.Context(), SpeciesReferenceQuery{
+	ref, err := service.FetchReference(t.Context(), ReferenceQuery{
 		ScientificName: "Missing scientific name",
 		CommonName:     "Eastern Gray Squirrel",
 	})

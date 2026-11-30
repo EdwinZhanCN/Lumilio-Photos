@@ -39,8 +39,10 @@ import (
 	"server/internal/ingest/queue"
 	"server/internal/ingest/sourcing"
 	"server/internal/media/imaging"
+	"server/internal/music"
 	"server/internal/search/bleveocr"
 	"server/internal/service"
+	"server/internal/species"
 	"server/internal/storage"
 	"server/internal/storage/access"
 	"server/internal/storage/artifact"
@@ -526,7 +528,7 @@ func run(
 		return fmt.Errorf("initialize asset service: %w", err)
 	}
 	locationService := service.NewLocationService(queries, database.Writer, database.Reader)
-	speciesReferenceService := service.NewSpeciesReferenceService()
+	speciesReferenceService := species.NewReferenceService()
 	indexingService := service.NewAssetIndexingService(queries, settingsService, lumenService, database.Writer, database.Reader, indexingLogger, repoAuditProvider, repositoryFiles)
 	stackService := service.NewStackService(queries, database.Writer, database.Reader, appLogger.Named("stack"), repoAuditProvider)
 	duplicateService := service.NewDuplicateService(queries, database.Writer, appLogger.Named("duplicate"), assetService)
@@ -546,7 +548,7 @@ func run(
 		return fmt.Errorf("initialize auth rate limiter: %w", err)
 	}
 	albumService := service.NewAlbumService(queries)
-	musicService := service.NewMusicService(queries, database.ReaderQueries, database.Writer)
+	musicService := music.New(queries, database.ReaderQueries, database.Writer)
 	go func() {
 		if err := musicService.BackfillAll(ctx, 500); err != nil {
 			appLogger.Warn("music catalog backfill failed", zap.String("operation", "music.backfill"), zap.Error(err))

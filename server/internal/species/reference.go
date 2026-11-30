@@ -1,4 +1,4 @@
-package service
+package species
 
 import (
 	"context"
@@ -20,19 +20,19 @@ const (
 )
 
 var (
-	ErrSpeciesReferenceNotFound = errors.New("species reference not found")
-	errSpeciesReferenceNoQuery  = errors.New("scientific_name or common_name is required")
-	htmlTagPattern              = regexp.MustCompile(`<[^>]+>`)
-	iNaturalistLocalePattern    = regexp.MustCompile(`^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$`)
+	ErrReferenceNotFound       = errors.New("species reference not found")
+	errSpeciesReferenceNoQuery = errors.New("scientific_name or common_name is required")
+	htmlTagPattern             = regexp.MustCompile(`<[^>]+>`)
+	iNaturalistLocalePattern   = regexp.MustCompile(`^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$`)
 )
 
-type SpeciesReferenceQuery struct {
+type ReferenceQuery struct {
 	ScientificName string
 	CommonName     string
 	Locale         string
 }
 
-type SpeciesReference struct {
+type Reference struct {
 	Provider         string
 	Query            string
 	TaxonID          int
@@ -47,8 +47,8 @@ type SpeciesReference struct {
 	ImageSourceURL   string
 }
 
-type SpeciesReferenceService interface {
-	FetchReference(ctx context.Context, query SpeciesReferenceQuery) (*SpeciesReference, error)
+type ReferenceService interface {
+	FetchReference(ctx context.Context, query ReferenceQuery) (*Reference, error)
 }
 
 type iNaturalistSpeciesReferenceService struct {
@@ -56,14 +56,14 @@ type iNaturalistSpeciesReferenceService struct {
 	httpClient *http.Client
 }
 
-func NewSpeciesReferenceService() SpeciesReferenceService {
+func NewReferenceService() ReferenceService {
 	return newINaturalistSpeciesReferenceService(
 		defaultINaturalistAPIBaseURL,
 		&http.Client{Timeout: 8 * time.Second},
 	)
 }
 
-func newINaturalistSpeciesReferenceService(baseURL string, httpClient *http.Client) SpeciesReferenceService {
+func newINaturalistSpeciesReferenceService(baseURL string, httpClient *http.Client) ReferenceService {
 	if httpClient == nil {
 		httpClient = &http.Client{Timeout: 8 * time.Second}
 	}
@@ -74,7 +74,7 @@ func newINaturalistSpeciesReferenceService(baseURL string, httpClient *http.Clie
 	}
 }
 
-func (s *iNaturalistSpeciesReferenceService) FetchReference(ctx context.Context, query SpeciesReferenceQuery) (*SpeciesReference, error) {
+func (s *iNaturalistSpeciesReferenceService) FetchReference(ctx context.Context, query ReferenceQuery) (*Reference, error) {
 	candidates := referenceQueryCandidates(query)
 	if len(candidates) == 0 {
 		return nil, errSpeciesReferenceNoQuery
@@ -85,7 +85,7 @@ func (s *iNaturalistSpeciesReferenceService) FetchReference(ctx context.Context,
 	for _, candidate := range candidates {
 		taxonID, err := s.searchTaxonID(ctx, candidate, locale)
 		if err != nil {
-			if errors.Is(err, ErrSpeciesReferenceNotFound) {
+			if errors.Is(err, ErrReferenceNotFound) {
 				lastErr = err
 				continue
 			}
@@ -94,7 +94,7 @@ func (s *iNaturalistSpeciesReferenceService) FetchReference(ctx context.Context,
 
 		taxon, err := s.fetchTaxon(ctx, taxonID, locale)
 		if err != nil {
-			if errors.Is(err, ErrSpeciesReferenceNotFound) {
+			if errors.Is(err, ErrReferenceNotFound) {
 				lastErr = err
 				continue
 			}
@@ -114,7 +114,7 @@ func (s *iNaturalistSpeciesReferenceService) FetchReference(ctx context.Context,
 	if lastErr != nil {
 		return nil, lastErr
 	}
-	return nil, ErrSpeciesReferenceNotFound
+	return nil, ErrReferenceNotFound
 }
 
 func normalizeINaturalistLocale(raw string) string {
@@ -125,7 +125,7 @@ func normalizeINaturalistLocale(raw string) string {
 	return strings.ReplaceAll(locale, "_", "-")
 }
 
-func referenceQueryCandidates(query SpeciesReferenceQuery) []string {
+func referenceQueryCandidates(query ReferenceQuery) []string {
 	seen := map[string]struct{}{}
 	candidates := make([]string, 0, 2)
 	for _, raw := range []string{query.ScientificName, query.CommonName} {
@@ -157,7 +157,7 @@ func (s *iNaturalistSpeciesReferenceService) searchTaxonID(ctx context.Context, 
 		return 0, err
 	}
 	if len(response.Results) == 0 || response.Results[0].ID == 0 {
-		return 0, ErrSpeciesReferenceNotFound
+		return 0, ErrReferenceNotFound
 	}
 	return response.Results[0].ID, nil
 }
@@ -177,7 +177,7 @@ func (s *iNaturalistSpeciesReferenceService) fetchTaxon(ctx context.Context, tax
 		return nil, err
 	}
 	if len(response.Results) == 0 || response.Results[0].ID == 0 {
-		return nil, ErrSpeciesReferenceNotFound
+		return nil, ErrReferenceNotFound
 	}
 	return &response.Results[0], nil
 }
@@ -197,7 +197,7 @@ func (s *iNaturalistSpeciesReferenceService) getJSON(ctx context.Context, path s
 	defer resp.Body.Close()
 
 	if resp.StatusCode == http.StatusNotFound {
-		return ErrSpeciesReferenceNotFound
+		return ErrReferenceNotFound
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return fmt.Errorf("iNaturalist API returned status %d", resp.StatusCode)
@@ -240,10 +240,10 @@ type iNaturalistPhoto struct {
 	LicenseCode     string `json:"license_code"`
 }
 
-func (t iNaturalistTaxon) toSpeciesReference(query string) *SpeciesReference {
+func (t iNaturalistTaxon) toSpeciesReference(query string) *Reference {
 	photo := t.bestPhoto()
 
-	ref := &SpeciesReference{
+	ref := &Reference{
 		Provider:         speciesReferenceProviderINaturalist,
 		Query:            query,
 		TaxonID:          t.ID,

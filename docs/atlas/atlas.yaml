@@ -143,22 +143,46 @@ groups:
       pinned widgets, prompt injection of library context, and the tools the
       model may call over the catalog.
 
+  # Business capabilities (server-structure plan): one group per capability
+  # package, with a declared, acyclic graph between them. The service group
+  # is the remainder until B8 deletes it.
+  - id: music
+    title: Music
+    side: server
+    match: [server/internal/music/**]
+    uses: [foundation, catalog]
+    summary: >-
+      The owner-scoped Music projection over audio Assets: tracks, releases,
+      artists, field-level corrections, playlists, lyrics, and bounded
+      playback snapshots, plus the transaction-scoped track sync the metadata
+      commit calls.
+
+  - id: species
+    title: Species
+    side: server
+    match: [server/internal/species/**]
+    uses: [foundation, catalog]
+    summary: >-
+      Computed species predictions of an Asset, their transaction-scoped
+      writer for the commit coordinator, and the iNaturalist reference shown
+      beside a species.
+
   - id: service
     title: Services
     side: server
     match:
       - server/internal/service
-    uses: [foundation, media, catalog, work, domain, storage, agent]
+    uses: [foundation, media, catalog, work, domain, storage, agent, music]
     summary: >-
-      Business logic behind the HTTP API: authentication and MFA, assets,
-      albums, people, music, settings, setup, search orchestration, cloud
-      import planning, and ML adapters.
+      Business logic behind the HTTP API not yet moved into a capability
+      package: authentication and MFA, assets, albums, people, places,
+      settings, setup, search orchestration, and ML adapters.
 
   - id: ingest
     title: Ingest and execution
     side: server
     match: [server/internal/ingest/**]
-    uses: [foundation, media, catalog, work, domain, storage, service]
+    uses: [foundation, media, catalog, work, domain, storage, species, service]
     summary: >-
       Everything that moves bytes and background results into the catalog:
       staged sourcing for upload and cloud import, the River workers and
@@ -169,7 +193,7 @@ groups:
     title: HTTP API
     side: server
     match: [server/internal/api/**]
-    uses: [foundation, media, catalog, work, domain, storage, agent, service, ingest]
+    uses: [foundation, media, catalog, work, domain, storage, agent, music, species, service, ingest]
     summary: >-
       The transport edge: router and auth boundaries, handlers, DTOs, RFC 9457
       Problem responses, rate limiting, request-origin policy, and the
@@ -182,7 +206,7 @@ groups:
       - server
       - server/app
       - server/cmd
-    uses: [foundation, media, catalog, work, domain, storage, agent, service, ingest, http]
+    uses: [foundation, media, catalog, work, domain, storage, agent, music, species, service, ingest, http]
     summary: >-
       Process composition: the CLI entry point, the Docker entrypoint, and
       server/app, the only place that wires every subsystem together and owns

@@ -1,4 +1,4 @@
-package service
+package music
 
 import (
 	"context"
@@ -32,7 +32,7 @@ func musicTestCatalog(t *testing.T) (*catalog.DB, *musicService, uuid.UUID) {
  INSERT INTO storage_locations (storage_location_id, name, path, kind, created_at, updated_at) VALUES (?, 'Root', '/music', 'default', 1, 1);
  INSERT INTO repositories (repo_id, name, path, created_at, updated_at, default_owner_id, role, storage_location_id, path_case, path_normalization) VALUES (?, 'Music', '/music/library', 1, 1, 1, 'primary', ?, 'sensitive', 'none');`, storageLocationID, repositoryID, storageLocationID)
 	require.NoError(t, err)
-	return catalog, NewMusicService(catalog.Queries, catalog.Queries, catalog.Writer).(*musicService), repositoryID
+	return catalog, New(catalog.Queries, catalog.Queries, catalog.Writer).(*musicService), repositoryID
 }
 
 func seedMusicTrack(t *testing.T, catalog *catalog.DB, service *musicService, repositoryID uuid.UUID, metadata string) uuid.UUID {
@@ -42,7 +42,7 @@ func seedMusicTrack(t *testing.T, catalog *catalog.DB, service *musicService, re
 	_, err := testutil.InsertAssetOccurrence(ctx, catalog.SQL, testutil.AssetOccurrenceParams{AssetID: id, RepositoryID: repositoryID, OwnerID: 1, AssetType: "AUDIO", Filename: id.String() + ".mp3", MIMEType: "audio/mpeg", FileSize: 100})
 	require.NoError(t, err)
 	require.NoError(t, service.write(ctx, func(tx *sql.Tx, q *repo.Queries) error {
-		return SyncMusicTrackFromAssetTx(ctx, tx, q, id, dbtypes.SpecificMetadata(metadata))
+		return SyncTrackFromAssetTx(ctx, tx, q, id, dbtypes.SpecificMetadata(metadata))
 	}))
 	return id
 }
@@ -58,7 +58,7 @@ func TestMusicLocalFavoritesAndLyricsRespectOwnerAndRevision(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, album.Artists)
 	favorite := true
-	album, err = service.UpdateAlbum(ctx, 1, album.AlbumID, MusicAlbumPatch{Favorite: &favorite}, album.Revision)
+	album, err = service.UpdateAlbum(ctx, 1, album.AlbumID, AlbumPatch{Favorite: &favorite}, album.Revision)
 	require.NoError(t, err)
 	require.True(t, album.Favorite)
 	favorites, err := service.ListAlbums(ctx, 1, "", true, 20, 0)
@@ -68,11 +68,11 @@ func TestMusicLocalFavoritesAndLyricsRespectOwnerAndRevision(t *testing.T) {
 	other, err := service.ListAlbums(ctx, 2, "", true, 20, 0)
 	require.NoError(t, err)
 	require.Zero(t, other.Total)
-	_, err = service.UpdateAlbum(ctx, 2, album.AlbumID, MusicAlbumPatch{Favorite: &favorite}, album.Revision)
+	_, err = service.UpdateAlbum(ctx, 2, album.AlbumID, AlbumPatch{Favorite: &favorite}, album.Revision)
 	require.ErrorIs(t, err, sql.ErrNoRows)
 	artist, err := service.GetArtist(ctx, 1, album.Artists[0].ArtistID)
 	require.NoError(t, err)
-	artist, err = service.UpdateArtist(ctx, 1, artist.ArtistID, MusicArtistPatch{Favorite: &favorite}, artist.Revision)
+	artist, err = service.UpdateArtist(ctx, 1, artist.ArtistID, ArtistPatch{Favorite: &favorite}, artist.Revision)
 	require.NoError(t, err)
 	require.True(t, artist.Favorite)
 	artists, err := service.ListArtists(ctx, 1, "", true, 20, 0)
@@ -80,12 +80,12 @@ func TestMusicLocalFavoritesAndLyricsRespectOwnerAndRevision(t *testing.T) {
 	require.EqualValues(t, 1, artists.Total)
 	lyrics, err := service.GetLyrics(ctx, 1, id)
 	require.NoError(t, err)
-	require.Equal(t, MusicLyrics{}, lyrics)
+	require.Equal(t, Lyrics{}, lyrics)
 	lyrics, err = service.UpdateLyrics(ctx, 1, id, "Line one\n第二行", 0)
 	require.NoError(t, err)
 	require.EqualValues(t, 1, lyrics.Revision)
 	_, err = service.UpdateLyrics(ctx, 1, id, "stale", 0)
-	require.ErrorIs(t, err, ErrMusicConflict)
+	require.ErrorIs(t, err, ErrConflict)
 	_, err = service.GetLyrics(ctx, 2, id)
 	require.ErrorIs(t, err, sql.ErrNoRows)
 	_, err = service.UpdateLyrics(ctx, 2, id, "other owner", 1)
@@ -140,7 +140,7 @@ func TestMusicAutomaticCoverRemainsDerivedWhenEditingAlbum(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, &id, album.CoverAssetID)
 	title := "Renamed release"
-	_, err = service.UpdateAlbum(ctx, 1, album.AlbumID, MusicAlbumPatch{Title: &title}, album.Revision)
+	_, err = service.UpdateAlbum(ctx, 1, album.AlbumID, AlbumPatch{Title: &title}, album.Revision)
 	require.NoError(t, err)
 	var manualCover sql.NullString
 	require.NoError(t, catalog.SQL.QueryRowContext(ctx, `SELECT cover_asset_id FROM music_albums WHERE album_id = ?`, album.AlbumID).Scan(&manualCover))
