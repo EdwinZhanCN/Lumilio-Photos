@@ -10,10 +10,12 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/dto"
+	"server/internal/catalog"
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/service"
+	"server/internal/work/pipeline"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -443,11 +445,17 @@ func (h *AlbumHandler) UpdateAlbum(c *gin.Context) {
 		updateParams.CoverAssetID = uuid.NullUUID{UUID: coverAssetUUID, Valid: true}
 	}
 
-	updatedAlbum, err := h.queries.UpdateAlbum(c.Request.Context(), updateParams)
+	ctx := c.Request.Context()
+	demotedFromBio := existingAlbum.AlbumType == repo.AlbumTypeBio && updateParams.AlbumType != repo.AlbumTypeBio
+	promotedToBio := existingAlbum.AlbumType != repo.AlbumTypeBio && updateParams.AlbumType == repo.AlbumTypeBio
+	updatedAlbum, err := catalog.UpdateAlbumWithBioCleanup(ctx, h.writer, h.queries, updateParams, demotedFromBio)
 	if err != nil {
 		log.Printf("Failed to update album %d: %v", albumID, err)
 		api.WriteProblem(c, api.Internal(err))
 		return
+	}
+	if promotedToBio {
+		enqueueMissingBioClipForAlbum(ctx, h.queries, h.writer, h.settingsService, h.runtimeChecker, updatedAlbum)
 	}
 
 	// Get asset count for the updated album
@@ -489,11 +497,17 @@ func (h *AlbumHandler) DeleteAlbum(c *gin.Context) {
 		return
 	}
 
-	if _, ok := h.getAuthorizedAlbum(c, int32(albumID), "Authentication required to delete this album", "You don't have permission to delete this album"); !ok {
+	album, ok := h.getAuthorizedAlbum(c, int32(albumID), "Authentication required to delete this album", "You don't have permission to delete this album")
+	if !ok {
 		return
 	}
 
-	err = (*h.albumService).DeleteAlbum(c.Request.Context(), int32(albumID))
+	ctx := c.Request.Context()
+	if h.writer != nil {
+		err = catalog.DeleteAlbumWithBioCleanup(ctx, h.writer, album.AlbumID, album.AlbumType == repo.AlbumTypeBio)
+	} else {
+		err = (*h.albumService).DeleteAlbum(ctx, int32(albumID))
+	}
 	if err != nil {
 		log.Printf("Failed to delete album %d: %v", albumID, err)
 		api.WriteProblem(c, api.Internal(err))
@@ -678,13 +692,10 @@ func (h *AlbumHandler) RebuildAlbumBioClip(c *gin.Context) {
 		return
 	}
 
-	queued := 0
-	for _, asset := range assets {
-		if err := requestBioClipAsset(c.Request.Context(), h.writer, asset); err != nil {
-			api.WriteProblem(c, api.Internal(err))
-			return
-		}
-		queued++
+	queued, err := pipeline.RequestEnrichForAssets(c.Request.Context(), h.writer, assets)
+	if err != nil {
+		api.WriteProblem(c, api.Internal(err))
+		return
 	}
 
 	api.JSONOK(c, dto.RebuildAlbumBioClipResponseDTO{
@@ -695,20 +706,7 @@ func (h *AlbumHandler) RebuildAlbumBioClip(c *gin.Context) {
 }
 
 func (h *AlbumHandler) enqueueBioClipForAddedAsset(ctx context.Context, album repo.Album, asset repo.Asset) {
-	if !shouldQueueBioClipForAlbumAsset(album, asset) {
-		return
-	}
-	available, err := bioClipRuntimeAvailable(ctx, h.settingsService, h.runtimeChecker)
-	if err != nil {
-		log.Printf("Failed to check BioCLIP availability for album %d asset %s: %v", album.AlbumID, asset.AssetID.String(), err)
-		return
-	}
-	if !available {
-		return
-	}
-	if err := requestBioClipAsset(ctx, h.writer, asset); err != nil {
-		log.Printf("Failed to queue BioCLIP for album %d asset %s: %v", album.AlbumID, asset.AssetID.String(), err)
-	}
+	enqueueBioClipForAddedAlbumAsset(ctx, h.writer, h.settingsService, h.runtimeChecker, album, asset)
 }
 
 // RemoveAssetFromAlbum removes an asset from an album
@@ -744,11 +742,12 @@ func (h *AlbumHandler) RemoveAssetFromAlbum(c *gin.Context) {
 		AlbumID: int32(albumID),
 	}
 
-	if _, ok := h.getAuthorizedAlbum(c, int32(albumID), "Authentication required to modify this album", "You don't have permission to modify this album"); !ok {
+	album, ok := h.getAuthorizedAlbum(c, int32(albumID), "Authentication required to modify this album", "You don't have permission to modify this album")
+	if !ok {
 		return
 	}
 
-	err = h.queries.RemoveAssetFromAlbum(c.Request.Context(), params)
+	err = catalog.RemoveAssetFromAlbumWithBioCleanup(c.Request.Context(), h.writer, h.queries, params, album.AlbumType == repo.AlbumTypeBio)
 	if err != nil {
 		log.Printf("Failed to remove asset %s from album %d: %v", assetID, albumID, err)
 		api.WriteProblem(c, api.Internal(err))

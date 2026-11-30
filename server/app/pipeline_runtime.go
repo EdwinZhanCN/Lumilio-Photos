@@ -17,7 +17,9 @@ import (
 	"github.com/riverqueue/river"
 	"go.uber.org/zap"
 
+	"server/internal/catalog"
 	"server/internal/catalog/dbtypes"
+	"server/internal/catalog/repo"
 	"server/internal/event"
 	"server/internal/ingest/commit"
 	"server/internal/ingest/processors"
@@ -97,6 +99,15 @@ func runRepositoryScanBatch(
 	return true, nil
 }
 
+type enrichmentCatalogReader struct {
+	*repo.Queries
+	db *catalog.DB
+}
+
+func (r enrichmentCatalogReader) IsAssetInBioAlbum(ctx context.Context, assetID uuid.UUID) (bool, error) {
+	return r.db.IsAssetInBioAlbum(ctx, assetID)
+}
+
 // runAssetEnrichment keeps all optional enrichment work behind the one
 // enrich_asset macro. The runner is a plain compute boundary; it has no
 // River job construction or child scheduling path.
@@ -139,6 +150,8 @@ func enrichmentStepDemand(demand execution.DemandCatalog, step queue.EnrichmentS
 	switch step {
 	case queue.EnrichmentStepPHash:
 		return demand.Demand(execution.StepEnrichComputePHash, execution.MediaPhoto)
+	case queue.EnrichmentStepBioCLIP:
+		return demand.Demand(execution.StepEnrichComputeBioClip, execution.MediaPhoto)
 	case queue.EnrichmentStepVideoFrames:
 		return demand.Demand(execution.StepEnrichComputeSemantic, execution.MediaVideo)
 	case queue.EnrichmentStepZeroShot:

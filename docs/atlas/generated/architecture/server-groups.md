@@ -36,7 +36,7 @@ flowchart TB
     n_service -->|"3"| n_storage
     n_species -->|"1"| n_catalog
     n_storage -->|"3"| n_domain
-    n_work -->|"2"| n_catalog
+    n_work -->|"4"| n_catalog
     linkStyle 2 stroke:#d9480f,stroke-width:1.5px
     classDef external stroke-dasharray:4 3
 ```
@@ -74,7 +74,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `domain` → `foundation`: 3 package import(s), declared
 - `domain` → `work`: 1 package import(s), declared
 - `http` → `agent`: 5 package import(s), declared
-- `http` → `catalog`: 3 package import(s), declared
+- `http` → `catalog`: 4 package import(s), declared
 - `http` → `domain`: 2 package import(s), declared
 - `http` → `foundation`: 10 package import(s), declared
 - `http` → `ingest`: 2 package import(s), declared
@@ -121,4 +121,4 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `storage` → `domain`: 3 package import(s), declared
 - `storage` → `foundation`: 11 package import(s), declared
 - `storage` → `media`: 3 package import(s), declared
-- `work` → `catalog`: 2 package import(s), declared
+- `work` → `catalog`: 4 package import(s), declared

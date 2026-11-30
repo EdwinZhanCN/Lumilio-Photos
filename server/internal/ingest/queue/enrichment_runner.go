@@ -74,6 +74,7 @@ type EnrichmentReader interface {
 	MLImageReader
 	GetAssetByIDAny(context.Context, uuid.UUID) (repo.Asset, error)
 	GetPreferredActiveAssetOccurrence(context.Context, uuid.UUID) (repo.ActiveAssetOccurrence, error)
+	IsAssetInBioAlbum(context.Context, uuid.UUID) (bool, error)
 }
 
 type EnrichmentInference interface {
@@ -151,7 +152,11 @@ func (r *EnrichmentRunner) Run(ctx context.Context, args jobs.EnrichAssetArgs) (
 				output.Aesthetic = semanticResult.Aesthetic
 			}
 		}
-		if cfg.BioCLIPEnabled {
+		inBioAlbum, bioCheckErr := r.Reader.IsAssetInBioAlbum(ctx, args.AssetID)
+		if bioCheckErr != nil {
+			return output, fmt.Errorf("check asset bio album membership: %w", bioCheckErr)
+		}
+		if inBioAlbum && cfg.BioCLIPEnabled {
 			var species []dbtypes.SpeciesPredictionMeta
 			speciesErr := r.executeStep(ctx, EnrichmentStepBioCLIP, func(stepCtx context.Context) error {
 				var stepErr error
@@ -162,6 +167,10 @@ func (r *EnrichmentRunner) Run(ctx context.Context, args jobs.EnrichAssetArgs) (
 				return output, speciesErr
 			}
 			output.Species = &SpeciesResult{Predictions: species}
+		} else if !inBioAlbum {
+			// BioCLIP is scoped to bio albums; clear stale predictions when a
+			// photo outside every bio album is enriched.
+			output.Species = &SpeciesResult{}
 		}
 		if cfg.OCREnabled {
 			var ocr *homenative.TextRegions

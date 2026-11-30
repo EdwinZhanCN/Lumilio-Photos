@@ -736,7 +736,7 @@ func run(
 		eventProjection: eventService, locationProjection: locationService,
 		ocrProjection: ocrIndexWriter, reindexProjection: indexingService,
 		sidecarProjection: assetsidecar.NewDrainer(database.ReaderQueries, repositoryFiles, appLogger.Named("asset_sidecars")),
-		enrichmentReader:  database.ReaderQueries, settings: settingsService,
+		enrichmentReader:  enrichmentCatalogReader{Queries: database.ReaderQueries, db: database}, settings: settingsService,
 		lumen: lumenService, classifier: classifierService, files: repositoryFiles,
 	}
 	if err := macroRuntime.register(workers); err != nil {

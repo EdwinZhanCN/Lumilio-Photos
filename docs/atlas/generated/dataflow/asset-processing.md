@@ -57,7 +57,7 @@ flowchart LR
 | analyze | exiftool and ffprobe metadata, capture time, GPS, component relations. | `go:server/app.pipelineRuntime.analyze` [`server/app/pipeline_runtime.go`](../../../../server/app/pipeline_runtime.go) |
 | derivatives | Thumbnail ladder, video frames, audio artwork (libvips, LibRaw). | `go:server/app.pipelineRuntime.derivatives` [`server/app/pipeline_runtime.go`](../../../../server/app/pipeline_runtime.go) |
 | transcode | Browser-playable video and audio renditions (ffmpeg). | `go:server/app.pipelineRuntime.transcode` [`server/app/pipeline_runtime.go`](../../../../server/app/pipeline_runtime.go) |
-| enrich | pHash, semantic embedding, BioCLIP, OCR, faces, zero-shot tags, video frames. | `go:server/app.pipelineRuntime.enrich` [`server/app/pipeline_runtime.go`](../../../../server/app/pipeline_runtime.go) |
+| enrich | pHash, semantic embedding, BioCLIP (bio albums only), OCR, faces, zero-shot tags, video frames. | `go:server/app.pipelineRuntime.enrich` [`server/app/pipeline_runtime.go`](../../../../server/app/pipeline_runtime.go) |
 | Home Native nodes | Each stage sends the encoded medium derivative; the node decodes and preprocesses it. | `go:service.LumenService` [`server/internal/service/lumen_service.go`](../../../../server/internal/service/lumen_service.go) |
 | Derived artifacts | Immutable files under the repository's .lumilio area. | `go:artifact.Store` [`server/internal/storage/artifact/store.go`](../../../../server/internal/storage/artifact/store.go) |
 | Commit coordinator |  | `go:commit.Coordinator` [`server/internal/ingest/commit/coordinator.go`](../../../../server/internal/ingest/commit/coordinator.go) |

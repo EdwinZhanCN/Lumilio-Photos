@@ -364,20 +364,7 @@ func (h *AssetHandler) AddAssetToAlbum(c *gin.Context) {
 }
 
 func (h *AssetHandler) enqueueBioClipForAddedAsset(ctx context.Context, album repo.Album, asset repo.Asset) {
-	if !shouldQueueBioClipForAlbumAsset(album, asset) {
-		return
-	}
-	available, err := bioClipRuntimeAvailable(ctx, h.settingsService, h.runtimeChecker)
-	if err != nil {
-		log.Printf("Failed to check BioCLIP availability for album %d asset %s: %v", album.AlbumID, asset.AssetID.String(), err)
-		return
-	}
-	if !available {
-		return
-	}
-	if err := requestBioClipAsset(ctx, h.writer, asset); err != nil {
-		log.Printf("Failed to queue BioCLIP for album %d asset %s: %v", album.AlbumID, asset.AssetID.String(), err)
-	}
+	enqueueBioClipForAddedAlbumAsset(ctx, h.writer, h.settingsService, h.runtimeChecker, album, asset)
 }
 
 // stringPtr returns a pointer to a string

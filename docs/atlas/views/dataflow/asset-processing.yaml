@@ -32,7 +32,7 @@ nodes:
     label: enrich
     anchor: go:server/app.pipelineRuntime.enrich
     group: Stages
-    note: pHash, semantic embedding, BioCLIP, OCR, faces, zero-shot tags, video frames.
+    note: pHash, semantic embedding, BioCLIP (bio albums only), OCR, faces, zero-shot tags, video frames.
   - id: lumen
     label: Home Native nodes
     anchor: go:service.LumenService

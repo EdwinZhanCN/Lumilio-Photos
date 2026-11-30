@@ -41,7 +41,14 @@
 // A running catalog must never be opened or copied through a host/container
 // mount by another SQLite process: VFS locking across that boundary is not
 // supported. Use the application's Online Backup, or inspect the catalog only
-// after a graceful stop ([InspectCatalog]). Named transactions and admission
-// metrics live in [server/internal/catalog/catalogtx]; generated queries in
+// after a graceful stop ([InspectCatalog]).
+//
+// Species predictions exist only for photos in a bio album.
+// [UpdateAlbumWithBioCleanup], [DeleteAlbumWithBioCleanup], and
+// [RemoveAssetFromAlbumWithBioCleanup] clear them in the same writer
+// transaction as the album change; [DB.IsAssetInBioAlbum] gates enrichment.
+//
+// Named transactions and admission metrics live in
+// [server/internal/catalog/catalogtx]; generated queries in
 // [server/internal/catalog/repo].
 package catalog
