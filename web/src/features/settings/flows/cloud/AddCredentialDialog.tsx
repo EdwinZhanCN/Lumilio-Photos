@@ -239,10 +239,6 @@ export function AddCredentialDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={t("settings.cloud.providerTitle", "Choose provider")}
-      description={t(
-        "settings.cloud.providerDescription",
-        "Choose the cloud provider to connect. More providers can be added here later.",
-      )}
     >
       {providersQuery.isError ? (
         <Alert

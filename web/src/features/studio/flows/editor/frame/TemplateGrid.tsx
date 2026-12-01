@@ -84,10 +84,10 @@ export function TemplateGrid({
                     className={cx(
                       "flex cursor-pointer flex-col gap-1 rounded-sm text-left disabled:cursor-default disabled:opacity-50",
                       "transition-[box-shadow] duration-fast ease-enter",
-                      active ? "ring-2 ring-accent ring-offset-2 ring-offset-media-panel" : "",
+                      active ? "ring-2 ring-accent ring-offset-2 ring-offset-bg" : "",
                     )}
                   >
-                    <span className="grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-sm bg-media-surround">
+                    <span className="grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-sm bg-canvas">
                       {preview ? (
                         <img
                           src={preview}

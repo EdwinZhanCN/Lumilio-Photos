@@ -7,7 +7,7 @@ export const PASSWORD_MIN_LENGTH = 10;
 export const PASSWORD_MAX_LENGTH = 72;
 
 export const USERNAME_HINT =
-  "3-32 characters, starting with a letter. Lowercase letters, numbers, dots, underscores, and hyphens are allowed.";
+  "3 to 32 lowercase letters, digits, dots, underscores or hyphens, starting with a letter.";
 export const DISPLAY_NAME_HINT =
   "Display names support multiple languages and stay under 64 characters.";
 export const PASSWORD_HINT =

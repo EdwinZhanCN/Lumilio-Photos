@@ -2,6 +2,7 @@ import { Drawer as BaseDrawer } from "@base-ui/react/drawer";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { IconButton } from "../button";
+import { edgePanelMotion, scrimMotion } from "../motion";
 import { useUiStrings } from "../strings";
 import {
   OverlayLayer,
@@ -53,12 +54,10 @@ export function Drawer({ open, onOpenChange, side = "right", title, children }: 
       }}
     >
       <BaseDrawer.Portal {...useThemeScopeProps()}>
-        <BaseDrawer.Backdrop
-          className={`fixed inset-0 bg-scrim ${layer} transition-opacity duration-slow ease-enter data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-slow-exit data-ending-style:ease-exit`}
-        />
+        <BaseDrawer.Backdrop className={`fixed inset-0 bg-scrim ${layer} ${scrimMotion}`} />
         <BaseDrawer.Viewport className={`pointer-events-none fixed inset-0 ${layer}`}>
           <BaseDrawer.Popup
-            className={`pointer-events-auto fixed ${layer} flex flex-col border-border bg-bg-raised text-fg shadow-modal outline-none transition-transform duration-slow ease-enter data-ending-style:duration-slow-exit data-ending-style:ease-exit ${sideClass[side]}`}
+            className={`pointer-events-auto fixed ${layer} flex flex-col border-border bg-bg-raised text-fg shadow-modal outline-none ${edgePanelMotion} ${sideClass[side]}`}
           >
             <OverlayLayer level={level === "lightbox" ? "lightbox" : "modal"}>
               <header className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">

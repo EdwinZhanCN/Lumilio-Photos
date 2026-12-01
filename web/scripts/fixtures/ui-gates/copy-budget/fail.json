@@ -1,0 +1,6 @@
+{
+  "settings": {
+    "healthCheckDescription": "Control how often the app pings the server for health status. Lower values update more frequently but may increase network usage.",
+    "removeWarning": "Files on disk will be preserved, with their ratings, likes and tags, which come back if you reopen this Repository. Albums, People, Events and share links live only in the catalog and do not come back."
+  }
+}

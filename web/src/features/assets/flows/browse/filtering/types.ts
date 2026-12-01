@@ -19,6 +19,8 @@ export interface FilterToolProps {
   lensOptions?: string[];
   fetchCameraModels?: () => Promise<string[]>;
   fetchLenses?: () => Promise<string[]>;
+  /** An icon-only trigger, for a phone's header row. */
+  compact?: boolean;
 }
 
 /**

@@ -100,7 +100,9 @@ export default function Albums() {
                   ? t("collections.albumDetails.bioClip.badge", "Field guide")
                   : undefined
               }
-              count={album.imageCount}
+              countLabel={t("collections.albumTile.assetCount", "{{count}} assets", {
+                count: album.imageCount ?? 0,
+              })}
             />
           ))}
         </TileGrid>

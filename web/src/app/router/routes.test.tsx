@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import {
   matchRoutes,
@@ -127,6 +128,23 @@ async function resolveRedirect(from: string, path: string, element: ReactNode) {
 }
 
 describe("retired URLs", () => {
+  beforeEach(async () => {
+    await page.viewport(1280, 800);
+  });
+
+  it("/settings is the list of sections on a phone, not a redirect", async () => {
+    await page.viewport(390, 800);
+    const screen = await render(
+      <MemoryRouter initialEntries={["/settings"]}>
+        <Routes>
+          <Route path="/settings" element={<SettingsIndexRedirect />} />
+          <Route path="*" element={<LocationProbe />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await expect.element(screen.getByRole("status")).not.toBeInTheDocument();
+  });
+
   it.each([
     ["/settings", "/settings/account"],
     ["/settings?tab=appearance", "/settings/appearance"],

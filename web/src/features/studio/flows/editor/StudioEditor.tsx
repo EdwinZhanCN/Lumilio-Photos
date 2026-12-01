@@ -45,7 +45,6 @@ import { CropOverlay } from "./crop/CropOverlay";
 import { TextOverlay } from "./text/TextOverlay";
 import { getAspectRatio } from "../../modules/crop/cropMath";
 import { displayedFrameSize } from "../../modules/rendering/coordinateSystem";
-import { ThemeScopeProvider } from "@lumilio/ui";
 import {
   estimateDepthField,
   disposeDepthPipeline,
@@ -972,13 +971,13 @@ export function StudioEditor({
 
   const activeView = panelOpen ? view : null;
 
-  // `data-theme="dark"` gives every primitive inside Studio the neutral dark
-  // token set whatever the app theme is, so colour judgement is not biased.
+  // Studio follows the app theme; the picture sits on the achromatic canvas,
+  // so colour judgement is not biased in either theme.
   return (
-    <ThemeScopeProvider theme="dark">
-      <div data-theme="dark" className="h-full min-h-0" data-screen-label="Studio Editor">
+    <>
+      <div className="h-full min-h-0" data-screen-label="Studio Editor">
         <WorkbenchPage
-          surround="surround"
+          surround="canvas"
           bar={
             <TopBar
               fileName={fileName}
@@ -1046,6 +1045,6 @@ export function StudioEditor({
           onClose={() => setExportOpen(false)}
         />
       </div>
-    </ThemeScopeProvider>
+    </>
   );
 }

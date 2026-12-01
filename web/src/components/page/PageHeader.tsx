@@ -35,7 +35,9 @@ export function PageHeader({
         <div className="flex min-w-0 items-baseline gap-2">
           <h1 className="min-w-0 truncate text-page">{title}</h1>
           {count !== undefined ? (
-            <span className="shrink-0 text-body text-fg-muted">{count.toLocaleString()}</span>
+            <span className="shrink-0 text-body text-fg-muted tabular-nums">
+              {count.toLocaleString()}
+            </span>
           ) : null}
         </div>
         {facts ? <p className="text-body text-fg-muted">{facts}</p> : null}

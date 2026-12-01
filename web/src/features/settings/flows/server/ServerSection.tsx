@@ -138,7 +138,7 @@ export default function ServerSection() {
         >
           {t(
             "auth.browserSecurity.insecureBody",
-            "Passwords, authenticator codes, session cookies, and media can be read on this network. Passkeys work on localhost or over HTTPS; remote HTTP devices must use password and TOTP.",
+            "Anyone on this network can read passwords, codes, session cookies and media. Passkeys need localhost or HTTPS; over HTTP, use a password and TOTP.",
           )}
         </Alert>
       ) : null}
@@ -147,7 +147,7 @@ export default function ServerSection() {
         label={intervalLabel}
         description={t(
           "settings.serverSettings.healthCheckDescription",
-          "Control how often the app pings the server for health status. Lower values update more frequently but may increase network usage.",
+          "How often the app checks the server. Shorter intervals use more network.",
         )}
       >
         <Group>

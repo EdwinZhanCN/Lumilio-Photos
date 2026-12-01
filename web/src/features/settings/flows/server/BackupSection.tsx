@@ -195,7 +195,7 @@ export default function BackupSection() {
         label={t("settings.serverSettings.backup.title", { defaultValue: "Database backups" })}
         description={t("settings.serverSettings.backup.description", {
           defaultValue:
-            "Automatic snapshots of the metadata database (albums, people, edits) stored in the configured backups folder. Repository media files are not included.",
+            "Automatic copies of the catalog (albums, people, edits). Media files are not included.",
         })}
       >
         <Group>

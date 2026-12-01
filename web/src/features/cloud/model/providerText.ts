@@ -17,7 +17,7 @@ export function createProviderTextResolver(t: TFunction): ProviderTextResolver {
     ),
     "cloudProvider.icloud.securityNote": t(
       "cloudProvider.icloud.securityNote",
-      "Lumilio Photos uses the password only during authentication and stores the resulting session in an isolated credential directory.",
+      "The password is used only to sign in; the session is kept in an isolated credential folder.",
     ),
     "cloudProvider.icloud.field.username": t("cloudProvider.icloud.field.username", "Apple ID"),
     "cloudProvider.icloud.field.password": t("cloudProvider.icloud.field.password", "Password"),

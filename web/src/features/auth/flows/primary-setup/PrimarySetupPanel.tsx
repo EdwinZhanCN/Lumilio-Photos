@@ -132,7 +132,7 @@ export default function PrimarySetupPanel({ variant, onCompleted }: Props) {
           <p>
             {t(
               "auth.primarySetup.adopt.body",
-              "{{name}} was found in the primary/ folder of the Default Storage Location. Adopt it to keep its identity and every file, or start fresh elsewhere. Nothing changes until you choose.",
+              "{{name}} is in the primary/ folder of the Default Storage Location. Adopt it to keep its identity and files, or start fresh elsewhere. Nothing changes yet.",
               {
                 name:
                   existing.name ||
@@ -249,7 +249,7 @@ export default function PrimarySetupPanel({ variant, onCompleted }: Props) {
         <p className="text-caption text-fg-muted">
           {t("auth.primaryRepository.storageLocationHint", {
             defaultValue:
-              "Set by server configuration. Lumilio creates the Primary Repository in this Default Storage Location's primary/ folder.",
+              "Set by the server configuration. The Primary Repository is created in its primary/ folder.",
           })}
         </p>
       </div>
@@ -307,11 +307,11 @@ function FreshElsewhere({ nativeHost }: { nativeHost: boolean }) {
         {nativeHost
           ? t(
               "auth.primarySetup.freshElsewhere.desktop",
-              "Open Settings → Storage in Lumilio Photos Desktop, choose another folder and apply it. The current folder is left untouched, and a new Primary Repository is created in the new one.",
+              "In Desktop, open Settings → Storage and choose another folder. The current folder is left as it is; the new Primary Repository is created in the new one.",
             )
           : t(
               "auth.primarySetup.freshElsewhere.server",
-              "Point storage.path in server.toml (Docker: the media volume) at another folder and restart the server. The current folder is left untouched, and a new Primary Repository is created in the new one.",
+              "Point storage.path in server.toml (Docker: the media volume) at another folder and restart. The current folder is left as it is.",
             )}
       </p>
     </section>
@@ -378,7 +378,7 @@ function blockedReviewCopy(review: SetupPrimaryReview, t: TFunction): string {
     case "nonempty_unmarked":
       return t(
         "auth.primarySetup.blocked.nonemptyUnmarked",
-        "primary/ holds files but no Repository marker. Lumilio never initializes over them. Move them out of primary/ to create a new Primary Repository here, or start fresh elsewhere.",
+        "primary/ holds files but no Repository marker, so Lumilio will not initialize there. Move the files out, or start fresh elsewhere.",
       );
     case "marker_invalid":
       return t(

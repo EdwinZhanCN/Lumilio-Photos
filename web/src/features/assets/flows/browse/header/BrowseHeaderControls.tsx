@@ -1,7 +1,9 @@
-import { ArrowUpDown, ImageUp, SquareMousePointer } from "lucide-react";
+import { ArrowUpDown, Ellipsis, ImageUp, SquareMousePointer } from "lucide-react";
 import { useMemo, useRef } from "react";
 import {
   Button,
+  IconButton,
+  mediaQueries,
   Menu,
   MenuItem,
   MenuLabel,
@@ -9,8 +11,9 @@ import {
   MenuRadioItem,
   MenuSeparator,
   SegmentedControl,
+  useMediaQuery,
 } from "@lumilio/ui";
-import { BrowseScopeSelect } from "@/features/repositories";
+import { BrowseScopeSelect, useBrowseScope } from "@/features/repositories";
 import { useI18n } from "@/lib/i18n";
 import FilterTool from "../filtering/FilterTool";
 import { useAssetSelection } from "../selection/useAssetSelection";
@@ -53,6 +56,11 @@ const toTypeValue = (type: AssetUserFilter["type"]): TypeValue =>
  * The header's quiet controls, right-aligned: the type switch, then Sort,
  * Repository scope, Filter, and Select. Scanning a Repository is not here; it
  * lives in Storage.
+ *
+ * On a phone the header keeps one row: Filter and Select become icons, and
+ * the type, the sort, the scope, and search by image move into a View menu,
+ * in that order. Wrapping the full set filled three rows above the first
+ * photograph.
  */
 export function BrowseHeaderControls({
   sortBy,
@@ -79,6 +87,127 @@ export function BrowseHeaderControls({
   const commit = (next: AssetUserFilter) =>
     onFiltersChange(stripConstrainedAssetUserFilter(next, constraint));
 
+  const setType = (next: string) => {
+    const type =
+      next === "photo"
+        ? "PHOTO"
+        : next === "video"
+          ? "VIDEO"
+          : next === "audio"
+            ? "AUDIO"
+            : undefined;
+    const { type: _previous, ...rest } = inbound;
+    commit(type ? { ...rest, type } : rest);
+  };
+  const typeOptions: { value: TypeValue; label: string }[] = [
+    { value: "all", label: t("assets.filterTool.common.all", "All") },
+    { value: "photo", label: t("assets.typeSwitch.photos", "Photos") },
+    { value: "video", label: t("assets.typeSwitch.videos", "Videos") },
+    { value: "audio", label: t("assets.typeSwitch.audio", "Audio") },
+  ];
+  const compact = useMediaQuery(mediaQueries.phone);
+  const scope = useBrowseScope();
+  const searchByImageInput = onSearchByImage ? (
+    <input
+      ref={fileInputRef}
+      type="file"
+      accept={searchByImageAccept}
+      hidden
+      tabIndex={-1}
+      aria-hidden="true"
+      onChange={(event) => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (file && isSearchByImageFile(file)) onSearchByImage(file);
+      }}
+    />
+  ) : null;
+  const selectLabel = t("assets.assetsPageHeader.selectionMode.label", { defaultValue: "Select" });
+
+  if (compact) {
+    return (
+      <>
+        <FilterTool
+          compact
+          initial={inbound}
+          onChange={commit}
+          autoApply={false}
+          lockedFields={lockedFields}
+        />
+        {!selectHidden ? (
+          <IconButton
+            label={selectLabel}
+            icon={<SquareMousePointer />}
+            tooltip={false}
+            pressed={selection.enabled}
+            onClick={() => selection.setEnabled(!selection.enabled)}
+          />
+        ) : null}
+        <Menu
+          align="end"
+          trigger={
+            <IconButton
+              label={t("assets.assetsPageHeader.view", "View")}
+              icon={<Ellipsis />}
+              tooltip={false}
+            />
+          }
+        >
+          {!typeLocked ? (
+            <>
+              <MenuLabel>{t("assets.filterTool.typeSection.title", "Type")}</MenuLabel>
+              <MenuRadioGroup<TypeValue> value={toTypeValue(inbound.type)} onValueChange={setType}>
+                {typeOptions.map((option) => (
+                  <MenuRadioItem key={option.value} value={option.value}>
+                    {option.label}
+                  </MenuRadioItem>
+                ))}
+              </MenuRadioGroup>
+              <MenuSeparator />
+            </>
+          ) : null}
+          <MenuLabel>{t("assets.assetsPageHeader.sortLabel", "Sort")}</MenuLabel>
+          <MenuRadioGroup<SortByType> value={sortBy} onValueChange={onSortByChange}>
+            <MenuRadioItem value="date_captured">
+              {t("assets.assetsPageHeader.sortByOptions.dateCaptured", "Date Captured")}
+            </MenuRadioItem>
+            <MenuRadioItem value="recently_added">
+              {t("assets.assetsPageHeader.sortByOptions.recentlyAdded", "Recently Added")}
+            </MenuRadioItem>
+          </MenuRadioGroup>
+          {!scopeHidden && scope.repositories.length > 0 ? (
+            <>
+              <MenuSeparator />
+              <MenuLabel>{t("assets.assetsPageHeader.scope.title", "Gallery scope")}</MenuLabel>
+              <MenuRadioGroup<string>
+                value={scope.browseRepositoryId || "all"}
+                onValueChange={(next) => scope.setBrowseRepositoryId(next === "all" ? null : next)}
+              >
+                <MenuRadioItem value="all">
+                  {t("navbar.repository.all", "All Repositories")}
+                </MenuRadioItem>
+                {scope.repositories.map((repository) => (
+                  <MenuRadioItem key={repository.id} value={repository.id}>
+                    {scope.getRepositoryLabel(repository)}
+                  </MenuRadioItem>
+                ))}
+              </MenuRadioGroup>
+            </>
+          ) : null}
+          {onSearchByImage ? (
+            <>
+              <MenuSeparator />
+              <MenuItem icon={<ImageUp />} onSelect={() => fileInputRef.current?.click()}>
+                {t("assets.searchByImage.entry", "Search by image…")}
+              </MenuItem>
+            </>
+          ) : null}
+        </Menu>
+        {searchByImageInput}
+      </>
+    );
+  }
+
   const sortLabel =
     sortBy === "recently_added"
       ? t("assets.assetsPageHeader.sortByOptions.recentlyAdded", "Recently Added")
@@ -91,24 +220,8 @@ export function BrowseHeaderControls({
           size="sm"
           aria-label={t("assets.filterTool.typeSection.title", "Type")}
           value={toTypeValue(inbound.type)}
-          onValueChange={(next) => {
-            const type =
-              next === "photo"
-                ? "PHOTO"
-                : next === "video"
-                  ? "VIDEO"
-                  : next === "audio"
-                    ? "AUDIO"
-                    : undefined;
-            const { type: _previous, ...rest } = inbound;
-            commit(type ? { ...rest, type } : rest);
-          }}
-          options={[
-            { value: "all", label: t("assets.filterTool.common.all", "All") },
-            { value: "photo", label: t("assets.typeSwitch.photos", "Photos") },
-            { value: "video", label: t("assets.typeSwitch.videos", "Videos") },
-            { value: "audio", label: t("assets.typeSwitch.audio", "Audio") },
-          ]}
+          onValueChange={setType}
+          options={typeOptions}
         />
       ) : null}
 
@@ -138,21 +251,7 @@ export function BrowseHeaderControls({
           </>
         ) : null}
       </Menu>
-      {onSearchByImage ? (
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept={searchByImageAccept}
-          hidden
-          tabIndex={-1}
-          aria-hidden="true"
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (file && isSearchByImageFile(file)) onSearchByImage(file);
-          }}
-        />
-      ) : null}
+      {searchByImageInput}
 
       {!scopeHidden ? <BrowseScopeSelect className="w-44" /> : null}
 
@@ -171,7 +270,7 @@ export function BrowseHeaderControls({
           leadingIcon={<SquareMousePointer />}
           onClick={() => selection.setEnabled(!selection.enabled)}
         >
-          {t("assets.assetsPageHeader.selectionMode.label", { defaultValue: "Select" })}
+          {selectLabel}
         </Button>
       ) : null}
     </>

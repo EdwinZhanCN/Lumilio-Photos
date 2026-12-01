@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 import { http, HttpResponse, worker } from "@test/msw";
 import { renderWithProviders } from "@test/render";
 import { seedSession } from "@test/session";
@@ -69,11 +70,19 @@ describe("UsersSection", () => {
       ),
     );
 
+    await page.viewport(1280, 800);
     const screen = await renderWithProviders(<UsersSection />, { router: false, auth: true });
 
     await expect.element(screen.getByRole("row", { name: "Alex" })).toBeVisible();
     await expect.element(screen.getByText(t("settings.users.neverLoggedIn")).first()).toBeVisible();
     await expect.element(screen.getByText(t("settings.users.inactive"))).toBeVisible();
+
+    // On a phone the table keeps name and role and drops the rest rather than scroll sideways.
+    await page.viewport(390, 800);
+    await expect.element(screen.getByRole("row", { name: "Alex" })).toBeVisible();
+    await expect.element(screen.getByText(t("settings.users.inactive"))).not.toBeVisible();
+    const table = screen.getByRole("table").element() as HTMLElement;
+    expect(table.parentElement!.scrollWidth).toBeLessThanOrEqual(table.parentElement!.clientWidth);
   });
 
   it("offers a retry when the users cannot be loaded", async () => {

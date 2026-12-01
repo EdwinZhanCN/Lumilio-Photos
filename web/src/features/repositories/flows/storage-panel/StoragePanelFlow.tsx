@@ -653,7 +653,7 @@ export default function StoragePanelFlow({
             label={t("storagePanel.unlinked.title", "Repositories without a Storage Location")}
             description={t(
               "storagePanel.unlinked.description",
-              "Their Storage Location is not registered here. Files are untouched; reconnecting or locating them restores access.",
+              "Their Storage Location is not registered here. Files are untouched; reconnect to restore access.",
             )}
           >
             <Group
@@ -674,10 +674,7 @@ export default function StoragePanelFlow({
           </Section>
         ) : null}
 
-        <Section
-          label={t("storagePanel.activity.label", "Activity")}
-          description={t("storagePanel.activity.description", "What changed, in plain words.")}
-        >
+        <Section label={t("storagePanel.activity.label", "Activity")}>
           <ActivityLog view={model} />
         </Section>
       </LedgerPage>
@@ -703,11 +700,11 @@ export default function StoragePanelFlow({
           lifecycleAction?.kind === "emptyTrash"
             ? t(
                 "assets.lifecycle.emptyWarning",
-                "All trashed files in this scope will be permanently deleted, including trashed copies of active assets. Other copies are kept. Assets with no remaining entry and their metadata are removed. This cannot be undone.",
+                "Every trashed file here is deleted permanently, including trashed copies of active assets. Assets left with no copy lose their metadata. This cannot be undone.",
               )
             : t(
                 "assets.lifecycle.missingWarning",
-                "Missing entries will be removed. Assets with no remaining copy and their metadata will be removed. No files are deleted. If a file returns later, it is imported as new.",
+                "Missing entries are removed, and assets left with no copy lose their metadata. No files are deleted; a file that returns later is imported as new.",
               )
         }
         confirmLabel={

@@ -218,14 +218,22 @@ const MediaViewer: React.FC<MediaViewerProps> = ({
   if (imageUrl) {
     return (
       <div className={`flex h-full w-full items-center justify-center p-6 ${className}`}>
-        {/* The wrapper shrink-wraps the image so controls anchor to the picture, not the stage. */}
-        <div className="relative inline-flex max-h-full max-w-full">
+        {/*
+          The picture is contained in the stage, never larger than the original.
+          Its place is known before it loads, so the opening flight lands
+          exactly where it will be (containedPictureBox in viewerTransition).
+        */}
+        <div className="relative flex h-full w-full items-center justify-center">
           <img
             ref={setImage}
             src={imageUrl}
             alt={asset.original_filename || t("assets.mediaViewer.asset_alt_text")}
             onLoad={(event) => onImageLoad?.(event.currentTarget)}
-            className="block max-h-full max-w-full object-contain select-none"
+            className="block h-full w-full object-contain select-none"
+            style={{
+              maxWidth: asset.width ? `${asset.width}px` : undefined,
+              maxHeight: asset.height ? `${asset.height}px` : undefined,
+            }}
           />
 
           {/* Live Photo motion video: fades in while the button is held or hovered. */}

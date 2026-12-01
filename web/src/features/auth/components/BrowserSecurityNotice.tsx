@@ -20,7 +20,7 @@ export function BrowserSecurityNotice({ className }: { className?: string }) {
     >
       {t("auth.browserSecurity.insecureBody", {
         defaultValue:
-          "Passwords, authenticator codes, session cookies, and media can be read on this network. Passkeys work on localhost or over HTTPS; remote HTTP devices must use password and TOTP.",
+          "Anyone on this network can read passwords, codes, session cookies and media. Passkeys need localhost or HTTPS; over HTTP, use a password and TOTP.",
       })}
     </Alert>
   );

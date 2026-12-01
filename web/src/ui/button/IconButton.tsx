@@ -1,6 +1,7 @@
 import { useRender } from "@base-ui/react/use-render";
 import type { ComponentPropsWithRef, MouseEvent, ReactElement, ReactNode } from "react";
 import { cx } from "../cx";
+import { pressMotion } from "../motion";
 import { Tooltip } from "../overlay/Tooltip";
 import { Spinner } from "./Spinner";
 
@@ -28,7 +29,7 @@ export interface IconButtonProps extends Omit<
 
 const base =
   "inline-flex shrink-0 items-center justify-center rounded-md border select-none cursor-pointer " +
-  "transition-[background-color,border-color,color,transform] duration-fast ease-enter " +
+  `${pressMotion} ` +
   "active:scale-[0.94] [&_svg]:size-4 [&_svg]:shrink-0 " +
   "disabled:cursor-default disabled:opacity-50 disabled:active:scale-100 aria-busy:cursor-default";
 
@@ -44,8 +45,9 @@ const onMediaClass =
   "border-transparent text-on-media hover:bg-on-media-hover aria-pressed:bg-on-media-hover";
 
 const sizeClass: Record<IconButtonSize, string> = {
-  sm: "size-7",
-  md: "size-8",
+  // A finger gets the density step up (Material's touch density): 36 and 40 px.
+  sm: "size-7 pointer-coarse:size-9",
+  md: "size-8 pointer-coarse:size-10",
   lg: "size-10",
 };
 

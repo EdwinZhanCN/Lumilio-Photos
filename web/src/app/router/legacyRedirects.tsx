@@ -1,3 +1,4 @@
+import { mediaQueries, useMediaQuery } from "@lumilio/ui";
 import type { ReactNode } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 
@@ -15,6 +16,9 @@ const settingsTabToSection: Record<string, string> = {
 /** `/settings` and the retired `/settings?tab=<tab>` resolve to a section route. */
 export function SettingsIndexRedirect(): ReactNode {
   const [searchParams] = useSearchParams();
+  // On a phone the Settings root is the list of sections (AreaNavLayout).
+  const phone = useMediaQuery(mediaQueries.phone);
+  if (phone && !searchParams.get("tab")) return null;
   const section = settingsTabToSection[searchParams.get("tab") ?? ""] ?? "account";
   const rest = new URLSearchParams(searchParams);
   rest.delete("tab");

@@ -2,6 +2,7 @@ import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import { Button, IconButton } from "../button";
+import { dialogMotion, scrimMotion } from "../motion";
 import { useUiStrings } from "../strings";
 import {
   OverlayLayer,
@@ -61,16 +62,11 @@ const sizeClass: Record<DialogSize, string> = {
   lg: "max-w-[720px]",
 };
 
-const motion =
-  "transition-[opacity,transform] duration-slow ease-enter " +
-  "data-ending-style:duration-slow-exit data-ending-style:ease-exit";
-
-const backdropClass = `fixed inset-0 bg-scrim ${motion} data-starting-style:opacity-0 data-ending-style:opacity-0`;
+const backdropClass = `fixed inset-0 bg-scrim ${scrimMotion}`;
 
 const popupClass =
   "relative flex max-h-[calc(100dvh-2rem)] w-full flex-col rounded-lg bg-bg-raised text-fg shadow-modal outline-none " +
-  `${motion} origin-center data-starting-style:scale-95 data-starting-style:opacity-0 ` +
-  "data-ending-style:scale-95 data-ending-style:opacity-0";
+  dialogMotion;
 
 /**
  * Base UI's dialog under `z-modal`. Children mount only while open; focus

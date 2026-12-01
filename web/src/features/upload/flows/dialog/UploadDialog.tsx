@@ -91,7 +91,7 @@ export default function UploadDialog() {
       title={t("upload.dialog.title", "Upload")}
       description={t(
         "upload.dialog.description",
-        "Choose the Repository and the files to send. Dropping files anywhere in the app uploads them at once to the Repository used last.",
+        "Choose a Repository and files. Files dropped anywhere in the app go to the Repository used last.",
       )}
       primaryAction={{
         label: t("upload.dialog.action", "Upload"),

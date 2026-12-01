@@ -149,7 +149,9 @@ export function EventsIndexFlow() {
                 cover={<ContactSheet frames={eventFrames(event)} />}
                 title={eventTitle(event, locale, undated)}
                 caption={caption}
-                count={event.displayable_count ?? event.media_count}
+                countLabel={t("events.assetCount", "{{count}} assets", {
+                  count: event.displayable_count ?? event.media_count ?? 0,
+                })}
               />
             );
           })}

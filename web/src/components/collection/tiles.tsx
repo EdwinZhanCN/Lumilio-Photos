@@ -9,8 +9,12 @@ export interface CoverTileProps {
   title: ReactNode;
   /** The line beneath the title (a place, an artist). */
   caption?: ReactNode;
-  /** The count, at the right end of the caption line. */
-  count?: number;
+  /**
+   * How many the collection holds, with its unit ("216 assets", "12 tracks"):
+   * a number never stands alone. At the right end of the caption line, or the
+   * caption line itself when there is no caption.
+   */
+  countLabel?: string;
   /** An `on-media` control shown over the picture on hover (Play). */
   action?: ReactNode;
   aspect?: "square" | "4/3";
@@ -28,7 +32,7 @@ export function CoverTile({
   cover,
   title,
   caption,
-  count,
+  countLabel,
   action,
   aspect = "square",
   state,
@@ -61,11 +65,11 @@ export function CoverTile({
         >
           {title}
         </Link>
-        {caption !== undefined || count !== undefined ? (
+        {caption !== undefined || countLabel !== undefined ? (
           <div className="flex items-baseline justify-between gap-2 text-caption text-fg-muted">
-            <span className="truncate">{caption}</span>
-            {count !== undefined ? (
-              <span className="shrink-0">{count.toLocaleString()}</span>
+            {caption !== undefined ? <span className="truncate">{caption}</span> : null}
+            {countLabel !== undefined ? (
+              <span className="shrink-0 tabular-nums">{countLabel}</span>
             ) : null}
           </div>
         ) : null}

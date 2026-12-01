@@ -345,12 +345,12 @@ function localizeKnownProblem(
     case "https://lumilio.org/problems/storage/volume-unqualified":
       return t(
         "apiErrors.storage.volumeUnqualified",
-        "Lumilio could not determine how this disk compares file names, or folders inside the tree follow different rules, so the Repository was not placed there. Nothing was changed.",
+        "The Repository was not placed here: Lumilio could not tell how this disk compares file names, or folders in it follow different rules. Nothing was changed.",
       );
     case "https://lumilio.org/problems/storage/name-collision":
       return t(
         "apiErrors.storage.nameCollision",
-        "This disk cannot tell some of the Repository's file names apart (they differ only by case or accent form), so the reconnect was refused before anything changed. Rename one of each pair on the original disk, or choose a disk that distinguishes them.",
+        "Reconnect was refused: this disk cannot tell some file names apart (they differ only by case or accents). Rename one of each pair, or choose another disk.",
       );
     case "https://lumilio.org/problems/storage/unsupported-filesystem":
       return t(

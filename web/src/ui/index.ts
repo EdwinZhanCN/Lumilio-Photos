@@ -4,6 +4,8 @@
  * `src/ui`. Contract: .agents/skills/lumilio-ui/SKILL.md.
  */
 export { cx, type ClassValue } from "./cx";
+export { popupMotion, dialogMotion, scrimMotion, edgePanelMotion, pressMotion } from "./motion";
+export { mediaQueries, useMediaQuery } from "./responsive";
 export { UiStringsProvider, useUiStrings, defaultUiStrings, type UiStrings } from "./strings";
 export * from "./button";
 export * from "./overlay";

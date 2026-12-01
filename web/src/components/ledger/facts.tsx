@@ -34,7 +34,7 @@ export function SpecStrip({ items, onMedia = false, className }: SpecStripProps)
           >
             {item.label}
           </dt>
-          <dd className="truncate text-body font-medium">
+          <dd className="truncate text-body font-medium tabular-nums">
             {item.value === null || item.value === undefined ? (
               <span className={onMedia ? "text-on-media-muted" : "text-fg-faint"}>—</span>
             ) : (

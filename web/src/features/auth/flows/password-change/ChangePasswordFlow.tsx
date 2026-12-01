@@ -86,8 +86,7 @@ export default function ChangePasswordFlow(): React.ReactNode {
     <EntryShell
       title={t("auth.changePassword.pageTitle", { defaultValue: "Change your password" })}
       description={t("auth.changePassword.pageSubtitle", {
-        defaultValue:
-          "After changing your password, you will be signed out and need to log in again with the new password.",
+        defaultValue: "You will be signed out, then sign in with the new password.",
       })}
     >
       <form className="flex flex-col gap-4" onSubmit={handleSubmit}>

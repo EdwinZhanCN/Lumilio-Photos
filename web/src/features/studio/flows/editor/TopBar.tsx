@@ -58,28 +58,25 @@ export function TopBar({
   };
 
   return (
-    <header className="flex h-12 items-center gap-1 border-b border-on-media-border bg-media-panel px-3 text-on-media">
+    <header className="flex h-12 items-center gap-1 border-b border-border bg-bg px-3 text-fg">
       <IconButton
-        onMedia
         label={t("common.back", { defaultValue: "Back" })}
         icon={<ArrowLeft />}
         onClick={onBack}
       />
       <div className="ml-1 flex min-w-0 flex-1 flex-col">
         <p className="truncate text-body font-medium">{fileName}</p>
-        <p className="truncate text-caption text-on-media-muted">{saveState}</p>
+        <p className="truncate text-caption text-fg-muted">{saveState}</p>
       </div>
 
       <div className="flex shrink-0 items-center gap-1">
         <IconButton
-          onMedia
           label={t("studio.editor.undo", { defaultValue: "Undo" })}
           icon={<Undo2 />}
           disabled={!canUndo}
           onClick={onUndo}
         />
         <IconButton
-          onMedia
           label={t("studio.editor.beforeHold", { defaultValue: "Hold to view before" })}
           icon={<Eye />}
           pressed={beforeActive}
@@ -99,16 +96,14 @@ export function TopBar({
           {t("studio.editor.save", { defaultValue: "Save" })}
         </Button>
         <IconButton
-          onMedia
           label={t("studio.editor.save", { defaultValue: "Save" })}
           icon={<Save />}
           pending={isSaving}
           onClick={onSave}
           className="sm:hidden"
         />
-        <span className="mx-1 hidden h-5 w-px bg-on-media-border md:block" aria-hidden />
+        <span className="mx-1 hidden h-5 w-px bg-border md:block" aria-hidden />
         <IconButton
-          onMedia
           label={t("studio.panel.info", { defaultValue: "Info" })}
           icon={<Info />}
           pressed={panelOpen && infoActive}
@@ -116,7 +111,6 @@ export function TopBar({
           className="max-md:hidden"
         />
         <IconButton
-          onMedia
           label={t("studio.panel.toggle", { defaultValue: "Panel" })}
           icon={<PanelRight />}
           pressed={panelOpen}

@@ -114,7 +114,7 @@ export default function RemoveRepositoryModal({
       })}
       description={t(
         "manage.repositories.removeSafetyWarning",
-        "Files on disk will be preserved, with their ratings, likes and tags, which come back if you reopen this Repository. Albums, People, Events and share links live only in the Lumilio catalog and do not come back.",
+        "Files, ratings, likes and tags stay on disk and return if you reopen this Repository. Albums, People, Events and share links live only in the catalog.",
       )}
       primaryAction={{
         label: t("manage.repositories.removeAction", "Remove {{name}}", {

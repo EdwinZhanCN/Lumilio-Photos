@@ -36,6 +36,7 @@
   --color-warning: var(--lm-warning);
   --color-success: var(--lm-success);
   --color-hover: var(--lm-hover);
+  --color-canvas: var(--lm-canvas);
   --color-media-black: oklch(0% 0 0);
   --color-media-surround: oklch(24% 0 0);
   --color-media-panel: oklch(14% 0 0);
@@ -81,8 +82,7 @@
 
 @theme {
   /* type: seven steps, three weights */
-  --font-sans:
-    "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --font-sans: "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --text-label: 11px;
   --text-label--line-height: 16px;
@@ -118,6 +118,27 @@
   --duration-base-exit: 120ms;
   --duration-slow: 240ms;
   --duration-slow-exit: 160ms;
+}
+
+/*
+ * On a coarse pointer a small control's hit area reaches 44 x 44 px (Apple's
+ * minimum, above WCAG 2.5.8's 24) without changing what is drawn. It uses
+ * ::before so a control's own ::after (a tab's underline) is untouched. The
+ * element must be positioned (`relative` or `absolute`); the utility does not
+ * set it, so it never overrides a caller's placement.
+ */
+@utility touch-target {
+  @media (pointer: coarse) {
+    &::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      translate: -50% -50%;
+    }
+  }
 }
 
 @utility duration-fast {
@@ -159,6 +180,8 @@
   --lm-warning: oklch(52% 0.1 75);
   --lm-success: oklch(50% 0.12 150);
   --lm-hover: oklch(22% 0.006 75 / 0.06);
+  /* The achromatic field around a picture being judged (Studio, the map of meaning). */
+  --lm-canvas: oklch(91% 0 0);
   --lm-shadow-overlay: 0 4px 16px oklch(0% 0 0 / 0.1), 0 0 0 1px oklch(0% 0 0 / 0.04);
   --lm-shadow-modal: 0 16px 48px oklch(0% 0 0 / 0.16), 0 0 0 1px oklch(0% 0 0 / 0.04);
 }
@@ -182,9 +205,16 @@
   --lm-warning: oklch(80% 0.13 82);
   --lm-success: oklch(74% 0.13 150);
   --lm-hover: oklch(93% 0.004 75 / 0.08);
+  --lm-canvas: oklch(24% 0 0);
   --lm-shadow-overlay: 0 4px 16px oklch(0% 0 0 / 0.5), 0 0 0 1px oklch(100% 0 0 / 0.06);
   --lm-shadow-modal: 0 16px 48px oklch(0% 0 0 / 0.6), 0 0 0 1px oklch(100% 0 0 / 0.06);
 }
+
+/*
+ * Tabular figures are opted into where numbers align (Group cells, counts,
+ * durations, timestamps), never set on body: Inter's tabular set also widens
+ * the hyphen, which spaced out every file and user name.
+ */
 
 /* Chinese sets body text on a 22 px line. */
 :root:lang(zh) {
@@ -198,7 +228,6 @@
     font-family: var(--font-sans);
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
-    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
 

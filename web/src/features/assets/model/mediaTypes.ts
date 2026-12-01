@@ -2,7 +2,7 @@
  * Utility functions for media type detection and classification
  */
 
-import { isPhotoMetadata, type Asset } from "@/lib/http-commons";
+import { asAudioMetadata, isPhotoMetadata, type Asset } from "@/lib/http-commons";
 
 /**
  * Determines if an asset is a video based on asset type first, with MIME fallback.
@@ -109,4 +109,25 @@ export const getAssetAriaLabel = (asset: Asset, includeDuration = true): string 
   }
 
   return label;
+};
+
+/** What an audio tile says about a track: its own title, who made it, and its format. */
+export interface AudioFacts {
+  /** The track title from its tags, else the file name without its extension. */
+  title: string;
+  /** The artist, else the album artist; absent when the file names neither. */
+  artist?: string;
+  /** The format a listener recognises ("FLAC", "MP3"), from the codec or the file name. */
+  format?: string;
+}
+
+export const getAudioFacts = (asset: Asset): AudioFacts => {
+  const metadata = asAudioMetadata(asset.type, asset.specific_metadata);
+  const fileName = asset.original_filename ?? "";
+  const extension = /\.([a-z0-9]{2,5})$/i.exec(fileName)?.[1];
+  const title = metadata?.title?.trim() || fileName.replace(/\.[^/.]+$/, "");
+  const artist = metadata?.artist?.trim() || metadata?.album_artist?.trim() || undefined;
+  const codec = metadata?.codec?.trim();
+  const format = (codec || extension)?.toUpperCase();
+  return { title, artist, format };
 };

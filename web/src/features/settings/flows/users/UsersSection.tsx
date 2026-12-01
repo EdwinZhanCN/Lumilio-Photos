@@ -46,13 +46,7 @@ export default function UsersSection() {
 
   return (
     <LedgerPage header={header}>
-      <Section
-        label={t("settings.users.listTitle", "User directory")}
-        description={t(
-          "settings.users.listHint",
-          "Select an account to review profile, role, and access settings.",
-        )}
-      >
+      <Section label={t("settings.users.listTitle", "User directory")}>
         {usersQuery.isLoading ? (
           <div className="flex flex-col gap-2" aria-busy="true">
             <Skeleton className="h-11 w-full" />
@@ -79,8 +73,12 @@ export default function UsersSection() {
               <TableRow>
                 <TableHeaderCell>{t("settings.users.nameColumn", "Name")}</TableHeaderCell>
                 <TableHeaderCell>{t("settings.users.role", "Role")}</TableHeaderCell>
-                <TableHeaderCell>{t("settings.users.status", "Status")}</TableHeaderCell>
-                <TableHeaderCell>{t("settings.users.lastSignIn", "Last sign-in")}</TableHeaderCell>
+                <TableHeaderCell hideBelow="md">
+                  {t("settings.users.status", "Status")}
+                </TableHeaderCell>
+                <TableHeaderCell hideBelow="lg">
+                  {t("settings.users.lastSignIn", "Last sign-in")}
+                </TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -113,7 +111,7 @@ export default function UsersSection() {
                         : t("settings.users.roleUser", "User")}
                     </Badge>
                   </TableCell>
-                  <TableCell>
+                  <TableCell hideBelow="md">
                     {entry.is_active ? (
                       <Badge variant="plain" icon={<Check />}>
                         {t("settings.users.active", "Active")}
@@ -124,7 +122,7 @@ export default function UsersSection() {
                       </Badge>
                     )}
                   </TableCell>
-                  <TableCell muted>
+                  <TableCell muted hideBelow="lg">
                     <Timestamp
                       value={entry.last_login}
                       absent={t("settings.users.neverLoggedIn", "Never")}

@@ -1,5 +1,6 @@
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import type { ReactElement, ReactNode } from "react";
+import { popupMotion } from "../motion";
 import { useThemeScopeProps } from "./layer";
 
 export interface TooltipProps {
@@ -30,12 +31,7 @@ export function Tooltip({
       <BaseTooltip.Portal {...useThemeScopeProps()}>
         <BaseTooltip.Positioner side={side} align={align} sideOffset={6} className="z-tooltip">
           <BaseTooltip.Popup
-            className={
-              "max-w-64 rounded-md bg-fg px-2 py-1 text-caption text-ink-fg shadow-overlay " +
-              "origin-(--transform-origin) transition-[opacity,transform] duration-base ease-enter " +
-              "data-starting-style:scale-95 data-starting-style:opacity-0 " +
-              "data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-base-exit"
-            }
+            className={`max-w-64 rounded-md bg-fg px-2 py-1 text-caption text-ink-fg shadow-overlay ${popupMotion}`}
           >
             {content}
           </BaseTooltip.Popup>

@@ -19,8 +19,8 @@ type StatusBarProps = {
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <span className="flex items-baseline gap-1.5 whitespace-nowrap text-caption">
-      <span className="text-on-media-muted">{label}</span>
-      <span className="tabular-nums text-on-media">{children}</span>
+      <span className="text-fg-muted">{label}</span>
+      <span className="tabular-nums text-fg">{children}</span>
     </span>
   );
 }
@@ -41,9 +41,9 @@ export function StatusBar({
   const { t } = useI18n();
 
   return (
-    <div className="bg-media-panel text-on-media">
+    <div className="bg-bg text-fg">
       {error ? (
-        <div className="border-t border-on-media-border px-3 py-2">
+        <div className="border-t border-border px-3 py-2">
           <Alert
             tone="danger"
             title={t("studio.editor.renderFailed", { defaultValue: "Render failed" })}
@@ -53,9 +53,9 @@ export function StatusBar({
           </Alert>
         </div>
       ) : null}
-      <footer className="flex h-8 items-center gap-4 border-t border-on-media-border px-3">
+      <footer className="flex h-8 items-center gap-4 border-t border-border px-3">
         <p
-          className="flex min-w-0 flex-1 items-center gap-2 truncate text-caption text-on-media-muted"
+          className="flex min-w-0 flex-1 items-center gap-2 truncate text-caption text-fg-muted"
           aria-live="polite"
         >
           {busy ? (
@@ -71,7 +71,6 @@ export function StatusBar({
           aria-label={t("studio.editor.zoom", { defaultValue: "Zoom" })}
         >
           <IconButton
-            onMedia
             size="sm"
             icon={<Minus />}
             label={t("studio.editor.zoomOut", { defaultValue: "Zoom out" })}
@@ -90,7 +89,6 @@ export function StatusBar({
               : `${Math.round(zoom.scale * 100)}%`}
           </Button>
           <IconButton
-            onMedia
             size="sm"
             icon={<Plus />}
             label={t("studio.editor.zoomIn", { defaultValue: "Zoom in" })}

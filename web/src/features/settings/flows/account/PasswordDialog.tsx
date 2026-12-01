@@ -20,10 +20,7 @@ export function PasswordDialog({ open, onOpenChange }: PasswordDialogProps) {
       onOpenChange={onOpenChange}
       size="sm"
       title={t("settings.account.passwordTitle", "Password")}
-      description={t(
-        "settings.account.passwordDescription",
-        "Change your account password. You will be signed out afterwards.",
-      )}
+      description={t("settings.account.passwordDescription", "You will be signed out afterwards.")}
       primaryAction={{
         label: t("settings.account.passwordContinue", "Change password"),
         pending: leaving,

@@ -18,6 +18,7 @@ export {
   type TableDensity,
   type TableAlign,
   type TableSort,
+  type TableHideBelow,
 } from "./Table";
 export { Disclosure, type DisclosureProps } from "./Disclosure";
 export { Count, type CountProps } from "./Count";

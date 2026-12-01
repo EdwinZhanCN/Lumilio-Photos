@@ -1,9 +1,18 @@
 /**
  * "Into an asset and back": the thumbnail itself grows to its place in the
  * viewer while the page falls to black, and on closing returns to its own tile.
- * One FLIP animation per open and per close, transform and opacity only.
+ * One animation per open and per close, transform, clip and opacity only.
  * Without a tile (direct URL, virtualised away) or under reduced motion it is
  * an opacity change.
+ *
+ * The tile is the one the person activated, not the first element that shows
+ * the same asset: in search an asset can sit in Best Matches and in All
+ * Results at once, and the picture must return to where it came from.
+ *
+ * The open movement starts at once from the tile's own, already loaded
+ * picture (a ghost), the way PhotoSwipe and iOS Photos do. Waiting for the
+ * full-size image would leave the page black for as long as the network takes
+ * and then jump.
  */
 
 export const VIEWER_TRANSITION_MS = 240;
@@ -20,11 +29,39 @@ export interface Box {
 /** The wall's tile for an asset, found by the `data-asset-id` attribute the gallery puts on it. */
 export function findTile(assetId: string | undefined): HTMLElement | null {
   if (!assetId || typeof document === "undefined") return null;
-  const escaped =
-    typeof CSS !== "undefined" && typeof CSS.escape === "function"
-      ? CSS.escape(assetId)
-      : assetId.replace(/"/g, '\\"');
-  return document.querySelector<HTMLElement>(`[data-asset-id="${escaped}"]`);
+  return document.querySelector<HTMLElement>(`[data-asset-id="${escapeId(assetId)}"]`);
+}
+
+let origin: { assetId: string; element: HTMLElement } | null = null;
+
+/** Records the tile the person activated to open the viewer. */
+export function rememberViewerOrigin(assetId: string, element: Element | null): void {
+  const tile = element?.closest<HTMLElement>("[data-asset-id]") ?? null;
+  origin = tile ? { assetId, element: tile } : null;
+}
+
+function escapeId(assetId: string): string {
+  return typeof CSS !== "undefined" && typeof CSS.escape === "function"
+    ? CSS.escape(assetId)
+    : assetId.replace(/"/g, '\\"');
+}
+
+/**
+ * The tile an asset's picture flies to or from: the activated tile while it
+ * still shows that asset, then the asset's tile in the activated tile's group,
+ * then the first tile anywhere.
+ */
+export function tileFor(assetId: string | undefined): HTMLElement | null {
+  if (!assetId) return null;
+  if (origin?.element.isConnected) {
+    if (origin.assetId === assetId && origin.element.dataset.assetId === assetId) {
+      return origin.element;
+    }
+    const group = origin.element.closest("[data-group-key]");
+    const scoped = group?.querySelector<HTMLElement>(`[data-asset-id="${escapeId(assetId)}"]`);
+    if (scoped) return scoped;
+  }
+  return findTile(assetId);
 }
 
 export function boxOf(element: Element): Box {
@@ -62,6 +99,129 @@ export function playOpenFade(root: HTMLElement): Animation {
     () => {},
   );
   return animation;
+}
+
+/** Where a picture of `aspect` sits when contained in `box`. */
+export function containBox(box: Box, aspect: number): Box {
+  const w = Math.min(box.w, box.h * aspect);
+  const h = w / aspect;
+  return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h };
+}
+
+/**
+ * Where the viewer draws a picture: contained in the stage, never larger than
+ * its original. The same rule as MediaViewer's image (`h-full w-full
+ * object-contain` with the original size as its maximum).
+ */
+export function containedPictureBox(
+  stage: Box,
+  aspect: number,
+  original?: { width?: number; height?: number },
+): Box {
+  const w = original?.width ? Math.min(stage.w, original.width) : stage.w;
+  const h = original?.height ? Math.min(stage.h, original.height) : stage.h;
+  return containBox(
+    { x: stage.x + (stage.w - w) / 2, y: stage.y + (stage.h - h) / 2, w, h },
+    aspect,
+  );
+}
+
+export interface OpenGhost {
+  /** Settles when the picture has arrived. */
+  arrived: Promise<void>;
+  /** Hands over to the real image: the ghost fades out and is removed. */
+  release: () => void;
+}
+
+/**
+ * The tile's own picture flies from the tile (cropped, as the wall shows it)
+ * to where the full image will be (whole), uncropping on the way. Returns null
+ * when there is nothing to fly: no tile, no loaded picture in it, no known
+ * proportions, or reduced motion.
+ */
+export function playOpenGhost(options: {
+  /** The viewer root; the ghost is placed just after it, on the same layer. */
+  root: HTMLElement;
+  /** The box the image is contained in. */
+  stage: Box;
+  tile: HTMLElement | null;
+  /** Width over height of the asset, when known. */
+  aspect: number | undefined;
+  /** The original's size: the picture is never drawn larger. */
+  original?: { width?: number; height?: number };
+  reducedMotion: boolean;
+}): OpenGhost | null {
+  const { root, stage, tile, reducedMotion } = options;
+  if (!tile || reducedMotion || !root.parentElement) return null;
+  const picture = tile.querySelector("img");
+  if (!picture || !picture.complete || picture.naturalWidth === 0) return null;
+  // The thumbnail is already turned upright; stored dimensions may not be.
+  const aspect =
+    picture.naturalHeight > 0
+      ? picture.naturalWidth / picture.naturalHeight
+      : (options.aspect ?? 1);
+  const from = boxOf(tile);
+  const to = containedPictureBox(stage, aspect, options.original);
+  if (from.w <= 0 || to.w <= 0 || to.h <= 0) return null;
+
+  const ghost = document.createElement("img");
+  ghost.src = picture.currentSrc || picture.src;
+  ghost.alt = "";
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.dataset.viewerGhost = "";
+  // Same layer as the viewer root and later in the document, so it is above it.
+  ghost.className = "pointer-events-none fixed z-lightbox select-none";
+  Object.assign(ghost.style, {
+    left: `${to.x}px`,
+    top: `${to.y}px`,
+    width: `${to.w}px`,
+    height: `${to.h}px`,
+    transformOrigin: "0 0",
+  });
+  root.parentElement.insertBefore(ghost, root.nextSibling);
+
+  // Covering scale: the whole tile is filled, and the clip crops the rest away.
+  const scale = Math.max(from.w / to.w, from.h / to.h);
+  const clipX = Math.max(0, (to.w - from.w / scale) / 2);
+  const clipY = Math.max(0, (to.h - from.h / scale) / 2);
+  const dx = from.x + from.w / 2 - (to.x + (to.w * scale) / 2);
+  const dy = from.y + from.h / 2 - (to.y + (to.h * scale) / 2);
+
+  const previousVisibility = tile.style.visibility;
+  tile.style.visibility = "hidden";
+  const flight = ghost.animate(
+    [
+      {
+        transform: `translate(${dx}px, ${dy}px) scale(${scale})`,
+        clipPath: `inset(${clipY}px ${clipX}px)`,
+      },
+      { transform: "none", clipPath: "inset(0px 0px)" },
+    ],
+    { duration: VIEWER_TRANSITION_MS, easing: EASE_ENTER, fill: "both" },
+  );
+  const arrived = flight.finished.then(
+    () => undefined,
+    () => undefined,
+  );
+  void arrived.then(() => {
+    tile.style.visibility = previousVisibility;
+  });
+
+  let released = false;
+  return {
+    arrived,
+    release: () => {
+      if (released) return;
+      released = true;
+      const out = ghost.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 120,
+        easing: EASE_EXIT,
+        fill: "both",
+      });
+      const remove = () => ghost.remove();
+      out.finished.then(remove, remove);
+    },
+  };
 }
 
 /**

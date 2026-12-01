@@ -82,11 +82,11 @@ export default function LifecycleAssetsFlow({ state }: { state: "missing" | "tra
   const irreversibleCopy = isTrash
     ? t(
         "assets.lifecycle.permanentWarning",
-        "All trashed copies of the selected assets will be permanently deleted from disk. Assets with no remaining copy and their metadata will be removed. This cannot be undone.",
+        "All trashed copies of the selected assets are deleted from disk. Assets left with no copy lose their metadata. This cannot be undone.",
       )
     : t(
         "assets.lifecycle.missingWarning",
-        "Missing entries will be removed. Assets with no remaining copy and their metadata will be removed. No files are deleted. If a file returns later, it is imported as new.",
+        "Missing entries are removed, and assets left with no copy lose their metadata. No files are deleted; a file that returns later is imported as new.",
       );
   const failedCopy = t(
     "assets.lifecycle.actionFailed",
@@ -307,7 +307,7 @@ export default function LifecycleAssetsFlow({ state }: { state: "missing" | "tra
               {isTrash
                 ? t(
                     "assets.lifecycle.emptyWarning",
-                    "All trashed files in this scope will be permanently deleted, including trashed copies of active assets. Other copies are kept. Assets with no remaining entry and their metadata are removed. This cannot be undone.",
+                    "Every trashed file here is deleted permanently, including trashed copies of active assets. Assets left with no copy lose their metadata. This cannot be undone.",
                   )
                 : irreversibleCopy}
             </>

@@ -55,8 +55,8 @@ The meter is client-side only. [recordSample](./model/transfer-meter.ts) takes a
 samples a second, [smoothRate](./model/transfer-meter.ts) averages them, [mergeSample](./model/transfer-meter.ts)
 files them into 240 buckets by progress fraction, and [estimateTimeLeft](./model/transfer-meter.ts)
 rounds the remaining time into bands and stays hidden until it has enough
-samples. [buildGraph](./model/graph.ts) draws the buckets as an SVG area; no chart
-library and no animation loop, it redraws only when a sample arrives. The
+samples. [buildGraph](./model/graph.ts) draws the buckets as an SVG area with no chart
+dependency and no animation loop; it redraws only when a sample arrives. The
 browser makes no thumbnails.
 
 The browser fingerprint mirrors backend BLAKE3 policy: full content through

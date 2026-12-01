@@ -47,7 +47,7 @@ export function Tabs({
             id={tabId(idPrefix, tab.value)}
             aria-controls={panelId(idPrefix, tab.value)}
             className={cx(
-              "relative inline-flex h-8 cursor-pointer items-center gap-1.5 text-body font-medium text-fg-muted select-none",
+              "relative inline-flex h-8 cursor-pointer items-center pointer-coarse:h-11 gap-1.5 text-body font-medium text-fg-muted select-none",
               "transition-[color] duration-fast ease-enter hover:text-fg data-active:text-fg",
               "after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-fg after:opacity-0",
               "after:transition-opacity after:duration-fast data-active:after:opacity-100",

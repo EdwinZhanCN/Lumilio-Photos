@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { popupMotion } from "../motion";
 
 export type ControlSize = "sm" | "md" | "lg";
 
@@ -38,10 +39,7 @@ export const slotIcon = "flex shrink-0 items-center text-fg-subtle [&_svg]:size-
 /** A floating list: Select and Combobox popups. */
 export const popupSurface =
   "max-h-72 min-w-(--anchor-width) overflow-y-auto rounded-lg border border-border bg-bg-raised p-1 " +
-  "text-body text-fg shadow-overlay outline-none origin-(--transform-origin) " +
-  "transition-[opacity,transform] duration-base ease-enter " +
-  "data-starting-style:scale-95 data-starting-style:opacity-0 " +
-  "data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-base-exit";
+  `text-body text-fg shadow-overlay outline-none ${popupMotion}`;
 
 export const optionItem =
   "flex h-8 cursor-default items-center gap-2 rounded-md px-2 text-body select-none outline-none " +

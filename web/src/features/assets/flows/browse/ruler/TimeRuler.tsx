@@ -31,6 +31,14 @@ interface Measure {
 
 const EMPTY_MEASURE: Measure = { sections: [], scrollHeight: 0, clientHeight: 0 };
 
+/**
+ * Where something centred on `fraction` of the rail may sit: inside the rail
+ * by half its own height at both ends, so the first year label and the
+ * position marker are never cut by the wall's top edge.
+ */
+const insetTop = (fraction: number, halfHeight: number) =>
+  `clamp(${halfHeight}px, ${fraction * 100}%, calc(100% - ${halfHeight}px))`;
+
 /** The longest hairline, in px, for the busiest month. */
 const HAIRLINE_MAX = 20;
 const HAIRLINE_MIN = 3;
@@ -214,7 +222,7 @@ export function TimeRuler({ scrollRef, groups, sortBy, histogram, contentKey }: 
         <span
           key={mark.year}
           className="absolute right-6 flex -translate-y-1/2 items-center gap-1 text-label text-fg-subtle tabular-nums"
-          style={{ top: `${mark.at * 100}%` }}
+          style={{ top: insetTop(mark.at, 8) }}
         >
           {mark.year}
           {histogram.status === "unavailable" ? <i className="block h-px w-2 bg-fg-faint" /> : null}
@@ -222,12 +230,12 @@ export function TimeRuler({ scrollRef, groups, sortBy, histogram, contentKey }: 
       ))}
       <b
         className="absolute right-0 h-0.5 w-5 -translate-y-1/2 rounded-full bg-accent"
-        style={{ top: `${Math.min(1, Math.max(0, scrollTop / maxScroll)) * 100}%` }}
+        style={{ top: insetTop(Math.min(1, Math.max(0, scrollTop / maxScroll)), 2) }}
       />
       {pointer && target?.month ? (
         <div
           className="pointer-events-none absolute right-full mr-2 flex -translate-y-1/2 flex-col rounded-md bg-bg-raised px-3 py-2 shadow-overlay"
-          style={{ top: pointer.y }}
+          style={{ top: insetTop(pointer.y / (pointer.height || 1), 28) }}
         >
           <span className="text-title whitespace-nowrap">{formatMonth(target.month)}</span>
           {target.count !== undefined ? (

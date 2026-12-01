@@ -192,13 +192,7 @@ export default function CloudSection() {
         />
       }
     >
-      <Section
-        label={t("settings.cloud.savedTitle", "Saved credentials")}
-        description={t(
-          "settings.cloud.pageDescription",
-          "Manage connected cloud providers and credentials.",
-        )}
-      >
+      <Section label={t("settings.cloud.savedTitle", "Saved credentials")}>
         {error && !confirming ? <Alert tone="danger">{error}</Alert> : null}
         {credentialsQuery.isLoading ? (
           <div className="flex flex-col gap-2" aria-busy="true">
