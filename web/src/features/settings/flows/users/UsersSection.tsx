@@ -46,13 +46,7 @@ export default function UsersSection() {
 
   return (
     <LedgerPage header={header}>
-      <Section
-        label={t("settings.users.listTitle", "User directory")}
-        description={t(
-          "settings.users.listHint",
-          "Select an account to review profile, role, and access settings.",
-        )}
-      >
+      <Section label={t("settings.users.listTitle", "User directory")}>
         {usersQuery.isLoading ? (
           <div className="flex flex-col gap-2" aria-busy="true">
             <Skeleton className="h-11 w-full" />

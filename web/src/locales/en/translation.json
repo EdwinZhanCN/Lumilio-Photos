@@ -645,7 +645,7 @@
       "error": "Failed to change password.",
       "mismatch": "Passwords must match exactly.",
       "newPassword": "New password",
-      "pageSubtitle": "After changing your password, you will be signed out and need to log in again with the new password.",
+      "pageSubtitle": "You will be signed out, then sign in with the new password.",
       "pageTitle": "Change your password",
       "passwordHint": "10-72 characters with at least one uppercase letter, one lowercase letter, and one number.",
       "submit": "Update password"
@@ -1087,7 +1087,7 @@
       "searchLabel": "Search tags",
       "searchPlaceholder": "Search tags",
       "section": "All tags",
-      "sectionSentence": "Words that describe your assets, added by you or by image analysis. Choose one to see its assets.",
+      "sectionSentence": "Words that describe your assets, added by you or by image analysis.",
       "sourceAI": "AI",
       "sourceAll": "All",
       "sourceColumn": "Source",
@@ -2429,7 +2429,6 @@
   },
   "settings": {
     "about": {
-      "legalDescription": "Review the terms and licenses that apply to this installation.",
       "legalTitle": "Legal",
       "licenseDescription": "Lumilio Photos is licensed under GNU GPL version 3.",
       "licenseTitle": "Open-source license",
@@ -2473,7 +2472,6 @@
         "enabledDescription": "A code from your authenticator app is asked for at every sign-in.",
         "enableError": "Failed to enable TOTP.",
         "enrolledPasskeys": "Passkeys",
-        "enrolledPasskeysHint": "Manage the passkey credentials registered to this account.",
         "methodLabel": "Verification method",
         "noPasskeys": "No passkeys enrolled yet",
         "notConfigured": "Not configured yet. Secure your account with TOTP.",
@@ -2504,7 +2502,7 @@
         "removeFailed": "Failed to remove passkey."
       },
       "passwordContinue": "Change password",
-      "passwordDescription": "Change your account password. You will be signed out afterwards.",
+      "passwordDescription": "You will be signed out afterwards.",
       "passwordTitle": "Password",
       "permissions": {
         "customPermission": "Custom permission",
@@ -2542,11 +2540,10 @@
       "permissionsRole": "Permissions assigned to your account by the {{role}} role.",
       "permissionsTitle": "Account Permissions",
       "profileInfo": "Profile",
-      "profileInfoHint": "Update your display name and avatar. Username and role are managed by administrators.",
+      "profileInfoHint": "Username and role are managed by administrators.",
       "removeAvatar": "Remove photo",
       "role": "Role",
       "saveError": "Failed to update profile.",
-      "securityDescription": "Manage your password, authentication methods, and sign-in factors.",
       "securityTitle": "Security",
       "username": "Username",
       "viewPermissions": "View permissions"
@@ -2637,11 +2634,9 @@
         "removed": "Cloud credential removed.",
         "verified": "Cloud credential verified."
       },
-      "pageDescription": "Manage connected cloud providers and credentials.",
       "placeholders": {
         "label": "Personal cloud account"
       },
-      "providerDescription": "Choose the cloud provider to connect. More providers can be added here later.",
       "providerFormDescription": "Enter the provider-specific credentials to connect this account.",
       "providerFormTitle": "Add {{provider}} credential",
       "providersError": "Cloud providers could not be loaded.",
@@ -2785,7 +2780,6 @@
       "inactive": "Inactive",
       "lastLogin": "Last sign-in",
       "lastSignIn": "Last sign-in",
-      "listHint": "Select an account to review profile, role, and access settings.",
       "listTitle": "User directory",
       "loadError": "Failed to load users.",
       "nameColumn": "Name",
@@ -3002,7 +2996,6 @@
       "createRepositoryPlain": "Created a Repository.",
       "createStorageLocation": "Added the Storage Location {{name}}.",
       "createStorageLocationPlain": "Added a Storage Location.",
-      "description": "What changed, in plain words.",
       "emptyTrash": "Deleted trashed files permanently.",
       "failed": "Failed",
       "label": "Activity",

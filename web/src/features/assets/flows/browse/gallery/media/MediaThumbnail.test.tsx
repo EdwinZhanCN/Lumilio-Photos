@@ -1,5 +1,6 @@
 import "@/styles/App.css";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { http, HttpResponse, worker } from "@test/msw";
 import { renderWithProviders } from "@test/render";
 import type { Asset } from "@/lib/assets/types";
 import MediaThumbnail from "./MediaThumbnail";
@@ -69,6 +70,55 @@ describe("MediaThumbnail", () => {
     await expect.element(screen.getByText("Light Chamber")).toBeVisible();
     await expect.element(screen.getByText("2:13")).toBeVisible();
     expect(document.querySelector("svg")).toBeNull();
+  });
+
+  it("sets an audio sleeve from the track's tags: title, artist, duration and format", async () => {
+    const asset: Asset = {
+      asset_id: "t",
+      original_filename: "04-cloudburst.mp3",
+      type: "AUDIO",
+      duration: 133,
+      specific_metadata: { title: "Cloudburst", artist: "Request", codec: "mp3" },
+    };
+    const screen = await renderWithProviders(tile(<MediaThumbnail asset={asset} />));
+
+    await expect.element(screen.getByText("Cloudburst")).toBeVisible();
+    await expect.element(screen.getByText("Request")).toBeVisible();
+    await expect.element(screen.getByText("MP3")).toBeVisible();
+    expect(screen.getByText("04-cloudburst").elements()).toHaveLength(0);
+  });
+
+  it("loads an audio asset's artwork and lays it over the tile, with the duration on it", async () => {
+    // A 1x1 PNG stands in for embedded album art.
+    const png = Uint8Array.from(
+      atob(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+      ),
+      (c) => c.charCodeAt(0),
+    );
+    worker.use(
+      http.get(
+        "*/art/:id",
+        () => new HttpResponse(png, { headers: { "Content-Type": "image/png" } }),
+      ),
+    );
+    const asset: Asset = {
+      asset_id: "art",
+      original_filename: "Track.flac",
+      type: "AUDIO",
+      duration: 154,
+    };
+    const screen = await renderWithProviders(
+      tile(<MediaThumbnail asset={asset} thumbnailUrl="/art/art?size=small" />),
+    );
+
+    // The picture lies over the tile's own box. Placed after the text block it
+    // sat below the clip, so the browser's lazy loading never fetched it.
+    const image = document.querySelector("img") as HTMLImageElement;
+    expect(getComputedStyle(image).position).toBe("absolute");
+    await vi.waitFor(() => expect(image.complete && image.naturalWidth > 0).toBe(true));
+    await expect.element(screen.getByText("2:34")).toBeVisible();
+    expect(screen.getByText("Track").elements()).toHaveLength(0);
   });
 
   it("insets and rings a selected tile, and reports it as pressed", async () => {

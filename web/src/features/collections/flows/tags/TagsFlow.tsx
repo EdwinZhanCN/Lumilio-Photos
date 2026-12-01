@@ -95,7 +95,7 @@ export default function Tags() {
         label={t("collections.tags.section", "All tags")}
         description={t(
           "collections.tags.sectionSentence",
-          "Words that describe your assets, added by you or by image analysis. Choose one to see its assets.",
+          "Words that describe your assets, added by you or by image analysis.",
         )}
       >
         <div className="flex flex-wrap items-center gap-3">

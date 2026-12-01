@@ -154,10 +154,6 @@ export function PasskeysDialog({ open, onOpenChange }: PasskeysDialogProps) {
       onOpenChange={onOpenChange}
       size="md"
       title={t("settings.account.mfa.enrolledPasskeys", "Passkeys")}
-      description={t(
-        "settings.account.mfa.enrolledPasskeysHint",
-        "Manage the passkey credentials registered to this account.",
-      )}
       dismissible={!busy}
       cancelLabel={t("common.close", "Close")}
       error={

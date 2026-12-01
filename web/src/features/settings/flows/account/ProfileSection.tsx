@@ -101,7 +101,7 @@ export function ProfileSection({ onViewPermissions }: ProfileSectionProps) {
       label={t("settings.account.profileInfo", "Profile")}
       description={t(
         "settings.account.profileInfoHint",
-        "Update your display name and avatar. Username and role are managed by administrators.",
+        "Username and role are managed by administrators.",
       )}
     >
       <Group>

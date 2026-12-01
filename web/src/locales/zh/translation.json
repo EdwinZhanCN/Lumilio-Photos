@@ -628,7 +628,7 @@
       "error": "修改密码失败。",
       "mismatch": "两次输入的密码必须完全一致。",
       "newPassword": "新密码",
-      "pageSubtitle": "修改密码后，您将被安全登出，并需使用新密码重新登录。",
+      "pageSubtitle": "修改后会退出登录，请用新密码重新登录。",
       "pageTitle": "修改密码",
       "passwordHint": "长度 10-72 位，且至少包含 1 个大写字母、1 个小写字母和 1 个数字。",
       "submit": "更新密码"
@@ -1068,7 +1068,7 @@
       "searchLabel": "搜索标签",
       "searchPlaceholder": "搜索标签",
       "section": "全部标签",
-      "sectionSentence": "描述你的资源的词语，由你或图像分析添加。选择一个即可查看其资源。",
+      "sectionSentence": "描述资源的词语，由你或图像分析添加。",
       "sourceAI": "AI",
       "sourceAll": "全部",
       "sourceColumn": "来源",
@@ -2350,7 +2350,6 @@
   },
   "settings": {
     "about": {
-      "legalDescription": "查看适用于当前安装的条款与许可证。",
       "legalTitle": "法律信息",
       "licenseDescription": "Lumilio Photos 依据 GNU GPL 第 3 版发布。",
       "licenseTitle": "开源许可证",
@@ -2394,7 +2393,6 @@
         "enabledDescription": "每次登录都会要求输入验证器应用中的验证码。",
         "enableError": "启用双重验证失败。",
         "enrolledPasskeys": "通行密钥",
-        "enrolledPasskeysHint": "管理此账户已注册的通行密钥凭证。",
         "methodLabel": "验证方式",
         "noPasskeys": "尚未注册通行密钥",
         "notConfigured": "尚未配置。使用 TOTP 保护你的账户安全。",
@@ -2425,7 +2423,7 @@
         "removeFailed": "移除通行密钥失败。"
       },
       "passwordContinue": "更改密码",
-      "passwordDescription": "修改你的账户密码。修改后需重新登录。",
+      "passwordDescription": "修改后需要重新登录。",
       "passwordTitle": "密码",
       "permissions": {
         "customPermission": "自定义权限",
@@ -2463,11 +2461,10 @@
       "permissionsRole": "{{role}} 角色授予你账户的权限。",
       "permissionsTitle": "账户权限",
       "profileInfo": "个人资料",
-      "profileInfoHint": "更新你的显示名称和头像。用户名和角色由管理员管理。",
+      "profileInfoHint": "用户名和角色由管理员管理。",
       "removeAvatar": "移除照片",
       "role": "角色",
       "saveError": "更新个人资料失败。",
-      "securityDescription": "管理你的密码、认证方式和登录验证因子。",
       "securityTitle": "安全设置",
       "username": "用户名",
       "viewPermissions": "查看权限"
@@ -2558,11 +2555,9 @@
         "removed": "云凭证已移除。",
         "verified": "云凭证已验证。"
       },
-      "pageDescription": "管理已连接的云服务提供方和凭证。",
       "placeholders": {
         "label": "个人云账号"
       },
-      "providerDescription": "选择要连接的云服务。之后新增其他 provider 时也会从这里进入。",
       "providerFormDescription": "输入该 provider 需要的认证信息来连接账号。",
       "providerFormTitle": "添加 {{provider}} 凭证",
       "providersError": "无法加载云服务商。",
@@ -2706,7 +2701,6 @@
       "inactive": "非活跃",
       "lastLogin": "上次登录",
       "lastSignIn": "上次登录",
-      "listHint": "选择账户以查看资料、角色和访问设置。",
       "listTitle": "用户目录",
       "loadError": "加载用户列表失败。",
       "nameColumn": "名称",
@@ -2920,7 +2914,6 @@
       "createRepositoryPlain": "创建了一个资源库。",
       "createStorageLocation": "添加了存储位置 {{name}}。",
       "createStorageLocationPlain": "添加了一个存储位置。",
-      "description": "发生了哪些变化，用平实的话说明。",
       "emptyTrash": "永久删除了回收站中的文件。",
       "failed": "失败",
       "label": "动态",

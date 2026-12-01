@@ -42,19 +42,13 @@ export function SecuritySection({ onOpen }: SecuritySectionProps) {
   const quiet = (text: string) => <span className="text-caption text-fg-muted">{text}</span>;
 
   return (
-    <Section
-      label={t("settings.account.securityTitle", "Security")}
-      description={t(
-        "settings.account.securityDescription",
-        "Manage your password, authentication methods, and sign-in factors.",
-      )}
-    >
+    <Section label={t("settings.account.securityTitle", "Security")}>
       <Group>
         <Row
           name={t("settings.account.passwordTitle", "Password")}
           description={t(
             "settings.account.passwordDescription",
-            "Change your account password. You will be signed out afterwards.",
+            "You will be signed out afterwards.",
           )}
           state={<span aria-hidden />}
           action={

@@ -55,13 +55,7 @@ export default function AboutSection() {
         />
       </Section>
 
-      <Section
-        label={t("settings.about.legalTitle", "Legal")}
-        description={t(
-          "settings.about.legalDescription",
-          "Review the terms and licenses that apply to this installation.",
-        )}
-      >
+      <Section label={t("settings.about.legalTitle", "Legal")}>
         <Group>
           <Row
             name={t("settings.about.termsTitle", "Terms of Use")}

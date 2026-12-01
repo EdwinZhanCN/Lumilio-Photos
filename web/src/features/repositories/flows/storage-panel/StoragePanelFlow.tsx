@@ -674,10 +674,7 @@ export default function StoragePanelFlow({
           </Section>
         ) : null}
 
-        <Section
-          label={t("storagePanel.activity.label", "Activity")}
-          description={t("storagePanel.activity.description", "What changed, in plain words.")}
-        >
+        <Section label={t("storagePanel.activity.label", "Activity")}>
           <ActivityLog view={model} />
         </Section>
       </LedgerPage>

@@ -117,7 +117,9 @@ export function DisplayGallery() {
         <Disclosure title="More">Folded away.</Disclosure>
       </div>
       <div className="flex flex-col gap-2">
-        <span className="text-label text-fg-subtle">Table, Processing pipeline</span>
+        <span className="text-label text-fg-subtle">
+          Table, Processing pipeline: narrow the window and Running, then Last activity, step aside
+        </span>
         <Table>
           <TableHead>
             <TableRow>
@@ -127,13 +129,13 @@ export function DisplayGallery() {
               <TableHeaderCell align="right" width={96}>
                 Waiting
               </TableHeaderCell>
-              <TableHeaderCell align="right" width={96}>
+              <TableHeaderCell align="right" width={96} hideBelow="sm">
                 Running
               </TableHeaderCell>
               <TableHeaderCell align="right" width={96}>
                 Failed
               </TableHeaderCell>
-              <TableHeaderCell align="right" width={140}>
+              <TableHeaderCell align="right" width={140} hideBelow="lg">
                 Last activity
               </TableHeaderCell>
             </TableRow>
@@ -145,11 +147,13 @@ export function DisplayGallery() {
                 selected={selected === row.stage}
                 onClick={() => setSelected(row.stage)}
               >
-                <TableCell className="font-medium">{row.stage}</TableCell>
+                <TableCell wrap className="font-medium">
+                  {row.stage}
+                </TableCell>
                 <TableCell numeric zero={row.waiting === 0}>
                   {row.waiting}
                 </TableCell>
-                <TableCell numeric zero={row.running === 0}>
+                <TableCell numeric zero={row.running === 0} hideBelow="sm">
                   {row.running}
                 </TableCell>
                 <TableCell
@@ -159,7 +163,7 @@ export function DisplayGallery() {
                 >
                   {row.failed}
                 </TableCell>
-                <TableCell numeric muted>
+                <TableCell numeric muted hideBelow="lg">
                   {row.last}
                 </TableCell>
               </TableRow>

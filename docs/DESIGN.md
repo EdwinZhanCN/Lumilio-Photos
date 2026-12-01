@@ -141,7 +141,7 @@ Intelligence.
 - The surround is achromatic so that colour judgement is not biased: black
   in the viewer in both themes; the neutral `canvas` grey in Studio and the
   map of meaning, which follow the app theme (amended 2026-11-30, see
-  [UI system hardening](exec-plans/active/ui-system-hardening.md)).
+  [the UI system hardening decision](../.agents/decisions/2026-12-01-ui-system-hardening.md)).
 - Tools are icons with tooltips in one bar; properties are a spec strip and a definition list
   in a 360 px side panel.
 

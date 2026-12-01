@@ -193,7 +193,7 @@ describe("Assets page", () => {
       .toHaveAttribute("aria-pressed", "true");
   });
 
-  it("says an empty library in one sentence", async () => {
+  it("says an empty collection of assets in one sentence", async () => {
     serve({ list: [] });
     const screen = await renderBrowser();
 
