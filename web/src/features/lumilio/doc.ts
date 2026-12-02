@@ -41,7 +41,7 @@
  * flowchart TD
  *     SHELL["app shell"] --> PANEL["AssistantPanel"]
  *     SHELL --> ISLAND["AssistantIsland"]
- *     TOGGLE["AgentDockLauncher"] --> PANEL
+ *     VIEWER["asset viewer"] -->|"assistant button"| PANEL
  *     ISLAND -->|"search"| ROUTES["Assets or Music search"]
  *     ISLAND -->|"prompt"| STORE
  *     ISLAND -->|"open in panel"| PANEL
@@ -65,7 +65,8 @@
  * nothing, and its renderer {@link AssistantPanelView}, with its queries and
  * the markdown chunk, loads only once it has been opened. When the assistant
  * is disabled or not configured the panel says so in one sentence with a link
- * to Settings, and the {@link AgentDockLauncher} toggle stays quiet.
+ * to Settings. The top bar has no panel toggle: the panel opens from the
+ * island's trace, from the asset viewer, and at `/lumilio`.
  * `/lumilio` has no page: {@link LumilioChat} opens the panel maximised on
  * the Pins tab and sends the person home. Asset-owned contributors publish
  * selected or viewed media through {@link useBrowseSelectionContext} and
@@ -109,7 +110,6 @@
  * @module
  */
 import type { cancelAgentRun, streamAgent } from "./api/agentStream.ts";
-import type { AgentDockLauncher } from "./flows/chat/AgentDockLauncher.tsx";
 import type { AssistantPanelView } from "./flows/chat/AssistantPanelView.tsx";
 import type { AssistantPanel, ChatDock } from "./flows/chat/ChatDock.tsx";
 import type { AssistantIsland } from "./flows/island/AssistantIsland.tsx";
