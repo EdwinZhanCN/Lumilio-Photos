@@ -1,5 +1,4 @@
 export { AssistantPanel, ChatDock } from "./flows/chat/ChatDock";
-export { AgentDockLauncher } from "./flows/chat/AgentDockLauncher";
 export {
   AssistantIsland,
   type AssistantIslandProps,

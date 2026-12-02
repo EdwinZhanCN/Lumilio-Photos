@@ -386,9 +386,10 @@ opacity change or nothing.
   row has a 2 px accent bar and `accent-soft` background.
 - **Top bar** (48 px): breadcrumb on the left; one field in the centre
   (`Ctrl/Cmd+K`), the Search / Agent Island: a search field whose leading
-  toggle turns it into the assistant's prompt; Upload, the assistant panel
-  toggle (`Ctrl/Cmd+J`), and notifications on the right. A count badge appears only when the count is
-  above zero.
+  toggle turns it into the assistant's prompt; Upload and notifications on
+  the right. A count badge appears only when the count is above zero. The
+  assistant panel has no toggle in the top bar: it opens from the island's
+  trace, from the asset viewer, and at `/lumilio`.
 - **Page header**: the title in `page` type, optionally one line of facts,
   actions on the right. No icon beside the title; the navigation already
   shows it.

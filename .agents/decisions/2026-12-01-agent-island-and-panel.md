@@ -60,3 +60,8 @@ box. The two would have drawn the same run in two unrelated languages.
 - The island loops (the rim comet, the approval breath) only while the
   assistant works or waits; that is the same allowance DESIGN gives the
   assistant glyph.
+- 2026-12-02 (owner): the top bar's assistant panel toggle and its
+  `Ctrl/Cmd+J` shortcut are removed; the island is the top bar's only way to
+  the assistant. The panel opens from the island's trace ("Open in the
+  assistant panel"), from the asset viewer's assistant button, and at
+  `/lumilio`.

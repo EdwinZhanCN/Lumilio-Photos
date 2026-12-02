@@ -40,7 +40,7 @@ persisted transcript, context state, and the island's mode.
 flowchart TD
     SHELL["app shell"] --> PANEL["AssistantPanel"]
     SHELL --> ISLAND["AssistantIsland"]
-    TOGGLE["AgentDockLauncher"] --> PANEL
+    VIEWER["asset viewer"] -->|"assistant button"| PANEL
     ISLAND -->|"search"| ROUTES["Assets or Music search"]
     ISLAND -->|"prompt"| STORE
     ISLAND -->|"open in panel"| PANEL
@@ -64,7 +64,8 @@ so above the asset viewer it overlays the right side. Closed it renders
 nothing, and its renderer [AssistantPanelView](./flows/chat/AssistantPanelView.tsx), with its queries and
 the markdown chunk, loads only once it has been opened. When the assistant
 is disabled or not configured the panel says so in one sentence with a link
-to Settings, and the [AgentDockLauncher](./flows/chat/AgentDockLauncher.tsx) toggle stays quiet.
+to Settings. The top bar has no panel toggle: the panel opens from the
+island's trace, from the asset viewer, and at `/lumilio`.
 `/lumilio` has no page: [LumilioChat](./routes/LumilioChat.tsx) opens the panel maximised on
 the Pins tab and sends the person home. Asset-owned contributors publish
 selected or viewed media through [useBrowseSelectionContext](../assets/flows/browse/useBrowseSelectionContext.ts) and

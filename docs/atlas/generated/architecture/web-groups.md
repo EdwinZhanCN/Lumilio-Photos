@@ -44,7 +44,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `web-app` → `web-components`: 3 package import(s), declared
 - `web-app` → `web-contexts`: 1 package import(s), declared
 - `web-app` → `web-features`: 15 package import(s), declared
-- `web-app` → `web-lib`: 6 package import(s), declared
+- `web-app` → `web-lib`: 5 package import(s), declared
 - `web-app` → `web-ui`: 1 package import(s), declared
 - `web-components` → `web-lib`: 11 package import(s), declared
 - `web-components` → `web-ui`: 6 package import(s), declared
