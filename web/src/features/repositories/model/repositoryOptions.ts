@@ -8,7 +8,7 @@ import type {
 } from "../types";
 import { normalizeRepositoryRole } from "./storageEntities";
 
-type StorageTargetsResponse = components["schemas"]["dto.StorageTargetsResponseDTO"];
+type StorageTargetsResponse = components["schemas"]["StorageTargetsResponseDTO"];
 
 const ADMISSION_STATE_PRIORITY: readonly RepositoryAdmissionReason[] = [
   "identity_error",
@@ -21,7 +21,7 @@ const ADMISSION_STATE_PRIORITY: readonly RepositoryAdmissionReason[] = [
 ];
 
 export function normalizeAdmissionDecision(
-  decision?: components["schemas"]["dto.AdmissionDecisionDTO"],
+  decision?: components["schemas"]["AdmissionDecisionDTO"],
 ): AdmissionDecision {
   return {
     allowed: decision?.allowed === true,

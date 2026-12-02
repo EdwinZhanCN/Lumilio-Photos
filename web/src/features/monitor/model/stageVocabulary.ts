@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import type { components } from "@/lib/http-commons/schema";
 
-type ProcessingStage = components["schemas"]["processing.StageSummary"];
+type ProcessingStage = components["schemas"]["StageSummary"];
 type ProcessingStageId = NonNullable<ProcessingStage["id"]>;
 
 type RetryableStageId =

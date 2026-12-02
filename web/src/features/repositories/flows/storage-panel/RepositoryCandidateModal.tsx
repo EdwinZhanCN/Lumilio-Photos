@@ -329,6 +329,8 @@ export default function RepositoryCandidateModal({
             return (
               <Row
                 key={candidate.directory_name}
+                data-testid="repository-candidate"
+                data-directory={candidate.directory_name}
                 name={candidate.name || candidate.directory_name}
                 mono={candidate.directory_name}
                 className={focused ? "bg-accent-soft" : undefined}

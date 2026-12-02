@@ -2,15 +2,15 @@ import type { components } from "@/lib/http-commons/schema.d.ts";
 
 type Schemas = components["schemas"];
 
-export type UploadResponse = Schemas["dto.UploadResponseDTO"];
-export type BatchUploadResponse = Schemas["dto.BatchUploadResponseDTO"];
-export type BatchUploadResult = Schemas["dto.BatchUploadResultDTO"];
-export type UploadPrecheckFile = Schemas["dto.UploadPrecheckFileDTO"];
-export type UploadPrecheckResponse = Schemas["dto.UploadPrecheckResponseDTO"];
-export type UploadPrecheckResult = Schemas["dto.UploadPrecheckResultDTO"];
-export type UploadConfigResponse = Schemas["dto.UploadConfigResponseDTO"];
-export type UploadProgressResponse = Schemas["dto.UploadProgressResponseDTO"];
-export type SessionProgress = Schemas["dto.SessionProgressDTO"];
+export type UploadResponse = Schemas["UploadResponseDTO"];
+export type BatchUploadResponse = Schemas["BatchUploadResponseDTO"];
+export type BatchUploadResult = Schemas["BatchUploadResultDTO"];
+export type UploadPrecheckFile = Schemas["UploadPrecheckFileDTO"];
+export type UploadPrecheckResponse = Schemas["UploadPrecheckResponseDTO"];
+export type UploadPrecheckResult = Schemas["UploadPrecheckResultDTO"];
+export type UploadConfigResponse = Schemas["UploadConfigResponseDTO"];
+export type UploadProgressResponse = Schemas["UploadProgressResponseDTO"];
+export type SessionProgress = Schemas["SessionProgressDTO"];
 
 export type UploadProgressEvent = {
   loaded: number;

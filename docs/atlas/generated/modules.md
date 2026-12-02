@@ -365,7 +365,7 @@ The revisioned snapshot the Settings window and the tray render, its DTOs, the v
 
 Composition root: providers, router, shell, and fatal-error handling. No domain behaviour.
 
-Uses: `web-lib`, `web-components`, `web-contexts`, `web-features`
+Uses: `web-lib`, `web-ui`, `web-components`, `web-contexts`, `web-features`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -376,7 +376,7 @@ Uses: `web-lib`, `web-components`, `web-contexts`, `web-features`
 
 Product capabilities. Each feature owns its routes, flows, model, API adapters, and state, and documents itself in doc.ts. Features import each other only through narrow public entries, acyclically.
 
-Uses: `web-lib`, `web-workers`, `web-components`, `web-contexts`
+Uses: `web-lib`, `web-workers`, `web-ui`, `web-components`, `web-contexts`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -420,9 +420,9 @@ Uses: `web-lib`
 
 ### Web components (`web-components`)
 
-Reusable presentational UI with no feature, API, or store dependency: the `@lumilio/ui` primitives (including the spring motion kit and the agent surfaces) and the composed patterns built on them.
+Reusable presentational UI with no feature, API, or store dependency.
 
-Uses: `web-lib`
+Uses: `web-lib`, `web-ui`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -433,7 +433,6 @@ Uses: `web-lib`
 | `web/src/components/ledger` |  |  |
 | `web/src/components/page` |  |  |
 | `web/src/components/problem` |  |  |
-| `web/src/ui` |  |  |
 
 ### Web lib (`web-lib`)
 
@@ -460,3 +459,11 @@ Non-visual lower layer: the generated OpenAPI client, i18n, preferences, theme, 
 | `web/src/lib/upload` |  |  |
 | `web/src/lib/utils` |  |  |
 | `web/src/lib/workers` |  |  |
+
+### Web UI primitives (`web-ui`)
+
+The primitive layer, imported only as `@lumilio/ui`: every control (buttons, overlays, forms, display, tier-one icons) built on Base UI and the project tokens, the spring motion kit, and the agent surfaces (the island, composer, steps, and approval card). Imports nothing else from `src` and holds no user-facing copy.
+
+| Module | Purpose | Doc |
+| --- | --- | --- |
+| `web/src/ui` |  |  |

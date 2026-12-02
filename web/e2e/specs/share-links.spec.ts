@@ -1,16 +1,17 @@
 import { expect, test } from "../fixtures/test";
 import { GalleryPage } from "../pages/gallery.page";
 import { LoginPage } from "../pages/login.page";
+import { uploadThroughDialog } from "../pages/upload.page";
 import { api, baseURL } from "../support/api";
 import { uniqueJpeg } from "../support/assets";
 import { t } from "../support/i18n";
 import type { components } from "../../src/lib/http-commons/schema.d.ts";
 
-type BrowseResponse = components["schemas"]["dto.QueryAssetsResponseDTO"];
-type CreatedShare = components["schemas"]["dto.CreateShareLinkResponseDTO"];
-type RevokedShare = components["schemas"]["dto.ShareLinkDTO"];
-type PublicShare = components["schemas"]["dto.PublicShareMetadataDTO"];
-type PublicAssets = components["schemas"]["dto.PublicShareAssetListResponseDTO"];
+type BrowseResponse = components["schemas"]["QueryAssetsResponseDTO"];
+type CreatedShare = components["schemas"]["CreateShareLinkResponseDTO"];
+type RevokedShare = components["schemas"]["ShareLinkDTO"];
+type PublicShare = components["schemas"]["PublicShareMetadataDTO"];
+type PublicAssets = components["schemas"]["PublicShareAssetListResponseDTO"];
 
 // Share creation needs a finished ingest and a thumbnail before the recipient
 // sees media. The shared E2E host can be a low-power box, so this waits on
@@ -51,28 +52,11 @@ test("@smoke owner shares a photo, a logged-out recipient opens it, and revoke c
   const title = `E2E Share ${workspace.username}`;
 
   await new LoginPage(page).signIn(workspace.username, workspace.password);
-  await page.goto("/upload");
-  await page
-    .getByLabel(t("upload.UnifiedUploadSection.upload_target_label"))
-    .selectOption({ label: workspace.repositoryName });
-  await page.locator('input[type="file"]').setInputFiles({
+  await uploadThroughDialog(page, workspace.repositoryName, {
     name: filename,
     mimeType: "image/jpeg",
     buffer: uniqueJpeg(workspace.uploadSource, `lumilio-share:${filename}`),
   });
-  const accepted = page.waitForResponse(
-    (response) =>
-      /\/api\/v1\/assets(\/batch)?$/.test(new URL(response.url()).pathname) &&
-      response.request().method() === "POST" &&
-      response.ok(),
-    { timeout: 60_000 },
-  );
-  await page
-    .getByRole("button", {
-      name: t("upload.UnifiedUploadSection.upload_button", { countLabel: " (1)" }),
-    })
-    .click();
-  await accepted;
 
   let assetID: string | undefined;
   await expect(async () => {

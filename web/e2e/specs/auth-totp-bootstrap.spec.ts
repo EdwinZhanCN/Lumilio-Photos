@@ -72,13 +72,16 @@ test("@auth-totp first-admin bootstrap enables TOTP and gates the next password 
   await page.getByRole("button", { name: t("auth.bootstrap.passkey.skip") }).click();
 
   const savedLabel = t("auth.bootstrap.recovery.savedConfirm");
-  await page.getByLabel(savedLabel, { exact: true }).check();
+  await page.getByRole("checkbox", { name: savedLabel, exact: true }).check();
   await page.getByRole("button", { name: t("auth.bootstrap.recovery.cta") }).click();
   await page.getByRole("button", { name: t("auth.bootstrap.photos.open") }).click();
   await expect(page).toHaveURL(/\/$/);
 
-  await page.getByRole("button", { name: username }).click();
-  await page.getByRole("button", { name: t("auth.logout"), exact: true }).click();
+  await page
+    .getByRole("navigation", { name: t("shell.nav.label") })
+    .getByRole("button", { name: username, exact: true })
+    .click();
+  await page.getByRole("menuitem", { name: t("shell.account.signOut"), exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
 
   await page.getByLabel(t("auth.login.username"), { exact: true }).fill(username);

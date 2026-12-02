@@ -6,7 +6,7 @@ import { useI18n } from "@/lib/i18n";
 import TagPickerMenu, { type TagPickerItem } from "../../../../components/TagPickerMenu";
 import { SectionShell } from "./SectionShell";
 
-type TagOption = components["schemas"]["dto.TagDTO"];
+type TagOption = components["schemas"]["TagDTO"];
 
 /** A value no camera or lens name can take: it stands for "none chosen". */
 const NONE = "__none__";

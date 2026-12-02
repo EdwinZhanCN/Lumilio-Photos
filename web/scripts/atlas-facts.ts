@@ -103,6 +103,9 @@ function layerOf(moduleId: string): string {
 function resolveImport(importer: string, specifier: string): string | null {
   let candidate: string;
   if (specifier.startsWith("@/")) candidate = path.join(srcRoot, specifier.slice(2));
+  // The primitive layer's package alias (tsconfig paths): `@lumilio/ui[/x]` is `src/ui[/x]`.
+  else if (specifier === "@lumilio/ui" || specifier.startsWith("@lumilio/ui/"))
+    candidate = path.join(srcRoot, "ui", specifier.slice("@lumilio/ui".length));
   else if (specifier.startsWith(".")) candidate = path.resolve(path.dirname(importer), specifier);
   else return null;
 

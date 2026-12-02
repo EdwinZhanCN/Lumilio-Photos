@@ -17,7 +17,7 @@ import { AssetInfoHeader } from "./InfoParts";
 import { useAssetOCR } from "../../../api/useAssetOCR";
 
 type Schemas = components["schemas"];
-type AssetExifResponse = Schemas["dto.AssetExifResponseDTO"];
+type AssetExifResponse = Schemas["AssetExifResponseDTO"];
 
 interface FullScreenBasicInfoProps {
   asset?: Asset;

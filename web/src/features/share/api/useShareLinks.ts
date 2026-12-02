@@ -3,10 +3,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { $api } from "@/lib/http-commons/queryClient";
 import type { components } from "@/lib/http-commons/schema.d.ts";
 
-export type ShareLinkDTO = components["schemas"]["dto.ShareLinkDTO"];
-export type CreateShareLinkRequestDTO = components["schemas"]["dto.CreateShareLinkRequestDTO"];
-export type CreateShareLinkResponseDTO = components["schemas"]["dto.CreateShareLinkResponseDTO"];
-export type UpdateShareLinkRequestDTO = components["schemas"]["dto.UpdateShareLinkRequestDTO"];
+export type ShareLinkDTO = components["schemas"]["ShareLinkDTO"];
+export type CreateShareLinkRequestDTO = components["schemas"]["CreateShareLinkRequestDTO"];
+export type CreateShareLinkResponseDTO = components["schemas"]["CreateShareLinkResponseDTO"];
+export type UpdateShareLinkRequestDTO = components["schemas"]["UpdateShareLinkRequestDTO"];
 
 const shareLinksQueryKey = ["get", "/api/v1/share-links"];
 

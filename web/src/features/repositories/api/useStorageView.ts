@@ -1,7 +1,7 @@
 import { $api } from "@/lib/http-commons/queryClient";
 import type { components } from "@/lib/http-commons/schema";
 
-export type StorageViewResponse = components["schemas"]["dto.StorageViewResponseDTO"];
+export type StorageViewResponse = components["schemas"]["StorageViewResponseDTO"];
 
 export const storageViewQueryKey = ["get", "/api/v1/storage/view"] as const;
 

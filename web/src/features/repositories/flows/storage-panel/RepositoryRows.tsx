@@ -67,6 +67,8 @@ export default function RepositoryRows({
         return (
           <Row
             key={row.id}
+            data-testid="repository-row"
+            data-repository-id={row.id}
             icon="repository"
             name={displayName}
             description={

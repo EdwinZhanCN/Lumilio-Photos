@@ -26,8 +26,14 @@ and “Server contract” in [web/ARCHITECTURE.md](../../../web/ARCHITECTURE.md)
    edited in place. From the tag on it and every released step are frozen: a
    schema change is a new forward step in `server/migrations/steps/` plus a
    `SchemaVersion` bump, following `server/migrations/steps/README.md`.
-3. From the repository root: `task dto`. It runs `server:openapi` (swag v2),
-   `web:openapi-types`, and `site:openapi-docs`.
+3. From the repository root: `task dto`. It runs `server:openapi` (swag v2,
+   then `tools/openapi normalize`), `web:openapi-types`, and
+   `site:openapi-docs`. A schema is named after its Go type without the
+   package (`dto.AssetDTO` is `AssetDTO`), so moving a type is not an API
+   change; two types of one name fail the export, rename one in Go.
+   `go -C server run ./tools/openapi diff --base origin/dev` lists every
+   contract change against the base field by field (exit 1 when there is
+   one); put its output in the PR body.
 4. Inspect `git diff web/src/lib/http-commons/schema.d.ts` and confirm the
    endpoint exposes the expected fields. `data?: Record<string, never>` or
    `data?: unknown` on a payload-returning endpoint means the backend

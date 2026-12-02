@@ -4,10 +4,10 @@ import type { components } from "@/lib/http-commons/schema";
 
 type Schemas = components["schemas"];
 
-export type ProcessingSummary = Schemas["processing.Summary"];
-export type ProcessingStage = Schemas["processing.StageSummary"];
+export type ProcessingSummary = Schemas["Summary"];
+export type ProcessingStage = Schemas["StageSummary"];
 export type ProcessingStageId = NonNullable<ProcessingStage["id"]>;
-export type ProcessingItem = Schemas["processing.Item"];
+export type ProcessingItem = Schemas["Item"];
 export type ProcessingItemState = "failed" | "queued";
 
 const SUMMARY_KEY = ["get", "/api/v1/admin/processing"] as const;

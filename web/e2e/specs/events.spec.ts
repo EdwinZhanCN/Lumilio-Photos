@@ -1,16 +1,16 @@
 import { expect, test } from "../fixtures/test";
 import { LoginPage } from "../pages/login.page";
+import { uploadThroughDialog } from "../pages/upload.page";
 import { api } from "../support/api";
 import { uniqueJpeg } from "../support/assets";
-import { t } from "../support/i18n";
 import type { components } from "../../src/lib/http-commons/schema.d.ts";
 
-type EventList = components["schemas"]["dto.EventListPageDTO"];
-type EventAssets = components["schemas"]["dto.EventAssetsPageDTO"];
-type EventRebuildStatus = components["schemas"]["dto.EventRebuildStatusDTO"];
-type EventMutation = components["schemas"]["dto.EventMutationResponseDTO"];
-type EventShare = components["schemas"]["dto.CreateShareLinkResponseDTO"];
-type PublicShare = components["schemas"]["dto.PublicShareMetadataDTO"];
+type EventList = components["schemas"]["EventListPageDTO"];
+type EventAssets = components["schemas"]["EventAssetsPageDTO"];
+type EventRebuildStatus = components["schemas"]["EventRebuildStatusDTO"];
+type EventMutation = components["schemas"]["EventMutationResponseDTO"];
+type EventShare = components["schemas"]["CreateShareLinkResponseDTO"];
+type PublicShare = components["schemas"]["PublicShareMetadataDTO"];
 
 test("@smoke Events rebuild, correct, redirect, and freeze a share snapshot", async ({
   page,
@@ -19,33 +19,19 @@ test("@smoke Events rebuild, correct, redirect, and freeze a share snapshot", as
   test.setTimeout(120_000);
   await new LoginPage(page).signIn(workspace.username, workspace.password);
 
-  await page.goto("/upload");
   const eventFilenames = [
     `e2e-event-${workspace.username}-1.jpg`,
     `e2e-event-${workspace.username}-2.jpg`,
   ];
-  await page
-    .getByLabel(t("upload.UnifiedUploadSection.upload_target_label"))
-    .selectOption({ label: workspace.repositoryName });
-  await page.locator('input[type="file"]').setInputFiles(
+  await uploadThroughDialog(
+    page,
+    workspace.repositoryName,
     eventFilenames.map((name) => ({
       name,
       mimeType: "image/jpeg",
       buffer: uniqueJpeg(workspace.authIsolationSource, `lumilio-events:${name}`),
     })),
   );
-  const accepted = page.waitForResponse(
-    (response) =>
-      /\/api\/v1\/assets(\/batch)?$/.test(new URL(response.url()).pathname) &&
-      response.request().method() === "POST" &&
-      response.ok(),
-  );
-  await page
-    .getByRole("button", {
-      name: t("upload.UnifiedUploadSection.upload_button", { countLabel: " (2)" }),
-    })
-    .click();
-  await accepted;
 
   // Event topology is derived from capture facts, and those land after the
   // asset row: taken_time first holds the file mtime and is replaced when the
@@ -56,7 +42,7 @@ test("@smoke Events rebuild, correct, redirect, and freeze a share snapshot", as
   // extracted facts so the rebuild below is the settled topology.
   for (const filename of eventFilenames) {
     await expect(async () => {
-      const result = await api<components["schemas"]["dto.QueryAssetsResponseDTO"]>(
+      const result = await api<components["schemas"]["QueryAssetsResponseDTO"]>(
         "/api/v1/assets/list",
         {
           method: "POST",
@@ -106,7 +92,7 @@ test("@smoke Events rebuild, correct, redirect, and freeze a share snapshot", as
       token: workspace.token,
       body: JSON.stringify({ event_ids: [survivor, other], survivor_event_id: survivor }),
     });
-    const redirected = await api<components["schemas"]["dto.EventDetailDTO"]>(
+    const redirected = await api<components["schemas"]["EventDetailDTO"]>(
       `/api/v1/events/${other}`,
       { token: workspace.token },
     );

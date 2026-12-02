@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "../fixtures/test";
 import { GalleryPage } from "../pages/gallery.page";
 import { LoginPage } from "../pages/login.page";
+import { uploadThroughDialog } from "../pages/upload.page";
 import { api } from "../support/api";
 import { t } from "../support/i18n";
 import type { components } from "../../src/lib/http-commons/schema.d.ts";
@@ -13,7 +14,7 @@ type Asset = {
 
 // Derived from the generated OpenAPI types rather than hand-written, so a
 // browse-contract change breaks the build instead of failing at runtime.
-type BrowseResponse = components["schemas"]["dto.QueryAssetsResponseDTO"];
+type BrowseResponse = components["schemas"]["QueryAssetsResponseDTO"];
 
 type Album = {
   album_id: number;
@@ -51,34 +52,13 @@ test("@smoke user completes the compact upload, album, viewer, Trash, and restor
   test.setTimeout(120_000);
 
   await new LoginPage(page).signIn(workspace.username, workspace.password);
-  await page.getByRole("button", { name: t("shell.upload"), exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: t("upload.dialog.title") });
-  await dialog.getByRole("combobox", { name: t("upload.dialog.repository") }).click();
-  await page.getByRole("option", { name: workspace.repositoryName }).click();
-
   // Uploaded under the worker's own name so the assertion below cannot be
   // satisfied by another worker's upload of the same source image.
-  const chooser = page.waitForEvent("filechooser");
-  await dialog.getByRole("button", { name: t("upload.dialog.chooseFiles") }).click();
-  await (
-    await chooser
-  ).setFiles({
+  await uploadThroughDialog(page, workspace.repositoryName, {
     name: workspace.uploadFilename,
     mimeType: "image/jpeg",
     buffer: readFileSync(workspace.uploadSource),
   });
-
-  // Navigating away mid-upload aborts it, so wait on the real accept response
-  // rather than on a toast.
-  const accepted = page.waitForResponse(
-    (response) =>
-      /\/api\/v1\/assets(\/batch)?$/.test(new URL(response.url()).pathname) &&
-      response.request().method() === "POST" &&
-      response.ok(),
-    { timeout: 60_000 },
-  );
-  await dialog.getByRole("button", { name: t("upload.dialog.action"), exact: true }).click();
-  await accepted;
 
   // Ingestion continues after the accept response, and the gallery query does not
   // refetch on its own, so reload until the asset lands.
@@ -113,22 +93,13 @@ test("@smoke user completes the compact upload, album, viewer, Trash, and restor
   await expect(albumAsset).toBeVisible();
   await albumAsset.click();
   await expect(page).toHaveURL(new RegExp(`${albumPath}/${asset.asset_id}$`));
-  await expect(
-    page
-      .getByRole("button", {
-        name: t("assets.assetsPageHeader.moreActions"),
-        exact: true,
-      })
-      .filter({ visible: true }),
-  ).toBeVisible();
-
-  await page
-    .getByRole("button", {
-      name: t("assets.assetsPageHeader.moreActions"),
-      exact: true,
-    })
-    .filter({ visible: true })
-    .click();
+  // The viewer covers the page, whose header has its own "More actions"; act
+  // inside the viewer.
+  const viewerActions = page
+    .getByRole("region", { name: t("assets.viewer.label") })
+    .getByRole("button", { name: t("assets.assetsPageHeader.moreActions"), exact: true });
+  await expect(viewerActions).toBeVisible();
+  await viewerActions.click();
   await page
     .getByRole("menuitem", {
       name: t("delete.confirm"),

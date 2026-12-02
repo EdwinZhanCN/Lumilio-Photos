@@ -9,12 +9,12 @@ import { t } from "../support/i18n";
 import { placeScanFixture } from "../support/workspace";
 import type { components } from "../../src/lib/http-commons/schema.d.ts";
 
-type StorageView = components["schemas"]["dto.StorageViewResponseDTO"];
-type StorageRepositoryView = components["schemas"]["dto.StorageRepositoryViewDTO"];
-type CreateRepositoryResponse = components["schemas"]["dto.CreateRepositoryResponseDTO"];
-type ScanAccepted = components["schemas"]["dto.RepositoryScanQueuedDTO"];
-type ScanRun = components["schemas"]["dto.RepositoryScanRunDTO"];
-type AssetList = components["schemas"]["dto.QueryAssetsResponseDTO"];
+type StorageView = components["schemas"]["StorageViewResponseDTO"];
+type StorageRepositoryView = components["schemas"]["StorageRepositoryViewDTO"];
+type CreateRepositoryResponse = components["schemas"]["CreateRepositoryResponseDTO"];
+type ScanAccepted = components["schemas"]["RepositoryScanQueuedDTO"];
+type ScanRun = components["schemas"]["RepositoryScanRunDTO"];
+type AssetList = components["schemas"]["QueryAssetsResponseDTO"];
 
 // Explicit terminal states from RepositoryScanRunDTO: a missing or unknown
 // status must never accidentally satisfy the completion wait.
@@ -52,8 +52,11 @@ function containerDirectoryExists(path: string): boolean {
   return result.status === 0;
 }
 
-function repositoryRow(page: Page, name: string): Locator {
-  return page.getByRole("row").filter({ has: page.getByRole("button", { name, exact: true }) });
+/** A Repository's row in its Storage Location's table, found by id. */
+function repositoryRow(page: Page, repositoryId: string): Locator {
+  return page
+    .getByTestId("repository-row")
+    .and(page.locator(`[data-repository-id=${JSON.stringify(repositoryId)}]`));
 }
 
 /** The row cell under the column whose header is `headerKey`. */
@@ -62,7 +65,12 @@ async function cellUnder(page: Page, row: Locator, headerKey: string): Promise<L
   const headers = await table.getByRole("columnheader").allTextContents();
   const index = headers.findIndex((header) => header.trim() === t(headerKey));
   expect(index, `column ${headerKey}`).toBeGreaterThanOrEqual(0);
-  return row.locator(":scope > th, :scope > td").nth(index);
+  return row.getByRole("cell").nth(index);
+}
+
+/** A cell's visible text; a narrow layout repeats the column name inside it. */
+function expectCellText(cell: Locator, text: string) {
+  return expect(cell).toHaveText(text, { useInnerText: true });
 }
 
 test("@smoke administrator adds a Repository and scans it from Storage", async ({
@@ -92,8 +100,10 @@ test("@smoke administrator adds a Repository and scans it from Storage", async (
   await next.click();
   // The default Storage Location is preselected once the locations load.
   await expect(
-    page.getByLabel(t("manage.repositories.storageLocationLabel"), { exact: true }),
-  ).not.toHaveValue("");
+    page
+      .getByRole("radiogroup", { name: t("manage.repositories.storageLocationLabel") })
+      .getByRole("radio", { checked: true }),
+  ).toHaveCount(1);
   await next.click();
   await next.click();
 
@@ -129,9 +139,9 @@ test("@smoke administrator adds a Repository and scans it from Storage", async (
   expect(listed.asset_count).toBe(0);
   expect(listed.storage_location_id).toBe(repository!.storage_location_id);
 
-  const row = repositoryRow(page, repositoryName);
+  const row = repositoryRow(page, repositoryId);
   await expect(row).toBeVisible();
-  await expect(await cellUnder(page, row, "storagePanel.column.assets")).toHaveText("0");
+  await expectCellText(await cellUnder(page, row, "storagePanel.column.assets"), "0");
 
   // Creation may start a lifecycle scan. Let it finish before the fixture
   // lands so the manual scan below is the one that must observe the file.
@@ -139,9 +149,8 @@ test("@smoke administrator adds a Repository and scans it from Storage", async (
     const current = await storageRepository(workspace.token, repositoryId);
     expect(current.activity ?? "idle").toBe("idle");
   }).toPass({ timeout: SERVER_PROCESSING_TIMEOUT });
-  await expect(await cellUnder(page, row, "storagePanel.column.state")).toHaveText(
-    t("storagePanel.state.available"),
-  );
+  // A Repository in its normal state carries no state badge.
+  await expect(row.getByText(t("storagePanel.state.available"), { exact: true })).toHaveCount(0);
 
   placeScanFixture(
     { id: repositoryId, name: repositoryName, path: repositoryPath },
@@ -156,7 +165,7 @@ test("@smoke administrator adds a Repository and scans it from Storage", async (
         new URL(response.url()).pathname ===
           `/api/v1/storage/repositories/${repositoryId}/verifications`,
     );
-    const trigger = page.getByRole("button", {
+    const trigger = row.getByRole("button", {
       name: t("storagePanel.actionsFor", { name: repositoryName }),
       exact: true,
     });
@@ -252,11 +261,10 @@ test("@smoke administrator adds a Repository and scans it from Storage", async (
   // The page reads the same facts after a fresh load.
   await page.reload();
   await expect(row).toBeVisible();
-  await expect(await cellUnder(page, row, "storagePanel.column.verification")).toHaveText(
-    t("storagePanel.verificationBadge.verified"),
+  // The last scan is shown as a time, no longer "Never".
+  await expect(await cellUnder(page, row, "storagePanel.column.lastScan")).not.toHaveText(
+    t("storagePanel.lastScan.never"),
+    { useInnerText: true },
   );
-  await expect(await cellUnder(page, row, "storagePanel.column.state")).toHaveText(
-    t("storagePanel.state.available"),
-  );
-  await expect(await cellUnder(page, row, "storagePanel.column.assets")).toHaveText("1");
+  await expectCellText(await cellUnder(page, row, "storagePanel.column.assets"), "1");
 });

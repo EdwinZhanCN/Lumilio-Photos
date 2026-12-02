@@ -8,8 +8,8 @@ import { api, baseURL } from "../support/api";
 import { compose, docker, repositoryRoot } from "../support/docker";
 
 type Schema = components["schemas"];
-type AssetList = Schema["dto.QueryAssetsResponseDTO"];
-type ScanRun = Schema["dto.RepositoryScanRunDTO"];
+type AssetList = Schema["QueryAssetsResponseDTO"];
+type ScanRun = Schema["RepositoryScanRunDTO"];
 
 function container(...command: string[]): string {
   // execFileSync throws on Docker/container failures instead of treating a
@@ -27,7 +27,7 @@ test("@smoke Trash restores album membership and permanently deletes the file", 
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 1440, height: 1000 });
   const token = workspace.token;
-  const diagnostics = await api<Schema["dto.StorageDiagnosticsResponseDTO"]>(
+  const diagnostics = await api<Schema["StorageDiagnosticsResponseDTO"]>(
     "/api/v1/storage/diagnostics",
     { token },
   );
@@ -41,7 +41,7 @@ test("@smoke Trash restores album membership and permanently deletes the file", 
   const trashFiles = () =>
     container("find", trashDirectory, "-type", "f").split("\n").filter(Boolean);
 
-  const receipt = await api<Schema["dto.RepositoryScanQueuedDTO"]>(
+  const receipt = await api<Schema["RepositoryScanQueuedDTO"]>(
     `/api/v1/storage/repositories/${workspace.repositoryId}/verifications`,
     { method: "POST", token },
   );
@@ -72,7 +72,7 @@ test("@smoke Trash restores album membership and permanently deletes the file", 
     assetId = assets.items?.[0].media_item?.primary_asset?.asset_id;
     expect(assetId).toBeTruthy();
   }).toPass({ timeout: 90_000 });
-  const album = await api<Schema["dto.GetAlbumResponseDTO"]>("/api/v1/albums", {
+  const album = await api<Schema["GetAlbumResponseDTO"]>("/api/v1/albums", {
     method: "POST",
     token,
     body: JSON.stringify({ album_name: `Trash ${workspace.username}` }),
@@ -84,7 +84,7 @@ test("@smoke Trash restores album membership and permanently deletes the file", 
     body: "{}",
   });
   const albumMembers = () =>
-    api<Schema["dto.AlbumAssetsResponseDTO"]>(`/api/v1/albums/${album.album_id}/assets`, { token });
+    api<Schema["AlbumAssetsResponseDTO"]>(`/api/v1/albums/${album.album_id}/assets`, { token });
   expect((await albumMembers()).assets?.map((asset) => asset.asset_id)).toEqual([assetId]);
 
   await new LoginPage(page).signIn(workspace.username, workspace.password);

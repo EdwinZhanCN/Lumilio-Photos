@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useId,
@@ -42,7 +44,12 @@ import {
 } from "./model";
 import { RimLight, type RimGeometry } from "./RimLight";
 import { useAgentStrings } from "./strings";
-import { TraceStage } from "./TraceStage";
+
+// The trace is the island's largest part and only appears once a run has
+// started, so it is not part of first paint. It is fetched as soon as the
+// island turns into the prompt, well before anything can expand into it.
+const loadTraceStage = () => import("./TraceStage");
+const TraceStage = lazy(() => loadTraceStage().then((module) => ({ default: module.TraceStage })));
 
 const H_PILL = 36;
 const H_EXPANDED = 256;
@@ -224,6 +231,10 @@ export function AgentIsland({
   };
 
   const isAgentActive = phase !== "search";
+
+  useEffect(() => {
+    if (isAgentActive) void loadTraceStage();
+  }, [isAgentActive]);
   const canTypePrompt = phase === "agent" || (phase === "done" && expanded);
   const trigger = canTypePrompt ? activeTrigger(prompt) : { kind: null, query: "" };
 
@@ -845,15 +856,17 @@ export function AgentIsland({
         return approvalBlock ? <ApprovalView block={approvalBlock} onApprove={onApprove} /> : null;
       case "trace":
         return (
-          <TraceStage
-            blocks={blocks}
-            selectedId={selectedTrace?.id ?? null}
-            view={traceView}
-            onSelect={selectTrace}
-            onViewChange={setTraceView}
-            renderBody={renderBody}
-            onOpenFull={onOpenFull}
-          />
+          <Suspense fallback={null}>
+            <TraceStage
+              blocks={blocks}
+              selectedId={selectedTrace?.id ?? null}
+              view={traceView}
+              onSelect={selectTrace}
+              onViewChange={setTraceView}
+              renderBody={renderBody}
+              onOpenFull={onOpenFull}
+            />
+          </Suspense>
         );
     }
   })();

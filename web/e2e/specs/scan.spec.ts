@@ -4,10 +4,10 @@ import { LoginPage } from "../pages/login.page";
 import { api } from "../support/api";
 import type { components } from "../../src/lib/http-commons/schema.d.ts";
 
-type StorageView = components["schemas"]["dto.StorageViewResponseDTO"];
-type ScanAccepted = components["schemas"]["dto.RepositoryScanQueuedDTO"];
-type ScanRun = components["schemas"]["dto.RepositoryScanRunDTO"];
-type AssetList = components["schemas"]["dto.QueryAssetsResponseDTO"];
+type StorageView = components["schemas"]["StorageViewResponseDTO"];
+type ScanAccepted = components["schemas"]["RepositoryScanQueuedDTO"];
+type ScanRun = components["schemas"]["RepositoryScanRunDTO"];
+type AssetList = components["schemas"]["QueryAssetsResponseDTO"];
 
 const ACTIVE_VERIFICATION_STATUSES = new Set(["queued", "walking", "sweeping"]);
 

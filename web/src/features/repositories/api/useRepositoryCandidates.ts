@@ -5,7 +5,7 @@ import type { components } from "@/lib/http-commons/schema";
 import { createUUID } from "@/lib/uuid";
 import { storageViewQueryKey } from "./useStorageView";
 
-export type RepositoryCandidate = components["schemas"]["dto.RepositoryCandidateDTO"];
+export type RepositoryCandidate = components["schemas"]["RepositoryCandidateDTO"];
 
 /**
  * The consent a candidate command carries: the token of the Server's

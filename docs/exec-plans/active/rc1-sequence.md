@@ -30,9 +30,15 @@ all 9 Docker E2E slices including the extended `storage-recovery` slice with
 no flaky result, and Desktop tests). B3 done 2026-11-29 (#298). B3a done
 2026-11-30 (#299). B4 done 2026-11-30 (#300). B5 done 2026-11-30
 (#301). B6 done 2026-11-30 (#302). B7 done 2026-11-30 (#303). B8 done
-2026-11-30 (#305) and deleted `internal/service`. Next step: the **section-B8
-full run** on the Radxa (Server gate, Docker E2E slices, and Desktop tests),
-then **B9**.
+2026-11-30 (#305) and deleted `internal/service`. Section-B8 full run done
+2026-12-01 at `d4c0a1aa` plus its fixes (#309), **on this Mac through
+OrbStack instead of the Radxa**, which was offline (owner instruction
+2026-12-01): the Server gate's `ci` and `concurrency` steps, the volume tests
+on vfat, exFAT and ext4 (OrbStack's kernel has no ext4 `casefold`, so that
+image is left to CI's `server-volumes-linux` job), all 9 Docker E2E slices,
+and Desktop tests. Its failures and their origin: `server/config` read a file
+B5 (#301) moved; 13 E2E tests and `task atlas:check` were stale against the
+light-table rebuild (#304, #307). B9 done 2026-12-01 (#310). Next step: **B10**.
 Update the row of each step in the PR that lands it.
 
 Goal: every open plan lands on `dev` in the order below, then the
@@ -82,7 +88,8 @@ the plan it names.
   - *Per section:* the full Server gate (`server/app` and the Linux
     volume-semantics tests included) and the Docker E2E slices on the
     owner's amd64 Linux test host through a Docker context, with images
-    built there. Sections end at A4, B2, RL4, RA4, SC4, B8, and B14. A
+    built there (section B8 ran on OrbStack on the Mac while that host was
+    offline; see Status). Sections end at A4, B2, RL4, RA4, SC4, B8, and B14. A
     failure is bisected over that section's squash commits and fixed on top
     before the next section starts.
   - A red PR check does not block a merge.
@@ -132,7 +139,7 @@ the plan it names.
 | B6 | **Done 2026-11-30 (#302).** `places`, `people` | [server-structure.md](server-structure.md) | B5 | Moves the face code RA3 fixed |
 | B7 | **Done 2026-11-30 (#303).** `search/indexing` | [server-structure.md](server-structure.md) | B6 | |
 | B8 | **Done 2026-11-30 (#305).** `duplicates`, `stacks`, `sharing`; the rest becomes `assets`; `internal/service` deleted | [server-structure.md](server-structure.md) | B7 | Moves the rating and tag writers after SC2 put triggers on them |
-| B9 | OpenAPI schema names; `tools/openapi` | [server-structure.md](server-structure.md) | B8 | The contract settles before rc.1 freezes it |
+| B9 | **Done 2026-12-01 (#310).** OpenAPI schema names; `tools/openapi` | [server-structure.md](server-structure.md) | B8 | The contract settles before rc.1 freezes it |
 | B10 | Huma foundation; pilot of 11 operations | [server-structure.md](server-structure.md) | B9 | |
 | B11a–g | One transport package per capability, one PR each | [server-structure.md](server-structure.md) | B10 | B11e and B11f carry RA2's busy mapping and RA4's upload streaming into Huma |
 | B11h | swag deleted; boundary rule 2 for all of `api/` | [server-structure.md](server-structure.md) | B11g | |

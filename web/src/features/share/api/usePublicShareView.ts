@@ -2,8 +2,8 @@ import { useCallback, useMemo } from "react";
 import { $api } from "@/lib/http-commons/queryClient";
 import type { components } from "@/lib/http-commons/schema.d.ts";
 
-type PublicShareMetadataDTO = components["schemas"]["dto.PublicShareMetadataDTO"];
-type PublicAssetDTO = components["schemas"]["dto.PublicAssetDTO"];
+type PublicShareMetadataDTO = components["schemas"]["PublicShareMetadataDTO"];
+type PublicAssetDTO = components["schemas"]["PublicAssetDTO"];
 const PAGE_SIZE = 60;
 
 export interface PublicShareViewResult {

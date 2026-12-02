@@ -34,6 +34,7 @@ flowchart LR
         n_out_web_components[/"Web components"/]
         n_out_web_contexts[/"Web contexts"/]
         n_out_web_lib[/"Web lib"/]
+        n_out_web_ui[/"Web UI primitives"/]
         n_out_web_workers[/"Web workers"/]
     end
     n_in_web_app -.-> n_g_Web_features
@@ -60,9 +61,10 @@ flowchart LR
     n_g_Web_features -.-> n_out_web_components
     n_g_Web_features -.-> n_out_web_contexts
     n_g_Web_features -.-> n_out_web_lib
+    n_g_Web_features -.-> n_out_web_ui
     n_g_Web_features -.-> n_out_web_workers
     classDef external stroke-dasharray:4 3
-    class n_in_web_app,n_out_web_components,n_out_web_contexts,n_out_web_lib,n_out_web_workers external
+    class n_in_web_app,n_out_web_components,n_out_web_contexts,n_out_web_lib,n_out_web_ui,n_out_web_workers external
 ```
 
 ## Elements
@@ -90,4 +92,5 @@ flowchart LR
 | Web components |  | `group:web-components` |
 | Web contexts |  | `group:web-contexts` |
 | Web lib |  | `group:web-lib` |
+| Web UI primitives |  | `group:web-ui` |
 | Web workers |  | `group:web-workers` |

@@ -1,6 +1,7 @@
 import type { Page } from "playwright/test";
 import { expect, test } from "playwright/test";
 import { chooseBrowseScope } from "../pages/gallery.page";
+import { uploadThroughDialog } from "../pages/upload.page";
 import { api } from "../support/api";
 import { t } from "../support/i18n";
 import { sampleJPEG } from "../support/sample-image";
@@ -18,10 +19,10 @@ import type { components } from "../../src/lib/http-commons/schema.d.ts";
  * backup → restore → the state is still there.
  */
 
-type StorageTargets = components["schemas"]["dto.StorageTargetsResponseDTO"];
-type BrowseResponse = components["schemas"]["dto.QueryAssetsResponseDTO"];
-type BackupList = components["schemas"]["dto.BackupListDTO"];
-type RestoreOperation = components["schemas"]["dto.RestoreOperationDTO"];
+type StorageTargets = components["schemas"]["StorageTargetsResponseDTO"];
+type BrowseResponse = components["schemas"]["QueryAssetsResponseDTO"];
+type BackupList = components["schemas"]["BackupListDTO"];
+type RestoreOperation = components["schemas"]["RestoreOperationDTO"];
 type Album = { album_id: number; cover_asset_id?: string | null };
 
 const username = process.env.LUMILIO_SMOKE_USERNAME ?? "smoke-admin";
@@ -56,7 +57,10 @@ async function completeSetup(page: Page): Promise<void> {
   // The passkey step is offered only where the browser can use WebAuthn; on
   // a plain-HTTP install the wizard goes straight to the recovery codes.
   const skipPasskey = page.getByRole("button", { name: t("auth.bootstrap.passkey.skip") });
-  const savedCodes = page.getByLabel(t("auth.bootstrap.recovery.savedConfirm"), { exact: true });
+  const savedCodes = page.getByRole("checkbox", {
+    name: t("auth.bootstrap.recovery.savedConfirm"),
+    exact: true,
+  });
   await expect(skipPasskey.or(savedCodes)).toBeVisible();
   if (await skipPasskey.isVisible()) await skipPasskey.click();
   await savedCodes.check();
@@ -121,29 +125,11 @@ test("@release-smoke a fresh install completes setup, uploads, browses, backs up
   if (!primary?.id || !primary.name) throw new Error("setup did not create a Primary Repository");
 
   // Upload through the page, as a user would.
-  await page.goto("/upload");
-  // Option values are repository ids; the visible label decorates the name.
-  await page
-    .getByLabel(t("upload.UnifiedUploadSection.upload_target_label"))
-    .selectOption(primary.id);
-  await page.locator('input[type="file"]').setInputFiles({
+  await uploadThroughDialog(page, primary.name, {
     name: filename,
     mimeType: "image/jpeg",
     buffer: sampleJPEG(),
   });
-  const accepted = page.waitForResponse(
-    (response) =>
-      /\/api\/v1\/assets(\/batch)?$/.test(new URL(response.url()).pathname) &&
-      response.request().method() === "POST" &&
-      response.ok(),
-    { timeout: 60_000 },
-  );
-  await page
-    .getByRole("button", {
-      name: t("upload.UnifiedUploadSection.upload_button", { countLabel: " (1)" }),
-    })
-    .click();
-  await accepted;
 
   // Browse until ingestion lands it, then open the detail view.
   const scopeToPrimary = async () => {
@@ -215,7 +201,7 @@ test("@release-smoke a fresh install completes setup, uploads, browses, backs up
   await page
     .getByRole("button", { name: t("settings.serverSettings.backup.refresh"), exact: true })
     .click();
-  const row = page.getByRole("listitem").filter({ hasText: backupName as string });
+  const row = page.getByRole("row").filter({ hasText: backupName as string });
   await expect(row).toBeVisible();
   const restoreAccepted = page.waitForResponse(
     (response) =>
@@ -226,8 +212,9 @@ test("@release-smoke a fresh install completes setup, uploads, browses, backs up
   await row
     .getByRole("button", { name: t("settings.serverSettings.backup.restore"), exact: true })
     .click();
-  await row
-    .getByRole("button", { name: t("settings.serverSettings.backup.confirmYes"), exact: true })
+  await page
+    .getByRole("alertdialog", { name: t("settings.serverSettings.backup.confirmRestore") })
+    .getByRole("button", { name: t("settings.serverSettings.backup.restore"), exact: true })
     .click();
   const restoreResponse = await restoreAccepted;
   expect(restoreResponse.status()).toBe(202);

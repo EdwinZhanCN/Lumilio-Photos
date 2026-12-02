@@ -25,9 +25,9 @@ import { api } from "../support/api";
 import { t } from "../support/i18n";
 import { provisionWorkspace, type Workspace } from "../support/workspace";
 
-type Settings = components["schemas"]["dto.SystemSettingsDTO"];
-type Capabilities = components["schemas"]["dto.CapabilitiesResponseDTO"];
-type EffectStatus = components["schemas"]["handler.AgentEffectStatusResponse"];
+type Settings = components["schemas"]["SystemSettingsDTO"];
+type Capabilities = components["schemas"]["CapabilitiesResponseDTO"];
+type EffectStatus = components["schemas"]["AgentEffectStatusResponse"];
 
 type RuntimeWorkspace = Workspace & { runtimeIndex: number };
 const invocationIdentity = randomUUID();

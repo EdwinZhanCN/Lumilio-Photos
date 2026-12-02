@@ -31,9 +31,9 @@ type ApiOptions = {
   form?: FormData;
 };
 
-type Repository = components["schemas"]["dto.RepositoryDTO"];
-type StorageTargets = components["schemas"]["dto.StorageTargetsResponseDTO"];
-type CreateRepositoryResponse = components["schemas"]["dto.CreateRepositoryResponseDTO"];
+type Repository = components["schemas"]["RepositoryDTO"];
+type StorageTargets = components["schemas"]["StorageTargetsResponseDTO"];
+type CreateRepositoryResponse = components["schemas"]["CreateRepositoryResponseDTO"];
 
 type CatalogAsset = {
   id: string;
@@ -208,10 +208,11 @@ async function uploadAll(
       form.append("file", await openAsBlob(asset.absolutePath), path.basename(asset.path));
       form.append("repository_id", repositoryId);
       try {
-        const response = await api<components["schemas"]["dto.UploadResponseDTO"]>(
-          "/api/v1/assets",
-          { method: "POST", token, form },
-        );
+        const response = await api<components["schemas"]["UploadResponseDTO"]>("/api/v1/assets", {
+          method: "POST",
+          token,
+          form,
+        });
         if (!response.receipt_id) throw new Error("upload returned no ingestion receipt");
         receipts.push(response.receipt_id);
       } catch (error) {
@@ -240,7 +241,7 @@ async function waitForIngestion(
     const ids = [...pending];
     for (let offset = 0; offset < ids.length; offset += 100) {
       const batch = ids.slice(offset, offset + 100);
-      const response = await api<components["schemas"]["dto.UploadOperationStatusResponseDTO"]>(
+      const response = await api<components["schemas"]["UploadOperationStatusResponseDTO"]>(
         `/api/v1/assets/batch/operations?receipt_ids=${batch.join(",")}`,
         { token },
       );
@@ -267,14 +268,14 @@ async function waitForIngestion(
 
 /** Source album URLs define demo releases; titles alone never identify a release. */
 async function prepareMusic(assets: DemoAsset[], token: string, timeoutMs: number) {
-  type Track = components["schemas"]["dto.MusicTrackDTO"];
-  type Album = components["schemas"]["dto.MusicAlbumDTO"];
+  type Track = components["schemas"]["MusicTrackDTO"];
+  type Album = components["schemas"]["MusicAlbumDTO"];
   const groups = new Map<string, { asset: DemoAsset; track: Track }[]>();
   const deadline = Date.now() + timeoutMs;
   for (const asset of assets.filter((asset) => asset.source?.albumUrl && asset.expected)) {
     let track: Track | undefined;
     while (Date.now() < deadline) {
-      const response = await api<components["schemas"]["dto.MusicTrackPageDTO"]>(
+      const response = await api<components["schemas"]["MusicTrackPageDTO"]>(
         `/api/v1/music/tracks?query=${encodeURIComponent(path.basename(asset.path))}&limit=100`,
         { token },
       );

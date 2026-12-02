@@ -4,11 +4,11 @@ import type { components } from "@/lib/http-commons/schema";
 
 type Schemas = components["schemas"];
 
-type AssetIndexingStatsResponseDTO = Schemas["dto.AssetIndexingStatsResponseDTO"];
-export type RebuildAssetIndexesPayload = Schemas["dto.RebuildAssetIndexesRequestDTO"];
-export type RebuildAssetIndexesResponse = Schemas["dto.RebuildAssetIndexesResponseDTO"];
+type AssetIndexingStatsResponseDTO = Schemas["AssetIndexingStatsResponseDTO"];
+export type RebuildAssetIndexesPayload = Schemas["RebuildAssetIndexesRequestDTO"];
+export type RebuildAssetIndexesResponse = Schemas["RebuildAssetIndexesResponseDTO"];
 
-type AssetIndexingTaskStatsDTO = Schemas["dto.AssetIndexingTaskStatsDTO"];
+type AssetIndexingTaskStatsDTO = Schemas["AssetIndexingTaskStatsDTO"];
 
 type AssetIndexingTaskStats = {
   indexedCount: number;

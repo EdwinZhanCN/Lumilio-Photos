@@ -31,7 +31,7 @@
  *     STORAGE --> ACTIVITY["ActivityLog"]
  *     STORAGE --> DIAGNOSTICS["useStorageDiagnostics"]
  *     VIEW --> ROWS["RepositoryRows"]
- *     ROWS --> ROW["RepositoryRowActions"]
+ *     ROWS --> ROW["RepositoryRowAction"]
  *     ROW --> INSPECTOR["RepositoryInspector"]
  *     INSPECTOR --> DIAGNOSTICS
  *     VIEW --> CREATE["AddRepositoryModal"]

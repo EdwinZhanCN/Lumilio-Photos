@@ -18,18 +18,18 @@ import { saveBootstrapTOTP, totpCode } from "../support/totp";
 import { bootstrapSession, placeScanFixture } from "../support/workspace";
 
 type Schema = components["schemas"];
-type StorageView = Schema["dto.StorageViewResponseDTO"];
-type StorageDiagnostics = Schema["dto.StorageDiagnosticsResponseDTO"];
-type StorageTargets = Schema["dto.StorageTargetsResponseDTO"];
-type ScanAccepted = Schema["dto.RepositoryScanQueuedDTO"];
-type ScanRun = Schema["dto.RepositoryScanRunDTO"];
-type AssetList = Schema["dto.QueryAssetsResponseDTO"];
-type RecoveryInventory = Schema["dto.RepositoryRecoveryDTO"];
-type SetupStatus = Schema["dto.SetupStatusDTO"];
-type AssetTags = Schema["dto.AssetTagsResponseDTO"];
-type RatingAndLike = Schema["dto.UpdateRatingAndLikeRequestDTO"];
-type AddAssetTag = Schema["dto.AddAssetTagRequestDTO"];
-type AdoptResponse = Schema["dto.AdoptPrimaryRepositoryResponseDTO"];
+type StorageView = Schema["StorageViewResponseDTO"];
+type StorageDiagnostics = Schema["StorageDiagnosticsResponseDTO"];
+type StorageTargets = Schema["StorageTargetsResponseDTO"];
+type ScanAccepted = Schema["RepositoryScanQueuedDTO"];
+type ScanRun = Schema["RepositoryScanRunDTO"];
+type AssetList = Schema["QueryAssetsResponseDTO"];
+type RecoveryInventory = Schema["RepositoryRecoveryDTO"];
+type SetupStatus = Schema["SetupStatusDTO"];
+type AssetTags = Schema["AssetTagsResponseDTO"];
+type RatingAndLike = Schema["UpdateRatingAndLikeRequestDTO"];
+type AddAssetTag = Schema["AddAssetTagRequestDTO"];
+type AdoptResponse = Schema["AdoptPrimaryRepositoryResponseDTO"];
 type TrashHolds = { count?: number };
 type RepositoryResponse = { id?: string; name?: string; path?: string };
 
@@ -300,14 +300,24 @@ async function decideCandidate(
         : t("manage.repositories.hostAction.addSeparate");
   const confirmLabel =
     action === "add_separate" ? t("manage.repositories.candidates.addSeparateConfirm") : startLabel;
-  await card.getByRole("button", { name: startLabel, exact: true }).click();
-  const review = card.getByRole("region", {
+  // A folder's first action is its row button; the others are in its menu.
+  const direct = card.getByRole("button", { name: startLabel, exact: true });
+  if ((await direct.count()) > 0) {
+    await direct.click();
+  } else {
+    await pickMenuItem(page, t("common.moreActions"), startLabel, card);
+  }
+  // The review takes the place of the folder list; its command is the
+  // dialog's primary action.
+  const dialog = page.getByRole("dialog", { name: t("manage.repositories.candidates.title") });
+  const review = dialog.getByRole("region", {
     name: t("manage.repositories.candidates.reviewTitle"),
     exact: true,
   });
   await expect(review).toBeVisible();
-  const confirm = review.getByRole("button", { name: confirmLabel, exact: true });
-  const acknowledgement = review.getByText(t("manage.repositories.createRiskConfirmationTitle"), {
+  const confirm = dialog.getByRole("button", { name: confirmLabel, exact: true });
+  const acknowledgement = review.getByRole("checkbox", {
+    name: t("manage.repositories.createRiskConfirmationTitle"),
     exact: true,
   });
   // The review names this folder's risks; a folder without risks needs no
@@ -317,7 +327,7 @@ async function decideCandidate(
       timeout: 30_000,
     })
     .toBe(true);
-  if (await acknowledgement.isVisible()) await acknowledgement.click();
+  if (await acknowledgement.isVisible()) await acknowledgement.check();
   await expect(confirm).toBeEnabled();
   const endpoint =
     action === "open" ? "/api/v1/storage/candidates/open" : "/api/v1/storage/candidates/resolve";
@@ -388,7 +398,10 @@ test("@storage-recovery a found folder is opened through the shared review, reco
     { timeout: SERVER_PROCESSING_TIMEOUT },
   );
   await page
-    .getByRole("button", { name: t("manage.repositories.removeAction"), exact: true })
+    .getByRole("button", {
+      name: t("manage.repositories.removeAction", { name: repositoryName }),
+      exact: true,
+    })
     .click();
   const detachResponse = await detached;
   expect(detachResponse.ok(), await detachResponse.text()).toBe(true);
@@ -645,7 +658,9 @@ test.describe("reinstall", () => {
     await fillOTP(page, totpCode(secret as string));
     await page.getByRole("button", { name: t("auth.register.verifyAndEnable") }).click();
     await page.getByRole("button", { name: t("auth.bootstrap.passkey.skip") }).click();
-    await page.getByLabel(t("auth.bootstrap.recovery.savedConfirm"), { exact: true }).check();
+    await page
+      .getByRole("checkbox", { name: t("auth.bootstrap.recovery.savedConfirm"), exact: true })
+      .check();
     await page.getByRole("button", { name: t("auth.bootstrap.recovery.cta") }).click();
     await page.getByRole("button", { name: t("auth.bootstrap.photos.open") }).click();
     await expect(page).toHaveURL(/\/$/);

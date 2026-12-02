@@ -28,8 +28,8 @@ import {
   type AssetBrowserViewResult,
 } from "./assetViewModel";
 
-type SearchAssetsRequest = components["schemas"]["dto.SearchAssetsRequestDTO"];
-type SearchAssetsResponse = components["schemas"]["dto.SearchAssetsResponseDTO"];
+type SearchAssetsRequest = components["schemas"]["SearchAssetsRequestDTO"];
+type SearchAssetsResponse = components["schemas"]["SearchAssetsResponseDTO"];
 
 const EMPTY_VIEW: AssetsViewResult = {
   assets: [],

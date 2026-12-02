@@ -4,7 +4,7 @@
 
 _architecture · source: `derived: atlas.yaml group web-components + imports`_
 
-Reusable presentational UI with no feature, API, or store dependency: the `@lumilio/ui` primitives (including the spring motion kit and the agent surfaces) and the composed patterns built on them.
+Reusable presentational UI with no feature, API, or store dependency.
 
 ```mermaid
 flowchart LR
@@ -20,18 +20,19 @@ flowchart LR
         n_web_src_components_ledger["components/ledger"]
         n_web_src_components_page["components/page"]
         n_web_src_components_problem["components/problem"]
-        n_web_src_ui["ui"]
     end
     subgraph n_g_Depends_on["Depends on"]
         n_out_web_lib[/"Web lib"/]
+        n_out_web_ui[/"Web UI primitives"/]
     end
     n_in_web_app -.-> n_g_Web_components
     n_in_web_features -.-> n_g_Web_components
     n_web_src_components_PhotoExportDialog --> n_web_src_components_ledger
     n_web_src_components_ledger --> n_web_src_components_page
     n_g_Web_components -.-> n_out_web_lib
+    n_g_Web_components -.-> n_out_web_ui
     classDef external stroke-dasharray:4 3
-    class n_in_web_app,n_in_web_features,n_out_web_lib external
+    class n_in_web_app,n_in_web_features,n_out_web_lib,n_out_web_ui external
 ```
 
 ## Elements
@@ -47,5 +48,5 @@ flowchart LR
 | components/ledger |  | `mod:web/src/components/ledger` |
 | components/page |  | `mod:web/src/components/page` |
 | components/problem |  | `mod:web/src/components/problem` |
-| ui |  | `mod:web/src/ui` |
 | Web lib |  | `group:web-lib` |
+| Web UI primitives |  | `group:web-ui` |

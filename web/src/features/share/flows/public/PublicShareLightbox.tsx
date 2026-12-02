@@ -6,7 +6,7 @@ import { useI18n } from "@/lib/i18n.tsx";
 import { shareUrls } from "../../model/shareUrls";
 import type { components } from "@/lib/http-commons/schema.d.ts";
 
-type PublicAssetDTO = components["schemas"]["dto.PublicAssetDTO"];
+type PublicAssetDTO = components["schemas"]["PublicAssetDTO"];
 
 export interface PublicShareLightboxProps {
   token: string;

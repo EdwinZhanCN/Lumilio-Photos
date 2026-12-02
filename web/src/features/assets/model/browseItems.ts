@@ -14,9 +14,9 @@ import type {
 } from "../types";
 import { getAssetGroupKey } from "./assetGroups";
 
-export type BrowseItemDTO = components["schemas"]["dto.BrowseItemDTO"];
-type BrowseStackMemberDTO = components["schemas"]["dto.BrowseStackMemberDTO"];
-type MediaCompositionDTO = components["schemas"]["dto.MediaCompositionDTO"];
+export type BrowseItemDTO = components["schemas"]["BrowseItemDTO"];
+type BrowseStackMemberDTO = components["schemas"]["BrowseStackMemberDTO"];
+type MediaCompositionDTO = components["schemas"]["MediaCompositionDTO"];
 
 const isStackAsset = (asset: Asset): boolean =>
   Boolean(

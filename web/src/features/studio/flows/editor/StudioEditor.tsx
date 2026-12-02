@@ -92,7 +92,7 @@ type StudioEditorProps = {
   initialTab?: EditorTab;
 };
 
-type StudioSidecarRequest = components["schemas"]["dto.LumilioSidecarV1DTO"];
+type StudioSidecarRequest = components["schemas"]["LumilioSidecarV1DTO"];
 
 // The working source is fetched at up to this long edge — the export ceiling.
 // 8192 covers the full resolution of essentially every camera (a 45MP frame is

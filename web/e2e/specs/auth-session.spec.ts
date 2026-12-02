@@ -17,7 +17,7 @@ type AuthResponse = {
 
 // Derived from the generated OpenAPI types rather than hand-written, so a
 // browse-contract change breaks the build instead of failing at runtime.
-type QueryResponse = components["schemas"]["dto.QueryAssetsResponseDTO"];
+type QueryResponse = components["schemas"]["QueryAssetsResponseDTO"];
 
 type UploadResponse = {
   receipt_id: string;
@@ -245,9 +245,10 @@ test("@auth-hardening browser logout clears local credentials and revokes its re
 }) => {
   await new LoginPage(page).signIn(workspace.username, workspace.password);
 
+  // The account menu at the foot of the sidebar is named after the account.
   const accountButton = page
-    .locator("button[aria-controls]")
-    .filter({ hasText: workspace.username });
+    .getByRole("navigation", { name: t("shell.nav.label") })
+    .getByRole("button", { name: workspace.username, exact: true });
   await expect(accountButton).toHaveCount(1);
   await accountButton.click();
 
@@ -269,7 +270,7 @@ test("@auth-hardening browser logout clears local credentials and revokes its re
       incoming.request().method() === "POST" &&
       new URL(incoming.url()).pathname === "/api/v1/auth/logout",
   );
-  await page.getByRole("button", { name: t("auth.logout"), exact: true }).click();
+  await page.getByRole("menuitem", { name: t("shell.account.signOut"), exact: true }).click();
 
   const logoutResponse = await logoutResponsePromise;
   expect(logoutResponse.ok()).toBe(true);
