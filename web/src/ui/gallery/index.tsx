@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { AgentIslandGallery } from "./agent-island/AgentIslandGallery";
 import { ButtonGallery } from "./ButtonGallery";
 import { DisplayGallery } from "./DisplayGallery";
 import { FormGallery } from "./FormGallery";
+import { GallerySection } from "./GallerySection";
 import { IconGallery } from "./IconGallery";
 import { OverlayGallery } from "./OverlayGallery";
 
@@ -30,6 +32,9 @@ export default function UiGallery() {
             {theme === "light" ? "Dark" : "Light"}
           </button>
         </header>
+        <GallerySection title="Agent Island">
+          <AgentIslandGallery />
+        </GallerySection>
         <ButtonGallery />
         <OverlayGallery />
         <FormGallery />

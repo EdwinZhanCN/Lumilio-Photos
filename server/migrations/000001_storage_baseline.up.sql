@@ -1610,7 +1610,28 @@ SELECT
 
     asm.stack_id,
     asm.position AS stack_position,
-    s.stack_kind
+    s.stack_kind,
+
+    -- A media item joins the wall once the Server has read its primary
+    -- asset's metadata, so it arrives at its own capture date. Only the first
+    -- read is waited for: once it fails the item is listed at once (and moves
+    -- if a retry reads it), so a missing or failing tool never hides an
+    -- upload. Both facts only grow (applied_version never falls, a failure
+    -- row is never deleted), so a reprocess or a retry never hides an item
+    -- already shown.
+    (
+        EXISTS (
+            SELECT 1 FROM asset_pipeline_state analyzed
+            WHERE analyzed.asset_id = mi.primary_asset_id
+              AND analyzed.stage = 'analyze'
+              AND (analyzed.applied_version > 0 OR analyzed.terminal_error IS NOT NULL)
+        )
+        OR EXISTS (
+            SELECT 1 FROM asset_pipeline_failures failed
+            WHERE failed.asset_id = mi.primary_asset_id
+              AND failed.stage = 'analyze'
+        )
+    ) AS listable
 
 FROM media_items mi
 JOIN media_item_assets mia

@@ -751,6 +751,7 @@ type MediaItemBrowseFact struct {
 	StackID        uuid.UUID   `db:"stack_id" json:"stack_id"`
 	StackPosition  *int64      `db:"stack_position" json:"stack_position"`
 	StackKind      *string     `db:"stack_kind" json:"stack_kind"`
+	Listable       interface{} `db:"listable" json:"listable"`
 }
 
 type MusicAlbum struct {

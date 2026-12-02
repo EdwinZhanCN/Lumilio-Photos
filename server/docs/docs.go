@@ -3590,11 +3590,7 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/dto.StackPreviewDTO"
                     },
                     "status": {
-                        "items": {
-                            "type": "integer"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
+                        "$ref": "#/components/schemas/dto.AssetStatusDTO"
                     },
                     "taken_time": {
                         "type": "string"
@@ -3783,11 +3779,7 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/dto.StackPreviewDTO"
                     },
                     "status": {
-                        "items": {
-                            "type": "integer"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
+                        "$ref": "#/components/schemas/dto.AssetStatusDTO"
                     },
                     "taken_time": {
                         "type": "string"
@@ -3919,11 +3911,7 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/dto.StackPreviewDTO"
                     },
                     "status": {
-                        "items": {
-                            "type": "integer"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
+                        "$ref": "#/components/schemas/dto.AssetStatusDTO"
                     },
                     "tags": {
                         "items": {
@@ -4504,6 +4492,20 @@ const docTemplate = `{
                     },
                     "sidecar": {
                         "$ref": "#/components/schemas/dto.LumilioSidecarV1DTO"
+                    }
+                },
+                "type": "object"
+            },
+            "dto.AssetStatusDTO": {
+                "properties": {
+                    "state": {
+                        "enum": [
+                            "processing",
+                            "completed",
+                            "failed"
+                        ],
+                        "example": "processing",
+                        "type": "string"
                     }
                 },
                 "type": "object"

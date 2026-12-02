@@ -126,6 +126,20 @@ func InsertAssetOccurrence(
 	return AssetOccurrence{ContentID: params.ContentID, EntryID: entryID}, nil
 }
 
+// MarkAssetAnalyzed records that the Server has read an Asset's metadata
+// once, which is what lets the media item it leads join the browse wall.
+func MarkAssetAnalyzed(ctx context.Context, database SQLExecutor, assetID, contentID uuid.UUID) error {
+	if _, err := database.ExecContext(ctx, `
+		INSERT INTO asset_pipeline_state (
+			asset_id, source_content_id, stage, pipeline_version,
+			desired_version, applied_version, priority, updated_at
+		) VALUES (?, ?, 'analyze', 'fixture', 1, 1, 2, 1)
+	`, assetID, contentID); err != nil {
+		return fmt.Errorf("mark fixture asset analyzed: %w", err)
+	}
+	return nil
+}
+
 // EntryStateTrashedIf is the fixture entry state of an Asset that is in the
 // repository trash when trashed is set and active otherwise.
 func EntryStateTrashedIf(trashed bool) string {

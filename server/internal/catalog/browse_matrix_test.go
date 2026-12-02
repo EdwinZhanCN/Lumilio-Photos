@@ -34,6 +34,9 @@ type fixtureItem struct {
 	cover bool
 	// filename overrides the generated component filename prefix.
 	filename string
+	// arriving leaves the item's metadata unread: the Server knows the file
+	// but has not finished its first analyze.
+	arriving bool
 }
 
 type browseFixture struct {
@@ -144,12 +147,18 @@ func (f *browseFixture) insertItem(index int, item fixtureItem) {
 			assetType, mime, extension = "VIDEO", "video/quicktime", ".mov"
 		}
 
-		if _, err := testutil.InsertAssetOccurrence(f.ctx, f.db.SQL, testutil.AssetOccurrenceParams{
+		occurrence, err := testutil.InsertAssetOccurrence(f.ctx, f.db.SQL, testutil.AssetOccurrenceParams{
 			AssetID: assetID, RepositoryID: f.repositoryID, OwnerID: f.ownerID,
 			AssetType: assetType, Filename: namePrefix + extension, MIMEType: mime,
 			FileSize: 1, UploadTime: takenTime, TakenTime: &takenTime,
-		}); err != nil {
+		})
+		if err != nil {
 			f.t.Fatalf("insert normalized asset occurrence: %v", err)
+		}
+		if !item.arriving {
+			if err := testutil.MarkAssetAnalyzed(f.ctx, f.db.SQL, assetID, occurrence.ContentID); err != nil {
+				f.t.Fatal(err)
+			}
 		}
 
 	}
@@ -470,6 +479,84 @@ func TestBrowseMatrixCompositionAndStackFiltersCompose(t *testing.T) {
 			assertNamesEqual(t, got, testCase.want, "expanded rows")
 		})
 	}
+}
+
+// A media item joins the wall once the Server has read its metadata, so it
+// arrives at its capture date instead of at its upload. Only the first read is
+// waited for: an item whose read failed, for good or for now, is listed, and
+// an item being read again stays where it was.
+func TestBrowseListsAnItemOnceItsMetadataIsRead(t *testing.T) {
+	f := newBrowseFixture(t, []fixtureItem{
+		{name: "read", relations: []string{"jpeg_original"}},
+		{name: "arriving", relations: []string{"jpeg_original", "raw_original"}, arriving: true},
+		{name: "unreadable", relations: []string{"jpeg_original"}, arriving: true},
+		{name: "retrying", relations: []string{"jpeg_original"}, arriving: true},
+		{name: "read-stacked", relations: []string{"jpeg_original"}, stack: "burst", stackKind: "burst", cover: true},
+		{name: "arriving-stacked", relations: []string{"jpeg_original"}, stack: "burst", stackKind: "burst", arriving: true},
+	})
+	f.exec(`
+		INSERT INTO asset_pipeline_state (asset_id, source_content_id, stage, pipeline_version, desired_version, applied_version, priority, terminal_error, updated_at)
+		SELECT asset_id, content_id, 'analyze', 'fixture', 1, 0, 2, 'unsupported_media', 1 FROM assets WHERE asset_id = ?
+	`, f.assetIDs["unreadable"][0])
+	// The first read of "retrying" failed and waits for its retry.
+	f.exec(`
+		INSERT INTO asset_pipeline_state (asset_id, source_content_id, stage, pipeline_version, desired_version, applied_version, priority, updated_at)
+		SELECT asset_id, content_id, 'analyze', 'fixture', 1, 0, 2, 1 FROM assets WHERE asset_id = ?
+	`, f.assetIDs["retrying"][0])
+	f.exec(`
+		INSERT INTO asset_pipeline_failures (asset_id, stage, source_content_id, pipeline_version, desired_version, failure_count, retry_after, failure_code, updated_at)
+		SELECT asset_id, 'analyze', content_id, 'fixture', 1, 1, 1, 'processing_retry_pending', 1 FROM assets WHERE asset_id = ?
+	`, f.assetIDs["retrying"][0])
+	f.exec(`UPDATE asset_pipeline_state SET desired_version = 2 WHERE asset_id = ? AND stage = 'analyze'`, f.assetIDs["read"][0])
+
+	listed := []string{"read", "unreadable", "retrying", "read-stacked"}
+	assertNamesEqual(t, f.expandedNames(browseFilter{}, 100, 0), listed, "expanded rows before arrival")
+	assertNamesEqual(t, f.collapsedRows(browseFilter{}, 100, 0),
+		[]string{"media:read", "media:unreadable", "media:retrying", "stack:burst"}, "collapsed rows before arrival")
+	if items, files, collapsed := f.counts(browseFilter{}); items != 4 || files != 4 || collapsed != 4 {
+		t.Fatalf("counts before arrival = %d items, %d files, %d collapsed; want 4, 4, 4", items, files, collapsed)
+	}
+
+	// The arriving item's primary is read; its RAW companion is not, and does
+	// not hold the item back.
+	if err := testutil.MarkAssetAnalyzed(f.ctx, f.db.SQL, f.assetIDs["arriving"][0], f.contentID(f.assetIDs["arriving"][0])); err != nil {
+		t.Fatal(err)
+	}
+	assertNamesEqual(t, f.expandedNames(browseFilter{}, 100, 0),
+		append(listed, "arriving"), "expanded rows after arrival")
+	if items, files, collapsed := f.counts(browseFilter{}); items != 5 || files != 6 || collapsed != 5 {
+		t.Fatalf("counts after arrival = %d items, %d files, %d collapsed; want 5, 6, 5", items, files, collapsed)
+	}
+
+	// The pipeline reads only active assets, so arrival does not apply to the
+	// Trash: a trashed asset found by a catalog rebuild is never analyzed and
+	// is listed there all the same.
+	if err := testutil.SetAssetEntriesState(f.ctx, f.db.SQL, f.assetIDs["arriving-stacked"][0], "trashed"); err != nil {
+		t.Fatal(err)
+	}
+	trashed := "trashed"
+	rows, err := f.db.Queries.GetMediaItemsUnified(f.ctx, repo.GetMediaItemsUnifiedParams{
+		OwnerID:        f.ownerID,
+		RepositoryID:   uuid.NullUUID{UUID: f.repositoryID, Valid: true},
+		LifecycleState: &trashed,
+		SortBy:         "date_captured",
+		Limit:          100,
+	})
+	if err != nil {
+		t.Fatalf("trash browse: %v", err)
+	}
+	if len(rows) != 1 || f.itemName[rows[0].MediaItemID] != "arriving-stacked" {
+		t.Fatalf("trash browse listed %d rows, want the unread trashed item", len(rows))
+	}
+}
+
+func (f *browseFixture) contentID(assetID uuid.UUID) uuid.UUID {
+	f.t.Helper()
+	var contentID uuid.UUID
+	if err := f.db.SQL.QueryRowContext(f.ctx, `SELECT content_id FROM assets WHERE asset_id = ?`, assetID).Scan(&contentID); err != nil {
+		f.t.Fatalf("read content id: %v", err)
+	}
+	return contentID
 }
 
 func TestBrowseMatrixCollapsedRowsGroupStacks(t *testing.T) {

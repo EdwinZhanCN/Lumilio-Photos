@@ -26,6 +26,8 @@ interface MediaThumbnailProps {
 }
 
 const MAX_RETRIES = 3;
+/** The longest pause between two looks for the picture of an arriving asset. */
+const ARRIVING_RETRY_CAP_MS = 10_000;
 
 /**
  * One tile of the wall. Square corners, no hover effect, no shadow.
@@ -34,8 +36,13 @@ const MAX_RETRIES = 3;
  * once (opacity only). A video shows its poster with the duration at the
  * bottom right. An audio asset shows its embedded artwork as a square with
  * its duration the same way; without artwork it is a sleeve set in type: the
- * track's own title, its artist, and its duration and format. An asset whose
- * picture cannot be loaded stays a neutral tile with a warning mark.
+ * track's own title, its artist, and its duration and format.
+ *
+ * An asset the Server is still processing is arriving: its thumbnail may not
+ * exist yet, so the tile keeps looking for the picture, with growing pauses,
+ * for as long as it is on screen, and never marks it as failed. Any other
+ * asset whose picture cannot be loaded stays a neutral tile with a warning
+ * mark.
  *
  * The picture is always laid over the tile (absolute), never after the text:
  * a lazy image pushed below a clipped tile is never in view, so the browser
@@ -60,7 +67,9 @@ const MediaThumbnail: React.FC<MediaThumbnailProps> = ({
   // Each failed load is retried after an exponential delay with a cache-busting
   // parameter; only once the retries are spent does the tile count as failed.
   // An audio asset without artwork does not retry: it has no picture to wait for.
-  const maxRetries = audioAsset ? 0 : MAX_RETRIES;
+  // An arriving asset never spends its retries.
+  const arriving = !audioAsset && asset.status?.state === "processing";
+  const maxRetries = audioAsset ? 0 : arriving ? Number.POSITIVE_INFINITY : MAX_RETRIES;
   const [retryCount, setRetryCount] = useState(0);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const effectiveSrc = resolvedThumbnailUrl
@@ -100,7 +109,7 @@ const MediaThumbnail: React.FC<MediaThumbnailProps> = ({
     if (!effectiveSrc) return;
     setImageState({ url: effectiveSrc, loaded: false, failed: true });
     if (retryCount < maxRetries) {
-      const delay = Math.pow(2, retryCount) * 1000;
+      const delay = Math.min(Math.pow(2, retryCount) * 1000, ARRIVING_RETRY_CAP_MS);
       retryTimerRef.current = setTimeout(() => {
         retryTimerRef.current = null;
         setRetryCount((n) => n + 1);

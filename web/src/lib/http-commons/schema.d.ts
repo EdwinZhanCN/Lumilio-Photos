@@ -16595,7 +16595,7 @@ export interface components {
             species_predictions?: components["schemas"]["dbtypes.SpeciesPredictionMeta"][];
             specific_metadata?: components["schemas"]["dbtypes.PhotoSpecificMetadata"] | components["schemas"]["dbtypes.VideoSpecificMetadata"] | components["schemas"]["dbtypes.AudioSpecificMetadata"];
             stack?: components["schemas"]["dto.StackPreviewDTO"];
-            status?: number[];
+            status?: components["schemas"]["dto.AssetStatusDTO"];
             taken_time?: string;
             type?: string;
             upload_time?: string;
@@ -16656,7 +16656,7 @@ export interface components {
             species_predictions?: components["schemas"]["dbtypes.SpeciesPredictionMeta"][];
             specific_metadata?: components["schemas"]["dbtypes.PhotoSpecificMetadata"] | components["schemas"]["dbtypes.VideoSpecificMetadata"] | components["schemas"]["dbtypes.AudioSpecificMetadata"];
             stack?: components["schemas"]["dto.StackPreviewDTO"];
-            status?: number[];
+            status?: components["schemas"]["dto.AssetStatusDTO"];
             taken_time?: string;
             type?: string;
             upload_time?: string;
@@ -16697,7 +16697,7 @@ export interface components {
             species_predictions?: components["schemas"]["dbtypes.SpeciesPredictionMeta"][];
             specific_metadata?: components["schemas"]["dbtypes.PhotoSpecificMetadata"] | components["schemas"]["dbtypes.VideoSpecificMetadata"] | components["schemas"]["dbtypes.AudioSpecificMetadata"];
             stack?: components["schemas"]["dto.StackPreviewDTO"];
-            status?: number[];
+            status?: components["schemas"]["dto.AssetStatusDTO"];
             tags?: components["schemas"]["dto.AssetTagDTO"][];
             taken_time?: string;
             thumbnails?: components["schemas"]["dto.AssetThumbnailDTO"][];
@@ -16932,6 +16932,13 @@ export interface components {
             /** @example true */
             exists?: boolean;
             sidecar?: components["schemas"]["dto.LumilioSidecarV1DTO"];
+        };
+        "dto.AssetStatusDTO": {
+            /**
+             * @example processing
+             * @enum {string}
+             */
+            state?: "processing" | "completed" | "failed";
         };
         "dto.AssetTagDTO": {
             confidence?: number;
