@@ -20,8 +20,11 @@ function serveSets() {
 describe("PinsView", () => {
   it("says what pinning is for when nothing is pinned", async () => {
     worker.use(http.get("*/api/v1/agent/pins", () => HttpResponse.json([])));
-    await renderWithProviders(<PinsView wide={false} />);
+    await renderWithProviders(<PinsView />);
 
+    await expect
+      .element(page.getByRole("heading", { name: t("shell.nav.pinboard") }))
+      .toBeVisible();
     await expect.element(page.getByText(t("lumilio.pins.emptyTitle"))).toBeVisible();
     await expect.element(page.getByText(t("lumilio.pins.empty"))).toBeVisible();
   });
@@ -37,7 +40,7 @@ describe("PinsView", () => {
       }),
     );
     serveSets();
-    await renderWithProviders(<PinsView wide={false} />);
+    await renderWithProviders(<PinsView />);
 
     await expect.element(page.getByText(t("lumilio.pins.loadFailed"))).toBeVisible();
     await page.getByRole("button", { name: t("common.retry") }).click();
@@ -54,7 +57,7 @@ describe("PinsView", () => {
       }),
     );
     serveSets();
-    await renderWithProviders(<PinsView wide />);
+    await renderWithProviders(<PinsView />);
 
     await expect.element(page.getByRole("heading", { name: "Kyoto" })).toBeVisible();
     await expect.element(page.getByRole("heading", { name: "Lisbon" })).toBeVisible();

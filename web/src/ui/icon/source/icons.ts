@@ -100,6 +100,42 @@ export const iconSource = {
     ),
     mark(circ(8, 6.5, 2.5), { group: "pin" }),
   ],
+  map: [
+    front(
+      rpoly(
+        [
+          [1.5, 3.5],
+          [5.5, 2],
+          [5.5, 12.5],
+          [1.5, 14],
+        ],
+        1,
+      ),
+    ),
+    body(
+      rpoly(
+        [
+          [5.5, 2],
+          [10.5, 3.5],
+          [10.5, 14],
+          [5.5, 12.5],
+        ],
+        0.5,
+      ),
+    ),
+    front(
+      rpoly(
+        [
+          [10.5, 3.5],
+          [14.5, 2],
+          [14.5, 12.5],
+          [10.5, 14],
+        ],
+        1,
+      ),
+    ),
+    mark(circ(8, 8, 1.25)),
+  ],
   albums: [
     body(rr(2, 1, 12, 14, 3), { group: "book" }),
     rim(ring(2, 1, 12, 14, 3), { group: "book" }),
@@ -153,6 +189,12 @@ export const iconSource = {
   favourites: [
     body(heart(8, 9.25, 1), { group: "heart" }),
     front(heart(8, 8.5, 0.6), { group: "heart" }),
+  ],
+  pinboard: [
+    body(rr(1.5, 2.5, 13, 11.5, 2.5)),
+    rim(ring(1.5, 2.5, 13, 11.5, 2.5)),
+    front(rr(4, 5.5, 8, 6.5, 1.5)),
+    mark(circ(8, 5, 1.5)),
   ],
   music: [
     front(

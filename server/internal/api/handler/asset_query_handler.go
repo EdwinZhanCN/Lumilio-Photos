@@ -280,6 +280,7 @@ func buildQueryAssetsParams(query, searchType, sortBy, viewerTimeZone, stackMode
 		LocationSouth:    locationSouth,
 		LocationEast:     locationEast,
 		LocationWest:     locationWest,
+		PlaceKey:         filter.PlaceKey,
 		SortBy:           normalizeAssetQuerySortBy(sortBy),
 		StackMode:        strings.ToLower(strings.TrimSpace(stackMode)),
 		Limit:            pagination.Limit,

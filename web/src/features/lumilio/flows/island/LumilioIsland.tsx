@@ -22,6 +22,7 @@ import { useLumilioChatStore } from "../../state/chatStore";
 import { useIslandStore } from "../../state/islandStore";
 import { openAgentPanel } from "../../state/panelStore";
 import { useTraceCopy } from "../chat/useTraceCopy";
+import { IslandResultBody } from "./IslandResultBody";
 
 // The island is always in the top bar; the markdown chunk loads only when a
 // trace with an answer is opened.
@@ -71,6 +72,7 @@ function Island({ ref, search, className }: LumilioIslandProps) {
   const { capabilities } = useCapabilities();
   const agentAvailable = capabilities?.llm.availability === "ready";
 
+  const threadId = useLumilioChatStore((s) => s.threadId);
   const messages = useLumilioChatStore((s) => s.messages);
   const isGenerating = useLumilioChatStore((s) => s.isGenerating);
   const awaitingConfirmation = useLumilioChatStore((s) => s.awaitingConfirmation);
@@ -146,15 +148,35 @@ function Island({ ref, search, className }: LumilioIslandProps) {
   );
 
   const renderBody = useCallback(
-    (block: IslandTraceBlock) =>
-      block.kind === "answer" || block.kind === "think" ? (
-        <Suspense fallback={<p className="whitespace-pre-line">{block.body}</p>}>
-          <Markdown content={block.body} className="text-body text-fg" />
-        </Suspense>
-      ) : (
-        <p className="whitespace-pre-line">{block.body}</p>
-      ),
-    [],
+    (block: IslandTraceBlock) => {
+      if (block.kind === "result" && threadId) {
+        const widgetBlock = lastAssistant?.blocks.find(
+          (item) => item.kind === "widget" && item.id === block.id,
+        );
+        if (widgetBlock?.kind === "widget") {
+          return (
+            <IslandResultBody
+              block={widgetBlock}
+              threadId={threadId}
+              onNavigate={() => setExpanded(false)}
+              onOpenPanel={() => {
+                setExpanded(false);
+                openAgentPanel();
+              }}
+            />
+          );
+        }
+      }
+      if (block.kind === "answer" || block.kind === "think") {
+        return (
+          <Suspense fallback={<p className="whitespace-pre-line">{block.body}</p>}>
+            <Markdown content={block.body} className="text-body text-fg" />
+          </Suspense>
+        );
+      }
+      return <p className="whitespace-pre-line">{block.body}</p>;
+    },
+    [lastAssistant, threadId],
   );
 
   return (
@@ -188,7 +210,7 @@ function Island({ ref, search, className }: LumilioIslandProps) {
       onApprove={(id, approved) => void confirmInterrupt(id, approved)}
       onOpenFull={() => {
         setExpanded(false);
-        openAgentPanel({ tab: "chat" });
+        openAgentPanel();
       }}
     />
   );

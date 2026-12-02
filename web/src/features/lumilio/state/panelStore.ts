@@ -10,8 +10,6 @@ export const PANEL_DEFAULT_WIDTH = 400;
 export const AGENT_PANEL_STORAGE_KEY = "lumilio.agent.panel";
 export const ASSISTANT_PANEL_STORAGE_VERSION = 1 as const;
 
-export type PanelTab = "chat" | "pins";
-
 export function clampPanelWidth(width: number): number {
   if (!Number.isFinite(width)) return PANEL_DEFAULT_WIDTH;
   return Math.min(PANEL_MAX_WIDTH, Math.max(PANEL_MIN_WIDTH, Math.round(width)));
@@ -22,26 +20,22 @@ interface PanelStore {
   width: number;
   /** The panel fills the content area. Session only; closing resets it. */
   maximised: boolean;
-  tab: PanelTab;
   setWidth: (width: number) => void;
   setMaximised: (maximised: boolean) => void;
-  setTab: (tab: PanelTab) => void;
 }
 
 /**
  * Presentation state of the agent panel. Whether the panel is open stays
  * with {@link useDockStore} (`collapsedOverride === false`), so the shell's
- * toggle and shortcut keep working through the same store.
+ * shortcut and viewer button keep working through the same store.
  */
 export const usePanelStore = create<PanelStore>()(
   persist(
     (set) => ({
       width: PANEL_DEFAULT_WIDTH,
       maximised: false,
-      tab: "chat",
       setWidth: (width) => set({ width: clampPanelWidth(width) }),
       setMaximised: (maximised) => set({ maximised }),
-      setTab: (tab) => set({ tab }),
     }),
     {
       name: AGENT_PANEL_STORAGE_KEY,
@@ -59,10 +53,9 @@ export const usePanelStore = create<PanelStore>()(
   ),
 );
 
-/** Open the panel, optionally on a tab and maximised. */
-export function openAgentPanel(options: { tab?: PanelTab; maximised?: boolean } = {}): void {
+/** Open the agent panel, optionally maximised. */
+export function openAgentPanel(options: { maximised?: boolean } = {}): void {
   const panel = usePanelStore.getState();
-  if (options.tab) panel.setTab(options.tab);
   if (options.maximised !== undefined) panel.setMaximised(options.maximised);
   useDockStore.getState().setCollapsed(false);
 }

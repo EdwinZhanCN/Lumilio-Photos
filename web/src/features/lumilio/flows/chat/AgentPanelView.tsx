@@ -23,8 +23,6 @@ import {
   OverlayLayer,
   Spinner,
   Swap,
-  TabPanel,
-  Tabs,
   Tooltip,
   type IslandMention,
 } from "@lumilio/ui";
@@ -33,7 +31,6 @@ import { useCapabilities } from "@/lib/capabilities/useCapabilities";
 import { useContextStore } from "@/lib/agent";
 import { localizeAPIProblem } from "@/lib/http-commons/problem";
 import { useI18n } from "@/lib/i18n.tsx";
-import { useAgentPins } from "../../api/pins";
 import { useNarrowViewport } from "../../hooks/useNarrowViewport";
 import { resolveAgentAvailability, type AgentUIAvailability } from "../../model/availability";
 import type { AgentMode } from "../../model/chatTypes";
@@ -48,10 +45,8 @@ import {
   PANEL_MIN_WIDTH,
   clampPanelWidth,
   usePanelStore,
-  type PanelTab,
 } from "../../state/panelStore";
 import { useLumilioChatStore } from "../../state/chatStore";
-import { PinsView } from "../pins/PinsView";
 
 const ChatMessages = lazy(() =>
   import("./ChatMessages").then((module) => ({ default: module.ChatMessages })),
@@ -67,8 +62,8 @@ function formatTokens(count: number): string {
   return `${(count / 1000).toFixed(1).replace(/\.0$/, "")}k`;
 }
 
-/** The agent's triangle. Static; it turns only while the agent works,
- * about its own centre of mass, and not at all under reduced motion. */
+/** The agent's grease pencil. Static; it turns only while the agent works,
+ * and not at all under reduced motion. */
 function AgentGlyph({ working }: { working: boolean }) {
   return (
     <span
@@ -112,10 +107,10 @@ interface AgentPanelViewProps {
 }
 
 /**
- * The agent panel: a docked right column that pushes the page, 400 px by
- * default and resizable from its left edge, maximised to fill the content
- * area, or a full-screen layer below 1024 px. Chat and Pins are its two tabs.
- * It sits on `z-agent`, so over the asset viewer it overlays the right side.
+ * The agent panel: a right-edge drawer (`z-agent`) that overlays the viewport
+ * without changing the main view's width. On wide screens it defaults to 400 px
+ * and is resizable from its left edge or maximisable; below 1024 px it is a
+ * full-screen dialog. Over the asset viewer it overlays the right side.
  */
 export function AgentPanelView(props: AgentPanelViewProps) {
   return (
@@ -137,8 +132,6 @@ function PanelView({ onClose }: AgentPanelViewProps) {
   const setWidth = usePanelStore((s) => s.setWidth);
   const maximisedState = usePanelStore((s) => s.maximised);
   const setMaximised = usePanelStore((s) => s.setMaximised);
-  const tab = usePanelStore((s) => s.tab);
-  const setTab = usePanelStore((s) => s.setTab);
   const maximised = maximisedState && !narrow;
   const [dragWidth, setDragWidth] = useState<number | null>(null);
   const shownWidth = dragWidth ?? width;
@@ -180,7 +173,6 @@ function PanelView({ onClose }: AgentPanelViewProps) {
     hasRuntimeError: Boolean(connectionError),
   });
   const unavailableReason = useUnavailableReason(availability);
-  const pinsQuery = useAgentPins(unavailableReason === null);
 
   const connectionErrorCopy = connectionError
     ? localizeAPIProblem(
@@ -206,7 +198,7 @@ function PanelView({ onClose }: AgentPanelViewProps) {
         ? "text-warning"
         : "text-fg-subtle";
 
-  // Focus moves in on open and returns to the toggle on close.
+  // Focus moves in on open and returns to the trigger on close.
   useEffect(() => {
     restoreFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -295,7 +287,6 @@ function PanelView({ onClose }: AgentPanelViewProps) {
 
   const handleSubmit = useCallback(
     (value: string) => {
-      setTab("chat");
       void sendMessage(value, {
         context: snapshotForSend(),
         mentions: mentions.map(toMentionPayload),
@@ -305,7 +296,7 @@ function PanelView({ onClose }: AgentPanelViewProps) {
       setMentions([]);
       clearExclusions();
     },
-    [sendMessage, snapshotForSend, clearExclusions, setTab, activeMode, mentions],
+    [sendMessage, snapshotForSend, clearExclusions, activeMode, mentions],
   );
 
   const canOpenSettings = user?.role === "admin" && availability !== "unreachable";
@@ -320,11 +311,6 @@ function PanelView({ onClose }: AgentPanelViewProps) {
   ) : null;
 
   const showNotice = unavailableReason !== null && messages.length === 0;
-  const tabs: { value: PanelTab; label: string; count?: number }[] = [
-    { value: "chat", label: t("lumilio.tabs.chat", "Chat") },
-    { value: "pins", label: t("lumilio.tabs.pins", "Pins"), count: pinsQuery.data?.length },
-  ];
-
   const resizable = !narrow && !maximised;
   const stateWord = (
     <Swap
@@ -348,16 +334,13 @@ function PanelView({ onClose }: AgentPanelViewProps) {
         tabIndex={-1}
         onKeyDown={onKeyDown}
         className={cx(
-          "z-agent flex min-h-0 flex-col bg-bg text-fg outline-none",
-          narrow ? "fixed inset-0" : "relative shrink-0 border-l border-border",
+          "fixed z-agent flex min-h-0 flex-col bg-bg text-fg outline-none",
+          "translate-x-0 transition-[translate] duration-slow ease-enter starting:translate-x-full",
+          narrow || maximised
+            ? "inset-0"
+            : "inset-y-0 right-0 max-w-full border-l border-border shadow-modal",
         )}
-        style={
-          narrow
-            ? undefined
-            : maximised
-              ? { flex: "1 0 100%" }
-              : { width: shownWidth, flex: "0 0 auto" }
-        }
+        style={narrow || maximised ? undefined : { width: shownWidth }}
       >
         {resizable && (
           <div
@@ -442,114 +425,89 @@ function PanelView({ onClose }: AgentPanelViewProps) {
           </div>
         ) : (
           <>
-            <Tabs
-              idPrefix="agent"
-              aria-label={t("lumilio.tabs.label", "Agent views")}
-              value={tab}
-              onValueChange={(next) => setTab(next as PanelTab)}
-              tabs={tabs}
-              className="shrink-0 px-4"
-            />
-            <TabPanel
-              idPrefix="agent"
-              value="chat"
-              active={tab}
-              className="flex min-h-0 flex-1 flex-col outline-none"
-            >
-              <div data-lumilio-chat-scroll className="min-h-0 flex-1 overflow-y-auto">
-                {unavailableReason && (
-                  <div className="p-4 pb-0">
-                    <Alert tone="warning">
-                      <span>{unavailableReason}</span> {settingsLink}
-                    </Alert>
-                  </div>
-                )}
-                {connectionErrorCopy && (
-                  <div className="p-4 pb-0">
-                    <Alert
-                      tone="danger"
-                      action={
-                        canRetry && !unavailableReason ? (
-                          <Button
-                            size="sm"
-                            leadingIcon={<RotateCcw />}
-                            onClick={() => void retryLastMessage()}
-                          >
-                            {t("lumilio.chat.retry", "Retry")}
-                          </Button>
-                        ) : undefined
-                      }
-                    >
-                      {connectionErrorCopy}
-                    </Alert>
-                  </div>
-                )}
-                {messages.length === 0 ? (
-                  <Appear className="flex flex-col gap-4 p-4">
-                    <p className="text-body text-fg-muted">
-                      {t("lumilio.chat.empty", "Ask about your assets, or choose a quick action.")}
-                    </p>
-                    <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">
-                      {quickActions.map((action) => {
-                        const active = activeMode === action.mode;
-                        return (
-                          <li key={action.id}>
-                            <button
-                              type="button"
-                              aria-pressed={active}
-                              className={cx(
-                                "flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left",
-                                "transition-[background-color] duration-fast ease-enter",
-                                active ? "bg-accent-soft" : "hover:bg-hover",
-                              )}
-                              onClick={() =>
-                                setActiveMode((cur) => (cur === action.mode ? null : action.mode))
-                              }
-                            >
-                              <span
-                                className={cx(
-                                  "text-body font-medium",
-                                  active ? "text-accent-text" : "text-fg",
-                                )}
-                              >
-                                {action.label}
-                              </span>
-                              <span className="text-caption text-fg-muted">
-                                {action.description}
-                              </span>
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                    <p className="text-caption text-fg-subtle">
-                      {t(
-                        "lumilio.chat.sessionDisclosure",
-                        "This conversation is temporary. Pins and completed actions are kept.",
-                      )}
-                    </p>
-                  </Appear>
-                ) : (
-                  <Suspense
-                    fallback={
-                      <div className="flex min-h-32 items-center justify-center">
-                        <Spinner size={20} />
-                      </div>
+            <div data-lumilio-chat-scroll className="min-h-0 flex-1 overflow-y-auto">
+              {unavailableReason && (
+                <div className="p-4 pb-0">
+                  <Alert tone="warning">
+                    <span>{unavailableReason}</span> {settingsLink}
+                  </Alert>
+                </div>
+              )}
+              {connectionErrorCopy && (
+                <div className="p-4 pb-0">
+                  <Alert
+                    tone="danger"
+                    action={
+                      canRetry && !unavailableReason ? (
+                        <Button
+                          size="sm"
+                          leadingIcon={<RotateCcw />}
+                          onClick={() => void retryLastMessage()}
+                        >
+                          {t("lumilio.chat.retry", "Retry")}
+                        </Button>
+                      ) : undefined
                     }
                   >
-                    <ChatMessages messages={messages} isGenerating={isGenerating} />
-                  </Suspense>
-                )}
-              </div>
-            </TabPanel>
-            <TabPanel
-              idPrefix="agent"
-              value="pins"
-              active={tab}
-              className="min-h-0 flex-1 overflow-y-auto outline-none"
-            >
-              <PinsView wide={maximised} onOpenPin={narrow ? onClose : undefined} />
-            </TabPanel>
+                    {connectionErrorCopy}
+                  </Alert>
+                </div>
+              )}
+              {messages.length === 0 ? (
+                <Appear className="flex flex-col gap-4 p-4">
+                  <p className="text-body text-fg-muted">
+                    {t("lumilio.chat.empty", "Ask about your assets, or choose a quick action.")}
+                  </p>
+                  <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">
+                    {quickActions.map((action) => {
+                      const active = activeMode === action.mode;
+                      return (
+                        <li key={action.id}>
+                          <button
+                            type="button"
+                            aria-pressed={active}
+                            className={cx(
+                              "flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left",
+                              "transition-[background-color] duration-fast ease-enter",
+                              active ? "bg-accent-soft" : "hover:bg-hover",
+                            )}
+                            onClick={() =>
+                              setActiveMode((cur) => (cur === action.mode ? null : action.mode))
+                            }
+                          >
+                            <span
+                              className={cx(
+                                "text-body font-medium",
+                                active ? "text-accent-text" : "text-fg",
+                              )}
+                            >
+                              {action.label}
+                            </span>
+                            <span className="text-caption text-fg-muted">{action.description}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <p className="text-caption text-fg-subtle">
+                    {t(
+                      "lumilio.chat.sessionDisclosure",
+                      "This conversation is temporary. Pins and completed actions are kept.",
+                    )}
+                  </p>
+                </Appear>
+              ) : (
+                <Suspense
+                  fallback={
+                    <div className="flex min-h-32 items-center justify-center">
+                      <Spinner size={20} />
+                    </div>
+                  }
+                >
+                  <ChatMessages messages={messages} isGenerating={isGenerating} />
+                </Suspense>
+              )}
+            </div>
             <div className="shrink-0 border-t border-border p-3">
               <AgentComposer
                 className="mx-auto w-full max-w-3xl"
@@ -585,5 +543,5 @@ function PanelView({ onClose }: AgentPanelViewProps) {
     </OverlayLayer>
   );
 
-  return narrow ? createPortal(panel, document.body) : panel;
+  return createPortal(panel, document.body);
 }

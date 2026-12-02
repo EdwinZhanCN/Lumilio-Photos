@@ -496,7 +496,7 @@
       }
     },
     "pin": {
-      "backToLumilio": "Back to Lumilio Agent",
+      "backToPinboard": "Back to Pinboard",
       "defaultTitle": "Agent result",
       "expired": "This result has expired. Ask Lumilio Agent to re-run the query.",
       "factsFrozen_one": "A frozen result of {{count}} asset.",
@@ -1043,9 +1043,15 @@
     "newAlbum": "New album",
     "places": {
       "clustersError": "The list of places could not be loaded.",
+      "collectionEmptySentence": "Assets with GPS coordinates appear here grouped by city once resolved.",
+      "collectionEmptyTitle": "No named places yet",
       "crash": "The map could not be shown. Reload the page to try again.",
       "emptySentence": "Assets with GPS coordinates appear here on the map.",
       "emptyTitle": "No assets have a location yet.",
+      "geocodingOffSentence": "Turn on reverse geocoding for place names. GPS coordinates still appear on the Map.",
+      "geocodingOffTitle": "Place names are turned off",
+      "openMap": "Open Map",
+      "openServerSettings": "Open Server settings",
       "panel": {
         "assets": "Assets",
         "clearSelection": "Clear the selection",
@@ -1060,6 +1066,7 @@
         "visibleTitle": "Visible area",
         "zoomTo": "Zoom to"
       },
+      "showOnMap": "Show on map",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out"
     },
@@ -1069,7 +1076,6 @@
     "sections": {
       "folders": "Folders",
       "people": "People",
-      "places": "Places",
       "tags": "Tags",
       "utilities": "Utilities"
     },
@@ -1436,6 +1442,7 @@
       "expand": "Show the steps",
       "followUp": "Follow up",
       "note": "Note",
+      "openAssets": "Open",
       "openInPanel": "Open in the Agent panel",
       "pullToCollapse": "Pull to collapse",
       "releaseToCollapse": "Release to collapse",
@@ -1463,10 +1470,6 @@
       "stopped": "Stopped",
       "thinking": "Thinking..."
     },
-    "nav": {
-      "board": "Board",
-      "pins": "Pins"
-    },
     "panel": {
       "maximise": "Maximise the panel",
       "resize": "Resize the Agent panel",
@@ -1474,7 +1477,7 @@
     },
     "pins": {
       "changeFailed": "The change could not be saved. The pin was restored.",
-      "empty": "Pin a result from the conversation to keep it here.",
+      "empty": "Pin a result from Lumilio Agent to keep it on your Pinboard.",
       "emptyTitle": "Nothing is pinned",
       "loadFailed": "Your pins could not be loaded.",
       "removePending": "{{title}} will be removed in 5 seconds."
@@ -1504,11 +1507,6 @@
     "steps": {
       "count_one": "{{count}} step",
       "count_other": "{{count}} steps"
-    },
-    "tabs": {
-      "chat": "Chat",
-      "label": "Agent views",
-      "pins": "Pins"
     },
     "tools": {
       "cancelled": "Stopped",
@@ -2950,8 +2948,10 @@
       "folders": "Folders",
       "label": "Main",
       "lumen": "Lumen Intelligence",
+      "map": "Map",
       "music": "Music",
       "people": "People",
+      "pinboard": "Pinboard",
       "places": "Places",
       "settings": "Settings",
       "tags": "Tags",

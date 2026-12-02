@@ -24,6 +24,8 @@ describe("canonical product terminology", () => {
     expect(zh.shell.nav.assets).toBe("资源");
     expect(en.shell.nav.favourites).toBe("Favourites");
     expect(zh.shell.nav.favourites).toBe("收藏");
+    expect(en.shell.nav.pinboard).toBe("Pinboard");
+    expect(zh.shell.nav.pinboard).toBe("图板");
     expect(en.shell.nav.trash).toBe("Trash");
     expect(zh.shell.nav.trash).toBe("回收站");
     // 资源库 names a Repository; no navigation label may use it for Assets.

@@ -1128,6 +1128,7 @@ type AssetFilterDTO struct {
 	CameraModel    *string          `json:"camera_model,omitempty" example:"Canon EOS R5"`
 	Lens           *string          `json:"lens,omitempty" example:"EF 50mm f/1.8"`
 	Location       *LocationBBoxDTO `json:"location,omitempty"`
+	PlaceKey       *string          `json:"place_key,omitempty" example:"eyJuIjoia3lvdG8iLCJyIjoia3lvdG8iLCJjIjoiamFwYW4ifQ"`
 	TagName        *string          `json:"tag_name,omitempty" example:"document"`
 	TagSource      *string          `json:"tag_source,omitempty" example:"zeroshot"`
 	TagNames       []string         `json:"tag_names,omitempty"`

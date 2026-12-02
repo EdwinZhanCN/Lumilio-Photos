@@ -1069,6 +1069,9 @@ components:
                 person_id:
                     example: 42
                     type: integer
+                place_key:
+                    example: eyJuIjoia3lvdG8iLCJyIjoia3lvdG8iLCJjIjoiamFwYW4ifQ
+                    type: string
                 rating:
                     example: 5
                     maximum: 5
@@ -4367,6 +4370,56 @@ components:
                 representative_asset_id:
                     type: string
                 updated_at:
+                    type: string
+            type: object
+        PlaceListResponseDTO:
+            properties:
+                geocoding_enabled:
+                    example: true
+                    type: boolean
+                limit:
+                    example: 100
+                    type: integer
+                offset:
+                    example: 0
+                    type: integer
+                places:
+                    items:
+                        $ref: '#/components/schemas/PlaceSummaryDTO'
+                    type: array
+                    uniqueItems: false
+                total:
+                    example: 12
+                    type: integer
+            type: object
+        PlaceSummaryDTO:
+            properties:
+                asset_count:
+                    example: 42
+                    type: integer
+                centroid_latitude:
+                    example: 35.0116
+                    type: number
+                centroid_longitude:
+                    example: 135.7681
+                    type: number
+                country:
+                    example: Japan
+                    type: string
+                cover_asset_id:
+                    example: 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                latest_taken_at:
+                    example: "2026-11-18T10:00:00Z"
+                    type: string
+                name:
+                    example: Kyoto
+                    type: string
+                place_key:
+                    example: eyJuIjoia3lvdG8iLCJyIjoia3lvdG8iLCJjIjoiamFwYW4ifQ
+                    type: string
+                region:
+                    example: Kyoto Prefecture
                     type: string
             type: object
         ProgressSummaryDTO:
@@ -15359,6 +15412,59 @@ paths:
                                 $ref: '#/components/schemas/ProblemResponse'
                     description: Internal server error
             summary: Get location clusters
+            tags:
+                - locations
+    /api/v1/locations/places:
+        get:
+            description: Return paginated named places grouped from reverse-geocoded location clusters, each with a cover asset and count.
+            parameters:
+                - description: Page size (1-500)
+                  in: query
+                  name: limit
+                  schema:
+                    default: 100
+                    type: integer
+                - description: Page offset
+                  in: query
+                  name: offset
+                  schema:
+                    default: 0
+                    type: integer
+                - description: Optional repository UUID filter
+                  in: query
+                  name: repository_id
+                  schema:
+                    type: string
+                - description: Optional place name search query
+                  in: query
+                  name: q
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            type: object
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PlaceListResponseDTO'
+                    description: Named places retrieved successfully
+                "400":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Invalid request parameters
+                "500":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Internal server error
+            summary: List named places
             tags:
                 - locations
     /api/v1/locations/rebuild:

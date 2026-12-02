@@ -19,7 +19,7 @@ flowchart TB
     n_web_components -->|"11"| n_web_lib
     n_web_components -->|"6"| n_web_ui
     n_web_contexts -->|"1"| n_web_workers
-    n_web_features -->|"43"| n_web_components
+    n_web_features -->|"45"| n_web_components
     n_web_features -->|"6"| n_web_contexts
     n_web_workers -->|"2"| n_web_lib
     classDef external stroke-dasharray:4 3
@@ -50,7 +50,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `web-components` → `web-ui`: 6 package import(s), declared
 - `web-contexts` → `web-lib`: 1 package import(s), declared
 - `web-contexts` → `web-workers`: 1 package import(s), declared
-- `web-features` → `web-components`: 43 package import(s), declared
+- `web-features` → `web-components`: 45 package import(s), declared
 - `web-features` → `web-contexts`: 6 package import(s), declared
 - `web-features` → `web-lib`: 76 package import(s), declared
 - `web-features` → `web-ui`: 15 package import(s), declared

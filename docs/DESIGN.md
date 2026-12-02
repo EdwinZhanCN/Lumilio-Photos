@@ -265,7 +265,7 @@ Two tiers, split by what the icon stands for.
 | | Tier one | Tier two |
 | --- | --- | --- |
 | Stands for | a noun of the product: a place you go or a kind of thing you keep | a verb or a control |
-| Examples | Assets, Events, People, Places, Albums, Folders, Tags, Favourites, Music, Utilities, Trash, Settings, Storage, Processing, Lumen Intelligence, Repository, Storage Location, the asset types, the four capabilities, the AI glyph | search, upload, download, share, edit, close, more, sort, filter, chevrons, checks |
+| Examples | Assets, Events, People, Places, Map, Albums, Folders, Tags, Favourites, Pinboard, Music, Utilities, Trash, Settings, Storage, Processing, Lumen Intelligence, Repository, Storage Location, the asset types, the four capabilities, the AI glyph | search, upload, download, share, edit, close, more, sort, filter, chevrons, checks |
 | Drawn | by this project, in the layered style: filled rounded silhouettes on a 16-unit grid, two or three translucent planes and an inset rim, no strokes | Lucide line icons, 1.75 stroke |
 | Appears | navigation, section and row labels in Ledgers, kind badges, one per empty state | inside buttons and menus |
 | Sizes | 16 px, and 32 px for an empty state; whole multiples only, so edges stay sharp | 16 px |
@@ -379,8 +379,8 @@ opacity change or nothing.
 ## 5. Shell and navigation
 
 - **Sidebar** (220 px, `bg-sunken`): the mark and name; Assets; then
-  *Explore*: Events, People, Places; then *Collections*: Albums, Folders,
-  Tags, Favourites; then Music; then at the foot Lumen Intelligence
+  *Explore*: Events, People, Places, Map; then *Collections*: Albums, Folders,
+  Tags, Favourites, Pinboard; then Music; then at the foot Lumen Intelligence
   (administrators only), Utilities, Trash, Settings,
   a one-line system status, and the account menu. Rows are 32 px, each with
   its tier-one icon at 16 px. The active
@@ -429,15 +429,17 @@ Verdicts: **keep** (the structure is right; restyle to tokens), **rebuild**
 | Assets (`/assets`, also served at `/`) | Table | keep | The model Table. Header: "Assets", count; a type switch (All, Photos, Videos, Audio) as a segmented control; Sort, Repository scope, Filter, Select as quiet controls. Scanning a Repository moves to Storage. Search moves to the top bar and the floating search button goes. Add the right-edge scrubber. |
 | Search results | Table | rebuild | The same grid as Assets under a row of removable filter chips, with the best-matches row (see Moments) when the query is semantic. Text and semantic search share one field; when the semantic capability is unavailable the field still searches names, tags, and text. |
 | Asset viewer | Workbench | rebuild | Solid black. One top bar: close on the left; favourite, share, edit, download, info, more on the right. Info is a 360 px right panel that pushes the image. Previous and next appear at the edges on hover. A filmstrip appears for stacks only. No floating buttons. |
-| Home (`/`) | — | retire | Featured photographs become Events. The map becomes Places. Statistics become Insights. Agent pins move into the Agent panel. |
+| Home (`/`) | — | retire | Featured photographs become Events. The map becomes Places. Statistics become Insights. Pinned results live on Pinboard. |
 | Collections hub | — | retire | The sidebar lists collections directly; a page of rails repeats it. |
 | Albums | Table | rebuild | Cover tiles, title and count below. "New album" is the one header action. Detail: typographic header, then the grid. |
 | Events | Table | rebuild | Contact sheets (see Moments) titled by date range ("12–14 June 2025"), with the place on the line beneath and the count at its right end; never the word "Event". The detail page opens with the route strip. Detail as Albums. |
 | People | Table | rebuild | Circles, name and count below. Detail: a 64 px circle, name, count, then the grid. Unavailable without Person Recognition: one sentence and a link to Processing. |
-| Places | Workbench | rebuild | A muted, low-saturation map with photograph clusters on the left; the grid of the visible area in a right panel. Selecting a cluster filters the panel. Place names are human names, never geohashes. |
+| Places (`/collections/places`) | Table | rebuild | Cover tiles grouped by reverse-geocoded city/region, title, qualifier, and asset count beneath. Detail: typographic header with "Show on map", then the grid. Unavailable when reverse geocoding is turned off: one sentence and a link to Server settings or Map. |
+| Map (`/collections/map`) | Workbench | rebuild | A muted, low-saturation map with photograph clusters on the left; the grid of the visible area in a right panel. Selecting a cluster filters the panel. Place names are human names, never geohashes. Works without reverse geocoding. |
 | Folders | Ledger then Table | rebuild | A tree of rows (name, path, count) grouped by Repository. A folder opens as a Table. |
 | Tags | Ledger then Table | rebuild | Rows (tag, count), sortable. A tag opens as a Table. |
 | Favourites | Table | keep | Assets filtered. |
+| Pinboard (`/collections/pinboard`) | Table | rebuild | A responsive grid of pinned Lumilio Agent results (frozen snapshots and live views rendered as cover, stat, timeline, or mosaic cards). Opening a card opens its assets in the library (`/assets?pin=...`); removing waits five seconds with Undo. Works even when Lumilio Agent is turned off. |
 | Trash | Table | rebuild | One sentence states the retention period. "Empty trash" is a quiet destructive control in the header, present only when the trash holds something, confirmed by a dialog that states the count. |
 | Utilities | Ledger | rebuild | One group of rows, each a derived view with its count: Duplicates, Documents, Receipts, Illustrations, Edited, Shared links, Insights. No tiles. |
 | Duplicates | Workbench | rebuild | One sentence ("14 sets could free 1.2 GB."). Each set is a row of the candidates side by side at equal height with their differing facts beneath; keep one, or dismiss the set. |
@@ -471,7 +473,7 @@ Phase 6 reaches them.
 | --- | --- | --- | --- |
 | Studio | Workbench | rebuild | Entered from a photograph ("Edit"), not from the sidebar. The canvas on `canvas`; tools in a left rail; properties in a right panel; Export in the top bar opens a dialog with presets and a live size estimate. The landing page with tool cards is retired; past edits are the "Edited" view in Utilities. |
 | Upload | — | rebuild | Not a page. Dropping files anywhere starts the upload at once to the Repository used last, with Pause and Stop in the tray instead of a confirmation; the top-bar button opens a dialog for choosing the Repository and files deliberately. Progress lives in a tray at the bottom right that survives navigation and holds every running job. Its detailed view is modelled on the Windows file copy dialog: one graph, 72 px high, that is both the progress bar and the speed record. It fills from left to right as the job completes, its height at each point is the throughput at that moment, in the accent while running; a hairline across it marks the speed now, labelled ("131 MB a second"). Beneath it a definition list gives the file being sent, a rounded time left ("about 40 seconds", never a ticking countdown), and what is left to send in files and size; then a line saying how many files were already here and were not sent; then an attention row with Retry only when something failed. Text changes at most twice a second and nothing scrolls. The collapsed view is one line: percent complete, a plain bar, Pause, Stop. Finished, the graph stays in grey as the record of the transfer under a sentence with the count and the elapsed time ("5,000 files uploaded in 58 seconds."). The browser makes no thumbnails. History is in Processing. |
-| Lumilio Agent | — | rebuild | A right panel, 400 px, resizable, opened from the island and the asset viewer; it can be maximised. Header: the AI glyph, "Lumilio Agent", state. Results render inline; a result can be pinned and pins are a tab of the panel. When the agent is disabled the panel says so in one sentence with a link to Settings → AI, and the island stays a search field. The dashed board and the large pyramid are retired. Every agent feature has a path without it. |
+| Lumilio Agent | — | rebuild | A right-edge drawer, 400 px, resizable and maximisable, opened from the island and the asset viewer without changing the main view's width. Header: the AI glyph, "Lumilio Agent", state. Results render inline and can be pinned to Pinboard from the island or the panel. When the agent is disabled the panel says so in one sentence with a link to Settings → AI, and the island stays a search field. The dashed board and the large pyramid are retired. Every agent feature has a path without it. |
 | Notifications | Ledger | rebuild | A popover of rows (what happened, when, one action), newest first, with "See all" opening Processing. |
 
 ### Settings and administration

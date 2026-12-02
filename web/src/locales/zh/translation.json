@@ -484,7 +484,7 @@
       }
     },
     "pin": {
-      "backToLumilio": "返回 Lumilio Agent",
+      "backToPinboard": "返回图板",
       "defaultTitle": "Agent 结果",
       "expired": "该结果已过期。请让 Lumilio Agent 重新运行查询。",
       "factsFrozen_other": "包含 {{count}} 个资源的冻结结果。",
@@ -1024,9 +1024,15 @@
     "newAlbum": "新建相册",
     "places": {
       "clustersError": "无法加载地点列表。",
+      "collectionEmptySentence": "带有 GPS 坐标的资源解析地名后，会按城市归集显示在这里。",
+      "collectionEmptyTitle": "还没有已命名的地点",
       "crash": "无法显示地图。请重新加载页面再试。",
       "emptySentence": "带有 GPS 坐标的资源会显示在这张地图上。",
       "emptyTitle": "还没有资源带有位置。",
+      "geocodingOffSentence": "逆地理编码可将 GPS 坐标转为地点名称。您仍可在地图中浏览位置。",
+      "geocodingOffTitle": "地点名称解析已关闭",
+      "openMap": "打开地图",
+      "openServerSettings": "打开服务器设置",
       "panel": {
         "assets": "资源",
         "clearSelection": "清除所选",
@@ -1041,6 +1047,7 @@
         "visibleTitle": "可见区域",
         "zoomTo": "缩放到此"
       },
+      "showOnMap": "在地图中查看",
       "zoomIn": "放大",
       "zoomOut": "缩小"
     },
@@ -1050,7 +1057,6 @@
     "sections": {
       "folders": "文件夹",
       "people": "人物",
-      "places": "地点",
       "tags": "标签",
       "utilities": "工具"
     },
@@ -1395,6 +1401,7 @@
       "expand": "查看步骤",
       "followUp": "继续追问",
       "note": "说明",
+      "openAssets": "打开",
       "openInPanel": "在 Agent 面板中打开",
       "pullToCollapse": "下拉收起",
       "releaseToCollapse": "松开收起",
@@ -1422,10 +1429,6 @@
       "stopped": "已停止",
       "thinking": "思考中..."
     },
-    "nav": {
-      "board": "看板",
-      "pins": "固定项"
-    },
     "panel": {
       "maximise": "最大化面板",
       "resize": "调整 Agent 面板宽度",
@@ -1433,7 +1436,7 @@
     },
     "pins": {
       "changeFailed": "更改未能保存，已恢复该固定项。",
-      "empty": "把对话中的结果固定后，会保留在这里。",
+      "empty": "将 Lumilio Agent 的结果固定后，会保留在图板中。",
       "emptyTitle": "还没有固定项",
       "loadFailed": "无法加载固定项。",
       "removePending": "{{title}} 将在 5 秒后移除。"
@@ -1462,11 +1465,6 @@
     },
     "steps": {
       "count_other": "{{count}} 个步骤"
-    },
-    "tabs": {
-      "chat": "对话",
-      "label": "Agent 视图",
-      "pins": "固定项"
     },
     "tools": {
       "cancelled": "已停止",
@@ -2869,8 +2867,10 @@
       "folders": "文件夹",
       "label": "主导航",
       "lumen": "Lumen Intelligence",
+      "map": "地图",
       "music": "音乐",
       "people": "人物",
+      "pinboard": "图板",
       "places": "地点",
       "settings": "设置",
       "tags": "标签",

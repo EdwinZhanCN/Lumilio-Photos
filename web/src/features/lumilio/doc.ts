@@ -3,10 +3,10 @@
  *
  * Lumilio owns Lumilio Agent, the authenticated agent experience: the top-bar island,
  * the docked agent panel, streamed agent blocks, contextual asset
- * handoff, mentions, slash modes, and pinned results. Media, collections, people, and settings remain
- * in their own features and contribute only explicit context or public data.
- * Every other feature works without the agent; nothing outside this one
- * is gated on it.
+ * handoff, mentions, slash modes, and Pinboard (`/collections/pinboard`). Media,
+ * collections, people, and settings remain in their own features and contribute
+ * only explicit context or public data. Every other feature works without the
+ * agent; nothing outside this one is gated on it.
  *
  * ## State
  *
@@ -22,10 +22,9 @@
  * effect-status endpoint instead of replaying the mutation.
  * {@link useContextStore} is the lower shared context bus for current
  * selections and viewer context. {@link useDockStore} owns whether the panel
- * is open, so the top-bar toggle and its shortcut stay in the shell;
- * {@link usePanelStore} owns the rest of its presentation: the active tab,
- * whether it is maximised, and its docked width, the one client preference,
- * kept in `localStorage` and clamped to 320 to 640 px. {@link useIslandStore}
+ * is open; {@link usePanelStore} owns the rest of its presentation: whether it
+ * is maximised, and its docked width, the one client preference, kept in
+ * `localStorage` and clamped to 320 to 640 px. {@link useIslandStore}
  * remembers whether the island is a search field or the agent's prompt,
  * so the narrow top bar can fold it away and bring it back as it was.
  *
@@ -45,33 +44,33 @@
  *     ISLAND -->|"search"| ROUTES["Assets or Music search"]
  *     ISLAND -->|"prompt"| STORE
  *     ISLAND -->|"open in panel"| PANEL
- *     ROUTE["/lumilio"] -->|"open on Pins, maximised"| PANEL
+ *     ISLAND -->|"pin result"| PINBOARD["/collections/pinboard"]
  *     PANEL -->|"panel closed: nothing mounted"| NONE["no queries"]
  *     PANEL --> VIEW["AgentPanelView"]
- *     VIEW --> CHAT["Chat tab"]
- *     VIEW --> PINS["Pins tab"]
  *     VIEW --> INPUT["composer"]
  *     INPUT --> STORE["useLumilioChatStore"]
  *     STORE --> SSE["agent stream"]
  *     SSE --> WIDGET["inline result"]
- *     WIDGET --> PIN["pin"]
- *     PIN --> PINS
+ *     WIDGET -->|"pin"| PINBOARD
  * ```
  *
- * {@link AgentPanel} (also exported as {@link ChatDock}) is a flex sibling
- * of the page content: open, it pushes the page; maximised, it fills the
- * content area; below 1024 px it is a full-screen layer. It sits on `z-agent`,
- * so above the asset viewer it overlays the right side. Closed it renders
- * nothing, and its renderer {@link AgentPanelView}, with its queries and
- * the markdown chunk, loads only once it has been opened. When the agent
+ * {@link AgentPanel} (also exported as {@link ChatDock}) is a right-edge
+ * drawer portaled to `document.body`: open, resized, or maximised, it overlays
+ * the viewport on `z-agent` without changing the main view's width; below
+ * 1024 px it is a full-screen dialog. Over the asset viewer it overlays the
+ * right side. Closed it renders nothing, and its renderer {@link AgentPanelView},
+ * with its queries and the markdown chunk, loads only once it has been opened. When the agent
  * is disabled or not configured the panel says so in one sentence with a link
  * to Settings. The top bar has no panel toggle: the panel opens from the
- * island's trace, from the asset viewer, and at `/lumilio`.
- * `/lumilio` has no page: {@link LumilioChat} opens the panel maximised on
- * the Pins tab and sends the person home. Asset-owned contributors publish
- * selected or viewed media through {@link useBrowseSelectionContext} and
- * {@link useViewerContextContributor}; the composer shows each contribution
- * as a chip the person can drop for one send.
+ * island's trace and from the asset viewer.
+ *
+ * {@link Pinboard} (`/collections/pinboard`) is a standalone Collections Table
+ * page rendered by {@link PinsView}. It stays readable even while Lumilio
+ * Agent is disabled or not configured, and `/lumilio` redirects to it.
+ * Asset-owned contributors publish selected or viewed media through
+ * {@link useBrowseSelectionContext} and {@link useViewerContextContributor};
+ * the composer shows each contribution as a chip the person can drop for one
+ * send.
  *
  * {@link LumilioIsland} is the top bar's one field. The shell keeps
  * searching (where a query goes); the island's toggle turns the field into
@@ -80,13 +79,15 @@
  * {@link islandTrace} maps the last agent turn onto the island's steps
  * and {@link panelStep} maps a tool call onto the panel's; both draw through
  * the `@lumilio/ui` agent surfaces (island, composer, steps, approval card),
- * which hold no copy: {@link LumilioAgentStrings} fills it from i18n. The
- * panel composer combines text, typed mentions from
- * {@link useMentionCandidates}, slash modes, send, and Stop; the mention
+ * which hold no copy: {@link LumilioAgentStrings} fills it from i18n.
+ * {@link IslandResultBody} renders a compact four-tile preview for result
+ * steps inside the island with direct pinning to Pinboard and a one-click jump
+ * into `/assets?pin=...`. The panel composer combines text, typed mentions
+ * from {@link useMentionCandidates}, slash modes, send, and Stop; the mention
  * queries run only while the island is a prompt or the panel is open. A
  * confirmation block pauses a consequential action until a durable effect
- * receipt arrives, in the panel or the island alike. Inline
- * results render through {@link InlineWidgetCard}; pinning copies the server
+ * receipt arrives, in the panel or the island alike. Inline results in the
+ * panel render through {@link InlineWidgetCard}; pinning copies the server
  * snapshot, and {@link PinsView} lists the pins as {@link PinCard}s rendered
  * through the widget registry.
  *
@@ -112,6 +113,7 @@
 import type { cancelAgentRun, streamAgent } from "./api/agentStream.ts";
 import type { AgentPanelView } from "./flows/chat/AgentPanelView.tsx";
 import type { AgentPanel, ChatDock } from "./flows/chat/ChatDock.tsx";
+import type { IslandResultBody } from "./flows/island/IslandResultBody.tsx";
 import type { LumilioIsland } from "./flows/island/LumilioIsland.tsx";
 import type { PinsView } from "./flows/pins/PinsView.tsx";
 import type { ConfirmBlock, TextBlock, ToolBlock, WidgetBlock } from "./model/chatTypes.ts";
@@ -122,7 +124,7 @@ import type { useMentionCandidates } from "./modules/mentions/useMentionCandidat
 import type { InlineWidgetCard } from "./modules/widgets/chrome/InlineWidgetCard.tsx";
 import type { PinCard } from "./modules/widgets/chrome/PinCard.tsx";
 import type { useWidgetData } from "./modules/widgets/useWidgetData.ts";
-import type LumilioChat from "./routes/LumilioChat.tsx";
+import type Pinboard from "./routes/Pinboard.tsx";
 import type { cancelActiveBlocks } from "./state/blocks.ts";
 import type { useLumilioChatStore } from "./state/chatStore.ts";
 import type { useIslandStore } from "./state/islandStore.ts";

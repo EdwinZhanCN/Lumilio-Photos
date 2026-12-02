@@ -8,10 +8,9 @@ const AgentPanelView = lazy(() =>
 );
 
 /**
- * The agent panel as a flex sibling of the page content. Place it inside a
- * row next to the content column (`min-w-0 flex-1`): open, it pushes the page;
- * maximised, it takes the whole row; below 1024 px it is a full-screen layer.
- * Closed, it renders nothing and mounts no queries.
+ * The agent panel as a right-edge drawer over the viewport: opening, resizing,
+ * or maximising it never changes the main view's width. Below 1024 px it is a
+ * full-screen dialog. Closed, it renders nothing and mounts no queries.
  */
 export function AgentPanel() {
   const open = useAgentPanelOpen();

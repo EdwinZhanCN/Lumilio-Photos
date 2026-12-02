@@ -9,6 +9,30 @@ export type MapPhotoPoint = AssetMapPointDTO;
 
 const DEFAULT_PAGE_SIZE = 1000;
 
+function wrapLongitude(lng: number): number {
+  if (lng >= -180 && lng <= 180) return lng;
+  const wrapped = ((((lng + 180) % 360) + 360) % 360) - 180;
+  return wrapped === -180 && lng > 0 ? 180 : wrapped;
+}
+
+/**
+ * Normalizes Leaflet viewport bounds into the [-180, 180] / [-90, 90] range
+ * required by `/api/v1/assets/map-points`. Spans covering 360° or more map to
+ * the full longitude range; narrower spans across the antimeridian wrap into
+ * `west > east`, which the Server handles as a split longitude query.
+ */
+export function normalizeViewportBBox(
+  bbox: readonly [number, number, number, number],
+): [number, number, number, number] {
+  const [west, south, east, north] = bbox;
+  const clampedSouth = Math.max(-90, Math.min(90, south));
+  const clampedNorth = Math.max(clampedSouth, Math.min(90, north));
+  if (east - west >= 360) {
+    return [-180, clampedSouth, 180, clampedNorth];
+  }
+  return [wrapLongitude(west), clampedSouth, wrapLongitude(east), clampedNorth];
+}
+
 export type UseMapPhotoAssetsOptions = {
   repositoryId?: string;
   viewport?: MapViewport | null;
@@ -25,14 +49,11 @@ export function useMapPhotoAssets(options: UseMapPhotoAssetsOptions = {}) {
     autoFetchAll = false,
     pageSize = DEFAULT_PAGE_SIZE,
   } = options;
-  const viewportQuery = viewport
-    ? {
-        west: viewport.bbox[0],
-        south: viewport.bbox[1],
-        east: viewport.bbox[2],
-        north: viewport.bbox[3],
-      }
-    : undefined;
+  const viewportQuery = useMemo(() => {
+    if (!viewport) return undefined;
+    const [west, south, east, north] = normalizeViewportBBox(viewport.bbox);
+    return { west, south, east, north };
+  }, [viewport]);
 
   const query = $api.useInfiniteQuery(
     "get",

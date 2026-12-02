@@ -352,20 +352,20 @@ export function AssetBrowser({
   }, [activeFileQuery, isSearchActive, searchErrorKind, similarAssetId.length, t]);
 
   // Pin expired/deleted: the metadata lookup failed (typically 404). Retry
-  // can't recover a missing pin, so offer a way back to Lumilio instead.
+  // can't recover a missing pin, so offer a way back to Pinboard instead.
   if (isPinMode && pinView.isExpired) {
     return (
       <EmptyState
         className="px-6"
-        icon="assets"
+        icon="pinboard"
         title={t("assets.pin.expired")}
         action={
           <Button
             variant="outline"
             leadingIcon={<ArrowLeft />}
-            render={<Link to={pinOrigin?.from ?? "/lumilio"} />}
+            render={<Link to={pinOrigin?.from ?? "/collections/pinboard"} />}
           >
-            {pinOrigin?.fromLabel ?? t("assets.pin.backToLumilio")}
+            {pinOrigin?.fromLabel ?? t("assets.pin.backToPinboard", "Back to Pinboard")}
           </Button>
         }
       />

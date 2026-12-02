@@ -65,6 +65,7 @@ type Service interface {
 	ApplyPreparedLocationResolutionTx(ctx context.Context, tx *sql.Tx, prepared PreparedLocationResolution, projectionVersion uint64) error
 	RequestLocationRebuild(ctx context.Context, repositoryID *string, ownerID *int32) (uuid.UUID, error)
 	ListLocationClusters(ctx context.Context, params ListLocationClustersParams) ([]LocationCluster, int64, error)
+	ListPlaces(ctx context.Context, params ListPlacesParams) ([]PlaceSummary, int64, bool, error)
 }
 
 func (s *locationService) RequestLocationRebuild(ctx context.Context, repositoryID *string, ownerID *int32) (uuid.UUID, error) {

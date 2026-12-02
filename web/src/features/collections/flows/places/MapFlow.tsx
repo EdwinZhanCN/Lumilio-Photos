@@ -35,7 +35,7 @@ function PlacesContent() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const stacked = useStackedLayout();
-  useBreadcrumbs([{ label: t("collections.sections.places", "Places") }]);
+  useBreadcrumbs([{ label: t("shell.nav.map", "Map") }]);
 
   const { scopedRepositoryId } = useBrowseScope();
   const requestedLatitude = parseMapNumber(searchParams.get("lat"), -90, 90);
@@ -142,7 +142,7 @@ function PlacesContent() {
   const bar = (
     <>
       <div className="flex h-12 items-center gap-3 border-b border-border px-4">
-        <h1 className="min-w-0 truncate text-page">{t("collections.sections.places", "Places")}</h1>
+        <h1 className="min-w-0 truncate text-page">{t("shell.nav.map", "Map")}</h1>
         {locatedAssets !== undefined && locatedAssets > 0 ? (
           <span className="text-body text-fg-muted tabular-nums">
             {locatedAssets.toLocaleString()}
@@ -188,7 +188,7 @@ function PlacesContent() {
       <WorkbenchPage surround="page" bar={bar}>
         <div className="px-6">
           <EmptyState
-            icon="places"
+            icon="map"
             title={t("collections.places.emptyTitle", "No assets have a location yet.")}
             sentence={t(
               "collections.places.emptySentence",

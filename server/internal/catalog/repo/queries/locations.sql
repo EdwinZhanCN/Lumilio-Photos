@@ -300,3 +300,113 @@ WHERE cluster_id = sqlc.arg('cluster_id')
       SELECT 1 FROM settings
       WHERE id = 1 AND geocoding_revision = sqlc.arg('geocoding_revision')
   );
+
+-- name: ListNamedPlaces :many
+WITH named_assets AS (
+  SELECT
+    a.asset_id,
+    COALESCE(a.taken_time, a.upload_time) AS sort_time,
+    lc.centroid_latitude,
+    lc.centroid_longitude,
+    COALESCE(NULLIF(TRIM(lc.city), ''), NULLIF(TRIM(lc.region), ''), NULLIF(TRIM(lc.country), ''), NULLIF(TRIM(lc.label), '')) AS place_name,
+    COALESCE(NULLIF(TRIM(lc.region), ''), '') AS place_region,
+    COALESCE(NULLIF(TRIM(lc.country), ''), '') AS place_country
+  FROM location_clusters lc
+  JOIN location_cluster_assets lca ON lca.cluster_id = lc.cluster_id
+  JOIN assets a ON a.asset_id = lca.asset_id
+  WHERE lc.geocode_status IN ('resolved', 'cached')
+    AND a.lifecycle_state = 'active'
+    AND (sqlc.narg('repository_id') IS NULL OR lc.repository_id = sqlc.narg('repository_id'))
+    AND (sqlc.narg('owner_id') IS NULL OR lc.owner_id = sqlc.narg('owner_id'))
+),
+filtered AS (
+  SELECT
+    asset_id,
+    sort_time,
+    centroid_latitude,
+    centroid_longitude,
+    place_name,
+    place_region,
+    place_country,
+    lower(place_name) AS name_key,
+    lower(place_region) AS region_key,
+    lower(place_country) AS country_key
+  FROM named_assets
+  WHERE place_name IS NOT NULL
+    AND (
+      sqlc.narg('query_pattern') IS NULL
+      OR lower(place_name) LIKE sqlc.narg('query_pattern')
+      OR lower(place_region) LIKE sqlc.narg('query_pattern')
+      OR lower(place_country) LIKE sqlc.narg('query_pattern')
+    )
+),
+dedup_assets AS (
+  SELECT
+    asset_id,
+    MAX(sort_time) AS sort_time,
+    AVG(centroid_latitude) AS lat,
+    AVG(centroid_longitude) AS lng,
+    MIN(place_name) AS place_name,
+    MIN(place_region) AS place_region,
+    MIN(place_country) AS place_country,
+    name_key,
+    region_key,
+    country_key
+  FROM filtered
+  GROUP BY asset_id, name_key, region_key, country_key
+),
+ranked AS (
+  SELECT
+    *,
+    ROW_NUMBER() OVER (
+      PARTITION BY name_key, region_key, country_key
+      ORDER BY sort_time DESC, asset_id DESC
+    ) AS rn
+  FROM dedup_assets
+),
+agg AS (
+  SELECT
+    name_key,
+    region_key,
+    country_key,
+    MIN(place_name) AS name,
+    MIN(place_region) AS region,
+    MIN(place_country) AS country,
+    COUNT(*) AS asset_count,
+    AVG(lat) AS centroid_latitude,
+    AVG(lng) AS centroid_longitude,
+    MAX(sort_time) AS latest_taken_at
+  FROM dedup_assets
+  GROUP BY name_key, region_key, country_key
+)
+SELECT
+  CAST(agg.name AS TEXT) AS name,
+  CAST(agg.region AS TEXT) AS region,
+  CAST(agg.country AS TEXT) AS country,
+  CAST(agg.asset_count AS INTEGER) AS asset_count,
+  cover.asset_id AS cover_asset_id,
+  CAST(agg.centroid_latitude AS REAL) AS centroid_latitude,
+  CAST(agg.centroid_longitude AS REAL) AS centroid_longitude,
+  agg.latest_taken_at,
+  CAST(COUNT(*) OVER() AS INTEGER) AS total_count
+FROM agg
+LEFT JOIN ranked cover
+  ON cover.name_key = agg.name_key
+  AND cover.region_key = agg.region_key
+  AND cover.country_key = agg.country_key
+  AND cover.rn = 1
+ORDER BY agg.asset_count DESC, agg.latest_taken_at DESC, agg.name ASC
+LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
+
+-- name: ListAssetIDsByPlaceKey :many
+SELECT DISTINCT a.asset_id
+FROM location_clusters lc
+JOIN location_cluster_assets lca ON lca.cluster_id = lc.cluster_id
+JOIN assets a ON a.asset_id = lca.asset_id
+WHERE lc.geocode_status IN ('resolved', 'cached')
+  AND a.lifecycle_state = 'active'
+  AND (sqlc.narg('repository_id') IS NULL OR lc.repository_id = sqlc.narg('repository_id'))
+  AND (sqlc.narg('owner_id') IS NULL OR lc.owner_id = sqlc.narg('owner_id'))
+  AND lower(COALESCE(NULLIF(TRIM(lc.city), ''), NULLIF(TRIM(lc.region), ''), NULLIF(TRIM(lc.country), ''), NULLIF(TRIM(lc.label), ''))) = sqlc.arg('name_key')
+  AND lower(COALESCE(NULLIF(TRIM(lc.region), ''), '')) = sqlc.arg('region_key')
+  AND lower(COALESCE(NULLIF(TRIM(lc.country), ''), '')) = sqlc.arg('country_key');

@@ -6,10 +6,12 @@ export type NavKey =
   | "events"
   | "people"
   | "places"
+  | "map"
   | "albums"
   | "folders"
   | "tags"
   | "favourites"
+  | "pinboard"
   | "music"
   | "lumen"
   | "utilities"
@@ -27,11 +29,13 @@ export const navTargets: Record<NavKey, NavTarget> = {
   assets: { key: "assets", to: "/", icon: "assets" },
   events: { key: "events", to: "/collections/events", icon: "events" },
   people: { key: "people", to: "/collections/people", icon: "people" },
-  places: { key: "places", to: "/collections/map", icon: "places" },
+  places: { key: "places", to: "/collections/places", icon: "places" },
+  map: { key: "map", to: "/collections/map", icon: "map" },
   albums: { key: "albums", to: "/collections/albums", icon: "albums" },
   folders: { key: "folders", to: "/collections/folders", icon: "folders" },
   tags: { key: "tags", to: "/collections/tags", icon: "tags" },
   favourites: { key: "favourites", to: "/collections/liked", icon: "favourites" },
+  pinboard: { key: "pinboard", to: "/collections/pinboard", icon: "pinboard" },
   music: { key: "music", to: "/music", icon: "music" },
   lumen: { key: "lumen", to: "/lumen", icon: "lumen" },
   utilities: { key: "utilities", to: "/collections/utilities", icon: "utilities" },
@@ -43,11 +47,13 @@ export const navTargets: Record<NavKey, NavTarget> = {
 const collectionSections: Record<string, NavKey> = {
   events: "events",
   people: "people",
-  map: "places",
+  places: "places",
+  map: "map",
   albums: "albums",
   folders: "folders",
   tags: "tags",
   liked: "favourites",
+  pinboard: "pinboard",
   utilities: "utilities",
   "shared-links": "utilities",
   trash: "trash",

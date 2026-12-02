@@ -134,7 +134,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `http` → `media`: 4 package import(s), declared
 - `http` → `music`: 1 package import(s), declared
 - `http` → `people`: 2 package import(s), declared
-- `http` → `places`: 1 package import(s), declared
+- `http` → `places`: 2 package import(s), declared
 - `http` → `search`: 2 package import(s), declared
 - `http` → `sharing`: 1 package import(s), declared
 - `http` → `species`: 2 package import(s), declared

@@ -41,7 +41,7 @@ describe("AgentPanel", () => {
   });
   afterEach(() => {
     useDockStore.setState({ collapsedOverride: null });
-    usePanelStore.setState({ width: PANEL_DEFAULT_WIDTH, maximised: false, tab: "chat" });
+    usePanelStore.setState({ width: PANEL_DEFAULT_WIDTH, maximised: false });
   });
 
   it("mounts nothing and asks the Server for nothing while closed", async () => {
@@ -67,7 +67,7 @@ describe("AgentPanel", () => {
     expect(page.getByRole("textbox").elements()).toHaveLength(0);
   });
 
-  it("shows Chat and Pins with the state as a word, and keeps the composer on both", async () => {
+  it("shows the conversation surface and composer with the state as a word, without tabs", async () => {
     serve("ready");
     open();
     await renderWithProviders(<AgentPanel />, { auth: true });
@@ -75,9 +75,7 @@ describe("AgentPanel", () => {
     await expect.element(page.getByText(t("lumilio.dock.title"), { exact: true })).toBeVisible();
     await expect.element(page.getByText(t("lumilio.dock.ready"), { exact: true })).toBeVisible();
     await expect.element(page.getByText(t("lumilio.chat.empty"))).toBeVisible();
-
-    await page.getByRole("tab", { name: t("lumilio.tabs.pins") }).click();
-    await expect.element(page.getByText(t("lumilio.pins.emptyTitle"))).toBeVisible();
+    expect(page.getByRole("tab").elements()).toHaveLength(0);
     await expect
       .element(page.getByRole("textbox", { name: t("lumilio.input.label") }))
       .toBeVisible();
@@ -114,6 +112,28 @@ describe("AgentPanel", () => {
     await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
     await expect.element(handle).toHaveAttribute("aria-valuenow", String(PANEL_DEFAULT_WIDTH + 32));
     expect(usePanelStore.getState().width).toBe(PANEL_DEFAULT_WIDTH + 32);
+  });
+
+  it("opens as a right-edge drawer without changing the main view width", async () => {
+    serve("ready");
+    await renderWithProviders(
+      <div className="flex w-full">
+        <main data-testid="main-view" className="min-w-0 flex-1">
+          Main content
+        </main>
+        <AgentPanel />
+      </div>,
+      { auth: true },
+    );
+
+    const main = page.getByTestId("main-view").element() as HTMLElement;
+    const widthBefore = main.getBoundingClientRect().width;
+
+    open();
+    const drawer = page.getByRole("complementary");
+    await expect.element(drawer).toBeVisible();
+    expect(getComputedStyle(drawer.element() as HTMLElement).position).toBe("fixed");
+    expect(main.getBoundingClientRect().width).toBe(widthBefore);
   });
 
   it("closes on Escape", async () => {

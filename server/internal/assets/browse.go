@@ -143,6 +143,10 @@ func (s *assetService) QueryBrowseItems(ctx context.Context, params QueryAssetsP
 	if err != nil {
 		return BrowseQueryResult{}, err
 	}
+	params, err = s.applyPlaceScope(ctx, params)
+	if err != nil {
+		return BrowseQueryResult{}, err
+	}
 	params.StackMode = normalizeStackMode(params.StackMode)
 	if err := validateBrowseFilter(params); err != nil {
 		return BrowseQueryResult{}, err
@@ -209,6 +213,10 @@ func (s *assetService) QueryMediaItems(ctx context.Context, params QueryAssetsPa
 	if err != nil {
 		return nil, 0, err
 	}
+	params, err = s.applyPlaceScope(ctx, params)
+	if err != nil {
+		return nil, 0, err
+	}
 	if err := validateBrowseFilter(params); err != nil {
 		return nil, 0, err
 	}
@@ -238,6 +246,10 @@ func (s *assetService) CountMediaItems(ctx context.Context, params QueryAssetsPa
 	if err != nil {
 		return 0, err
 	}
+	params, err = s.applyPlaceScope(ctx, params)
+	if err != nil {
+		return 0, err
+	}
 	if err := validateBrowseFilter(params); err != nil {
 		return 0, err
 	}
@@ -252,6 +264,10 @@ func (s *assetService) CountMediaItems(ctx context.Context, params QueryAssetsPa
 func (s *assetService) CountMediaItemFiles(ctx context.Context, params QueryAssetsParams) (int64, error) {
 	var err error
 	params, err = s.applyEventScope(ctx, params)
+	if err != nil {
+		return 0, err
+	}
+	params, err = s.applyPlaceScope(ctx, params)
 	if err != nil {
 		return 0, err
 	}
@@ -275,6 +291,10 @@ func (s *assetService) SearchBrowseItems(ctx context.Context, params SearchAsset
 	params = normalizeSearchAssetsParams(params)
 	var err error
 	params.QueryAssetsParams, err = s.applyEventScope(ctx, params.QueryAssetsParams)
+	if err != nil {
+		return SearchBrowseResult{}, err
+	}
+	params.QueryAssetsParams, err = s.applyPlaceScope(ctx, params.QueryAssetsParams)
 	if err != nil {
 		return SearchBrowseResult{}, err
 	}

@@ -9699,6 +9699,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/locations/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List named places
+         * @description Return paginated named places grouped from reverse-geocoded location clusters, each with a cover asset and count.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Page size (1-500) */
+                    limit?: number;
+                    /** @description Page offset */
+                    offset?: number;
+                    /** @description Optional repository UUID filter */
+                    repository_id?: string;
+                    /** @description Optional place name search query */
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            responses: {
+                /** @description Named places retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlaceListResponseDTO"];
+                    };
+                };
+                /** @description Invalid request parameters */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/locations/rebuild": {
         parameters: {
             query?: never;
@@ -16764,6 +16834,8 @@ export interface components {
             owner_id?: number;
             /** @example 42 */
             person_id?: number;
+            /** @example eyJuIjoia3lvdG8iLCJyIjoia3lvdG8iLCJjIjoiamFwYW4ifQ */
+            place_key?: string;
             /** @example 5 */
             rating?: number;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
@@ -18546,6 +18618,37 @@ export interface components {
             person_id?: number;
             representative_asset_id?: string;
             updated_at?: string;
+        };
+        PlaceListResponseDTO: {
+            /** @example true */
+            geocoding_enabled?: boolean;
+            /** @example 100 */
+            limit?: number;
+            /** @example 0 */
+            offset?: number;
+            places?: components["schemas"]["PlaceSummaryDTO"][];
+            /** @example 12 */
+            total?: number;
+        };
+        PlaceSummaryDTO: {
+            /** @example 42 */
+            asset_count?: number;
+            /** @example 35.0116 */
+            centroid_latitude?: number;
+            /** @example 135.7681 */
+            centroid_longitude?: number;
+            /** @example Japan */
+            country?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            cover_asset_id?: string;
+            /** @example 2026-11-18T10:00:00Z */
+            latest_taken_at?: string;
+            /** @example Kyoto */
+            name?: string;
+            /** @example eyJuIjoia3lvdG8iLCJyIjoia3lvdG8iLCJjIjoiamFwYW4ifQ */
+            place_key?: string;
+            /** @example Kyoto Prefecture */
+            region?: string;
         };
         ProgressSummaryDTO: {
             active_sessions?: number;

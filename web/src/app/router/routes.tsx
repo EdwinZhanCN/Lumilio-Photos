@@ -6,6 +6,8 @@ import Manage from "@/features/manage/routes/Manage";
 import Albums from "@/features/collections/routes/Albums";
 import AlbumDetails from "@/features/collections/routes/AlbumDetails";
 import People from "@/features/collections/routes/People";
+import Places from "@/features/collections/routes/Places";
+import PlaceDetails from "@/features/collections/routes/PlaceDetails";
 import Utilities from "@/features/collections/routes/Utilities";
 import Duplicates from "@/features/collections/routes/Duplicates";
 import Liked from "@/features/collections/routes/Liked";
@@ -63,7 +65,7 @@ const SettingsAbout = lazy(() => import("@/features/settings/routes/About"));
 const Processing = lazy(() => import("@/features/monitor/routes/Processing"));
 const LumenIntelligence = lazy(() => import("@/features/monitor/routes/LumenIntelligence"));
 const MapView = lazy(() => import("@/features/collections/routes/MapView"));
-const LumilioChatPage = lazy(() => import("@/features/lumilio/routes/LumilioChat"));
+const Pinboard = lazy(() => import("@/features/lumilio/routes/Pinboard"));
 
 export const publicRoutes: RouteDefinition[] = [
   {
@@ -209,6 +211,18 @@ export const appRoutes: RouteDefinition[] = [
     element: <MapView />,
   },
   {
+    path: "/collections/places",
+    element: <Places />,
+  },
+  {
+    path: "/collections/places/:placeKey",
+    element: <PlaceDetails />,
+  },
+  {
+    path: "/collections/places/:placeKey/:assetId",
+    element: <PlaceDetails />,
+  },
+  {
     path: "/collections/people",
     element: <People />,
   },
@@ -269,6 +283,10 @@ export const appRoutes: RouteDefinition[] = [
     element: <Liked />,
   },
   {
+    path: "/collections/pinboard",
+    element: <Pinboard />,
+  },
+  {
     path: "/collections/shared-links",
     element: <SharedLinks />,
   },
@@ -315,6 +333,6 @@ export const appRoutes: RouteDefinition[] = [
   },
   {
     path: "/lumilio",
-    element: <LumilioChatPage />,
+    element: <RedirectKeepingQuery to="/collections/pinboard" />,
   },
 ];

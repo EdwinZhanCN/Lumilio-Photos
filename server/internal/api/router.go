@@ -158,6 +158,7 @@ type PeopleControllerInterface interface {
 
 type LocationControllerInterface interface {
 	ListLocationClusters(c *gin.Context)
+	ListPlaces(c *gin.Context)
 	RebuildLocationClusters(c *gin.Context)
 }
 
@@ -568,6 +569,7 @@ func NewRouter(
 		locations.Use(appInitializedMiddleware, authController.OptionalAuthMiddleware())
 		{
 			locations.GET("/clusters", locationController.ListLocationClusters)
+			locations.GET("/places", locationController.ListPlaces)
 			locations.POST("/rebuild", authController.AuthMiddleware(), authController.RequireAdmin(), locationController.RebuildLocationClusters)
 		}
 

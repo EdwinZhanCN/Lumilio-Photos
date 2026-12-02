@@ -76,8 +76,8 @@ units of the 16-unit drawing.
 
 ## The closed set
 
-About thirty-six, listed by `iconNames`: navigation (assets, events, people,
-places, albums, folders, tags, favourites, music, utilities, trash, settings),
+About thirty-eight, listed by `iconNames`: navigation (assets, events, people,
+places, map, albums, folders, tags, favourites, pinboard, music, utilities, trash, settings),
 administration (storage, processing, lumen, repository, storage-location,
 users, account, appearance, ai, cloud-import, server, about), asset
 types (photo, video, audio, document), capabilities (semantic, person, ocr,

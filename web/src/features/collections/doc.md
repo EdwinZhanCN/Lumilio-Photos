@@ -10,10 +10,11 @@ redirects to Albums.
 ## Grammars
 
 Every page here is one of two grammars. Pages made of media are Table pages:
-the Albums index is a grid of cover tiles (one photograph, title and count
-beneath), and a collection's detail page has a typographic header (title, a
-line of facts, actions) above the media grid from Assets. [AlbumDetails](./flows/albums/AlbumDetailsFlow.tsx),
-[FolderDetails](./flows/folders/FolderDetailsFlow.tsx), [TagDetails](./flows/tags/TagDetailsFlow.tsx), [UtilityClassifierAlbum](./flows/utilities/UtilityClassifierFlow.tsx), and
+the Albums index and [Places](./flows/places/PlacesFlow.tsx) are grids of cover tiles (one photograph,
+title and count beneath), and a collection's detail page has a typographic
+header (title, a line of facts, actions) above the media grid from Assets.
+[AlbumDetails](./flows/albums/AlbumDetailsFlow.tsx), [PlaceDetails](./flows/places/PlaceDetailsFlow.tsx), [FolderDetails](./flows/folders/FolderDetailsFlow.tsx),
+[TagDetails](./flows/tags/TagDetailsFlow.tsx), [UtilityClassifierAlbum](./flows/utilities/UtilityClassifierFlow.tsx), and
 [Liked](./flows/utilities/LikedFlow.tsx) compose [AssetBrowser](../assets/index.ts) in its embedded form, which draws
 only its controls and the wall because the page already owns the header; none
 has a hero image. Pages made of facts are Ledger pages: [Folders](./flows/folders/FoldersFlow.tsx) (a tree of rows
@@ -62,6 +63,9 @@ in a menu, and delete asks for confirmation because it cannot be undone.
 ## Data
 
 [useAlbums](./api/useAlbums.ts) paginates real album entities.
+[usePlaces](./api/usePlaces.ts) paginates named places grouped from reverse-geocoded
+location clusters; [PlaceDetails](./flows/places/PlaceDetailsFlow.tsx) filters the wall by `place_key` and
+links into the spatial Map view.
 [useFolders](./api/useFolders.ts)/[useFolderSummary](./api/useFolders.ts) derive folder summaries from
 repository storage paths and load a folder's subfolders only when its row is
 opened. [useTagSummaries](./api/useTagSummaries.ts) groups tag usage by name and source, and

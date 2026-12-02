@@ -40,8 +40,8 @@ const Assets = () => {
     isPinMode
       ? [
           {
-            label: origin?.fromLabel ?? t("lumilio.nav.board", "Board"),
-            to: origin?.from ?? "/lumilio",
+            label: origin?.fromLabel ?? t("shell.nav.pinboard", "Pinboard"),
+            to: origin?.from ?? "/collections/pinboard",
           },
           {
             label: pinMeta?.title ?? origin?.label ?? t("assets.pinTrailLabel", "Selection"),

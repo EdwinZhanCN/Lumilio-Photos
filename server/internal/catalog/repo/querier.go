@@ -577,6 +577,7 @@ type Querier interface {
 	ListAgentRefs(ctx context.Context, arg ListAgentRefsParams) ([]AgentRef, error)
 	ListAssetEmbeddings(ctx context.Context, assetIds []uuid.UUID) ([]ListAssetEmbeddingsRow, error)
 	ListAssetFullHashPrecheckMatches(ctx context.Context, arg ListAssetFullHashPrecheckMatchesParams) ([]ListAssetFullHashPrecheckMatchesRow, error)
+	ListAssetIDsByPlaceKey(ctx context.Context, arg ListAssetIDsByPlaceKeyParams) ([]uuid.UUID, error)
 	ListAssetQuickFingerprintPrecheckMatches(ctx context.Context, arg ListAssetQuickFingerprintPrecheckMatchesParams) ([]ListAssetQuickFingerprintPrecheckMatchesRow, error)
 	// The file entries an Asset's facts are published to, with the drain's
 	// record of each: a present or missing entry carries the sidecar. A trashed
@@ -658,6 +659,7 @@ type Querier interface {
 	// an unscoped music row and therefore cannot accidentally turn an admin read
 	// into a cross-owner library read.
 	ListMusicTracks(ctx context.Context, arg ListMusicTracksParams) ([]ListMusicTracksRow, error)
+	ListNamedPlaces(ctx context.Context, arg ListNamedPlacesParams) ([]ListNamedPlacesRow, error)
 	ListOCRIndexOutboxBatch(ctx context.Context, limit int64) ([]ListOCRIndexOutboxBatchRow, error)
 	ListOwnersWithEventDirtyRanges(ctx context.Context, claimedAt *int64) ([]int32, error)
 	// Loads pHash embeddings for every non-deleted photo in a repository so the

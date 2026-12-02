@@ -12,7 +12,7 @@ import {
 } from "./panelStore";
 
 afterEach(() => {
-  usePanelStore.setState({ width: PANEL_DEFAULT_WIDTH, maximised: false, tab: "chat" });
+  usePanelStore.setState({ width: PANEL_DEFAULT_WIDTH, maximised: false });
   useDockStore.setState({ collapsedOverride: null });
 });
 
@@ -27,16 +27,15 @@ describe("agent panel store", () => {
   it("remembers only the width as a client preference", () => {
     usePanelStore.getState().setWidth(512);
     usePanelStore.getState().setMaximised(true);
-    usePanelStore.getState().setTab("pins");
 
     const stored = JSON.parse(localStorage.getItem(AGENT_PANEL_STORAGE_KEY) ?? "{}");
     expect(stored.state).toEqual({ width: 512 });
   });
 
-  it("opens on a tab and maximised through the dock store the shell toggles", () => {
-    openAgentPanel({ tab: "pins", maximised: true });
+  it("opens maximised through the dock store the shell toggles", () => {
+    openAgentPanel({ maximised: true });
     expect(useDockStore.getState().collapsedOverride).toBe(false);
-    expect(usePanelStore.getState()).toMatchObject({ tab: "pins", maximised: true });
+    expect(usePanelStore.getState()).toMatchObject({ maximised: true });
 
     closeAgentPanel();
     expect(useDockStore.getState().collapsedOverride).toBe(true);

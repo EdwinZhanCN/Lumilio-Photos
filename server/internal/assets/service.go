@@ -188,6 +188,7 @@ type QueryAssetsParams struct {
 	LocationSouth    *float64
 	LocationEast     *float64
 	LocationWest     *float64
+	PlaceKey         *string
 	SortBy           string
 	StackMode        string
 	Source           *AssetSetSource
@@ -203,6 +204,7 @@ const (
 	AssetSetSourceRef       AssetSetSourceKind = "ref"
 	AssetSetSourceShareLink AssetSetSourceKind = "share_link"
 	AssetSetSourceEvent     AssetSetSourceKind = "event"
+	AssetSetSourcePlace     AssetSetSourceKind = "place"
 )
 
 // AssetSetSource scopes a query to an internally resolved asset set.
@@ -1130,6 +1132,10 @@ func (s *assetService) SearchAssets(ctx context.Context, params SearchAssetsPara
 	if err != nil {
 		return SearchAssetsResult{}, err
 	}
+	params.QueryAssetsParams, err = s.applyPlaceScope(ctx, params.QueryAssetsParams)
+	if err != nil {
+		return SearchAssetsResult{}, err
+	}
 
 	result := SearchAssetsResult{
 		TopResults:     []repo.Asset{},
@@ -1207,6 +1213,10 @@ func (s *assetService) SearchAssets(ctx context.Context, params SearchAssetsPara
 func (s *assetService) QueryAssets(ctx context.Context, params QueryAssetsParams) ([]repo.Asset, int64, error) {
 	var err error
 	params, err = s.applyEventScope(ctx, params)
+	if err != nil {
+		return nil, 0, err
+	}
+	params, err = s.applyPlaceScope(ctx, params)
 	if err != nil {
 		return nil, 0, err
 	}

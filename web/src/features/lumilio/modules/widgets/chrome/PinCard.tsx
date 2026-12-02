@@ -113,8 +113,8 @@ export function PinCard({ pin, onRename, onViewChange, onRemove, onOpen }: PinCa
           <Link
             to={`/assets?pin=${pinId}`}
             state={{
-              from: "/lumilio",
-              fromLabel: t("lumilio.nav.pins", "Pins"),
+              from: "/collections/pinboard",
+              fromLabel: t("shell.nav.pinboard", "Pinboard"),
               label: pin.title ?? undefined,
             }}
             aria-label={title}

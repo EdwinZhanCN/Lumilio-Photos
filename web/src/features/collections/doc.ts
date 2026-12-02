@@ -11,10 +11,11 @@
  * ## Grammars
  *
  * Every page here is one of two grammars. Pages made of media are Table pages:
- * the Albums index is a grid of cover tiles (one photograph, title and count
- * beneath), and a collection's detail page has a typographic header (title, a
- * line of facts, actions) above the media grid from Assets. {@link AlbumDetails},
- * {@link FolderDetails}, {@link TagDetails}, {@link UtilityClassifierAlbum}, and
+ * the Albums index and {@link Places} are grids of cover tiles (one photograph,
+ * title and count beneath), and a collection's detail page has a typographic
+ * header (title, a line of facts, actions) above the media grid from Assets.
+ * {@link AlbumDetails}, {@link PlaceDetails}, {@link FolderDetails},
+ * {@link TagDetails}, {@link UtilityClassifierAlbum}, and
  * {@link Liked} compose {@link AssetBrowser} in its embedded form, which draws
  * only its controls and the wall because the page already owns the header; none
  * has a hero image. Pages made of facts are Ledger pages: {@link Folders} (a tree of rows
@@ -63,6 +64,9 @@
  * ## Data
  *
  * {@link useAlbums} paginates real album entities.
+ * {@link usePlaces} paginates named places grouped from reverse-geocoded
+ * location clusters; {@link PlaceDetails} filters the wall by `place_key` and
+ * links into the spatial Map view.
  * {@link useFolders}/{@link useFolderSummary} derive folder summaries from
  * repository storage paths and load a folder's subfolders only when its row is
  * opened. {@link useTagSummaries} groups tag usage by name and source, and
@@ -93,6 +97,7 @@ import type {
   useDuplicateSummary,
 } from "./api/useDuplicates.ts";
 import type { useFolderSummary, useFolders } from "./api/useFolders.ts";
+import type { usePlaces } from "./api/usePlaces.ts";
 import type {
   useCameraLensStats,
   useFocalLengthStats,
@@ -107,6 +112,8 @@ import type { AlbumFormModal } from "./flows/albums/components/AlbumFormModal.ts
 import type FolderDetails from "./flows/folders/FolderDetailsFlow.tsx";
 import type Folders from "./flows/folders/FoldersFlow.tsx";
 import type Insights from "./flows/insights/InsightsFlow.tsx";
+import type PlaceDetails from "./flows/places/PlaceDetailsFlow.tsx";
+import type Places from "./flows/places/PlacesFlow.tsx";
 import type TagDetails from "./flows/tags/TagDetailsFlow.tsx";
 import type Tags from "./flows/tags/TagsFlow.tsx";
 import type Duplicates from "./flows/utilities/DuplicatesFlow.tsx";
@@ -117,5 +124,3 @@ import type { decodeFolderKey, encodeFolderKey } from "./model/folderKey.ts";
 import type { decodeTagKey, encodeTagKey } from "./model/tagKey.ts";
 import type { UTILITY_CLASSIFIERS } from "./model/utilityClassifiers.ts";
 import type { AssetBrowser } from "../assets/index.ts";
-
-export {};

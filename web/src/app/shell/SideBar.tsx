@@ -64,11 +64,13 @@ export default function SideBar({ withBrand = true }: { withBrand?: boolean }): 
         {row("events")}
         {row("people")}
         {row("places")}
+        {row("map")}
         <NavLabel>{t("shell.nav.collections", "Collections")}</NavLabel>
         {row("albums")}
         {row("folders")}
         {row("tags")}
         {row("favourites")}
+        {row("pinboard")}
         <div className="pt-2">{row("music")}</div>
 
         <div className="mt-auto flex flex-col gap-px pt-3">

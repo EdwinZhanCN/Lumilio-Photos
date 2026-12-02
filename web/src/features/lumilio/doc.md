@@ -2,10 +2,10 @@
 
 Lumilio owns Lumilio Agent, the authenticated agent experience: the top-bar island,
 the docked agent panel, streamed agent blocks, contextual asset
-handoff, mentions, slash modes, and pinned results. Media, collections, people, and settings remain
-in their own features and contribute only explicit context or public data.
-Every other feature works without the agent; nothing outside this one
-is gated on it.
+handoff, mentions, slash modes, and Pinboard (`/collections/pinboard`). Media,
+collections, people, and settings remain in their own features and contribute
+only explicit context or public data. Every other feature works without the
+agent; nothing outside this one is gated on it.
 
 ## State
 
@@ -21,10 +21,9 @@ actionable, and reconciles a submitted confirmation through the scoped
 effect-status endpoint instead of replaying the mutation.
 [useContextStore](../../lib/agent/index.ts) is the lower shared context bus for current
 selections and viewer context. [useDockStore](../../lib/agent/index.ts) owns whether the panel
-is open, so the top-bar toggle and its shortcut stay in the shell;
-[usePanelStore](./state/panelStore.ts) owns the rest of its presentation: the active tab,
-whether it is maximised, and its docked width, the one client preference,
-kept in `localStorage` and clamped to 320 to 640 px. [useIslandStore](./state/islandStore.ts)
+is open; [usePanelStore](./state/panelStore.ts) owns the rest of its presentation: whether it
+is maximised, and its docked width, the one client preference, kept in
+`localStorage` and clamped to 320 to 640 px. [useIslandStore](./state/islandStore.ts)
 remembers whether the island is a search field or the agent's prompt,
 so the narrow top bar can fold it away and bring it back as it was.
 
@@ -44,33 +43,33 @@ flowchart TD
     ISLAND -->|"search"| ROUTES["Assets or Music search"]
     ISLAND -->|"prompt"| STORE
     ISLAND -->|"open in panel"| PANEL
-    ROUTE["/lumilio"] -->|"open on Pins, maximised"| PANEL
+    ISLAND -->|"pin result"| PINBOARD["/collections/pinboard"]
     PANEL -->|"panel closed: nothing mounted"| NONE["no queries"]
     PANEL --> VIEW["AgentPanelView"]
-    VIEW --> CHAT["Chat tab"]
-    VIEW --> PINS["Pins tab"]
     VIEW --> INPUT["composer"]
     INPUT --> STORE["useLumilioChatStore"]
     STORE --> SSE["agent stream"]
     SSE --> WIDGET["inline result"]
-    WIDGET --> PIN["pin"]
-    PIN --> PINS
+    WIDGET -->|"pin"| PINBOARD
 ```
 
-[AgentPanel](./flows/chat/ChatDock.tsx) (also exported as [ChatDock](./flows/chat/ChatDock.tsx)) is a flex sibling
-of the page content: open, it pushes the page; maximised, it fills the
-content area; below 1024 px it is a full-screen layer. It sits on `z-agent`,
-so above the asset viewer it overlays the right side. Closed it renders
-nothing, and its renderer [AgentPanelView](./flows/chat/AgentPanelView.tsx), with its queries and
-the markdown chunk, loads only once it has been opened. When the agent
+[AgentPanel](./flows/chat/ChatDock.tsx) (also exported as [ChatDock](./flows/chat/ChatDock.tsx)) is a right-edge
+drawer portaled to `document.body`: open, resized, or maximised, it overlays
+the viewport on `z-agent` without changing the main view's width; below
+1024 px it is a full-screen dialog. Over the asset viewer it overlays the
+right side. Closed it renders nothing, and its renderer [AgentPanelView](./flows/chat/AgentPanelView.tsx),
+with its queries and the markdown chunk, loads only once it has been opened. When the agent
 is disabled or not configured the panel says so in one sentence with a link
 to Settings. The top bar has no panel toggle: the panel opens from the
-island's trace, from the asset viewer, and at `/lumilio`.
-`/lumilio` has no page: [LumilioChat](./routes/LumilioChat.tsx) opens the panel maximised on
-the Pins tab and sends the person home. Asset-owned contributors publish
-selected or viewed media through [useBrowseSelectionContext](../assets/flows/browse/useBrowseSelectionContext.ts) and
-[useViewerContextContributor](../assets/flows/viewer/useViewerContextContributor.ts); the composer shows each contribution
-as a chip the person can drop for one send.
+island's trace and from the asset viewer.
+
+[Pinboard](./routes/Pinboard.tsx) (`/collections/pinboard`) is a standalone Collections Table
+page rendered by [PinsView](./flows/pins/PinsView.tsx). It stays readable even while Lumilio
+Agent is disabled or not configured, and `/lumilio` redirects to it.
+Asset-owned contributors publish selected or viewed media through
+[useBrowseSelectionContext](../assets/flows/browse/useBrowseSelectionContext.ts) and [useViewerContextContributor](../assets/flows/viewer/useViewerContextContributor.ts);
+the composer shows each contribution as a chip the person can drop for one
+send.
 
 [LumilioIsland](./flows/island/LumilioIsland.tsx) is the top bar's one field. The shell keeps
 searching (where a query goes); the island's toggle turns the field into
@@ -79,13 +78,15 @@ can be followed, stopped, approved, or continued in the other.
 [islandTrace](./model/trace.ts) maps the last agent turn onto the island's steps
 and [panelStep](./model/trace.ts) maps a tool call onto the panel's; both draw through
 the `@lumilio/ui` agent surfaces (island, composer, steps, approval card),
-which hold no copy: [LumilioAgentStrings](./modules/agentStrings.tsx) fills it from i18n. The
-panel composer combines text, typed mentions from
-[useMentionCandidates](./modules/mentions/useMentionCandidates.ts), slash modes, send, and Stop; the mention
+which hold no copy: [LumilioAgentStrings](./modules/agentStrings.tsx) fills it from i18n.
+[IslandResultBody](./flows/island/IslandResultBody.tsx) renders a compact four-tile preview for result
+steps inside the island with direct pinning to Pinboard and a one-click jump
+into `/assets?pin=...`. The panel composer combines text, typed mentions
+from [useMentionCandidates](./modules/mentions/useMentionCandidates.ts), slash modes, send, and Stop; the mention
 queries run only while the island is a prompt or the panel is open. A
 confirmation block pauses a consequential action until a durable effect
-receipt arrives, in the panel or the island alike. Inline
-results render through [InlineWidgetCard](./modules/widgets/chrome/InlineWidgetCard.tsx); pinning copies the server
+receipt arrives, in the panel or the island alike. Inline results in the
+panel render through [InlineWidgetCard](./modules/widgets/chrome/InlineWidgetCard.tsx); pinning copies the server
 snapshot, and [PinsView](./flows/pins/PinsView.tsx) lists the pins as [PinCard](./modules/widgets/chrome/PinCard.tsx)s rendered
 through the widget registry.
 

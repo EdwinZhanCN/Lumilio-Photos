@@ -290,6 +290,57 @@ func (q *Queries) InsertLocationClusterAsset(ctx context.Context, arg InsertLoca
 	return result.RowsAffected()
 }
 
+const listAssetIDsByPlaceKey = `-- name: ListAssetIDsByPlaceKey :many
+SELECT DISTINCT a.asset_id
+FROM location_clusters lc
+JOIN location_cluster_assets lca ON lca.cluster_id = lc.cluster_id
+JOIN assets a ON a.asset_id = lca.asset_id
+WHERE lc.geocode_status IN ('resolved', 'cached')
+  AND a.lifecycle_state = 'active'
+  AND (?1 IS NULL OR lc.repository_id = ?1)
+  AND (?2 IS NULL OR lc.owner_id = ?2)
+  AND lower(COALESCE(NULLIF(TRIM(lc.city), ''), NULLIF(TRIM(lc.region), ''), NULLIF(TRIM(lc.country), ''), NULLIF(TRIM(lc.label), ''))) = ?3
+  AND lower(COALESCE(NULLIF(TRIM(lc.region), ''), '')) = ?4
+  AND lower(COALESCE(NULLIF(TRIM(lc.country), ''), '')) = ?5
+`
+
+type ListAssetIDsByPlaceKeyParams struct {
+	RepositoryID interface{} `db:"repository_id" json:"repository_id"`
+	OwnerID      interface{} `db:"owner_id" json:"owner_id"`
+	NameKey      *string     `db:"name_key" json:"name_key"`
+	RegionKey    *string     `db:"region_key" json:"region_key"`
+	CountryKey   *string     `db:"country_key" json:"country_key"`
+}
+
+func (q *Queries) ListAssetIDsByPlaceKey(ctx context.Context, arg ListAssetIDsByPlaceKeyParams) ([]uuid.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, listAssetIDsByPlaceKey,
+		arg.RepositoryID,
+		arg.OwnerID,
+		arg.NameKey,
+		arg.RegionKey,
+		arg.CountryKey,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var asset_id uuid.UUID
+		if err := rows.Scan(&asset_id); err != nil {
+			return nil, err
+		}
+		items = append(items, asset_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listDesiredLocationClusterMembersForScope = `-- name: ListDesiredLocationClusterMembersForScope :many
 SELECT
   a.asset_id,
@@ -441,6 +492,163 @@ func (q *Queries) ListLocationProjectionScopes(ctx context.Context, repositoryID
 	for rows.Next() {
 		var i ListLocationProjectionScopesRow
 		if err := rows.Scan(&i.RepositoryID, &i.OwnerID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listNamedPlaces = `-- name: ListNamedPlaces :many
+WITH named_assets AS (
+  SELECT
+    a.asset_id,
+    COALESCE(a.taken_time, a.upload_time) AS sort_time,
+    lc.centroid_latitude,
+    lc.centroid_longitude,
+    COALESCE(NULLIF(TRIM(lc.city), ''), NULLIF(TRIM(lc.region), ''), NULLIF(TRIM(lc.country), ''), NULLIF(TRIM(lc.label), '')) AS place_name,
+    COALESCE(NULLIF(TRIM(lc.region), ''), '') AS place_region,
+    COALESCE(NULLIF(TRIM(lc.country), ''), '') AS place_country
+  FROM location_clusters lc
+  JOIN location_cluster_assets lca ON lca.cluster_id = lc.cluster_id
+  JOIN assets a ON a.asset_id = lca.asset_id
+  WHERE lc.geocode_status IN ('resolved', 'cached')
+    AND a.lifecycle_state = 'active'
+    AND (?3 IS NULL OR lc.repository_id = ?3)
+    AND (?4 IS NULL OR lc.owner_id = ?4)
+),
+filtered AS (
+  SELECT
+    asset_id,
+    sort_time,
+    centroid_latitude,
+    centroid_longitude,
+    place_name,
+    place_region,
+    place_country,
+    lower(place_name) AS name_key,
+    lower(place_region) AS region_key,
+    lower(place_country) AS country_key
+  FROM named_assets
+  WHERE place_name IS NOT NULL
+    AND (
+      ?5 IS NULL
+      OR lower(place_name) LIKE ?5
+      OR lower(place_region) LIKE ?5
+      OR lower(place_country) LIKE ?5
+    )
+),
+dedup_assets AS (
+  SELECT
+    asset_id,
+    MAX(sort_time) AS sort_time,
+    AVG(centroid_latitude) AS lat,
+    AVG(centroid_longitude) AS lng,
+    MIN(place_name) AS place_name,
+    MIN(place_region) AS place_region,
+    MIN(place_country) AS place_country,
+    name_key,
+    region_key,
+    country_key
+  FROM filtered
+  GROUP BY asset_id, name_key, region_key, country_key
+),
+ranked AS (
+  SELECT
+    asset_id, sort_time, lat, lng, place_name, place_region, place_country, name_key, region_key, country_key,
+    ROW_NUMBER() OVER (
+      PARTITION BY name_key, region_key, country_key
+      ORDER BY sort_time DESC, asset_id DESC
+    ) AS rn
+  FROM dedup_assets
+),
+agg AS (
+  SELECT
+    name_key,
+    region_key,
+    country_key,
+    MIN(place_name) AS name,
+    MIN(place_region) AS region,
+    MIN(place_country) AS country,
+    COUNT(*) AS asset_count,
+    AVG(lat) AS centroid_latitude,
+    AVG(lng) AS centroid_longitude,
+    MAX(sort_time) AS latest_taken_at
+  FROM dedup_assets
+  GROUP BY name_key, region_key, country_key
+)
+SELECT
+  CAST(agg.name AS TEXT) AS name,
+  CAST(agg.region AS TEXT) AS region,
+  CAST(agg.country AS TEXT) AS country,
+  CAST(agg.asset_count AS INTEGER) AS asset_count,
+  cover.asset_id AS cover_asset_id,
+  CAST(agg.centroid_latitude AS REAL) AS centroid_latitude,
+  CAST(agg.centroid_longitude AS REAL) AS centroid_longitude,
+  agg.latest_taken_at,
+  CAST(COUNT(*) OVER() AS INTEGER) AS total_count
+FROM agg
+LEFT JOIN ranked cover
+  ON cover.name_key = agg.name_key
+  AND cover.region_key = agg.region_key
+  AND cover.country_key = agg.country_key
+  AND cover.rn = 1
+ORDER BY agg.asset_count DESC, agg.latest_taken_at DESC, agg.name ASC
+LIMIT ?2 OFFSET ?1
+`
+
+type ListNamedPlacesParams struct {
+	Offset       int64       `db:"offset" json:"offset"`
+	Limit        int64       `db:"limit" json:"limit"`
+	RepositoryID interface{} `db:"repository_id" json:"repository_id"`
+	OwnerID      interface{} `db:"owner_id" json:"owner_id"`
+	QueryPattern interface{} `db:"query_pattern" json:"query_pattern"`
+}
+
+type ListNamedPlacesRow struct {
+	Name              string      `db:"name" json:"name"`
+	Region            string      `db:"region" json:"region"`
+	Country           string      `db:"country" json:"country"`
+	AssetCount        int64       `db:"asset_count" json:"asset_count"`
+	CoverAssetID      uuid.UUID   `db:"cover_asset_id" json:"cover_asset_id"`
+	CentroidLatitude  float64     `db:"centroid_latitude" json:"centroid_latitude"`
+	CentroidLongitude float64     `db:"centroid_longitude" json:"centroid_longitude"`
+	LatestTakenAt     interface{} `db:"latest_taken_at" json:"latest_taken_at"`
+	TotalCount        int64       `db:"total_count" json:"total_count"`
+}
+
+func (q *Queries) ListNamedPlaces(ctx context.Context, arg ListNamedPlacesParams) ([]ListNamedPlacesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listNamedPlaces,
+		arg.Offset,
+		arg.Limit,
+		arg.RepositoryID,
+		arg.OwnerID,
+		arg.QueryPattern,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListNamedPlacesRow
+	for rows.Next() {
+		var i ListNamedPlacesRow
+		if err := rows.Scan(
+			&i.Name,
+			&i.Region,
+			&i.Country,
+			&i.AssetCount,
+			&i.CoverAssetID,
+			&i.CentroidLatitude,
+			&i.CentroidLongitude,
+			&i.LatestTakenAt,
+			&i.TotalCount,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -18,8 +18,8 @@ export interface NavBarProps {
 /**
  * The 48 px top bar: where you are, the one field (search, or the agent's
  * prompt through the island), Upload, and notifications. The agent panel
- * has no toggle here; it opens from the island's trace, from the asset viewer,
- * and at `/lumilio`.
+ * has no toggle here; it opens from the island's trace and from the asset
+ * viewer.
  */
 export default function NavBar({ narrow, onOpenMenu }: NavBarProps): ReactNode {
   const { t } = useI18n();
