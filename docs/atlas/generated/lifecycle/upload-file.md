@@ -15,6 +15,7 @@ stateDiagram-v2
     state "completed" as n_completed
     state "duplicate" as n_duplicate
     state "failed" as n_failed
+    state "stopped" as n_stopped
     [*] --> n_pending: file added to the queue
     n_pending --> n_duplicate: precheck matched hash + size
     n_pending --> n_uploading: transport starts
@@ -22,7 +23,9 @@ stateDiagram-v2
     n_uploading --> n_failed: transport error
     n_processing --> n_completed: receipt terminal, success
     n_processing --> n_failed: receipt terminal, ingest error
-    n_failed --> n_pending: retry
+    n_pending --> n_stopped: job stopped before the file was sent
+    n_uploading --> n_stopped: job stopped, batch request aborted
+    n_failed --> n_pending: Retry starts a new job with the failed files
 ```
 
 States are exactly the members of `ts:FileUploadStatus` [`web/src/features/upload/modules/process/types.ts`](../../../../web/src/features/upload/modules/process/types.ts).
@@ -36,7 +39,8 @@ States are exactly the members of `ts:FileUploadStatus` [`web/src/features/uploa
 | processing | Bytes accepted; following the ingest receipt. | `ts:waitForUploadOperations` [`web/src/lib/upload/uploadLifecycle.ts`](../../../../web/src/lib/upload/uploadLifecycle.ts) |
 | completed | The server ingest receipt is terminal and successful. | `go:commit.Coordinator.ApplyIngestReceipt` [`server/internal/ingest/commit/typed_catalog.go`](../../../../server/internal/ingest/commit/typed_catalog.go) |
 | duplicate | Precheck found the same content; the file was never sent. | `ts:DUPLICATE_STATUS` [`web/src/features/upload/modules/process/results.ts`](../../../../web/src/features/upload/modules/process/results.ts) |
-| failed | Transport or ingest failed; the File stays queued for retry. | `ts:features/upload#runUploadProcess` [`web/src/features/upload/modules/process/runner.ts`](../../../../web/src/features/upload/modules/process/runner.ts) |
+| failed | Transport or ingest failed; the File stays with its job for Retry. | `ts:features/upload#runUploadProcess` [`web/src/features/upload/modules/process/runner.ts`](../../../../web/src/features/upload/modules/process/runner.ts) |
+| stopped | The person stopped the job before this file was sent; Retry does not resend it. | `ts:features/upload#createUploadTransport` [`web/src/features/upload/modules/process/transport.ts`](../../../../web/src/features/upload/modules/process/transport.ts) |
 
 ## Transitions
 
@@ -49,11 +53,17 @@ States are exactly the members of `ts:FileUploadStatus` [`web/src/features/uploa
 | uploading | failed | transport error |  |
 | processing | completed | receipt terminal, success |  |
 | processing | failed | receipt terminal, ingest error |  |
-| failed | pending | retry |  |
+| pending | stopped | job stopped before the file was sent |  |
+| uploading | stopped | job stopped, batch request aborted |  |
+| failed | pending | Retry starts a new job with the failed files |  |
 
 ## Server and browser agree on "done"
 
 The browser waits on the same ingest receipt the commit coordinator completes (see the upload sequence), so a file never shows completed while the Asset is not yet in the catalog.
+
+## Stopping is the person's choice, not a failure
+
+Stop aborts the job's signal. Files not yet sent, and batch requests in flight, become stopped; files already processing keep following their receipt. A chunked transfer cannot be aborted mid-file, so it finishes first. Retry resends only failed files, so stopped is final.
 
 ## Related views
 

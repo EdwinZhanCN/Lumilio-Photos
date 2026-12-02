@@ -23,7 +23,7 @@
  *
  * ```mermaid
  * flowchart LR
- *     DROP["UploadDropTarget"] --> START["startUpload"]
+ *     DROP["UploadDropTarget"] --> START["start a job"]
  *     DIALOG["UploadDialog"] --> START
  *     START --> JOBS["jobsReducer"]
  *     JOBS --> PROCESS["useUploadProcess"]
@@ -33,6 +33,11 @@
  *     TRANSPORT --> WAIT["waitForUploadOperations"]
  *     JOBS --> TRAY["UploadTray"]
  * ```
+ *
+ * {@link useUploadProcess} fingerprints each file with
+ * {@link useGenerateHashcode}, asks {@link precheckUploads} which ones the
+ * Repository already holds, sends the rest, and follows each ingest receipt
+ * through {@link waitForUploadOperations} until it is terminal.
  *
  * {@link UploadDropTarget} listens on the window: a drop starts a job to the
  * Repository used last, with no confirmation, and a quiet outline shows only
@@ -86,10 +91,11 @@ import type {
   recordSample,
   smoothRate,
 } from "./model/transfer-meter.ts";
+import type { useGenerateHashcode } from "./modules/process/useGenerateHashcode.ts";
 import type { useUploadProcess } from "./modules/process/useUploadProcess.tsx";
 import type { UploadContext } from "./state/context.ts";
 import type { UploadJob, jobsReducer } from "./state/jobs.ts";
 import type { UploadProvider } from "./state/UploadProvider.tsx";
 import type { useWorkingRepository } from "../repositories/index.ts";
-
-export {};
+import type { waitForUploadOperations } from "../../lib/upload/uploadLifecycle.ts";
+import type { precheckUploads } from "../../lib/upload/uploadTransport.ts";

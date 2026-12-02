@@ -17,14 +17,16 @@ flowchart LR
         n_out_web_contexts[/"Web contexts"/]
         n_out_web_features[/"Web features"/]
         n_out_web_lib[/"Web lib"/]
+        n_out_web_ui[/"Web UI primitives"/]
     end
     n_web_src_main_tsx --> n_web_src_app
     n_g_Web_app_shell -.-> n_out_web_components
     n_g_Web_app_shell -.-> n_out_web_contexts
     n_g_Web_app_shell -.-> n_out_web_features
     n_g_Web_app_shell -.-> n_out_web_lib
+    n_g_Web_app_shell -.-> n_out_web_ui
     classDef external stroke-dasharray:4 3
-    class n_out_web_components,n_out_web_contexts,n_out_web_features,n_out_web_lib external
+    class n_out_web_components,n_out_web_contexts,n_out_web_features,n_out_web_lib,n_out_web_ui external
 ```
 
 ## Elements
@@ -37,3 +39,4 @@ flowchart LR
 | Web contexts |  | `group:web-contexts` |
 | Web features |  | `group:web-features` |
 | Web lib |  | `group:web-lib` |
+| Web UI primitives |  | `group:web-ui` |

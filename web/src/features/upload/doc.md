@@ -22,7 +22,7 @@ reload.
 
 ```mermaid
 flowchart LR
-    DROP["UploadDropTarget"] --> START["startUpload"]
+    DROP["UploadDropTarget"] --> START["start a job"]
     DIALOG["UploadDialog"] --> START
     START --> JOBS["jobsReducer"]
     JOBS --> PROCESS["useUploadProcess"]
@@ -32,6 +32,11 @@ flowchart LR
     TRANSPORT --> WAIT["waitForUploadOperations"]
     JOBS --> TRAY["UploadTray"]
 ```
+
+[useUploadProcess](./modules/process/useUploadProcess.tsx) fingerprints each file with
+[useGenerateHashcode](./modules/process/useGenerateHashcode.ts), asks [precheckUploads](../../lib/upload/uploadTransport.ts) which ones the
+Repository already holds, sends the rest, and follows each ingest receipt
+through [waitForUploadOperations](../../lib/upload/uploadLifecycle.ts) until it is terminal.
 
 [UploadDropTarget](./flows/drop/UploadDropTarget.tsx) listens on the window: a drop starts a job to the
 Repository used last, with no confirmation, and a quiet outline shows only

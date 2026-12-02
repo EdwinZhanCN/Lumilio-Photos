@@ -9,15 +9,17 @@ Every Web group and the dependencies between them, derived from source. Arrows p
 ```mermaid
 flowchart TB
     n_web_lib["Web lib"]
+    n_web_ui["Web UI primitives"]
     n_web_workers["Web workers"]
     n_web_components["Web components"]
     n_web_contexts["Web contexts"]
     n_web_features["Web features"]
     n_web_app["Web app shell"]
-    n_web_app -->|"16"| n_web_features
-    n_web_components -->|"10"| n_web_lib
+    n_web_app -->|"15"| n_web_features
+    n_web_components -->|"11"| n_web_lib
+    n_web_components -->|"6"| n_web_ui
     n_web_contexts -->|"1"| n_web_workers
-    n_web_features -->|"27"| n_web_components
+    n_web_features -->|"43"| n_web_components
     n_web_features -->|"6"| n_web_contexts
     n_web_workers -->|"2"| n_web_lib
     classDef external stroke-dasharray:4 3
@@ -28,6 +30,7 @@ flowchart TB
 | Element | Description | Anchor |
 | --- | --- | --- |
 | Web lib | Non-visual lower layer: the generated OpenAPI client, i18n, preferences, theme, formatting, geo, and small cross-feature contracts. Never imports a feature. | `group:web-lib` |
+| Web UI primitives | The primitive layer, imported only as `@lumilio/ui`: every control (buttons, overlays, forms, display, tier-one icons) built on Base UI and the project tokens. Imports nothing else from `src` and holds no user-facing copy. | `group:web-ui` |
 | Web workers | Browser worker entry points (hashing, justified layout, Studio tools) and the shared worker client. | `group:web-workers` |
 | Web components | Reusable presentational UI with no feature, API, or store dependency. | `group:web-components` |
 | Web contexts | Truly application-wide React providers: global notifications and worker access. | `group:web-contexts` |
@@ -38,15 +41,18 @@ flowchart TB
 
 The diagram hides an edge when a longer path between the same groups already implies it (transitive reduction). This is the complete derived list.
 
-- `web-app` → `web-components`: 2 package import(s), declared
+- `web-app` → `web-components`: 3 package import(s), declared
 - `web-app` → `web-contexts`: 1 package import(s), declared
-- `web-app` → `web-features`: 16 package import(s), declared
-- `web-app` → `web-lib`: 4 package import(s), declared
-- `web-components` → `web-lib`: 10 package import(s), declared
+- `web-app` → `web-features`: 15 package import(s), declared
+- `web-app` → `web-lib`: 6 package import(s), declared
+- `web-app` → `web-ui`: 1 package import(s), declared
+- `web-components` → `web-lib`: 11 package import(s), declared
+- `web-components` → `web-ui`: 6 package import(s), declared
 - `web-contexts` → `web-lib`: 1 package import(s), declared
 - `web-contexts` → `web-workers`: 1 package import(s), declared
-- `web-features` → `web-components`: 27 package import(s), declared
+- `web-features` → `web-components`: 43 package import(s), declared
 - `web-features` → `web-contexts`: 6 package import(s), declared
-- `web-features` → `web-lib`: 81 package import(s), declared
+- `web-features` → `web-lib`: 76 package import(s), declared
+- `web-features` → `web-ui`: 15 package import(s), declared
 - `web-features` → `web-workers`: 1 package import(s), declared
 - `web-workers` → `web-lib`: 2 package import(s), declared

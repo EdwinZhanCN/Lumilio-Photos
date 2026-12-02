@@ -365,7 +365,7 @@ The revisioned snapshot the Settings window and the tray render, its DTOs, the v
 
 Composition root: providers, router, shell, and fatal-error handling. No domain behaviour.
 
-Uses: `web-lib`, `web-components`, `web-contexts`, `web-features`
+Uses: `web-lib`, `web-ui`, `web-components`, `web-contexts`, `web-features`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -376,27 +376,26 @@ Uses: `web-lib`, `web-components`, `web-contexts`, `web-features`
 
 Product capabilities. Each feature owns its routes, flows, model, API adapters, and state, and documents itself in doc.ts. Features import each other only through narrow public entries, acyclically.
 
-Uses: `web-lib`, `web-workers`, `web-components`, `web-contexts`
+Uses: `web-lib`, `web-workers`, `web-ui`, `web-components`, `web-contexts`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
 | `web/src/features/assets` | Assets owns catalog, Missing, and Trash browsing, reusable asset-set presentation, selection, filtering, viewer inspection, and export/bulk asset actions. Collection, People, Home, Share, Studio, and Lumilio reuse its reviewed public surfaces instead of implementing another gallery or viewer. | [`web/src/features/assets/doc.ts`](../../../web/src/features/assets/doc.ts) |
 | `web/src/features/auth` | Authentication owns the verified browser session, public sign-in and registration flows, MFA and password challenges, first-run bootstrap, and application access gates. Profile editing and ordinary user administration remain in Users and Settings. | [`web/src/features/auth/doc.ts`](../../../web/src/features/auth/doc.ts) |
 | `web/src/features/cloud` | Cloud is an API capability shared by Settings and admin Storage. It owns provider descriptors, authenticated cloud credentials, repository bindings, explicit import runs, and the repository source-management flow. | [`web/src/features/cloud/doc.ts`](../../../web/src/features/cloud/doc.ts) |
-| `web/src/features/collections` | Collections owns grouped ways of browsing the catalog: albums, places, people entry surfaces, folders, tags, Liked, duplicate review, shared-link navigation, and classifier views. Person identity correction remains in People; asset presentation remains in Assets. | [`web/src/features/collections/doc.ts`](../../../web/src/features/collections/doc.ts) |
+| `web/src/features/collections` | Collections owns the grouped ways of browsing the catalog: Albums, Folders, Tags, Favourites, the Utilities views, Insights, and the entry surfaces of People and Places. Person identity correction remains in People; asset presentation remains in Assets. The Collections hub and the Home board are retired: the sidebar lists the collections directly, and `/collections` redirects to Albums. | [`web/src/features/collections/doc.ts`](../../../web/src/features/collections/doc.ts) |
 | `web/src/features/events` | Events owns deterministic, user-correctable photo and video organization. Audio belongs in Music and cannot be added to an Event. | [`web/src/features/events/doc.ts`](../../../web/src/features/events/doc.ts) |
-| `web/src/features/home` | Home owns the authenticated `/` dashboard: featured media, catalog statistics, and a bounded spacetime-map preview. It is a read-oriented composition surface; editing, asset browsing, collection membership, upload destinations, and preference persistence remain with their owning features. | [`web/src/features/home/doc.ts`](../../../web/src/features/home/doc.ts) |
-| `web/src/features/lumilio` | Lumilio owns the authenticated assistant experience: the `/lumilio` board, reusable chat dock, streamed assistant blocks, contextual asset handoff, mentions, slash modes, and durable board pins. Media, collections, people, and settings remain in their own features and contribute only explicit context or public data. | [`web/src/features/lumilio/doc.ts`](../../../web/src/features/lumilio/doc.ts) |
-| `web/src/features/manage` | Upload owns the authenticated `/upload` surface. It presents itself as Upload, not Manage: it is not an administration page, and storage administration, verification, cloud source binding, and catalog rebuilds live on the admin Storage route inside `features/repositories`. | [`web/src/features/manage/doc.ts`](../../../web/src/features/manage/doc.ts) |
-| `web/src/features/monitor` | Monitor owns the admin-only `/server-monitor` operational dashboard for current Catalog processing, ML indexing coverage, rebuild commands, and runtime capabilities. It observes and triggers backend work but does not define task enablement, queue semantics, or repository configuration. | [`web/src/features/monitor/doc.ts`](../../../web/src/features/monitor/doc.ts) |
+| `web/src/features/lumilio` | Lumilio owns the authenticated assistant experience: the docked assistant panel, streamed assistant blocks, contextual asset handoff, mentions, slash modes, and pinned results. Media, collections, people, and settings remain in their own features and contribute only explicit context or public data. Every other feature works without the assistant; nothing outside this one is gated on it. | [`web/src/features/lumilio/doc.ts`](../../../web/src/features/lumilio/doc.ts) |
+| `web/src/features/manage` | Manage keeps the retired `/upload` route working. Upload is no longer a page: Manage opens the upload dialog through useOpenUploadDialog and sends the visitor back to the Assets wall. Storage administration lives on the Storage route inside `features/repositories`. | [`web/src/features/manage/doc.ts`](../../../web/src/features/manage/doc.ts) |
+| `web/src/features/monitor` | Monitor owns the admin-only operational pages: Processing at `/settings/processing` and Lumen Intelligence at `/settings/lumen`. It observes and triggers backend work but does not define task enablement, queue semantics, or repository configuration. The route table gates both routes by role, so no page draws its own "admin only" card. | [`web/src/features/monitor/doc.ts`](../../../web/src/features/monitor/doc.ts) |
 | `web/src/features/music` | Music owns the first-class local listening domain: audio tracks, release albums, artist credits, playlists, and transient playback sessions. Asset storage, likes, trash, and media delivery remain owned by Assets; this feature stores only the music projection and user corrections. | [`web/src/features/music/doc.ts`](../../../web/src/features/music/doc.ts) |
 | `web/src/features/notifications` | Notifications is the narrow feature facade for application-wide notifications. It exposes product commands and navigation surfaces while the cross-cutting notification runtime remains owned by `GlobalContext`. | [`web/src/features/notifications/doc.ts`](../../../web/src/features/notifications/doc.ts) |
 | `web/src/features/people` | People owns recognized identities, person detail, and the correction tools for face clusters. Collections owns the people rail/grid entry; Assets owns photo presentation. AI clustering is assistive, while user corrections are durable authority. | [`web/src/features/people/doc.ts`](../../../web/src/features/people/doc.ts) |
 | `web/src/features/repositories` | Repositories owns the shared repository option contract, browse scope, concrete upload destination, and the admin Storage surface. Manage consumes the non-admin list; admin Storage owns authorization, create/open, verify, reconnect, detach, and native Desktop handoff. | [`web/src/features/repositories/doc.ts`](../../../web/src/features/repositories/doc.ts) |
-| `web/src/features/settings` | Settings owns the authenticated `/settings` route, device-local preferences, server-backed mutable system settings, runtime information, SQLite backup management, cloud-account composition, and administrator user management. Repository and Cloud data contracts remain in their own features. | [`web/src/features/settings/doc.ts`](../../../web/src/features/settings/doc.ts) |
+| `web/src/features/settings` | Settings owns the authenticated `/settings/<section>` pages (Account, Appearance, Assistant, Cloud import, Users, Server, About), device-local preferences, server-backed mutable system settings, runtime information, SQLite backup management, cloud-account composition, and administrator user management. Repository and Cloud data contracts remain in their own features; the Storage, Processing and Lumen Intelligence sections of the same left sub-navigation belong to the features that own them. | [`web/src/features/settings/doc.ts`](../../../web/src/features/settings/doc.ts) |
 | `web/src/features/share` | Share owns revocable, time-limited public links for asset snapshots, albums, and people. Owner-facing creation and management stay inside the authenticated app, while the public viewer is deliberately outside the gated route tree. | [`web/src/features/share/doc.ts`](../../../web/src/features/share/doc.ts) |
-| `web/src/features/studio` | Studio owns the authenticated `/studio` workspace for non-destructive photo editing. It selects an existing photo, edits sidecar instructions, renders a preview, and exports a new file without changing the preserved original. | [`web/src/features/studio/doc.ts`](../../../web/src/features/studio/doc.ts) |
-| `web/src/features/upload` | Upload owns browser file intake, the in-session queue, hashing, duplicate precheck, batch/chunk transport, ingest-job tracking, and global progress UI. Manage chooses where the full editor appears; Upload owns how files reach a concrete repository. | [`web/src/features/upload/doc.ts`](../../../web/src/features/upload/doc.ts) |
+| `web/src/features/studio` | Studio owns the authenticated `/studio` workbench for non-destructive photo editing. It is entered from a photograph (the viewer's Edit action links to `/studio?assetId=`), edits sidecar instructions, renders a preview, and exports a new file without changing the preserved original. | [`web/src/features/studio/doc.ts`](../../../web/src/features/studio/doc.ts) |
+| `web/src/features/upload` | Upload owns browser file intake, the upload jobs of the session, hashing, duplicate precheck, batch and chunk transport, ingest-job tracking, and the progress tray. It is not a page: dropping files anywhere starts at once, UploadButton opens a dialog for choosing deliberately, and progress lives in a tray that survives navigation. | [`web/src/features/upload/doc.ts`](../../../web/src/features/upload/doc.ts) |
 | `web/src/features/users` | Users is an API-only feature for listing managed users, updating profiles and access, and changing the current user's password. Auth and Settings compose this contract; the feature owns no route or workflow UI. | [`web/src/features/users/doc.ts`](../../../web/src/features/users/doc.ts) |
 
 ### Web contexts (`web-contexts`)
@@ -423,7 +422,7 @@ Uses: `web-lib`
 
 Reusable presentational UI with no feature, API, or store dependency.
 
-Uses: `web-lib`
+Uses: `web-lib`, `web-ui`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -431,8 +430,9 @@ Uses: `web-lib`
 | `web/src/components/assistant` |  |  |
 | `web/src/components/breadcrumbs` |  |  |
 | `web/src/components/collection` |  |  |
+| `web/src/components/ledger` |  |  |
+| `web/src/components/page` |  |  |
 | `web/src/components/problem` |  |  |
-| `web/src/components/ui` |  |  |
 
 ### Web lib (`web-lib`)
 
@@ -459,3 +459,11 @@ Non-visual lower layer: the generated OpenAPI client, i18n, preferences, theme, 
 | `web/src/lib/upload` |  |  |
 | `web/src/lib/utils` |  |  |
 | `web/src/lib/workers` |  |  |
+
+### Web UI primitives (`web-ui`)
+
+The primitive layer, imported only as `@lumilio/ui`: every control (buttons, overlays, forms, display, tier-one icons) built on Base UI and the project tokens. Imports nothing else from `src` and holds no user-facing copy.
+
+| Module | Purpose | Doc |
+| --- | --- | --- |
+| `web/src/ui` |  |  |
