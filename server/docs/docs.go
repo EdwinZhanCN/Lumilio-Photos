@@ -721,11 +721,7 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/StackPreviewDTO"
                     },
                     "status": {
-                        "items": {
-                            "type": "integer"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
+                        "$ref": "#/components/schemas/AssetStatusDTO"
                     },
                     "taken_time": {
                         "type": "string"
@@ -914,11 +910,7 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/StackPreviewDTO"
                     },
                     "status": {
-                        "items": {
-                            "type": "integer"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
+                        "$ref": "#/components/schemas/AssetStatusDTO"
                     },
                     "taken_time": {
                         "type": "string"
@@ -1050,11 +1042,7 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/StackPreviewDTO"
                     },
                     "status": {
-                        "items": {
-                            "type": "integer"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
+                        "$ref": "#/components/schemas/AssetStatusDTO"
                     },
                     "tags": {
                         "items": {
@@ -1731,6 +1719,20 @@ const docTemplate = `{
                     },
                     "sidecar": {
                         "$ref": "#/components/schemas/LumilioSidecarV1DTO"
+                    }
+                },
+                "type": "object"
+            },
+            "AssetStatusDTO": {
+                "properties": {
+                    "state": {
+                        "enum": [
+                            "processing",
+                            "completed",
+                            "failed"
+                        ],
+                        "example": "processing",
+                        "type": "string"
                     }
                 },
                 "type": "object"

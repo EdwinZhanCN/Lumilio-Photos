@@ -13,16 +13,20 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { Maximize2, Minimize2, RotateCcw, X } from "lucide-react";
 import {
+  AgentComposer,
   Alert,
+  Appear,
   Button,
   cx,
   Icon,
   IconButton,
   OverlayLayer,
   Spinner,
+  Swap,
   TabPanel,
   Tabs,
   Tooltip,
+  type IslandMention,
 } from "@lumilio/ui";
 import { useAuth } from "@/features/auth";
 import { useCapabilities } from "@/lib/capabilities/useCapabilities";
@@ -33,7 +37,11 @@ import { useAgentPins } from "../../api/pins";
 import { useNarrowViewport } from "../../hooks/useNarrowViewport";
 import { resolveAgentAvailability, type AgentUIAvailability } from "../../model/availability";
 import type { AgentMode } from "../../model/chatTypes";
-import type { MentionPayload } from "../../modules/mentions/mentionSources";
+import { LumilioAgentStrings } from "../../modules/agentStrings";
+import {
+  toMentionPayload,
+  useMentionCandidates,
+} from "../../modules/mentions/useMentionCandidates";
 import { useSlashMacros } from "../../modules/slash/slashMacros";
 import {
   PANEL_MAX_WIDTH,
@@ -44,9 +52,6 @@ import {
 } from "../../state/panelStore";
 import { useLumilioChatStore } from "../../state/chatStore";
 import { PinsView } from "../pins/PinsView";
-import { ContextChips } from "./ContextChips";
-import { MentionInput } from "./MentionInput";
-import { ScopeChip } from "./ScopeChip";
 
 const ChatMessages = lazy(() =>
   import("./ChatMessages").then((module) => ({ default: module.ChatMessages })),
@@ -112,7 +117,15 @@ interface AssistantPanelViewProps {
  * area, or a full-screen layer below 1024 px. Chat and Pins are its two tabs.
  * It sits on `z-agent`, so over the asset viewer it overlays the right side.
  */
-export function AssistantPanelView({ onClose }: AssistantPanelViewProps) {
+export function AssistantPanelView(props: AssistantPanelViewProps) {
+  return (
+    <LumilioAgentStrings>
+      <PanelView {...props} />
+    </LumilioAgentStrings>
+  );
+}
+
+function PanelView({ onClose }: AssistantPanelViewProps) {
   const { t } = useI18n();
   const { user } = useAuth();
   const narrow = useNarrowViewport();
@@ -134,11 +147,13 @@ export function AssistantPanelView({ onClose }: AssistantPanelViewProps) {
   // that turn is handed to the store, so a later question never silently
   // inherits a previous tool-subset constraint.
   const [activeMode, setActiveMode] = useState<Exclude<AgentMode, "free"> | null>(null);
+  const [mentions, setMentions] = useState<IslandMention[]>([]);
 
   const contributions = useContextStore((s) => s.contributions);
   const excluded = useContextStore((s) => s.excluded);
   const snapshotForSend = useContextStore((s) => s.snapshotForSend);
   const clearExclusions = useContextStore((s) => s.clearExclusions);
+  const exclude = useContextStore((s) => s.exclude);
   const activeContributions = useMemo(
     () => [...contributions.values()].filter((c) => !excluded.has(c.id)),
     [contributions, excluded],
@@ -267,35 +282,31 @@ export function AssistantPanelView({ onClose }: AssistantPanelViewProps) {
     event.preventDefault();
   };
 
+  const mentionCandidates = useMentionCandidates(unavailableReason === null);
+  const modes = useMemo(
+    () =>
+      quickActions.map((action) => ({
+        id: action.mode,
+        label: action.label,
+        description: action.description,
+      })),
+    [quickActions],
+  );
+
   const handleSubmit = useCallback(
-    (value: string, mentions: MentionPayload[]) => {
+    (value: string) => {
       setTab("chat");
       void sendMessage(value, {
         context: snapshotForSend(),
-        mentions,
+        mentions: mentions.map(toMentionPayload),
         mode: activeMode ?? "free",
       });
       setActiveMode(null);
+      setMentions([]);
       clearExclusions();
     },
-    [sendMessage, snapshotForSend, clearExclusions, setTab, activeMode],
+    [sendMessage, snapshotForSend, clearExclusions, setTab, activeMode, mentions],
   );
-
-  const modeLabels: Record<string, string> = {
-    review: t("lumilio.quickActions.review.label", "Review"),
-    organize: t("lumilio.quickActions.organize.label", "Organize"),
-    analyze: t("lumilio.quickActions.analyze.label", "Analyze"),
-    curate: t("lumilio.quickActions.curate.label", "Curate"),
-  };
-
-  const modeChip = activeMode ? (
-    <ScopeChip
-      removeLabel={t("lumilio.mode.clear", "Clear mode")}
-      onRemove={() => setActiveMode(null)}
-    >
-      {modeLabels[activeMode] ?? activeMode}
-    </ScopeChip>
-  ) : undefined;
 
   const canOpenSettings = user?.role === "admin" && availability !== "unreachable";
   const settingsLink = canOpenSettings ? (
@@ -316,7 +327,14 @@ export function AssistantPanelView({ onClose }: AssistantPanelViewProps) {
 
   const resizable = !narrow && !maximised;
   const stateWord = (
-    <span className={cx("truncate text-caption", stateTone)}>{stateLabel[availability]}</span>
+    <Swap
+      swapKey={availability}
+      variant="roll"
+      enterDelay={0}
+      itemClassName={cx("truncate text-caption", stateTone)}
+    >
+      {stateLabel[availability]}
+    </Swap>
   );
 
   const panel = (
@@ -467,7 +485,7 @@ export function AssistantPanelView({ onClose }: AssistantPanelViewProps) {
                   </div>
                 )}
                 {messages.length === 0 ? (
-                  <div className="flex flex-col gap-4 p-4">
+                  <Appear className="flex flex-col gap-4 p-4">
                     <p className="text-body text-fg-muted">
                       {t("lumilio.chat.empty", "Ask about your assets, or choose a quick action.")}
                     </p>
@@ -510,7 +528,7 @@ export function AssistantPanelView({ onClose }: AssistantPanelViewProps) {
                         "This conversation is temporary. Pins and completed actions are kept.",
                       )}
                     </p>
-                  </div>
+                  </Appear>
                 ) : (
                   <Suspense
                     fallback={
@@ -533,20 +551,33 @@ export function AssistantPanelView({ onClose }: AssistantPanelViewProps) {
               <PinsView wide={maximised} onOpenPin={narrow ? onClose : undefined} />
             </TabPanel>
             <div className="shrink-0 border-t border-border p-3">
-              <div className="mx-auto flex w-full max-w-3xl flex-col gap-2">
-                <ContextChips contributions={activeContributions} leading={modeChip} />
-                <MentionInput
-                  isGenerating={isGenerating}
-                  awaitingConfirmation={awaitingConfirmation}
-                  isStopping={isStopping}
-                  disabled={Boolean(unavailableReason)}
-                  placeholder={unavailableReason ?? undefined}
-                  activeMode={activeMode}
-                  onSetMode={setActiveMode}
-                  onSubmit={handleSubmit}
-                  onStop={() => void stopGeneration()}
-                />
-              </div>
+              <AgentComposer
+                className="mx-auto w-full max-w-3xl"
+                modes={modes}
+                mode={activeMode}
+                onModeChange={(mode) => setActiveMode(mode as Exclude<AgentMode, "free"> | null)}
+                mentionOptions={mentionCandidates.candidates}
+                mentions={mentions}
+                onMentionsChange={setMentions}
+                context={activeContributions.map((item) => ({ id: item.id, label: item.label }))}
+                onRemoveContext={exclude}
+                state={isGenerating ? "running" : awaitingConfirmation ? "approval" : "idle"}
+                stopping={isStopping}
+                disabled={Boolean(unavailableReason)}
+                placeholder={unavailableReason ?? undefined}
+                notice={
+                  mentionCandidates.failed ? (
+                    <Alert tone="warning">
+                      {t(
+                        "lumilio.mention.partialFailure",
+                        "Some mention sources are unavailable. Existing selections can still be sent.",
+                      )}
+                    </Alert>
+                  ) : undefined
+                }
+                onSubmit={handleSubmit}
+                onStop={() => void stopGeneration()}
+              />
             </div>
           </>
         )}

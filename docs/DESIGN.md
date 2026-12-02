@@ -159,11 +159,13 @@ page": a status page may be alive when its liveliness is the status.
 | --- | --- | --- |
 | The time ruler | moving through years of a large collection | The scrubber is a ruler of the person's own history: one hairline per month whose length is that month's asset count, with year labels. While it is hovered or dragged, the date rides beside the pointer in `title` type with the month's count beneath it, and the wall follows. At rest it is a quiet column of hairlines. |
 | Into an asset and back | the step taken more than any other | The thumbnail itself grows to its place in the viewer while the page falls to black (240 ms), and on closing it returns to its own tile, with the wall scrolled to wherever that tile now is. No other effect accompanies it. |
-| Arriving | upload, scanning, first run | A new asset appears in the wall as soon as the Server knows it, as a soft field of its own colours, and comes up into the picture once when its thumbnail is ready. An asset that failed stays a neutral tile with a warning mark. Progress is the person's pictures arriving. First-run setup ends on this wall filling in. Nothing is decoded in the browser for this: the colour and the thumbnail both come from the Server. |
+| Arriving | upload, scanning, first run | A new asset appears in the wall as soon as the Server has read it (its metadata, so it arrives at its own capture date), as a soft field of its own colours, and comes up into the picture once when its thumbnail is ready. An asset that failed stays a neutral tile with a warning mark. Progress is the person's pictures arriving. First-run setup ends on this wall filling in. Nothing is decoded in the browser for this: the colour and the thumbnail both come from the Server. |
 | Contact sheets | looking back at Events | An Event, which the system assembled, is a contact sheet: one large frame and three small ones chosen from different moments of it. An Album, which a person made, keeps the single cover they chose. The form says who made the collection. An Event's page opens with its route drawn once as a thin line on a muted map strip when two or more of its assets have a location. |
 | Best matches | search by meaning | Results are the same wall with the best matches in a taller first row (about 1.5 times the normal row). Relevance is shown by size; no scores or labels sit on the pictures. Without Image Semantic Analysis the taller row does not exist. |
 
 | The map of meaning | Lumen Intelligence: seeing what the models have made of the collection, and that they are working | The page is the embedding space itself: every asset the viewer owns, placed by Image Semantic Analysis so that assets with similar meaning sit together, on a `media-black` canvas in both themes. Subject names sit over the regions. Assets not yet read wait along the bottom edge as points in their own average colour; when one is understood it flies to its place (about 700 ms), comes up from colour into the picture, lands with one accent ring, and its neighbours shift to make room. Moving over an asset enlarges it and draws lines to the five it sits beside; choosing a subject or typing a search lights its region and dims the rest; selecting an asset opens it in the docked panel with what Lumen found (faces, text, species, neighbours). The canvas redraws only while something is changing. From far out it shows points and density; thumbnails appear on zooming in. |
+
+| The island | asking the assistant from the top bar | The search field and the assistant's prompt are one surface. Turning the assistant on, the pill keeps its place; asking, its rim carries a light round the border while the assistant works and breathes amber while an approval waits, and it opens on a spring into the steps of the run, each a pill that grows into its card. The panel's composer, steps, and approval card are built from the same parts, so a run looks the same wherever it is watched. |
 
 Kept as small marks: the colour-fan logo (sidebar, sign-in, public shares;
 the only multi-colour element), the assistant's triangle (static, turning
@@ -382,9 +384,10 @@ opacity change or nothing.
   a one-line system status, and the account menu. Rows are 32 px, each with
   its tier-one icon at 16 px. The active
   row has a 2 px accent bar and `accent-soft` background.
-- **Top bar** (48 px): breadcrumb on the left; one search field in the
-  centre (`Ctrl/Cmd+K`); Upload, the assistant toggle (`Ctrl/Cmd+J`), and
-  notifications on the right. A count badge appears only when the count is
+- **Top bar** (48 px): breadcrumb on the left; one field in the centre
+  (`Ctrl/Cmd+K`), the Search / Agent Island: a search field whose leading
+  toggle turns it into the assistant's prompt; Upload, the assistant panel
+  toggle (`Ctrl/Cmd+J`), and notifications on the right. A count badge appears only when the count is
   above zero.
 - **Page header**: the title in `page` type, optionally one line of facts,
   actions on the right. No icon beside the title; the navigation already

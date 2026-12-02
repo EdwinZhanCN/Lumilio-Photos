@@ -116,6 +116,92 @@ func TestSchedulerRunsADeferredScanWhenItFallsDue(t *testing.T) {
 	}
 }
 
+// An asset joins the wall once its first analyze lands, so a first analyze is
+// derived ahead of older work of every other stage. A re-analyze of an asset
+// already on the wall keeps its place in time.
+func TestSchedulerDerivesFirstAnalyzesFirst(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Chmod(root, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	database, err := catalog.Open(ctx, config.DatabaseConfig{Path: filepath.Join(root, "catalog.sqlite3")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = database.Close(context.Background()) })
+	if err := database.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	location, repositoryID := uuid.New(), uuid.New()
+	shown, arriving := uuid.New(), uuid.New()
+	shownContent, arrivingContent := uuid.New(), uuid.New()
+	if _, err := database.SQL.ExecContext(ctx, `
+ INSERT INTO users(username,password,display_name,role,webauthn_user_handle,created_at,updated_at) VALUES('owner','x','Owner','admin',x'01',1,1);
+ INSERT INTO storage_locations(storage_location_id,name,path,kind,created_at,updated_at) VALUES(?,'location','/media','external',1,1);
+ INSERT INTO repositories(repo_id,name,path,created_at,updated_at,storage_location_id,path_case,path_normalization) VALUES(?,'r','/r',1,1,?,'sensitive','none');`,
+		location, repositoryID, location); err != nil {
+		t.Fatal(err)
+	}
+	for _, asset := range []struct{ id, content uuid.UUID }{{shown, shownContent}, {arriving, arrivingContent}} {
+		if _, err := database.SQL.ExecContext(ctx, `
+ INSERT INTO content_objects(content_id,hash_algorithm,full_hash,file_size,created_at) VALUES(?,'blake3-v1',?,1,1);
+ INSERT INTO assets(asset_id,owner_id,content_id,type,original_filename,mime_type,upload_time,updated_at) VALUES(?,1,?,'PHOTO','a.jpg','image/jpeg',1,1);
+ INSERT INTO repository_entries(entry_id,repository_id,path,path_key,parent_key,kind,size,mtime_ns,stat_checked_ns,state,content_id,asset_id,revision,updated_at) VALUES(?,?,?,?,'','file',1,1,1,'present',?,?,1,1);`,
+			asset.content, strings.Repeat(asset.content.String()[:2], 32), asset.id, asset.content,
+			uuid.New(), repositoryID, asset.id.String()+".jpg", asset.id.String()+".jpg", asset.content, asset.id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The shown asset is being re-analyzed and still needs its derivatives;
+	// its requests are older than everything the arriving asset asked for.
+	stage := `INSERT INTO asset_pipeline_state(asset_id,source_content_id,stage,pipeline_version,desired_version,applied_version,priority,updated_at) VALUES(?,?,?,?,?,?,2,?)`
+	for _, row := range []struct {
+		asset, content    uuid.UUID
+		stage             pipeline.Stage
+		desired, applied  int
+		updatedAtMicroSec int64
+	}{
+		{shown, shownContent, pipeline.StageAnalyze, 2, 1, 1},
+		{shown, shownContent, pipeline.StageDerivatives, 1, 0, 1},
+		{arriving, arrivingContent, pipeline.StageAnalyze, 1, 0, 2},
+		{arriving, arrivingContent, pipeline.StageDerivatives, 1, 0, 2},
+	} {
+		if _, err := database.SQL.ExecContext(ctx, stage, row.asset, row.content, string(row.stage), pipeline.AssetPipelineVersion, row.desired, row.applied, row.updatedAtMicroSec); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	scheduler := &Scheduler{reader: database.Reader, writer: database.Writer, queries: database.ReaderQueries, batchSize: 8, interval: time.Minute}
+	work, err := scheduler.derive(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type step struct {
+		asset uuid.UUID
+		kind  string
+	}
+	var got []step
+	for _, item := range work {
+		switch args := item.args.(type) {
+		case jobs.AnalyzeAssetArgs:
+			got = append(got, step{args.AssetID, args.Kind()})
+		case jobs.GenerateAssetDerivativesArgs:
+			got = append(got, step{args.AssetID, args.Kind()})
+		}
+	}
+	analyze, derivatives := jobs.AnalyzeAssetArgs{}.Kind(), jobs.GenerateAssetDerivativesArgs{}.Kind()
+	want := []step{{arriving, analyze}, {shown, analyze}, {shown, derivatives}, {arriving, derivatives}}
+	if len(got) != len(want) {
+		t.Fatalf("derived %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("derived %v, want %v", got, want)
+		}
+	}
+}
+
 // A changed fact derives one asset sidecar drain delivery, at background QoS
 // and with the fixed arguments that keep it single-flight in River. A drain
 // deferred by retry_after derives nothing until it falls due, and the next

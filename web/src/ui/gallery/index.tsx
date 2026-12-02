@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AgentGallery } from "./AgentGallery";
 import { ButtonGallery } from "./ButtonGallery";
 import { DisplayGallery } from "./DisplayGallery";
 import { FormGallery } from "./FormGallery";
@@ -30,6 +31,7 @@ export default function UiGallery() {
             {theme === "light" ? "Dark" : "Light"}
           </button>
         </header>
+        <AgentGallery />
         <ButtonGallery />
         <OverlayGallery />
         <FormGallery />

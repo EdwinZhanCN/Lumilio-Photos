@@ -22,6 +22,7 @@ import (
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/foundation/testutil"
 	migrations "server/migrations"
 
 	"github.com/google/uuid"
@@ -843,6 +844,9 @@ func TestGeneratedSQLiteQueriesExecuteJSONFiltersAndNullMetadata(t *testing.T) {
 		VALUES (?, ?, 'original', 1)
 	`, assetID, mediaItemID); err != nil {
 		t.Fatalf("attach asset: %v", err)
+	}
+	if err := testutil.MarkAssetAnalyzed(ctx, database.SQL, assetID, contentID); err != nil {
+		t.Fatal(err)
 	}
 	if _, err := database.SQL.ExecContext(ctx, `
 		INSERT INTO tags (tag_name, is_ai_generated) VALUES ('favorite', 0)

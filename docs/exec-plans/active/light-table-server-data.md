@@ -51,7 +51,7 @@ unavailable, plus the flow spec that proves the populated state.
   Adapter: model/lumenMap.ts (`LumenRegion`), api/useLumenMap.ts.
 - Region corrections: rename a region (null restores the Server name) and hide/show its name; the override follows the cluster through recomputation.
   Adapter: model/lumenMap.ts (`LumenRegionActions`), flows/lumen/LumenPanel.tsx (Subject section, disabled while unavailable).
-- Per-asset average colour (`#rrggbb`), computed at ingest and delivered with the asset list before its thumbnail exists, so assets not yet read can be drawn as waiting points in their own colour; an asset must be listable before any processing finishes.
+- Per-asset average colour (`#rrggbb`), computed at ingest and delivered with the asset list before its thumbnail exists, so assets not yet read can be drawn as waiting points in their own colour; the map lists an asset before its enrichment finishes.
   Adapter: model/lumenMap.ts (`LumenWaitingAsset`, `LumenMapAsset.color`).
 - Thumbnail atlases: a small thumbnail per asset served as atlas images with the tile rectangle per asset ({url, rect}) so the map loads one image per many assets; the WebGL atlas renderer (level of detail for 100,000 assets) waits for these, the Canvas 2D renderer in flows/lumen/render/canvas2d.ts stands in behind the `MapRenderer` interface in flows/lumen/render/scene.ts.
   Adapter: model/lumenMap.ts (`LumenThumbnail`).
@@ -241,7 +241,11 @@ summary readable by every signed-in person.
 
 A compact colour placeholder and an average colour per asset, delivered with
 the asset list before a thumbnail exists (Arriving, the waiting points of the
-map), and an asset listable before processing finishes.
+map). The wall lists an asset once its metadata is read, before its
+thumbnail exists (landed:
+[decision](../../../.agents/decisions/2026-12-01-assets-arrive-once-read.md)),
+so the colour must be computed no later than analyze to reach the wall in
+time.
 
 ### Phase 3 — Events and Places
 

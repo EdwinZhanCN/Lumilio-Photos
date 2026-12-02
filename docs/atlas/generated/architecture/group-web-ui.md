@@ -4,7 +4,7 @@
 
 _architecture · source: `derived: atlas.yaml group web-ui + imports`_
 
-The primitive layer, imported only as `@lumilio/ui`: every control (buttons, overlays, forms, display, tier-one icons) built on Base UI and the project tokens. Imports nothing else from `src` and holds no user-facing copy.
+The primitive layer, imported only as `@lumilio/ui`: every control (buttons, overlays, forms, display, tier-one icons) built on Base UI and the project tokens, the spring motion kit, and the agent surfaces (the island, composer, steps, and approval card). Imports nothing else from `src` and holds no user-facing copy.
 
 ```mermaid
 flowchart LR

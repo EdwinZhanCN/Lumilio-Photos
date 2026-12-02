@@ -1403,7 +1403,6 @@
       "sessionDisclosure": "This conversation is temporary. Pins and completed actions are kept."
     },
     "context": {
-      "remove": "Remove",
       "selected_one": "{{count}} selected",
       "selected_other": "{{count}} selected",
       "viewing": "Viewing asset"
@@ -1427,6 +1426,22 @@
       "send": "Send",
       "stop": "Stop generation"
     },
+    "island": {
+      "activate": "Ask the assistant",
+      "answer": "Answer",
+      "clearSearch": "Clear search",
+      "collapse": "Collapse",
+      "deactivate": "Back to search",
+      "done": "Done",
+      "expand": "Show the steps",
+      "followUp": "Follow up",
+      "note": "Note",
+      "openInPanel": "Open in the assistant panel",
+      "pullToCollapse": "Pull to collapse",
+      "releaseToCollapse": "Release to collapse",
+      "showAllSteps": "Show all steps",
+      "waiting": "Waiting for you"
+    },
     "markdown": {
       "imageFailed": "This image could not be loaded."
     },
@@ -1442,15 +1457,11 @@
       "pin": "Pin",
       "quickActions": "Quick Actions",
       "remove": "Remove {{label}}",
-      "select": "Select",
-      "selected": "Selected: {{label}}"
+      "select": "Select"
     },
     "messages": {
       "stopped": "Stopped",
       "thinking": "Thinking..."
-    },
-    "mode": {
-      "clear": "Clear mode"
     },
     "nav": {
       "board": "Board",
@@ -1490,6 +1501,10 @@
         "template": "Help me review my photography journey this year"
       }
     },
+    "steps": {
+      "count_one": "{{count}} step",
+      "count_other": "{{count}} steps"
+    },
     "tabs": {
       "chat": "Chat",
       "label": "Assistant views",
@@ -1500,7 +1515,6 @@
       "done": "Done.",
       "emptyResult": "No matching assets",
       "failed": "This step failed.",
-      "resultSet": "Result set",
       "running": "Working on it."
     },
     "turnScope": {

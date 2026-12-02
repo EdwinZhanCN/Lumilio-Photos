@@ -253,10 +253,40 @@ type AssetDTO struct {
 	// repository trash.
 	LifecycleState     string                          `json:"lifecycle_state" enums:"active,missing,trashed"`
 	Metadata           dbtypes.SpecificMetadata        `json:"specific_metadata" swaggertype:"object" oneOf:"dbtypes.PhotoSpecificMetadata,dbtypes.VideoSpecificMetadata,dbtypes.AudioSpecificMetadata"`
-	Status             []byte                          `json:"status"`
+	Status             AssetStatusDTO                  `json:"status"`
 	SpeciesPredictions []dbtypes.SpeciesPredictionMeta `json:"species_predictions,omitempty"`
 	// Stack fields (populated when stack mode is enabled)
 	Stack *StackPreviewDTO `json:"stack,omitempty"`
+}
+
+// AssetStatusDTO is an asset's processing state as the product shows it:
+// processing while any pipeline stage is outstanding, failed once a stage has
+// stopped with a terminal error, completed when every stage is done. A tile
+// waits for the picture of a processing asset and marks a failed one.
+type AssetStatusDTO struct {
+	State string `json:"state" enums:"processing,completed,failed" example:"processing"`
+}
+
+const (
+	AssetStateProcessing = "processing"
+	AssetStateCompleted  = "completed"
+	AssetStateFailed     = "failed"
+)
+
+// ToAssetStatusDTO reads the catalog's status column. Any value it cannot
+// read as one of the three states counts as processing, so a tile keeps
+// waiting rather than showing a failure the catalog never recorded.
+func ToAssetStatusDTO(raw dbtypes.JSON) AssetStatusDTO {
+	var stored struct {
+		State string `json:"state"`
+	}
+	if unmarshalJSONColumn(raw, &stored) {
+		switch stored.State {
+		case AssetStateCompleted, AssetStateFailed, AssetStateProcessing:
+			return AssetStatusDTO{State: stored.State}
+		}
+	}
+	return AssetStatusDTO{State: AssetStateProcessing}
 }
 
 type AssetExifResponseDTO struct {
@@ -518,7 +548,7 @@ func ToAssetDTO(a repo.Asset) AssetDTO {
 		Liked:                &liked,
 		LifecycleState:       a.LifecycleState,
 		Metadata:             a.SpecificMetadata,
-		Status:               a.Status,
+		Status:               ToAssetStatusDTO(a.Status),
 	}
 }
 
@@ -773,7 +803,7 @@ func ToAssetDetailDTO(r repo.GetAssetWithRelationsRow, inc AssetDetailIncludes) 
 		Liked:                &liked,
 		LifecycleState:       r.LifecycleState,
 		Metadata:             r.SpecificMetadata,
-		Status:               r.Status,
+		Status:               ToAssetStatusDTO(r.Status),
 	}
 
 	if inc.Species {

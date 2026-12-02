@@ -16595,7 +16595,7 @@ export interface components {
             species_predictions?: components["schemas"]["SpeciesPredictionMeta"][];
             specific_metadata?: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
             stack?: components["schemas"]["StackPreviewDTO"];
-            status?: number[];
+            status?: components["schemas"]["AssetStatusDTO"];
             taken_time?: string;
             type?: string;
             upload_time?: string;
@@ -16656,7 +16656,7 @@ export interface components {
             species_predictions?: components["schemas"]["SpeciesPredictionMeta"][];
             specific_metadata?: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
             stack?: components["schemas"]["StackPreviewDTO"];
-            status?: number[];
+            status?: components["schemas"]["AssetStatusDTO"];
             taken_time?: string;
             type?: string;
             upload_time?: string;
@@ -16697,7 +16697,7 @@ export interface components {
             species_predictions?: components["schemas"]["SpeciesPredictionMeta"][];
             specific_metadata?: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
             stack?: components["schemas"]["StackPreviewDTO"];
-            status?: number[];
+            status?: components["schemas"]["AssetStatusDTO"];
             tags?: components["schemas"]["AssetTagDTO"][];
             taken_time?: string;
             thumbnails?: components["schemas"]["AssetThumbnailDTO"][];
@@ -16932,6 +16932,13 @@ export interface components {
             /** @example true */
             exists?: boolean;
             sidecar?: components["schemas"]["LumilioSidecarV1DTO"];
+        };
+        AssetStatusDTO: {
+            /**
+             * @example processing
+             * @enum {string}
+             */
+            state?: "processing" | "completed" | "failed";
         };
         AssetTagDTO: {
             confidence?: number;

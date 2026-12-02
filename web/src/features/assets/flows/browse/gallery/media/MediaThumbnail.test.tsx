@@ -137,8 +137,52 @@ describe("MediaThumbnail", () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
+  it("keeps looking for an arriving asset's picture without a warning mark, and shows it once it exists", async () => {
+    const png = Uint8Array.from(
+      atob(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+      ),
+      (c) => c.charCodeAt(0),
+    );
+    // The thumbnail does not exist for the first four looks (1 + 2 + 4 + 8 s
+    // would spend the three retries of a finished asset), then it does.
+    let looks = 0;
+    worker.use(
+      http.get("*/arriving/:id", () => {
+        looks += 1;
+        return looks <= 4
+          ? new HttpResponse(null, { status: 404 })
+          : new HttpResponse(png, { headers: { "Content-Type": "image/png" } });
+      }),
+    );
+    const asset: Asset = {
+      asset_id: "arriving",
+      original_filename: "arriving.jpg",
+      type: "PHOTO",
+      status: { state: "processing" },
+    };
+    const screen = await renderWithProviders(
+      tile(<MediaThumbnail asset={asset} thumbnailUrl="/arriving/arriving?size=small" />),
+    );
+
+    await vi.waitFor(
+      () => {
+        const image = document.querySelector("img") as HTMLImageElement | null;
+        expect(image?.complete && image.naturalWidth > 0).toBe(true);
+      },
+      { timeout: 25_000, interval: 250 },
+    );
+    expect(looks).toBe(5);
+    expect(screen.getByText("No preview").elements()).toHaveLength(0);
+  }, 30_000);
+
   it("keeps a neutral tile with a warning mark when the picture cannot load", async () => {
-    const asset: Asset = { asset_id: "f", original_filename: "f.jpg", type: "PHOTO" };
+    const asset: Asset = {
+      asset_id: "f",
+      original_filename: "f.jpg",
+      type: "PHOTO",
+      status: { state: "failed" },
+    };
     const screen = await renderWithProviders(
       tile(<MediaThumbnail asset={asset} thumbnailUrl="/missing-picture.jpg?size=small" />),
     );
