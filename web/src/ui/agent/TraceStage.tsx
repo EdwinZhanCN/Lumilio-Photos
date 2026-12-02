@@ -1,17 +1,22 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Layers } from "lucide-react";
-import { Badge, cx } from "../..";
-import { traceIcon, traceIconKey, type IslandTraceBlock, type TraceView } from "./model";
-import { EXIT_EASING, REST, Swap, animatePose } from "./motion/presence";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Layers, PanelRightOpen } from "lucide-react";
+import { cx } from "../cx";
+import { Badge } from "../display";
 import {
+  EXIT_EASING,
+  REST,
+  Swap,
+  animatePose,
   bake,
   clamp,
   prefersReducedMotion,
   rubberBand,
   rubberBandInverse,
   springs,
-} from "./motion/spring";
-import { useSpring } from "./motion/useSpring";
+  useSpring,
+} from "../spring";
+import { traceIcon, traceIconKey, type IslandTraceBlock, type TraceView } from "./model";
+import { useAgentStrings } from "./strings";
 
 /** Damped pull, in px, past which letting go collapses the card into the list. */
 const TRIGGER_PX = 34;
@@ -37,6 +42,10 @@ export interface TraceStageProps {
   view: TraceView;
   onSelect: (id: string) => void;
   onViewChange: (view: TraceView) => void;
+  /** Draws a step's body; plain text when absent. */
+  renderBody?: (block: IslandTraceBlock) => ReactNode;
+  /** Offers to continue in the full assistant surface. */
+  onOpenFull?: () => void;
 }
 
 /**
@@ -49,7 +58,16 @@ export interface TraceStageProps {
  * cue fills as it goes and flips to "Release" at the threshold. Letting go
  * early springs back with the finger's own velocity.
  */
-export function TraceStage({ blocks, selectedId, view, onSelect, onViewChange }: TraceStageProps) {
+export function TraceStage({
+  blocks,
+  selectedId,
+  view,
+  onSelect,
+  onViewChange,
+  renderBody,
+  onOpenFull,
+}: TraceStageProps) {
+  const strings = useAgentStrings();
   const stageRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -584,7 +602,9 @@ export function TraceStage({ blocks, selectedId, view, onSelect, onViewChange }:
                 />
               </svg>
               <span className="grid">
-                <span className="invisible col-start-1 row-start-1">Release to collapse</span>
+                <span className="invisible col-start-1 row-start-1">
+                  {strings.releaseToCollapse}
+                </span>
                 <Swap
                   swapKey={ready ? "ready" : "pull"}
                   variant="roll"
@@ -592,7 +612,7 @@ export function TraceStage({ blocks, selectedId, view, onSelect, onViewChange }:
                   enterDelay={0}
                   className="col-start-1 row-start-1"
                 >
-                  {ready ? "Release to collapse" : "Pull to collapse"}
+                  {ready ? strings.releaseToCollapse : strings.pullToCollapse}
                 </Swap>
               </span>
             </span>
@@ -617,6 +637,8 @@ export function TraceStage({ blocks, selectedId, view, onSelect, onViewChange }:
                   count={blocks.length}
                   canCollapse={canCollapse}
                   onCollapse={() => onViewChange("list")}
+                  renderBody={renderBody}
+                  onOpenFull={onOpenFull}
                 />
               </Swap>
             ) : null}
@@ -632,12 +654,21 @@ function TraceDetail({
   count,
   canCollapse,
   onCollapse,
+  renderBody,
+  onOpenFull,
 }: {
   block: IslandTraceBlock;
   count: number;
   canCollapse: boolean;
   onCollapse: () => void;
+  renderBody?: (block: IslandTraceBlock) => ReactNode;
+  onOpenFull?: () => void;
 }) {
+  const strings = useAgentStrings();
+  const chip = cx(
+    "inline-flex shrink-0 items-center gap-1 rounded-full border border-border px-2 py-0.5 text-caption text-fg-subtle",
+    "transition-[background-color,color,scale] duration-(--island-spring-duration) ease-(--island-spring) hover:bg-hover hover:text-fg active:scale-[0.94]",
+  );
   return (
     <div>
       <div className="flex items-center justify-between gap-2 pb-2">
@@ -653,23 +684,38 @@ function TraceDetail({
           <span className="truncate text-caption font-medium text-fg">{block.label}</span>
           {block.meta ? <Badge>{block.meta}</Badge> : null}
         </div>
-        {canCollapse ? (
-          <button
-            type="button"
-            onClick={onCollapse}
-            aria-label="Show all steps"
-            className={cx(
-              "inline-flex shrink-0 items-center gap-1 rounded-full border border-border px-2 py-0.5 text-caption text-fg-subtle",
-              "transition-[background-color,color,scale] duration-(--island-spring-duration) ease-(--island-spring) hover:bg-hover hover:text-fg active:scale-[0.94]",
-            )}
-          >
-            <Layers className="size-3" />
-            <span className="tabular-nums">{count}</span>
-          </button>
-        ) : null}
+        <div className="flex shrink-0 items-center gap-1">
+          {canCollapse ? (
+            <button
+              type="button"
+              onClick={onCollapse}
+              aria-label={strings.showAllSteps}
+              title={strings.showAllSteps}
+              className={chip}
+            >
+              <Layers className="size-3" aria-hidden />
+              <span className="tabular-nums">{count}</span>
+            </button>
+          ) : null}
+          {onOpenFull ? (
+            <button
+              type="button"
+              onClick={onOpenFull}
+              aria-label={strings.openInPanel}
+              title={strings.openInPanel}
+              className={chip}
+            >
+              <PanelRightOpen className="size-3" aria-hidden />
+            </button>
+          ) : null}
+        </div>
       </div>
 
-      <p className="text-body whitespace-pre-line text-fg">{block.body}</p>
+      {renderBody ? (
+        <div className="text-body text-fg">{renderBody(block)}</div>
+      ) : (
+        <p className="text-body whitespace-pre-line text-fg">{block.body}</p>
+      )}
 
       {block.params && block.params.length > 0 ? (
         <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-md border border-border bg-bg-sunken px-3 py-2 text-caption">

@@ -7,7 +7,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { cx } from "../../..";
+import { cx } from "../cx";
 import { bake, prefersReducedMotion, springs, type SpringConfig } from "./spring";
 
 /**

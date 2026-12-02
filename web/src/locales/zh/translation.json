@@ -1363,7 +1363,6 @@
       "sessionDisclosure": "本次对话是临时的，固定项和已完成的操作会被保留。"
     },
     "context": {
-      "remove": "移除",
       "selected_other": "已选 {{count}} 项",
       "viewing": "正在查看资源"
     },
@@ -1386,6 +1385,22 @@
       "send": "发送",
       "stop": "停止生成"
     },
+    "island": {
+      "activate": "询问助手",
+      "answer": "回答",
+      "clearSearch": "清除搜索",
+      "collapse": "收起",
+      "deactivate": "返回搜索",
+      "done": "已完成",
+      "expand": "查看步骤",
+      "followUp": "继续追问",
+      "note": "说明",
+      "openInPanel": "在助手面板中打开",
+      "pullToCollapse": "下拉收起",
+      "releaseToCollapse": "松开收起",
+      "showAllSteps": "查看全部步骤",
+      "waiting": "等待你的确认"
+    },
     "markdown": {
       "imageFailed": "无法加载此图片。"
     },
@@ -1401,15 +1416,11 @@
       "pin": "固定项",
       "quickActions": "快捷操作",
       "remove": "移除 {{label}}",
-      "select": "选择",
-      "selected": "已选择：{{label}}"
+      "select": "选择"
     },
     "messages": {
       "stopped": "已停止",
       "thinking": "思考中..."
-    },
-    "mode": {
-      "clear": "清除模式"
     },
     "nav": {
       "board": "看板",
@@ -1449,6 +1460,9 @@
         "template": "帮我回顾一下今年的摄影历程"
       }
     },
+    "steps": {
+      "count_other": "{{count}} 个步骤"
+    },
     "tabs": {
       "chat": "对话",
       "label": "助手视图",
@@ -1459,7 +1473,6 @@
       "done": "已完成。",
       "emptyResult": "没有匹配的资源",
       "failed": "此步骤失败。",
-      "resultSet": "结果集",
       "running": "正在处理。"
     },
     "turnScope": {

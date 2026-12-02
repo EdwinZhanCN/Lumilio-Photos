@@ -1,22 +1,25 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
-import { IconButton, Input, Kbd } from "@lumilio/ui";
+import { IconButton, Kbd, type AgentIslandHandle } from "@lumilio/ui";
+import { AssistantIsland } from "@/features/lumilio";
 import { useI18n } from "@/lib/i18n.tsx";
 import { isMusicPath, searchTarget } from "./searchTarget";
 
 const isMac = () => typeof navigator !== "undefined" && /mac|iphone|ipad/i.test(navigator.platform);
 
 /**
- * The one search field. Submitting opens Assets with the query in the URL, or
- * Music's track search while inside Music. `Ctrl/Cmd+K` focuses it; below
- * 1024 px it is an icon that expands.
+ * The one field of the top bar, drawn as the Search / Agent Island.
+ * Submitting a search opens Assets with the query in the URL, or Music's
+ * track search while inside Music; the island's toggle turns the same field
+ * into the assistant's prompt. `Ctrl/Cmd+K` focuses it; below 1024 px it is
+ * an icon that expands.
  */
 export default function TopSearch({ narrow }: { narrow: boolean }): ReactNode {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const islandRef = useRef<AgentIslandHandle>(null);
   const urlQuery = new URLSearchParams(search).get("q") ?? "";
   const searchable = pathname === "/" || pathname.startsWith("/assets") || isMusicPath(pathname);
   const [value, setValue] = useState(searchable ? urlQuery : "");
@@ -35,8 +38,7 @@ export default function TopSearch({ narrow }: { narrow: boolean }): ReactNode {
       if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "k") {
         event.preventDefault();
         if (narrow) setExpanded(true);
-        inputRef.current?.focus();
-        inputRef.current?.select();
+        islandRef.current?.focus();
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -44,12 +46,11 @@ export default function TopSearch({ narrow }: { narrow: boolean }): ReactNode {
   }, [narrow]);
 
   useEffect(() => {
-    if (narrow && expanded) inputRef.current?.focus();
+    if (narrow && expanded) islandRef.current?.focus();
   }, [narrow, expanded]);
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    void navigate(searchTarget(pathname, search, value));
+  const submit = (query: string) => {
+    void navigate(searchTarget(pathname, search, query));
     setExpanded(false);
   };
 
@@ -57,35 +58,34 @@ export default function TopSearch({ narrow }: { narrow: boolean }): ReactNode {
     return <IconButton label={label} icon={<Search />} onClick={() => setExpanded(true)} />;
   }
 
-  const field = (
-    <form role="search" onSubmit={submit} className={narrow ? "w-full" : "w-90 max-w-full"}>
-      <Input
-        ref={inputRef}
-        type="search"
-        size="md"
-        aria-label={label}
-        placeholder={label}
-        value={value}
-        leadingIcon={<Search />}
-        trailing={narrow ? undefined : <Kbd>{isMac() ? "⌘K" : "Ctrl K"}</Kbd>}
-        onChange={(event) => setValue(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.currentTarget.blur();
-            setExpanded(false);
-          }
-        }}
-        onBlur={() => {
-          if (narrow && !value) setExpanded(false);
-        }}
-        className="w-full"
-      />
-    </form>
+  const island = (
+    <AssistantIsland
+      ref={islandRef}
+      className={narrow ? undefined : "w-90 max-w-full"}
+      search={{
+        value,
+        label,
+        onChange: setValue,
+        onSubmit: submit,
+        hint: narrow ? undefined : <Kbd>{isMac() ? "⌘K" : "Ctrl K"}</Kbd>,
+      }}
+    />
   );
 
   return narrow ? (
-    <div className="absolute inset-0 z-10 flex items-center bg-bg px-4">{field}</div>
+    <div
+      className="absolute inset-0 z-10 flex items-center bg-bg px-4"
+      onBlur={(event) => {
+        const next = event.relatedTarget as Node | null;
+        if (!value && (!next || !event.currentTarget.contains(next))) setExpanded(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && !value) setExpanded(false);
+      }}
+    >
+      {island}
+    </div>
   ) : (
-    field
+    island
   );
 }

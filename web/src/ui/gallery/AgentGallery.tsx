@@ -1,22 +1,37 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
-import { Button, IconButton, SegmentedControl, cx } from "../..";
-import { Specimen } from "../GallerySection";
+import { Button, IconButton } from "../button";
+import { cx } from "../cx";
+import { SegmentedControl } from "../form";
 import {
   AgentIsland,
-  SAMPLE_APPROVAL,
-  SAMPLE_TRACE,
-  type AgentModeId,
-  type IslandMention,
+  type AgentIslandSubmit,
   type IslandPhase,
   type IslandTraceBlock,
-} from "./AgentIsland";
+} from "../agent";
+import { AgentPanelGallery } from "./AgentPanelGallery";
+import { SAMPLE_APPROVAL, SAMPLE_MENTIONS, SAMPLE_MODES, SAMPLE_TRACE } from "./agentSamples";
+import { GallerySection, Specimen } from "./GallerySection";
+
+/** The agent surfaces: the island, then the panel pieces built from the same parts. */
+export function AgentGallery() {
+  return (
+    <>
+      <GallerySection title="Agent Island">
+        <AgentIslandGallery />
+      </GallerySection>
+      <GallerySection title="Agent Panel">
+        <AgentPanelGallery />
+      </GallerySection>
+    </>
+  );
+}
 
 /**
- * Gallery showcase for the two-form (`pill` <-> `expand`) Agent Island:
- * one live interactive instance followed by every discrete state laid out side by side.
+ * The two-form (`pill` <-> `expand`) island: one live interactive instance
+ * followed by every discrete state laid out side by side.
  */
-export function AgentIslandGallery() {
+function AgentIslandGallery() {
   const [widthMode, setWidthMode] = useState<"desktop" | "mobile">("desktop");
   const [phase, setPhase] = useState<IslandPhase>("search");
   const [expanded, setExpanded] = useState(false);
@@ -96,7 +111,7 @@ export function AgentIslandGallery() {
   );
 
   const handlePromptSubmit = useCallback(
-    ({ prompt }: { prompt: string; mode: AgentModeId | null; mentions: IslandMention[] }) => {
+    ({ prompt }: AgentIslandSubmit) => {
       const wantsApproval = /album|tag|like|playlist/i.test(prompt);
       simulateRun(wantsApproval, prompt);
     },
@@ -189,6 +204,9 @@ export function AgentIslandGallery() {
             )}
           >
             <AgentIsland
+              modes={SAMPLE_MODES}
+              mentionOptions={SAMPLE_MENTIONS}
+              className="max-w-md"
               phase={phase}
               expanded={expanded}
               blocks={blocks}
@@ -208,7 +226,7 @@ export function AgentIslandGallery() {
 
       {/* 2. Pill states */}
       <Specimen label="Pill form (single-line)">
-        <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2 [&>div]:min-w-0">
           <div className="flex flex-col gap-2 rounded-lg border border-border bg-bg-sunken p-4">
             <span className="text-caption text-fg-subtle">
               Search (default, no magnifying glass)
@@ -217,15 +235,22 @@ export function AgentIslandGallery() {
           </div>
 
           <div className="flex flex-col gap-2 rounded-lg border border-border bg-bg-sunken p-4">
+            <span className="text-caption text-fg-subtle">Search only (assistant unavailable)</span>
+            <AgentIsland inline dismissOnOutside={false} phase="search" agentAvailable={false} />
+          </div>
+
+          <div className="flex flex-col gap-2 rounded-lg border border-border bg-bg-sunken p-4">
             <span className="text-caption text-fg-subtle">
               Agent active (with inline chips + Send)
             </span>
             <AgentIsland
+              modes={SAMPLE_MODES}
+              mentionOptions={SAMPLE_MENTIONS}
               inline
               dismissOnOutside={false}
               phase="agent"
               initialMode="curate"
-              initialMentions={[{ id: "p-1", kind: "person", label: "Ada" }]}
+              initialMentions={[SAMPLE_MENTIONS[0]]}
               initialPrompt="best autumn frames"
             />
           </div>
@@ -233,10 +258,12 @@ export function AgentIslandGallery() {
           <div className="flex flex-col gap-2 rounded-lg border border-border bg-bg-sunken p-4">
             <span className="text-caption text-fg-subtle">Running (disabled input + Stop)</span>
             <AgentIsland
+              modes={SAMPLE_MODES}
+              mentionOptions={SAMPLE_MENTIONS}
               inline
               dismissOnOutside={false}
               phase="running"
-              runningStep={{ ...SAMPLE_TRACE[1], status: "running" }}
+              runningStep={{ ...SAMPLE_TRACE[1], meta: undefined, status: "running" }}
               stepProgress={{ current: 2, total: 4 }}
               blocks={SAMPLE_TRACE.slice(0, 2)}
             />
@@ -245,6 +272,8 @@ export function AgentIslandGallery() {
           <div className="flex flex-col gap-2 rounded-lg border border-border bg-bg-sunken p-4">
             <span className="text-caption text-fg-subtle">Done (click to expand)</span>
             <AgentIsland
+              modes={SAMPLE_MODES}
+              mentionOptions={SAMPLE_MENTIONS}
               inline
               dismissOnOutside={false}
               phase="done"
@@ -257,20 +286,34 @@ export function AgentIslandGallery() {
 
       {/* 3. Expand states (fixed height) */}
       <Specimen label="Expand form (fixed height)">
-        <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2 [&>div]:min-w-0">
           <div className="flex flex-col gap-2 rounded-lg border border-border bg-bg-sunken p-4">
             <span className="text-caption text-fg-subtle">Trigger / (mode picker)</span>
-            <AgentIsland inline dismissOnOutside={false} phase="agent" initialPrompt="/" />
+            <AgentIsland
+              inline
+              dismissOnOutside={false}
+              phase="agent"
+              initialPrompt="/"
+              modes={SAMPLE_MODES}
+            />
           </div>
 
           <div className="flex flex-col gap-2 rounded-lg border border-border bg-bg-sunken p-4">
             <span className="text-caption text-fg-subtle">Trigger @ (mention picker)</span>
-            <AgentIsland inline dismissOnOutside={false} phase="agent" initialPrompt="@" />
+            <AgentIsland
+              inline
+              dismissOnOutside={false}
+              phase="agent"
+              initialPrompt="@"
+              mentionOptions={SAMPLE_MENTIONS}
+            />
           </div>
 
           <div className="flex flex-col gap-2 rounded-lg border border-border bg-bg-sunken p-4">
             <span className="text-caption text-fg-subtle">Approval (approve? + two actions)</span>
             <AgentIsland
+              modes={SAMPLE_MODES}
+              mentionOptions={SAMPLE_MENTIONS}
               inline
               dismissOnOutside={false}
               phase="approval"
@@ -284,6 +327,8 @@ export function AgentIslandGallery() {
               Done expanded (follow-up input + last trace, scroll to collapse)
             </span>
             <AgentIsland
+              modes={SAMPLE_MODES}
+              mentionOptions={SAMPLE_MENTIONS}
               inline
               dismissOnOutside={false}
               phase="done"
@@ -298,6 +343,8 @@ export function AgentIslandGallery() {
               Trace collapsed list (scrollable pills, click any pill to expand)
             </span>
             <AgentIsland
+              modes={SAMPLE_MODES}
+              mentionOptions={SAMPLE_MENTIONS}
               inline
               dismissOnOutside={false}
               phase="done"

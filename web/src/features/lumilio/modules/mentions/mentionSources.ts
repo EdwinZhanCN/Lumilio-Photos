@@ -16,7 +16,8 @@ export interface MentionPayload {
 
 export interface MentionSource {
   type: MentionType;
-  search: (query: string) => MentionEntity[];
+  /** Matches by label; `limit` caps the list (20 by default). */
+  search: (query: string, limit?: number) => MentionEntity[];
 }
 
 function fuzzyMatch(query: string, label: string): boolean {
@@ -35,13 +36,13 @@ export function createMentionSources(data: {
   return [
     {
       type: "person",
-      search: (q) =>
+      search: (q, limit = 20) =>
         data.people
           .filter(
             (p): p is { person_id: number; name: string } =>
               p.person_id !== undefined && !!p.name && fuzzyMatch(q, p.name),
           )
-          .slice(0, 20)
+          .slice(0, limit)
           .map((p) => ({
             id: String(p.person_id),
             label: p.name,
@@ -50,13 +51,13 @@ export function createMentionSources(data: {
     },
     {
       type: "album",
-      search: (q) =>
+      search: (q, limit = 20) =>
         data.albums
           .filter(
             (a): a is { album_id: number; album_name: string } =>
               a.album_id !== undefined && !!a.album_name && fuzzyMatch(q, a.album_name),
           )
-          .slice(0, 20)
+          .slice(0, limit)
           .map((a) => ({
             id: String(a.album_id),
             label: a.album_name,
@@ -65,14 +66,14 @@ export function createMentionSources(data: {
     },
     {
       type: "pin",
-      search: (q) =>
+      search: (q, limit = 20) =>
         data.pins
           .filter((p): p is typeof p & { pin_id: string } => {
             if (!p.pin_id) return false;
             const label = p.title ?? p.summary ?? p.pin_id;
             return fuzzyMatch(q, label);
           })
-          .slice(0, 20)
+          .slice(0, limit)
           .map((p) => ({
             id: p.pin_id,
             label: p.title ?? p.summary ?? p.pin_id,
@@ -81,10 +82,10 @@ export function createMentionSources(data: {
     },
     {
       type: "camera",
-      search: (q) =>
+      search: (q, limit = 20) =>
         data.cameras
           .filter((name) => fuzzyMatch(q, name))
-          .slice(0, 20)
+          .slice(0, limit)
           .map((name) => ({
             id: name,
             label: name,
@@ -93,10 +94,10 @@ export function createMentionSources(data: {
     },
     {
       type: "lens",
-      search: (q) =>
+      search: (q, limit = 20) =>
         data.lenses
           .filter((name) => fuzzyMatch(q, name))
-          .slice(0, 20)
+          .slice(0, limit)
           .map((name) => ({
             id: name,
             label: name,
@@ -104,19 +105,4 @@ export function createMentionSources(data: {
           })),
     },
   ];
-}
-
-/** All entities of one mention type (RichInput SELECT_ENTITY phase). */
-export function getEntitiesForType(
-  sources: MentionSource[],
-  type: MentionType,
-  query = "",
-): MentionEntity[] {
-  const source = sources.find((s) => s.type === type);
-  return source?.search(query) ?? [];
-}
-
-/** Flat search across all mention types, ranked by source order. */
-export function searchAllMentions(sources: MentionSource[], query: string): MentionEntity[] {
-  return sources.flatMap((s) => s.search(query)).slice(0, 30);
 }

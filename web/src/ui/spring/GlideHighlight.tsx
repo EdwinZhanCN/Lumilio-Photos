@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
-import { cx } from "../../..";
+import { cx } from "../cx";
 import { springs } from "./spring";
 import { useSpring } from "./useSpring";
 

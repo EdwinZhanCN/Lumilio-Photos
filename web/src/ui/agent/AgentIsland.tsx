@@ -1,6 +1,8 @@
 import {
   useCallback,
   useEffect,
+  useId,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
@@ -8,41 +10,46 @@ import {
   type FormEvent,
   type KeyboardEvent,
   type ReactNode,
-  type RefObject,
+  type Ref,
 } from "react";
-import { ArrowUp, Check, ChevronDown, Square, X } from "lucide-react";
-import { Button, Icon, cx } from "../..";
-import { IslandPicker } from "./IslandPicker";
-import { TraceStage } from "./TraceStage";
+import { ArrowUp, Check, ChevronDown, Search, Square, X } from "lucide-react";
+import { Button } from "../button";
+import { cx } from "../cx";
+import { Icon } from "../icon";
 import {
-  ISLAND_MENTIONS,
-  ISLAND_MODES,
-  SAMPLE_APPROVAL,
+  REST,
+  Swap,
+  animatePose,
+  bake,
+  clamp,
+  lerp,
+  prefersReducedMotion,
+  springs,
+  useSpring,
+  useStaggerIn,
+} from "../spring";
+import { AgentPicker } from "./AgentPicker";
+import { FoldChips, type FoldChipItem } from "./FoldChips";
+import {
   traceIcon,
   traceIconKey,
-  type AgentModeId,
+  type AgentContextItem,
+  type AgentModeOption,
   type IslandMention,
   type IslandPhase,
   type IslandTraceBlock,
   type TraceView,
 } from "./model";
-import {
-  EXIT_EASING,
-  REST,
-  Swap,
-  animatePose,
-  usePresenceList,
-  useStaggerIn,
-} from "./motion/presence";
-import { bake, clamp, lerp, prefersReducedMotion, springs } from "./motion/spring";
-import { useSpring } from "./motion/useSpring";
-
-export * from "./model";
+import { RimLight, type RimGeometry } from "./RimLight";
+import { useAgentStrings } from "./strings";
+import { TraceStage } from "./TraceStage";
 
 const H_PILL = 36;
 const H_EXPANDED = 256;
 const R_PILL = H_PILL / 2;
 const R_EXPANDED = 10;
+/** Chips shown beside the prompt before the rest fold into a count. */
+const VISIBLE_SCOPE = 2;
 
 type TriggerKind = "mode" | "mention" | null;
 type BodyKey = "none" | "mode" | "mention" | "approval" | "trace";
@@ -61,8 +68,20 @@ function stripTrigger(text: string): string {
   return text.replace(/(?:^|\s)[/@][^\s]*$/, (full) => (full.startsWith(" ") ? " " : ""));
 }
 
+/** What a send carries: the text, the one-turn mode, and the typed mentions. */
+export interface AgentIslandSubmit {
+  prompt: string;
+  mode: string | null;
+  mentions: IslandMention[];
+}
+
+export interface AgentIslandHandle {
+  /** Focuses the search field, or the prompt while the agent is on. */
+  focus: () => void;
+}
+
 export interface AgentIslandProps {
-  /** Initial / controlled phase. */
+  ref?: Ref<AgentIslandHandle>;
   phase: IslandPhase;
   /** Whether the container is in its fixed-height `expand` form. */
   expanded?: boolean;
@@ -71,12 +90,25 @@ export interface AgentIslandProps {
   /** Initial prompt text (useful for specimen states like `/` or `@`). */
   initialPrompt?: string;
   /** Initial active mode chip. */
-  initialMode?: AgentModeId | null;
+  initialMode?: string | null;
   /** Initial active mention chips. */
   initialMentions?: IslandMention[];
-  /** Search input value in plain search phase. */
+  /** The `/` menu. */
+  modes?: AgentModeOption[];
+  /** The `@` menu's candidates; the island filters them as the person types. */
+  mentionOptions?: IslandMention[];
+  /** Context the next turn carries; each one can be dropped for that turn. */
+  context?: AgentContextItem[];
+  onRemoveContext?: (id: string) => void;
+  /** Without the assistant the island is only a search field. */
+  agentAvailable?: boolean;
+  /** Search field value; uncontrolled when `onSearchChange` is absent. */
   searchQuery?: string;
-  /** Running step label & optional progress. */
+  /** Overrides the search field's placeholder and name (Music searches tracks). */
+  searchLabel?: string;
+  /** Shown at the right of an empty search field (the shortcut that focuses it). */
+  searchHint?: ReactNode;
+  /** Running step label. */
   runningStep?: IslandTraceBlock | null;
   stepProgress?: { current: number; total: number } | null;
   /** Trace history blocks for Done / Running / Approval. */
@@ -87,22 +119,23 @@ export interface AgentIslandProps {
   inline?: boolean;
   /** Whether clicking outside auto-collapses (disable on static specimens). */
   dismissOnOutside?: boolean;
+  /** Draws a step's body (rich text); plain text when absent. */
+  renderBody?: (block: IslandTraceBlock) => ReactNode;
   onPhaseChange?: (next: IslandPhase) => void;
   onExpandedChange?: (open: boolean) => void;
   onSearchChange?: (value: string) => void;
-  onSubmitPrompt?: (payload: {
-    prompt: string;
-    mode: AgentModeId | null;
-    mentions: IslandMention[];
-  }) => void;
+  onSubmitSearch?: (value: string) => void;
+  onSubmitPrompt?: (payload: AgentIslandSubmit) => void;
   onStop?: () => void;
   onSelectTrace?: (id: string) => void;
   onApprove?: (blockId: string, approved: boolean) => void;
+  /** Offers to continue in the full assistant surface from the trace. */
+  onOpenFull?: () => void;
   className?: string;
 }
 
 /**
- * The Lumilio Search / Agent Island.
+ * The Search / Agent Island.
  *
  * One continuous surface with two physical forms, `pill` (36px) and `expand`
  * (256px). Its geometry is a live spring, not a CSS transition: it overshoots
@@ -115,28 +148,41 @@ export interface AgentIslandProps {
  * rim; a pending approval breathes amber.
  */
 export function AgentIsland({
+  ref,
   phase,
   expanded = false,
   initialTraceView = "detail",
   initialPrompt = "",
   initialMode = null,
   initialMentions = [],
+  modes = [],
+  mentionOptions = [],
+  context = [],
+  onRemoveContext,
+  agentAvailable = true,
   searchQuery = "",
+  searchLabel,
+  searchHint,
   runningStep = null,
   stepProgress = null,
   blocks = [],
   selectedTraceId = null,
   inline = false,
   dismissOnOutside = true,
+  renderBody,
   onPhaseChange,
   onExpandedChange,
   onSearchChange,
+  onSubmitSearch,
   onSubmitPrompt,
   onStop,
   onSelectTrace,
   onApprove,
+  onOpenFull,
   className,
 }: AgentIslandProps) {
+  const strings = useAgentStrings();
+  const pickerId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -146,6 +192,7 @@ export function AgentIsland({
   const clipRef = useRef<HTMLDivElement>(null);
   const hairlineRef = useRef<HTMLDivElement>(null);
   const promptInput = useRef<HTMLInputElement | null>(null);
+  const searchInput = useRef<HTMLInputElement | null>(null);
   const toggleBurstRef = useRef<HTMLSpanElement>(null);
   const toggleIconRef = useRef<HTMLSpanElement>(null);
 
@@ -153,10 +200,13 @@ export function AgentIsland({
   const setPromptInput = useCallback((node: HTMLInputElement | null) => {
     if (node) promptInput.current = node;
   }, []);
+  const setSearchInput = useCallback((node: HTMLInputElement | null) => {
+    if (node) searchInput.current = node;
+  }, []);
 
   const [localSearch, setLocalSearch] = useState(searchQuery);
   const [prompt, setPrompt] = useState(initialPrompt);
-  const [mode, setMode] = useState<AgentModeId | null>(initialMode);
+  const [mode, setMode] = useState<string | null>(initialMode);
   const [mentions, setMentions] = useState<IslandMention[]>(initialMentions);
   const [traceView, setTraceView] = useState<TraceView>(initialTraceView);
   const [localSelectedId, setLocalSelectedId] = useState<string | null>(selectedTraceId);
@@ -182,6 +232,18 @@ export function AgentIsland({
     Boolean(trigger.kind) ||
     (expanded && (phase === "done" || phase === "running"));
 
+  useImperativeHandle(
+    ref,
+    () => ({
+      focus: () => {
+        const input = phase === "search" ? searchInput.current : promptInput.current;
+        input?.focus();
+        if (phase === "search") input?.select();
+      },
+    }),
+    [phase],
+  );
+
   // ---- picker keyboard state ---------------------------------------------
   const pickerKey = `${trigger.kind}:${trigger.query}`;
   const [pick, setPick] = useState({ key: pickerKey, index: 0 });
@@ -189,24 +251,26 @@ export function AgentIsland({
   const pickIndex = pick.key === pickerKey ? pick.index : 0;
   const setPickIndex = (index: number) => setPick({ key: pickerKey, index });
 
-  const filteredModes = ISLAND_MODES.filter(
+  const filteredModes = modes.filter(
     (m) =>
       !trigger.query ||
       m.label.toLowerCase().includes(trigger.query) ||
-      m.id.includes(trigger.query),
+      m.id.toLowerCase().includes(trigger.query),
   );
-  const filteredMentions = ISLAND_MENTIONS.filter(
-    (m) =>
-      !trigger.query ||
-      m.label.toLowerCase().includes(trigger.query) ||
-      m.kind.toLowerCase().includes(trigger.query),
-  );
+  const filteredMentions = mentionOptions
+    .filter(
+      (m) =>
+        !trigger.query ||
+        m.label.toLowerCase().includes(trigger.query) ||
+        (m.kindLabel ?? m.kind).toLowerCase().includes(trigger.query),
+    )
+    .slice(0, 40);
 
   const selectedTrace =
     blocks.find((b) => b.id === activeTraceId) ?? blocks[blocks.length - 1] ?? null;
   const approvalBlock =
     blocks.find((b) => b.kind === "approval" && b.status === "pending") ??
-    (selectedTrace?.kind === "approval" ? selectedTrace : SAMPLE_APPROVAL);
+    (selectedTrace?.kind === "approval" ? selectedTrace : null);
 
   // ---- the shell's geometry: one spring ------------------------------------
   const height = useSpring(
@@ -333,16 +397,24 @@ export function AgentIsland({
       onPhaseChange?.("search");
       onExpandedChange?.(false);
       setPrompt("");
+      window.setTimeout(() => searchInput.current?.focus(), 0);
     }
   };
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
+    if (phase === "search") {
+      onSubmitSearch?.(currentSearch);
+      return;
+    }
     if (!canTypePrompt) return;
     const clean = prompt.trim();
     if (!clean) return;
     onSubmitPrompt?.({ prompt: clean, mode, mentions });
     setPrompt("");
+    // A mode and its mentions scope one turn; the next starts free.
+    setMode(null);
+    setMentions([]);
   };
 
   const toggleMention = (item: IslandMention) => {
@@ -368,6 +440,7 @@ export function AgentIsland({
   };
 
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing) return;
     if (trigger.kind) {
       const count = trigger.kind === "mode" ? filteredModes.length : filteredMentions.length;
       if (count > 0 && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
@@ -380,6 +453,11 @@ export function AgentIsland({
         event.preventDefault();
         if (trigger.kind === "mode") pickMode(pickIndex);
         else pickMention(pickIndex);
+        return;
+      }
+      if (event.key === "Enter") {
+        // An open menu with nothing in it must not send the half-typed trigger.
+        event.preventDefault();
         return;
       }
     }
@@ -410,14 +488,17 @@ export function AgentIsland({
     phase === "search"
       ? currentSearch
         ? "clear"
-        : "none"
+        : searchHint
+          ? "hint"
+          : "none"
       : phase === "running" || phase === "approval"
         ? "stop"
         : phase === "done" && (!expanded || !prompt.trim())
           ? "chevron"
           : "send";
 
-  const leftKey = phase === "running" || phase === "approval" ? "status" : "toggle";
+  const leftKey =
+    phase === "running" || phase === "approval" ? "status" : agentAvailable ? "toggle" : "glyph";
   const statusBlock = phase === "approval" ? approvalBlock : runningStep;
 
   const bodyKey: BodyKey = !isExpanded
@@ -426,7 +507,7 @@ export function AgentIsland({
       ? "mode"
       : trigger.kind === "mention"
         ? "mention"
-        : phase === "approval"
+        : phase === "approval" && approvalBlock?.approval
           ? "approval"
           : blocks.length > 0
             ? "trace"
@@ -436,24 +517,50 @@ export function AgentIsland({
   const rowDirection = middleKey === "search" ? -1 : 1;
 
   // ---- chips ----------------------------------------------------------------
-  const chipItems: ChipItem[] = [
-    ...(mode
-      ? [{ key: `mode:${mode}`, label: `/${mode}`, strong: true, onRemove: () => setMode(null) }]
-      : []),
-    ...mentions.slice(0, 2).map((item) => ({
+  const scope: FoldChipItem[] = [
+    ...mentions.map((item) => ({
       key: `mention:${item.id}`,
       label: `@${item.label}`,
-      strong: false,
+      removeLabel: strings.removeChip(item.label),
       onRemove: () => toggleMention(item),
     })),
+    ...context.map((item) => ({
+      key: `context:${item.id}`,
+      label: item.label,
+      removeLabel: strings.removeChip(item.label),
+      onRemove: () => onRemoveContext?.(item.id),
+    })),
   ];
-  const overflow = Math.max(0, mentions.length - 2);
+  const modeLabel = modes.find((m) => m.id === mode)?.label ?? mode;
+  const chipItems: FoldChipItem[] = [
+    ...(mode
+      ? [
+          {
+            key: `mode:${mode}`,
+            label: `/${modeLabel}`,
+            strong: true,
+            removeLabel: strings.removeChip(modeLabel ?? mode),
+            onRemove: () => setMode(null),
+          },
+        ]
+      : []),
+    ...scope.slice(0, VISIBLE_SCOPE),
+  ];
+  const overflow = Math.max(0, scope.length - VISIBLE_SCOPE);
 
   const spring = bake(springs.snappy);
   const rootStyle = {
     "--island-spring": spring.easing,
     "--island-spring-duration": `${spring.duration}ms`,
   } as CSSProperties;
+
+  const searchName = searchLabel ?? strings.search;
+  const pickerOpen = trigger.kind !== null;
+  const activeOption =
+    pickerOpen &&
+    (trigger.kind === "mode" ? filteredModes.length : filteredMentions.length) > pickIndex
+      ? `${pickerId}-${pickIndex}`
+      : undefined;
 
   // ---- render -----------------------------------------------------------------
   const left =
@@ -468,12 +575,20 @@ export function AgentIsland({
           {traceIcon(statusBlock, true)}
         </Swap>
       </div>
+    ) : leftKey === "glyph" ? (
+      <span
+        aria-hidden
+        className="inline-flex size-7 shrink-0 items-center justify-center text-fg-subtle"
+      >
+        <Search className="size-4" />
+      </span>
     ) : (
       <button
         type="button"
         onClick={handleToggle}
         aria-pressed={isAgentActive}
-        aria-label={isAgentActive ? "Exit Agent mode" : "Activate Agent mode"}
+        aria-label={isAgentActive ? strings.deactivate : strings.activate}
+        title={isAgentActive ? strings.deactivate : strings.activate}
         className={cx(
           "relative inline-flex size-7 shrink-0 items-center justify-center rounded-full border",
           "transition-[background-color,border-color,color,scale] duration-(--island-spring-duration) ease-(--island-spring) active:scale-[0.86]",
@@ -498,11 +613,15 @@ export function AgentIsland({
       case "search":
         return (
           <input
+            ref={setSearchInput}
             type="search"
             value={currentSearch}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search assets"
-            aria-label="Search assets"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") event.currentTarget.blur();
+            }}
+            placeholder={searchName}
+            aria-label={searchName}
             className={cx(
               "w-full min-w-0 bg-transparent pr-2 text-body text-fg placeholder:text-fg-faint focus:outline-none",
               // The island draws its own clear button; hide WebKit's.
@@ -525,7 +644,7 @@ export function AgentIsland({
               className="min-w-0 flex-1"
               itemClassName="truncate text-body font-medium text-fg"
             >
-              {runningStep?.meta ?? runningStep?.label ?? "Working..."}
+              {runningStep?.meta ?? runningStep?.label ?? strings.working}
             </Swap>
             {stepProgress ? (
               <span className="flex shrink-0 items-center gap-1 text-caption text-fg-subtle tabular-nums">
@@ -540,7 +659,9 @@ export function AgentIsland({
         );
       case "approval":
         return (
-          <span className="block truncate text-body font-medium text-fg">Approval required</span>
+          <span className="block truncate text-body font-medium text-fg">
+            {strings.approvalRequired}
+          </span>
         );
       case "done":
         return (
@@ -549,7 +670,7 @@ export function AgentIsland({
             onClick={openTrace}
             className="flex w-full min-w-0 items-center gap-2 text-left"
           >
-            <span className="text-body font-medium text-fg">Done.</span>
+            <span className="text-body font-medium text-fg">{strings.done}</span>
             {selectedTrace?.meta ? (
               <span className="truncate text-caption text-fg-subtle">{selectedTrace.meta}</span>
             ) : null}
@@ -558,7 +679,7 @@ export function AgentIsland({
       case "prompt":
         return (
           <div className="flex w-full min-w-0 items-center gap-1.5 overflow-hidden">
-            <ChipRow items={chipItems} />
+            <FoldChips items={chipItems} />
             <Swap swapKey={overflow > 0 ? `+${overflow}` : "none"} variant="roll" enterDelay={0}>
               {overflow > 0 ? (
                 <span className="shrink-0 text-caption text-fg-subtle tabular-nums">
@@ -571,9 +692,13 @@ export function AgentIsland({
               value={prompt}
               onChange={(event) => setPrompt(event.target.value)}
               onKeyDown={handleInputKeyDown}
-              placeholder={phase === "done" ? "Follow up... (/ or @)" : "Ask Agent... (/ or @)"}
-              aria-label={phase === "done" ? "Follow up input" : "Ask Agent"}
-              aria-expanded={Boolean(trigger.kind)}
+              placeholder={phase === "done" ? strings.followUp : strings.prompt}
+              aria-label={phase === "done" ? strings.followUp : strings.prompt}
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={pickerOpen}
+              aria-controls={pickerOpen ? pickerId : undefined}
+              aria-activedescendant={activeOption}
               className="min-w-0 flex-1 bg-transparent text-body text-fg placeholder:text-fg-faint focus:outline-none"
             />
           </div>
@@ -588,12 +713,17 @@ export function AgentIsland({
     switch (rightKey) {
       case "none":
         return null;
+      case "hint":
+        return <span className="inline-flex shrink-0 items-center pr-1.5">{searchHint}</span>;
       case "clear":
         return (
           <button
             type="button"
-            onClick={() => setSearch("")}
-            aria-label="Clear search"
+            onClick={() => {
+              setSearch("");
+              searchInput.current?.focus();
+            }}
+            aria-label={strings.clearSearch}
             className={cx(
               "inline-flex size-7 shrink-0 items-center justify-center rounded-full text-fg-muted hover:bg-hover hover:text-fg",
               pressable,
@@ -607,7 +737,7 @@ export function AgentIsland({
           <button
             type="button"
             onClick={onStop}
-            aria-label="Stop agent run"
+            aria-label={strings.stop}
             className={cx(
               "inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-border-strong bg-bg text-fg hover:bg-hover",
               pressable,
@@ -621,7 +751,7 @@ export function AgentIsland({
           <button
             type="button"
             onClick={() => (expanded ? onExpandedChange?.(false) : openTrace())}
-            aria-label={expanded ? "Collapse" : "Expand trace"}
+            aria-label={expanded ? strings.collapse : strings.expand}
             aria-expanded={expanded}
             className={cx(
               "inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-border-strong bg-bg-sunken text-fg-muted hover:bg-hover hover:text-fg",
@@ -642,7 +772,7 @@ export function AgentIsland({
           <button
             type="submit"
             disabled={!ready}
-            aria-label="Send"
+            aria-label={strings.send}
             className={cx(
               "inline-flex size-7 shrink-0 items-center justify-center rounded-full border",
               pressable,
@@ -669,15 +799,16 @@ export function AgentIsland({
         return null;
       case "mode":
         return (
-          <IslandPicker
-            label="Mode"
-            empty="No matching modes."
+          <AgentPicker
+            id={pickerId}
+            label={strings.modes}
+            empty={strings.noModes}
             activeIndex={pickIndex}
             onHover={setPickIndex}
             onPick={pickMode}
             items={filteredModes.map((item) => ({
               id: item.id,
-              title: `/${item.id}`,
+              title: `/${item.label}`,
               subtitle: item.description,
               selected: mode === item.id,
               trailing:
@@ -687,9 +818,10 @@ export function AgentIsland({
         );
       case "mention":
         return (
-          <IslandPicker
-            label="Mention"
-            empty="No matching entities."
+          <AgentPicker
+            id={pickerId}
+            label={strings.mentions}
+            empty={strings.noMentions}
             activeIndex={pickIndex}
             onHover={setPickIndex}
             onPick={pickMention}
@@ -701,7 +833,7 @@ export function AgentIsland({
                 selected: active,
                 trailing: (
                   <span className="flex shrink-0 items-center gap-1.5 text-caption text-fg-subtle">
-                    {item.kind}
+                    {item.kindLabel ?? item.kind}
                     {active ? <Check className="size-3.5 text-accent-text" /> : null}
                   </span>
                 ),
@@ -710,9 +842,7 @@ export function AgentIsland({
           />
         );
       case "approval":
-        return approvalBlock.approval ? (
-          <ApprovalView block={approvalBlock} onApprove={onApprove} />
-        ) : null;
+        return approvalBlock ? <ApprovalView block={approvalBlock} onApprove={onApprove} /> : null;
       case "trace":
         return (
           <TraceStage
@@ -721,6 +851,8 @@ export function AgentIsland({
             view={traceView}
             onSelect={selectTrace}
             onViewChange={setTraceView}
+            renderBody={renderBody}
+            onOpenFull={onOpenFull}
           />
         );
     }
@@ -742,7 +874,7 @@ export function AgentIsland({
         className="pointer-events-none absolute inset-0 shadow-overlay"
         style={{ opacity: 0, borderRadius: R_PILL }}
       />
-      <BorderGlow mode={glowMode} glowRef={glowRef} geometry={rimGeometry} />
+      <RimLight mode={glowMode} glowRef={glowRef} geometry={rimGeometry} />
       <div
         ref={surfaceRef}
         aria-hidden
@@ -761,7 +893,11 @@ export function AgentIsland({
         className="absolute inset-px flex flex-col overflow-hidden"
         style={{ borderRadius: R_PILL - 1 }}
       >
-        <form onSubmit={handleSubmit} className="flex h-[34px] shrink-0 items-center gap-2 px-1">
+        <form
+          role={phase === "search" ? "search" : undefined}
+          onSubmit={handleSubmit}
+          className="flex h-[34px] shrink-0 items-center gap-2 px-1"
+        >
           <Swap swapKey={leftKey} variant="icon" className="shrink-0 place-items-center">
             {left}
           </Swap>
@@ -806,129 +942,16 @@ export function AgentIsland({
 
   if (inline) {
     return (
-      <div ref={rootRef} style={rootStyle} className={cx("w-full max-w-md", className)}>
+      <div ref={rootRef} style={rootStyle} className={cx("w-full", className)}>
         {shell}
       </div>
     );
   }
 
   return (
-    <div ref={rootRef} style={rootStyle} className={cx("relative h-9 w-full max-w-md", className)}>
+    <div ref={rootRef} style={rootStyle} className={cx("relative h-9 w-full", className)}>
       <div className="absolute inset-x-0 top-0 z-dropdown">{shell}</div>
     </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-
-interface ChipItem {
-  key: string;
-  label: string;
-  strong: boolean;
-  onRemove: () => void;
-}
-
-/** Mode and mention chips: each one unfolds into the row and folds back out of it. */
-function ChipRow({ items }: { items: ChipItem[] }) {
-  const [present, remove] = usePresenceList(items, (item) => item.key);
-  const mounted = useRef(false);
-  useEffect(() => {
-    mounted.current = true;
-  }, []);
-  return (
-    <>
-      {present.map(({ item, key, leaving }) => (
-        <Chip
-          key={key}
-          leaving={leaving}
-          animateIn={mounted.current}
-          strong={item.strong}
-          onClick={item.onRemove}
-          onExited={() => remove(key)}
-        >
-          {item.label}
-        </Chip>
-      ))}
-    </>
-  );
-}
-
-const CHIP_GAP = 6;
-
-function Chip({
-  leaving,
-  animateIn,
-  strong,
-  onClick,
-  onExited,
-  children,
-}: {
-  leaving: boolean;
-  animateIn: boolean;
-  strong: boolean;
-  onClick: () => void;
-  onExited: () => void;
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLButtonElement>(null);
-  const first = useRef(true);
-  const exitedRef = useRef(onExited);
-  exitedRef.current = onExited;
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const isFirst = first.current;
-    first.current = false;
-    if (!el || prefersReducedMotion()) {
-      if (leaving) exitedRef.current();
-      return;
-    }
-    const folded = {
-      marginInlineEnd: `${-(el.offsetWidth + CHIP_GAP)}px`,
-      opacity: 0,
-      transform: "scale(0.6)",
-      filter: "blur(4px)",
-    };
-    const open = { marginInlineEnd: "0px", opacity: 1, transform: "scale(1)", filter: "blur(0px)" };
-    for (const animation of el.getAnimations()) animation.cancel();
-    if (leaving) {
-      const animation = el.animate([open, folded], {
-        duration: 180,
-        easing: EXIT_EASING,
-        fill: "both",
-      });
-      animation.finished.then(
-        () => exitedRef.current(),
-        () => {},
-      );
-      return;
-    }
-    if (isFirst && !animateIn) return;
-    const { easing, duration } = bake(springs.content);
-    const animation = el.animate([folded, open], { duration, easing, fill: "both" });
-    animation.finished.then(
-      () => animation.cancel(),
-      () => {},
-    );
-    // Runs once on mount and once when the chip starts leaving.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [leaving]);
-
-  return (
-    <button
-      ref={ref}
-      type="button"
-      onClick={onClick}
-      inert={leaving || undefined}
-      className={cx(
-        "inline-flex h-6 shrink-0 origin-left items-center gap-1 rounded-full border bg-bg-sunken px-2 text-caption",
-        "transition-[background-color,border-color] duration-fast ease-enter hover:bg-hover",
-        strong ? "border-border-strong font-medium text-fg" : "border-border text-fg",
-      )}
-    >
-      <span className="max-w-20 truncate">{children}</span>
-      <X className="size-3 text-fg-subtle" />
-    </button>
   );
 }
 
@@ -941,6 +964,7 @@ function ApprovalView({
   block: IslandTraceBlock;
   onApprove?: (blockId: string, approved: boolean) => void;
 }) {
+  const strings = useAgentStrings();
   const ref = useRef<HTMLDivElement>(null);
   useStaggerIn(ref, block.id, { from: { opacity: 0, y: 8, blur: 5 }, step: 45, delay: 90 });
   if (!block.approval) return null;
@@ -948,315 +972,25 @@ function ApprovalView({
     <div ref={ref} className="flex min-h-0 flex-1 flex-col justify-between p-4">
       <div className="space-y-1.5 overflow-y-auto overscroll-contain">
         <span data-stagger className="block text-label text-warning">
-          Approve?
+          {strings.approvalRequired}
         </span>
         <p data-stagger className="text-title text-fg">
           {block.approval.title}
         </p>
-        <p data-stagger className="text-body text-fg-muted">
-          {block.approval.detail}
-        </p>
+        {block.approval.detail ? (
+          <p data-stagger className="text-body text-fg-muted">
+            {block.approval.detail}
+          </p>
+        ) : null}
       </div>
       <div data-stagger className="flex items-center justify-end gap-2 pt-2">
         <Button size="sm" variant="outline" onClick={() => onApprove?.(block.id, false)}>
-          Cancel
+          {strings.cancel}
         </Button>
         <Button size="sm" variant="ink" onClick={() => onApprove?.(block.id, true)}>
           {block.approval.confirmLabel}
         </Button>
       </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-
-/** Rim-light speed along the border, px/s: the same on straight edges and round ends. */
-const RUN_SPEED = 390;
-const WAIT_SPEED = 150;
-/** A snake's body as a share of the rim. */
-const SNAKE_SHARE = 0.36;
-/** Room around the shell for the halo, px. */
-const GLOW_PAD = 14;
-/** The rim band: the 1px border plus 1px outside it, as the light reads best. */
-const BAND = 2;
-const GLOW_IN_MS = 420;
-const GLOW_OUT_MS = 1000;
-/** Sine in-out: the light holds a beat while it slows, then dims; a fade, not a switch. */
-const GLOW_OUT_EASING = "cubic-bezier(0.37, 0, 0.63, 1)";
-
-interface RimGeometry {
-  width: number;
-  height: number;
-  radius: number;
-}
-
-function perimeterOf({ width, height, radius }: RimGeometry): number {
-  const r = Math.min(radius, width / 2, height / 2);
-  return 2 * (width - 2 * r) + 2 * (height - 2 * r) + 2 * Math.PI * r;
-}
-
-/**
- * The point `fraction` of the way round a centred rounded rectangle,
- * clockwise from the middle of its top edge.
- */
-function pointOnRim(fraction: number, { width, height, radius }: RimGeometry): [number, number] {
-  const r = Math.min(radius, width / 2, height / 2);
-  const hw = width / 2;
-  const hh = height / 2;
-  const straightX = hw - r;
-  const straightY = hh - r;
-  const arc = (Math.PI * r) / 2;
-  let s = (((fraction % 1) + 1) % 1) * perimeterOf({ width, height, radius: r });
-  const corner = (cx: number, cy: number, from: number): [number, number] => {
-    const a = from + (s / Math.max(arc, 1e-6)) * (Math.PI / 2);
-    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-  };
-  // Each leg: consume its length or land on it.
-  if (s <= straightX) return [s, -hh];
-  s -= straightX;
-  if (s <= arc) return corner(straightX, -straightY, -Math.PI / 2);
-  s -= arc;
-  if (s <= 2 * straightY) return [hw, -straightY + s];
-  s -= 2 * straightY;
-  if (s <= arc) return corner(straightX, straightY, 0);
-  s -= arc;
-  if (s <= 2 * straightX) return [straightX - s, hh];
-  s -= 2 * straightX;
-  if (s <= arc) return corner(-straightX, straightY, Math.PI / 2);
-  s -= arc;
-  if (s <= 2 * straightY) return [-hw, straightY - s];
-  s -= 2 * straightY;
-  if (s <= arc) return corner(-straightX, -straightY, Math.PI);
-  s -= arc;
-  return [-straightX + s, -hh];
-}
-
-interface RimColors {
-  accent: string;
-  warning: string;
-  base: string;
-}
-
-function readColors(el: Element): RimColors {
-  const style = getComputedStyle(el);
-  return {
-    accent: style.getPropertyValue("--lm-accent").trim(),
-    warning: style.getPropertyValue("--lm-warning").trim(),
-    base: style.getPropertyValue("--lm-border-strong").trim(),
-  };
-}
-
-/**
- * Strokes one snake: `length` px of rim ending at `head`, drawn as short
- * slices so its brightness can fall off along the body. `profile` maps the
- * position along the body (0 tail, 1 head) to alpha.
- */
-function strokeSnake(
-  ctx: CanvasRenderingContext2D,
-  rim: RimGeometry,
-  head: number,
-  length: number,
-  profile: (t: number) => number,
-  sliceLength = 2,
-): void {
-  const perimeter = perimeterOf(rim);
-  const slices = Math.max(6, Math.ceil(length / sliceLength));
-  const step = length / slices / perimeter;
-  let [px, py] = pointOnRim(head - length / perimeter, rim);
-  for (let i = 1; i <= slices; i += 1) {
-    const [x, y] = pointOnRim(head - length / perimeter + i * step, rim);
-    const alpha = profile((i - 0.5) / slices);
-    if (alpha > 0.004) {
-      ctx.globalAlpha = alpha;
-      ctx.beginPath();
-      ctx.moveTo(px, py);
-      ctx.lineTo(x, y);
-      ctx.stroke();
-    }
-    px = x;
-    py = y;
-  }
-  ctx.globalAlpha = 1;
-}
-
-/**
- * The rim light, a snake running round the border at a constant speed with a
- * constant length: head and tail travel the straight edges and the rounded
- * ends alike (a spun conic gradient races along a wide pill's long edges and
- * crawls round its ends, and its tail stretches and squeezes with the angle).
- *
- * It is painted on a canvas behind the surface, whose border turns
- * transparent while lit, so the light is a 2px band of the rim with its halo
- * outside. Every frame samples the rim path, so the snake follows the shell
- * as it springs open.
- *
- * Leaving, the snake keeps moving while it slows and dims over a long ease,
- * so a finished run comes to rest instead of switching off.
- */
-function BorderGlow({
-  mode,
-  glowRef,
-  geometry,
-}: {
-  mode: "off" | "run" | "wait";
-  glowRef: RefObject<HTMLDivElement | null>;
-  geometry: RefObject<RimGeometry>;
-}) {
-  const [drawn, setDrawn] = useState(mode);
-  if (mode !== "off" && drawn !== mode) setDrawn(mode);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const haloRef = useRef<HTMLCanvasElement>(null);
-  const rate = useRef(1);
-  const fade = useRef<Animation | null>(null);
-  const decel = useRef<number | null>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const halo = haloRef.current;
-    const ctx = canvas?.getContext("2d");
-    const haloCtx = halo?.getContext("2d");
-    if (!canvas || !halo || !ctx || !haloCtx || drawn === "off") return;
-    const running = drawn === "run";
-    const speed = running ? RUN_SPEED : WAIT_SPEED;
-    const reduced = prefersReducedMotion();
-    let colors = readColors(canvas);
-    let fraction = 0;
-    let elapsed = 0;
-    let last = performance.now();
-    let frame = 0;
-    let frames = 0;
-
-    // Sizes a canvas to its box at device resolution and centres the rim in it.
-    const prepare = (
-      el: HTMLCanvasElement,
-      c: CanvasRenderingContext2D,
-      rim: RimGeometry,
-      dpr: number,
-    ) => {
-      const w = el.clientWidth;
-      const h = el.clientHeight;
-      if (el.width !== Math.round(w * dpr)) el.width = Math.round(w * dpr);
-      if (el.height !== Math.round(h * dpr)) el.height = Math.round(h * dpr);
-      c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      c.clearRect(0, 0, w, h);
-      c.translate(GLOW_PAD + rim.width / 2, GLOW_PAD + rim.height / 2);
-      c.lineCap = "butt";
-    };
-
-    const paint = (now: number) => {
-      const dt = Math.min(0.064, (now - last) / 1000);
-      last = now;
-      elapsed += dt;
-      // Cheap enough to follow a theme switch within a few frames.
-      if (++frames % 20 === 0) colors = readColors(canvas);
-
-      const rim = geometry.current;
-      const perimeter = Math.max(perimeterOf(rim), 1);
-      if (!reduced) fraction += (dt * speed * rate.current) / perimeter;
-
-      prepare(canvas, ctx, rim, window.devicePixelRatio || 1);
-      // The halo is blurred anyway; a quarter of the pixels is plenty.
-      prepare(halo, haloCtx, rim, 1);
-
-      // The band itself, standing in for the border that stepped aside.
-      ctx.lineWidth = BAND;
-      ctx.strokeStyle = colors.base;
-      ctx.beginPath();
-      ctx.roundRect(-rim.width / 2, -rim.height / 2, rim.width, rim.height, rim.radius);
-      ctx.stroke();
-
-      // The halo is a wide, faint copy that CSS blurs on the compositor.
-      haloCtx.lineWidth = 6;
-      // One snake while running, two (half a lap apart) while an approval
-      // waits: the same streamlined body, swelling in the middle and fading
-      // at both ends. Only the wait breathes.
-      const breath = running ? 1 : 0.45 + 0.55 * (0.5 - 0.5 * Math.cos((elapsed * Math.PI) / 1.3));
-      const length = perimeter * SNAKE_SHARE;
-      const body = (t: number) => breath * Math.sin(Math.PI * t) ** 1.4;
-      const color = running ? colors.accent : colors.warning;
-      ctx.strokeStyle = color;
-      haloCtx.strokeStyle = color;
-      ctx.lineWidth = BAND;
-      for (const offset of running ? [0] : [0, 0.5]) {
-        strokeSnake(haloCtx, rim, fraction + offset, length, (t) => 0.45 * body(t), 6);
-        strokeSnake(ctx, rim, fraction + offset, length, body);
-      }
-      frame = requestAnimationFrame(paint);
-    };
-    frame = requestAnimationFrame(paint);
-    return () => cancelAnimationFrame(frame);
-  }, [drawn, geometry]);
-
-  // Fading in and out, from wherever the last fade left off.
-  useEffect(() => {
-    const root = glowRef.current;
-    if (!root) return;
-    const current = Number(getComputedStyle(root).opacity);
-    fade.current?.cancel();
-    if (decel.current !== null) cancelAnimationFrame(decel.current);
-    decel.current = null;
-
-    if (mode !== "off") {
-      rate.current = 1;
-      fade.current = root.animate([{ opacity: current }, { opacity: 1 }], {
-        duration: GLOW_IN_MS * (1 - current),
-        easing: "cubic-bezier(0.2, 0, 0, 1)",
-        fill: "forwards",
-      });
-      return;
-    }
-    if (drawn === "off") return;
-
-    const animation = root.animate([{ opacity: current }, { opacity: 0 }], {
-      duration: prefersReducedMotion() ? 120 : GLOW_OUT_MS,
-      easing: GLOW_OUT_EASING,
-      fill: "forwards",
-    });
-    fade.current = animation;
-    const start = performance.now();
-    const slow = (now: number) => {
-      const t = Math.min(1, (now - start) / GLOW_OUT_MS);
-      // Ease the snake's speed down to a quarter as it dims.
-      rate.current = 1 - 0.75 * (1 - (1 - t) * (1 - t));
-      decel.current = t < 1 ? requestAnimationFrame(slow) : null;
-    };
-    decel.current = requestAnimationFrame(slow);
-    animation.finished.then(
-      () => setDrawn("off"),
-      () => {},
-    );
-    // Only a change of `mode` starts or reverses a fade.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode]);
-
-  useEffect(
-    () => () => {
-      if (decel.current !== null) cancelAnimationFrame(decel.current);
-    },
-    [],
-  );
-
-  return (
-    <div
-      ref={glowRef}
-      aria-hidden
-      className="pointer-events-none absolute"
-      style={{
-        opacity: 0,
-        left: -GLOW_PAD,
-        top: -GLOW_PAD,
-        width: `calc(100% + ${GLOW_PAD * 2}px)`,
-        // Follows the shell, so the canvases hold no more pixels than the rim needs.
-        height: `calc(100% + ${GLOW_PAD * 2}px)`,
-      }}
-    >
-      {drawn !== "off" ? (
-        <>
-          <canvas ref={haloRef} className="absolute inset-0 size-full blur-[5px]" />
-          <canvas ref={canvasRef} className="absolute inset-0 size-full" />
-        </>
-      ) : null}
     </div>
   );
 }

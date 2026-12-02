@@ -1,8 +1,8 @@
 # Lumilio
 
-Lumilio owns the authenticated assistant experience: the docked assistant
-panel, streamed assistant blocks, contextual asset handoff, mentions, slash
-modes, and pinned results. Media, collections, people, and settings remain
+Lumilio owns the authenticated assistant experience: the top-bar island,
+the docked assistant panel, streamed assistant blocks, contextual asset
+handoff, mentions, slash modes, and pinned results. Media, collections, people, and settings remain
 in their own features and contribute only explicit context or public data.
 Every other feature works without the assistant; nothing outside this one
 is gated on it.
@@ -24,26 +24,32 @@ selections and viewer context. [useDockStore](../../lib/assistant/index.ts) owns
 is open, so the top-bar toggle and its shortcut stay in the shell;
 [usePanelStore](./state/panelStore.ts) owns the rest of its presentation: the active tab,
 whether it is maximised, and its docked width, the one client preference,
-kept in `localStorage` and clamped to 320 to 640 px.
+kept in `localStorage` and clamped to 320 to 640 px. [useIslandStore](./state/islandStore.ts)
+remembers whether the island is a search field or the assistant's prompt,
+so the narrow top bar can fold it away and bring it back as it was.
 
 Pins, ref hydration, widget data, mention sources, and capabilities remain
 TanStack Query server state. Closing the panel does not cancel a run.
 [resetLumilioSession](./state/resetSession.ts) is the user-session boundary: it starts a
 best-effort server cancellation, closes transport, and clears chat,
-persisted transcript, and context state.
+persisted transcript, context state, and the island's mode.
 
 ## Flows
 
 ```mermaid
 flowchart TD
     SHELL["app shell"] --> PANEL["AssistantPanel"]
+    SHELL --> ISLAND["AssistantIsland"]
     TOGGLE["AgentDockLauncher"] --> PANEL
+    ISLAND -->|"search"| ROUTES["Assets or Music search"]
+    ISLAND -->|"prompt"| STORE
+    ISLAND -->|"open in panel"| PANEL
     ROUTE["/lumilio"] -->|"open on Pins, maximised"| PANEL
     PANEL -->|"panel closed: nothing mounted"| NONE["no queries"]
     PANEL --> VIEW["AssistantPanelView"]
     VIEW --> CHAT["Chat tab"]
     VIEW --> PINS["Pins tab"]
-    VIEW --> INPUT["MentionInput + ContextChips"]
+    VIEW --> INPUT["composer"]
     INPUT --> STORE["useLumilioChatStore"]
     STORE --> SSE["agent stream"]
     SSE --> WIDGET["inline result"]
@@ -62,12 +68,22 @@ to Settings, and the [AgentDockLauncher](./flows/chat/AgentDockLauncher.tsx) tog
 `/lumilio` has no page: [LumilioChat](./routes/LumilioChat.tsx) opens the panel maximised on
 the Pins tab and sends the person home. Asset-owned contributors publish
 selected or viewed media through [useBrowseSelectionContext](../assets/flows/browse/useBrowseSelectionContext.ts) and
-[useViewerContextContributor](../assets/flows/viewer/useViewerContextContributor.ts); [ContextChips](./flows/chat/ContextChips.tsx) lets the person
-exclude a contribution for one send.
+[useViewerContextContributor](../assets/flows/viewer/useViewerContextContributor.ts); the composer shows each contribution
+as a chip the person can drop for one send.
 
-[MentionInput](./flows/chat/MentionInput.tsx) combines text, typed mentions, slash modes, send, and
-Stop; its suggestion list is a popup inside the panel. A confirmation block
-pauses a consequential action until a durable effect receipt arrives. Inline
+[AssistantIsland](./flows/island/AssistantIsland.tsx) is the top bar's one field. The shell keeps
+searching (where a query goes); the island's toggle turns the field into
+a prompt on the same conversation as the panel, so a run started in either
+can be followed, stopped, approved, or continued in the other.
+[islandTrace](./model/trace.ts) maps the last assistant turn onto the island's steps
+and [panelStep](./model/trace.ts) maps a tool call onto the panel's; both draw through
+the `@lumilio/ui` agent surfaces (island, composer, steps, approval card),
+which hold no copy: [LumilioAgentStrings](./modules/agentStrings.tsx) fills it from i18n. The
+panel composer combines text, typed mentions from
+[useMentionCandidates](./modules/mentions/useMentionCandidates.ts), slash modes, send, and Stop; the mention
+queries run only while the island is a prompt or the panel is open. A
+confirmation block pauses a consequential action until a durable effect
+receipt arrives, in the panel or the island alike. Inline
 results render through [InlineWidgetCard](./modules/widgets/chrome/InlineWidgetCard.tsx); pinning copies the server
 snapshot, and [PinsView](./flows/pins/PinsView.tsx) lists the pins as [PinCard](./modules/widgets/chrome/PinCard.tsx)s rendered
 through the widget registry.
@@ -86,5 +102,5 @@ unfinished blocks stopped.
 [createMentionSources](./modules/mentions/mentionSources.ts) builds typed person, album, pin, camera, and
 lens constraints. Ref events carry handles rather than full media payloads;
 [useWidgetData](./modules/widgets/useWidgetData.ts) hydrates ref or pin metadata and widget assets remain
-separate queries. The root `index.ts` exports only the panel surfaces and
-session reset; stream, widget, and store internals are private.
+separate queries. The root `index.ts` exports only the panel surfaces, the
+island, and session reset; stream, widget, and store internals are private.

@@ -1,18 +1,44 @@
 import { MusicAgentResult } from "@/features/music";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TriangleAlert } from "lucide-react";
-import { Badge, Spinner } from "@lumilio/ui";
+import { AgentSteps, Appear, Badge, Spinner } from "@lumilio/ui";
 import { Markdown } from "./markdown/Markdown";
-import { ToolCallBlock } from "./blocks/ToolCallBlock";
 import { ConfirmBlock } from "./blocks/ConfirmBlock";
+import { useTraceCopy } from "./useTraceCopy";
+import { panelStep } from "../../model/trace";
 import { InlineWidgetCard } from "../../modules/widgets/chrome/InlineWidgetCard";
 import { useLumilioChatStore } from "../../state/chatStore";
 import { useI18n } from "@/lib/i18n.tsx";
-import type { AgentTurnSnapshot, Block, ChatMessage, WidgetBlock } from "../../model/chatTypes";
+import type {
+  AgentTurnSnapshot,
+  Block,
+  ChatMessage,
+  ToolBlock,
+  WidgetBlock,
+} from "../../model/chatTypes";
 
 interface ChatMessagesProps {
   messages: ChatMessage[];
   isGenerating: boolean;
+}
+
+type Segment = { kind: "steps"; id: string; tools: ToolBlock[] } | { kind: "block"; block: Block };
+
+/** Consecutive tool calls read as one thread of steps; everything else stands alone. */
+function segments(blocks: Block[]): Segment[] {
+  const out: Segment[] = [];
+  for (const block of blocks) {
+    const last = out[out.length - 1];
+    if (block.kind === "tool" && last?.kind === "steps") last.tools.push(block);
+    else if (block.kind === "tool") out.push({ kind: "steps", id: block.id, tools: [block] });
+    else out.push({ kind: "block", block });
+  }
+  return out;
+}
+
+function StepsView({ tools, animate }: { tools: ToolBlock[]; animate: boolean }) {
+  const copy = useTraceCopy();
+  return <AgentSteps animate={animate} steps={tools.map((tool) => panelStep(tool, copy))} />;
 }
 
 function BlockView({ block, isAnimating = false }: { block: Block; isAnimating?: boolean }) {
@@ -26,7 +52,7 @@ function BlockView({ block, isAnimating = false }: { block: Block; isAnimating?:
         />
       );
     case "tool":
-      return <ToolCallBlock block={block} />;
+      return null;
     case "widget":
       return <WidgetBlockView block={block} />;
     case "confirm":
@@ -121,6 +147,9 @@ export function ChatMessages({ messages, isGenerating }: ChatMessagesProps) {
   const { t } = useI18n();
   const endRef = useRef<HTMLDivElement>(null);
   const followLatestRef = useRef(true);
+  // Messages restored from an earlier visit are already there; only what
+  // arrives while the panel is watched comes in.
+  const [restored] = useState(() => new Set(messages.map((message) => message.id)));
 
   useEffect(() => {
     const scrollContainer = endRef.current?.closest<HTMLElement>("[data-lumilio-chat-scroll]");
@@ -157,21 +186,38 @@ export function ChatMessages({ messages, isGenerating }: ChatMessagesProps) {
             .map((block) => (block.kind === "text" ? block.markdown : ""))
             .join("");
           return (
-            <div key={message.id} className="flex flex-col items-end">
+            <Appear
+              key={message.id}
+              animate={!restored.has(message.id)}
+              className="flex flex-col items-end"
+            >
               <div className="max-w-[80%] rounded-lg bg-bg-sunken px-3 py-2 text-body whitespace-pre-wrap text-fg">
                 {text}
               </div>
               {message.request && <TurnScope request={message.request} />}
-            </div>
+            </Appear>
           );
         }
 
         const isLastMessage = messageIndex === messages.length - 1;
         return (
           <div key={message.id} className="w-full">
-            {message.blocks.map((block) => (
-              <BlockView key={block.id} block={block} isAnimating={isGenerating && isLastMessage} />
-            ))}
+            {segments(message.blocks).map((segment) =>
+              segment.kind === "steps" ? (
+                <StepsView
+                  key={segment.id}
+                  tools={segment.tools}
+                  animate={!restored.has(message.id)}
+                />
+              ) : (
+                <Appear
+                  key={segment.block.id}
+                  animate={!restored.has(message.id) && segment.block.kind !== "text"}
+                >
+                  <BlockView block={segment.block} isAnimating={isGenerating && isLastMessage} />
+                </Appear>
+              ),
+            )}
             {message.status === "stopped" && (
               <div className="mt-2 text-caption text-fg-subtle">
                 {t("lumilio.messages.stopped", "Stopped")}
@@ -182,10 +228,10 @@ export function ChatMessages({ messages, isGenerating }: ChatMessagesProps) {
       })}
 
       {showSpinner && (
-        <div className="flex items-center gap-2 text-body text-fg-muted">
+        <Appear className="flex items-center gap-2 text-body text-fg-muted">
           <Spinner size={16} label={null} />
           <span>{t("lumilio.messages.thinking")}</span>
-        </div>
+        </Appear>
       )}
       <div ref={endRef} />
     </div>

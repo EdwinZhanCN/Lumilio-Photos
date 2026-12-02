@@ -408,10 +408,12 @@ groups:
   - id: web-components
     title: Web components
     side: web
-    match: [web/src/components/**]
+    match: [web/src/components/**, web/src/ui, web/src/ui/**]
     uses: [web-lib]
     summary: >-
-      Reusable presentational UI with no feature, API, or store dependency.
+      Reusable presentational UI with no feature, API, or store dependency:
+      the `@lumilio/ui` primitives (including the spring motion kit and the
+      agent surfaces) and the composed patterns built on them.
 
   - id: web-contexts
     title: Web contexts

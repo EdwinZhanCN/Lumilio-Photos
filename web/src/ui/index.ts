@@ -12,3 +12,5 @@ export * from "./overlay";
 export * from "./form";
 export * from "./display";
 export * from "./icon";
+export * from "./spring";
+export * from "./agent";
