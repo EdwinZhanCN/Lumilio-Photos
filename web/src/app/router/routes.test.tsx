@@ -73,6 +73,7 @@ const preExistingUrls = [
   "/lumilio",
   "/server-monitor",
   "/server-monitor?tab=ml",
+  "/lumen",
   "/storage",
   "/storage/repository-1/missing",
   "/storage/repository-1/missing/asset-1",
@@ -83,10 +84,9 @@ const preExistingUrls = [
 const settingsSections = [
   "account",
   "appearance",
-  "assistant",
+  "ai",
   "storage",
   "processing",
-  "lumen",
   "cloud-import",
   "users",
   "server",
@@ -148,7 +148,7 @@ describe("retired URLs", () => {
   it.each([
     ["/settings", "/settings/account"],
     ["/settings?tab=appearance", "/settings/appearance"],
-    ["/settings?tab=ai", "/settings/assistant"],
+    ["/settings?tab=ai", "/settings/ai"],
     ["/settings?tab=cloud", "/settings/cloud-import"],
     ["/settings?tab=users&user=7", "/settings/users?user=7"],
     ["/settings?tab=unknown", "/settings/account"],
@@ -161,8 +161,8 @@ describe("retired URLs", () => {
   it.each([
     ["/server-monitor", "/settings/processing"],
     ["/server-monitor?stage=thumbnail", "/settings/processing?stage=thumbnail"],
-    ["/server-monitor?tab=ml", "/settings/lumen"],
-    ["/server-monitor?tab=capabilities", "/settings/lumen"],
+    ["/server-monitor?tab=ml", "/lumen"],
+    ["/server-monitor?tab=capabilities", "/lumen"],
   ])("%s redirects to %s", async (from, to) => {
     await expect
       .element(await resolveRedirect(from, "/server-monitor", <ServerMonitorRedirect />))

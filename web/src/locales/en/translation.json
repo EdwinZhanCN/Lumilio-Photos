@@ -1375,10 +1375,10 @@
   },
   "lumilio": {
     "agent": {
-      "checking": "Checking whether the assistant is available.",
-      "disabled": "The assistant is turned off, and everything else works without it.",
-      "notConfigured": "The assistant is not set up yet, and everything else works without it.",
-      "unreachable": "The assistant could not be reached, and everything else works without it."
+      "checking": "Checking whether Lumilio Agent is available.",
+      "disabled": "Lumilio Agent is turned off, and everything else works without it.",
+      "notConfigured": "Lumilio Agent is not set up yet, and everything else works without it.",
+      "unreachable": "Lumilio Agent could not be reached, and everything else works without it."
     },
     "chat": {
       "confirmation": {
@@ -1395,10 +1395,10 @@
         "retry": "Try again",
         "title": "Confirmation required"
       },
-      "connectionFailed": "The assistant could not complete this request.",
+      "connectionFailed": "Lumilio Agent could not complete this request.",
       "empty": "Ask about your assets, or choose a quick action.",
       "newConversation": "New conversation",
-      "openAiSettings": "Open Assistant settings",
+      "openAiSettings": "Open AI settings",
       "retry": "Retry",
       "sessionDisclosure": "This conversation is temporary. Pins and completed actions are kept."
     },
@@ -1415,19 +1415,19 @@
       "disabled": "Disabled",
       "notConfigured": "Not configured",
       "ready": "Ready",
-      "title": "Assistant",
+      "title": "Lumilio Agent",
       "unreachable": "Unavailable",
       "usageHint": "Last model call: {{prompt}} context + {{completion}} output tokens"
     },
     "input": {
-      "label": "Message to the assistant",
+      "label": "Message to Lumilio Agent",
       "modePrompt": "Continue in {{mode}} mode…",
-      "prompt": "Ask the assistant",
+      "prompt": "Ask Lumilio",
       "send": "Send",
       "stop": "Stop generation"
     },
     "island": {
-      "activate": "Ask the assistant",
+      "activate": "Ask Lumilio",
       "answer": "Answer",
       "clearSearch": "Clear search",
       "collapse": "Collapse",
@@ -1436,7 +1436,7 @@
       "expand": "Show the steps",
       "followUp": "Follow up",
       "note": "Note",
-      "openInPanel": "Open in the assistant panel",
+      "openInPanel": "Open in the Agent panel",
       "pullToCollapse": "Pull to collapse",
       "releaseToCollapse": "Release to collapse",
       "showAllSteps": "Show all steps",
@@ -1469,7 +1469,7 @@
     },
     "panel": {
       "maximise": "Maximise the panel",
-      "resize": "Resize the assistant panel",
+      "resize": "Resize the Agent panel",
       "restore": "Restore panel size"
     },
     "pins": {
@@ -1507,7 +1507,7 @@
     },
     "tabs": {
       "chat": "Chat",
-      "label": "Assistant views",
+      "label": "Agent views",
       "pins": "Pins"
     },
     "tools": {
@@ -1518,11 +1518,11 @@
       "running": "Working on it."
     },
     "turnScope": {
-      "label": "Request scope",
+      "label": "Scope sent to Lumilio Agent",
       "mentionDropped": "{{label}} was not sent because it is no longer available."
     },
     "viewer": {
-      "ask": "Ask the assistant about this asset"
+      "ask": "Ask Lumilio about this asset"
     },
     "widgets": {
       "fact": {
@@ -2574,7 +2574,7 @@
       "baseUrlDescription": "Optional override for provider-compatible endpoints.",
       "baseUrlRequiredDescription": "Required for the selected provider.",
       "capabilityDescription": "Answers questions about your Assets and finds them. Everything works without it.",
-      "capabilityTitle": "What the assistant can do",
+      "capabilityTitle": "What Lumilio Agent can do",
       "clearStoredKey": "Clear stored API key",
       "loadError": "Failed to load AI settings.",
       "mlDescription": "What a connected Lumen node may read. Browsing and name search work without one.",
@@ -2676,10 +2676,9 @@
     "nav": {
       "about": "About",
       "account": "Account",
+      "ai": "AI",
       "appearance": "Appearance",
-      "assistant": "Assistant",
       "cloudImport": "Cloud import",
-      "lumen": "Lumen Intelligence",
       "media": "Media",
       "personal": "Personal",
       "processing": "Processing",
@@ -2950,6 +2949,7 @@
       "favourites": "Favourites",
       "folders": "Folders",
       "label": "Main",
+      "lumen": "Lumen Intelligence",
       "music": "Music",
       "people": "People",
       "places": "Places",

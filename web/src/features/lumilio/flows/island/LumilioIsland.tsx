@@ -6,7 +6,7 @@ import {
   type IslandPhase,
   type IslandTraceBlock,
 } from "@lumilio/ui";
-import { useContextStore } from "@/lib/assistant";
+import { useContextStore } from "@/lib/agent";
 import { useCapabilities } from "@/lib/capabilities/useCapabilities";
 import { localizeAPIProblem } from "@/lib/http-commons/problem";
 import { useI18n } from "@/lib/i18n.tsx";
@@ -20,7 +20,7 @@ import {
 import { useSlashMacros } from "../../modules/slash/slashMacros";
 import { useLumilioChatStore } from "../../state/chatStore";
 import { useIslandStore } from "../../state/islandStore";
-import { openAssistantPanel } from "../../state/panelStore";
+import { openAgentPanel } from "../../state/panelStore";
 import { useTraceCopy } from "../chat/useTraceCopy";
 
 // The island is always in the top bar; the markdown chunk loads only when a
@@ -29,7 +29,7 @@ const Markdown = lazy(() =>
   import("../chat/markdown/Markdown").then((module) => ({ default: module.Markdown })),
 );
 
-export interface AssistantIslandSearch {
+export interface LumilioIslandSearch {
   value: string;
   /** The field's name and placeholder ("Search assets", "Search music"). */
   label: string;
@@ -39,19 +39,19 @@ export interface AssistantIslandSearch {
   hint?: ReactNode;
 }
 
-export interface AssistantIslandProps {
+export interface LumilioIslandProps {
   ref?: Ref<AgentIslandHandle>;
-  search: AssistantIslandSearch;
+  search: LumilioIslandSearch;
   className?: string;
 }
 
 /**
  * The top bar's one field, as the Search / Agent Island. Searching stays the
- * shell's (it owns where a query goes); the assistant toggle turns the field
+ * shell's (it owns where a query goes); the agent toggle turns the field
  * into a prompt that talks to the same conversation as the panel, so a run
  * started here can be followed, stopped, approved, or continued in either.
  */
-export function AssistantIsland(props: AssistantIslandProps) {
+export function LumilioIsland(props: LumilioIslandProps) {
   return (
     <LumilioAgentStrings>
       <Island {...props} />
@@ -59,7 +59,7 @@ export function AssistantIsland(props: AssistantIslandProps) {
   );
 }
 
-function Island({ ref, search, className }: AssistantIslandProps) {
+function Island({ ref, search, className }: LumilioIslandProps) {
   const { t } = useI18n();
   const copy = useTraceCopy();
   const quickActions = useSlashMacros();
@@ -188,7 +188,7 @@ function Island({ ref, search, className }: AssistantIslandProps) {
       onApprove={(id, approved) => void confirmInterrupt(id, approved)}
       onOpenFull={() => {
         setExpanded(false);
-        openAssistantPanel({ tab: "chat" });
+        openAgentPanel({ tab: "chat" });
       }}
     />
   );

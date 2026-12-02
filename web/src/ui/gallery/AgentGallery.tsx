@@ -235,7 +235,7 @@ function AgentIslandGallery() {
           </div>
 
           <div className="flex flex-col gap-2 rounded-lg border border-border bg-bg-sunken p-4">
-            <span className="text-caption text-fg-subtle">Search only (assistant unavailable)</span>
+            <span className="text-caption text-fg-subtle">Search only (agent unavailable)</span>
             <AgentIsland inline dismissOnOutside={false} phase="search" agentAvailable={false} />
           </div>
 

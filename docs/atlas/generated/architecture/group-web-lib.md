@@ -18,9 +18,9 @@ flowchart LR
     subgraph n_g_Web_lib["Web lib"]
         n_web_src_config["config"]
         n_web_src_lib["lib"]
+        n_web_src_lib_agent["lib/agent"]
         n_web_src_lib_albums["lib/albums"]
         n_web_src_lib_assets["lib/assets"]
-        n_web_src_lib_assistant["lib/assistant"]
         n_web_src_lib_capabilities["lib/capabilities"]
         n_web_src_lib_duplicates["lib/duplicates"]
         n_web_src_lib_format["lib/format"]
@@ -65,9 +65,9 @@ flowchart LR
 | Web workers |  | `group:web-workers` |
 | config |  | `mod:web/src/config` |
 | lib |  | `mod:web/src/lib` |
+| lib/agent |  | `mod:web/src/lib/agent` |
 | lib/albums |  | `mod:web/src/lib/albums` |
 | lib/assets |  | `mod:web/src/lib/assets` |
-| lib/assistant |  | `mod:web/src/lib/assistant` |
 | lib/capabilities |  | `mod:web/src/lib/capabilities` |
 | lib/duplicates |  | `mod:web/src/lib/duplicates` |
 | lib/format |  | `mod:web/src/lib/format` |

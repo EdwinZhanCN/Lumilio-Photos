@@ -11,7 +11,7 @@ import { MoreMenu } from "./MoreMenu";
 interface InlineWidgetCardProps {
   refId: string;
   threadId: string;
-  /** The assistant's chosen initial view; the person can switch it locally before pinning. */
+  /** The agent's chosen initial view; the person can switch it locally before pinning. */
   widget: string;
   count: number;
   title?: string;

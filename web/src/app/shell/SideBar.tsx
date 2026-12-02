@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { cx, Icon, iconHostProps } from "@lumilio/ui";
+import { useAuth } from "@/features/auth";
 import { useI18n } from "@/lib/i18n.tsx";
 import SystemStatusLine from "@/app/status/SystemStatusLine";
 import AccountMenu from "./AccountMenu";
@@ -37,6 +38,8 @@ export default function SideBar({ withBrand = true }: { withBrand?: boolean }): 
   const { pathname } = useLocation();
   const active = activeNavKey(pathname);
   const labels = useNavLabels();
+  // Lumen Intelligence reads the whole instance: administrators only, like its route.
+  const isAdmin = useAuth().user?.role === "admin";
 
   const row = (key: NavKey) => <NavRow target={key} label={labels[key]} active={active === key} />;
 
@@ -69,6 +72,7 @@ export default function SideBar({ withBrand = true }: { withBrand?: boolean }): 
         <div className="pt-2">{row("music")}</div>
 
         <div className="mt-auto flex flex-col gap-px pt-3">
+          {isAdmin ? row("lumen") : null}
           {row("utilities")}
           {row("trash")}
           {row("settings")}

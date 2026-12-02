@@ -5,7 +5,7 @@ description: "Organize media in natural language: build albums from selected pho
 
 # Lumilio Agent
 
-Lumilio Agent is the conversational organizing assistant: describe what you want in natural language, and it works within **your current account and authorized repositories**. Every operation that changes organization requires **precise confirmation**, and the result is authoritative only when the server returns a **receipt**.
+Lumilio Agent is the conversational organizing agent: describe what you want in natural language, and it works within **your current account and authorized repositories**. Every operation that changes organization requires **precise confirmation**, and the result is authoritative only when the server returns a **receipt**.
 
 ## Typical use
 

@@ -83,6 +83,6 @@ export function traceIcon(block: IslandTraceBlock | null, accent = false) {
       if (block.status === "rejected") return <X className="size-3.5 shrink-0 text-fg-muted" />;
       return <ShieldAlert className="size-3.5 shrink-0 text-warning" />;
     case "answer":
-      return <Icon name="assistant" size={16} className={cx("shrink-0", tone)} />;
+      return <Icon name="ai" size={16} className={cx("shrink-0", tone)} />;
   }
 }

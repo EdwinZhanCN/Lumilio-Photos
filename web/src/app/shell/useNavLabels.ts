@@ -14,6 +14,7 @@ export function useNavLabels(): Record<NavKey, string> {
     tags: t("shell.nav.tags", "Tags"),
     favourites: t("shell.nav.favourites", "Favourites"),
     music: t("shell.nav.music", "Music"),
+    lumen: t("shell.nav.lumen", "Lumen Intelligence"),
     utilities: t("shell.nav.utilities", "Utilities"),
     trash: t("shell.nav.trash", "Trash"),
     settings: t("shell.nav.settings", "Settings"),

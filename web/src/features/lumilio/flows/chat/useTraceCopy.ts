@@ -18,7 +18,7 @@ export function useTraceCopy(): TraceCopy {
       note: t("lumilio.island.note", "Note"),
       confirmLabel: t("lumilio.chat.confirmation.confirm", "Confirm"),
       approvalMessage: (block) => messageFor(block) || t("lumilio.chat.confirmation.title"),
-      failed: t("lumilio.chat.connectionFailed", "The assistant could not complete this request."),
+      failed: t("lumilio.chat.connectionFailed", "Lumilio Agent could not complete this request."),
     }),
     [t, messageFor],
   );

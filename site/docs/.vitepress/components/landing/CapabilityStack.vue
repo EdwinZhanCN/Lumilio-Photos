@@ -48,7 +48,7 @@ const searchClips = [
         <h2>从一个想法，<br />到一组整理。</h2>
         <p>
           用自然的话去找照片——找人、找文字，甚至某一次光线刚刚好的瞬间。
-          Lumilio Agent 不只是搜索，还是会帮忙的整理助手；
+          Lumilio Agent 不只是搜索，还会动手帮你整理；
           19 个可自由组合的真实工具，不删除、不越界，写操作先确认。
         </p>
         <div class="mode-row" aria-label="Agent 四种模式">

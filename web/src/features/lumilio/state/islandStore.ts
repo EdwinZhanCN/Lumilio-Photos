@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 /**
- * Whether the top-bar island is a search field or the assistant's prompt.
+ * Whether the top-bar island is a search field or the agent's prompt.
  * It outlives the island itself, so the narrow top bar can fold the island
  * away and bring it back in the same mode; a run is never tied to it.
  */

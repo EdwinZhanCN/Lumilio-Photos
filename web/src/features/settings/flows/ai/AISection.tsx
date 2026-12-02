@@ -12,8 +12,8 @@ type AgentProvider = AISettingsDraft["llm"]["provider"];
 type MLKey = keyof AISettingsDraft["ml"];
 type Feedback = { tone: "success" | "danger"; message: string } | null;
 
-/** Settings, Assistant: whether it is on, which provider and model, and what Lumen may read. */
-export default function AssistantSection() {
+/** Settings, AI: whether Lumilio Agent is on, which provider and model, and what Lumen may read. */
+export default function AISection() {
   const { t } = useI18n();
   const {
     draft,
@@ -119,7 +119,7 @@ export default function AssistantSection() {
     }
   };
 
-  const header = <PageHeader title={t("settings.nav.assistant", "Assistant")} />;
+  const header = <PageHeader title={t("settings.nav.ai", "AI")} />;
 
   if (settingsQuery.isError) {
     return (
@@ -175,8 +175,8 @@ export default function AssistantSection() {
         >
           <Group>
             <Row
-              icon="assistant"
-              name={t("settings.aiSettings.capabilityTitle", "What the assistant can do")}
+              icon="ai"
+              name={t("settings.aiSettings.capabilityTitle", "What Lumilio Agent can do")}
               description={t(
                 "settings.aiSettings.capabilityDescription",
                 "Answers questions about your Assets and finds them. Everything works without it.",

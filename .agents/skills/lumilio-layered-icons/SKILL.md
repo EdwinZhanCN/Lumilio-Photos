@@ -79,7 +79,7 @@ units of the 16-unit drawing.
 About thirty-six, listed by `iconNames`: navigation (assets, events, people,
 places, albums, folders, tags, favourites, music, utilities, trash, settings),
 administration (storage, processing, lumen, repository, storage-location,
-users, account, appearance, assistant, cloud-import, server, about), asset
+users, account, appearance, ai, cloud-import, server, about), asset
 types (photo, video, audio, document), capabilities (semantic, person, ocr,
 species), derived views (duplicates, shared-links, insights, edited).
 

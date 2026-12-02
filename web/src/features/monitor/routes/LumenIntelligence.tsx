@@ -12,7 +12,7 @@ const FixturePreview = import.meta.env.DEV
   ? lazy(() => import("../flows/lumen/fixture/FixturePreview"))
   : null;
 
-/** `/settings/lumen`: the map of meaning. */
+/** `/lumen`: the map of meaning. */
 export default function LumenIntelligence() {
   const [params] = useSearchParams();
   if (import.meta.env.DEV && FixturePreview && params.get("preview") === "fixture") {

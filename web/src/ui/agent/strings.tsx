@@ -2,7 +2,7 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 
 /**
  * The copy of the agent surfaces. `src/ui` holds no product copy: the
- * assistant feature fills this provider from its translations, and the
+ * Lumilio feature fills this provider from its translations, and the
  * English values are the fallback outside a provider (tests, the gallery).
  */
 export interface AgentStrings {
@@ -45,9 +45,9 @@ export interface AgentStrings {
 export const defaultAgentStrings: AgentStrings = {
   search: "Search assets",
   clearSearch: "Clear search",
-  activate: "Ask the assistant",
+  activate: "Ask Lumilio",
   deactivate: "Back to search",
-  prompt: "Ask the assistant",
+  prompt: "Ask Lumilio",
   followUp: "Follow up",
   working: "Working",
   approvalRequired: "Waiting for you",
@@ -66,8 +66,8 @@ export const defaultAgentStrings: AgentStrings = {
   showAllSteps: "Show all steps",
   pullToCollapse: "Pull to collapse",
   releaseToCollapse: "Release to collapse",
-  openInPanel: "Open in the assistant panel",
-  composer: "Message to the assistant",
+  openInPanel: "Open in the Agent panel",
+  composer: "Message to Lumilio Agent",
   composerMode: (mode) => `Continue in ${mode} mode`,
   pickMode: "Modes",
   pickMention: "Mention",

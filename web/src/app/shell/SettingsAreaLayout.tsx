@@ -8,8 +8,8 @@ import RouteLoadingFallback from "@/app/router/RouteLoadingFallback";
 
 /**
  * The Settings area: one left sub-navigation over every section, including the
- * administration pages that other features own (Storage, Processing, Lumen
- * Intelligence). A group or entry appears only for a person who can use it.
+ * administration pages that other features own (Storage, Processing). A group
+ * or entry appears only for a person who can use it.
  */
 export default function SettingsAreaLayout(): ReactNode {
   const { t } = useI18n();
@@ -27,15 +27,6 @@ export default function SettingsAreaLayout(): ReactNode {
           label: t("settings.nav.appearance", "Appearance"),
           icon: "appearance",
         },
-        ...(isAdmin
-          ? [
-              {
-                to: "/settings/assistant",
-                label: t("settings.nav.assistant", "Assistant"),
-                icon: "assistant" as const,
-              },
-            ]
-          : []),
       ],
     },
     {
@@ -54,9 +45,9 @@ export default function SettingsAreaLayout(): ReactNode {
                 icon: "processing" as const,
               },
               {
-                to: "/settings/lumen",
-                label: t("settings.nav.lumen", "Lumen Intelligence"),
-                icon: "lumen" as const,
+                to: "/settings/ai",
+                label: t("settings.nav.ai", "AI"),
+                icon: "ai" as const,
               },
             ]
           : []),

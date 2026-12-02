@@ -1,10 +1,10 @@
 # Lumilio
 
-Lumilio owns the authenticated assistant experience: the top-bar island,
-the docked assistant panel, streamed assistant blocks, contextual asset
+Lumilio owns Lumilio Agent, the authenticated agent experience: the top-bar island,
+the docked agent panel, streamed agent blocks, contextual asset
 handoff, mentions, slash modes, and pinned results. Media, collections, people, and settings remain
 in their own features and contribute only explicit context or public data.
-Every other feature works without the assistant; nothing outside this one
+Every other feature works without the agent; nothing outside this one
 is gated on it.
 
 ## State
@@ -19,13 +19,13 @@ the server's two-hour conversation memory. A reload restores the thread,
 marks unfinished tools cancelled, keeps an undecided confirmation
 actionable, and reconciles a submitted confirmation through the scoped
 effect-status endpoint instead of replaying the mutation.
-[useContextStore](../../lib/assistant/index.ts) is the lower shared context bus for current
-selections and viewer context. [useDockStore](../../lib/assistant/index.ts) owns whether the panel
+[useContextStore](../../lib/agent/index.ts) is the lower shared context bus for current
+selections and viewer context. [useDockStore](../../lib/agent/index.ts) owns whether the panel
 is open, so the top-bar toggle and its shortcut stay in the shell;
 [usePanelStore](./state/panelStore.ts) owns the rest of its presentation: the active tab,
 whether it is maximised, and its docked width, the one client preference,
 kept in `localStorage` and clamped to 320 to 640 px. [useIslandStore](./state/islandStore.ts)
-remembers whether the island is a search field or the assistant's prompt,
+remembers whether the island is a search field or the agent's prompt,
 so the narrow top bar can fold it away and bring it back as it was.
 
 Pins, ref hydration, widget data, mention sources, and capabilities remain
@@ -38,15 +38,15 @@ persisted transcript, context state, and the island's mode.
 
 ```mermaid
 flowchart TD
-    SHELL["app shell"] --> PANEL["AssistantPanel"]
-    SHELL --> ISLAND["AssistantIsland"]
-    VIEWER["asset viewer"] -->|"assistant button"| PANEL
+    SHELL["app shell"] --> PANEL["AgentPanel"]
+    SHELL --> ISLAND["LumilioIsland"]
+    VIEWER["asset viewer"] -->|"agent button"| PANEL
     ISLAND -->|"search"| ROUTES["Assets or Music search"]
     ISLAND -->|"prompt"| STORE
     ISLAND -->|"open in panel"| PANEL
     ROUTE["/lumilio"] -->|"open on Pins, maximised"| PANEL
     PANEL -->|"panel closed: nothing mounted"| NONE["no queries"]
-    PANEL --> VIEW["AssistantPanelView"]
+    PANEL --> VIEW["AgentPanelView"]
     VIEW --> CHAT["Chat tab"]
     VIEW --> PINS["Pins tab"]
     VIEW --> INPUT["composer"]
@@ -57,12 +57,12 @@ flowchart TD
     PIN --> PINS
 ```
 
-[AssistantPanel](./flows/chat/ChatDock.tsx) (also exported as [ChatDock](./flows/chat/ChatDock.tsx)) is a flex sibling
+[AgentPanel](./flows/chat/ChatDock.tsx) (also exported as [ChatDock](./flows/chat/ChatDock.tsx)) is a flex sibling
 of the page content: open, it pushes the page; maximised, it fills the
 content area; below 1024 px it is a full-screen layer. It sits on `z-agent`,
 so above the asset viewer it overlays the right side. Closed it renders
-nothing, and its renderer [AssistantPanelView](./flows/chat/AssistantPanelView.tsx), with its queries and
-the markdown chunk, loads only once it has been opened. When the assistant
+nothing, and its renderer [AgentPanelView](./flows/chat/AgentPanelView.tsx), with its queries and
+the markdown chunk, loads only once it has been opened. When the agent
 is disabled or not configured the panel says so in one sentence with a link
 to Settings. The top bar has no panel toggle: the panel opens from the
 island's trace, from the asset viewer, and at `/lumilio`.
@@ -72,11 +72,11 @@ selected or viewed media through [useBrowseSelectionContext](../assets/flows/bro
 [useViewerContextContributor](../assets/flows/viewer/useViewerContextContributor.ts); the composer shows each contribution
 as a chip the person can drop for one send.
 
-[AssistantIsland](./flows/island/AssistantIsland.tsx) is the top bar's one field. The shell keeps
+[LumilioIsland](./flows/island/LumilioIsland.tsx) is the top bar's one field. The shell keeps
 searching (where a query goes); the island's toggle turns the field into
 a prompt on the same conversation as the panel, so a run started in either
 can be followed, stopped, approved, or continued in the other.
-[islandTrace](./model/trace.ts) maps the last assistant turn onto the island's steps
+[islandTrace](./model/trace.ts) maps the last agent turn onto the island's steps
 and [panelStep](./model/trace.ts) maps a tool call onto the panel's; both draw through
 the `@lumilio/ui` agent surfaces (island, composer, steps, approval card),
 which hold no copy: [LumilioAgentStrings](./modules/agentStrings.tsx) fills it from i18n. The
@@ -95,7 +95,7 @@ through the widget registry.
 `session_info` binds a run, text becomes [TextBlock](./model/chatTypes.ts), tool/widget side
 channels become [ToolBlock](./model/chatTypes.ts)/[WidgetBlock](./model/chatTypes.ts), and interrupts become
 [ConfirmBlock](./model/chatTypes.ts). Stream failures carry a generated Problem Reference;
-[AssistantPanelView](./flows/chat/AssistantPanelView.tsx) localizes that reference from current i18n state
+[AgentPanelView](./flows/chat/AgentPanelView.tsx) localizes that reference from current i18n state
 instead of storing display copy. [cancelAgentRun](./api/agentStream.ts) targets the exact
 thread/run; [cancelActiveBlocks](./state/blocks.ts) preserves partial text while marking
 unfinished blocks stopped.

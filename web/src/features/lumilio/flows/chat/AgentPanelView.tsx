@@ -30,7 +30,7 @@ import {
 } from "@lumilio/ui";
 import { useAuth } from "@/features/auth";
 import { useCapabilities } from "@/lib/capabilities/useCapabilities";
-import { useContextStore } from "@/lib/assistant";
+import { useContextStore } from "@/lib/agent";
 import { localizeAPIProblem } from "@/lib/http-commons/problem";
 import { useI18n } from "@/lib/i18n.tsx";
 import { useAgentPins } from "../../api/pins";
@@ -67,57 +67,57 @@ function formatTokens(count: number): string {
   return `${(count / 1000).toFixed(1).replace(/\.0$/, "")}k`;
 }
 
-/** The assistant's triangle. Static; it turns only while the assistant works,
+/** The agent's triangle. Static; it turns only while the agent works,
  * about its own centre of mass, and not at all under reduced motion. */
-function AssistantGlyph({ working }: { working: boolean }) {
+function AgentGlyph({ working }: { working: boolean }) {
   return (
     <span
       aria-hidden
       className={cx("inline-flex shrink-0 text-fg-muted", working && "motion-safe:animate-spin")}
       style={working ? { animationDuration: "2.4s", transformOrigin: "50% 62.5%" } : undefined}
     >
-      <Icon name="assistant" size={16} />
+      <Icon name="ai" size={16} />
     </span>
   );
 }
 
-/** Whether the person can still reach the assistant, as a sentence. */
+/** Whether the person can still reach the agent, as a sentence. */
 function useUnavailableReason(availability: AgentUIAvailability): string | null {
   const { t } = useI18n();
   switch (availability) {
     case "checking":
-      return t("lumilio.agent.checking", "Checking whether the assistant is available.");
+      return t("lumilio.agent.checking", "Checking whether Lumilio Agent is available.");
     case "disabled":
       return t(
         "lumilio.agent.disabled",
-        "The assistant is turned off, and everything else works without it.",
+        "Lumilio Agent is turned off, and everything else works without it.",
       );
     case "not_configured":
       return t(
         "lumilio.agent.notConfigured",
-        "The assistant is not set up yet, and everything else works without it.",
+        "Lumilio Agent is not set up yet, and everything else works without it.",
       );
     case "unreachable":
       return t(
         "lumilio.agent.unreachable",
-        "The assistant could not be reached, and everything else works without it.",
+        "Lumilio Agent could not be reached, and everything else works without it.",
       );
     default:
       return null;
   }
 }
 
-interface AssistantPanelViewProps {
+interface AgentPanelViewProps {
   onClose: () => void;
 }
 
 /**
- * The assistant panel: a docked right column that pushes the page, 400 px by
+ * The agent panel: a docked right column that pushes the page, 400 px by
  * default and resizable from its left edge, maximised to fill the content
  * area, or a full-screen layer below 1024 px. Chat and Pins are its two tabs.
  * It sits on `z-agent`, so over the asset viewer it overlays the right side.
  */
-export function AssistantPanelView(props: AssistantPanelViewProps) {
+export function AgentPanelView(props: AgentPanelViewProps) {
   return (
     <LumilioAgentStrings>
       <PanelView {...props} />
@@ -125,7 +125,7 @@ export function AssistantPanelView(props: AssistantPanelViewProps) {
   );
 }
 
-function PanelView({ onClose }: AssistantPanelViewProps) {
+function PanelView({ onClose }: AgentPanelViewProps) {
   const { t } = useI18n();
   const { user } = useAuth();
   const narrow = useNarrowViewport();
@@ -186,7 +186,7 @@ function PanelView({ onClose }: AssistantPanelViewProps) {
     ? localizeAPIProblem(
         connectionError,
         t,
-        t("lumilio.chat.connectionFailed", "The assistant could not complete this request."),
+        t("lumilio.chat.connectionFailed", "Lumilio Agent could not complete this request."),
       )
     : null;
 
@@ -311,11 +311,11 @@ function PanelView({ onClose }: AssistantPanelViewProps) {
   const canOpenSettings = user?.role === "admin" && availability !== "unreachable";
   const settingsLink = canOpenSettings ? (
     <Link
-      to="/settings/assistant"
+      to="/settings/ai"
       className="text-accent-text underline-offset-2 hover:underline"
       onClick={narrow ? onClose : undefined}
     >
-      {t("lumilio.chat.openAiSettings", "Open Assistant settings")}
+      {t("lumilio.chat.openAiSettings", "Open AI settings")}
     </Link>
   ) : null;
 
@@ -363,7 +363,7 @@ function PanelView({ onClose }: AssistantPanelViewProps) {
           <div
             role="separator"
             aria-orientation="vertical"
-            aria-label={t("lumilio.panel.resize", "Resize the assistant panel")}
+            aria-label={t("lumilio.panel.resize", "Resize the Agent panel")}
             aria-valuemin={PANEL_MIN_WIDTH}
             aria-valuemax={PANEL_MAX_WIDTH}
             aria-valuenow={shownWidth}
@@ -383,10 +383,10 @@ function PanelView({ onClose }: AssistantPanelViewProps) {
         )}
 
         <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border pr-2 pl-4">
-          <AssistantGlyph working={availability === "busy"} />
+          <AgentGlyph working={availability === "busy"} />
           <div className="flex min-w-0 flex-1 flex-col">
             <h2 id="lumilio-chat-dock-title" className="truncate text-body font-medium">
-              {t("lumilio.dock.title", "Assistant")}
+              {t("lumilio.dock.title", "Lumilio Agent")}
             </h2>
             {usage ? (
               <Tooltip
@@ -443,15 +443,15 @@ function PanelView({ onClose }: AssistantPanelViewProps) {
         ) : (
           <>
             <Tabs
-              idPrefix="assistant"
-              aria-label={t("lumilio.tabs.label", "Assistant views")}
+              idPrefix="agent"
+              aria-label={t("lumilio.tabs.label", "Agent views")}
               value={tab}
               onValueChange={(next) => setTab(next as PanelTab)}
               tabs={tabs}
               className="shrink-0 px-4"
             />
             <TabPanel
-              idPrefix="assistant"
+              idPrefix="agent"
               value="chat"
               active={tab}
               className="flex min-h-0 flex-1 flex-col outline-none"
@@ -543,7 +543,7 @@ function PanelView({ onClose }: AssistantPanelViewProps) {
               </div>
             </TabPanel>
             <TabPanel
-              idPrefix="assistant"
+              idPrefix="agent"
               value="pins"
               active={tab}
               className="min-h-0 flex-1 overflow-y-auto outline-none"

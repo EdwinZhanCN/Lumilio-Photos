@@ -13,6 +13,12 @@ import (
 var (
 	retiredRepositoryTerms  = regexp.MustCompile(`(?i)\b(?:storage|repository) root\b|\blibrary\b|图库|媒体库|存储根目录|存储根|资源库根|仓库`)
 	retiredCapabilityLabels = regexp.MustCompile(`["'` + "`" + `](Semantic Search|Face Recognition|OCR|Species Recognition|语义搜索|人脸识别|物种识别)["'` + "`" + `]`)
+	// The AI surfaces are AI (the Settings umbrella), Lumilio Agent, and Lumen
+	// Intelligence, whose name is never translated.
+	retiredAITermsChinese = regexp.MustCompile(`Lumen\s*智能|助手`)
+	// "assistant" stays legal in code: it is the chat-message role of the LLM
+	// protocol. Only prose (Markdown) and translation catalogs are checked.
+	retiredAITermsEnglish = regexp.MustCompile(`(?i)\bassistants?\b`)
 )
 
 func checkUserFacingTerminology(root string) error {
@@ -60,7 +66,7 @@ func checkUserFacingTerminology(root string) error {
 	}
 	if len(violations) > 0 {
 		return fmt.Errorf(
-			"User-facing terminology check found retired Repository/Storage Location or Lumen capability labels:\n%s\nUse Repository/资源库, Storage Location/存储位置, and the canonical capability labels from AGENTS.md.",
+			"User-facing terminology check found retired Repository/Storage Location, Lumen capability, or AI labels:\n%s\nUse Repository/资源库, Storage Location/存储位置, AI, Lumilio Agent, Lumen Intelligence (never Lumen 智能 or 助手/Assistant), and the canonical capability labels from the lumilio-frontend-i18n registry.",
 			strings.Join(violations, "\n"),
 		)
 	}
@@ -84,6 +90,12 @@ func userFacingTerminologyViolation(relative, line string) bool {
 		return false
 	}
 	if retiredRepositoryTerms.MatchString(line) && !allowedRepositoryTermContext(relative, line) {
+		return true
+	}
+	if retiredAITermsChinese.MatchString(line) {
+		return true
+	}
+	if retiredAITermsEnglish.MatchString(line) && isProseOrCatalog(relative) {
 		return true
 	}
 	if filepath.Ext(relative) != ".md" && retiredCapabilityLabels.MatchString(withoutCanonicalCapabilityLabels(line)) {
@@ -134,6 +146,14 @@ func allowedRepositoryTermContext(relative, line string) bool {
 		}
 	}
 	return false
+}
+
+// isProseOrCatalog reports whether a scanned file holds only human-facing text:
+// Markdown documentation or a translation catalog.
+func isProseOrCatalog(relative string) bool {
+	return filepath.Ext(relative) == ".md" ||
+		strings.HasSuffix(relative, "/translation.json") ||
+		strings.HasPrefix(relative, "desktop/internal/locales/") && filepath.Ext(relative) == ".json"
 }
 
 func retiredMarkdownCapabilityLabel(relative, line string) bool {

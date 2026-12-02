@@ -107,7 +107,7 @@ export interface AgentIslandProps {
   /** Context the next turn carries; each one can be dropped for that turn. */
   context?: AgentContextItem[];
   onRemoveContext?: (id: string) => void;
-  /** Without the assistant the island is only a search field. */
+  /** Without the agent the island is only a search field. */
   agentAvailable?: boolean;
   /** Search field value; uncontrolled when `onSearchChange` is absent. */
   searchQuery?: string;
@@ -136,7 +136,7 @@ export interface AgentIslandProps {
   onStop?: () => void;
   onSelectTrace?: (id: string) => void;
   onApprove?: (blockId: string, approved: boolean) => void;
-  /** Offers to continue in the full assistant surface from the trace. */
+  /** Offers to continue in the full agent surface from the trace. */
   onOpenFull?: () => void;
   className?: string;
 }
@@ -614,7 +614,7 @@ export function AgentIsland({
           className="pointer-events-none absolute -inset-px rounded-full border border-accent opacity-0"
         />
         <span ref={toggleIconRef} className="inline-flex">
-          <Icon name="assistant" size={16} />
+          <Icon name="ai" size={16} />
         </span>
       </button>
     );

@@ -62,7 +62,7 @@ and restart the Server; it has no code default or environment override.
 
 ## AI: administrator-configured optional capabilities
 
-Only administrators see the **AI** tab. It manages two independent capabilities: **Lumilio Agent** (the conversational organizing assistant) and **Lumen Intelligence** (media-understanding tasks). Both sections require **explicit choices**; there is no silent fallback to a default service.
+Only administrators see the **AI** tab. It manages two independent capabilities: **Lumilio Agent** (the conversational organizing agent) and **Lumen Intelligence** (media-understanding tasks). Both sections require **explicit choices**; there is no silent fallback to a default service.
 
 ### Choosing the LLM provider (Lumilio Agent)
 

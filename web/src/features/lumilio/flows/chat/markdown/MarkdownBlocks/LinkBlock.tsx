@@ -8,7 +8,7 @@ type LinkBlockProps = ComponentPropsWithoutRef<"a"> & {
 
 const link = "text-accent-text underline-offset-2 hover:underline";
 
-/** A link in an assistant reply. Paths inside the app navigate in place;
+/** A link in an agent reply. Paths inside the app navigate in place;
  * everything else opens in a new tab. No third-party icon is fetched for it. */
 export function Link({ href, className = "", children, node: _node, ...props }: LinkBlockProps) {
   if (!href) return <span className={className}>{children}</span>;

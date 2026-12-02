@@ -81,3 +81,23 @@ func TestMusicBrowseLabelDoesNotAllowStorageSynonyms(t *testing.T) {
 		t.Fatal("storage synonym was accepted inside Music")
 	}
 }
+
+func TestAITermsGateKeepsTheProtocolRoleLegalInCode(t *testing.T) {
+	for _, tc := range []struct {
+		relative, line string
+		want           bool
+	}{
+		{"web/src/locales/zh/translation.json", `"title": "Lumen 智能",`, true},
+		{"web/src/locales/zh/translation.json", `"title": "助手",`, true},
+		{"site/docs/zh-cn/guide.md", "Lumilio Agent 是整理助手。", true},
+		{"web/src/locales/en/translation.json", `"title": "Assistant",`, true},
+		{"site/docs/en/guide.md", "Lumilio Agent is the organizing assistant.", true},
+		{"web/src/features/lumilio/state/blocks.ts", `if (message.role === "assistant") {`, false},
+		{"web/src/locales/en/translation.json", `"title": "Lumilio Agent",`, false},
+		{"web/src/locales/zh/translation.json", `"nav": "Lumen Intelligence",`, false},
+	} {
+		if got := userFacingTerminologyViolation(tc.relative, tc.line); got != tc.want {
+			t.Errorf("%s: %q: got %v, want %v", tc.relative, tc.line, got, tc.want)
+		}
+	}
+}

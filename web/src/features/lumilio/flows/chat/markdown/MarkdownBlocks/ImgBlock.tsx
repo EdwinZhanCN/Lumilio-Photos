@@ -7,7 +7,7 @@ type ImgBlockProps = ComponentPropsWithoutRef<"img"> & {
   node?: unknown;
 };
 
-/** An image in an assistant reply. Photographs are the only pictures, so it
+/** An image in an agent reply. Photographs are the only pictures, so it
  * sits square-cornered with a quiet caption and a plain failure line. */
 export function Img({
   src,

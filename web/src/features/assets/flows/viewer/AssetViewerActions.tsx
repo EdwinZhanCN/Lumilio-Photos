@@ -33,7 +33,7 @@ import {
   MenuSeparator,
   Spinner,
 } from "@lumilio/ui";
-import { AgentDockButton } from "@/components/assistant/AgentDockButton";
+import { AgentDockButton } from "@/components/agent/AgentDockButton";
 import { Group, Row } from "@/components/ledger";
 import { useMessage } from "@/features/notifications";
 import { CreateShareLinkModal } from "@/features/share";

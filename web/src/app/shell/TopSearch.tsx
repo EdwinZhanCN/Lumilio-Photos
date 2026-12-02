@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { IconButton, Kbd, type AgentIslandHandle } from "@lumilio/ui";
-import { AssistantIsland } from "@/features/lumilio";
+import { LumilioIsland } from "@/features/lumilio";
 import { useI18n } from "@/lib/i18n.tsx";
 import { isMusicPath, searchTarget } from "./searchTarget";
 
@@ -12,7 +12,7 @@ const isMac = () => typeof navigator !== "undefined" && /mac|iphone|ipad/i.test(
  * The one field of the top bar, drawn as the Search / Agent Island.
  * Submitting a search opens Assets with the query in the URL, or Music's
  * track search while inside Music; the island's toggle turns the same field
- * into the assistant's prompt. `Ctrl/Cmd+K` focuses it; below 1024 px it is
+ * into the agent's prompt. `Ctrl/Cmd+K` focuses it; below 1024 px it is
  * an icon that expands.
  */
 export default function TopSearch({ narrow }: { narrow: boolean }): ReactNode {
@@ -59,7 +59,7 @@ export default function TopSearch({ narrow }: { narrow: boolean }): ReactNode {
   }
 
   const island = (
-    <AssistantIsland
+    <LumilioIsland
       ref={islandRef}
       className={narrow ? undefined : "w-90 max-w-full"}
       search={{

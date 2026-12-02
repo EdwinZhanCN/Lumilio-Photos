@@ -6,7 +6,7 @@ import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 const settingsTabToSection: Record<string, string> = {
   account: "account",
   appearance: "appearance",
-  ai: "assistant",
+  ai: "ai",
   cloud: "cloud-import",
   server: "server",
   users: "users",
@@ -33,11 +33,11 @@ export function SettingsIndexRedirect(): ReactNode {
 export function ServerMonitorRedirect(): ReactNode {
   const [searchParams] = useSearchParams();
   const tab = searchParams.get("tab");
-  const section = tab === "ml" || tab === "capabilities" ? "lumen" : "processing";
+  const to = tab === "ml" || tab === "capabilities" ? "/lumen" : "/settings/processing";
   const rest = new URLSearchParams(searchParams);
   rest.delete("tab");
   const query = rest.toString();
-  return <Navigate to={`/settings/${section}${query ? `?${query}` : ""}`} replace />;
+  return <Navigate to={`${to}${query ? `?${query}` : ""}`} replace />;
 }
 
 /** Redirects to `to`, keeping the query string and hash of the retired URL. */

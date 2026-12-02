@@ -2,12 +2,17 @@
  * # Settings
  *
  * Settings owns the authenticated `/settings/<section>` pages (Account,
- * Appearance, Assistant, Cloud import, Users, Server, About), device-local
+ * Appearance, AI, Cloud import, Users, Server, About), device-local
  * preferences, server-backed mutable system settings, runtime information,
  * SQLite backup management, cloud-account composition, and administrator user
  * management. Repository and Cloud data contracts remain in their own
- * features; the Storage, Processing and Lumen Intelligence sections of the same
- * left sub-navigation belong to the features that own them.
+ * features; the Storage and Processing sections of the same left
+ * sub-navigation belong to the features that own them.
+ *
+ * AI is the one Settings page for both AI capabilities: Lumilio Agent (the
+ * LLM provider and model) and the Lumen capability switches. Lumen
+ * Intelligence itself is a view of the collection, not a setting: it has its
+ * own sidebar entry at `/lumen` and belongs to Monitor.
  *
  * Every section is one Ledger page: a `LedgerPage` with a `PageHeader` named
  * like its sub-navigation entry, then two-column sections of grouped rows. The
@@ -49,14 +54,14 @@
  *     ROUTE --> CLOUD["Cloud import"]
  *     ROUTE --> SERVER["Server"]
  *     ROUTE --> ABOUT["About"]
- *     ROUTE -. admin .-> ASSISTANT["Assistant"]
+ *     ROUTE -. admin .-> AI["AI"]
  *     ROUTE -. admin .-> USERS["Users"]
- *     ASSISTANT --> SAVE["SaveBar"]
+ *     AI --> SAVE["SaveBar"]
  *     SERVER --> SAVE
  * ```
  *
  * Account, Appearance, Cloud import, Server, and About are available to
- * authenticated users; Assistant and Users are admin-only. Account shows the
+ * authenticated users; AI and Users are admin-only. Account shows the
  * profile, then security rows that each open a dialog: {@link PasswordDialog},
  * {@link AuthenticatorDialog}, {@link PasskeysDialog} and
  * {@link PermissionsDialog}. Users is a table whose rows open
@@ -115,5 +120,3 @@ import type {
   usePreference,
   usePreferencesStore,
 } from "../../lib/preferences/preferences.ts";
-
-export {};

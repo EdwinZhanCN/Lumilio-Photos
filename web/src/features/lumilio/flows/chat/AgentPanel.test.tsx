@@ -4,9 +4,9 @@ import { http, HttpResponse, worker } from "@test/msw";
 import { renderWithProviders } from "@test/render";
 import { seedSession } from "@test/session";
 import { t } from "@test/i18n";
-import { useDockStore } from "@/lib/assistant";
+import { useDockStore } from "@/lib/agent";
 import { PANEL_DEFAULT_WIDTH, usePanelStore } from "../../state/panelStore";
-import { AssistantPanel } from "./ChatDock";
+import { AgentPanel } from "./ChatDock";
 
 const capabilities = (availability: "ready" | "disabled" | "not_configured") => ({
   ml: { tasks: {} },
@@ -34,7 +34,7 @@ function serve(availability: "ready" | "disabled" | "not_configured", requests?:
 
 const open = () => useDockStore.setState({ collapsedOverride: false });
 
-describe("AssistantPanel", () => {
+describe("AgentPanel", () => {
   beforeEach(async () => {
     await page.viewport(1280, 800);
     seedSession({ user_id: 1, username: "admin", role: "admin" });
@@ -47,22 +47,22 @@ describe("AssistantPanel", () => {
   it("mounts nothing and asks the Server for nothing while closed", async () => {
     const requests: string[] = [];
     serve("ready", requests);
-    await renderWithProviders(<AssistantPanel />, { auth: true });
+    await renderWithProviders(<AgentPanel />, { auth: true });
 
     expect(document.getElementById("lumilio-chat-dock-panel")).toBeNull();
     await new Promise((resolve) => setTimeout(resolve, 150));
     expect(requests).toEqual([]);
   });
 
-  it("says once, with a link to Settings, that the assistant is turned off", async () => {
+  it("says once, with a link to Settings, that the agent is turned off", async () => {
     serve("disabled");
     open();
-    await renderWithProviders(<AssistantPanel />, { auth: true });
+    await renderWithProviders(<AgentPanel />, { auth: true });
 
     await expect.element(page.getByText(t("lumilio.agent.disabled"))).toBeVisible();
     await expect
       .element(page.getByRole("link", { name: t("lumilio.chat.openAiSettings") }))
-      .toHaveAttribute("href", "/settings/assistant");
+      .toHaveAttribute("href", "/settings/ai");
     expect(page.getByRole("tab").elements()).toHaveLength(0);
     expect(page.getByRole("textbox").elements()).toHaveLength(0);
   });
@@ -70,7 +70,7 @@ describe("AssistantPanel", () => {
   it("shows Chat and Pins with the state as a word, and keeps the composer on both", async () => {
     serve("ready");
     open();
-    await renderWithProviders(<AssistantPanel />, { auth: true });
+    await renderWithProviders(<AgentPanel />, { auth: true });
 
     await expect.element(page.getByText(t("lumilio.dock.title"), { exact: true })).toBeVisible();
     await expect.element(page.getByText(t("lumilio.dock.ready"), { exact: true })).toBeVisible();
@@ -86,7 +86,7 @@ describe("AssistantPanel", () => {
   it("maximises, restores, and closes", async () => {
     serve("ready");
     open();
-    await renderWithProviders(<AssistantPanel />, { auth: true });
+    await renderWithProviders(<AgentPanel />, { auth: true });
 
     await page.getByRole("button", { name: t("lumilio.panel.maximise") }).click();
     expect(usePanelStore.getState().maximised).toBe(true);
@@ -102,7 +102,7 @@ describe("AssistantPanel", () => {
   it("resizes from its left edge with the arrow keys and remembers the width", async () => {
     serve("ready");
     open();
-    await renderWithProviders(<AssistantPanel />, { auth: true });
+    await renderWithProviders(<AgentPanel />, { auth: true });
 
     const handle = page.getByRole("separator", { name: t("lumilio.panel.resize") });
     await expect.element(handle).toHaveAttribute("aria-valuenow", String(PANEL_DEFAULT_WIDTH));
@@ -119,7 +119,7 @@ describe("AssistantPanel", () => {
   it("closes on Escape", async () => {
     serve("ready");
     open();
-    await renderWithProviders(<AssistantPanel />, { auth: true });
+    await renderWithProviders(<AgentPanel />, { auth: true });
 
     await expect
       .element(page.getByRole("textbox", { name: t("lumilio.input.label") }))
@@ -132,7 +132,7 @@ describe("AssistantPanel", () => {
     await page.viewport(390, 800);
     serve("ready");
     open();
-    await renderWithProviders(<AssistantPanel />, { auth: true });
+    await renderWithProviders(<AgentPanel />, { auth: true });
 
     const dialog = page.getByRole("dialog");
     await expect.element(dialog).toBeVisible();

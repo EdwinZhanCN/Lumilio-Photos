@@ -1,6 +1,6 @@
 /**
  * The agent surfaces: the Search / Agent Island in the top bar and the
- * pieces of the assistant panel (composer, steps, approval). They share one
+ * pieces of the agent panel (composer, steps, approval). They share one
  * model, one picker, one set of chips, and one rim light, so a run looks the
  * same wherever it is watched. All copy comes from `AgentStringsProvider`.
  */

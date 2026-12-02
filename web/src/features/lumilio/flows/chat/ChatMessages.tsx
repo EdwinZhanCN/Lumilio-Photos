@@ -109,7 +109,7 @@ function TurnScope({ request }: { request: AgentTurnSnapshot }) {
     <div
       className="mt-1.5 flex max-w-[80%] flex-wrap justify-end gap-1"
       role="group"
-      aria-label={t("lumilio.turnScope.label", "Scope sent to the assistant")}
+      aria-label={t("lumilio.turnScope.label", "Scope sent to Lumilio Agent")}
     >
       {request.mode !== "free" && (
         <Badge>{t(`lumilio.quickActions.${request.mode}.label`, request.mode)}</Badge>
@@ -128,7 +128,7 @@ function TurnScope({ request }: { request: AgentTurnSnapshot }) {
           title={
             mention.status === "dropped"
               ? t("lumilio.turnScope.mentionDropped", {
-                  defaultValue: "This mention was not available to the assistant ({{reason}})",
+                  defaultValue: "This mention was not available to Lumilio Agent ({{reason}})",
                   reason: mention.reason ?? "rejected",
                 })
               : undefined

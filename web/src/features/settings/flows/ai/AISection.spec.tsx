@@ -4,7 +4,7 @@ import { http, HttpResponse, worker } from "@test/msw";
 import { renderWithProviders } from "@test/render";
 import { t } from "@test/i18n";
 import type { components } from "@/lib/http-commons/schema";
-import AssistantSection from "./AssistantSection";
+import AISection from "./AISection";
 
 type SystemSettingsDTO = components["schemas"]["SystemSettingsDTO"];
 
@@ -44,7 +44,7 @@ const settingsResponse = {
   updated_at: "2026-08-18T00:00:00Z",
 } satisfies SystemSettingsDTO;
 
-describe("AssistantSection", () => {
+describe("AISection", () => {
   it("renders server-advertised providers and validates Qwen with its requirements", async () => {
     let validationBody: unknown;
     worker.use(
@@ -55,7 +55,7 @@ describe("AssistantSection", () => {
       }),
     );
 
-    const screen = await renderWithProviders(<AssistantSection />);
+    const screen = await renderWithProviders(<AISection />);
 
     const providerControl = screen.getByRole("combobox", {
       name: t("settings.aiSettings.provider"),
@@ -115,7 +115,7 @@ describe("AssistantSection", () => {
       }),
     );
 
-    const screen = await renderWithProviders(<AssistantSection />);
+    const screen = await renderWithProviders(<AISection />);
     const providerControl = screen.getByRole("combobox", {
       name: t("settings.aiSettings.provider"),
     });
@@ -140,10 +140,10 @@ describe("AssistantSection", () => {
     });
   });
 
-  it("says what the assistant does and that everything works without it", async () => {
+  it("says what the agent does and that everything works without it", async () => {
     worker.use(http.get("*/api/v1/settings/system", () => HttpResponse.json(settingsResponse)));
 
-    const screen = await renderWithProviders(<AssistantSection />);
+    const screen = await renderWithProviders(<AISection />);
 
     await expect
       .element(screen.getByText(t("settings.aiSettings.capabilityDescription")))
@@ -161,7 +161,7 @@ describe("AssistantSection", () => {
       }),
     );
 
-    const screen = await renderWithProviders(<AssistantSection />);
+    const screen = await renderWithProviders(<AISection />);
 
     await expect.element(screen.getByText(t("settings.aiSettings.loadError"))).toBeVisible();
     await screen.getByRole("button", { name: t("common.retry") }).click();
@@ -173,7 +173,7 @@ describe("AssistantSection", () => {
   it("keeps Save disabled until something changes", async () => {
     worker.use(http.get("*/api/v1/settings/system", () => HttpResponse.json(settingsResponse)));
 
-    const screen = await renderWithProviders(<AssistantSection />);
+    const screen = await renderWithProviders(<AISection />);
 
     const save = screen.getByRole("button", { name: t("settings.section.save"), exact: true });
     await expect.element(save).toBeDisabled();

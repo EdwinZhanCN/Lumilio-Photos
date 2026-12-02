@@ -16,7 +16,7 @@ import { useAgentStrings } from "./strings";
 const FOLD_FROM = 3;
 
 /**
- * The steps of one assistant turn in the panel, as a thread of icons joined
+ * The steps of one agent turn in the panel, as a thread of icons joined
  * by a hairline: the same objects the island lists as pills. A step arrives
  * out of a blur, its icon turns from the spinner into its outcome, and its
  * count rolls. A step with more to say (a hint, its parameters) opens in

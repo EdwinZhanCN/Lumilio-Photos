@@ -53,7 +53,7 @@ function AppShellContent(): ReactNode {
         )}
         <div className="flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden">
           <NavBar narrow={narrow} onOpenMenu={() => setMenuOpen(true)} />
-          {/* The assistant docks beside the page and pushes it; it never floats over it. */}
+          {/* The agent docks beside the page and pushes it; it never floats over it. */}
           <div className={`flex min-h-0 flex-1 ${hasPlayer ? "pb-16" : ""}`}>
             <div
               id="app-scroll-container"

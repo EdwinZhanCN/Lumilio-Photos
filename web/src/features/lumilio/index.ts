@@ -1,7 +1,7 @@
-export { AssistantPanel, ChatDock } from "./flows/chat/ChatDock";
+export { AgentPanel, ChatDock } from "./flows/chat/ChatDock";
 export {
-  AssistantIsland,
-  type AssistantIslandProps,
-  type AssistantIslandSearch,
-} from "./flows/island/AssistantIsland";
+  LumilioIsland,
+  type LumilioIslandProps,
+  type LumilioIslandSearch,
+} from "./flows/island/LumilioIsland";
 export { resetLumilioSession } from "./state/resetSession";

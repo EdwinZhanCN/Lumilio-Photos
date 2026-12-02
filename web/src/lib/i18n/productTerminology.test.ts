@@ -110,6 +110,22 @@ describe("canonical product terminology", () => {
     }
   });
 
+  it("names the AI surfaces AI, Lumilio Agent and Lumen Intelligence", () => {
+    // AI is the Settings umbrella over both capabilities.
+    expect(en.settings.nav.ai).toBe("AI");
+    expect(zh.settings.nav.ai).toBe("AI");
+    expect(en.lumilio.dock.title).toBe("Lumilio Agent");
+    expect(zh.lumilio.dock.title).toBe("Lumilio Agent");
+    // Lumen Intelligence is a product name and is never translated.
+    expect(en.shell.nav.lumen).toBe("Lumen Intelligence");
+    expect(zh.shell.nav.lumen).toBe("Lumen Intelligence");
+
+    const english = translationValues(en).filter((value) => /\bassistants?\b/i.test(value));
+    const chinese = translationValues(zh).filter((value) => /Lumen\s*智能|助手/.test(value));
+    expect(english).toEqual([]);
+    expect(chinese).toEqual([]);
+  });
+
   it("keeps repository removal safety copy explicit in both languages", () => {
     expect(en.manage.repositories.removeSafetyWarning).toBe(
       "Files, ratings, likes and tags stay on disk and return if you reopen this Repository. Albums, People, Events and share links live only in the catalog.",

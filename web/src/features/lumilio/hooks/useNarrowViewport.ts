@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 const QUERY = "(max-width: 1023.98px)";
 
-/** True below 1024 px, where the assistant panel is a full-screen layer. */
+/** True below 1024 px, where the agent panel is a full-screen layer. */
 export function useNarrowViewport(): boolean {
   const [narrow, setNarrow] = useState(
     () => typeof window.matchMedia === "function" && window.matchMedia(QUERY).matches,

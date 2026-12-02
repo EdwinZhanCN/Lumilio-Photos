@@ -88,7 +88,7 @@ describe("TopSearch", () => {
     await expect.element(screen.getByRole("searchbox")).toHaveFocus();
   });
 
-  it("turns into the assistant's prompt and runs a turn on the shared conversation", async () => {
+  it("turns into the agent's prompt and runs a turn on the shared conversation", async () => {
     let body: unknown;
     worker.use(
       http.post("*/api/v1/agent/chat", async ({ request }) => {
@@ -122,7 +122,7 @@ describe("TopSearch", () => {
     await expect.element(screen.getByText("Three red doors.")).toBeVisible();
   });
 
-  it("stays a search field when the assistant is off", async () => {
+  it("stays a search field when the agent is off", async () => {
     serve("disabled");
     const screen = await renderWithProviders(<TopSearch narrow={false} />);
 

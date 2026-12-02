@@ -235,9 +235,9 @@ function SimulatedPanel() {
               : undefined
           }
         >
-          <Icon name="assistant" size={16} className="text-fg-muted" />
+          <Icon name="ai" size={16} className="text-fg-muted" />
         </span>
-        <span className="flex-1 text-body font-medium">Assistant</span>
+        <span className="flex-1 text-body font-medium">Lumilio Agent</span>
         <IconButton
           label="New conversation"
           icon={<RotateCcw />}

@@ -164,7 +164,7 @@ export function PinsView({ wide, onOpenPin }: PinsViewProps) {
       )}
       {visible.length === 0 && !pendingDelete ? (
         <EmptyState
-          icon="assistant"
+          icon="ai"
           title={t("lumilio.pins.emptyTitle", "Nothing is pinned")}
           sentence={t("lumilio.pins.empty", "Pin a result from the conversation to keep it here.")}
         />

@@ -13,7 +13,7 @@ import type {
   TokenUsageInfo,
 } from "../model/chatTypes";
 import type { MentionPayload } from "../modules/mentions/mentionSources";
-import type { ContextContribution } from "@/lib/assistant";
+import type { ContextContribution } from "@/lib/agent";
 import {
   applyChunk,
   applyDroppedMentions,

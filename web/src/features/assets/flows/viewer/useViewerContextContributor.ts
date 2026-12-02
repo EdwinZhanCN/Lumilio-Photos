@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useContextStore } from "@/lib/assistant";
+import { useContextStore } from "@/lib/agent";
 import { useI18n } from "@/lib/i18n.tsx";
 
 const CONTRIBUTOR_ID = "carousel-viewing";

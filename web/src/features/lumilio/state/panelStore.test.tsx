@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { useDockStore } from "@/lib/assistant";
+import { useDockStore } from "@/lib/agent";
 import {
-  ASSISTANT_PANEL_STORAGE_KEY,
+  AGENT_PANEL_STORAGE_KEY,
   clampPanelWidth,
-  closeAssistantPanel,
-  openAssistantPanel,
+  closeAgentPanel,
+  openAgentPanel,
   PANEL_DEFAULT_WIDTH,
   PANEL_MAX_WIDTH,
   PANEL_MIN_WIDTH,
@@ -16,7 +16,7 @@ afterEach(() => {
   useDockStore.setState({ collapsedOverride: null });
 });
 
-describe("assistant panel store", () => {
+describe("agent panel store", () => {
   it("clamps the docked width to 320 and 640 px", () => {
     expect(clampPanelWidth(100)).toBe(PANEL_MIN_WIDTH);
     expect(clampPanelWidth(900)).toBe(PANEL_MAX_WIDTH);
@@ -29,16 +29,16 @@ describe("assistant panel store", () => {
     usePanelStore.getState().setMaximised(true);
     usePanelStore.getState().setTab("pins");
 
-    const stored = JSON.parse(localStorage.getItem(ASSISTANT_PANEL_STORAGE_KEY) ?? "{}");
+    const stored = JSON.parse(localStorage.getItem(AGENT_PANEL_STORAGE_KEY) ?? "{}");
     expect(stored.state).toEqual({ width: 512 });
   });
 
   it("opens on a tab and maximised through the dock store the shell toggles", () => {
-    openAssistantPanel({ tab: "pins", maximised: true });
+    openAgentPanel({ tab: "pins", maximised: true });
     expect(useDockStore.getState().collapsedOverride).toBe(false);
     expect(usePanelStore.getState()).toMatchObject({ tab: "pins", maximised: true });
 
-    closeAssistantPanel();
+    closeAgentPanel();
     expect(useDockStore.getState().collapsedOverride).toBe(true);
   });
 });

@@ -70,10 +70,7 @@ export const SETTINGS_REGISTRY: readonly SettingRegistryEntry[] = [
   },
 ] as const;
 
-export type LocalSettingsOwner =
-  | "preferences_store"
-  | "assets_legacy_migration"
-  | "assistant_panel";
+export type LocalSettingsOwner = "preferences_store" | "assets_legacy_migration" | "agent_panel";
 
 export interface LocalStorageRegistryEntry {
   key: string;
@@ -100,10 +97,10 @@ export const LOCAL_STORAGE_REGISTRY: readonly LocalStorageRegistryEntry[] = [
   },
   {
     // Owned by features/lumilio/state/panelStore.ts, which repeats this key and version.
-    key: "lumilio.assistant.panel",
+    key: "lumilio.agent.panel",
     version: 1,
-    owner: "assistant_panel",
+    owner: "agent_panel",
     legacyKeys: [],
-    description: "Assistant panel width, the per-device layout preference of the docked panel",
+    description: "Agent panel width, the per-device layout preference of the docked panel",
   },
 ] as const;

@@ -44,7 +44,7 @@ export interface TraceStageProps {
   onViewChange: (view: TraceView) => void;
   /** Draws a step's body; plain text when absent. */
   renderBody?: (block: IslandTraceBlock) => ReactNode;
-  /** Offers to continue in the full assistant surface. */
+  /** Offers to continue in the full agent surface. */
   onOpenFull?: () => void;
 }
 

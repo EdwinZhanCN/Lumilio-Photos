@@ -299,7 +299,7 @@ export const iconBodies = {
       <path d="M9.5 8A1.5 1.5 0 1 1 12.5 8A1.5 1.5 0 1 1 9.5 8Z" />
     </>
   ),
-  assistant: (
+  ai: (
     <>
       <path d="M11.95 11.33A5.13 5.13 0 0 1 3.38 13.62A0.63 0.63 0 0 1 4.26 12.74A3.88 3.88 0 0 0 10.74 11A0.63 0.63 0 0 1 11.95 11.33Z" />
       <g className="lm-g lm-g-pencil">

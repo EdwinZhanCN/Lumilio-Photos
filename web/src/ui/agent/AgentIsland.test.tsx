@@ -28,7 +28,7 @@ describe("AgentIsland", () => {
     expect(onSubmitSearch).toHaveBeenCalledWith("red door");
   });
 
-  it("is only a search field when the assistant is unavailable", async () => {
+  it("is only a search field when the agent is unavailable", async () => {
     await render(<AgentIsland phase="search" agentAvailable={false} />);
 
     await expect.element(page.getByRole("searchbox")).toBeVisible();

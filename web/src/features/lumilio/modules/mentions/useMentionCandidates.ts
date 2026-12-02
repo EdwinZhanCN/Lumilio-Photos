@@ -41,7 +41,7 @@ export function useMentionCandidates(enabled: boolean): {
     { enabled },
   );
   const albumsQuery = useAlbumOptions(enabled);
-  // Pins live behind the assistant gate; when it is off the endpoint answers
+  // Pins live behind the agent gate; when it is off the endpoint answers
   // 404, which must not start React Query's retry loop.
   const capabilitiesQuery = useCapabilities();
   const agentEnabled = capabilitiesQuery.capabilities?.llm?.agentEnabled ?? false;

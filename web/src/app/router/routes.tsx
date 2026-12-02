@@ -55,7 +55,7 @@ const StudioEditMvp = lazy(() =>
 );
 const SettingsAccount = lazy(() => import("@/features/settings/routes/Account"));
 const SettingsAppearance = lazy(() => import("@/features/settings/routes/Appearance"));
-const SettingsAssistant = lazy(() => import("@/features/settings/routes/Assistant"));
+const SettingsAI = lazy(() => import("@/features/settings/routes/AI"));
 const SettingsCloudImport = lazy(() => import("@/features/settings/routes/CloudImport"));
 const SettingsUsers = lazy(() => import("@/features/settings/routes/Users"));
 const SettingsServer = lazy(() => import("@/features/settings/routes/Server"));
@@ -134,8 +134,11 @@ export const appRoutes: RouteDefinition[] = [
     path: "/",
     element: <Assets />,
   },
+  // Lumen Intelligence is a view of the collection, not a setting: it has its
+  // own sidebar entry. Its capability switches live in Settings → AI.
+  { path: "/lumen", element: <LumenIntelligence />, requiredRole: "admin" },
   // Settings is one area with its own sub-navigation. Administration (Storage,
-  // Processing, Lumen Intelligence, Users) lives inside it.
+  // Processing, AI, Users) lives inside it.
   {
     path: "/settings",
     element: <SettingsAreaLayout />,
@@ -143,10 +146,9 @@ export const appRoutes: RouteDefinition[] = [
       { path: "", element: <SettingsIndexRedirect /> },
       { path: "account", element: <SettingsAccount /> },
       { path: "appearance", element: <SettingsAppearance /> },
-      { path: "assistant", element: <SettingsAssistant />, requiredRole: "admin" },
       { path: "storage", element: <StoragePage />, requiredRole: "admin" },
       { path: "processing", element: <Processing />, requiredRole: "admin" },
-      { path: "lumen", element: <LumenIntelligence />, requiredRole: "admin" },
+      { path: "ai", element: <SettingsAI />, requiredRole: "admin" },
       { path: "cloud-import", element: <SettingsCloudImport /> },
       { path: "users", element: <SettingsUsers />, requiredRole: "admin" },
       { path: "server", element: <SettingsServer /> },

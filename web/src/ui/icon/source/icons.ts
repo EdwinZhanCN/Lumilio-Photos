@@ -255,11 +255,9 @@ export const iconSource = {
     rim(ringCirc(8, 8, 6.5)),
     mark(circ(11, 8, 1.5)),
   ],
-  // A grease pencil circling a frame on the light table: the assistant picks
-  // and marks. The loop ends where the wax tip rests.
-  // A grease pencil circling a pick on the light table: the assistant
-  // chooses and marks. The stroke ends where the wax tip rests.
-  assistant: [
+  // AI (Lumilio Agent, and the AI settings): a grease pencil with the stroke it
+  // has just drawn, the light table's tool for circling a pick.
+  ai: [
     mark(arcBand(7, 10, 4.5, 1.25, 15, 135)),
     body(bar(5.69, 11.31, 13.75, 3.25, 3.5, 0.9), { group: "pencil" }),
     front(

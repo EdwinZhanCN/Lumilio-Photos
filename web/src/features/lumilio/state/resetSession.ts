@@ -1,4 +1,4 @@
-import { useContextStore } from "@/lib/assistant";
+import { useContextStore } from "@/lib/agent";
 import { useLumilioChatStore } from "./chatStore";
 import { useIslandStore } from "./islandStore";
 

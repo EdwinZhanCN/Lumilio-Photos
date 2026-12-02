@@ -1,7 +1,7 @@
 {
   "apiErrors": {
     "agent": {
-      "operationFailed": "智能助手操作未能完成。"
+      "operationFailed": "Agent 操作未能完成。"
     },
     "asset": {
       "fileChanged": "文件自上次扫描后已发生变化。请扫描资源库后重试；未移动任何文件。",
@@ -485,7 +485,7 @@
     },
     "pin": {
       "backToLumilio": "返回 Lumilio Agent",
-      "defaultTitle": "智能助手结果",
+      "defaultTitle": "Agent 结果",
       "expired": "该结果已过期。请让 Lumilio Agent 重新运行查询。",
       "factsFrozen_other": "包含 {{count}} 个资源的冻结结果。",
       "factsLive_other": "包含 {{count}} 个资源的实时结果。"
@@ -1335,10 +1335,10 @@
   },
   "lumilio": {
     "agent": {
-      "checking": "正在检查助手是否可用。",
-      "disabled": "助手已关闭，其他功能不受影响。",
-      "notConfigured": "助手尚未设置，其他功能不受影响。",
-      "unreachable": "无法连接助手，其他功能不受影响。"
+      "checking": "正在检查 Lumilio Agent 是否可用。",
+      "disabled": "Lumilio Agent 已关闭，其他功能不受影响。",
+      "notConfigured": "Lumilio Agent 尚未设置，其他功能不受影响。",
+      "unreachable": "无法连接 Lumilio Agent，其他功能不受影响。"
     },
     "chat": {
       "confirmation": {
@@ -1355,10 +1355,10 @@
         "retry": "重试",
         "title": "需要确认"
       },
-      "connectionFailed": "助手未能完成此请求。",
+      "connectionFailed": "Lumilio Agent 未能完成此请求。",
       "empty": "询问你的资源，或选择一个快捷操作。",
       "newConversation": "新对话",
-      "openAiSettings": "打开助手设置",
+      "openAiSettings": "打开 AI 设置",
       "retry": "重试",
       "sessionDisclosure": "本次对话是临时的，固定项和已完成的操作会被保留。"
     },
@@ -1374,19 +1374,19 @@
       "disabled": "已禁用",
       "notConfigured": "未配置",
       "ready": "就绪",
-      "title": "助手",
+      "title": "Lumilio Agent",
       "unreachable": "不可用",
       "usageHint": "上次模型调用：{{prompt}} 上下文 + {{completion}} 输出 tokens"
     },
     "input": {
-      "label": "给助手的消息",
+      "label": "给 Lumilio Agent 的消息",
       "modePrompt": "在「{{mode}}」模式下继续…",
-      "prompt": "向助手提问",
+      "prompt": "向 Lumilio 提问",
       "send": "发送",
       "stop": "停止生成"
     },
     "island": {
-      "activate": "询问助手",
+      "activate": "向 Lumilio 提问",
       "answer": "回答",
       "clearSearch": "清除搜索",
       "collapse": "收起",
@@ -1395,7 +1395,7 @@
       "expand": "查看步骤",
       "followUp": "继续追问",
       "note": "说明",
-      "openInPanel": "在助手面板中打开",
+      "openInPanel": "在 Agent 面板中打开",
       "pullToCollapse": "下拉收起",
       "releaseToCollapse": "松开收起",
       "showAllSteps": "查看全部步骤",
@@ -1428,7 +1428,7 @@
     },
     "panel": {
       "maximise": "最大化面板",
-      "resize": "调整助手面板宽度",
+      "resize": "调整 Agent 面板宽度",
       "restore": "还原面板大小"
     },
     "pins": {
@@ -1465,7 +1465,7 @@
     },
     "tabs": {
       "chat": "对话",
-      "label": "助手视图",
+      "label": "Agent 视图",
       "pins": "固定项"
     },
     "tools": {
@@ -1480,7 +1480,7 @@
       "mentionDropped": "{{label}} 已不可用，因此没有随本轮请求发送。"
     },
     "viewer": {
-      "ask": "向助手询问这个资源"
+      "ask": "向 Lumilio 询问这个资源"
     },
     "widgets": {
       "fact": {
@@ -2494,7 +2494,7 @@
       "baseUrlDescription": "可选，用于覆盖兼容提供方的接口地址。",
       "baseUrlRequiredDescription": "当前提供方要求填写。",
       "capabilityDescription": "回答关于资源的问题并帮你查找；没有它一切照常。",
-      "capabilityTitle": "助手能做什么",
+      "capabilityTitle": "Lumilio Agent 能做什么",
       "clearStoredKey": "清除已保存的 API Key",
       "loadError": "加载 AI 设置失败。",
       "mlDescription": "已连接的 Lumen 节点可读取的内容。没有节点时，浏览和按名称搜索仍可用。",
@@ -2596,10 +2596,9 @@
     "nav": {
       "about": "关于",
       "account": "账户",
+      "ai": "AI",
       "appearance": "外观",
-      "assistant": "助手",
       "cloudImport": "云导入",
-      "lumen": "Lumen 智能",
       "media": "媒体",
       "personal": "个人",
       "processing": "处理",
@@ -2869,6 +2868,7 @@
       "favourites": "收藏",
       "folders": "文件夹",
       "label": "主导航",
+      "lumen": "Lumen Intelligence",
       "music": "音乐",
       "people": "人物",
       "places": "地点",

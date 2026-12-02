@@ -8,7 +8,7 @@ import { generateFixture } from "./generateFixture";
 import { createFixtureSource } from "./source";
 
 /**
- * Development only (`/settings/lumen?preview=fixture`): the page fed by a
+ * Development only (`/lumen?preview=fixture`): the page fed by a
  * generated collection through the adapter types, with a button that finishes
  * the waiting assets one by one so arrivals can be watched. Nothing here
  * reaches a production bundle.

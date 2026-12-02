@@ -1,13 +1,13 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { useDockStore } from "@/lib/assistant";
+import { useDockStore } from "@/lib/agent";
 
 export const PANEL_MIN_WIDTH = 320;
 export const PANEL_MAX_WIDTH = 640;
 export const PANEL_DEFAULT_WIDTH = 400;
 
 /** Client-only preference: the docked panel's width in px. */
-export const ASSISTANT_PANEL_STORAGE_KEY = "lumilio.assistant.panel";
+export const AGENT_PANEL_STORAGE_KEY = "lumilio.agent.panel";
 export const ASSISTANT_PANEL_STORAGE_VERSION = 1 as const;
 
 export type PanelTab = "chat" | "pins";
@@ -29,7 +29,7 @@ interface PanelStore {
 }
 
 /**
- * Presentation state of the assistant panel. Whether the panel is open stays
+ * Presentation state of the agent panel. Whether the panel is open stays
  * with {@link useDockStore} (`collapsedOverride === false`), so the shell's
  * toggle and shortcut keep working through the same store.
  */
@@ -44,7 +44,7 @@ export const usePanelStore = create<PanelStore>()(
       setTab: (tab) => set({ tab }),
     }),
     {
-      name: ASSISTANT_PANEL_STORAGE_KEY,
+      name: AGENT_PANEL_STORAGE_KEY,
       version: ASSISTANT_PANEL_STORAGE_VERSION,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ width: state.width }),
@@ -60,18 +60,18 @@ export const usePanelStore = create<PanelStore>()(
 );
 
 /** Open the panel, optionally on a tab and maximised. */
-export function openAssistantPanel(options: { tab?: PanelTab; maximised?: boolean } = {}): void {
+export function openAgentPanel(options: { tab?: PanelTab; maximised?: boolean } = {}): void {
   const panel = usePanelStore.getState();
   if (options.tab) panel.setTab(options.tab);
   if (options.maximised !== undefined) panel.setMaximised(options.maximised);
   useDockStore.getState().setCollapsed(false);
 }
 
-export function closeAssistantPanel(): void {
+export function closeAgentPanel(): void {
   useDockStore.getState().setCollapsed(true);
 }
 
 /** Whether the panel is open. */
-export function useAssistantPanelOpen(): boolean {
+export function useAgentPanelOpen(): boolean {
   return useDockStore((state) => state.collapsedOverride === false);
 }

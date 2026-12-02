@@ -65,7 +65,7 @@ export interface AgentComposerProps {
  * The panel's composer: the island's prompt grown into a field that wraps.
  * Mode, mentions, and context sit above the text as chips that fold in and
  * out; `/` and `@` open the shared picker above the field, which keeps the
- * focus; Send turns into Stop while the assistant works, and the field's rim
+ * focus; Send turns into Stop while the agent works, and the field's rim
  * carries the same light as the island's.
  */
 export function AgentComposer({

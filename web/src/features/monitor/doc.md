@@ -1,7 +1,9 @@
 # Monitor
 
 Monitor owns the admin-only operational pages: Processing at
-`/settings/processing` and Lumen Intelligence at `/settings/lumen`. It
+`/settings/processing` and Lumen Intelligence at `/lumen`, which has its
+own sidebar entry because it is a view of the collection, not a setting
+(its capability switches live in Settings → AI). It
 observes and triggers backend work but does not define task enablement,
 queue semantics, or repository configuration. The route table gates both
 routes by role, so no page draws its own "admin only" card.
@@ -64,7 +66,7 @@ sidebar status line one state (idle, busy, attention, or unknown) with the
 waiting and failed counts. It shares the snapshot query, so it adds no
 polling, and it returns unknown without a request for non-administrators.
 
-Lumen Intelligence (`/settings/lumen`) is a black Workbench: the map of
+Lumen Intelligence (`/lumen`) is a black Workbench: the map of
 meaning. [LumenIntelligenceView](./flows/lumen/LumenIntelligenceView.tsx) draws a Canvas 2D map engine behind
 a renderer seam, fed by [useLumenMap](./api/useLumenMap.ts), beside a docked panel of real
 coverage and nodes from [useLumenFacts](./api/useLumenFacts.ts). Its status sentence at the

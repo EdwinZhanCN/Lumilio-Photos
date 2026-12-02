@@ -77,8 +77,8 @@ export function confirmationTraceId(block: ConfirmBlock): string | null {
 }
 
 /**
- * The island's trace of one assistant turn: every block becomes a step. Text
- * before the last block is the assistant thinking aloud; the final text is
+ * The island's trace of one agent turn: every block becomes a step. Text
+ * before the last block is the agent thinking aloud; the final text is
  * the answer.
  */
 export function islandTrace(message: ChatMessage | undefined, copy: TraceCopy): IslandTraceBlock[] {
@@ -140,7 +140,7 @@ export function islandTrace(message: ChatMessage | undefined, copy: TraceCopy): 
   });
 }
 
-/** The step the island's pill names while the assistant works. */
+/** The step the island's pill names while the agent works. */
 export function runningStep(
   trace: IslandTraceBlock[],
   message: ChatMessage | undefined,

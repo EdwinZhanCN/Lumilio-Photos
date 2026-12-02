@@ -35,7 +35,7 @@ export function LumenBar({
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-bg px-4 py-3">
       <h1 className="pointer-events-auto text-title">
-        {t("settings.nav.lumen", "Lumen Intelligence")}
+        {t("shell.nav.lumen", "Lumen Intelligence")}
       </h1>
       <div className="pointer-events-auto w-48 max-w-full">
         <Input

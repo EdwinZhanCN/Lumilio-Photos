@@ -11,6 +11,7 @@ export type NavKey =
   | "tags"
   | "favourites"
   | "music"
+  | "lumen"
   | "utilities"
   | "trash"
   | "settings";
@@ -32,6 +33,7 @@ export const navTargets: Record<NavKey, NavTarget> = {
   tags: { key: "tags", to: "/collections/tags", icon: "tags" },
   favourites: { key: "favourites", to: "/collections/liked", icon: "favourites" },
   music: { key: "music", to: "/music", icon: "music" },
+  lumen: { key: "lumen", to: "/lumen", icon: "lumen" },
   utilities: { key: "utilities", to: "/collections/utilities", icon: "utilities" },
   trash: { key: "trash", to: "/collections/trash", icon: "trash" },
   settings: { key: "settings", to: "/settings", icon: "settings" },
@@ -56,13 +58,14 @@ const isUnder = (pathname: string, root: string) =>
 
 /**
  * The sidebar row a path belongs to, or null when no row does (Upload, Studio,
- * the assistant page). Nested routes belong to their parent: a person is
+ * the agent page). Nested routes belong to their parent: a person is
  * People, an album id under `/collections` is Albums.
  */
 export function activeNavKey(pathname: string): NavKey | null {
   if (pathname === "/" || isUnder(pathname, "/assets")) return "assets";
   if (isUnder(pathname, "/people")) return "people";
   if (isUnder(pathname, "/music")) return "music";
+  if (isUnder(pathname, "/lumen")) return "lumen";
   if (isUnder(pathname, "/settings") || isUnder(pathname, "/storage")) return "settings";
   if (isUnder(pathname, "/collections")) {
     const segment = pathname.split("/")[2];

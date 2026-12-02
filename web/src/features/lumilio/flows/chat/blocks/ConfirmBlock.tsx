@@ -14,7 +14,7 @@ interface ConfirmBlockProps {
 
 /** Inline confirmation for a paused consequential action. It does not claim
  * success until a durable effect receipt arrives from the server. Every action
- * the assistant can pause on (add to an album, create an album, save a
+ * the agent can pause on (add to an album, create an album, save a
  * playlist, like, tag) is reversible, so the primary button is the ink
  * "Confirm"; an irreversible action would use a danger button naming its verb
  * and object. */
