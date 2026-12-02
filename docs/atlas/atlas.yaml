@@ -405,11 +405,21 @@ groups:
       Browser worker entry points (hashing, justified layout, Studio tools)
       and the shared worker client.
 
+  - id: web-ui
+    title: Web UI primitives
+    side: web
+    match: [web/src/ui/**]
+    summary: >-
+      The primitive layer, imported only as `@lumilio/ui`: every control
+      (buttons, overlays, forms, display, tier-one icons) built on Base UI and
+      the project tokens. Imports nothing else from `src` and holds no
+      user-facing copy.
+
   - id: web-components
     title: Web components
     side: web
     match: [web/src/components/**]
-    uses: [web-lib]
+    uses: [web-lib, web-ui]
     summary: >-
       Reusable presentational UI with no feature, API, or store dependency.
 
@@ -426,7 +436,7 @@ groups:
     title: Web features
     side: web
     match: [web/src/features/**]
-    uses: [web-lib, web-workers, web-components, web-contexts]
+    uses: [web-lib, web-workers, web-ui, web-components, web-contexts]
     summary: >-
       Product capabilities. Each feature owns its routes, flows, model, API
       adapters, and state, and documents itself in doc.ts. Features import each
@@ -436,7 +446,7 @@ groups:
     title: Web app shell
     side: web
     match: [web/src/main.tsx, web/src/app]
-    uses: [web-lib, web-components, web-contexts, web-features]
+    uses: [web-lib, web-ui, web-components, web-contexts, web-features]
     summary: >-
       Composition root: providers, router, shell, and fatal-error handling. No
       domain behaviour.

@@ -38,7 +38,12 @@ nodes:
     label: failed
     member: failed
     anchor: ts:features/upload#runUploadProcess
-    note: Transport or ingest failed; the File stays queued for retry.
+    note: Transport or ingest failed; the File stays with its job for Retry.
+  - id: stopped
+    label: stopped
+    member: stopped
+    anchor: ts:features/upload#createUploadTransport
+    note: The person stopped the job before this file was sent; Retry does not resend it.
 transitions:
   - from: "[*]"
     to: pending
@@ -62,13 +67,25 @@ transitions:
   - from: processing
     to: failed
     label: receipt terminal, ingest error
+  - from: pending
+    to: stopped
+    label: job stopped before the file was sent
+  - from: uploading
+    to: stopped
+    label: job stopped, batch request aborted
   - from: failed
     to: pending
-    label: retry
+    label: Retry starts a new job with the failed files
 notes:
   - title: Server and browser agree on "done"
     body: >-
       The browser waits on the same ingest receipt the commit coordinator
       completes (see the upload sequence), so a file never shows completed
       while the Asset is not yet in the catalog.
+  - title: Stopping is the person's choice, not a failure
+    body: >-
+      Stop aborts the job's signal. Files not yet sent, and batch requests in
+      flight, become stopped; files already processing keep following their
+      receipt. A chunked transfer cannot be aborted mid-file, so it finishes
+      first. Retry resends only failed files, so stopped is final.
 related: [upload-to-catalog]
