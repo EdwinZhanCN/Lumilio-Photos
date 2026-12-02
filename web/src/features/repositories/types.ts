@@ -1,7 +1,7 @@
 import type { components } from "@/lib/http-commons/schema";
 
-type StorageLocationViewDTO = components["schemas"]["dto.StorageLocationViewDTO"];
-type StorageDiagnosticDTO = components["schemas"]["dto.StorageDiagnosticDTO"];
+type StorageLocationViewDTO = components["schemas"]["StorageLocationViewDTO"];
+type StorageDiagnosticDTO = components["schemas"]["StorageDiagnosticDTO"];
 
 export type StorageLocationKind = "default" | "external" | "unknown";
 export type RepositoryRole = "primary" | "regular" | "unknown";

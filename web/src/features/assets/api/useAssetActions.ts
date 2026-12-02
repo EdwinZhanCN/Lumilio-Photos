@@ -9,9 +9,9 @@ import { useMessage } from "@/features/notifications";
 import { useI18n } from "@/lib/i18n.tsx";
 import { Asset } from "@/lib/assets/types";
 
-type BrowseItemDTO = components["schemas"]["dto.BrowseItemDTO"];
-type QueryAssetsResponseDTO = components["schemas"]["dto.QueryAssetsResponseDTO"];
-type SearchAssetsResponseDTO = components["schemas"]["dto.SearchAssetsResponseDTO"];
+type BrowseItemDTO = components["schemas"]["BrowseItemDTO"];
+type QueryAssetsResponseDTO = components["schemas"]["QueryAssetsResponseDTO"];
+type SearchAssetsResponseDTO = components["schemas"]["SearchAssetsResponseDTO"];
 type AssetsListPage = QueryAssetsResponseDTO | SearchAssetsResponseDTO;
 
 const ASSET_LIST_QUERY_PATHS = new Set(["/api/v1/assets/list", "/api/v1/assets/search"]);

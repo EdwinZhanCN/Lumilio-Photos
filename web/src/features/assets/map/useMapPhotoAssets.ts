@@ -4,7 +4,7 @@ import { $api } from "@/lib/http-commons/queryClient";
 import type { MapViewport } from "./types";
 
 type Schemas = components["schemas"];
-type AssetMapPointDTO = Schemas["dto.AssetMapPointDTO"];
+type AssetMapPointDTO = Schemas["AssetMapPointDTO"];
 export type MapPhotoPoint = AssetMapPointDTO;
 
 const DEFAULT_PAGE_SIZE = 1000;

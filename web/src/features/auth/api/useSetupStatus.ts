@@ -2,7 +2,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { $api } from "@/lib/http-commons/queryClient";
 import type { components } from "@/lib/http-commons/schema.d.ts";
 
-export type SetupStatus = components["schemas"]["dto.SetupStatusDTO"];
+export type SetupStatus = components["schemas"]["SetupStatusDTO"];
 
 export const setupStatusQueryKey = ["get", "/api/v1/setup/status"] as const;
 

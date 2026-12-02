@@ -7,8 +7,8 @@ import type { components } from "@/lib/http-commons/schema";
 import { InlineWidgetCard } from "./InlineWidgetCard";
 import { PinCard } from "./PinCard";
 
-type Facets = components["schemas"]["dto.AgentRefFacetsDTO"];
-type Pin = components["schemas"]["dto.AgentPinDTO"];
+type Facets = components["schemas"]["AgentRefFacetsDTO"];
+type Pin = components["schemas"]["AgentPinDTO"];
 
 const facets = {
   count: 14,

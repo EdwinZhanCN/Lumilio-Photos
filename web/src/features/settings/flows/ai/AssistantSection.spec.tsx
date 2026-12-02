@@ -6,7 +6,7 @@ import { t } from "@test/i18n";
 import type { components } from "@/lib/http-commons/schema";
 import AssistantSection from "./AssistantSection";
 
-type SystemSettingsDTO = components["schemas"]["dto.SystemSettingsDTO"];
+type SystemSettingsDTO = components["schemas"]["SystemSettingsDTO"];
 
 const settingsResponse = {
   llm: {

@@ -3,7 +3,7 @@ import type { components } from "@/lib/http-commons/schema.d.ts";
 import { $api } from "@/lib/http-commons/queryClient";
 
 type Schemas = components["schemas"];
-type LocationClusterDTO = Schemas["dto.LocationClusterDTO"];
+type LocationClusterDTO = Schemas["LocationClusterDTO"];
 
 export type LocationCluster = LocationClusterDTO;
 

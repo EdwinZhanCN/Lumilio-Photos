@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import type { components } from "@/lib/http-commons/schema.d.ts";
 
-type UploadOperationStatus = components["schemas"]["dto.UploadOperationStatusDTO"];
+type UploadOperationStatus = components["schemas"]["UploadOperationStatusDTO"];
 type WaitForUploadOperations = typeof import("./uploadLifecycle").waitForUploadOperations;
 
 let handler: (url: string) => Promise<Response>;

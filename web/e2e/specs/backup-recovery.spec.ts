@@ -22,8 +22,8 @@ type Repository = {
   name: string;
 };
 
-type StorageTargets = components["schemas"]["dto.StorageTargetsResponseDTO"];
-type CreateRepositoryResponse = components["schemas"]["dto.CreateRepositoryResponseDTO"];
+type StorageTargets = components["schemas"]["StorageTargetsResponseDTO"];
+type CreateRepositoryResponse = components["schemas"]["CreateRepositoryResponseDTO"];
 
 type RestoreOperation = {
   id: string;

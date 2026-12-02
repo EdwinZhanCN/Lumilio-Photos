@@ -38,7 +38,7 @@ on vfat, exFAT and ext4 (OrbStack's kernel has no ext4 `casefold`, so that
 image is left to CI's `server-volumes-linux` job), all 9 Docker E2E slices,
 and Desktop tests. Its failures and their origin: `server/config` read a file
 B5 (#301) moved; 13 E2E tests and `task atlas:check` were stale against the
-light-table rebuild (#304, #307). Next step: **B9**.
+light-table rebuild (#304, #307). B9 done 2026-12-01 (#PRNUM). Next step: **B10**.
 Update the row of each step in the PR that lands it.
 
 Goal: every open plan lands on `dev` in the order below, then the
@@ -139,7 +139,7 @@ the plan it names.
 | B6 | **Done 2026-11-30 (#302).** `places`, `people` | [server-structure.md](server-structure.md) | B5 | Moves the face code RA3 fixed |
 | B7 | **Done 2026-11-30 (#303).** `search/indexing` | [server-structure.md](server-structure.md) | B6 | |
 | B8 | **Done 2026-11-30 (#305).** `duplicates`, `stacks`, `sharing`; the rest becomes `assets`; `internal/service` deleted | [server-structure.md](server-structure.md) | B7 | Moves the rating and tag writers after SC2 put triggers on them |
-| B9 | OpenAPI schema names; `tools/openapi` | [server-structure.md](server-structure.md) | B8 | The contract settles before rc.1 freezes it |
+| B9 | **Done 2026-12-01 (#PRNUM).** OpenAPI schema names; `tools/openapi` | [server-structure.md](server-structure.md) | B8 | The contract settles before rc.1 freezes it |
 | B10 | Huma foundation; pilot of 11 operations | [server-structure.md](server-structure.md) | B9 | |
 | B11a–g | One transport package per capability, one PR each | [server-structure.md](server-structure.md) | B10 | B11e and B11f carry RA2's busy mapping and RA4's upload streaming into Huma |
 | B11h | swag deleted; boundary rule 2 for all of `api/` | [server-structure.md](server-structure.md) | B11g | |

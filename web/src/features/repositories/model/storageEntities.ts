@@ -9,8 +9,8 @@ import type {
   StorageLocationKind,
 } from "../types";
 
-type StorageViewResponseDTO = components["schemas"]["dto.StorageViewResponseDTO"];
-type StorageDiagnosticsDTO = components["schemas"]["dto.StorageDiagnosticsResponseDTO"];
+type StorageViewResponseDTO = components["schemas"]["StorageViewResponseDTO"];
+type StorageDiagnosticsDTO = components["schemas"]["StorageDiagnosticsResponseDTO"];
 
 type TranslateFn = (key: string, options?: Record<string, unknown>) => string;
 
@@ -77,7 +77,7 @@ function normalizeStorageDiagnostic({
   path,
   role,
   ...diagnostic
-}: components["schemas"]["dto.StorageDiagnosticDTO"]): StorageDiagnostic {
+}: components["schemas"]["StorageDiagnosticDTO"]): StorageDiagnostic {
   const shared = {
     ...diagnostic,
     rawName: name ?? "",

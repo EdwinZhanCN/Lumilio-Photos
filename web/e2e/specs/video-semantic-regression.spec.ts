@@ -23,9 +23,9 @@ type Asset = {
 
 // Derived from the generated OpenAPI types rather than hand-written, so a
 // browse-contract change breaks the build instead of failing at runtime.
-type QueryResponse = components["schemas"]["dto.QueryAssetsResponseDTO"];
-type SearchResponse = components["schemas"]["dto.SearchAssetsResponseDTO"];
-type BrowseItem = components["schemas"]["dto.BrowseItemDTO"];
+type QueryResponse = components["schemas"]["QueryAssetsResponseDTO"];
+type SearchResponse = components["schemas"]["SearchAssetsResponseDTO"];
+type BrowseItem = components["schemas"]["BrowseItemDTO"];
 
 /** Browse rows are logical media items; the file lives on the primary asset. */
 function primaryAssets(items: BrowseItem[]): Asset[] {
@@ -39,9 +39,9 @@ type Repository = {
   name: string;
 };
 
-type CreateRepositoryResponse = components["schemas"]["dto.CreateRepositoryResponseDTO"];
-type RebuildResponse = components["schemas"]["dto.RebuildAssetIndexesResponseDTO"];
-type RebuildStatus = components["schemas"]["dto.AssetIndexingRebuildStatusDTO"];
+type CreateRepositoryResponse = components["schemas"]["CreateRepositoryResponseDTO"];
+type RebuildResponse = components["schemas"]["RebuildAssetIndexesResponseDTO"];
+type RebuildStatus = components["schemas"]["AssetIndexingRebuildStatusDTO"];
 
 type IndexingTaskStats = {
   indexed_count: number;

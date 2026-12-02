@@ -6,8 +6,8 @@ import { t } from "@test/i18n";
 import type { components } from "@/lib/http-commons/schema";
 import { LumenIntelligencePage } from "./LumenIntelligencePage";
 
-type Stats = components["schemas"]["dto.AssetIndexingStatsResponseDTO"];
-type Runtime = components["schemas"]["dto.LumenRuntimeDTO"];
+type Stats = components["schemas"]["AssetIndexingStatsResponseDTO"];
+type Runtime = components["schemas"]["LumenRuntimeDTO"];
 
 const task = (indexed: number, total: number) => ({
   indexed_count: indexed,

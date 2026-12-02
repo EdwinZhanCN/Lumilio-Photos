@@ -10,7 +10,7 @@ import {
 import { scanModeLabel, scanStatusLabel } from "./scanCopy";
 import { formatDateTime } from "./storageTime";
 
-type RepositoryScanRunDTO = components["schemas"]["dto.RepositoryScanRunDTO"];
+type RepositoryScanRunDTO = components["schemas"]["RepositoryScanRunDTO"];
 
 function RunDetail({ run }: { run: RepositoryScanRunDTO }) {
   const { t, i18n } = useI18n();

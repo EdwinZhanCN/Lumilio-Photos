@@ -1,6 +1,6 @@
 import type { components } from "@/lib/http-commons";
 
-type AssetFilterDTO = components["schemas"]["dto.AssetFilterDTO"];
+type AssetFilterDTO = components["schemas"]["AssetFilterDTO"];
 type AssetType = NonNullable<AssetFilterDTO["type"]>;
 type FilenameOperator = NonNullable<NonNullable<AssetFilterDTO["filename"]>["operator"]>;
 

@@ -14,7 +14,7 @@ type Asset = {
 
 // Derived from the generated OpenAPI types rather than hand-written, so a
 // browse-contract change breaks the build instead of failing at runtime.
-type BrowseResponse = components["schemas"]["dto.QueryAssetsResponseDTO"];
+type BrowseResponse = components["schemas"]["QueryAssetsResponseDTO"];
 
 type Album = {
   album_id: number;

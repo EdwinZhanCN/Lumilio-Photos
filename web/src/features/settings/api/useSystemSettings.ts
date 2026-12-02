@@ -4,9 +4,9 @@ import { authenticatedFetch } from "@/lib/http-commons/client";
 import { normalizeProblem, readProblemResponse } from "@/lib/http-commons/problem";
 import type { Schemas } from "./types";
 
-export type SystemSettings = Schemas["dto.SystemSettingsDTO"];
-export type UpdateSystemSettings = Schemas["dto.UpdateSystemSettingsDTO"];
-export type ValidateLLMDraft = Schemas["dto.ValidateLLMSettingsRequestDTO"];
+export type SystemSettings = Schemas["SystemSettingsDTO"];
+export type UpdateSystemSettings = Schemas["UpdateSystemSettingsDTO"];
+export type ValidateLLMDraft = Schemas["ValidateLLMSettingsRequestDTO"];
 
 export const systemSettingsQueryKey = ["get", "/api/v1/settings/system"] as const;
 

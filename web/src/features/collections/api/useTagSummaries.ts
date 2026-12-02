@@ -1,7 +1,7 @@
 import { $api } from "@/lib/http-commons/queryClient";
 import type { components } from "@/lib/http-commons";
 
-export type TagSummaryListResponse = components["schemas"]["dto.TagSummaryListResponseDTO"];
+export type TagSummaryListResponse = components["schemas"]["TagSummaryListResponseDTO"];
 
 export interface UseTagSummariesOptions {
   repositoryId?: string;

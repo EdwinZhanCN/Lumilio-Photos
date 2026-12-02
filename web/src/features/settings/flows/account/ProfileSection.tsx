@@ -11,7 +11,7 @@ import { AvatarPickerDialog } from "../../components/AvatarPickerDialog";
 import { avatarSrc } from "../../components/avatarUrl";
 import { SaveBar } from "../../components/SaveBar";
 
-type UserDTO = components["schemas"]["dto.UserDTO"];
+type UserDTO = components["schemas"]["UserDTO"];
 
 function isValidUserDTO(value: unknown): value is UserDTO {
   if (!value || typeof value !== "object") return false;

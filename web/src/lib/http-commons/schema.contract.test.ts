@@ -7,7 +7,7 @@ type CurrentUserResponse =
 
 describe("generated OpenAPI contract", () => {
   it("keeps required JSON bodies exact and non-empty", () => {
-    expectTypeOf<LoginBody>().toEqualTypeOf<components["schemas"]["dto.LoginRequestDTO"]>();
+    expectTypeOf<LoginBody>().toEqualTypeOf<components["schemas"]["LoginRequestDTO"]>();
 
     const valid: LoginBody = { username: "alice", password: "secret" };
     expect(valid.username).toBe("alice");
@@ -20,6 +20,6 @@ describe("generated OpenAPI contract", () => {
   });
 
   it("preserves known response payload types", () => {
-    expectTypeOf<CurrentUserResponse>().toEqualTypeOf<components["schemas"]["dto.UserDTO"]>();
+    expectTypeOf<CurrentUserResponse>().toEqualTypeOf<components["schemas"]["UserDTO"]>();
   });
 });

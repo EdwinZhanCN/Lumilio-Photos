@@ -5,7 +5,7 @@ import { shareUrls } from "../../model/shareUrls";
 import { formatMediaDuration, justifiedRows } from "../../model/justifiedRows";
 import type { components } from "@/lib/http-commons/schema.d.ts";
 
-type PublicAssetDTO = components["schemas"]["dto.PublicAssetDTO"];
+type PublicAssetDTO = components["schemas"]["PublicAssetDTO"];
 
 export interface PublicShareGridProps {
   token: string;

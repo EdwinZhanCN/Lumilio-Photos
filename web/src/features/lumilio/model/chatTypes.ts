@@ -2,14 +2,14 @@ import type { components } from "@/lib/http-commons/schema";
 
 type Schemas = components["schemas"];
 
-export type AgentChatRequest = Schemas["handler.AgentChatRequest"];
-export type AgentResumeRequest = Schemas["handler.AgentResumeRequest"];
-export type AgentCancelRequest = Schemas["handler.AgentCancelRequest"];
-export type AgentCancelResponse = Schemas["handler.AgentCancelResponse"];
+export type AgentChatRequest = Schemas["AgentChatRequest"];
+export type AgentResumeRequest = Schemas["AgentResumeRequest"];
+export type AgentCancelRequest = Schemas["AgentCancelRequest"];
+export type AgentCancelResponse = Schemas["AgentCancelResponse"];
 export type AgentMode = AgentChatRequest["mode"];
-export type ToolInfoResponse = Schemas["handler.ToolInfoResponse"];
-export type AgentRefDTO = Schemas["dto.AgentRefDTO"];
-export type AgentRefAssetsDTO = Schemas["dto.AgentRefAssetsDTO"];
+export type ToolInfoResponse = Schemas["ToolInfoResponse"];
+export type AgentRefDTO = Schemas["AgentRefDTO"];
+export type AgentRefAssetsDTO = Schemas["AgentRefAssetsDTO"];
 
 // SSE wire types are not part of the OpenAPI surface.
 

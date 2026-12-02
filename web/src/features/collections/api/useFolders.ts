@@ -1,8 +1,8 @@
 import { $api } from "@/lib/http-commons/queryClient";
 import type { components } from "@/lib/http-commons";
 
-export type FolderListResponse = components["schemas"]["dto.FolderListResponseDTO"];
-export type FolderSummary = components["schemas"]["dto.FolderSummaryDTO"];
+export type FolderListResponse = components["schemas"]["FolderListResponseDTO"];
+export type FolderSummary = components["schemas"]["FolderSummaryDTO"];
 
 /**
  * Lists immediate child folders under `parentPath` (repository-relative,

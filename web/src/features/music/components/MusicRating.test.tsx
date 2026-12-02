@@ -13,7 +13,7 @@ describe("MusicRating", () => {
         HttpResponse.json({ track_id: "rated", rating }),
       ),
       http.put("*/api/v1/assets/rated/rating", async ({ request }) => {
-        const body = (await request.json()) as components["schemas"]["dto.UpdateRatingRequestDTO"];
+        const body = (await request.json()) as components["schemas"]["UpdateRatingRequestDTO"];
         rating = body.rating ?? 0;
         return HttpResponse.json({ message: "saved" });
       }),

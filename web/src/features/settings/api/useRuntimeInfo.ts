@@ -2,7 +2,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { $api } from "@/lib/http-commons/queryClient";
 import type { Schemas } from "./types";
 
-export type RuntimeInfo = Schemas["dto.RuntimeInfoDTO"];
+export type RuntimeInfo = Schemas["RuntimeInfoDTO"];
 
 export const runtimeInfoQueryKey = ["get", "/api/v1/settings/runtime-info"] as const;
 

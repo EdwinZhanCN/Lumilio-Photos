@@ -12,7 +12,7 @@ import type { components } from "@/lib/http-commons/schema";
  * stays with that surface.
  */
 
-type LumenNodeRuntime = components["schemas"]["dto.LumenNodeRuntimeDTO"];
+type LumenNodeRuntime = components["schemas"]["LumenNodeRuntimeDTO"];
 
 /** Composite discovery lifecycle, owned by the Server. */
 export type RuntimeState = "disabled" | "starting" | "healthy" | "degraded";

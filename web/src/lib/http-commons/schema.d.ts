@@ -29,7 +29,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.LumenRuntimeDTO"];
+                        "application/json": components["schemas"]["LumenRuntimeDTO"];
                     };
                 };
             };
@@ -68,7 +68,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["processing.Summary"];
+                        "application/json": components["schemas"]["Summary"];
                     };
                 };
             };
@@ -110,7 +110,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["handler.DeliveryStatsDTO"];
+                        "application/json": components["schemas"]["DeliveryStatsDTO"];
                     };
                 };
             };
@@ -159,7 +159,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["processing.ItemsPage"];
+                        "application/json": components["schemas"]["ItemsPage"];
                     };
                 };
             };
@@ -203,7 +203,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["processing.RetryResult"];
+                        "application/json": components["schemas"]["RetryResult"];
                     };
                 };
             };
@@ -237,7 +237,7 @@ export interface paths {
             /** @description Chat request */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["handler.AgentChatRequest"];
+                    "application/json": components["schemas"]["AgentChatRequest"];
                 };
             };
             responses: {
@@ -256,7 +256,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -265,7 +265,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -274,7 +274,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -305,7 +305,7 @@ export interface paths {
             /** @description Cancel request */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["handler.AgentCancelRequest"];
+                    "application/json": components["schemas"]["AgentCancelRequest"];
                 };
             };
             responses: {
@@ -315,7 +315,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["handler.AgentCancelResponse"];
+                        "application/json": components["schemas"]["AgentCancelResponse"];
                     };
                 };
                 /** @description Bad Request */
@@ -324,7 +324,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -333,7 +333,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -342,7 +342,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -376,7 +376,7 @@ export interface paths {
             /** @description Resume request */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["handler.AgentResumeRequest"];
+                    "application/json": components["schemas"]["AgentResumeRequest"];
                 };
             };
             responses: {
@@ -395,7 +395,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -404,7 +404,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Missing or stale confirmation */
@@ -413,7 +413,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -422,7 +422,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -462,7 +462,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["handler.AgentEffectStatusResponse"];
+                        "application/json": components["schemas"]["AgentEffectStatusResponse"];
                     };
                 };
                 /** @description Bad Request */
@@ -471,7 +471,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -480,7 +480,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -489,7 +489,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -528,7 +528,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AgentPinDTO"][];
+                        "application/json": components["schemas"]["AgentPinDTO"][];
                     };
                 };
                 /** @description Unauthorized */
@@ -537,7 +537,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -557,7 +557,7 @@ export interface paths {
             /** @description Pin request */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.CreateAgentPinRequest"];
+                    "application/json": components["schemas"]["CreateAgentPinRequest"];
                 };
             };
             responses: {
@@ -567,7 +567,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AgentPinDTO"];
+                        "application/json": components["schemas"]["AgentPinDTO"];
                     };
                 };
                 /** @description Invalid request */
@@ -576,7 +576,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -585,7 +585,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Ref not found */
@@ -594,7 +594,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -634,7 +634,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AgentPinDTO"];
+                        "application/json": components["schemas"]["AgentPinDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -643,7 +643,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Pin not found */
@@ -652,7 +652,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -681,7 +681,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -690,7 +690,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Pin not found */
@@ -699,7 +699,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -723,7 +723,7 @@ export interface paths {
             /** @description Pin update */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UpdateAgentPinRequest"];
+                    "application/json": components["schemas"]["UpdateAgentPinRequest"];
                 };
             };
             responses: {
@@ -733,7 +733,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Invalid request */
@@ -742,7 +742,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -751,7 +751,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Pin not found */
@@ -760,7 +760,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -801,7 +801,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AgentRefAssetsDTO"];
+                        "application/json": components["schemas"]["AgentRefAssetsDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -810,7 +810,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Pin not found */
@@ -819,7 +819,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -858,7 +858,7 @@ export interface paths {
             /** @description Query parameters */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.AssetQueryRequestDTO"];
+                    "application/json": components["schemas"]["AssetQueryRequestDTO"];
                 };
             };
             responses: {
@@ -868,7 +868,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.QueryAssetsResponseDTO"];
+                        "application/json": components["schemas"]["QueryAssetsResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -877,7 +877,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -886,7 +886,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Pin not found */
@@ -895,7 +895,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -904,7 +904,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Image Semantic Analysis unavailable */
@@ -913,7 +913,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -950,7 +950,7 @@ export interface paths {
             /** @description Search parameters */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.SearchAssetsRequestDTO"];
+                    "application/json": components["schemas"]["SearchAssetsRequestDTO"];
                 };
             };
             responses: {
@@ -960,7 +960,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.SearchAssetsResponseDTO"];
+                        "application/json": components["schemas"]["SearchAssetsResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -969,7 +969,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -978,7 +978,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Pin not found */
@@ -987,7 +987,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -996,7 +996,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1034,7 +1034,7 @@ export interface paths {
             /** @description Layout updates */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UpdateAgentPinLayoutRequest"];
+                    "application/json": components["schemas"]["UpdateAgentPinLayoutRequest"];
                 };
             };
             responses: {
@@ -1044,7 +1044,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Invalid request */
@@ -1053,7 +1053,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1062,7 +1062,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1101,7 +1101,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AgentRefDTO"];
+                        "application/json": components["schemas"]["AgentRefDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1110,7 +1110,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Ref not found */
@@ -1119,7 +1119,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1168,7 +1168,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AgentRefAssetsDTO"];
+                        "application/json": components["schemas"]["AgentRefAssetsDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1177,7 +1177,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Ref not found */
@@ -1186,7 +1186,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1228,7 +1228,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AgentMusicRefDTO"];
+                        "application/json": components["schemas"]["AgentMusicRefDTO"];
                     };
                 };
                 /** @description Not Found */
@@ -1237,7 +1237,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1279,7 +1279,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["handler.ToolInfoResponse"][];
+                        "application/json": components["schemas"]["ToolInfoResponse"][];
                     };
                 };
             };
@@ -1329,7 +1329,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ListAlbumsResponseDTO"];
+                        "application/json": components["schemas"]["ListAlbumsResponseDTO"];
                     };
                 };
                 /** @description Invalid parameters */
@@ -1338,7 +1338,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1347,7 +1347,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Failed to retrieve albums */
@@ -1356,7 +1356,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1376,7 +1376,7 @@ export interface paths {
             /** @description Album creation data */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.CreateAlbumRequestDTO"];
+                    "application/json": components["schemas"]["CreateAlbumRequestDTO"];
                 };
             };
             responses: {
@@ -1386,7 +1386,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.GetAlbumResponseDTO"];
+                        "application/json": components["schemas"]["GetAlbumResponseDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -1395,7 +1395,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1404,7 +1404,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Failed to create album */
@@ -1413,7 +1413,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1460,7 +1460,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.GetAlbumResponseDTO"];
+                        "application/json": components["schemas"]["GetAlbumResponseDTO"];
                     };
                 };
                 /** @description Invalid album ID */
@@ -1469,7 +1469,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Album not found */
@@ -1478,7 +1478,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1500,7 +1500,7 @@ export interface paths {
             /** @description Album update data */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UpdateAlbumRequestDTO"];
+                    "application/json": components["schemas"]["UpdateAlbumRequestDTO"];
                 };
             };
             responses: {
@@ -1510,7 +1510,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.GetAlbumResponseDTO"];
+                        "application/json": components["schemas"]["GetAlbumResponseDTO"];
                     };
                 };
                 /** @description Invalid album ID or request data */
@@ -1519,7 +1519,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1528,7 +1528,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -1537,7 +1537,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Album not found */
@@ -1546,7 +1546,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Failed to update album */
@@ -1555,7 +1555,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1587,7 +1587,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Invalid album ID */
@@ -1596,7 +1596,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1605,7 +1605,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -1614,7 +1614,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Album not found */
@@ -1623,7 +1623,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Failed to delete album */
@@ -1632,7 +1632,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1678,7 +1678,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AlbumAssetsResponseDTO"];
+                        "application/json": components["schemas"]["AlbumAssetsResponseDTO"];
                     };
                 };
                 /** @description Invalid album ID */
@@ -1687,7 +1687,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Album not found */
@@ -1696,7 +1696,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Failed to retrieve album assets */
@@ -1705,7 +1705,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1746,7 +1746,7 @@ export interface paths {
             /** @description Asset position in album */
             requestBody?: {
                 content: {
-                    "application/json": Record<string, never> | components["schemas"]["dto.AddAssetToAlbumRequestDTO"];
+                    "application/json": Record<string, never> | components["schemas"]["AddAssetToAlbumRequestDTO"];
                 };
             };
             responses: {
@@ -1756,7 +1756,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Invalid album ID or asset ID */
@@ -1765,7 +1765,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Album not found */
@@ -1774,7 +1774,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Failed to add asset to album */
@@ -1783,7 +1783,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1816,7 +1816,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Invalid album ID or asset ID */
@@ -1825,7 +1825,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Failed to remove asset from album */
@@ -1834,7 +1834,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1871,7 +1871,7 @@ export interface paths {
             /** @description New position data */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UpdateAssetPositionRequestDTO"];
+                    "application/json": components["schemas"]["UpdateAssetPositionRequestDTO"];
                 };
             };
             responses: {
@@ -1881,7 +1881,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Invalid album ID or asset ID */
@@ -1890,7 +1890,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Failed to update asset position */
@@ -1899,7 +1899,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -1946,7 +1946,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RebuildAlbumBioClipResponseDTO"];
+                        "application/json": components["schemas"]["RebuildAlbumBioClipResponseDTO"];
                     };
                 };
                 /** @description Invalid album or album type */
@@ -1955,7 +1955,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1964,7 +1964,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -1973,7 +1973,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Album not found */
@@ -1982,7 +1982,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description BioCLIP unavailable */
@@ -1991,7 +1991,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -2036,7 +2036,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.UploadResponseDTO"];
+                        "application/json": components["schemas"]["UploadResponseDTO"];
                     };
                 };
                 /** @description Bad request - no file provided or parse error */
@@ -2045,7 +2045,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -2054,7 +2054,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -2063,7 +2063,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -2123,7 +2123,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetDetailDTO"];
+                        "application/json": components["schemas"]["AssetDetailDTO"];
                     };
                 };
                 /** @description Invalid asset ID */
@@ -2132,7 +2132,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Asset not found */
@@ -2141,7 +2141,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -2166,7 +2166,7 @@ export interface paths {
             /** @description Asset metadata */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UpdateAssetRequestDTO"];
+                    "application/json": components["schemas"]["UpdateAssetRequestDTO"];
                 };
             };
             responses: {
@@ -2176,7 +2176,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MessageResponseDTO"];
+                        "application/json": components["schemas"]["MessageResponseDTO"];
                     };
                 };
                 /** @description Invalid asset ID or request body */
@@ -2185,7 +2185,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -2194,7 +2194,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -2229,7 +2229,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MessageResponseDTO"];
+                        "application/json": components["schemas"]["MessageResponseDTO"];
                     };
                 };
                 /** @description Invalid asset ID format */
@@ -2238,7 +2238,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description asset_offline, asset_missing, or repository/conflict; no files moved */
@@ -2247,7 +2247,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -2256,7 +2256,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -2265,7 +2265,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -2308,7 +2308,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetAlbumsResponseDTO"];
+                        "application/json": components["schemas"]["AssetAlbumsResponseDTO"];
                     };
                 };
                 /** @description Invalid asset ID */
@@ -2317,7 +2317,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Failed to retrieve asset albums */
@@ -2326,7 +2326,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -2382,7 +2382,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MessageResponseDTO"];
+                        "application/json": components["schemas"]["MessageResponseDTO"];
                     };
                 };
                 /** @description Invalid asset ID or album ID */
@@ -2391,7 +2391,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -2400,7 +2400,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -2462,7 +2462,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Asset not found or not audio */
@@ -2471,7 +2471,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description asset_missing, asset_offline, or asset_trashed */
@@ -2480,7 +2480,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -2489,7 +2489,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -2498,7 +2498,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -2537,7 +2537,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MessageResponseDTO"];
+                        "application/json": components["schemas"]["MessageResponseDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -2546,7 +2546,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -2555,7 +2555,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -2564,7 +2564,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description asset_missing, asset_offline, or asset_trashed */
@@ -2573,7 +2573,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -2611,7 +2611,7 @@ export interface paths {
             /** @description Description data */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UpdateDescriptionRequestDTO"];
+                    "application/json": components["schemas"]["UpdateDescriptionRequestDTO"];
                 };
             };
             responses: {
@@ -2621,7 +2621,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MessageResponseDTO"];
+                        "application/json": components["schemas"]["MessageResponseDTO"];
                     };
                 };
                 /** @description Bad request */
@@ -2630,7 +2630,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Asset not found */
@@ -2639,7 +2639,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -2648,7 +2648,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -2696,7 +2696,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetExifResponseDTO"];
+                        "application/json": components["schemas"]["AssetExifResponseDTO"];
                     };
                 };
                 /** @description Invalid asset ID */
@@ -2705,7 +2705,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Asset or EXIF not found */
@@ -2714,7 +2714,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -2779,7 +2779,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Authentication required */
@@ -2788,7 +2788,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -2797,7 +2797,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Asset or original file not found */
@@ -2806,7 +2806,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Source image could not be encoded */
@@ -2815,7 +2815,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -2824,7 +2824,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -2833,7 +2833,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -2871,7 +2871,7 @@ export interface paths {
             /** @description Like data */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UpdateLikeRequestDTO"];
+                    "application/json": components["schemas"]["UpdateLikeRequestDTO"];
                 };
             };
             responses: {
@@ -2881,7 +2881,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MessageResponseDTO"];
+                        "application/json": components["schemas"]["MessageResponseDTO"];
                     };
                 };
                 /** @description Bad request */
@@ -2890,7 +2890,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Asset not found */
@@ -2899,7 +2899,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -2908,7 +2908,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -2949,7 +2949,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MediaItemByAssetResponseDTO"];
+                        "application/json": components["schemas"]["MediaItemByAssetResponseDTO"];
                     };
                 };
                 /** @description Not Found */
@@ -2958,7 +2958,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -3012,7 +3012,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Asset not found */
@@ -3021,7 +3021,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description asset_missing, asset_offline, or asset_trashed */
@@ -3030,7 +3030,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -3039,7 +3039,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -3048,7 +3048,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -3086,7 +3086,7 @@ export interface paths {
             /** @description Rating data */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UpdateRatingRequestDTO"];
+                    "application/json": components["schemas"]["UpdateRatingRequestDTO"];
                 };
             };
             responses: {
@@ -3096,7 +3096,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MessageResponseDTO"];
+                        "application/json": components["schemas"]["MessageResponseDTO"];
                     };
                 };
                 /** @description Bad request */
@@ -3105,7 +3105,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Asset not found */
@@ -3114,7 +3114,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -3123,7 +3123,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -3160,7 +3160,7 @@ export interface paths {
             /** @description Rating and like data */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UpdateRatingAndLikeRequestDTO"];
+                    "application/json": components["schemas"]["UpdateRatingAndLikeRequestDTO"];
                 };
             };
             responses: {
@@ -3170,7 +3170,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MessageResponseDTO"];
+                        "application/json": components["schemas"]["MessageResponseDTO"];
                     };
                 };
                 /** @description Bad request */
@@ -3179,7 +3179,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Asset not found */
@@ -3188,7 +3188,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -3197,7 +3197,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -3235,7 +3235,7 @@ export interface paths {
             /** @description Reprocessing tasks (optional) */
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["dto.ReprocessAssetRequestDTO"];
+                    "application/json": components["schemas"]["ReprocessAssetRequestDTO"];
                 };
             };
             responses: {
@@ -3245,7 +3245,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ReprocessAssetResponseDTO"];
+                        "application/json": components["schemas"]["ReprocessAssetResponseDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -3254,7 +3254,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -3263,7 +3263,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -3272,7 +3272,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -3281,7 +3281,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -3330,7 +3330,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetLifecycleResultDTO"];
+                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
                     };
                 };
                 /** @description Invalid asset ID format */
@@ -3339,7 +3339,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description asset_offline, asset_missing, or repository/conflict; no files moved */
@@ -3348,7 +3348,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -3357,7 +3357,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -3366,7 +3366,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -3413,7 +3413,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetSidecarResponseDTO"];
+                        "application/json": components["schemas"]["AssetSidecarResponseDTO"];
                     };
                 };
                 /** @description Invalid asset ID */
@@ -3422,7 +3422,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Asset not found */
@@ -3431,7 +3431,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -3440,7 +3440,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -3449,7 +3449,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -3474,7 +3474,7 @@ export interface paths {
             /** @description Sidecar payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.LumilioSidecarV1DTO"];
+                    "application/json": components["schemas"]["LumilioSidecarV1DTO"];
                 };
             };
             responses: {
@@ -3484,7 +3484,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetSidecarResponseDTO"];
+                        "application/json": components["schemas"]["AssetSidecarResponseDTO"];
                     };
                 };
                 /** @description Invalid asset ID or request body */
@@ -3493,7 +3493,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Asset not found */
@@ -3502,7 +3502,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -3511,7 +3511,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -3520,7 +3520,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -3561,7 +3561,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.StackByAssetResponseDTO"];
+                        "application/json": components["schemas"]["StackByAssetResponseDTO"];
                     };
                 };
                 /** @description Not Found */
@@ -3570,7 +3570,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -3599,7 +3599,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
             };
@@ -3638,7 +3638,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetTagsResponseDTO"];
+                        "application/json": components["schemas"]["AssetTagsResponseDTO"];
                     };
                 };
                 /** @description Bad request */
@@ -3647,7 +3647,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -3656,7 +3656,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -3679,7 +3679,7 @@ export interface paths {
             /** @description Tag to add */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.AddAssetTagRequestDTO"];
+                    "application/json": components["schemas"]["AddAssetTagRequestDTO"];
                 };
             };
             responses: {
@@ -3689,7 +3689,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetTagDTO"];
+                        "application/json": components["schemas"]["AssetTagDTO"];
                     };
                 };
                 /** @description Bad request */
@@ -3698,7 +3698,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -3707,7 +3707,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -3752,7 +3752,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MessageResponseDTO"];
+                        "application/json": components["schemas"]["MessageResponseDTO"];
                     };
                 };
                 /** @description Bad request */
@@ -3761,7 +3761,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -3770,7 +3770,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -3824,7 +3824,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Asset or thumbnail not found */
@@ -3833,7 +3833,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -3842,7 +3842,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -3851,7 +3851,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -3915,7 +3915,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Asset not found or not a video */
@@ -3924,7 +3924,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description asset_missing, asset_offline, or asset_trashed */
@@ -3933,7 +3933,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -3942,7 +3942,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -3951,7 +3951,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -3987,7 +3987,7 @@ export interface paths {
             /** @description Selection or Repository, confirmed */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.AssetPurgeRequestDTO"];
+                    "application/json": components["schemas"]["AssetPurgeRequestDTO"];
                 };
             };
             responses: {
@@ -3997,7 +3997,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetRetentionAcceptedDTO"];
+                        "application/json": components["schemas"]["AssetRetentionAcceptedDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -4006,7 +4006,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -4015,7 +4015,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -4024,7 +4024,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -4033,7 +4033,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -4042,7 +4042,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4087,7 +4087,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.BatchUploadResponseDTO"];
+                        "application/json": components["schemas"]["BatchUploadResponseDTO"];
                     };
                 };
                 /** @description Bad request - no files provided or parse error */
@@ -4096,7 +4096,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -4105,7 +4105,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -4114,7 +4114,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4155,7 +4155,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.UploadConfigResponseDTO"];
+                        "application/json": components["schemas"]["UploadConfigResponseDTO"];
                     };
                 };
             };
@@ -4197,7 +4197,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.UploadOperationStatusResponseDTO"];
+                        "application/json": components["schemas"]["UploadOperationStatusResponseDTO"];
                     };
                 };
                 /** @description Invalid receipt IDs */
@@ -4206,7 +4206,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4291,7 +4291,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.UploadProgressResponseDTO"];
+                        "application/json": components["schemas"]["UploadProgressResponseDTO"];
                     };
                 };
             };
@@ -4324,7 +4324,7 @@ export interface paths {
             /** @description Upload metadata */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.CreateUploadSessionRequestDTO"];
+                    "application/json": components["schemas"]["CreateUploadSessionRequestDTO"];
                 };
             };
             responses: {
@@ -4334,7 +4334,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.UploadSessionResponseDTO"];
+                        "application/json": components["schemas"]["UploadSessionResponseDTO"];
                     };
                 };
             };
@@ -4365,7 +4365,7 @@ export interface paths {
             /** @description Selected Assets */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.AssetSelectionDTO"];
+                    "application/json": components["schemas"]["AssetSelectionDTO"];
                 };
             };
             responses: {
@@ -4375,7 +4375,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetDeleteImpactDTO"];
+                        "application/json": components["schemas"]["AssetDeleteImpactDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -4384,7 +4384,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -4393,7 +4393,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -4402,7 +4402,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -4411,7 +4411,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4445,7 +4445,7 @@ export interface paths {
             /** @description Lifecycle request */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.AssetPurgeRequestDTO"];
+                    "application/json": components["schemas"]["AssetPurgeRequestDTO"];
                 };
             };
             responses: {
@@ -4455,7 +4455,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetLifecycleResultDTO"];
+                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -4464,7 +4464,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -4473,7 +4473,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -4482,7 +4482,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -4491,7 +4491,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Conflict */
@@ -4500,7 +4500,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -4509,7 +4509,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -4518,7 +4518,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4552,7 +4552,7 @@ export interface paths {
             /** @description Asset IDs to download */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.DownloadAssetsRequestDTO"];
+                    "application/json": components["schemas"]["DownloadAssetsRequestDTO"];
                 };
             };
             responses: {
@@ -4571,7 +4571,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Authentication required */
@@ -4580,7 +4580,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -4589,7 +4589,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Asset or original file not found */
@@ -4598,7 +4598,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description asset_missing, asset_offline, or asset_trashed */
@@ -4607,7 +4607,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -4616,7 +4616,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4650,7 +4650,7 @@ export interface paths {
             /** @description Lifecycle request */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.AssetPurgeRequestDTO"];
+                    "application/json": components["schemas"]["AssetPurgeRequestDTO"];
                 };
             };
             responses: {
@@ -4660,7 +4660,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetLifecycleResultDTO"];
+                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -4669,7 +4669,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -4678,7 +4678,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -4687,7 +4687,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -4696,7 +4696,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Conflict */
@@ -4705,7 +4705,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -4714,7 +4714,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -4723,7 +4723,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4775,7 +4775,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.FeaturedAssetsResponseDTO"];
+                        "application/json": components["schemas"]["FeaturedAssetsResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -4784,7 +4784,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -4793,7 +4793,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4836,7 +4836,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.OptionsResponseDTO"];
+                        "application/json": components["schemas"]["OptionsResponseDTO"];
                     };
                 };
                 /** @description Internal server error */
@@ -4845,7 +4845,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4889,7 +4889,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.FolderListResponseDTO"];
+                        "application/json": components["schemas"]["FolderListResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -4898,7 +4898,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -4907,7 +4907,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -4951,7 +4951,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.FolderSummaryDTO"];
+                        "application/json": components["schemas"]["FolderSummaryDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -4960,7 +4960,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -4969,7 +4969,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5005,7 +5005,7 @@ export interface paths {
             /** @description Reindex request */
             requestBody?: {
                 content: {
-                    "application/json": components["schemas"]["dto.RebuildAssetIndexesRequestDTO"];
+                    "application/json": components["schemas"]["RebuildAssetIndexesRequestDTO"];
                 };
             };
             responses: {
@@ -5015,7 +5015,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RebuildAssetIndexesResponseDTO"];
+                        "application/json": components["schemas"]["RebuildAssetIndexesResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -5024,7 +5024,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -5033,7 +5033,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5073,7 +5073,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetIndexingRebuildStatusDTO"];
+                        "application/json": components["schemas"]["AssetIndexingRebuildStatusDTO"];
                     };
                 };
                 /** @description Invalid receipt ID */
@@ -5082,7 +5082,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Rebuild receipt not found */
@@ -5091,7 +5091,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -5100,7 +5100,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5146,7 +5146,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetIndexingStatsResponseDTO"];
+                        "application/json": components["schemas"]["AssetIndexingStatsResponseDTO"];
                     };
                 };
                 /** @description Invalid repository ID */
@@ -5155,7 +5155,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -5164,7 +5164,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5212,7 +5212,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetListResponseDTO"];
+                        "application/json": components["schemas"]["AssetListResponseDTO"];
                     };
                 };
                 /** @description Internal server error */
@@ -5221,7 +5221,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5257,7 +5257,7 @@ export interface paths {
             /** @description Query parameters */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.AssetQueryRequestDTO"];
+                    "application/json": components["schemas"]["AssetQueryRequestDTO"];
                 };
             };
             responses: {
@@ -5267,7 +5267,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.QueryAssetsResponseDTO"];
+                        "application/json": components["schemas"]["QueryAssetsResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -5276,7 +5276,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -5285,7 +5285,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Image Semantic Analysis unavailable */
@@ -5294,7 +5294,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5350,7 +5350,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetMapPointListResponseDTO"];
+                        "application/json": components["schemas"]["AssetMapPointListResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -5359,7 +5359,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -5368,7 +5368,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5404,7 +5404,7 @@ export interface paths {
             /** @description Candidate files */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UploadPrecheckRequestDTO"];
+                    "application/json": components["schemas"]["UploadPrecheckRequestDTO"];
                 };
             };
             responses: {
@@ -5414,7 +5414,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.UploadPrecheckResponseDTO"];
+                        "application/json": components["schemas"]["UploadPrecheckResponseDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -5423,7 +5423,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -5432,7 +5432,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -5441,7 +5441,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5490,7 +5490,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetListResponseDTO"];
+                        "application/json": components["schemas"]["AssetListResponseDTO"];
                     };
                 };
                 /** @description Bad request */
@@ -5499,7 +5499,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -5508,7 +5508,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5544,7 +5544,7 @@ export interface paths {
             /** @description Lifecycle request */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.AssetPurgeRequestDTO"];
+                    "application/json": components["schemas"]["AssetPurgeRequestDTO"];
                 };
             };
             responses: {
@@ -5554,7 +5554,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetLifecycleResultDTO"];
+                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -5563,7 +5563,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -5572,7 +5572,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -5581,7 +5581,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -5590,7 +5590,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Conflict */
@@ -5599,7 +5599,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -5608,7 +5608,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5642,7 +5642,7 @@ export interface paths {
             /** @description Lifecycle request */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.AssetSelectionDTO"];
+                    "application/json": components["schemas"]["AssetSelectionDTO"];
                 };
             };
             responses: {
@@ -5652,7 +5652,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetLifecycleResultDTO"];
+                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -5661,7 +5661,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -5670,7 +5670,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -5679,7 +5679,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -5688,7 +5688,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Conflict */
@@ -5697,7 +5697,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -5706,7 +5706,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -5715,7 +5715,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5749,7 +5749,7 @@ export interface paths {
             /** @description Search parameters */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.SearchAssetsRequestDTO"];
+                    "application/json": components["schemas"]["SearchAssetsRequestDTO"];
                 };
             };
             responses: {
@@ -5759,7 +5759,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.SearchAssetsResponseDTO"];
+                        "application/json": components["schemas"]["SearchAssetsResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -5768,7 +5768,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Query asset not found */
@@ -5777,7 +5777,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Query asset has no Image Semantic Analysis embedding */
@@ -5786,7 +5786,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -5795,7 +5795,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Image Semantic Analysis unavailable */
@@ -5804,7 +5804,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5849,7 +5849,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.SearchAssetsResponseDTO"];
+                        "application/json": components["schemas"]["SearchAssetsResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -5858,7 +5858,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -5867,7 +5867,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Image Semantic Analysis unavailable */
@@ -5876,7 +5876,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5910,7 +5910,7 @@ export interface paths {
             /** @description Asset IDs to stack */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.CreateManualStackRequestDTO"];
+                    "application/json": components["schemas"]["CreateManualStackRequestDTO"];
                 };
             };
             responses: {
@@ -5920,7 +5920,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.StackDTO"];
+                        "application/json": components["schemas"]["StackDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -5929,7 +5929,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Conflict */
@@ -5938,7 +5938,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -5986,7 +5986,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.TagSummaryListResponseDTO"];
+                        "application/json": components["schemas"]["TagSummaryListResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -5995,7 +5995,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6004,7 +6004,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6048,7 +6048,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.TagListResponseDTO"];
+                        "application/json": components["schemas"]["TagListResponseDTO"];
                     };
                 };
                 /** @description Internal server error */
@@ -6057,7 +6057,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6093,7 +6093,7 @@ export interface paths {
             /** @description Lifecycle request */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.AssetSelectionDTO"];
+                    "application/json": components["schemas"]["AssetSelectionDTO"];
                 };
             };
             responses: {
@@ -6103,7 +6103,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetLifecycleResultDTO"];
+                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -6112,7 +6112,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -6121,7 +6121,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -6130,7 +6130,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -6139,7 +6139,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Conflict */
@@ -6148,7 +6148,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -6157,7 +6157,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -6166,7 +6166,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6206,7 +6206,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetTrashHoldsDTO"];
+                        "application/json": components["schemas"]["AssetTrashHoldsDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -6215,7 +6215,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -6224,7 +6224,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -6233,7 +6233,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6276,7 +6276,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AssetTypesResponseDTO"];
+                        "application/json": components["schemas"]["AssetTypesResponseDTO"];
                     };
                 };
             };
@@ -6315,7 +6315,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.BrowserCapabilitiesDTO"];
+                        "application/json": components["schemas"]["BrowserCapabilitiesDTO"];
                     };
                 };
             };
@@ -6354,7 +6354,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.CSRFTokenDTO"];
+                        "application/json": components["schemas"]["CSRFTokenDTO"];
                     };
                 };
                 /** @description No refresh-cookie session */
@@ -6363,7 +6363,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6399,7 +6399,7 @@ export interface paths {
             /** @description Login credentials */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.LoginRequestDTO"];
+                    "application/json": components["schemas"]["LoginRequestDTO"];
                 };
             };
             responses: {
@@ -6409,7 +6409,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AuthResponseDTO"];
+                        "application/json": components["schemas"]["AuthResponseDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -6418,7 +6418,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Invalid credentials */
@@ -6427,7 +6427,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Too many authentication attempts */
@@ -6436,7 +6436,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.RateLimitedProblemResponse"];
+                        "application/problem+json": components["schemas"]["RateLimitedProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6445,7 +6445,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6479,7 +6479,7 @@ export interface paths {
             /** @description Username to probe */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.LoginOptionsRequestDTO"];
+                    "application/json": components["schemas"]["LoginOptionsRequestDTO"];
                 };
             };
             responses: {
@@ -6489,7 +6489,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.LoginOptionsResponseDTO"];
+                        "application/json": components["schemas"]["LoginOptionsResponseDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -6498,7 +6498,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Too many authentication attempts */
@@ -6507,7 +6507,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.RateLimitedProblemResponse"];
+                        "application/problem+json": components["schemas"]["RateLimitedProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6516,7 +6516,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6555,7 +6555,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Invalid CSRF token */
@@ -6564,7 +6564,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6573,7 +6573,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6614,7 +6614,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.UserDTO"];
+                        "application/json": components["schemas"]["UserDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -6623,7 +6623,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6632,7 +6632,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6675,7 +6675,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MediaTokenDTO"];
+                        "application/json": components["schemas"]["MediaTokenDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -6684,7 +6684,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6693,7 +6693,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6736,7 +6736,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MFAStatusDTO"];
+                        "application/json": components["schemas"]["MFAStatusDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -6745,7 +6745,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6754,7 +6754,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6797,7 +6797,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PasskeyListResponseDTO"];
+                        "application/json": components["schemas"]["PasskeyListResponseDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -6806,7 +6806,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6815,7 +6815,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6855,7 +6855,7 @@ export interface paths {
             /** @description Recent security verification token */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.PasskeyDeleteRequestDTO"];
+                    "application/json": components["schemas"]["PasskeyDeleteRequestDTO"];
                 };
             };
             responses: {
@@ -6865,7 +6865,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PasskeyMutationResponseDTO"];
+                        "application/json": components["schemas"]["PasskeyMutationResponseDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -6874,7 +6874,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Passkey not found */
@@ -6883,7 +6883,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6892,7 +6892,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6934,7 +6934,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PasskeyOptionsResponseDTO"];
+                        "application/json": components["schemas"]["PasskeyOptionsResponseDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -6943,7 +6943,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -6952,7 +6952,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -6986,7 +6986,7 @@ export interface paths {
             /** @description Passkey enrollment verification payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.PasskeyEnrollmentVerifyRequestDTO"];
+                    "application/json": components["schemas"]["PasskeyEnrollmentVerifyRequestDTO"];
                 };
             };
             responses: {
@@ -6996,7 +6996,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PasskeyEnrollmentResponseDTO"];
+                        "application/json": components["schemas"]["PasskeyEnrollmentResponseDTO"];
                     };
                 };
                 /** @description Invalid or expired challenge */
@@ -7005,7 +7005,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -7014,7 +7014,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -7023,7 +7023,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7057,7 +7057,7 @@ export interface paths {
             /** @description Recovery code regeneration payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.RegenerateRecoveryCodesRequestDTO"];
+                    "application/json": components["schemas"]["RegenerateRecoveryCodesRequestDTO"];
                 };
             };
             responses: {
@@ -7067,7 +7067,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RecoveryCodesResponseDTO"];
+                        "application/json": components["schemas"]["RecoveryCodesResponseDTO"];
                     };
                 };
                 /** @description MFA is not enabled */
@@ -7076,7 +7076,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized or incorrect password */
@@ -7085,7 +7085,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -7094,7 +7094,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7128,7 +7128,7 @@ export interface paths {
             /** @description Disable TOTP payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.DisableTOTPRequestDTO"];
+                    "application/json": components["schemas"]["DisableTOTPRequestDTO"];
                 };
             };
             responses: {
@@ -7138,7 +7138,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MFAStatusDTO"];
+                        "application/json": components["schemas"]["MFAStatusDTO"];
                     };
                 };
                 /** @description MFA is not enabled */
@@ -7147,7 +7147,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized or incorrect password */
@@ -7156,7 +7156,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -7165,7 +7165,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7199,7 +7199,7 @@ export interface paths {
             /** @description TOTP enable payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.EnableTOTPRequestDTO"];
+                    "application/json": components["schemas"]["EnableTOTPRequestDTO"];
                 };
             };
             responses: {
@@ -7209,7 +7209,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RecoveryCodesResponseDTO"];
+                        "application/json": components["schemas"]["RecoveryCodesResponseDTO"];
                     };
                 };
                 /** @description Invalid setup token or verification code */
@@ -7218,7 +7218,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -7227,7 +7227,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -7236,7 +7236,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7270,7 +7270,7 @@ export interface paths {
             /** @description Security verification payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.TOTPSetupRequestDTO"];
+                    "application/json": components["schemas"]["TOTPSetupRequestDTO"];
                 };
             };
             responses: {
@@ -7280,7 +7280,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.TOTPSetupResponseDTO"];
+                        "application/json": components["schemas"]["TOTPSetupResponseDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -7289,7 +7289,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -7298,7 +7298,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7332,7 +7332,7 @@ export interface paths {
             /** @description MFA verification payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.VerifyMFARequestDTO"];
+                    "application/json": components["schemas"]["VerifyMFARequestDTO"];
                 };
             };
             responses: {
@@ -7342,7 +7342,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AuthResponseDTO"];
+                        "application/json": components["schemas"]["AuthResponseDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -7351,7 +7351,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Invalid or expired MFA challenge */
@@ -7360,7 +7360,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Too many authentication attempts */
@@ -7369,7 +7369,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.RateLimitedProblemResponse"];
+                        "application/problem+json": components["schemas"]["RateLimitedProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -7378,7 +7378,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7412,7 +7412,7 @@ export interface paths {
             /** @description Username for passkey login */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.PasskeyOptionsRequestDTO"];
+                    "application/json": components["schemas"]["PasskeyOptionsRequestDTO"];
                 };
             };
             responses: {
@@ -7422,7 +7422,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PasskeyOptionsResponseDTO"];
+                        "application/json": components["schemas"]["PasskeyOptionsResponseDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -7431,7 +7431,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Invalid credentials */
@@ -7440,7 +7440,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Too many authentication attempts */
@@ -7449,7 +7449,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.RateLimitedProblemResponse"];
+                        "application/problem+json": components["schemas"]["RateLimitedProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -7458,7 +7458,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7492,7 +7492,7 @@ export interface paths {
             /** @description Passkey login verification payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.PasskeyVerifyRequestDTO"];
+                    "application/json": components["schemas"]["PasskeyVerifyRequestDTO"];
                 };
             };
             responses: {
@@ -7502,7 +7502,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AuthResponseDTO"];
+                        "application/json": components["schemas"]["AuthResponseDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -7511,7 +7511,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Invalid credentials */
@@ -7520,7 +7520,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Too many authentication attempts */
@@ -7529,7 +7529,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.RateLimitedProblemResponse"];
+                        "application/problem+json": components["schemas"]["RateLimitedProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -7538,7 +7538,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7572,7 +7572,7 @@ export interface paths {
             /** @description Password change payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.CompleteRequiredPasswordChangeRequestDTO"];
+                    "application/json": components["schemas"]["CompleteRequiredPasswordChangeRequestDTO"];
                 };
             };
             responses: {
@@ -7582,7 +7582,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AuthResponseDTO"];
+                        "application/json": components["schemas"]["AuthResponseDTO"];
                     };
                 };
                 /** @description Invalid password */
@@ -7591,7 +7591,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Invalid or expired password change token */
@@ -7600,7 +7600,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -7609,7 +7609,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7648,7 +7648,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AuthResponseDTO"];
+                        "application/json": components["schemas"]["AuthResponseDTO"];
                     };
                 };
                 /** @description Invalid or expired refresh token */
@@ -7657,7 +7657,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Invalid CSRF token */
@@ -7666,7 +7666,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Too many authentication attempts */
@@ -7675,7 +7675,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.RateLimitedProblemResponse"];
+                        "application/problem+json": components["schemas"]["RateLimitedProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -7684,7 +7684,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7718,7 +7718,7 @@ export interface paths {
             /** @description Registration data */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.RegistrationStartRequestDTO"];
+                    "application/json": components["schemas"]["RegistrationStartRequestDTO"];
                 };
             };
             responses: {
@@ -7728,7 +7728,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AuthResponseDTO"];
+                        "application/json": components["schemas"]["AuthResponseDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -7737,7 +7737,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description User already exists */
@@ -7746,7 +7746,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -7755,7 +7755,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7789,7 +7789,7 @@ export interface paths {
             /** @description Security verification payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.SecurityVerificationRequestDTO"];
+                    "application/json": components["schemas"]["SecurityVerificationRequestDTO"];
                 };
             };
             responses: {
@@ -7799,7 +7799,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.SecurityVerificationResponseDTO"];
+                        "application/json": components["schemas"]["SecurityVerificationResponseDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -7808,7 +7808,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Invalid security verification */
@@ -7817,7 +7817,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7858,7 +7858,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.CapabilitiesResponseDTO"];
+                        "application/json": components["schemas"]["CapabilitiesResponseDTO"];
                     };
                 };
             };
@@ -7894,7 +7894,7 @@ export interface paths {
             /** @description Prompts and threshold */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.ClassifierPreviewRequestDTO"];
+                    "application/json": components["schemas"]["ClassifierPreviewRequestDTO"];
                 };
             };
             responses: {
@@ -7904,7 +7904,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ClassifierPreviewResponseDTO"];
+                        "application/json": components["schemas"]["ClassifierPreviewResponseDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -7913,7 +7913,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -7922,7 +7922,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -7931,7 +7931,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Classification unavailable */
@@ -7940,7 +7940,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -7977,7 +7977,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ListCloudCredentialsResponse"];
+                        "application/json": components["schemas"]["ListCloudCredentialsResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -7986,7 +7986,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -7995,7 +7995,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -8015,7 +8015,7 @@ export interface paths {
             /** @description Cloud credential */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.CreateCloudCredentialRequest"];
+                    "application/json": components["schemas"]["CreateCloudCredentialRequest"];
                 };
             };
             responses: {
@@ -8025,7 +8025,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.CreateCloudCredentialResponse"];
+                        "application/json": components["schemas"]["CreateCloudCredentialResponse"];
                     };
                 };
                 /** @description Invalid request */
@@ -8034,7 +8034,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -8043,7 +8043,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Credential belongs to another user */
@@ -8052,7 +8052,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -8061,7 +8061,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -8104,7 +8104,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Invalid request */
@@ -8113,7 +8113,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -8122,7 +8122,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Credential belongs to another user */
@@ -8131,7 +8131,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -8140,7 +8140,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -8176,7 +8176,7 @@ export interface paths {
             /** @description Challenge inputs */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.VerifyCloudAuthChallengeRequest"];
+                    "application/json": components["schemas"]["VerifyCloudAuthChallengeRequest"];
                 };
             };
             responses: {
@@ -8186,7 +8186,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.VerifyCloudAuthChallengeResponse"];
+                        "application/json": components["schemas"]["VerifyCloudAuthChallengeResponse"];
                     };
                 };
                 /** @description Invalid request */
@@ -8195,7 +8195,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -8204,7 +8204,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Credential belongs to another user */
@@ -8213,7 +8213,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -8222,7 +8222,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -8264,7 +8264,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Invalid request */
@@ -8273,7 +8273,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -8282,7 +8282,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Credential belongs to another user */
@@ -8291,7 +8291,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -8300,7 +8300,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -8337,7 +8337,7 @@ export interface paths {
             /** @description Reconnect inputs */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.ReconnectCloudCredentialRequest"];
+                    "application/json": components["schemas"]["ReconnectCloudCredentialRequest"];
                 };
             };
             responses: {
@@ -8347,7 +8347,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.CreateCloudCredentialResponse"];
+                        "application/json": components["schemas"]["CreateCloudCredentialResponse"];
                     };
                 };
                 /** @description Invalid request */
@@ -8356,7 +8356,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -8365,7 +8365,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Credential belongs to another user */
@@ -8374,7 +8374,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -8383,7 +8383,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -8423,7 +8423,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.CloudImportRunDTO"];
+                        "application/json": components["schemas"]["CloudImportRunDTO"];
                     };
                 };
                 /** @description Invalid request */
@@ -8432,7 +8432,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -8441,7 +8441,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Import run belongs to another user */
@@ -8450,7 +8450,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -8459,7 +8459,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -8500,7 +8500,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.CloudImportRunDTO"];
+                        "application/json": components["schemas"]["CloudImportRunDTO"];
                     };
                 };
             };
@@ -8539,7 +8539,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.StartCloudImportResponse"];
+                        "application/json": components["schemas"]["StartCloudImportResponse"];
                     };
                 };
             };
@@ -8576,7 +8576,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ListCloudProvidersResponse"];
+                        "application/json": components["schemas"]["ListCloudProvidersResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -8585,7 +8585,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -8594,7 +8594,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -8635,7 +8635,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -8669,7 +8669,7 @@ export interface paths {
             /** @description Repository to scan */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.DetectDuplicatesRequestDTO"];
+                    "application/json": components["schemas"]["DetectDuplicatesRequestDTO"];
                 };
             };
             responses: {
@@ -8679,7 +8679,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.DetectDuplicatesResponseDTO"];
+                        "application/json": components["schemas"]["DetectDuplicatesResponseDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -8688,7 +8688,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -8697,7 +8697,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -8747,7 +8747,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ListDuplicateGroupsResponseDTO"];
+                        "application/json": components["schemas"]["ListDuplicateGroupsResponseDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -8756,7 +8756,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -8765,7 +8765,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -8811,7 +8811,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.DuplicateGroupDTO"];
+                        "application/json": components["schemas"]["DuplicateGroupDTO"];
                     };
                 };
                 /** @description Not Found */
@@ -8820,7 +8820,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -8868,7 +8868,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MessageResponseDTO"];
+                        "application/json": components["schemas"]["MessageResponseDTO"];
                     };
                 };
                 /** @description Not Found */
@@ -8877,7 +8877,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Conflict */
@@ -8886,7 +8886,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -8923,7 +8923,7 @@ export interface paths {
             /** @description Merge configuration */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.MergeDuplicateGroupRequestDTO"];
+                    "application/json": components["schemas"]["MergeDuplicateGroupRequestDTO"];
                 };
             };
             responses: {
@@ -8933,7 +8933,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MergeDuplicateGroupResponseDTO"];
+                        "application/json": components["schemas"]["MergeDuplicateGroupResponseDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -8942,7 +8942,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -8951,7 +8951,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Conflict */
@@ -8960,7 +8960,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -8969,7 +8969,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -8978,7 +8978,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -9022,7 +9022,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.DuplicateSummaryDTO"];
+                        "application/json": components["schemas"]["DuplicateSummaryDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -9031,7 +9031,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -9040,7 +9040,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -9088,7 +9088,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventListPageDTO"];
+                        "application/json": components["schemas"]["EventListPageDTO"];
                     };
                 };
             };
@@ -9130,7 +9130,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventDetailDTO"];
+                        "application/json": components["schemas"]["EventDetailDTO"];
                     };
                 };
             };
@@ -9154,7 +9154,7 @@ export interface paths {
             /** @description Event changes */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.EventPatchRequestDTO"];
+                    "application/json": components["schemas"]["EventPatchRequestDTO"];
                 };
             };
             responses: {
@@ -9164,7 +9164,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventMutationResponseDTO"];
+                        "application/json": components["schemas"]["EventMutationResponseDTO"];
                     };
                 };
             };
@@ -9202,7 +9202,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventAssetsPageDTO"];
+                        "application/json": components["schemas"]["EventAssetsPageDTO"];
                     };
                 };
             };
@@ -9238,7 +9238,7 @@ export interface paths {
             /** @description Assets to add */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.EventAddMembersRequestDTO"];
+                    "application/json": components["schemas"]["EventAddMembersRequestDTO"];
                 };
             };
             responses: {
@@ -9248,7 +9248,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventMutationResponseDTO"];
+                        "application/json": components["schemas"]["EventMutationResponseDTO"];
                     };
                 };
             };
@@ -9290,7 +9290,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventMutationResponseDTO"];
+                        "application/json": components["schemas"]["EventMutationResponseDTO"];
                     };
                 };
             };
@@ -9326,7 +9326,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventRelationsResponseDTO"];
+                        "application/json": components["schemas"]["EventRelationsResponseDTO"];
                     };
                 };
             };
@@ -9362,7 +9362,7 @@ export interface paths {
             /** @description Share options */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.EventShareRequestDTO"];
+                    "application/json": components["schemas"]["EventShareRequestDTO"];
                 };
             };
             responses: {
@@ -9372,7 +9372,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.CreateShareLinkResponseDTO"];
+                        "application/json": components["schemas"]["CreateShareLinkResponseDTO"];
                     };
                 };
             };
@@ -9406,7 +9406,7 @@ export interface paths {
             /** @description Split request */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.EventSplitRequestDTO"];
+                    "application/json": components["schemas"]["EventSplitRequestDTO"];
                 };
             };
             responses: {
@@ -9416,7 +9416,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventMutationResponseDTO"];
+                        "application/json": components["schemas"]["EventMutationResponseDTO"];
                     };
                 };
             };
@@ -9447,7 +9447,7 @@ export interface paths {
             /** @description Merge request */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.EventMergeRequestDTO"];
+                    "application/json": components["schemas"]["EventMergeRequestDTO"];
                 };
             };
             responses: {
@@ -9457,7 +9457,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventMutationResponseDTO"];
+                        "application/json": components["schemas"]["EventMutationResponseDTO"];
                     };
                 };
             };
@@ -9488,7 +9488,7 @@ export interface paths {
             /** @description Rebuild options */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.EventRebuildRequestDTO"];
+                    "application/json": components["schemas"]["EventRebuildRequestDTO"];
                 };
             };
             responses: {
@@ -9498,7 +9498,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventRebuildAcceptedDTO"];
+                        "application/json": components["schemas"]["EventRebuildAcceptedDTO"];
                     };
                 };
             };
@@ -9533,7 +9533,7 @@ export interface paths {
             /** @description Rebuild state */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.EventRebuildStateRequestDTO"];
+                    "application/json": components["schemas"]["EventRebuildStateRequestDTO"];
                 };
             };
             responses: {
@@ -9543,7 +9543,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventRebuildStatusDTO"];
+                        "application/json": components["schemas"]["EventRebuildStatusDTO"];
                     };
                 };
             };
@@ -9573,7 +9573,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventRebuildStatusDTO"];
+                        "application/json": components["schemas"]["EventRebuildStatusDTO"];
                     };
                 };
             };
@@ -9616,7 +9616,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["handler.HealthResponse"];
+                        "application/json": components["schemas"]["HealthResponse"];
                     };
                 };
             };
@@ -9668,7 +9668,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.LocationClusterListResponseDTO"];
+                        "application/json": components["schemas"]["LocationClusterListResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -9677,7 +9677,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -9686,7 +9686,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -9722,7 +9722,7 @@ export interface paths {
             /** @description Rebuild request */
             requestBody?: {
                 content: {
-                    "application/json": Record<string, never> | components["schemas"]["dto.RebuildLocationClustersRequestDTO"];
+                    "application/json": Record<string, never> | components["schemas"]["RebuildLocationClustersRequestDTO"];
                 };
             };
             responses: {
@@ -9732,7 +9732,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RebuildLocationClustersResponseDTO"];
+                        "application/json": components["schemas"]["RebuildLocationClustersResponseDTO"];
                     };
                 };
                 /** @description Invalid request body */
@@ -9741,7 +9741,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -9750,7 +9750,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -9793,7 +9793,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicAlbumPageDTO"];
+                        "application/json": components["schemas"]["MusicAlbumPageDTO"];
                     };
                 };
             };
@@ -9810,7 +9810,7 @@ export interface paths {
             /** @description Album data */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.MusicAlbumCreateRequestDTO"];
+                    "application/json": components["schemas"]["MusicAlbumCreateRequestDTO"];
                 };
             };
             responses: {
@@ -9820,7 +9820,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicAlbumDTO"];
+                        "application/json": components["schemas"]["MusicAlbumDTO"];
                     };
                 };
             };
@@ -9857,7 +9857,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicAlbumDTO"];
+                        "application/json": components["schemas"]["MusicAlbumDTO"];
                     };
                 };
             };
@@ -9881,7 +9881,7 @@ export interface paths {
             /** @description Album changes */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.MusicAlbumPatchRequestDTO"];
+                    "application/json": components["schemas"]["MusicAlbumPatchRequestDTO"];
                 };
             };
             responses: {
@@ -9891,7 +9891,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicAlbumDTO"];
+                        "application/json": components["schemas"]["MusicAlbumDTO"];
                     };
                 };
                 /** @description Conflict */
@@ -9900,7 +9900,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -9939,7 +9939,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicArtistPageDTO"];
+                        "application/json": components["schemas"]["MusicArtistPageDTO"];
                     };
                 };
             };
@@ -9978,7 +9978,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicArtistDTO"];
+                        "application/json": components["schemas"]["MusicArtistDTO"];
                     };
                 };
             };
@@ -10002,7 +10002,7 @@ export interface paths {
             /** @description Artist changes */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.MusicArtistPatchRequestDTO"];
+                    "application/json": components["schemas"]["MusicArtistPatchRequestDTO"];
                 };
             };
             responses: {
@@ -10012,7 +10012,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicArtistDTO"];
+                        "application/json": components["schemas"]["MusicArtistDTO"];
                     };
                 };
             };
@@ -10039,7 +10039,7 @@ export interface paths {
             /** @description Playback source */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.MusicPlaybackSourceRequestDTO"];
+                    "application/json": components["schemas"]["MusicPlaybackSourceRequestDTO"];
                 };
             };
             responses: {
@@ -10049,7 +10049,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicPlaybackSessionDTO"];
+                        "application/json": components["schemas"]["MusicPlaybackSessionDTO"];
                     };
                 };
                 /** @description Request Entity Too Large */
@@ -10058,7 +10058,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -10137,7 +10137,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicPlaybackPageDTO"];
+                        "application/json": components["schemas"]["MusicPlaybackPageDTO"];
                     };
                 };
                 /** @description Gone */
@@ -10146,7 +10146,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -10187,7 +10187,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicPlaylistPageDTO"];
+                        "application/json": components["schemas"]["MusicPlaylistPageDTO"];
                     };
                 };
             };
@@ -10204,7 +10204,7 @@ export interface paths {
             /** @description Playlist data */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.MusicPlaylistCreateRequestDTO"];
+                    "application/json": components["schemas"]["MusicPlaylistCreateRequestDTO"];
                 };
             };
             responses: {
@@ -10214,7 +10214,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicPlaylistDTO"];
+                        "application/json": components["schemas"]["MusicPlaylistDTO"];
                     };
                 };
             };
@@ -10251,7 +10251,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicPlaylistDTO"];
+                        "application/json": components["schemas"]["MusicPlaylistDTO"];
                     };
                 };
             };
@@ -10296,7 +10296,7 @@ export interface paths {
             /** @description Playlist changes */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.MusicPlaylistPatchRequestDTO"];
+                    "application/json": components["schemas"]["MusicPlaylistPatchRequestDTO"];
                 };
             };
             responses: {
@@ -10306,7 +10306,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicPlaylistDTO"];
+                        "application/json": components["schemas"]["MusicPlaylistDTO"];
                     };
                 };
             };
@@ -10339,7 +10339,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicPlaylistEntriesResponseDTO"];
+                        "application/json": components["schemas"]["MusicPlaylistEntriesResponseDTO"];
                     };
                 };
             };
@@ -10359,7 +10359,7 @@ export interface paths {
             /** @description Entry data */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.MusicPlaylistEntryCreateRequestDTO"];
+                    "application/json": components["schemas"]["MusicPlaylistEntryCreateRequestDTO"];
                 };
             };
             responses: {
@@ -10369,7 +10369,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicPlaylistEntryDTO"];
+                        "application/json": components["schemas"]["MusicPlaylistEntryDTO"];
                     };
                 };
                 /** @description Conflict */
@@ -10378,7 +10378,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -10453,7 +10453,7 @@ export interface paths {
             /** @description Entry positions */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.MusicPlaylistReorderRequestDTO"];
+                    "application/json": components["schemas"]["MusicPlaylistReorderRequestDTO"];
                 };
             };
             responses: {
@@ -10470,7 +10470,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -10518,7 +10518,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicTrackPageDTO"];
+                        "application/json": components["schemas"]["MusicTrackPageDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -10527,7 +10527,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -10566,7 +10566,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicTrackDTO"];
+                        "application/json": components["schemas"]["MusicTrackDTO"];
                     };
                 };
                 /** @description Not Found */
@@ -10575,7 +10575,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -10599,7 +10599,7 @@ export interface paths {
             /** @description Track changes */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.MusicTrackPatchRequestDTO"];
+                    "application/json": components["schemas"]["MusicTrackPatchRequestDTO"];
                 };
             };
             responses: {
@@ -10609,7 +10609,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicTrackDTO"];
+                        "application/json": components["schemas"]["MusicTrackDTO"];
                     };
                 };
                 /** @description Conflict */
@@ -10618,7 +10618,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -10647,7 +10647,7 @@ export interface paths {
             /** @description Album assignment */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.MusicAlbumAssignmentRequestDTO"];
+                    "application/json": components["schemas"]["MusicAlbumAssignmentRequestDTO"];
                 };
             };
             responses: {
@@ -10689,7 +10689,7 @@ export interface paths {
             /** @description Designation change */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.MusicDesignationRequestDTO"];
+                    "application/json": components["schemas"]["MusicDesignationRequestDTO"];
                 };
             };
             responses: {
@@ -10699,7 +10699,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicTrackDTO"];
+                        "application/json": components["schemas"]["MusicTrackDTO"];
                     };
                 };
             };
@@ -10737,7 +10737,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicLyricsDTO"];
+                        "application/json": components["schemas"]["MusicLyricsDTO"];
                     };
                 };
             };
@@ -10756,7 +10756,7 @@ export interface paths {
             /** @description Local lyrics and expected revision */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.MusicLyricsDTO"];
+                    "application/json": components["schemas"]["MusicLyricsDTO"];
                 };
             };
             responses: {
@@ -10766,7 +10766,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicLyricsDTO"];
+                        "application/json": components["schemas"]["MusicLyricsDTO"];
                     };
                 };
             };
@@ -10806,7 +10806,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.MusicTrackDTO"];
+                        "application/json": components["schemas"]["MusicTrackDTO"];
                     };
                 };
             };
@@ -10852,7 +10852,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ListPeopleResponseDTO"];
+                        "application/json": components["schemas"]["ListPeopleResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -10861,7 +10861,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -10870,7 +10870,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -10915,7 +10915,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PersonDetailDTO"];
+                        "application/json": components["schemas"]["PersonDetailDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -10924,7 +10924,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Person not found */
@@ -10933,7 +10933,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -10942,7 +10942,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -10969,7 +10969,7 @@ export interface paths {
             /** @description Person update payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UpdatePersonRequestDTO"];
+                    "application/json": components["schemas"]["UpdatePersonRequestDTO"];
                 };
             };
             responses: {
@@ -10979,7 +10979,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PersonDetailDTO"];
+                        "application/json": components["schemas"]["PersonDetailDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -10988,7 +10988,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Person not found */
@@ -10997,7 +10997,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -11006,7 +11006,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -11039,7 +11039,7 @@ export interface paths {
             /** @description Asset query parameters */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.AssetQueryRequestDTO"];
+                    "application/json": components["schemas"]["AssetQueryRequestDTO"];
                 };
             };
             responses: {
@@ -11049,7 +11049,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.QueryAssetsResponseDTO"];
+                        "application/json": components["schemas"]["QueryAssetsResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -11058,7 +11058,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Person not found */
@@ -11067,7 +11067,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -11076,7 +11076,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Image Semantic Analysis unavailable */
@@ -11085,7 +11085,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -11137,7 +11137,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -11146,7 +11146,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Person cover not found */
@@ -11155,7 +11155,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -11164,7 +11164,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -11173,7 +11173,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -11195,7 +11195,7 @@ export interface paths {
             /** @description Cover payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.SetPersonCoverRequestDTO"];
+                    "application/json": components["schemas"]["SetPersonCoverRequestDTO"];
                 };
             };
             responses: {
@@ -11205,7 +11205,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PersonCorrectionResponseDTO"];
+                        "application/json": components["schemas"]["PersonCorrectionResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -11214,7 +11214,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Person or face not found */
@@ -11223,7 +11223,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -11232,7 +11232,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -11270,7 +11270,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventRelationsResponseDTO"];
+                        "application/json": components["schemas"]["EventRelationsResponseDTO"];
                     };
                 };
             };
@@ -11319,7 +11319,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ListPersonFacesResponseDTO"];
+                        "application/json": components["schemas"]["ListPersonFacesResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -11328,7 +11328,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Person not found */
@@ -11337,7 +11337,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -11346,7 +11346,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -11402,7 +11402,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -11411,7 +11411,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Face crop not found */
@@ -11420,7 +11420,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -11429,7 +11429,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -11438,7 +11438,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -11479,7 +11479,7 @@ export interface paths {
             /** @description Move payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.MoveFaceRequestDTO"];
+                    "application/json": components["schemas"]["MoveFaceRequestDTO"];
                 };
             };
             responses: {
@@ -11489,7 +11489,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PersonCorrectionResponseDTO"];
+                        "application/json": components["schemas"]["PersonCorrectionResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -11498,7 +11498,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Person or face not found */
@@ -11507,7 +11507,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -11516,7 +11516,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -11560,7 +11560,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PersonCorrectionResponseDTO"];
+                        "application/json": components["schemas"]["PersonCorrectionResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -11569,7 +11569,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Person or face not found */
@@ -11578,7 +11578,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -11587,7 +11587,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -11623,7 +11623,7 @@ export interface paths {
             /** @description Hidden payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.SetPersonHiddenRequestDTO"];
+                    "application/json": components["schemas"]["SetPersonHiddenRequestDTO"];
                 };
             };
             responses: {
@@ -11633,7 +11633,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PersonCorrectionResponseDTO"];
+                        "application/json": components["schemas"]["PersonCorrectionResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -11642,7 +11642,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Person not found */
@@ -11651,7 +11651,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -11660,7 +11660,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -11698,7 +11698,7 @@ export interface paths {
             /** @description Merge payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.MergePeopleRequestDTO"];
+                    "application/json": components["schemas"]["MergePeopleRequestDTO"];
                 };
             };
             responses: {
@@ -11708,7 +11708,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PersonCorrectionResponseDTO"];
+                        "application/json": components["schemas"]["PersonCorrectionResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -11717,7 +11717,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Person not found */
@@ -11726,7 +11726,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -11735,7 +11735,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -11775,7 +11775,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.EventRelationsResponseDTO"];
+                        "application/json": components["schemas"]["EventRelationsResponseDTO"];
                     };
                 };
             };
@@ -11819,7 +11819,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.FaceClusterRebuildResponseDTO"];
+                        "application/json": components["schemas"]["FaceClusterRebuildResponseDTO"];
                     };
                 };
                 /** @description Invalid request parameters */
@@ -11828,7 +11828,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -11837,7 +11837,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -11846,7 +11846,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -11886,7 +11886,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PublicShareMetadataDTO"];
+                        "application/json": components["schemas"]["PublicShareMetadataDTO"];
                     };
                 };
                 /** @description Share not found or no longer available */
@@ -11895,7 +11895,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -11948,7 +11948,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not found */
@@ -11957,7 +11957,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -11966,7 +11966,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12022,7 +12022,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -12031,7 +12031,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12094,7 +12094,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -12103,7 +12103,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12166,7 +12166,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -12175,7 +12175,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12214,7 +12214,7 @@ export interface paths {
             /** @description Pagination */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.PublicShareAssetListRequestDTO"];
+                    "application/json": components["schemas"]["PublicShareAssetListRequestDTO"];
                 };
             };
             responses: {
@@ -12224,7 +12224,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.PublicShareAssetListResponseDTO"];
+                        "application/json": components["schemas"]["PublicShareAssetListResponseDTO"];
                     };
                 };
                 /** @description Share not found or no longer available */
@@ -12233,7 +12233,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -12242,7 +12242,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12279,7 +12279,7 @@ export interface paths {
             /** @description Optional asset ID subset */
             requestBody?: {
                 content: {
-                    "application/json": Record<string, never> | components["schemas"]["dto.PublicShareDownloadRequestDTO"];
+                    "application/json": Record<string, never> | components["schemas"]["PublicShareDownloadRequestDTO"];
                 };
             };
             responses: {
@@ -12298,7 +12298,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not found */
@@ -12307,7 +12307,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12347,7 +12347,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RepositoryCloudStatusDTO"];
+                        "application/json": components["schemas"]["RepositoryCloudStatusDTO"];
                     };
                 };
                 /** @description Invalid request */
@@ -12356,7 +12356,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -12365,7 +12365,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -12374,7 +12374,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12413,7 +12413,7 @@ export interface paths {
             /** @description Cloud source selection */
             requestBody?: {
                 content: {
-                    "application/json": Record<string, never> | components["schemas"]["dto.StartRepositoryCloudImportRequest"];
+                    "application/json": Record<string, never> | components["schemas"]["StartRepositoryCloudImportRequest"];
                 };
             };
             responses: {
@@ -12423,7 +12423,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.StartCloudImportResponse"];
+                        "application/json": components["schemas"]["StartCloudImportResponse"];
                     };
                 };
                 /** @description Invalid request */
@@ -12432,7 +12432,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -12441,7 +12441,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -12450,7 +12450,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -12459,7 +12459,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12496,7 +12496,7 @@ export interface paths {
             /** @description Cloud source */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.BindRepositoryCloudSourceRequest"];
+                    "application/json": components["schemas"]["BindRepositoryCloudSourceRequest"];
                 };
             };
             responses: {
@@ -12506,7 +12506,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.StartCloudImportResponse"];
+                        "application/json": components["schemas"]["StartCloudImportResponse"];
                     };
                 };
             };
@@ -12548,7 +12548,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AutoDetectStacksResponseDTO"];
+                        "application/json": components["schemas"]["AutoDetectStacksResponseDTO"];
                     };
                 };
             };
@@ -12588,7 +12588,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RestoreOperationDTO"];
+                        "application/json": components["schemas"]["RestoreOperationDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -12597,7 +12597,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Restore operation not found */
@@ -12606,7 +12606,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Restore operation could not be read */
@@ -12615,7 +12615,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12654,7 +12654,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RestoreOperationDTO"];
+                        "application/json": components["schemas"]["RestoreOperationDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -12663,7 +12663,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description No restore operation exists */
@@ -12672,7 +12672,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Restore operation could not be read */
@@ -12681,7 +12681,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12720,7 +12720,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.BackupListDTO"];
+                        "application/json": components["schemas"]["BackupListDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -12729,7 +12729,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -12738,7 +12738,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12763,7 +12763,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -12772,7 +12772,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -12781,7 +12781,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12824,7 +12824,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Invalid backup name */
@@ -12833,7 +12833,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -12842,7 +12842,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -12851,7 +12851,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12899,7 +12899,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -12908,7 +12908,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Backup not found */
@@ -12917,7 +12917,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -12961,7 +12961,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RestoreOperationDTO"];
+                        "application/json": components["schemas"]["RestoreOperationDTO"];
                     };
                 };
                 /** @description Invalid backup name */
@@ -12970,7 +12970,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -12979,7 +12979,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Another restore is already in progress */
@@ -12988,7 +12988,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Restore could not be staged */
@@ -12997,7 +12997,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -13034,7 +13034,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RuntimeInfoDTO"];
+                        "application/json": components["schemas"]["RuntimeInfoDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -13043,7 +13043,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -13086,7 +13086,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.SystemSettingsDTO"];
+                        "application/json": components["schemas"]["SystemSettingsDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -13095,7 +13095,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -13104,7 +13104,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -13128,7 +13128,7 @@ export interface paths {
             /** @description System settings patch */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UpdateSystemSettingsDTO"];
+                    "application/json": components["schemas"]["UpdateSystemSettingsDTO"];
                 };
             };
             responses: {
@@ -13138,7 +13138,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.SystemSettingsDTO"];
+                        "application/json": components["schemas"]["SystemSettingsDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -13147,7 +13147,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -13156,7 +13156,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -13165,7 +13165,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -13195,7 +13195,7 @@ export interface paths {
             /** @description LLM settings draft */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.ValidateLLMSettingsRequestDTO"];
+                    "application/json": components["schemas"]["ValidateLLMSettingsRequestDTO"];
                 };
             };
             responses: {
@@ -13205,7 +13205,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ValidateLLMSettingsResponseDTO"];
+                        "application/json": components["schemas"]["ValidateLLMSettingsResponseDTO"];
                     };
                 };
                 /** @description LLM validation failed */
@@ -13214,7 +13214,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -13223,7 +13223,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -13257,7 +13257,7 @@ export interface paths {
             /** @description Primary repository */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.SetupPrimaryRepositoryRequestDTO"];
+                    "application/json": components["schemas"]["SetupPrimaryRepositoryRequestDTO"];
                 };
             };
             responses: {
@@ -13267,7 +13267,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.CreateRepositoryResponseDTO"];
+                        "application/json": components["schemas"]["CreateRepositoryResponseDTO"];
                     };
                 };
                 /** @description Setup already completed, Repository conflict, or typed storage refusal */
@@ -13276,7 +13276,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.RepositoryCreateProblemResponse"];
+                        "application/problem+json": components["schemas"]["RepositoryCreateProblemResponse"];
                     };
                 };
             };
@@ -13310,7 +13310,7 @@ export interface paths {
             /** @description Adoption bound to the setup review */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.AdoptPrimaryRepositoryRequestDTO"];
+                    "application/json": components["schemas"]["AdoptPrimaryRepositoryRequestDTO"];
                 };
             };
             responses: {
@@ -13320,7 +13320,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.AdoptPrimaryRepositoryResponseDTO"];
+                        "application/json": components["schemas"]["AdoptPrimaryRepositoryResponseDTO"];
                     };
                 };
                 /** @description Invalid request */
@@ -13329,7 +13329,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -13338,7 +13338,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -13347,7 +13347,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Setup already completed, target not adoptable, layout obstructed, Repository conflict, or typed storage refusal */
@@ -13356,7 +13356,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -13393,7 +13393,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.SetupPrimaryTargetDTO"];
+                        "application/json": components["schemas"]["SetupPrimaryTargetDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -13402,7 +13402,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -13411,7 +13411,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -13420,7 +13420,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -13459,7 +13459,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.SetupStatusDTO"];
+                        "application/json": components["schemas"]["SetupStatusDTO"];
                     };
                 };
                 /** @description Internal server error */
@@ -13468,7 +13468,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -13507,7 +13507,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ListShareLinksResponseDTO"];
+                        "application/json": components["schemas"]["ListShareLinksResponseDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -13516,7 +13516,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -13536,7 +13536,7 @@ export interface paths {
             /** @description Share link creation data */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.CreateShareLinkRequestDTO"];
+                    "application/json": components["schemas"]["CreateShareLinkRequestDTO"];
                 };
             };
             responses: {
@@ -13546,7 +13546,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.CreateShareLinkResponseDTO"];
+                        "application/json": components["schemas"]["CreateShareLinkResponseDTO"];
                     };
                 };
                 /** @description Invalid request or source */
@@ -13555,7 +13555,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -13564,7 +13564,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Failed to create share link */
@@ -13573,7 +13573,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -13613,7 +13613,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ShareLinkDTO"];
+                        "application/json": components["schemas"]["ShareLinkDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -13622,7 +13622,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Share link not found */
@@ -13631,7 +13631,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -13660,7 +13660,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Share link must be expired or revoked first */
@@ -13669,7 +13669,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -13678,7 +13678,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Share link not found */
@@ -13687,7 +13687,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -13711,7 +13711,7 @@ export interface paths {
             /** @description Share link update */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UpdateShareLinkRequestDTO"];
+                    "application/json": components["schemas"]["UpdateShareLinkRequestDTO"];
                 };
             };
             responses: {
@@ -13721,7 +13721,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ShareLinkDTO"];
+                        "application/json": components["schemas"]["ShareLinkDTO"];
                     };
                 };
                 /** @description Invalid request */
@@ -13730,7 +13730,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -13739,7 +13739,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Share link not found */
@@ -13748,7 +13748,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -13786,7 +13786,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ShareLinkDTO"];
+                        "application/json": components["schemas"]["ShareLinkDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -13795,7 +13795,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Share link not found */
@@ -13804,7 +13804,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -13861,7 +13861,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.SpeciesReferenceResponseDTO"];
+                        "application/json": components["schemas"]["SpeciesReferenceResponseDTO"];
                     };
                 };
                 /** @description Invalid query */
@@ -13870,7 +13870,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Species reference not found */
@@ -13879,7 +13879,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -13888,7 +13888,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -13930,7 +13930,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["handler.AvailableYearsResponse"];
+                        "application/json": components["schemas"]["AvailableYearsResponse"];
                     };
                 };
                 /** @description Bad Request */
@@ -13939,7 +13939,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -13948,7 +13948,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -13992,7 +13992,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["handler.CameraLensStatsResponse"];
+                        "application/json": components["schemas"]["CameraLensStatsResponse"];
                     };
                 };
                 /** @description Bad Request */
@@ -14001,7 +14001,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -14010,7 +14010,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -14060,7 +14060,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["handler.HeatmapResponse"];
+                        "application/json": components["schemas"]["HeatmapResponse"];
                     };
                 };
                 /** @description Bad Request */
@@ -14069,7 +14069,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -14078,7 +14078,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -14120,7 +14120,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["handler.FocalLengthDistributionResponse"];
+                        "application/json": components["schemas"]["FocalLengthDistributionResponse"];
                     };
                 };
                 /** @description Bad Request */
@@ -14129,7 +14129,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -14138,7 +14138,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -14182,7 +14182,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["handler.TimeDistributionResponse"];
+                        "application/json": components["schemas"]["TimeDistributionResponse"];
                     };
                 };
                 /** @description Bad Request */
@@ -14191,7 +14191,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal Server Error */
@@ -14200,7 +14200,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -14236,7 +14236,7 @@ export interface paths {
             /** @description Create target */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.StorageAssessmentRequestDTO"];
+                    "application/json": components["schemas"]["StorageAssessmentRequestDTO"];
                 };
             };
             responses: {
@@ -14246,7 +14246,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.StorageAssessmentDTO"];
+                        "application/json": components["schemas"]["StorageAssessmentDTO"];
                     };
                 };
                 /** @description Invalid request */
@@ -14255,7 +14255,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -14264,7 +14264,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -14273,7 +14273,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Storage Location or storage folder conflict */
@@ -14282,7 +14282,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.RepositoryConflictProblemResponse"];
+                        "application/problem+json": components["schemas"]["RepositoryConflictProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -14291,7 +14291,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -14330,7 +14330,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ListLifecycleAuditEventsResponseDTO"];
+                        "application/json": components["schemas"]["ListLifecycleAuditEventsResponseDTO"];
                     };
                 };
             };
@@ -14369,7 +14369,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ListRepositoryCandidatesResponseDTO"];
+                        "application/json": components["schemas"]["ListRepositoryCandidatesResponseDTO"];
                     };
                 };
             };
@@ -14408,7 +14408,7 @@ export interface paths {
             /** @description Repository candidate */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.OpenRepositoryCandidateRequestDTO"];
+                    "application/json": components["schemas"]["OpenRepositoryCandidateRequestDTO"];
                 };
             };
             responses: {
@@ -14418,7 +14418,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RepositoryDTO"];
+                        "application/json": components["schemas"]["RepositoryDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -14427,7 +14427,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Confirmation required, stale assessment, typed storage refusal, Repository conflict, or a Repository command refusal */
@@ -14436,7 +14436,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.RepositoryCandidateProblemResponse"];
+                        "application/problem+json": components["schemas"]["RepositoryCandidateProblemResponse"];
                     };
                 };
             };
@@ -14473,7 +14473,7 @@ export interface paths {
             /** @description Repository candidate decision */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.ResolveRepositoryCandidateRequestDTO"];
+                    "application/json": components["schemas"]["ResolveRepositoryCandidateRequestDTO"];
                 };
             };
             responses: {
@@ -14483,7 +14483,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RepositoryDTO"];
+                        "application/json": components["schemas"]["RepositoryDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -14492,7 +14492,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Confirmation required, stale assessment, typed storage refusal, Repository conflict, or a Repository command refusal */
@@ -14501,7 +14501,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.RepositoryCandidateProblemResponse"];
+                        "application/problem+json": components["schemas"]["RepositoryCandidateProblemResponse"];
                     };
                 };
             };
@@ -14535,7 +14535,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.StorageDiagnosticsResponseDTO"];
+                        "application/json": components["schemas"]["StorageDiagnosticsResponseDTO"];
                     };
                 };
             };
@@ -14579,7 +14579,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -14588,7 +14588,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -14627,7 +14627,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.StorageLocationRemovalImpactDTO"];
+                        "application/json": components["schemas"]["StorageLocationRemovalImpactDTO"];
                     };
                 };
             };
@@ -14661,7 +14661,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.NativeHostCapabilityDTO"];
+                        "application/json": components["schemas"]["NativeHostCapabilityDTO"];
                     };
                 };
             };
@@ -14697,7 +14697,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.HostActionDTO"][];
+                        "application/json": components["schemas"]["HostActionDTO"][];
                     };
                 };
             };
@@ -14720,7 +14720,7 @@ export interface paths {
             /** @description Native host action */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.CreateHostActionRequestDTO"];
+                    "application/json": components["schemas"]["CreateHostActionRequestDTO"];
                 };
             };
             responses: {
@@ -14730,7 +14730,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.HostActionDTO"];
+                        "application/json": components["schemas"]["HostActionDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -14739,7 +14739,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Conflict */
@@ -14748,7 +14748,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -14785,7 +14785,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.HostActionDTO"];
+                        "application/json": components["schemas"]["HostActionDTO"];
                     };
                 };
                 /** @description Not Found */
@@ -14794,7 +14794,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -14835,7 +14835,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.HostActionDTO"];
+                        "application/json": components["schemas"]["HostActionDTO"];
                     };
                 };
                 /** @description Conflict */
@@ -14844,7 +14844,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -14878,7 +14878,7 @@ export interface paths {
             /** @description Recovery decision */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.ResolveHostActionRequestDTO"];
+                    "application/json": components["schemas"]["ResolveHostActionRequestDTO"];
                 };
             };
             responses: {
@@ -14888,7 +14888,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.HostActionDTO"];
+                        "application/json": components["schemas"]["HostActionDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -14897,7 +14897,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Conflict */
@@ -14906,7 +14906,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -14940,7 +14940,7 @@ export interface paths {
             /** @description Repository name */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.CreateRepositoryRequestDTO"];
+                    "application/json": components["schemas"]["CreateRepositoryRequestDTO"];
                 };
             };
             responses: {
@@ -14950,7 +14950,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.CreateRepositoryResponseDTO"];
+                        "application/json": components["schemas"]["CreateRepositoryResponseDTO"];
                     };
                 };
                 /** @description Invalid request */
@@ -14959,7 +14959,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -14968,7 +14968,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -14977,7 +14977,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository conflict or typed storage refusal (confirmation required, stale assessment, unsupported filesystem, not a mounted volume, observation unknown, permission denied, materialization required) */
@@ -14986,7 +14986,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.RepositoryCreateProblemResponse"];
+                        "application/problem+json": components["schemas"]["RepositoryCreateProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -14995,7 +14995,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -15032,7 +15032,7 @@ export interface paths {
             /** @description Exact repository-name confirmation */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.RemoveRepositoryRequestDTO"];
+                    "application/json": components["schemas"]["RemoveRepositoryRequestDTO"];
                 };
             };
             responses: {
@@ -15042,7 +15042,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.DetachRepositoryResponseDTO"];
+                        "application/json": components["schemas"]["DetachRepositoryResponseDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -15051,7 +15051,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -15060,7 +15060,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Action withheld by the role-aware policy (the Primary is protected), Repository busy, or a reused Idempotency-Key with another payload */
@@ -15069,7 +15069,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.RepositoryCommandProblemResponse"];
+                        "application/problem+json": components["schemas"]["RepositoryCommandProblemResponse"];
                     };
                 };
             };
@@ -15108,7 +15108,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RepositoryRemovalImpactDTO"];
+                        "application/json": components["schemas"]["RepositoryRemovalImpactDTO"];
                     };
                 };
             };
@@ -15148,7 +15148,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RepositoryRecoveryDTO"];
+                        "application/json": components["schemas"]["RepositoryRecoveryDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -15157,7 +15157,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -15166,7 +15166,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -15175,7 +15175,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -15184,7 +15184,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository unavailable; or Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -15193,7 +15193,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -15240,7 +15240,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RepositoryRecoveryItemDTO"];
+                        "application/json": components["schemas"]["RepositoryRecoveryItemDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -15249,7 +15249,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -15258,7 +15258,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -15267,7 +15267,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -15276,7 +15276,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description The item is not deletable from the inventory */
@@ -15285,7 +15285,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository unavailable; or Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -15294,7 +15294,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -15344,7 +15344,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -15353,7 +15353,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -15362,7 +15362,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -15371,7 +15371,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Repository unavailable; or Repository busy: a storage command holds the Repository; retry after Retry-After */
@@ -15380,7 +15380,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -15419,7 +15419,7 @@ export interface paths {
             /** @description New display name */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.RenameRepositoryRequestDTO"];
+                    "application/json": components["schemas"]["RenameRepositoryRequestDTO"];
                 };
             };
             responses: {
@@ -15429,7 +15429,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RenameRepositoryResponseDTO"];
+                        "application/json": components["schemas"]["RenameRepositoryResponseDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -15438,7 +15438,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Not Found */
@@ -15447,7 +15447,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Action withheld by the role-aware policy, Repository busy, ownership held elsewhere, identity mismatch, or a reused Idempotency-Key with another payload */
@@ -15456,7 +15456,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.RepositoryCommandProblemResponse"];
+                        "application/problem+json": components["schemas"]["RepositoryCommandProblemResponse"];
                     };
                 };
             };
@@ -15501,7 +15501,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RepositoryScanRunListDTO"];
+                        "application/json": components["schemas"]["RepositoryScanRunListDTO"];
                     };
                 };
             };
@@ -15533,7 +15533,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RepositoryScanQueuedDTO"];
+                        "application/json": components["schemas"]["RepositoryScanQueuedDTO"];
                     };
                 };
                 /** @description Invalid request */
@@ -15542,7 +15542,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -15551,7 +15551,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -15560,7 +15560,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -15602,7 +15602,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RepositoryScanRunDTO"];
+                        "application/json": components["schemas"]["RepositoryScanRunDTO"];
                     };
                 };
                 /** @description Scan operation not found */
@@ -15611,7 +15611,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -15657,7 +15657,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RepositoryScanRunDTO"];
+                        "application/json": components["schemas"]["RepositoryScanRunDTO"];
                     };
                 };
                 /** @description Scan operation not found */
@@ -15666,7 +15666,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -15706,7 +15706,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.RepositoryScanRunDTO"];
+                        "application/json": components["schemas"]["RepositoryScanRunDTO"];
                     };
                 };
                 /** @description No scan run found */
@@ -15715,7 +15715,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -15751,7 +15751,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.StorageSupportBundleDTO"];
+                        "application/json": components["schemas"]["StorageSupportBundleDTO"];
                     };
                 };
             };
@@ -15790,7 +15790,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.StorageTargetsResponseDTO"];
+                        "application/json": components["schemas"]["StorageTargetsResponseDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -15799,7 +15799,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -15838,7 +15838,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.StorageViewResponseDTO"];
+                        "application/json": components["schemas"]["StorageViewResponseDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -15847,7 +15847,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -15856,7 +15856,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -15904,7 +15904,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ListUsersResponseDTO"];
+                        "application/json": components["schemas"]["ListUsersResponseDTO"];
                     };
                 };
                 /** @description Unauthorized */
@@ -15913,7 +15913,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -15922,7 +15922,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -15931,7 +15931,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -15974,7 +15974,7 @@ export interface paths {
             /** @description User update payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.AdminUpdateUserRequestDTO"];
+                    "application/json": components["schemas"]["AdminUpdateUserRequestDTO"];
                 };
             };
             responses: {
@@ -15984,7 +15984,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.UserDTO"];
+                        "application/json": components["schemas"]["UserDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -15993,7 +15993,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -16002,7 +16002,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -16011,7 +16011,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description User not found */
@@ -16020,7 +16020,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description User already exists */
@@ -16029,7 +16029,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -16038,7 +16038,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -16080,7 +16080,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.ResetAccessResponseDTO"];
+                        "application/json": components["schemas"]["ResetAccessResponseDTO"];
                     };
                 };
                 /** @description Invalid request */
@@ -16089,7 +16089,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -16098,7 +16098,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Forbidden */
@@ -16107,7 +16107,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description User not found */
@@ -16116,7 +16116,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -16125,7 +16125,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -16163,7 +16163,7 @@ export interface paths {
             /** @description Password change payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.ChangePasswordRequestDTO"];
+                    "application/json": components["schemas"]["ChangePasswordRequestDTO"];
                 };
             };
             responses: {
@@ -16173,7 +16173,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["api.SuccessResponse"];
+                        "application/json": components["schemas"]["SuccessResponse"];
                     };
                 };
                 /** @description Invalid request data */
@@ -16182,7 +16182,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Current password is incorrect */
@@ -16191,7 +16191,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -16200,7 +16200,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -16234,7 +16234,7 @@ export interface paths {
             /** @description Profile update payload */
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["dto.UpdateOwnProfileRequestDTO"];
+                    "application/json": components["schemas"]["UpdateOwnProfileRequestDTO"];
                 };
             };
             responses: {
@@ -16244,7 +16244,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["dto.UserDTO"];
+                        "application/json": components["schemas"]["UserDTO"];
                     };
                 };
                 /** @description Invalid request data */
@@ -16253,7 +16253,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -16262,7 +16262,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Internal server error */
@@ -16271,7 +16271,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["api.ProblemResponse"];
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
             };
@@ -16282,10 +16282,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        "api.ProblemResponse": components["schemas"]["api.AboutBlankProblem"] | components["schemas"]["api.AgentOperationFailedProblem"] | components["schemas"]["api.AssetMissingProblem"] | components["schemas"]["api.AssetOfflineProblem"] | components["schemas"]["api.AssetTrashedProblem"] | components["schemas"]["api.AuthAuthenticationRequiredProblem"] | components["schemas"]["api.AuthInvalidCredentialsProblem"] | components["schemas"]["api.AuthMfaInvalidProblem"] | components["schemas"]["api.AuthPasskeyUnavailableProblem"] | components["schemas"]["api.AuthPermissionDeniedProblem"] | components["schemas"]["api.AuthRateLimitedProblem"] | components["schemas"]["api.AuthSessionExpiredProblem"] | components["schemas"]["api.AuthUntrustedOriginProblem"] | components["schemas"]["api.BackupRestoreFailedProblem"] | components["schemas"]["api.BootstrapAppNotInitializedProblem"] | components["schemas"]["api.CloudImportFailedProblem"] | components["schemas"]["api.LumenImageSemanticAnalysisUnavailableProblem"] | components["schemas"]["api.MediaImageEmbeddingMissingProblem"] | components["schemas"]["api.MediaInvalidRequestProblem"] | components["schemas"]["api.RepositoryBusyProblem"] | components["schemas"]["api.RepositoryConflictProblem"] | components["schemas"]["api.RepositoryScanFailedProblem"] | components["schemas"]["api.RepositoryScanIncompleteProblem"] | components["schemas"]["api.RepositoryUnavailableProblem"] | components["schemas"]["api.ServiceUnavailableProblem"] | components["schemas"]["api.StorageActionUnavailableProblem"] | components["schemas"]["api.StorageAssessmentStaleProblem"] | components["schemas"]["api.StorageBusyProblem"] | components["schemas"]["api.StorageConfirmationRequiredProblem"] | components["schemas"]["api.StorageHostActionExpiredProblem"] | components["schemas"]["api.StorageHostActionFailedProblem"] | components["schemas"]["api.StorageIdentityMismatchProblem"] | components["schemas"]["api.StorageLayoutObstructedProblem"] | components["schemas"]["api.StorageMaterializationRequiredProblem"] | components["schemas"]["api.StorageNameCollisionProblem"] | components["schemas"]["api.StorageNotAMountedVolumeProblem"] | components["schemas"]["api.StorageObservationUnknownProblem"] | components["schemas"]["api.StorageOriginalOnlineProblem"] | components["schemas"]["api.StorageOwnershipUnavailableProblem"] | components["schemas"]["api.StoragePermissionDeniedProblem"] | components["schemas"]["api.StorageRecoveryRequiredProblem"] | components["schemas"]["api.StorageUnsupportedFilesystemProblem"] | components["schemas"]["api.StorageVolumeUnqualifiedProblem"] | components["schemas"]["api.UploadProcessingFailedProblem"];
-        "api.RepositoryCandidateProblemResponse": components["schemas"]["api.RepositoryConflictProblem"] | components["schemas"]["api.StorageConfirmationRequiredProblem"] | components["schemas"]["api.StorageAssessmentStaleProblem"] | components["schemas"]["api.StorageUnsupportedFilesystemProblem"] | components["schemas"]["api.StorageNotAMountedVolumeProblem"] | components["schemas"]["api.StorageObservationUnknownProblem"] | components["schemas"]["api.StoragePermissionDeniedProblem"] | components["schemas"]["api.StorageMaterializationRequiredProblem"] | components["schemas"]["api.StorageActionUnavailableProblem"] | components["schemas"]["api.StorageBusyProblem"] | components["schemas"]["api.StorageOwnershipUnavailableProblem"] | components["schemas"]["api.StorageIdentityMismatchProblem"] | components["schemas"]["api.StorageOriginalOnlineProblem"] | components["schemas"]["api.StorageVolumeUnqualifiedProblem"] | components["schemas"]["api.StorageNameCollisionProblem"];
-        "api.RepositoryCommandProblemResponse": components["schemas"]["api.StorageActionUnavailableProblem"] | components["schemas"]["api.StorageBusyProblem"] | components["schemas"]["api.StorageOwnershipUnavailableProblem"] | components["schemas"]["api.StorageIdentityMismatchProblem"] | components["schemas"]["api.StorageOriginalOnlineProblem"] | components["schemas"]["api.StorageVolumeUnqualifiedProblem"] | components["schemas"]["api.StorageNameCollisionProblem"];
-        "api.RepositoryConflictProblemResponse": {
+        ProblemResponse: components["schemas"]["AboutBlankProblem"] | components["schemas"]["AgentOperationFailedProblem"] | components["schemas"]["AssetMissingProblem"] | components["schemas"]["AssetOfflineProblem"] | components["schemas"]["AssetTrashedProblem"] | components["schemas"]["AuthAuthenticationRequiredProblem"] | components["schemas"]["AuthInvalidCredentialsProblem"] | components["schemas"]["AuthMfaInvalidProblem"] | components["schemas"]["AuthPasskeyUnavailableProblem"] | components["schemas"]["AuthPermissionDeniedProblem"] | components["schemas"]["AuthRateLimitedProblem"] | components["schemas"]["AuthSessionExpiredProblem"] | components["schemas"]["AuthUntrustedOriginProblem"] | components["schemas"]["BackupRestoreFailedProblem"] | components["schemas"]["BootstrapAppNotInitializedProblem"] | components["schemas"]["CloudImportFailedProblem"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblem"] | components["schemas"]["MediaImageEmbeddingMissingProblem"] | components["schemas"]["MediaInvalidRequestProblem"] | components["schemas"]["RepositoryBusyProblem"] | components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["RepositoryScanFailedProblem"] | components["schemas"]["RepositoryScanIncompleteProblem"] | components["schemas"]["RepositoryUnavailableProblem"] | components["schemas"]["ServiceUnavailableProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageHostActionExpiredProblem"] | components["schemas"]["StorageHostActionFailedProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageLayoutObstructedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageNameCollisionProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageRecoveryRequiredProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["UploadProcessingFailedProblem"];
+        RepositoryCandidateProblemResponse: components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["StorageNameCollisionProblem"];
+        RepositoryCommandProblemResponse: components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["StorageNameCollisionProblem"];
+        RepositoryConflictProblemResponse: {
             actions?: string[];
             conflict_type: string;
             /** Format: uri */
@@ -16299,12 +16299,12 @@ export interface components {
              */
             type: "https://lumilio.org/problems/repository/conflict";
         };
-        "api.RepositoryCreateProblemResponse": components["schemas"]["api.RepositoryConflictProblem"] | components["schemas"]["api.StorageConfirmationRequiredProblem"] | components["schemas"]["api.StorageAssessmentStaleProblem"] | components["schemas"]["api.StorageUnsupportedFilesystemProblem"] | components["schemas"]["api.StorageNotAMountedVolumeProblem"] | components["schemas"]["api.StorageObservationUnknownProblem"] | components["schemas"]["api.StoragePermissionDeniedProblem"] | components["schemas"]["api.StorageMaterializationRequiredProblem"];
-        "api.SuccessResponse": {
+        RepositoryCreateProblemResponse: components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"];
+        SuccessResponse: {
             /** @example Operation completed successfully */
             message?: string;
         };
-        "core.EffectReceipt": {
+        EffectReceipt: {
             album_id?: number;
             already_committed?: boolean;
             count?: number;
@@ -16315,8 +16315,8 @@ export interface components {
             tool_name?: string;
         };
         /** @enum {string} */
-        "dbtypes.AssetType": "PHOTO" | "VIDEO" | "AUDIO";
-        "dbtypes.AudioSpecificMetadata": {
+        AssetType: "PHOTO" | "VIDEO" | "AUDIO";
+        AudioSpecificMetadata: {
             /** @example Album Title */
             album?: string;
             /** @example John Doe */
@@ -16357,7 +16357,7 @@ export interface components {
             /** @example 2023 */
             year?: number;
         };
-        "dbtypes.PhotoSpecificMetadata": {
+        PhotoSpecificMetadata: {
             camera_make?: string;
             camera_model?: string;
             content_identifier?: string;
@@ -16370,13 +16370,13 @@ export interface components {
             iso_speed?: number;
             lens_model?: string;
         };
-        "dbtypes.SpeciesPredictionMeta": {
+        SpeciesPredictionMeta: {
             /** @description 物种标签 */
             label?: string;
             /** @description 置信度分数 */
             score?: number;
         };
-        "dbtypes.VideoSpecificMetadata": {
+        VideoSpecificMetadata: {
             /** @example 1000000 */
             bitrate?: number;
             /** @example Canon */
@@ -16391,14 +16391,14 @@ export interface components {
             /** @example 30 */
             frame_rate?: number;
         };
-        "dto.AddAssetTagRequestDTO": {
+        AddAssetTagRequestDTO: {
             /** @example vacation */
             tag_name: string;
         };
-        "dto.AddAssetToAlbumRequestDTO": {
+        AddAssetToAlbumRequestDTO: {
             position?: number;
         };
-        "dto.AdminUpdateUserRequestDTO": {
+        AdminUpdateUserRequestDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             avatar_asset_id?: string;
             /** @example Alex Chen */
@@ -16413,7 +16413,7 @@ export interface components {
             /** @example alex */
             username?: string;
         };
-        "dto.AdmissionDecisionDTO": {
+        AdmissionDecisionDTO: {
             /** @example true */
             allowed?: boolean;
             /**
@@ -16424,7 +16424,7 @@ export interface components {
              */
             reasons?: string[];
         };
-        "dto.AdoptPrimaryRepositoryRequestDTO": {
+        AdoptPrimaryRepositoryRequestDTO: {
             /**
              * @example [
              *       "removable_storage"
@@ -16436,7 +16436,7 @@ export interface components {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             expected_repository_id: string;
         };
-        "dto.AdoptPrimaryRepositoryResponseDTO": {
+        AdoptPrimaryRepositoryResponseDTO: {
             acknowledged_risks?: string[];
             /**
              * @example [
@@ -16444,7 +16444,7 @@ export interface components {
              *     ]
              */
             layout_repaired?: string[];
-            recovery?: components["schemas"]["dto.SetupPrimaryRecoveryDTO"];
+            recovery?: components["schemas"]["SetupPrimaryRecoveryDTO"];
             /**
              * @description RecoveryReceiptID names the adopt receipt; empty when the tree carried
              *     no private state.
@@ -16452,39 +16452,39 @@ export interface components {
              */
             recovery_receipt_id?: string;
             replayed?: boolean;
-            repository?: components["schemas"]["dto.RepositoryDTO"];
+            repository?: components["schemas"]["RepositoryDTO"];
         };
-        "dto.AgentDateRangeDTO": {
+        AgentDateRangeDTO: {
             from?: string;
             to?: string;
         };
-        "dto.AgentFacetBucket": {
+        AgentFacetBucket: {
             /** @example 2025-04 */
             bucket?: string;
             /** @example 12 */
             count?: number;
         };
-        "dto.AgentMusicRefDTO": {
+        AgentMusicRefDTO: {
             total?: number;
-            tracks?: components["schemas"]["dto.MusicTrackDTO"][];
+            tracks?: components["schemas"]["MusicTrackDTO"][];
             truncated?: boolean;
         };
-        "dto.AgentNameCountDTO": {
+        AgentNameCountDTO: {
             /** @example 42 */
             count?: number;
             /** @example Kyoto */
             name?: string;
         };
-        "dto.AgentPinDTO": {
+        AgentPinDTO: {
             /** @example 24 */
             count?: number;
             created_at?: string;
-            facets?: components["schemas"]["dto.AgentRefFacetsDTO"];
+            facets?: components["schemas"]["AgentRefFacetsDTO"];
             fallback_reason?: string;
             /** @enum {string} */
             hydration_source?: "live_replay" | "frozen_snapshot" | "frozen_fallback";
             last_successful_refresh_at?: string;
-            layout?: components["schemas"]["dto.AgentPinLayoutDTO"];
+            layout?: components["schemas"]["AgentPinLayoutDTO"];
             /**
              * @example frozen
              * @enum {string}
@@ -16499,7 +16499,7 @@ export interface components {
             /** @example cover_card */
             widget?: string;
         };
-        "dto.AgentPinLayoutDTO": {
+        AgentPinLayoutDTO: {
             /** @example 4 */
             h?: number;
             /** @example 4 */
@@ -16509,14 +16509,14 @@ export interface components {
             /** @example 0 */
             y?: number;
         };
-        "dto.AgentPinLayoutItemDTO": {
+        AgentPinLayoutItemDTO: {
             h?: number;
             pin_id: string;
             w?: number;
             x?: number;
             y?: number;
         };
-        "dto.AgentQualityStatsDTO": {
+        AgentQualityStatsDTO: {
             /** @example 5.1 */
             p25?: number;
             /** @example 5.7 */
@@ -16530,45 +16530,45 @@ export interface components {
             /** @example 2 */
             unscored?: number;
         };
-        "dto.AgentRefAssetsDTO": {
-            assets?: components["schemas"]["dto.AssetDTO"][];
-            pagination?: components["schemas"]["dto.PaginationDTO"];
+        AgentRefAssetsDTO: {
+            assets?: components["schemas"]["AssetDTO"][];
+            pagination?: components["schemas"]["PaginationDTO"];
             /** @example 97 */
             total?: number;
         };
-        "dto.AgentRefDTO": {
+        AgentRefDTO: {
             /** @example 97 */
             count?: number;
             created_at?: string;
-            facets?: components["schemas"]["dto.AgentRefFacetsDTO"];
+            facets?: components["schemas"]["AgentRefFacetsDTO"];
             /** @example combine */
             op?: string;
             /** @example r3_kyoto */
             ref_id?: string;
             truncated?: boolean;
         };
-        "dto.AgentRefFacetsDTO": {
-            cameras?: components["schemas"]["dto.AgentNameCountDTO"][];
+        AgentRefFacetsDTO: {
+            cameras?: components["schemas"]["AgentNameCountDTO"][];
             count?: number;
-            date_range?: components["schemas"]["dto.AgentDateRangeDTO"];
-            focal_lengths?: components["schemas"]["dto.AgentNameCountDTO"][];
-            histogram?: components["schemas"]["dto.AgentFacetBucket"][];
+            date_range?: components["schemas"]["AgentDateRangeDTO"];
+            focal_lengths?: components["schemas"]["AgentNameCountDTO"][];
+            histogram?: components["schemas"]["AgentFacetBucket"][];
             /**
              * @example day
              * @enum {string}
              */
             histogram_granularity?: "hour" | "day" | "month" | "year";
-            lenses?: components["schemas"]["dto.AgentNameCountDTO"][];
+            lenses?: components["schemas"]["AgentNameCountDTO"][];
             liked_count?: number;
-            quality?: components["schemas"]["dto.AgentQualityStatsDTO"];
+            quality?: components["schemas"]["AgentQualityStatsDTO"];
             rating_dist?: number[];
-            top_people?: components["schemas"]["dto.AgentNameCountDTO"][];
-            top_places?: components["schemas"]["dto.AgentNameCountDTO"][];
+            top_people?: components["schemas"]["AgentNameCountDTO"][];
+            top_places?: components["schemas"]["AgentNameCountDTO"][];
             types?: {
                 [key: string]: number;
             };
         };
-        "dto.AlbumAssetDTO": {
+        AlbumAssetDTO: {
             added_time?: string;
             asset_id?: string;
             capture_offset_minutes?: number;
@@ -16592,21 +16592,21 @@ export interface components {
             owner_id?: number;
             position?: number;
             rating?: number;
-            species_predictions?: components["schemas"]["dbtypes.SpeciesPredictionMeta"][];
-            specific_metadata?: components["schemas"]["dbtypes.PhotoSpecificMetadata"] | components["schemas"]["dbtypes.VideoSpecificMetadata"] | components["schemas"]["dbtypes.AudioSpecificMetadata"];
-            stack?: components["schemas"]["dto.StackPreviewDTO"];
+            species_predictions?: components["schemas"]["SpeciesPredictionMeta"][];
+            specific_metadata?: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
+            stack?: components["schemas"]["StackPreviewDTO"];
             status?: number[];
             taken_time?: string;
             type?: string;
             upload_time?: string;
             width?: number;
         };
-        "dto.AlbumAssetsResponseDTO": {
+        AlbumAssetsResponseDTO: {
             album_id?: number;
-            assets?: components["schemas"]["dto.AlbumAssetDTO"][];
+            assets?: components["schemas"]["AlbumAssetDTO"][];
             count?: number;
         };
-        "dto.AssetAlbumDTO": {
+        AssetAlbumDTO: {
             added_time?: string;
             album_id?: number;
             album_name?: string;
@@ -16620,18 +16620,18 @@ export interface components {
             updated_at?: string;
             user_id?: number;
         };
-        "dto.AssetAlbumRefDTO": {
+        AssetAlbumRefDTO: {
             added_time?: string;
             album_id?: number;
             album_name?: string;
             position?: number;
         };
-        "dto.AssetAlbumsResponseDTO": {
-            albums?: components["schemas"]["dto.AssetAlbumDTO"][];
+        AssetAlbumsResponseDTO: {
+            albums?: components["schemas"]["AssetAlbumDTO"][];
             asset_id?: string;
             count?: number;
         };
-        "dto.AssetDTO": {
+        AssetDTO: {
             asset_id?: string;
             capture_offset_minutes?: number;
             content_id?: string;
@@ -16653,29 +16653,29 @@ export interface components {
             original_filename?: string;
             owner_id?: number;
             rating?: number;
-            species_predictions?: components["schemas"]["dbtypes.SpeciesPredictionMeta"][];
-            specific_metadata?: components["schemas"]["dbtypes.PhotoSpecificMetadata"] | components["schemas"]["dbtypes.VideoSpecificMetadata"] | components["schemas"]["dbtypes.AudioSpecificMetadata"];
-            stack?: components["schemas"]["dto.StackPreviewDTO"];
+            species_predictions?: components["schemas"]["SpeciesPredictionMeta"][];
+            specific_metadata?: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
+            stack?: components["schemas"]["StackPreviewDTO"];
             status?: number[];
             taken_time?: string;
             type?: string;
             upload_time?: string;
             width?: number;
         };
-        "dto.AssetDeleteImpactDTO": {
+        AssetDeleteImpactDTO: {
             assets?: number;
             bytes?: number;
             files?: number;
-            repositories?: components["schemas"]["dto.AssetImpactRepositoryDTO"][];
+            repositories?: components["schemas"]["AssetImpactRepositoryDTO"][];
             retention_days?: number;
         };
-        "dto.AssetDetailDTO": {
-            albums?: components["schemas"]["dto.AssetAlbumRefDTO"][];
+        AssetDetailDTO: {
+            albums?: components["schemas"]["AssetAlbumRefDTO"][];
             asset_id?: string;
             capture_offset_minutes?: number;
             content_id?: string;
             duration?: number;
-            face_result?: components["schemas"]["dto.AssetFaceResultDTO"];
+            face_result?: components["schemas"]["AssetFaceResultDTO"];
             file_size?: number;
             gps_latitude?: number;
             gps_longitude?: number;
@@ -16690,26 +16690,26 @@ export interface components {
             lifecycle_state?: "active" | "missing" | "trashed";
             liked?: boolean;
             mime_type?: string;
-            ocr_result?: components["schemas"]["dto.AssetOCRResultDTO"];
+            ocr_result?: components["schemas"]["AssetOCRResultDTO"];
             original_filename?: string;
             owner_id?: number;
             rating?: number;
-            species_predictions?: components["schemas"]["dbtypes.SpeciesPredictionMeta"][];
-            specific_metadata?: components["schemas"]["dbtypes.PhotoSpecificMetadata"] | components["schemas"]["dbtypes.VideoSpecificMetadata"] | components["schemas"]["dbtypes.AudioSpecificMetadata"];
-            stack?: components["schemas"]["dto.StackPreviewDTO"];
+            species_predictions?: components["schemas"]["SpeciesPredictionMeta"][];
+            specific_metadata?: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
+            stack?: components["schemas"]["StackPreviewDTO"];
             status?: number[];
-            tags?: components["schemas"]["dto.AssetTagDTO"][];
+            tags?: components["schemas"]["AssetTagDTO"][];
             taken_time?: string;
-            thumbnails?: components["schemas"]["dto.AssetThumbnailDTO"][];
+            thumbnails?: components["schemas"]["AssetThumbnailDTO"][];
             type?: string;
             upload_time?: string;
             width?: number;
         };
-        "dto.AssetExifResponseDTO": {
+        AssetExifResponseDTO: {
             asset_id?: string;
             exif_raw?: Record<string, never>;
         };
-        "dto.AssetFaceItemDTO": {
+        AssetFaceItemDTO: {
             age_group?: string;
             bounding_box?: Record<string, never>;
             cluster_id?: number;
@@ -16722,24 +16722,24 @@ export interface components {
             id?: number;
             is_primary?: boolean;
         };
-        "dto.AssetFaceResultDTO": {
+        AssetFaceResultDTO: {
             created_at?: string;
-            faces?: components["schemas"]["dto.AssetFaceItemDTO"][];
+            faces?: components["schemas"]["AssetFaceItemDTO"][];
             model_id?: string;
             processing_time_ms?: number;
             total_faces?: number;
             updated_at?: string;
         };
         /** @description Unified filter options */
-        "dto.AssetFilterDTO": {
+        AssetFilterDTO: {
             /** @example 123 */
             album_id?: number;
             /** @example Canon EOS R5 */
             camera_model?: string;
-            date?: components["schemas"]["dto.DateRangeDTO"];
+            date?: components["schemas"]["DateRangeDTO"];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             event_id?: string;
-            filename?: components["schemas"]["dto.FilenameFilterDTO"];
+            filename?: components["schemas"]["FilenameFilterDTO"];
             /** @example inbox/2026/05 */
             folder_path?: string;
             /**
@@ -16758,8 +16758,8 @@ export interface components {
             lifecycle_state?: "active" | "missing" | "trashed";
             /** @example true */
             liked?: boolean;
-            location?: components["schemas"]["dto.LocationBBoxDTO"];
-            media_item?: components["schemas"]["dto.MediaItemFilterDTO"];
+            location?: components["schemas"]["LocationBBoxDTO"];
+            media_item?: components["schemas"]["MediaItemFilterDTO"];
             /** @example 123 */
             owner_id?: number;
             /** @example 42 */
@@ -16768,7 +16768,7 @@ export interface components {
             rating?: number;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
-            stack?: components["schemas"]["dto.StackFilterDTO"];
+            stack?: components["schemas"]["StackFilterDTO"];
             /** @example document */
             tag_name?: string;
             tag_names?: string[];
@@ -16788,11 +16788,11 @@ export interface components {
              */
             types?: string[];
         };
-        "dto.AssetImpactRepositoryDTO": {
+        AssetImpactRepositoryDTO: {
             id?: string;
             name?: string;
         };
-        "dto.AssetIndexingRebuildStatusDTO": {
+        AssetIndexingRebuildStatusDTO: {
             /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
             receipt_id?: string;
             /**
@@ -16803,23 +16803,23 @@ export interface components {
             /** @example attempts_exhausted */
             terminal_error?: string;
         };
-        "dto.AssetIndexingStatsResponseDTO": {
+        AssetIndexingStatsResponseDTO: {
             /** @example 2400 */
             photo_total?: number;
             /** @example 1 */
             reindex_jobs?: number;
-            tasks?: components["schemas"]["dto.AssetIndexingTaskSetStatsDTO"];
+            tasks?: components["schemas"]["AssetIndexingTaskSetStatsDTO"];
             /** @example 120 */
             video_total?: number;
         };
-        "dto.AssetIndexingTaskSetStatsDTO": {
-            bioclip?: components["schemas"]["dto.AssetIndexingTaskStatsDTO"];
-            face?: components["schemas"]["dto.AssetIndexingTaskStatsDTO"];
-            ocr?: components["schemas"]["dto.AssetIndexingTaskStatsDTO"];
-            semantic?: components["schemas"]["dto.AssetIndexingTaskStatsDTO"];
-            video_semantic?: components["schemas"]["dto.AssetIndexingTaskStatsDTO"];
+        AssetIndexingTaskSetStatsDTO: {
+            bioclip?: components["schemas"]["AssetIndexingTaskStatsDTO"];
+            face?: components["schemas"]["AssetIndexingTaskStatsDTO"];
+            ocr?: components["schemas"]["AssetIndexingTaskStatsDTO"];
+            semantic?: components["schemas"]["AssetIndexingTaskStatsDTO"];
+            video_semantic?: components["schemas"]["AssetIndexingTaskStatsDTO"];
         };
-        "dto.AssetIndexingTaskStatsDTO": {
+        AssetIndexingTaskStatsDTO: {
             /** @example 1200 */
             indexed_count?: number;
             /** @example 12 */
@@ -16827,15 +16827,15 @@ export interface components {
             /** @example 2400 */
             total_count?: number;
         };
-        "dto.AssetLifecycleResultDTO": {
+        AssetLifecycleResultDTO: {
             assets?: number;
             bytes?: number;
             entries?: number;
             files?: number;
-            renamed?: components["schemas"]["dto.AssetRestoredPathDTO"][];
+            renamed?: components["schemas"]["AssetRestoredPathDTO"][];
         };
-        "dto.AssetListResponseDTO": {
-            assets?: components["schemas"]["dto.AssetDTO"][];
+        AssetListResponseDTO: {
+            assets?: components["schemas"]["AssetDTO"][];
             /** @example 20 */
             limit?: number;
             /** @example 0 */
@@ -16843,7 +16843,7 @@ export interface components {
             /** @example 150 */
             total?: number;
         };
-        "dto.AssetMapPointDTO": {
+        AssetMapPointDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             asset_id?: string;
             /** @example 37.7749 */
@@ -16857,24 +16857,24 @@ export interface components {
             /** @example 2026-02-10T12:00:00Z */
             upload_time?: string;
         };
-        "dto.AssetMapPointListResponseDTO": {
+        AssetMapPointListResponseDTO: {
             /** @example 1000 */
             limit?: number;
             /** @example 0 */
             offset?: number;
-            points?: components["schemas"]["dto.AssetMapPointDTO"][];
+            points?: components["schemas"]["AssetMapPointDTO"][];
             /** @example 1500 */
             total?: number;
         };
-        "dto.AssetOCRResultDTO": {
+        AssetOCRResultDTO: {
             created_at?: string;
             model_id?: string;
             processing_time_ms?: number;
-            text_items?: components["schemas"]["dto.AssetOCRTextItemDTO"][];
+            text_items?: components["schemas"]["AssetOCRTextItemDTO"][];
             total_count?: number;
             updated_at?: string;
         };
-        "dto.AssetOCRTextItemDTO": {
+        AssetOCRTextItemDTO: {
             area_pixels?: number;
             bounding_box?: Record<string, never>;
             confidence?: number;
@@ -16882,14 +16882,14 @@ export interface components {
             text_content?: string;
             text_length?: number;
         };
-        "dto.AssetPurgeRequestDTO": {
+        AssetPurgeRequestDTO: {
             asset_ids?: string[];
             confirm: boolean;
             repository_id?: string;
         };
-        "dto.AssetQueryRequestDTO": {
-            filter?: components["schemas"]["dto.AssetFilterDTO"];
-            pagination?: components["schemas"]["dto.PaginationDTO"];
+        AssetQueryRequestDTO: {
+            filter?: components["schemas"]["AssetFilterDTO"];
+            pagination?: components["schemas"]["PaginationDTO"];
             /**
              * @description Search keyword (optional)
              * @example sunset photo
@@ -16914,26 +16914,26 @@ export interface components {
             /** @example America/New_York */
             viewer_timezone?: string;
         };
-        "dto.AssetRestoredPathDTO": {
+        AssetRestoredPathDTO: {
             asset_id?: string;
             original_path?: string;
             restored_path?: string;
         };
-        "dto.AssetRetentionAcceptedDTO": {
+        AssetRetentionAcceptedDTO: {
             /** @example 3 */
             entries?: number;
         };
-        "dto.AssetSelectionDTO": {
+        AssetSelectionDTO: {
             asset_ids: string[];
         };
-        "dto.AssetSidecarResponseDTO": {
+        AssetSidecarResponseDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             asset_id?: string;
             /** @example true */
             exists?: boolean;
-            sidecar?: components["schemas"]["dto.LumilioSidecarV1DTO"];
+            sidecar?: components["schemas"]["LumilioSidecarV1DTO"];
         };
-        "dto.AssetTagDTO": {
+        AssetTagDTO: {
             confidence?: number;
             /**
              * @description Source identifies who created the tag link, e.g. "manual" for
@@ -16944,23 +16944,23 @@ export interface components {
             tag_id?: number;
             tag_name?: string;
         };
-        "dto.AssetTagsResponseDTO": {
-            tags?: components["schemas"]["dto.AssetTagDTO"][];
+        AssetTagsResponseDTO: {
+            tags?: components["schemas"]["AssetTagDTO"][];
         };
-        "dto.AssetThumbnailDTO": {
+        AssetThumbnailDTO: {
             mime_type?: string;
             size?: string;
             thumbnail_id?: number;
         };
-        "dto.AssetTrashHoldsDTO": {
+        AssetTrashHoldsDTO: {
             asset_ids?: string[];
             /** @example 3 */
             count?: number;
         };
-        "dto.AssetTypesResponseDTO": {
-            types?: components["schemas"]["dbtypes.AssetType"][];
+        AssetTypesResponseDTO: {
+            types?: components["schemas"]["AssetType"][];
         };
-        "dto.AuthResponseDTO": {
+        AuthResponseDTO: {
             bootstrap_admin?: boolean;
             csrfToken?: string;
             expiresAt?: string;
@@ -16970,13 +16970,13 @@ export interface components {
             requires_mfa?: boolean;
             requires_password_change?: boolean;
             token?: string;
-            user?: components["schemas"]["dto.UserDTO"];
+            user?: components["schemas"]["UserDTO"];
         };
-        "dto.AutoDetectStacksResponseDTO": {
+        AutoDetectStacksResponseDTO: {
             repository_id?: string;
             stacks_created?: number;
         };
-        "dto.BackupEntryDTO": {
+        BackupEntryDTO: {
             /** @example 1.2.3 */
             app_version?: string;
             created_at?: string;
@@ -16988,51 +16988,51 @@ export interface components {
             /** @example 3.50.4 */
             sqlite_version?: string;
         };
-        "dto.BackupListDTO": {
-            backups?: components["schemas"]["dto.BackupEntryDTO"][];
+        BackupListDTO: {
+            backups?: components["schemas"]["BackupEntryDTO"][];
         };
-        "dto.BackupSettingsDTO": {
+        BackupSettingsDTO: {
             enabled?: boolean;
             /** @example 24 */
             interval_hours?: number;
             /** @example 14 */
             keep_last?: number;
         };
-        "dto.BatchUploadResponseDTO": {
-            results?: components["schemas"]["dto.BatchUploadResultDTO"][];
+        BatchUploadResponseDTO: {
+            results?: components["schemas"]["BatchUploadResultDTO"][];
         };
-        "dto.BatchUploadResultDTO": {
+        BatchUploadResultDTO: {
             content_hash?: string;
             file_name?: string;
             message?: string;
-            problem?: components["schemas"]["api.ProblemReference"];
+            problem?: components["schemas"]["ProblemReference"];
             receipt_id?: string;
             session_id?: string;
             size?: number;
             status?: string;
             success?: boolean;
         };
-        "dto.BindRepositoryCloudSourceRequest": {
+        BindRepositoryCloudSourceRequest: {
             credential_id: string;
             remote_scope?: {
                 [key: string]: string;
             };
         };
-        "dto.BrowseItemDTO": {
+        BrowseItemDTO: {
             /** @example 12500 */
             best_ts_ms?: number;
             /** @example media:550e8400-e29b-41d4-a716-446655440000 */
             id?: string;
-            media_item?: components["schemas"]["dto.BrowseMediaItemDTO"];
-            stack?: components["schemas"]["dto.BrowseStackDTO"];
+            media_item?: components["schemas"]["BrowseMediaItemDTO"];
+            stack?: components["schemas"]["BrowseStackDTO"];
             /**
              * @example media_item
              * @enum {string}
              */
             type?: "media_item" | "stack";
         };
-        "dto.BrowseMediaItemDTO": {
-            composition?: components["schemas"]["dto.MediaCompositionDTO"];
+        BrowseMediaItemDTO: {
+            composition?: components["schemas"]["MediaCompositionDTO"];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             media_item_id?: string;
             /**
@@ -17040,13 +17040,13 @@ export interface components {
              * @enum {string}
              */
             media_kind?: "photo" | "video" | "audio";
-            primary_asset?: components["schemas"]["dto.AssetDTO"];
-            stack?: components["schemas"]["dto.StackPreviewDTO"];
+            primary_asset?: components["schemas"]["AssetDTO"];
+            stack?: components["schemas"]["StackPreviewDTO"];
         };
-        "dto.BrowseStackDTO": {
-            cover?: components["schemas"]["dto.BrowseMediaItemDTO"];
-            matched_members?: components["schemas"]["dto.BrowseStackMemberDTO"][];
-            members?: components["schemas"]["dto.BrowseStackMemberDTO"][];
+        BrowseStackDTO: {
+            cover?: components["schemas"]["BrowseMediaItemDTO"];
+            matched_members?: components["schemas"]["BrowseStackMemberDTO"][];
+            members?: components["schemas"]["BrowseStackMemberDTO"][];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             stack_id?: string;
             /**
@@ -17055,13 +17055,13 @@ export interface components {
              */
             stack_kind?: "burst" | "manual";
         };
-        "dto.BrowseStackMemberDTO": {
+        BrowseStackMemberDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             media_item_id?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440001 */
             primary_asset_id?: string;
         };
-        "dto.BrowserCapabilitiesDTO": {
+        BrowserCapabilitiesDTO: {
             /** @example http://192.168.1.20:6680 */
             current_origin?: string;
             /** @example true */
@@ -17071,35 +17071,35 @@ export interface components {
             /** @enum {string} */
             passkey_unavailable_reason?: "disabled" | "secure_origin_required" | "domain_required" | "invalid_request_origin";
         };
-        "dto.CSRFTokenDTO": {
+        CSRFTokenDTO: {
             csrfToken?: string;
         };
-        "dto.CapabilitiesResponseDTO": {
-            llm?: components["schemas"]["dto.LLMCapabilitiesDTO"];
-            ml?: components["schemas"]["dto.MLCapabilitiesDTO"];
+        CapabilitiesResponseDTO: {
+            llm?: components["schemas"]["LLMCapabilitiesDTO"];
+            ml?: components["schemas"]["MLCapabilitiesDTO"];
         };
-        "dto.ChangePasswordRequestDTO": {
+        ChangePasswordRequestDTO: {
             current_password: string;
             new_password: string;
         };
-        "dto.ClassifierPreviewMatchDTO": {
+        ClassifierPreviewMatchDTO: {
             asset_id?: string;
             score?: number;
         };
-        "dto.ClassifierPreviewRequestDTO": {
+        ClassifierPreviewRequestDTO: {
             limit?: number;
             negative_prompts?: string[];
             positive_prompts: string[];
             threshold?: number;
         };
-        "dto.ClassifierPreviewResponseDTO": {
+        ClassifierPreviewResponseDTO: {
             count?: number;
-            matches?: components["schemas"]["dto.ClassifierPreviewMatchDTO"][];
+            matches?: components["schemas"]["ClassifierPreviewMatchDTO"][];
         };
-        "dto.CloudAuthChallengeDTO": {
+        CloudAuthChallengeDTO: {
             /** @example cloudProvider.icloud.challenge.sms.description */
             description?: string;
-            fields?: components["schemas"]["dto.CloudProviderFieldDTO"][];
+            fields?: components["schemas"]["CloudProviderFieldDTO"][];
             params?: {
                 [key: string]: string;
             };
@@ -17108,7 +17108,7 @@ export interface components {
             /** @example verification_code */
             type?: string;
         };
-        "dto.CloudCredentialDTO": {
+        CloudCredentialDTO: {
             created_at?: string;
             /** @example Personal cloud account */
             display_name?: string;
@@ -17129,7 +17129,7 @@ export interface components {
             status?: string;
             updated_at?: string;
         };
-        "dto.CloudImportRunDTO": {
+        CloudImportRunDTO: {
             created_at?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             credential_id?: string;
@@ -17144,7 +17144,7 @@ export interface components {
             imported_count?: number;
             /** @example 123 */
             owner_id?: number;
-            problem?: components["schemas"]["api.ProblemReference"];
+            problem?: components["schemas"]["ProblemReference"];
             /** @example icloud */
             provider?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
@@ -17158,11 +17158,11 @@ export interface components {
             total_seen?: number;
             updated_at?: string;
         };
-        "dto.CloudProviderDTO": {
-            challenge_fields?: components["schemas"]["dto.CloudProviderFieldDTO"][];
+        CloudProviderDTO: {
+            challenge_fields?: components["schemas"]["CloudProviderFieldDTO"][];
             /** @example cloudProvider.icloud.description */
             description?: string;
-            form_fields?: components["schemas"]["dto.CloudProviderFieldDTO"][];
+            form_fields?: components["schemas"]["CloudProviderFieldDTO"][];
             /** @example icloud */
             id?: string;
             security_note?: string;
@@ -17171,7 +17171,7 @@ export interface components {
             /** @example cloudProvider.icloud.title */
             title?: string;
         };
-        "dto.CloudProviderFieldDTO": {
+        CloudProviderFieldDTO: {
             /** @example username */
             autocomplete?: string;
             help_text?: string;
@@ -17179,7 +17179,7 @@ export interface components {
             label?: string;
             /** @example username */
             name?: string;
-            options?: components["schemas"]["dto.Option"][];
+            options?: components["schemas"]["Option"][];
             /** @example you@example.com */
             placeholder?: string;
             /** @example true */
@@ -17187,12 +17187,12 @@ export interface components {
             /** @example email */
             type?: string;
         };
-        "dto.CompleteRequiredPasswordChangeRequestDTO": {
+        CompleteRequiredPasswordChangeRequestDTO: {
             new_password: string;
             password_change_token: string;
         };
-        "dto.CreateAgentPinRequest": {
-            layout?: components["schemas"]["dto.AgentPinLayoutDTO"];
+        CreateAgentPinRequest: {
+            layout?: components["schemas"]["AgentPinLayoutDTO"];
             /** @enum {string} */
             mode?: "frozen" | "live";
             ref_id: string;
@@ -17201,14 +17201,14 @@ export interface components {
             /** @example cover_card */
             widget?: string;
         };
-        "dto.CreateAlbumRequestDTO": {
+        CreateAlbumRequestDTO: {
             album_name: string;
             /** @enum {string} */
             album_type?: "default" | "bio";
             cover_asset_id?: string;
             description?: string;
         };
-        "dto.CreateCloudCredentialRequest": {
+        CreateCloudCredentialRequest: {
             /** @example Personal cloud account */
             display_name?: string;
             inputs: {
@@ -17217,13 +17217,13 @@ export interface components {
             /** @example icloud */
             provider: string;
         };
-        "dto.CreateCloudCredentialResponse": {
+        CreateCloudCredentialResponse: {
             /** @example connected */
             auth_status?: string;
-            challenge?: components["schemas"]["dto.CloudAuthChallengeDTO"];
-            credential?: components["schemas"]["dto.CloudCredentialDTO"];
+            challenge?: components["schemas"]["CloudAuthChallengeDTO"];
+            credential?: components["schemas"]["CloudCredentialDTO"];
         };
-        "dto.CreateHostActionRequestDTO": {
+        CreateHostActionRequestDTO: {
             /** @example 0 */
             expected_version?: number;
             /** @example 600 */
@@ -17244,7 +17244,7 @@ export interface components {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             storage_location_id?: string;
         };
-        "dto.CreateManualStackRequestDTO": {
+        CreateManualStackRequestDTO: {
             /**
              * @example [
              *       "550e8400-e29b-41d4-a716-446655440000",
@@ -17253,7 +17253,7 @@ export interface components {
              */
             asset_ids?: string[];
         };
-        "dto.CreateRepositoryRequestDTO": {
+        CreateRepositoryRequestDTO: {
             /**
              * @description AcknowledgedRisks lists every risk code the administrator acknowledged
              *     against AssessmentToken. All risks the assessment reported must appear.
@@ -17300,7 +17300,7 @@ export interface components {
              */
             storage_strategy?: "date" | "flat" | "cas";
         };
-        "dto.CreateRepositoryResponseDTO": {
+        CreateRepositoryResponseDTO: {
             /**
              * @description AcknowledgedRisks are the risk codes the administrator acknowledged for
              *     this placement; empty when the target carried none.
@@ -17309,9 +17309,9 @@ export interface components {
              *     ]
              */
             acknowledged_risks?: string[];
-            repository?: components["schemas"]["dto.RepositoryDTO"];
+            repository?: components["schemas"]["RepositoryDTO"];
         };
-        "dto.CreateShareLinkRequestDTO": {
+        CreateShareLinkRequestDTO: {
             allow_download?: boolean;
             asset_ids?: string[];
             description?: string;
@@ -17323,7 +17323,7 @@ export interface components {
             source_ref?: string;
             title: string;
         };
-        "dto.CreateShareLinkResponseDTO": {
+        CreateShareLinkResponseDTO: {
             allow_download?: boolean;
             asset_count?: number;
             created_at?: string;
@@ -17345,7 +17345,7 @@ export interface components {
             updated_at?: string;
             view_count?: number;
         };
-        "dto.CreateUploadSessionRequestDTO": {
+        CreateUploadSessionRequestDTO: {
             client_fingerprint?: string;
             content_type?: string;
             filename: string;
@@ -17354,20 +17354,20 @@ export interface components {
             total_chunks: number;
             total_size: number;
         };
-        "dto.DateRangeDTO": {
+        DateRangeDTO: {
             from?: string;
             to?: string;
         };
-        "dto.DetachRepositoryResponseDTO": {
+        DetachRepositoryResponseDTO: {
             /** @example true */
             files_preserved?: boolean;
-            operation?: components["schemas"]["dto.LifecycleReceiptDTO"];
+            operation?: components["schemas"]["LifecycleReceiptDTO"];
         };
-        "dto.DetectDuplicatesRequestDTO": {
+        DetectDuplicatesRequestDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id: string;
         };
-        "dto.DetectDuplicatesResponseDTO": {
+        DetectDuplicatesResponseDTO: {
             /** @example 18 */
             assets_affected?: number;
             /** @example 4 */
@@ -17381,10 +17381,10 @@ export interface components {
             /** @example 2 */
             phash_groups?: number;
         };
-        "dto.DisableTOTPRequestDTO": {
+        DisableTOTPRequestDTO: {
             security_token: string;
         };
-        "dto.DownloadAssetsRequestDTO": {
+        DownloadAssetsRequestDTO: {
             /**
              * @example [
              *       "550e8400-e29b-41d4-a716-446655440000",
@@ -17393,8 +17393,8 @@ export interface components {
              */
             asset_ids: string[];
         };
-        "dto.DuplicateAssetDTO": {
-            asset?: components["schemas"]["dto.AssetDTO"];
+        DuplicateAssetDTO: {
+            asset?: components["schemas"]["AssetDTO"];
             /** @example 6291456 */
             file_size?: number;
             /**
@@ -17403,7 +17403,7 @@ export interface components {
              */
             role?: "keeper" | "duplicate" | "candidate";
         };
-        "dto.DuplicateEdgeDTO": {
+        DuplicateEdgeDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             asset_id_a?: string;
             /** @example 660e8400-e29b-41d4-a716-446655440001 */
@@ -17418,15 +17418,15 @@ export interface components {
              */
             method?: "exact" | "phash";
         };
-        "dto.DuplicateGroupDTO": {
+        DuplicateGroupDTO: {
             /** @example 3 */
             asset_count?: number;
-            assets?: components["schemas"]["dto.DuplicateAssetDTO"][];
+            assets?: components["schemas"]["DuplicateAssetDTO"][];
             /** @example 2026-05-12T08:23:45Z */
             detected_at?: string;
             /** @example duplicates-v2 */
             detection_version?: string;
-            edges?: components["schemas"]["dto.DuplicateEdgeDTO"][];
+            edges?: components["schemas"]["DuplicateEdgeDTO"][];
             /** @example 7c0a4220-1f15-4eb5-94e1-1f4b1d3e4f12 */
             group_id?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
@@ -17452,7 +17452,7 @@ export interface components {
             /** @example 15728640 */
             total_size?: number;
         };
-        "dto.DuplicateSummaryDTO": {
+        DuplicateSummaryDTO: {
             /** @example 0 */
             dismissed_groups?: number;
             /** @example 2026-05-12T08:23:45Z */
@@ -17468,24 +17468,24 @@ export interface components {
             /** @example 68157440 */
             recoverable_bytes?: number;
         };
-        "dto.EnableTOTPRequestDTO": {
+        EnableTOTPRequestDTO: {
             code: string;
             setup_token: string;
         };
-        "dto.EventAddMembersRequestDTO": {
+        EventAddMembersRequestDTO: {
             asset_ids: string[];
         };
-        "dto.EventAssetDTO": {
+        EventAssetDTO: {
             asset_id?: string;
             media_item_id?: string;
             position?: number;
         };
-        "dto.EventAssetsPageDTO": {
-            assets?: components["schemas"]["dto.EventAssetDTO"][];
+        EventAssetsPageDTO: {
+            assets?: components["schemas"]["EventAssetDTO"][];
             next_cursor?: string;
             omitted_members?: number;
         };
-        "dto.EventDetailDTO": {
+        EventDetailDTO: {
             algorithm_version?: string;
             canonical_media_count?: number;
             cover_asset_id?: string;
@@ -17503,38 +17503,38 @@ export interface components {
             timezone?: string;
             title_override?: string;
         };
-        "dto.EventListPageDTO": {
-            events?: components["schemas"]["dto.EventSummaryDTO"][];
+        EventListPageDTO: {
+            events?: components["schemas"]["EventSummaryDTO"][];
             next_cursor?: string;
         };
-        "dto.EventMergeRequestDTO": {
+        EventMergeRequestDTO: {
             event_ids: string[];
             survivor_event_id: string;
         };
-        "dto.EventMutationResponseDTO": {
-            event?: components["schemas"]["dto.EventSummaryDTO"];
+        EventMutationResponseDTO: {
+            event?: components["schemas"]["EventSummaryDTO"];
             pending_rebuild?: boolean;
         };
-        "dto.EventPatchRequestDTO": {
+        EventPatchRequestDTO: {
             clear_cover_override?: boolean;
             clear_title_override?: boolean;
             cover_media_item_id?: string;
             is_hidden?: boolean;
             title_override?: string;
         };
-        "dto.EventRebuildAcceptedDTO": {
+        EventRebuildAcceptedDTO: {
             owner_id?: number;
             requested_revision?: number;
             run_id?: string;
         };
-        "dto.EventRebuildRequestDTO": {
+        EventRebuildRequestDTO: {
             owner_id?: number;
         };
-        "dto.EventRebuildStateRequestDTO": {
+        EventRebuildStateRequestDTO: {
             owner_id?: number;
             paused?: boolean;
         };
-        "dto.EventRebuildStatusDTO": {
+        EventRebuildStatusDTO: {
             algorithm_version?: string;
             initialized?: boolean;
             last_error_code?: string;
@@ -17549,22 +17549,22 @@ export interface components {
             running_run_id?: string;
             source_revision?: number;
         };
-        "dto.EventRelationsResponseDTO": {
+        EventRelationsResponseDTO: {
             complete?: boolean;
-            relations?: components["schemas"]["event.ResourceRelation"][];
+            relations?: components["schemas"]["ResourceRelation"][];
             source_version?: string;
         };
-        "dto.EventShareRequestDTO": {
+        EventShareRequestDTO: {
             allow_download?: boolean;
             description?: string;
             expires_in_days?: number;
             include_originals?: boolean;
             title: string;
         };
-        "dto.EventSplitRequestDTO": {
+        EventSplitRequestDTO: {
             before_media_item_id: string;
         };
-        "dto.EventSummaryDTO": {
+        EventSummaryDTO: {
             canonical_media_count?: number;
             cover_asset_id?: string;
             cover_media_item_id?: string;
@@ -17580,7 +17580,7 @@ export interface components {
             timezone?: string;
             title_override?: string;
         };
-        "dto.FaceClusterRebuildResponseDTO": {
+        FaceClusterRebuildResponseDTO: {
             algorithm?: string;
             candidate_faces?: number;
             clustered_faces?: number;
@@ -17591,8 +17591,8 @@ export interface components {
             noise_faces?: number;
             repository_id?: string;
         };
-        "dto.FeaturedAssetsResponseDTO": {
-            assets?: components["schemas"]["dto.AssetDTO"][];
+        FeaturedAssetsResponseDTO: {
+            assets?: components["schemas"]["AssetDTO"][];
             /** @example 240 */
             candidate_count?: number;
             /** @example 8 */
@@ -17604,7 +17604,7 @@ export interface components {
             /** @example weighted_aes_v1 */
             strategy?: string;
         };
-        "dto.FilenameFilterDTO": {
+        FilenameFilterDTO: {
             /**
              * @example starts_with
              * @enum {string}
@@ -17613,11 +17613,11 @@ export interface components {
             /** @example IMG_ */
             value?: string;
         };
-        "dto.FolderListResponseDTO": {
-            folders?: components["schemas"]["dto.FolderSummaryDTO"][];
+        FolderListResponseDTO: {
+            folders?: components["schemas"]["FolderSummaryDTO"][];
             parent_path?: string;
         };
-        "dto.FolderSummaryDTO": {
+        FolderSummaryDTO: {
             /** @example 128 */
             asset_count?: number;
             /** @example 0 */
@@ -17641,7 +17641,7 @@ export interface components {
             /** @example 18 */
             video_count?: number;
         };
-        "dto.GeocodingSettingsDTO": {
+        GeocodingSettingsDTO: {
             /** @example en */
             language?: string;
             /** @example https://nominatim.openstreetmap.org/reverse */
@@ -17654,7 +17654,7 @@ export interface components {
             /** @example Lumilio-Photos/1.0 */
             user_agent?: string;
         };
-        "dto.GetAlbumResponseDTO": {
+        GetAlbumResponseDTO: {
             album_id?: number;
             album_name?: string;
             album_type?: string;
@@ -17666,7 +17666,7 @@ export interface components {
             updated_at?: string;
             user_id?: number;
         };
-        "dto.HostActionConflictDTO": {
+        HostActionConflictDTO: {
             /**
              * @example [
              *       "add_separate"
@@ -17689,7 +17689,7 @@ export interface components {
              */
             type?: "repository_identity" | "storage_location_identity" | "storage_risk";
         };
-        "dto.HostActionDTO": {
+        HostActionDTO: {
             /** @example web:user:1 */
             actor?: string;
             completed_at?: string;
@@ -17702,15 +17702,15 @@ export interface components {
             kind?: string;
             /** @example External Archive */
             name?: string;
-            problem?: components["schemas"]["api.ProblemReference"];
+            problem?: components["schemas"]["ProblemReference"];
             /** @example Open an existing photo repository */
             purpose?: string;
-            refusal?: components["schemas"]["dto.HostActionRefusalDTO"];
+            refusal?: components["schemas"]["HostActionRefusalDTO"];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
             /** @example web-host-action-4d4d */
             request_id?: string;
-            result?: components["schemas"]["dto.HostActionResultDTO"];
+            result?: components["schemas"]["HostActionResultDTO"];
             /**
              * @example pending
              * @enum {string}
@@ -17720,7 +17720,7 @@ export interface components {
             storage_location_id?: string;
             updated_at?: string;
         };
-        "dto.HostActionRefusalDTO": {
+        HostActionRefusalDTO: {
             /**
              * @example reconnect
              * @enum {string}
@@ -17739,8 +17739,8 @@ export interface components {
              */
             blockers?: string[];
         };
-        "dto.HostActionResultDTO": {
-            conflict?: components["schemas"]["dto.HostActionConflictDTO"];
+        HostActionResultDTO: {
+            conflict?: components["schemas"]["HostActionConflictDTO"];
             /** @example External Archive */
             name?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
@@ -17748,7 +17748,7 @@ export interface components {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             storage_location_id?: string;
         };
-        "dto.LLMCapabilitiesDTO": {
+        LLMCapabilitiesDTO: {
             agent_enabled?: boolean;
             /**
              * @example ready
@@ -17761,13 +17761,13 @@ export interface components {
             /** @example openai */
             provider?: string;
         };
-        "dto.LLMProviderDescriptorDTO": {
+        LLMProviderDescriptorDTO: {
             api_key_required?: boolean;
             base_url_required?: boolean;
             /** @example openai */
             id?: string;
         };
-        "dto.LLMSettingsDTO": {
+        LLMSettingsDTO: {
             agent_enabled?: boolean;
             api_key_configured?: boolean;
             /** @example https://api.openai.com/v1 */
@@ -17776,9 +17776,9 @@ export interface components {
             model_name?: string;
             /** @example openai */
             provider?: string;
-            supported_providers?: components["schemas"]["dto.LLMProviderDescriptorDTO"][];
+            supported_providers?: components["schemas"]["LLMProviderDescriptorDTO"][];
         };
-        "dto.LifecycleAuditEventDTO": {
+        LifecycleAuditEventDTO: {
             action?: string;
             actor?: string;
             actor_user_id?: number;
@@ -17797,7 +17797,7 @@ export interface components {
             target_id?: string;
             target_type?: string;
         };
-        "dto.LifecycleReceiptDTO": {
+        LifecycleReceiptDTO: {
             /**
              * @example rename_repository
              * @enum {string}
@@ -17815,20 +17815,20 @@ export interface components {
              */
             status?: "completed";
         };
-        "dto.ListAlbumsResponseDTO": {
-            albums?: components["schemas"]["dto.GetAlbumResponseDTO"][];
+        ListAlbumsResponseDTO: {
+            albums?: components["schemas"]["GetAlbumResponseDTO"][];
             limit?: number;
             offset?: number;
             total?: number;
         };
-        "dto.ListCloudCredentialsResponse": {
-            credentials?: components["schemas"]["dto.CloudCredentialDTO"][];
+        ListCloudCredentialsResponse: {
+            credentials?: components["schemas"]["CloudCredentialDTO"][];
         };
-        "dto.ListCloudProvidersResponse": {
-            providers?: components["schemas"]["dto.CloudProviderDTO"][];
+        ListCloudProvidersResponse: {
+            providers?: components["schemas"]["CloudProviderDTO"][];
         };
-        "dto.ListDuplicateGroupsResponseDTO": {
-            groups?: components["schemas"]["dto.DuplicateGroupDTO"][];
+        ListDuplicateGroupsResponseDTO: {
+            groups?: components["schemas"]["DuplicateGroupDTO"][];
             /** @example 20 */
             limit?: number;
             /** @example 0 */
@@ -17836,34 +17836,34 @@ export interface components {
             /** @example 7 */
             total?: number;
         };
-        "dto.ListLifecycleAuditEventsResponseDTO": {
-            events?: components["schemas"]["dto.LifecycleAuditEventDTO"][];
+        ListLifecycleAuditEventsResponseDTO: {
+            events?: components["schemas"]["LifecycleAuditEventDTO"][];
         };
-        "dto.ListPeopleResponseDTO": {
+        ListPeopleResponseDTO: {
             limit?: number;
             offset?: number;
-            people?: components["schemas"]["dto.PersonSummaryDTO"][];
+            people?: components["schemas"]["PersonSummaryDTO"][];
             total?: number;
         };
-        "dto.ListPersonFacesResponseDTO": {
-            faces?: components["schemas"]["dto.PersonFaceDTO"][];
-            limit?: number;
-            offset?: number;
-            total?: number;
-        };
-        "dto.ListRepositoryCandidatesResponseDTO": {
-            candidates?: components["schemas"]["dto.RepositoryCandidateDTO"][];
-        };
-        "dto.ListShareLinksResponseDTO": {
-            items?: components["schemas"]["dto.ShareLinkDTO"][];
-        };
-        "dto.ListUsersResponseDTO": {
+        ListPersonFacesResponseDTO: {
+            faces?: components["schemas"]["PersonFaceDTO"][];
             limit?: number;
             offset?: number;
             total?: number;
-            users?: components["schemas"]["dto.ManagedUserDTO"][];
         };
-        "dto.LocationBBoxDTO": {
+        ListRepositoryCandidatesResponseDTO: {
+            candidates?: components["schemas"]["RepositoryCandidateDTO"][];
+        };
+        ListShareLinksResponseDTO: {
+            items?: components["schemas"]["ShareLinkDTO"][];
+        };
+        ListUsersResponseDTO: {
+            limit?: number;
+            offset?: number;
+            total?: number;
+            users?: components["schemas"]["ManagedUserDTO"][];
+        };
+        LocationBBoxDTO: {
             /** @example -122.3 */
             east?: number;
             /** @example 37.9 */
@@ -17873,7 +17873,7 @@ export interface components {
             /** @example -122.5 */
             west?: number;
         };
-        "dto.LocationClusterDTO": {
+        LocationClusterDTO: {
             /** @example 37.7749 */
             centroid_latitude?: number;
             /** @example -122.4194 */
@@ -17903,8 +17903,8 @@ export interface components {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
         };
-        "dto.LocationClusterListResponseDTO": {
-            clusters?: components["schemas"]["dto.LocationClusterDTO"][];
+        LocationClusterListResponseDTO: {
+            clusters?: components["schemas"]["LocationClusterDTO"][];
             /** @example 100 */
             limit?: number;
             /** @example 0 */
@@ -17912,20 +17912,20 @@ export interface components {
             /** @example 150 */
             total?: number;
         };
-        "dto.LoginOptionsRequestDTO": {
+        LoginOptionsRequestDTO: {
             username: string;
         };
-        "dto.LoginOptionsResponseDTO": {
+        LoginOptionsResponseDTO: {
             /** @example false */
             passkey?: boolean;
             /** @example true */
             password?: boolean;
         };
-        "dto.LoginRequestDTO": {
+        LoginRequestDTO: {
             password: string;
             username: string;
         };
-        "dto.LumenBackendStatusDTO": {
+        LumenBackendStatusDTO: {
             consecutive_failures?: number;
             last_error_code?: string;
             /** @enum {string} */
@@ -17940,7 +17940,7 @@ export interface components {
             /** @enum {string} */
             state?: "disabled" | "starting" | "healthy" | "degraded";
         };
-        "dto.LumenNodeRuntimeDTO": {
+        LumenNodeRuntimeDTO: {
             /** @enum {string} */
             compatibility?: "pending" | "compatible" | "incompatible";
             endpoint?: string;
@@ -17948,18 +17948,18 @@ export interface components {
             id?: string;
             last_observed_at?: string;
             sources?: string[];
-            tasks?: components["schemas"]["dto.LumenNodeTaskDTO"][];
+            tasks?: components["schemas"]["LumenNodeTaskDTO"][];
             /** @enum {string} */
             transport?: "connecting" | "ready" | "unavailable";
             /** @description Version is the software the node reports about itself. */
             version?: string;
         };
-        "dto.LumenNodeTaskDTO": {
+        LumenNodeTaskDTO: {
             model?: string;
             /** @enum {string} */
             task?: "semantic_image_embed" | "semantic_text_embed" | "bioclip_classify" | "ocr" | "face_recognition";
         };
-        "dto.LumenRuntimeCountsDTO": {
+        LumenRuntimeCountsDTO: {
             active?: number;
             connecting?: number;
             discovered?: number;
@@ -17967,15 +17967,15 @@ export interface components {
             pending?: number;
             unavailable?: number;
         };
-        "dto.LumenRuntimeDTO": {
-            backends?: components["schemas"]["dto.LumenBackendStatusDTO"][];
+        LumenRuntimeDTO: {
+            backends?: components["schemas"]["LumenBackendStatusDTO"][];
             captured_at?: string;
-            counts?: components["schemas"]["dto.LumenRuntimeCountsDTO"];
+            counts?: components["schemas"]["LumenRuntimeCountsDTO"];
             /** @enum {string} */
             discovery_state?: "disabled" | "starting" | "healthy" | "degraded";
-            nodes?: components["schemas"]["dto.LumenNodeRuntimeDTO"][];
+            nodes?: components["schemas"]["LumenNodeRuntimeDTO"][];
         };
-        "dto.LumilioSidecarSourceDTO": {
+        LumilioSidecarSourceDTO: {
             /** @example 1048576 */
             file_size?: number;
             /** @example abcd1234567890 */
@@ -17991,27 +17991,27 @@ export interface components {
             /** @example 6000 */
             width?: number;
         };
-        "dto.LumilioSidecarV1DTO": {
-            adjustments?: components["schemas"]["dto.StudioEditAdjustmentsDTO"];
+        LumilioSidecarV1DTO: {
+            adjustments?: components["schemas"]["StudioEditAdjustmentsDTO"];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             asset_id?: string;
-            canvas?: components["schemas"]["dto.StudioCanvasDTO"];
-            layers?: components["schemas"]["dto.StudioLayerDTO"][];
-            source?: components["schemas"]["dto.LumilioSidecarSourceDTO"];
+            canvas?: components["schemas"]["StudioCanvasDTO"];
+            layers?: components["schemas"]["StudioLayerDTO"][];
+            source?: components["schemas"]["LumilioSidecarSourceDTO"];
             /** @example 2026-05-26T10:00:00Z */
             updated_at?: string;
             /** @example 1 */
             version?: number;
         };
-        "dto.MFAStatusDTO": {
+        MFAStatusDTO: {
             available_methods?: string[];
             passkey_count?: number;
             recovery_codes_generated_at?: string;
             recovery_codes_remaining?: number;
-            session?: components["schemas"]["dto.AuthResponseDTO"];
+            session?: components["schemas"]["AuthResponseDTO"];
             totp_enabled?: boolean;
         };
-        "dto.MLCapabilitiesDTO": {
+        MLCapabilitiesDTO: {
             /** @example 1 */
             active_node_count?: number;
             /** @example 0 */
@@ -18027,11 +18027,11 @@ export interface components {
             incompatible_node_count?: number;
             /** @example 1 */
             pending_node_count?: number;
-            tasks?: components["schemas"]["dto.MLTaskSetDTO"];
+            tasks?: components["schemas"]["MLTaskSetDTO"];
             /** @example 0 */
             unavailable_node_count?: number;
         };
-        "dto.MLSettingsDTO": {
+        MLSettingsDTO: {
             bioclip_enabled?: boolean;
             face_enabled?: boolean;
             ocr_enabled?: boolean;
@@ -18044,18 +18044,18 @@ export interface components {
             video_scene_threshold?: number;
             video_semantic_enabled?: boolean;
         };
-        "dto.MLTaskCapabilityDTO": {
+        MLTaskCapabilityDTO: {
             available?: boolean;
             enabled?: boolean;
         };
-        "dto.MLTaskSetDTO": {
-            bioclip_classify?: components["schemas"]["dto.MLTaskCapabilityDTO"];
-            face_recognition?: components["schemas"]["dto.MLTaskCapabilityDTO"];
-            ocr?: components["schemas"]["dto.MLTaskCapabilityDTO"];
-            semantic_image_embed?: components["schemas"]["dto.MLTaskCapabilityDTO"];
-            semantic_text_embed?: components["schemas"]["dto.MLTaskCapabilityDTO"];
+        MLTaskSetDTO: {
+            bioclip_classify?: components["schemas"]["MLTaskCapabilityDTO"];
+            face_recognition?: components["schemas"]["MLTaskCapabilityDTO"];
+            ocr?: components["schemas"]["MLTaskCapabilityDTO"];
+            semantic_image_embed?: components["schemas"]["MLTaskCapabilityDTO"];
+            semantic_text_embed?: components["schemas"]["MLTaskCapabilityDTO"];
         };
-        "dto.ManagedUserDTO": {
+        ManagedUserDTO: {
             album_count?: number;
             asset_count?: number;
             avatar_asset_id?: string;
@@ -18073,8 +18073,8 @@ export interface components {
          * @example jpeg_raw
          * @enum {string}
          */
-        "dto.MediaComposition": "contains_raw" | "jpeg_raw" | "raw_unpaired" | "no_raw" | "live_photo" | "contains_raw" | "jpeg_raw" | "raw_unpaired" | "no_raw" | "live_photo";
-        "dto.MediaCompositionDTO": {
+        MediaComposition: "contains_raw" | "jpeg_raw" | "raw_unpaired" | "no_raw" | "live_photo" | "contains_raw" | "jpeg_raw" | "raw_unpaired" | "no_raw" | "live_photo";
+        MediaCompositionDTO: {
             /** @example 2 */
             component_count?: number;
             /** @example false */
@@ -18086,31 +18086,31 @@ export interface components {
             /** @example true */
             has_raw?: boolean;
         };
-        "dto.MediaItemByAssetResponseDTO": {
+        MediaItemByAssetResponseDTO: {
             asset_id?: string;
-            media_item?: components["schemas"]["dto.MediaItemDTO"];
+            media_item?: components["schemas"]["MediaItemDTO"];
         };
-        "dto.MediaItemComponentDTO": {
+        MediaItemComponentDTO: {
             asset_id?: string;
             position?: number;
             /** @enum {string} */
             relation?: "raw_original" | "jpeg_original" | "edited_version" | "alternative" | "live_photo_still" | "live_photo_video";
         };
-        "dto.MediaItemDTO": {
-            components?: components["schemas"]["dto.MediaItemComponentDTO"][];
+        MediaItemDTO: {
+            components?: components["schemas"]["MediaItemComponentDTO"][];
             media_item_id?: string;
             /** @enum {string} */
             media_kind?: "photo" | "video" | "audio" | "live_photo";
             primary_asset_id?: string;
         };
-        "dto.MediaItemFilterDTO": {
-            composition?: components["schemas"]["dto.MediaComposition"];
+        MediaItemFilterDTO: {
+            composition?: components["schemas"]["MediaComposition"];
         };
-        "dto.MediaTokenDTO": {
+        MediaTokenDTO: {
             expires_at?: string;
             token?: string;
         };
-        "dto.MergeDuplicateGroupRequestDTO": {
+        MergeDuplicateGroupRequestDTO: {
             /**
              * @example [
              *       "660e8400-e29b-41d4-a716-446655440001"
@@ -18119,9 +18119,9 @@ export interface components {
             duplicate_asset_ids?: string[];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             keeper_asset_id: string;
-            policy?: components["schemas"]["dto.MergeDuplicatePolicyDTO"];
+            policy?: components["schemas"]["MergeDuplicatePolicyDTO"];
         };
-        "dto.MergeDuplicateGroupResponseDTO": {
+        MergeDuplicateGroupResponseDTO: {
             /** @example 7c0a4220-1f15-4eb5-94e1-1f4b1d3e4f12 */
             group_id?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
@@ -18135,7 +18135,7 @@ export interface components {
             /** @example 10485760 */
             recovered_bytes?: number;
         };
-        "dto.MergeDuplicatePolicyDTO": {
+        MergeDuplicatePolicyDTO: {
             /** @example true */
             albums?: boolean;
             /** @example true */
@@ -18153,22 +18153,22 @@ export interface components {
             /** @example true */
             tags?: boolean;
         };
-        "dto.MergePeopleRequestDTO": {
+        MergePeopleRequestDTO: {
             source_person_ids: number[];
         };
-        "dto.MessageResponseDTO": {
+        MessageResponseDTO: {
             /** @example Operation completed successfully */
             message?: string;
         };
-        "dto.MoveFaceRequestDTO": {
+        MoveFaceRequestDTO: {
             target_person_id: number;
         };
-        "dto.MusicAlbumAssignmentRequestDTO": {
+        MusicAlbumAssignmentRequestDTO: {
             /** Format: uuid */
             album_id?: string;
             revision?: number;
         };
-        "dto.MusicAlbumCreateRequestDTO": {
+        MusicAlbumCreateRequestDTO: {
             artist_names?: string[];
             /** Format: uuid */
             cover_asset_id?: string;
@@ -18177,10 +18177,10 @@ export interface components {
             release_precision?: string;
             title: string;
         };
-        "dto.MusicAlbumDTO": {
+        MusicAlbumDTO: {
             /** Format: uuid */
             album_id?: string;
-            artists?: components["schemas"]["dto.MusicCreditDTO"][];
+            artists?: components["schemas"]["MusicCreditDTO"][];
             /** Format: uuid */
             cover_asset_id?: string;
             edition?: string;
@@ -18193,15 +18193,15 @@ export interface components {
             revision?: number;
             title?: string;
             track_count?: number;
-            tracks?: components["schemas"]["dto.MusicTrackDTO"][];
+            tracks?: components["schemas"]["MusicTrackDTO"][];
         };
-        "dto.MusicAlbumPageDTO": {
-            items?: components["schemas"]["dto.MusicAlbumDTO"][];
+        MusicAlbumPageDTO: {
+            items?: components["schemas"]["MusicAlbumDTO"][];
             limit?: number;
             offset?: number;
             total?: number;
         };
-        "dto.MusicAlbumPatchRequestDTO": {
+        MusicAlbumPatchRequestDTO: {
             artist_names?: string[];
             /** Format: uuid */
             cover_asset_id?: string;
@@ -18212,7 +18212,7 @@ export interface components {
             revision?: number;
             title?: string;
         };
-        "dto.MusicArtistDTO": {
+        MusicArtistDTO: {
             album_count?: number;
             /** Format: uuid */
             artist_id?: string;
@@ -18222,39 +18222,39 @@ export interface components {
             revision?: number;
             track_count?: number;
         };
-        "dto.MusicArtistPageDTO": {
-            items?: components["schemas"]["dto.MusicArtistDTO"][];
+        MusicArtistPageDTO: {
+            items?: components["schemas"]["MusicArtistDTO"][];
             limit?: number;
             offset?: number;
             total?: number;
         };
-        "dto.MusicArtistPatchRequestDTO": {
+        MusicArtistPatchRequestDTO: {
             display_name?: string;
             favorite?: boolean;
             revision?: number;
         };
-        "dto.MusicCreditDTO": {
+        MusicCreditDTO: {
             /** Format: uuid */
             artist_id?: string;
             display_name?: string;
             position?: number;
             role?: string;
         };
-        "dto.MusicDesignationRequestDTO": {
+        MusicDesignationRequestDTO: {
             /** @enum {string} */
             designation: "music" | "other";
             revision?: number;
         };
-        "dto.MusicLyricsDTO": {
+        MusicLyricsDTO: {
             content?: string;
             revision?: number;
         };
-        "dto.MusicOverrideDTO": {
+        MusicOverrideDTO: {
             field?: string;
             present?: boolean;
             value?: string;
         };
-        "dto.MusicPlaybackEntryDTO": {
+        MusicPlaybackEntryDTO: {
             available?: boolean;
             duration?: number;
             /** Format: uuid */
@@ -18270,13 +18270,13 @@ export interface components {
             track_id?: string;
             track_title?: string;
         };
-        "dto.MusicPlaybackPageDTO": {
-            items?: components["schemas"]["dto.MusicPlaybackEntryDTO"][];
+        MusicPlaybackPageDTO: {
+            items?: components["schemas"]["MusicPlaybackEntryDTO"][];
             limit?: number;
             offset?: number;
             total?: number;
         };
-        "dto.MusicPlaybackSessionDTO": {
+        MusicPlaybackSessionDTO: {
             expires_at?: string;
             owner_id?: number;
             /** Format: uuid */
@@ -18287,7 +18287,7 @@ export interface components {
             status?: string;
             total_entries?: number;
         };
-        "dto.MusicPlaybackSourceRequestDTO": {
+        MusicPlaybackSourceRequestDTO: {
             artist_id?: string;
             /** Format: uuid */
             id?: string;
@@ -18298,11 +18298,11 @@ export interface components {
             /** @enum {string} */
             sort?: "title" | "artist" | "album" | "track";
         };
-        "dto.MusicPlaylistCreateRequestDTO": {
+        MusicPlaylistCreateRequestDTO: {
             description?: string;
             title: string;
         };
-        "dto.MusicPlaylistDTO": {
+        MusicPlaylistDTO: {
             cover_asset_id?: string;
             description?: string;
             entry_count?: number;
@@ -18312,18 +18312,18 @@ export interface components {
             revision?: number;
             title?: string;
         };
-        "dto.MusicPlaylistEntriesResponseDTO": {
-            items?: components["schemas"]["dto.MusicPlaylistEntryDTO"][];
+        MusicPlaylistEntriesResponseDTO: {
+            items?: components["schemas"]["MusicPlaylistEntryDTO"][];
             revision?: number;
         };
-        "dto.MusicPlaylistEntryCreateRequestDTO": {
+        MusicPlaylistEntryCreateRequestDTO: {
             idempotency_key?: string;
             revision?: number;
             saved_title?: string;
             /** Format: uuid */
             track_id: string;
         };
-        "dto.MusicPlaylistEntryDTO": {
+        MusicPlaylistEntryDTO: {
             available?: boolean;
             /** Format: uuid */
             entry_id?: string;
@@ -18332,37 +18332,37 @@ export interface components {
             playlist_id?: string;
             position?: number;
             saved_title?: string;
-            track?: components["schemas"]["dto.MusicTrackDTO"];
+            track?: components["schemas"]["MusicTrackDTO"];
             /** Format: uuid */
             track_id?: string;
         };
-        "dto.MusicPlaylistEntryPositionDTO": {
+        MusicPlaylistEntryPositionDTO: {
             /** Format: uuid */
             entry_id: string;
             position?: number;
         };
-        "dto.MusicPlaylistPageDTO": {
-            items?: components["schemas"]["dto.MusicPlaylistDTO"][];
+        MusicPlaylistPageDTO: {
+            items?: components["schemas"]["MusicPlaylistDTO"][];
             limit?: number;
             offset?: number;
             total?: number;
         };
-        "dto.MusicPlaylistPatchRequestDTO": {
+        MusicPlaylistPatchRequestDTO: {
             description?: string;
             revision?: number;
             title: string;
         };
-        "dto.MusicPlaylistReorderRequestDTO": {
-            entries: components["schemas"]["dto.MusicPlaylistEntryPositionDTO"][];
+        MusicPlaylistReorderRequestDTO: {
+            entries: components["schemas"]["MusicPlaylistEntryPositionDTO"][];
             revision?: number;
         };
-        "dto.MusicTrackDTO": {
+        MusicTrackDTO: {
             album_artist_name?: string;
             /** Format: uuid */
             album_id?: string;
             album_title?: string;
             artist_name?: string;
-            artists?: components["schemas"]["dto.MusicCreditDTO"][];
+            artists?: components["schemas"]["MusicCreditDTO"][];
             compilation?: boolean;
             /** @enum {string} */
             designation?: "music" | "other";
@@ -18377,7 +18377,7 @@ export interface components {
             liked?: boolean;
             mime_type?: string;
             original_filename?: string;
-            overrides?: components["schemas"]["dto.MusicOverrideDTO"][];
+            overrides?: components["schemas"]["MusicOverrideDTO"][];
             owner_id?: number;
             rating?: number;
             release_date?: string;
@@ -18392,13 +18392,13 @@ export interface components {
             track_number?: number;
             track_total?: number;
         };
-        "dto.MusicTrackPageDTO": {
-            items?: components["schemas"]["dto.MusicTrackDTO"][];
+        MusicTrackPageDTO: {
+            items?: components["schemas"]["MusicTrackDTO"][];
             limit?: number;
             offset?: number;
             total?: number;
         };
-        "dto.MusicTrackPatchRequestDTO": {
+        MusicTrackPatchRequestDTO: {
             album_artist_name?: string;
             album_artist_names?: string[];
             /** Format: uuid */
@@ -18419,10 +18419,10 @@ export interface components {
             track_number?: number;
             track_total?: number;
         };
-        "dto.NativeHostCapabilityDTO": {
+        NativeHostCapabilityDTO: {
             available?: boolean;
         };
-        "dto.OpenRepositoryCandidateRequestDTO": {
+        OpenRepositoryCandidateRequestDTO: {
             /**
              * @example [
              *       "mount_fingerprint_changed"
@@ -18443,65 +18443,65 @@ export interface components {
              */
             directory_name: string;
         };
-        "dto.Option": {
+        Option: {
             /** @example Global */
             label?: string;
             /** @example com */
             value?: string;
         };
-        "dto.OptionsResponseDTO": {
+        OptionsResponseDTO: {
             camera_models?: string[];
             lenses?: string[];
         };
         /** @description limit, offset */
-        "dto.PaginationDTO": {
+        PaginationDTO: {
             /** @example 20 */
             limit?: number;
             /** @example 0 */
             offset?: number;
         };
-        "dto.PasskeyCredentialSummaryDTO": {
+        PasskeyCredentialSummaryDTO: {
             created_at?: string;
             label?: string;
             last_used_at?: string;
             passkey_id?: number;
             transports?: string[];
         };
-        "dto.PasskeyDeleteRequestDTO": {
+        PasskeyDeleteRequestDTO: {
             security_token: string;
         };
-        "dto.PasskeyEnrollmentResponseDTO": {
-            credential?: components["schemas"]["dto.PasskeyCredentialSummaryDTO"];
-            session?: components["schemas"]["dto.AuthResponseDTO"];
+        PasskeyEnrollmentResponseDTO: {
+            credential?: components["schemas"]["PasskeyCredentialSummaryDTO"];
+            session?: components["schemas"]["AuthResponseDTO"];
         };
-        "dto.PasskeyEnrollmentVerifyRequestDTO": {
+        PasskeyEnrollmentVerifyRequestDTO: {
             challenge_token: string;
             credential: unknown;
             security_token: string;
         };
-        "dto.PasskeyListResponseDTO": {
-            credentials?: components["schemas"]["dto.PasskeyCredentialSummaryDTO"][];
+        PasskeyListResponseDTO: {
+            credentials?: components["schemas"]["PasskeyCredentialSummaryDTO"][];
             total?: number;
         };
-        "dto.PasskeyMutationResponseDTO": {
-            session?: components["schemas"]["dto.AuthResponseDTO"];
-            status?: components["schemas"]["dto.MFAStatusDTO"];
+        PasskeyMutationResponseDTO: {
+            session?: components["schemas"]["AuthResponseDTO"];
+            status?: components["schemas"]["MFAStatusDTO"];
         };
-        "dto.PasskeyOptionsRequestDTO": {
+        PasskeyOptionsRequestDTO: {
             username?: string;
         };
-        "dto.PasskeyOptionsResponseDTO": {
+        PasskeyOptionsResponseDTO: {
             challenge_token?: string;
             options?: unknown;
         };
-        "dto.PasskeyVerifyRequestDTO": {
+        PasskeyVerifyRequestDTO: {
             challenge_token: string;
             credential: unknown;
         };
-        "dto.PersonCorrectionResponseDTO": {
-            person?: components["schemas"]["dto.PersonDetailDTO"];
+        PersonCorrectionResponseDTO: {
+            person?: components["schemas"]["PersonDetailDTO"];
         };
-        "dto.PersonDetailDTO": {
+        PersonDetailDTO: {
             asset_count?: number;
             created_at?: string;
             /** @description HasCover reports whether GET /people/{id}/cover serves a face crop. */
@@ -18515,7 +18515,7 @@ export interface components {
             representative_asset_id?: string;
             updated_at?: string;
         };
-        "dto.PersonFaceDTO": {
+        PersonFaceDTO: {
             asset_id?: string;
             confidence?: number;
             face_id?: number;
@@ -18526,7 +18526,7 @@ export interface components {
             taken_time?: string;
             upload_time?: string;
         };
-        "dto.PersonSummaryDTO": {
+        PersonSummaryDTO: {
             asset_count?: number;
             created_at?: string;
             /** @description HasCover reports whether GET /people/{id}/cover serves a face crop. */
@@ -18540,14 +18540,14 @@ export interface components {
             representative_asset_id?: string;
             updated_at?: string;
         };
-        "dto.ProgressSummaryDTO": {
+        ProgressSummaryDTO: {
             active_sessions?: number;
             completed_files?: number;
             failed_sessions?: number;
             overall_progress?: number;
             total_sessions?: number;
         };
-        "dto.PublicAssetDTO": {
+        PublicAssetDTO: {
             asset_id?: string;
             duration?: number;
             height?: number;
@@ -18556,22 +18556,22 @@ export interface components {
             type?: "PHOTO" | "VIDEO" | "AUDIO";
             width?: number;
         };
-        "dto.PublicShareAssetListRequestDTO": {
+        PublicShareAssetListRequestDTO: {
             /** @example 50 */
             limit?: number;
             /** @example 0 */
             offset?: number;
         };
-        "dto.PublicShareAssetListResponseDTO": {
-            items?: components["schemas"]["dto.PublicAssetDTO"][];
+        PublicShareAssetListResponseDTO: {
+            items?: components["schemas"]["PublicAssetDTO"][];
             limit?: number;
             offset?: number;
             total?: number;
         };
-        "dto.PublicShareDownloadRequestDTO": {
+        PublicShareDownloadRequestDTO: {
             asset_ids?: string[];
         };
-        "dto.PublicShareMetadataDTO": {
+        PublicShareMetadataDTO: {
             allow_download?: boolean;
             asset_count?: number;
             created_at?: string;
@@ -18585,8 +18585,8 @@ export interface components {
             include_originals?: boolean;
             title?: string;
         };
-        "dto.QueryAssetsResponseDTO": {
-            items?: components["schemas"]["dto.BrowseItemDTO"][];
+        QueryAssetsResponseDTO: {
+            items?: components["schemas"]["BrowseItemDTO"][];
             /** @example 20 */
             limit?: number;
             /** @example 0 */
@@ -18603,7 +18603,7 @@ export interface components {
             /** @example 120 */
             total_visible?: number;
         };
-        "dto.RebuildAlbumBioClipResponseDTO": {
+        RebuildAlbumBioClipResponseDTO: {
             /** @example BioCLIP processing queued successfully */
             message?: string;
             /** @example 12 */
@@ -18611,7 +18611,7 @@ export interface components {
             /** @example queued */
             status?: string;
         };
-        "dto.RebuildAssetIndexesRequestDTO": {
+        RebuildAssetIndexesRequestDTO: {
             /** @example 200 */
             limit?: number;
             /** @example true */
@@ -18634,7 +18634,7 @@ export interface components {
              */
             tasks?: string[];
         };
-        "dto.RebuildAssetIndexesResponseDTO": {
+        RebuildAssetIndexesResponseDTO: {
             disabled_tasks?: string[];
             /** @example 200 */
             limit?: number;
@@ -18650,11 +18650,11 @@ export interface components {
             /** @example queued */
             status?: string;
         };
-        "dto.RebuildLocationClustersRequestDTO": {
+        RebuildLocationClustersRequestDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
         };
-        "dto.RebuildLocationClustersResponseDTO": {
+        RebuildLocationClustersResponseDTO: {
             /** @example Location cluster rebuild queued successfully */
             message?: string;
             /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
@@ -18664,40 +18664,40 @@ export interface components {
             /** @example queued */
             status?: string;
         };
-        "dto.ReconnectCloudCredentialRequest": {
+        ReconnectCloudCredentialRequest: {
             inputs?: {
                 [key: string]: string;
             };
         };
-        "dto.RecoveryCodesResponseDTO": {
+        RecoveryCodesResponseDTO: {
             generated_at?: string;
             recovery_codes?: string[];
-            session?: components["schemas"]["dto.AuthResponseDTO"];
-            status?: components["schemas"]["dto.MFAStatusDTO"];
+            session?: components["schemas"]["AuthResponseDTO"];
+            status?: components["schemas"]["MFAStatusDTO"];
         };
-        "dto.RegenerateRecoveryCodesRequestDTO": {
+        RegenerateRecoveryCodesRequestDTO: {
             security_token: string;
         };
-        "dto.RegistrationStartRequestDTO": {
+        RegistrationStartRequestDTO: {
             password: string;
             username: string;
         };
-        "dto.RemoveRepositoryRequestDTO": {
+        RemoveRepositoryRequestDTO: {
             /**
              * @description ConfirmationName must exactly match the current repository display name.
              * @example Family Photos
              */
             confirmation_name: string;
         };
-        "dto.RenameRepositoryRequestDTO": {
+        RenameRepositoryRequestDTO: {
             /** @example Family Archive */
             name: string;
         };
-        "dto.RenameRepositoryResponseDTO": {
-            operation?: components["schemas"]["dto.LifecycleReceiptDTO"];
-            repository?: components["schemas"]["dto.RepositoryDTO"];
+        RenameRepositoryResponseDTO: {
+            operation?: components["schemas"]["LifecycleReceiptDTO"];
+            repository?: components["schemas"]["RepositoryDTO"];
         };
-        "dto.RepositoryActionBlockDTO": {
+        RepositoryActionBlockDTO: {
             /**
              * @example rename
              * @enum {string}
@@ -18716,7 +18716,7 @@ export interface components {
              */
             blockers?: string[];
         };
-        "dto.RepositoryCandidateDTO": {
+        RepositoryCandidateDTO: {
             /**
              * @example [
              *       "update_location",
@@ -18741,30 +18741,30 @@ export interface components {
             total_bytes?: number;
             writable?: boolean;
         };
-        "dto.RepositoryCloudSourceDTO": {
-            credential?: components["schemas"]["dto.CloudCredentialDTO"];
+        RepositoryCloudSourceDTO: {
+            credential?: components["schemas"]["CloudCredentialDTO"];
             enabled?: boolean;
             last_import_run_id?: string;
-            latest_run?: components["schemas"]["dto.CloudImportRunDTO"];
+            latest_run?: components["schemas"]["CloudImportRunDTO"];
             owner_id?: number;
             provider?: string;
             remote_scope?: {
                 [key: string]: string;
             };
         };
-        "dto.RepositoryCloudStatusDTO": {
-            credential?: components["schemas"]["dto.CloudCredentialDTO"];
+        RepositoryCloudStatusDTO: {
+            credential?: components["schemas"]["CloudCredentialDTO"];
             /** @example true */
             enabled?: boolean;
             last_import_run_id?: string;
-            latest_run?: components["schemas"]["dto.CloudImportRunDTO"];
+            latest_run?: components["schemas"]["CloudImportRunDTO"];
             /** @example 123 */
             owner_id?: number;
             /** @example icloud */
             provider?: string;
-            sources?: components["schemas"]["dto.RepositoryCloudSourceDTO"][];
+            sources?: components["schemas"]["RepositoryCloudSourceDTO"][];
         };
-        "dto.RepositoryDTO": {
+        RepositoryDTO: {
             /** @example idle */
             activity?: string;
             default_owner_id?: number;
@@ -18772,7 +18772,7 @@ export interface components {
             id?: string;
             /** @example false */
             is_primary?: boolean;
-            local_settings?: components["schemas"]["dto.RepositoryLocalSettings"];
+            local_settings?: components["schemas"]["RepositoryLocalSettings"];
             /** @example Family Photos */
             name?: string;
             /** @example /data/storage/Family Photos */
@@ -18786,7 +18786,7 @@ export interface components {
             /** @example date */
             storage_strategy?: string;
         };
-        "dto.RepositoryDefaultsDTO": {
+        RepositoryDefaultsDTO: {
             /** @example rename */
             duplicate_handling?: string;
             /** @example /data/storage */
@@ -18794,19 +18794,19 @@ export interface components {
             /** @example date */
             strategy?: string;
         };
-        "dto.RepositoryLocalSettings": {
+        RepositoryLocalSettings: {
             /** @example uuid */
             handle_duplicate_filenames?: string;
         };
-        "dto.RepositoryRecoveryDTO": {
-            items?: components["schemas"]["dto.RepositoryRecoveryItemDTO"][];
-            receipts?: components["schemas"]["dto.RepositoryRecoveryReceiptDTO"][];
+        RepositoryRecoveryDTO: {
+            items?: components["schemas"]["RepositoryRecoveryItemDTO"][];
+            receipts?: components["schemas"]["RepositoryRecoveryReceiptDTO"][];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
-            trash?: components["schemas"]["dto.RepositoryRecoveryTrashDTO"];
+            trash?: components["schemas"]["RepositoryRecoveryTrashDTO"];
             unreadable_receipts?: string[];
         };
-        "dto.RepositoryRecoveryItemDTO": {
+        RepositoryRecoveryItemDTO: {
             /** @description Actions are the explicit decisions available for this item. */
             actions?: ("export" | "delete")[];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
@@ -18841,7 +18841,7 @@ export interface components {
             /** @example 1048576 */
             size?: number;
         };
-        "dto.RepositoryRecoveryReceiptDTO": {
+        RepositoryRecoveryReceiptDTO: {
             /** @example web:user:1 */
             actor?: string;
             /** @example 340 */
@@ -18867,13 +18867,13 @@ export interface components {
             /** @example 2 */
             trash_files?: number;
         };
-        "dto.RepositoryRecoveryTrashDTO": {
+        RepositoryRecoveryTrashDTO: {
             /** @example 6291456 */
             held_bytes?: number;
             /** @example 3 */
             held_count?: number;
         };
-        "dto.RepositoryRemovalImpactDTO": {
+        RepositoryRemovalImpactDTO: {
             /** @example 0 */
             active_task_count?: number;
             /** @example 12 */
@@ -18895,7 +18895,7 @@ export interface components {
             /** @example Family Photos */
             repository_name?: string;
         };
-        "dto.RepositoryScanQueuedDTO": {
+        RepositoryScanQueuedDTO: {
             /** @example false */
             coalesced?: boolean;
             /** @example true */
@@ -18913,7 +18913,7 @@ export interface components {
             /** @example queued */
             status?: string;
         };
-        "dto.RepositoryScanRunDTO": {
+        RepositoryScanRunDTO: {
             /** @example 524288 */
             bytes_hashed?: number;
             /** @example false */
@@ -18942,7 +18942,7 @@ export interface components {
             new_entries?: number;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             operation_id?: string;
-            problem?: components["schemas"]["api.ProblemReference"];
+            problem?: components["schemas"]["ProblemReference"];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
             /** @example edwin */
@@ -18963,10 +18963,10 @@ export interface components {
              */
             status?: "queued" | "walking" | "sweeping" | "completed" | "offline" | "failed" | "cancelled";
         };
-        "dto.RepositoryScanRunListDTO": {
-            scans?: components["schemas"]["dto.RepositoryScanRunDTO"][];
+        RepositoryScanRunListDTO: {
+            scans?: components["schemas"]["RepositoryScanRunDTO"][];
         };
-        "dto.ReprocessAssetRequestDTO": {
+        ReprocessAssetRequestDTO: {
             /** @example false */
             force_full_retry?: boolean;
             /**
@@ -18978,7 +18978,7 @@ export interface components {
              */
             tasks?: string[];
         };
-        "dto.ReprocessAssetResponseDTO": {
+        ReprocessAssetResponseDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             asset_id?: string;
             /** @example Reprocessing request accepted */
@@ -18988,12 +18988,12 @@ export interface components {
             /** @example queued */
             status?: string;
         };
-        "dto.ResetAccessResponseDTO": {
+        ResetAccessResponseDTO: {
             cleared_passkeys?: boolean;
             cleared_totp?: boolean;
             temporary_password?: string;
         };
-        "dto.ResolveHostActionRequestDTO": {
+        ResolveHostActionRequestDTO: {
             /**
              * @example [
              *       "removable_storage"
@@ -19006,7 +19006,7 @@ export interface components {
              */
             resolution: "update_location" | "add_separate" | "confirm_risk";
         };
-        "dto.ResolveRepositoryCandidateRequestDTO": {
+        ResolveRepositoryCandidateRequestDTO: {
             /**
              * @example [
              *       "mount_fingerprint_changed"
@@ -19023,20 +19023,20 @@ export interface components {
              */
             resolution: "update_location" | "add_separate";
         };
-        "dto.RestoreOperationDTO": {
+        RestoreOperationDTO: {
             /** @example 20260711T020000.000000Z-library.sqlite3 */
             backup_name?: string;
             completed_at?: string;
             /** @example d62cbbf3-f564-458b-86ca-0f6d10fcd8d4 */
             id?: string;
-            problem?: components["schemas"]["api.ProblemReference"];
+            problem?: components["schemas"]["ProblemReference"];
             requested_at?: string;
             restore_point?: string;
             /** @enum {string} */
             status?: "staged" | "restart_requested" | "installing" | "verifying" | "completed" | "rolling_back" | "rolled_back" | "failed";
             updated_at?: string;
         };
-        "dto.RuntimeInfoDTO": {
+        RuntimeInfoDTO: {
             acme_certificate_expires_at?: string;
             /** @example photos.example.com */
             acme_certificate_hostname?: string;
@@ -19062,15 +19062,15 @@ export interface components {
             /** @example off */
             tls_mode?: string;
         };
-        "dto.SearchAssetsRequestDTO": {
+        SearchAssetsRequestDTO: {
             debug?: boolean;
             /**
              * @example auto
              * @enum {string}
              */
             enhancement_mode?: "auto" | "off" | "only";
-            filter?: components["schemas"]["dto.AssetFilterDTO"];
-            pagination?: components["schemas"]["dto.PaginationDTO"];
+            filter?: components["schemas"]["AssetFilterDTO"];
+            pagination?: components["schemas"]["PaginationDTO"];
             /** @example red bird on branch */
             query?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
@@ -19085,43 +19085,43 @@ export interface components {
             /** @example America/New_York */
             viewer_timezone?: string;
         };
-        "dto.SearchAssetsResponseDTO": {
+        SearchAssetsResponseDTO: {
             /** @example 20 */
             limit?: number;
             /** @example 0 */
             offset?: number;
-            result_items?: components["schemas"]["dto.BrowseItemDTO"][];
+            result_items?: components["schemas"]["BrowseItemDTO"][];
             /** @example 150 */
             results_total_media_items?: number;
             /** @example 120 */
             results_total_visible?: number;
-            top_items?: components["schemas"]["dto.BrowseItemDTO"][];
-            top_results_meta?: components["schemas"]["dto.SearchTopResultsMetaDTO"];
+            top_items?: components["schemas"]["BrowseItemDTO"][];
+            top_results_meta?: components["schemas"]["SearchTopResultsMetaDTO"];
         };
-        "dto.SearchDebugContributionDTO": {
+        SearchDebugContributionDTO: {
             rank?: number;
             raw_score?: number;
             rrf_score?: number;
             weight?: number;
         };
-        "dto.SearchDebugItemDTO": {
+        SearchDebugItemDTO: {
             asset_id?: string;
             contributions?: {
-                [key: string]: components["schemas"]["dto.SearchDebugContributionDTO"];
+                [key: string]: components["schemas"]["SearchDebugContributionDTO"];
             };
             score?: number;
         };
-        "dto.SearchSourceMetaDTO": {
+        SearchSourceMetaDTO: {
             candidate_count?: number;
             duration_ms?: number;
             error?: string;
             type?: string;
             weight?: number;
         };
-        "dto.SearchTopResultsMetaDTO": {
+        SearchTopResultsMetaDTO: {
             candidate_count?: number;
             candidate_pool_size?: number;
-            debug?: components["schemas"]["dto.SearchDebugItemDTO"][];
+            debug?: components["schemas"]["SearchDebugItemDTO"][];
             degraded?: boolean;
             enabled?: boolean;
             /** @example runtime_unavailable */
@@ -19134,9 +19134,9 @@ export interface components {
              *     ]
              */
             source_types?: string[];
-            sources?: components["schemas"]["dto.SearchSourceMetaDTO"][];
+            sources?: components["schemas"]["SearchSourceMetaDTO"][];
         };
-        "dto.SecurityVerificationRequestDTO": {
+        SecurityVerificationRequestDTO: {
             code?: string;
             current_password: string;
             /** @enum {string} */
@@ -19144,11 +19144,11 @@ export interface components {
             /** @enum {string} */
             purpose: "totp_setup" | "totp_disable" | "recovery_regenerate" | "passkey_mutation";
         };
-        "dto.SecurityVerificationResponseDTO": {
+        SecurityVerificationResponseDTO: {
             expires_at?: string;
             security_token?: string;
         };
-        "dto.SessionProgressDTO": {
+        SessionProgressDTO: {
             bytes_done?: number;
             bytes_total?: number;
             completed_chunks?: number[];
@@ -19160,13 +19160,13 @@ export interface components {
             status?: string;
             total_chunks?: number;
         };
-        "dto.SetPersonCoverRequestDTO": {
+        SetPersonCoverRequestDTO: {
             face_id: number;
         };
-        "dto.SetPersonHiddenRequestDTO": {
+        SetPersonHiddenRequestDTO: {
             hidden?: boolean;
         };
-        "dto.SetupDefaultStorageDTO": {
+        SetupDefaultStorageDTO: {
             /** @example parse storage location marker: yaml: line 1 */
             detail?: string;
             /**
@@ -19184,7 +19184,7 @@ export interface components {
              */
             state?: "ready" | "offline" | "path_changed" | "marker_missing" | "marker_invalid" | "marker_unsupported" | "identity_mismatch" | "repository_marker" | "unregistered" | "unavailable";
         };
-        "dto.SetupPrimaryExistingDTO": {
+        SetupPrimaryExistingDTO: {
             created_at?: string;
             /** @example 1.0 */
             marker_version?: string;
@@ -19200,7 +19200,7 @@ export interface components {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
         };
-        "dto.SetupPrimaryRecoveryDTO": {
+        SetupPrimaryRecoveryDTO: {
             /** @example 340 */
             asset_sidecar_files?: number;
             /** @example 12 */
@@ -19220,7 +19220,7 @@ export interface components {
             /** @example 1 */
             unknown_files?: number;
         };
-        "dto.SetupPrimaryRepositoryRequestDTO": {
+        SetupPrimaryRepositoryRequestDTO: {
             /**
              * @example [
              *       "removable_storage"
@@ -19242,14 +19242,14 @@ export interface components {
              */
             storage_strategy?: "date" | "flat" | "cas";
         };
-        "dto.SetupPrimaryReviewDTO": {
+        SetupPrimaryReviewDTO: {
             /**
              * @description Actions are the legal transitions; fresh_elsewhere is always listed
              *     before the Primary Repository exists.
              */
             actions?: ("create" | "adopt" | "fresh_elsewhere")[];
-            assessment?: components["schemas"]["dto.StorageAssessmentDTO"];
-            existing?: components["schemas"]["dto.SetupPrimaryExistingDTO"];
+            assessment?: components["schemas"]["StorageAssessmentDTO"];
+            existing?: components["schemas"]["SetupPrimaryExistingDTO"];
             /**
              * @description LayoutMissing lists the layout directories an adoption would add.
              * @example [
@@ -19257,26 +19257,26 @@ export interface components {
              *     ]
              */
             layout_missing?: string[];
-            recovery?: components["schemas"]["dto.SetupPrimaryRecoveryDTO"];
+            recovery?: components["schemas"]["SetupPrimaryRecoveryDTO"];
             /**
              * @example adoptable
              * @enum {string}
              */
             state?: "creatable" | "adoptable" | "layout_repairable" | "registered" | "nonempty_unmarked" | "marker_invalid" | "marker_unsupported" | "unavailable";
         };
-        "dto.SetupPrimaryTargetDTO": {
-            default_storage?: components["schemas"]["dto.SetupDefaultStorageDTO"];
+        SetupPrimaryTargetDTO: {
+            default_storage?: components["schemas"]["SetupDefaultStorageDTO"];
             /**
              * @description NativeHost reports a Desktop host: a fresh Default Storage Location is
              *     chosen in Desktop Settings and applied; without it the operator edits
              *     storage.path in the manifest and restarts.
              */
             native_host?: boolean;
-            repository_defaults?: components["schemas"]["dto.RepositoryDefaultsDTO"];
+            repository_defaults?: components["schemas"]["RepositoryDefaultsDTO"];
             setup_complete?: boolean;
-            target?: components["schemas"]["dto.SetupPrimaryReviewDTO"];
+            target?: components["schemas"]["SetupPrimaryReviewDTO"];
         };
-        "dto.SetupStatusDTO": {
+        SetupStatusDTO: {
             admin_initialized?: boolean;
             initialized?: boolean;
             /**
@@ -19295,7 +19295,7 @@ export interface components {
              */
             runtime_state?: string;
         };
-        "dto.ShareLinkDTO": {
+        ShareLinkDTO: {
             allow_download?: boolean;
             asset_count?: number;
             created_at?: string;
@@ -19315,7 +19315,7 @@ export interface components {
             updated_at?: string;
             view_count?: number;
         };
-        "dto.SpeciesReferenceResponseDTO": {
+        SpeciesReferenceResponseDTO: {
             /** @example Barasingha */
             common_name?: string;
             /** @example (c) Ramesh Shenai Jr., some rights reserved (CC BY), uploaded by Ramesh Shenai Jr. */
@@ -19341,14 +19341,14 @@ export interface components {
             /** @example https://en.wikipedia.org/wiki/Rucervus_duvaucelii */
             wikipedia_url?: string;
         };
-        "dto.StackByAssetResponseDTO": {
+        StackByAssetResponseDTO: {
             asset_id?: string;
-            stack?: components["schemas"]["dto.StackDTO"];
+            stack?: components["schemas"]["StackDTO"];
         };
-        "dto.StackDTO": {
+        StackDTO: {
             /** @example 3 */
             member_count?: number;
-            members?: components["schemas"]["dto.StackMemberDTO"][];
+            members?: components["schemas"]["StackMemberDTO"][];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             stack_id?: string;
             /**
@@ -19357,11 +19357,11 @@ export interface components {
              */
             stack_kind?: "burst" | "manual";
         };
-        "dto.StackFilterDTO": {
+        StackFilterDTO: {
             kinds?: ("burst" | "manual")[];
-            membership?: components["schemas"]["dto.StackMembership"];
+            membership?: components["schemas"]["StackMembership"];
         };
-        "dto.StackMemberDTO": {
+        StackMemberDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440001 */
             media_item_id?: string;
             /** @example 0 */
@@ -19373,9 +19373,9 @@ export interface components {
          * @example stacked
          * @enum {string}
          */
-        "dto.StackMembership": "stacked" | "unstacked" | "stacked" | "unstacked";
+        StackMembership: "stacked" | "unstacked" | "stacked" | "unstacked";
         /** @description Stack fields (populated when stack mode is enabled) */
-        "dto.StackPreviewDTO": {
+        StackPreviewDTO: {
             /**
              * @description Whether this asset is the cover of its stack
              * @example true
@@ -19394,13 +19394,13 @@ export interface components {
              */
             stack_size?: number;
         };
-        "dto.StartCloudImportResponse": {
-            run?: components["schemas"]["dto.CloudImportRunDTO"];
+        StartCloudImportResponse: {
+            run?: components["schemas"]["CloudImportRunDTO"];
         };
-        "dto.StartRepositoryCloudImportRequest": {
+        StartRepositoryCloudImportRequest: {
             credential_id?: string;
         };
-        "dto.StorageAssessmentDTO": {
+        StorageAssessmentDTO: {
             /**
              * @description CanCreate reports whether the target is reviewable for creation: an
              *     absent or empty target with no Repository marker on supported storage.
@@ -19451,7 +19451,7 @@ export interface components {
             /** @example v1.0123456789abcdef */
             token?: string;
         };
-        "dto.StorageAssessmentRequestDTO": {
+        StorageAssessmentRequestDTO: {
             /**
              * @description DirectoryName is the direct-child folder for create_repository and open_repository; ignored for setup_primary.
              * @example family-photos
@@ -19472,7 +19472,7 @@ export interface components {
              */
             storage_location_id?: string;
         };
-        "dto.StorageCapacityGroupDTO": {
+        StorageCapacityGroupDTO: {
             /** @example 500000000000 */
             available_bytes?: number;
             /** @example true */
@@ -19484,7 +19484,7 @@ export interface components {
             /** @example 1000000000000 */
             total_bytes?: number;
         };
-        "dto.StorageDiagnosticDTO": {
+        StorageDiagnosticDTO: {
             available_bytes?: number;
             canonical_path?: string;
             capacity_known?: boolean;
@@ -19527,11 +19527,11 @@ export interface components {
             writable?: boolean;
             writable_budget_bytes?: number;
         };
-        "dto.StorageDiagnosticsResponseDTO": {
+        StorageDiagnosticsResponseDTO: {
             generated_at?: string;
-            items?: components["schemas"]["dto.StorageDiagnosticDTO"][];
+            items?: components["schemas"]["StorageDiagnosticDTO"][];
         };
-        "dto.StorageLocationRemovalImpactDTO": {
+        StorageLocationRemovalImpactDTO: {
             /** @example 0 */
             active_operation_count?: number;
             /** @example registered_repositories */
@@ -19551,7 +19551,7 @@ export interface components {
             /** @example External Archive */
             storage_location_name?: string;
         };
-        "dto.StorageLocationViewDTO": {
+        StorageLocationViewDTO: {
             /**
              * @description Actions are the Location commands the policy admits on the current
              *     facts (reconnect needs a positively unavailable original; detach needs
@@ -19579,9 +19579,9 @@ export interface components {
             name?: string;
             /** @example 2 */
             repository_count?: number;
-            unavailable_actions?: components["schemas"]["dto.RepositoryActionBlockDTO"][];
+            unavailable_actions?: components["schemas"]["RepositoryActionBlockDTO"][];
         };
-        "dto.StorageRepositoryVerificationSummaryDTO": {
+        StorageRepositoryVerificationSummaryDTO: {
             /** @example manual */
             mode?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
@@ -19589,7 +19589,7 @@ export interface components {
             /** @example completed */
             status?: string;
         };
-        "dto.StorageRepositoryViewDTO": {
+        StorageRepositoryViewDTO: {
             /**
              * @description Actions are the row commands the role-aware policy admits on the
              *     current facts; UnavailableActions explain the withheld ones. Menus
@@ -19641,45 +19641,45 @@ export interface components {
              *     still await a decision in the Repository's recovery inventory.
              */
             trash_held_count?: number;
-            unavailable_actions?: components["schemas"]["dto.RepositoryActionBlockDTO"][];
-            verification?: components["schemas"]["dto.StorageRepositoryVerificationSummaryDTO"];
-            write_policy?: components["schemas"]["dto.StorageRepositoryWritePolicyDTO"];
+            unavailable_actions?: components["schemas"]["RepositoryActionBlockDTO"][];
+            verification?: components["schemas"]["StorageRepositoryVerificationSummaryDTO"];
+            write_policy?: components["schemas"]["StorageRepositoryWritePolicyDTO"];
         };
-        "dto.StorageRepositoryWritePolicyDTO": {
+        StorageRepositoryWritePolicyDTO: {
             /** @example idle */
             activity?: string;
             /** @example manual */
             pause_reason?: string;
         };
-        "dto.StorageSupportBundleDTO": {
-            audit_events?: components["schemas"]["dto.LifecycleAuditEventDTO"][];
-            diagnostics?: components["schemas"]["dto.StorageDiagnosticDTO"][];
+        StorageSupportBundleDTO: {
+            audit_events?: components["schemas"]["LifecycleAuditEventDTO"][];
+            diagnostics?: components["schemas"]["StorageDiagnosticDTO"][];
             generated_at?: string;
             paths_redacted?: boolean;
         };
-        "dto.StorageTargetDTO": {
+        StorageTargetDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             id?: string;
             /** @example Family Photos */
             name?: string;
-            read?: components["schemas"]["dto.AdmissionDecisionDTO"];
+            read?: components["schemas"]["AdmissionDecisionDTO"];
             /**
              * @example regular
              * @enum {string}
              */
             role?: "primary" | "regular";
-            upload?: components["schemas"]["dto.AdmissionDecisionDTO"];
+            upload?: components["schemas"]["AdmissionDecisionDTO"];
         };
-        "dto.StorageTargetsResponseDTO": {
-            targets?: components["schemas"]["dto.StorageTargetDTO"][];
+        StorageTargetsResponseDTO: {
+            targets?: components["schemas"]["StorageTargetDTO"][];
         };
-        "dto.StorageViewResponseDTO": {
-            capacity_groups?: components["schemas"]["dto.StorageCapacityGroupDTO"][];
+        StorageViewResponseDTO: {
+            capacity_groups?: components["schemas"]["StorageCapacityGroupDTO"][];
             observed_at?: string;
-            repositories?: components["schemas"]["dto.StorageRepositoryViewDTO"][];
-            storage_locations?: components["schemas"]["dto.StorageLocationViewDTO"][];
+            repositories?: components["schemas"]["StorageRepositoryViewDTO"][];
+            storage_locations?: components["schemas"]["StorageLocationViewDTO"][];
         };
-        "dto.StudioCanvasBackgroundDTO": {
+        StudioCanvasBackgroundDTO: {
             /** @example 180 */
             angle?: number;
             /** @example 0.06 */
@@ -19697,18 +19697,18 @@ export interface components {
             /** @example #d4d4d4 */
             to?: string;
         };
-        "dto.StudioCanvasDTO": {
-            background?: components["schemas"]["dto.StudioCanvasBackgroundDTO"];
+        StudioCanvasDTO: {
+            background?: components["schemas"]["StudioCanvasBackgroundDTO"];
             /** @example 0 */
             innerRadius?: number;
             /** @example 0 */
             outerRadius?: number;
-            pad?: components["schemas"]["dto.StudioCanvasPadDTO"];
-            scrim?: components["schemas"]["dto.StudioCanvasScrimDTO"];
+            pad?: components["schemas"]["StudioCanvasPadDTO"];
+            scrim?: components["schemas"]["StudioCanvasScrimDTO"];
             /** @example 0 */
             vignette?: number;
         };
-        "dto.StudioCanvasPadDTO": {
+        StudioCanvasPadDTO: {
             /** @example 0.18 */
             bottom?: number;
             /** @example 0 */
@@ -19718,7 +19718,7 @@ export interface components {
             /** @example 0 */
             top?: number;
         };
-        "dto.StudioCanvasScrimDTO": {
+        StudioCanvasScrimDTO: {
             /** @example bottom */
             edge?: string;
             /** @example rgba(0,0,0,0) */
@@ -19728,14 +19728,14 @@ export interface components {
             /** @example rgba(0,0,0,0.5) */
             to?: string;
         };
-        "dto.StudioEditAdjustmentsDTO": {
+        StudioEditAdjustmentsDTO: {
             /** @example 0 */
             blacks?: number;
             /** @example 0 */
             clarity?: number;
             /** @example 0 */
             contrast?: number;
-            crop?: components["schemas"]["dto.StudioEditCropDTO"];
+            crop?: components["schemas"]["StudioEditCropDTO"];
             /** @example 0 */
             exposure?: number;
             /** @example false */
@@ -19763,7 +19763,7 @@ export interface components {
             /** @example 0 */
             whites?: number;
         };
-        "dto.StudioEditCropDTO": {
+        StudioEditCropDTO: {
             /** @example 800 */
             height?: number;
             /** @example 1000 */
@@ -19773,10 +19773,10 @@ export interface components {
             /** @example 0 */
             y?: number;
         };
-        "dto.StudioLayerDTO": {
+        StudioLayerDTO: {
             /** @example center */
             align?: string;
-            background?: components["schemas"]["dto.StudioTextBackgroundDTO"];
+            background?: components["schemas"]["StudioTextBackgroundDTO"];
             /**
              * @description Logo layers.
              * @example fujifilm
@@ -19784,8 +19784,8 @@ export interface components {
             brand?: string;
             /** @example #1a1a1a */
             color?: string;
-            fill?: components["schemas"]["dto.StudioLayerFillDTO"];
-            font?: components["schemas"]["dto.StudioTextFontDTO"];
+            fill?: components["schemas"]["StudioLayerFillDTO"];
+            font?: components["schemas"]["StudioTextFontDTO"];
             /** @example true */
             fromTemplate?: boolean;
             /** @example text-lz4k2p-1 */
@@ -19794,12 +19794,12 @@ export interface components {
             opacity?: number;
             /** @example 0 */
             rotation?: number;
-            shadow?: components["schemas"]["dto.StudioLayerShadowDTO"];
+            shadow?: components["schemas"]["StudioLayerShadowDTO"];
             /** @example 0.12 */
             size?: number;
             /** @example false */
             strikethrough?: boolean;
-            stroke?: components["schemas"]["dto.StudioTextStrokeDTO"];
+            stroke?: components["schemas"]["StudioTextStrokeDTO"];
             /**
              * @description Text layers.
              * @example X-T5
@@ -19818,7 +19818,7 @@ export interface components {
             /** @example 0.9 */
             y?: number;
         };
-        "dto.StudioLayerFillDTO": {
+        StudioLayerFillDTO: {
             /** @example 90 */
             angle?: number;
             /** @example #ffffff */
@@ -19836,7 +19836,7 @@ export interface components {
             /** @example 1 */
             toOpacity?: number;
         };
-        "dto.StudioLayerShadowDTO": {
+        StudioLayerShadowDTO: {
             /** @example 0.006 */
             blur?: number;
             /** @example #000000 */
@@ -19848,11 +19848,11 @@ export interface components {
             /** @example 0.6 */
             opacity?: number;
         };
-        "dto.StudioTextBackgroundDTO": {
-            fill?: components["schemas"]["dto.StudioLayerFillDTO"];
-            padding?: components["schemas"]["dto.StudioTextBackgroundPaddingDTO"];
+        StudioTextBackgroundDTO: {
+            fill?: components["schemas"]["StudioLayerFillDTO"];
+            padding?: components["schemas"]["StudioTextBackgroundPaddingDTO"];
         };
-        "dto.StudioTextBackgroundPaddingDTO": {
+        StudioTextBackgroundPaddingDTO: {
             /** @example 0.15 */
             bottom?: number;
             /** @example 0.25 */
@@ -19862,7 +19862,7 @@ export interface components {
             /** @example 0.15 */
             top?: number;
         };
-        "dto.StudioTextFontDTO": {
+        StudioTextFontDTO: {
             /** @example Plus Jakarta Sans */
             family?: string;
             /** @example false */
@@ -19876,24 +19876,24 @@ export interface components {
             /** @example 400 */
             weight?: number;
         };
-        "dto.StudioTextStrokeDTO": {
+        StudioTextStrokeDTO: {
             /** @example #000000 */
             color?: string;
             /** @example 0.002 */
             width?: number;
         };
-        "dto.SystemSettingsDTO": {
-            backup?: components["schemas"]["dto.BackupSettingsDTO"];
-            geocoding?: components["schemas"]["dto.GeocodingSettingsDTO"];
-            llm?: components["schemas"]["dto.LLMSettingsDTO"];
-            ml?: components["schemas"]["dto.MLSettingsDTO"];
+        SystemSettingsDTO: {
+            backup?: components["schemas"]["BackupSettingsDTO"];
+            geocoding?: components["schemas"]["GeocodingSettingsDTO"];
+            llm?: components["schemas"]["LLMSettingsDTO"];
+            ml?: components["schemas"]["MLSettingsDTO"];
             updated_at?: string;
             updated_by?: number;
         };
-        "dto.TOTPSetupRequestDTO": {
+        TOTPSetupRequestDTO: {
             security_token: string;
         };
-        "dto.TOTPSetupResponseDTO": {
+        TOTPSetupResponseDTO: {
             account_name?: string;
             expires_at?: string;
             issuer?: string;
@@ -19901,15 +19901,15 @@ export interface components {
             secret?: string;
             setup_token?: string;
         };
-        "dto.TagDTO": {
+        TagDTO: {
             category?: string;
             tag_id?: number;
             tag_name?: string;
         };
-        "dto.TagListResponseDTO": {
-            tags?: components["schemas"]["dto.TagDTO"][];
+        TagListResponseDTO: {
+            tags?: components["schemas"]["TagDTO"][];
         };
-        "dto.TagSummaryDTO": {
+        TagSummaryDTO: {
             /** @example 37 */
             asset_count?: number;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
@@ -19922,59 +19922,59 @@ export interface components {
             /** @example document */
             tag_name?: string;
         };
-        "dto.TagSummaryListResponseDTO": {
-            tags?: components["schemas"]["dto.TagSummaryDTO"][];
+        TagSummaryListResponseDTO: {
+            tags?: components["schemas"]["TagSummaryDTO"][];
         };
-        "dto.UpdateAgentPinLayoutRequest": {
-            layouts: components["schemas"]["dto.AgentPinLayoutItemDTO"][];
+        UpdateAgentPinLayoutRequest: {
+            layouts: components["schemas"]["AgentPinLayoutItemDTO"][];
         };
-        "dto.UpdateAgentPinRequest": {
+        UpdateAgentPinRequest: {
             /** @example Kyoto 2025 */
             title?: string;
             /** @example number_card */
             widget?: string;
         };
-        "dto.UpdateAlbumRequestDTO": {
+        UpdateAlbumRequestDTO: {
             album_name?: string;
             /** @enum {string} */
             album_type?: "default" | "bio";
             cover_asset_id?: string;
             description?: string;
         };
-        "dto.UpdateAssetPositionRequestDTO": {
+        UpdateAssetPositionRequestDTO: {
             position: number;
         };
-        "dto.UpdateAssetRequestDTO": {
-            specific_metadata?: components["schemas"]["dbtypes.PhotoSpecificMetadata"] | components["schemas"]["dbtypes.VideoSpecificMetadata"] | components["schemas"]["dbtypes.AudioSpecificMetadata"];
+        UpdateAssetRequestDTO: {
+            specific_metadata?: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
         };
-        "dto.UpdateBackupSettingsDTO": {
+        UpdateBackupSettingsDTO: {
             enabled?: boolean;
             interval_hours?: number;
             keep_last?: number;
         };
-        "dto.UpdateDescriptionRequestDTO": {
+        UpdateDescriptionRequestDTO: {
             /** @example A beautiful sunset photo */
             description?: string;
         };
-        "dto.UpdateGeocodingSettingsDTO": {
+        UpdateGeocodingSettingsDTO: {
             language?: string;
             nominatim_endpoint?: string;
             /** @enum {string} */
             provider?: "disabled" | "nominatim";
             user_agent?: string;
         };
-        "dto.UpdateLLMSettingsDTO": {
+        UpdateLLMSettingsDTO: {
             agent_enabled?: boolean;
             api_key?: string;
             base_url?: string;
             model_name?: string;
             provider?: string;
         };
-        "dto.UpdateLikeRequestDTO": {
+        UpdateLikeRequestDTO: {
             /** @example true */
             liked?: boolean;
         };
-        "dto.UpdateMLSettingsDTO": {
+        UpdateMLSettingsDTO: {
             bioclip_enabled?: boolean;
             face_enabled?: boolean;
             ocr_enabled?: boolean;
@@ -19984,26 +19984,26 @@ export interface components {
             video_scene_threshold?: number;
             video_semantic_enabled?: boolean;
         };
-        "dto.UpdateOwnProfileRequestDTO": {
+        UpdateOwnProfileRequestDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             avatar_asset_id?: string;
             /** @example Alex Chen */
             display_name?: string;
         };
-        "dto.UpdatePersonRequestDTO": {
+        UpdatePersonRequestDTO: {
             name: string;
         };
-        "dto.UpdateRatingAndLikeRequestDTO": {
+        UpdateRatingAndLikeRequestDTO: {
             /** @example true */
             liked?: boolean;
             /** @example 5 */
             rating?: number;
         };
-        "dto.UpdateRatingRequestDTO": {
+        UpdateRatingRequestDTO: {
             /** @example 5 */
             rating?: number;
         };
-        "dto.UpdateShareLinkRequestDTO": {
+        UpdateShareLinkRequestDTO: {
             allow_download?: boolean;
             description?: string;
             /** @example 30 */
@@ -20011,23 +20011,23 @@ export interface components {
             include_originals?: boolean;
             title?: string;
         };
-        "dto.UpdateSystemSettingsDTO": {
-            backup?: components["schemas"]["dto.UpdateBackupSettingsDTO"];
-            geocoding?: components["schemas"]["dto.UpdateGeocodingSettingsDTO"];
-            llm?: components["schemas"]["dto.UpdateLLMSettingsDTO"];
-            ml?: components["schemas"]["dto.UpdateMLSettingsDTO"];
+        UpdateSystemSettingsDTO: {
+            backup?: components["schemas"]["UpdateBackupSettingsDTO"];
+            geocoding?: components["schemas"]["UpdateGeocodingSettingsDTO"];
+            llm?: components["schemas"]["UpdateLLMSettingsDTO"];
+            ml?: components["schemas"]["UpdateMLSettingsDTO"];
         };
-        "dto.UploadConfigResponseDTO": {
+        UploadConfigResponseDTO: {
             chunk_size?: number;
             max_concurrent?: number;
             max_in_flight_requests?: number;
             memory_buffer?: number;
             merge_concurrency?: number;
         };
-        "dto.UploadOperationStatusDTO": {
+        UploadOperationStatusDTO: {
             /** @example photo.jpg */
             file_name?: string;
-            problem?: components["schemas"]["api.ProblemReference"];
+            problem?: components["schemas"]["ProblemReference"];
             /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
             receipt_id?: string;
             /** @example completed */
@@ -20037,10 +20037,10 @@ export interface components {
             /** @example true */
             terminal?: boolean;
         };
-        "dto.UploadOperationStatusResponseDTO": {
-            operations?: components["schemas"]["dto.UploadOperationStatusDTO"][];
+        UploadOperationStatusResponseDTO: {
+            operations?: components["schemas"]["UploadOperationStatusDTO"][];
         };
-        "dto.UploadPrecheckFileDTO": {
+        UploadPrecheckFileDTO: {
             /** @example blake3-size-first-last-1m-v1 */
             fingerprint_version?: string;
             /** @example abcd1234567890 */
@@ -20050,8 +20050,8 @@ export interface components {
             /** @example 1048576 */
             size: number;
         };
-        "dto.UploadPrecheckRequestDTO": {
-            files: components["schemas"]["dto.UploadPrecheckFileDTO"][];
+        UploadPrecheckRequestDTO: {
+            files: components["schemas"]["UploadPrecheckFileDTO"][];
             /**
              * @description RepositoryID is optional; the primary repository is used when it is empty,
              *     mirroring the upload endpoints.
@@ -20059,12 +20059,12 @@ export interface components {
              */
             repository_id?: string;
         };
-        "dto.UploadPrecheckResponseDTO": {
+        UploadPrecheckResponseDTO: {
             /** @example 3 */
             duplicate_count?: number;
-            results?: components["schemas"]["dto.UploadPrecheckResultDTO"][];
+            results?: components["schemas"]["UploadPrecheckResultDTO"][];
         };
-        "dto.UploadPrecheckResultDTO": {
+        UploadPrecheckResultDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             asset_id?: string;
             /** @example true */
@@ -20076,11 +20076,11 @@ export interface components {
             /** @example abcd1234567890 */
             hash?: string;
         };
-        "dto.UploadProgressResponseDTO": {
-            sessions?: components["schemas"]["dto.SessionProgressDTO"][];
-            summary?: components["schemas"]["dto.ProgressSummaryDTO"];
+        UploadProgressResponseDTO: {
+            sessions?: components["schemas"]["SessionProgressDTO"][];
+            summary?: components["schemas"]["ProgressSummaryDTO"];
         };
-        "dto.UploadResponseDTO": {
+        UploadResponseDTO: {
             /** @example abcd1234567890 */
             content_hash?: string;
             /** @example photo.jpg */
@@ -20094,7 +20094,7 @@ export interface components {
             /** @example processing */
             status?: string;
         };
-        "dto.UploadSessionResponseDTO": {
+        UploadSessionResponseDTO: {
             bytes_received?: number;
             receipt_id?: string;
             received_chunks?: number[];
@@ -20102,7 +20102,7 @@ export interface components {
             status?: string;
             total_chunks?: number;
         };
-        "dto.UserDTO": {
+        UserDTO: {
             avatar_asset_id?: string;
             created_at?: string;
             display_name?: string;
@@ -20114,7 +20114,7 @@ export interface components {
             user_id?: number;
             username?: string;
         };
-        "dto.ValidateLLMSettingsRequestDTO": {
+        ValidateLLMSettingsRequestDTO: {
             api_key?: string;
             /** @example https://api.openai.com/v1 */
             base_url?: string;
@@ -20124,111 +20124,111 @@ export interface components {
             provider: string;
             use_stored_api_key?: boolean;
         };
-        "dto.ValidateLLMSettingsResponseDTO": {
+        ValidateLLMSettingsResponseDTO: {
             valid?: boolean;
         };
-        "dto.VerifyCloudAuthChallengeRequest": {
+        VerifyCloudAuthChallengeRequest: {
             inputs: {
                 [key: string]: string;
             };
         };
-        "dto.VerifyCloudAuthChallengeResponse": {
+        VerifyCloudAuthChallengeResponse: {
             /** @example connected */
             auth_status?: string;
-            credential?: components["schemas"]["dto.CloudCredentialDTO"];
+            credential?: components["schemas"]["CloudCredentialDTO"];
         };
-        "dto.VerifyMFARequestDTO": {
+        VerifyMFARequestDTO: {
             code: string;
             /** @enum {string} */
             method: "totp" | "recovery_code";
             mfa_token: string;
         };
-        "event.ResourceRef": {
+        ResourceRef: {
             id?: string;
             kind?: string;
         };
-        "event.ResourceRelation": {
+        ResourceRelation: {
             confidence?: number;
             facts?: {
                 [key: string]: unknown;
             };
-            from?: components["schemas"]["event.ResourceRef"];
+            from?: components["schemas"]["ResourceRef"];
             origin?: string;
             relation?: string;
-            to?: components["schemas"]["event.ResourceRef"];
+            to?: components["schemas"]["ResourceRef"];
         };
-        "handler.AgentCancelRequest": {
+        AgentCancelRequest: {
             run_id: string;
             thread_id: string;
         };
-        "handler.AgentCancelResponse": {
+        AgentCancelResponse: {
             run_id?: string;
             /** @enum {string} */
             status?: "cancel_requested" | "cancelled" | "completed" | "failed";
             thread_id?: string;
         };
-        "handler.AgentChatRequest": {
-            context?: components["schemas"]["inject.ContextItem"][];
-            mentions?: components["schemas"]["inject.MentionItem"][];
+        AgentChatRequest: {
+            context?: components["schemas"]["ContextItem"][];
+            mentions?: components["schemas"]["MentionItem"][];
             /** @enum {string} */
             mode: "free" | "review" | "organize" | "analyze" | "curate";
             query: string;
             thread_id?: string;
         };
-        "handler.AgentEffectStatusResponse": {
+        AgentEffectStatusResponse: {
             effect_id?: string;
-            receipt?: components["schemas"]["core.EffectReceipt"];
+            receipt?: components["schemas"]["EffectReceipt"];
             /** @enum {string} */
             status?: "pending" | "committed" | "rejected" | "cancelled" | "failed";
         };
-        "handler.AgentResumeRequest": {
+        AgentResumeRequest: {
             targets: {
                 [key: string]: unknown;
             };
             thread_id: string;
         };
-        "handler.AvailableYearsResponse": {
+        AvailableYearsResponse: {
             years?: number[];
         };
-        "handler.CameraLensCombination": {
+        CameraLensCombination: {
             camera_model?: string;
             count?: number;
             lens_model?: string;
         };
-        "handler.CameraLensStatsResponse": {
-            data?: components["schemas"]["handler.CameraLensCombination"][];
+        CameraLensStatsResponse: {
+            data?: components["schemas"]["CameraLensCombination"][];
             total?: number;
         };
-        "handler.DeliveryStatsDTO": {
+        DeliveryStatsDTO: {
             available?: number;
             cancelled?: number;
             completed?: number;
             discarded?: number;
-            queues?: components["schemas"]["handler.QueueSummaryDTO"][];
+            queues?: components["schemas"]["QueueSummaryDTO"][];
             retryable?: number;
             running?: number;
             scheduled?: number;
         };
-        "handler.FocalLengthBucket": {
+        FocalLengthBucket: {
             count?: number;
             focal_length?: number;
         };
-        "handler.FocalLengthDistributionResponse": {
-            data?: components["schemas"]["handler.FocalLengthBucket"][];
+        FocalLengthDistributionResponse: {
+            data?: components["schemas"]["FocalLengthBucket"][];
             total?: number;
         };
-        "handler.HealthResponse": {
+        HealthResponse: {
             /** @example ok */
             status?: string;
         };
-        "handler.HeatmapResponse": {
-            data?: components["schemas"]["handler.HeatmapValue"][];
+        HeatmapResponse: {
+            data?: components["schemas"]["HeatmapValue"][];
         };
-        "handler.HeatmapValue": {
+        HeatmapValue: {
             count?: number;
             date?: string;
         };
-        "handler.QueueErrorSampleDTO": {
+        QueueErrorSampleDTO: {
             attempt?: number;
             attempted_at?: string;
             created_at?: string;
@@ -20240,11 +20240,11 @@ export interface components {
             scheduled_at?: string;
             state?: string;
         };
-        "handler.QueueSummaryDTO": {
+        QueueSummaryDTO: {
             attention_jobs?: number;
             average_latency_ms?: number;
             average_runtime_ms?: number;
-            error_samples?: components["schemas"]["handler.QueueErrorSampleDTO"][];
+            error_samples?: components["schemas"]["QueueErrorSampleDTO"][];
             latest_activity_at?: string;
             name?: string;
             oldest_remaining_at?: string;
@@ -20253,35 +20253,35 @@ export interface components {
             running_jobs?: number;
             total_jobs?: number;
         };
-        "handler.TimeBucket": {
+        TimeBucket: {
             count?: number;
             label?: string;
             value?: number;
         };
-        "handler.TimeDistributionResponse": {
-            data?: components["schemas"]["handler.TimeBucket"][];
+        TimeDistributionResponse: {
+            data?: components["schemas"]["TimeBucket"][];
             type?: string;
         };
-        "handler.ToolInfoResponse": {
+        ToolInfoResponse: {
             desc?: string;
             extra?: {
                 [key: string]: unknown;
             };
             name?: string;
         };
-        "inject.ContextItem": {
+        ContextItem: {
             asset_ids?: string[];
             label?: string;
             type?: string;
         };
-        "inject.MentionItem": {
+        MentionItem: {
             id?: string;
             label?: string;
             type?: string;
         };
         /** @enum {string} */
-        "processing.Group": "media" | "catalog";
-        "processing.Item": {
+        Group: "media" | "catalog";
+        Item: {
             asset_id?: string;
             attempts?: number;
             label?: string;
@@ -20290,11 +20290,11 @@ export interface components {
             subject_id?: string;
             updated_at?: string;
         };
-        "processing.ItemsPage": {
-            items?: components["schemas"]["processing.Item"][];
+        ItemsPage: {
+            items?: components["schemas"]["Item"][];
             next_cursor?: string;
         };
-        "processing.Overview": {
+        Overview: {
             catalog_pending?: number;
             failed_media?: number;
             last_activity_at?: string;
@@ -20302,18 +20302,18 @@ export interface components {
             media_total?: number;
             running?: number;
         };
-        "processing.RetryResult": {
+        RetryResult: {
             accepted?: number;
             receipt_id?: string;
             remaining?: number;
         };
         /** @enum {string} */
-        "processing.StageID": "import" | "scan" | "metadata" | "thumbnails" | "video" | "analysis" | "events" | "places" | "text_search" | "backup";
-        "processing.StageSummary": {
+        StageID: "import" | "scan" | "metadata" | "thumbnails" | "video" | "analysis" | "events" | "places" | "text_search" | "backup";
+        StageSummary: {
             done?: number;
             failed?: number;
-            group?: components["schemas"]["processing.Group"];
-            id?: components["schemas"]["processing.StageID"];
+            group?: components["schemas"]["Group"];
+            id?: components["schemas"]["StageID"];
             last_activity_at?: string;
             oldest_queued_at?: string;
             queued?: number;
@@ -20324,19 +20324,19 @@ export interface components {
             sources?: {
                 [key: string]: number;
             };
-            status?: components["schemas"]["processing.Status"];
-            unit?: components["schemas"]["processing.Unit"];
+            status?: components["schemas"]["Status"];
+            unit?: components["schemas"]["Unit"];
         };
         /** @enum {string} */
-        "processing.Status": "attention" | "working" | "retrying" | "waiting" | "idle";
-        "processing.Summary": {
+        Status: "attention" | "working" | "retrying" | "waiting" | "idle";
+        Summary: {
             generated_at?: string;
-            overview?: components["schemas"]["processing.Overview"];
-            stages?: components["schemas"]["processing.StageSummary"][];
+            overview?: components["schemas"]["Overview"];
+            stages?: components["schemas"]["StageSummary"][];
         };
         /** @enum {string} */
-        "processing.Unit": "files" | "repositories" | "updates" | "runs";
-        "api.AboutBlankProblem": {
+        Unit: "files" | "repositories" | "updates" | "runs";
+        AboutBlankProblem: {
             /** Format: uri */
             instance: string;
             status: number;
@@ -20346,7 +20346,7 @@ export interface components {
              */
             type: "about:blank";
         };
-        "api.AgentOperationFailedProblem": {
+        AgentOperationFailedProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20357,7 +20357,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/agent/operation-failed";
         };
-        "api.AgentOperationFailedProblemReference": {
+        AgentOperationFailedProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20367,7 +20367,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/agent/operation-failed";
         };
-        "api.AssetMissingProblem": {
+        AssetMissingProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20378,7 +20378,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/asset/missing";
         };
-        "api.AssetMissingProblemReference": {
+        AssetMissingProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20388,7 +20388,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/asset/missing";
         };
-        "api.AssetOfflineProblem": {
+        AssetOfflineProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20399,7 +20399,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/asset/offline";
         };
-        "api.AssetOfflineProblemReference": {
+        AssetOfflineProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20409,7 +20409,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/asset/offline";
         };
-        "api.AssetTrashedProblem": {
+        AssetTrashedProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20420,7 +20420,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/asset/trashed";
         };
-        "api.AssetTrashedProblemReference": {
+        AssetTrashedProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20430,7 +20430,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/asset/trashed";
         };
-        "api.AuthAuthenticationRequiredProblem": {
+        AuthAuthenticationRequiredProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20441,7 +20441,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/auth/authentication-required";
         };
-        "api.AuthAuthenticationRequiredProblemReference": {
+        AuthAuthenticationRequiredProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20451,7 +20451,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/auth/authentication-required";
         };
-        "api.AuthInvalidCredentialsProblem": {
+        AuthInvalidCredentialsProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20462,7 +20462,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/auth/invalid-credentials";
         };
-        "api.AuthInvalidCredentialsProblemReference": {
+        AuthInvalidCredentialsProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20472,7 +20472,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/auth/invalid-credentials";
         };
-        "api.AuthMfaInvalidProblem": {
+        AuthMfaInvalidProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20483,7 +20483,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/auth/mfa-invalid";
         };
-        "api.AuthMfaInvalidProblemReference": {
+        AuthMfaInvalidProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20493,7 +20493,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/auth/mfa-invalid";
         };
-        "api.AuthPasskeyUnavailableProblem": {
+        AuthPasskeyUnavailableProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20504,7 +20504,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/auth/passkey-unavailable";
         };
-        "api.AuthPasskeyUnavailableProblemReference": {
+        AuthPasskeyUnavailableProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20514,7 +20514,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/auth/passkey-unavailable";
         };
-        "api.AuthPermissionDeniedProblem": {
+        AuthPermissionDeniedProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20525,7 +20525,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/auth/permission-denied";
         };
-        "api.AuthPermissionDeniedProblemReference": {
+        AuthPermissionDeniedProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20535,7 +20535,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/auth/permission-denied";
         };
-        "api.AuthRateLimitedProblem": {
+        AuthRateLimitedProblem: {
             /** Format: uri */
             instance: string;
             retry_after_seconds: number;
@@ -20547,7 +20547,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/auth/rate-limited";
         };
-        "api.AuthRateLimitedProblemReference": {
+        AuthRateLimitedProblemReference: {
             /** Format: uri */
             instance: string;
             retry_after_seconds: number;
@@ -20558,7 +20558,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/auth/rate-limited";
         };
-        "api.AuthSessionExpiredProblem": {
+        AuthSessionExpiredProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20569,7 +20569,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/auth/session-expired";
         };
-        "api.AuthSessionExpiredProblemReference": {
+        AuthSessionExpiredProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20579,7 +20579,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/auth/session-expired";
         };
-        "api.AuthUntrustedOriginProblem": {
+        AuthUntrustedOriginProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20590,7 +20590,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/auth/untrusted-origin";
         };
-        "api.AuthUntrustedOriginProblemReference": {
+        AuthUntrustedOriginProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20600,7 +20600,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/auth/untrusted-origin";
         };
-        "api.BackupRestoreFailedProblem": {
+        BackupRestoreFailedProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20611,7 +20611,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/backup/restore-failed";
         };
-        "api.BackupRestoreFailedProblemReference": {
+        BackupRestoreFailedProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20621,7 +20621,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/backup/restore-failed";
         };
-        "api.BootstrapAppNotInitializedProblem": {
+        BootstrapAppNotInitializedProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20632,7 +20632,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/bootstrap/app-not-initialized";
         };
-        "api.BootstrapAppNotInitializedProblemReference": {
+        BootstrapAppNotInitializedProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20642,7 +20642,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/bootstrap/app-not-initialized";
         };
-        "api.CloudImportFailedProblem": {
+        CloudImportFailedProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20653,7 +20653,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/cloud/import-failed";
         };
-        "api.CloudImportFailedProblemReference": {
+        CloudImportFailedProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20663,7 +20663,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/cloud/import-failed";
         };
-        "api.LumenImageSemanticAnalysisUnavailableProblem": {
+        LumenImageSemanticAnalysisUnavailableProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20674,7 +20674,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable";
         };
-        "api.LumenImageSemanticAnalysisUnavailableProblemReference": {
+        LumenImageSemanticAnalysisUnavailableProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20684,7 +20684,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable";
         };
-        "api.MediaImageEmbeddingMissingProblem": {
+        MediaImageEmbeddingMissingProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20695,7 +20695,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/media/image-embedding-missing";
         };
-        "api.MediaImageEmbeddingMissingProblemReference": {
+        MediaImageEmbeddingMissingProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20705,7 +20705,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/media/image-embedding-missing";
         };
-        "api.MediaInvalidRequestProblem": {
+        MediaInvalidRequestProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20716,7 +20716,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/media/invalid-request";
         };
-        "api.MediaInvalidRequestProblemReference": {
+        MediaInvalidRequestProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20726,7 +20726,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/media/invalid-request";
         };
-        "api.RepositoryBusyProblem": {
+        RepositoryBusyProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20737,7 +20737,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/repository/busy";
         };
-        "api.RepositoryBusyProblemReference": {
+        RepositoryBusyProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20747,7 +20747,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/repository/busy";
         };
-        "api.RepositoryConflictProblem": {
+        RepositoryConflictProblem: {
             actions?: string[];
             conflict_type: string;
             /** Format: uri */
@@ -20761,7 +20761,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/repository/conflict";
         };
-        "api.RepositoryConflictProblemReference": {
+        RepositoryConflictProblemReference: {
             actions?: string[];
             conflict_type: string;
             /** Format: uri */
@@ -20774,7 +20774,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/repository/conflict";
         };
-        "api.RepositoryScanFailedProblem": {
+        RepositoryScanFailedProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20785,7 +20785,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/repository/scan-failed";
         };
-        "api.RepositoryScanFailedProblemReference": {
+        RepositoryScanFailedProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20795,7 +20795,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/repository/scan-failed";
         };
-        "api.RepositoryScanIncompleteProblem": {
+        RepositoryScanIncompleteProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20806,7 +20806,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/repository/scan-incomplete";
         };
-        "api.RepositoryScanIncompleteProblemReference": {
+        RepositoryScanIncompleteProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20816,7 +20816,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/repository/scan-incomplete";
         };
-        "api.RepositoryUnavailableProblem": {
+        RepositoryUnavailableProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20827,7 +20827,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/repository/unavailable";
         };
-        "api.RepositoryUnavailableProblemReference": {
+        RepositoryUnavailableProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20837,7 +20837,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/repository/unavailable";
         };
-        "api.ServiceUnavailableProblem": {
+        ServiceUnavailableProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20848,7 +20848,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/service/unavailable";
         };
-        "api.ServiceUnavailableProblemReference": {
+        ServiceUnavailableProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20858,7 +20858,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/service/unavailable";
         };
-        "api.StorageActionUnavailableProblem": {
+        StorageActionUnavailableProblem: {
             action: string;
             alternatives?: string[];
             blockers: string[];
@@ -20872,7 +20872,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/action-unavailable";
         };
-        "api.StorageActionUnavailableProblemReference": {
+        StorageActionUnavailableProblemReference: {
             action: string;
             alternatives?: string[];
             blockers: string[];
@@ -20885,7 +20885,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/action-unavailable";
         };
-        "api.StorageAssessmentStaleProblem": {
+        StorageAssessmentStaleProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20896,7 +20896,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/assessment-stale";
         };
-        "api.StorageAssessmentStaleProblemReference": {
+        StorageAssessmentStaleProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20906,7 +20906,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/assessment-stale";
         };
-        "api.StorageBusyProblem": {
+        StorageBusyProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20917,7 +20917,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/busy";
         };
-        "api.StorageBusyProblemReference": {
+        StorageBusyProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20927,7 +20927,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/busy";
         };
-        "api.StorageConfirmationRequiredProblem": {
+        StorageConfirmationRequiredProblem: {
             assessment_token: string;
             /** Format: uri */
             instance: string;
@@ -20940,7 +20940,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/confirmation-required";
         };
-        "api.StorageConfirmationRequiredProblemReference": {
+        StorageConfirmationRequiredProblemReference: {
             assessment_token: string;
             /** Format: uri */
             instance: string;
@@ -20952,7 +20952,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/confirmation-required";
         };
-        "api.StorageHostActionExpiredProblem": {
+        StorageHostActionExpiredProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20963,7 +20963,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/host-action-expired";
         };
-        "api.StorageHostActionExpiredProblemReference": {
+        StorageHostActionExpiredProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20973,7 +20973,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/host-action-expired";
         };
-        "api.StorageHostActionFailedProblem": {
+        StorageHostActionFailedProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -20984,7 +20984,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/host-action-failed";
         };
-        "api.StorageHostActionFailedProblemReference": {
+        StorageHostActionFailedProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -20994,7 +20994,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/host-action-failed";
         };
-        "api.StorageIdentityMismatchProblem": {
+        StorageIdentityMismatchProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -21005,7 +21005,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/identity-mismatch";
         };
-        "api.StorageIdentityMismatchProblemReference": {
+        StorageIdentityMismatchProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -21015,7 +21015,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/identity-mismatch";
         };
-        "api.StorageLayoutObstructedProblem": {
+        StorageLayoutObstructedProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -21026,7 +21026,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/layout-obstructed";
         };
-        "api.StorageLayoutObstructedProblemReference": {
+        StorageLayoutObstructedProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -21036,7 +21036,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/layout-obstructed";
         };
-        "api.StorageMaterializationRequiredProblem": {
+        StorageMaterializationRequiredProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -21047,7 +21047,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/materialization-required";
         };
-        "api.StorageMaterializationRequiredProblemReference": {
+        StorageMaterializationRequiredProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -21057,7 +21057,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/materialization-required";
         };
-        "api.StorageNameCollisionProblem": {
+        StorageNameCollisionProblem: {
             collision_count: number;
             collisions?: string;
             /** Format: uri */
@@ -21070,7 +21070,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/name-collision";
         };
-        "api.StorageNameCollisionProblemReference": {
+        StorageNameCollisionProblemReference: {
             collision_count: number;
             collisions?: string;
             /** Format: uri */
@@ -21082,7 +21082,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/name-collision";
         };
-        "api.StorageNotAMountedVolumeProblem": {
+        StorageNotAMountedVolumeProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -21093,7 +21093,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/not-a-mounted-volume";
         };
-        "api.StorageNotAMountedVolumeProblemReference": {
+        StorageNotAMountedVolumeProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -21103,7 +21103,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/not-a-mounted-volume";
         };
-        "api.StorageObservationUnknownProblem": {
+        StorageObservationUnknownProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -21114,7 +21114,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/observation-unknown";
         };
-        "api.StorageObservationUnknownProblemReference": {
+        StorageObservationUnknownProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -21124,7 +21124,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/observation-unknown";
         };
-        "api.StorageOriginalOnlineProblem": {
+        StorageOriginalOnlineProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -21135,7 +21135,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/original-online";
         };
-        "api.StorageOriginalOnlineProblemReference": {
+        StorageOriginalOnlineProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -21145,7 +21145,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/original-online";
         };
-        "api.StorageOwnershipUnavailableProblem": {
+        StorageOwnershipUnavailableProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -21156,7 +21156,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/ownership-unavailable";
         };
-        "api.StorageOwnershipUnavailableProblemReference": {
+        StorageOwnershipUnavailableProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -21166,7 +21166,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/ownership-unavailable";
         };
-        "api.StoragePermissionDeniedProblem": {
+        StoragePermissionDeniedProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -21177,7 +21177,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/permission-denied";
         };
-        "api.StoragePermissionDeniedProblemReference": {
+        StoragePermissionDeniedProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -21187,7 +21187,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/permission-denied";
         };
-        "api.StorageRecoveryRequiredProblem": {
+        StorageRecoveryRequiredProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -21198,7 +21198,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/recovery-required";
         };
-        "api.StorageRecoveryRequiredProblemReference": {
+        StorageRecoveryRequiredProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -21208,7 +21208,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/recovery-required";
         };
-        "api.StorageUnsupportedFilesystemProblem": {
+        StorageUnsupportedFilesystemProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -21219,7 +21219,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/unsupported-filesystem";
         };
-        "api.StorageUnsupportedFilesystemProblemReference": {
+        StorageUnsupportedFilesystemProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -21229,7 +21229,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/unsupported-filesystem";
         };
-        "api.StorageVolumeUnqualifiedProblem": {
+        StorageVolumeUnqualifiedProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -21240,7 +21240,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/volume-unqualified";
         };
-        "api.StorageVolumeUnqualifiedProblemReference": {
+        StorageVolumeUnqualifiedProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -21250,7 +21250,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/volume-unqualified";
         };
-        "api.UploadProcessingFailedProblem": {
+        UploadProcessingFailedProblem: {
             /** Format: uri */
             instance: string;
             /** @constant */
@@ -21261,7 +21261,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/upload/processing-failed";
         };
-        "api.UploadProcessingFailedProblemReference": {
+        UploadProcessingFailedProblemReference: {
             /** Format: uri */
             instance: string;
             retryable?: boolean;
@@ -21271,8 +21271,8 @@ export interface components {
              */
             type: "https://lumilio.org/problems/upload/processing-failed";
         };
-        "api.ProblemReference": components["schemas"]["api.AgentOperationFailedProblemReference"] | components["schemas"]["api.AssetMissingProblemReference"] | components["schemas"]["api.AssetOfflineProblemReference"] | components["schemas"]["api.AssetTrashedProblemReference"] | components["schemas"]["api.AuthAuthenticationRequiredProblemReference"] | components["schemas"]["api.AuthInvalidCredentialsProblemReference"] | components["schemas"]["api.AuthMfaInvalidProblemReference"] | components["schemas"]["api.AuthPasskeyUnavailableProblemReference"] | components["schemas"]["api.AuthPermissionDeniedProblemReference"] | components["schemas"]["api.AuthRateLimitedProblemReference"] | components["schemas"]["api.AuthSessionExpiredProblemReference"] | components["schemas"]["api.AuthUntrustedOriginProblemReference"] | components["schemas"]["api.BackupRestoreFailedProblemReference"] | components["schemas"]["api.BootstrapAppNotInitializedProblemReference"] | components["schemas"]["api.CloudImportFailedProblemReference"] | components["schemas"]["api.LumenImageSemanticAnalysisUnavailableProblemReference"] | components["schemas"]["api.MediaImageEmbeddingMissingProblemReference"] | components["schemas"]["api.MediaInvalidRequestProblemReference"] | components["schemas"]["api.RepositoryBusyProblemReference"] | components["schemas"]["api.RepositoryConflictProblemReference"] | components["schemas"]["api.RepositoryScanFailedProblemReference"] | components["schemas"]["api.RepositoryScanIncompleteProblemReference"] | components["schemas"]["api.RepositoryUnavailableProblemReference"] | components["schemas"]["api.ServiceUnavailableProblemReference"] | components["schemas"]["api.StorageActionUnavailableProblemReference"] | components["schemas"]["api.StorageAssessmentStaleProblemReference"] | components["schemas"]["api.StorageBusyProblemReference"] | components["schemas"]["api.StorageConfirmationRequiredProblemReference"] | components["schemas"]["api.StorageHostActionExpiredProblemReference"] | components["schemas"]["api.StorageHostActionFailedProblemReference"] | components["schemas"]["api.StorageIdentityMismatchProblemReference"] | components["schemas"]["api.StorageLayoutObstructedProblemReference"] | components["schemas"]["api.StorageMaterializationRequiredProblemReference"] | components["schemas"]["api.StorageNameCollisionProblemReference"] | components["schemas"]["api.StorageNotAMountedVolumeProblemReference"] | components["schemas"]["api.StorageObservationUnknownProblemReference"] | components["schemas"]["api.StorageOriginalOnlineProblemReference"] | components["schemas"]["api.StorageOwnershipUnavailableProblemReference"] | components["schemas"]["api.StoragePermissionDeniedProblemReference"] | components["schemas"]["api.StorageRecoveryRequiredProblemReference"] | components["schemas"]["api.StorageUnsupportedFilesystemProblemReference"] | components["schemas"]["api.StorageVolumeUnqualifiedProblemReference"] | components["schemas"]["api.UploadProcessingFailedProblemReference"];
-        "api.RateLimitedProblemResponse": {
+        ProblemReference: components["schemas"]["AgentOperationFailedProblemReference"] | components["schemas"]["AssetMissingProblemReference"] | components["schemas"]["AssetOfflineProblemReference"] | components["schemas"]["AssetTrashedProblemReference"] | components["schemas"]["AuthAuthenticationRequiredProblemReference"] | components["schemas"]["AuthInvalidCredentialsProblemReference"] | components["schemas"]["AuthMfaInvalidProblemReference"] | components["schemas"]["AuthPasskeyUnavailableProblemReference"] | components["schemas"]["AuthPermissionDeniedProblemReference"] | components["schemas"]["AuthRateLimitedProblemReference"] | components["schemas"]["AuthSessionExpiredProblemReference"] | components["schemas"]["AuthUntrustedOriginProblemReference"] | components["schemas"]["BackupRestoreFailedProblemReference"] | components["schemas"]["BootstrapAppNotInitializedProblemReference"] | components["schemas"]["CloudImportFailedProblemReference"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblemReference"] | components["schemas"]["MediaImageEmbeddingMissingProblemReference"] | components["schemas"]["MediaInvalidRequestProblemReference"] | components["schemas"]["RepositoryBusyProblemReference"] | components["schemas"]["RepositoryConflictProblemReference"] | components["schemas"]["RepositoryScanFailedProblemReference"] | components["schemas"]["RepositoryScanIncompleteProblemReference"] | components["schemas"]["RepositoryUnavailableProblemReference"] | components["schemas"]["ServiceUnavailableProblemReference"] | components["schemas"]["StorageActionUnavailableProblemReference"] | components["schemas"]["StorageAssessmentStaleProblemReference"] | components["schemas"]["StorageBusyProblemReference"] | components["schemas"]["StorageConfirmationRequiredProblemReference"] | components["schemas"]["StorageHostActionExpiredProblemReference"] | components["schemas"]["StorageHostActionFailedProblemReference"] | components["schemas"]["StorageIdentityMismatchProblemReference"] | components["schemas"]["StorageLayoutObstructedProblemReference"] | components["schemas"]["StorageMaterializationRequiredProblemReference"] | components["schemas"]["StorageNameCollisionProblemReference"] | components["schemas"]["StorageNotAMountedVolumeProblemReference"] | components["schemas"]["StorageObservationUnknownProblemReference"] | components["schemas"]["StorageOriginalOnlineProblemReference"] | components["schemas"]["StorageOwnershipUnavailableProblemReference"] | components["schemas"]["StoragePermissionDeniedProblemReference"] | components["schemas"]["StorageRecoveryRequiredProblemReference"] | components["schemas"]["StorageUnsupportedFilesystemProblemReference"] | components["schemas"]["StorageVolumeUnqualifiedProblemReference"] | components["schemas"]["UploadProcessingFailedProblemReference"];
+        RateLimitedProblemResponse: {
             /** Format: uri */
             instance: string;
             retry_after_seconds: number;
@@ -21284,7 +21284,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/auth/rate-limited";
         };
-        "api.StorageConfirmationRequiredProblemResponse": {
+        StorageConfirmationRequiredProblemResponse: {
             assessment_token: string;
             /** Format: uri */
             instance: string;

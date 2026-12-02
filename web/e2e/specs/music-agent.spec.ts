@@ -7,11 +7,11 @@ import { PLAYBACK_START_TIMEOUT, smokeAsset } from "../support/assets";
 import { t } from "../support/i18n";
 import { agentScenarioPrompt } from "../support/agentRuntime";
 import type { components } from "../../src/lib/http-commons/schema.d.ts";
-type TrackPage = components["schemas"]["dto.MusicTrackPageDTO"];
-type Upload = components["schemas"]["dto.UploadResponseDTO"];
-type Operations = components["schemas"]["dto.UploadOperationStatusResponseDTO"];
-type PlaylistPage = components["schemas"]["dto.MusicPlaylistPageDTO"];
-type EntryPage = components["schemas"]["dto.MusicPlaylistEntriesResponseDTO"];
+type TrackPage = components["schemas"]["MusicTrackPageDTO"];
+type Upload = components["schemas"]["UploadResponseDTO"];
+type Operations = components["schemas"]["UploadOperationStatusResponseDTO"];
+type PlaylistPage = components["schemas"]["MusicPlaylistPageDTO"];
+type EntryPage = components["schemas"]["MusicPlaylistEntriesResponseDTO"];
 const sources = [
   "bandcamp-khoidauminh-remastered-01",
   "bandcamp-khoidauminh-remastered-02",

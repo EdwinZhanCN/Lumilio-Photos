@@ -4,9 +4,9 @@ import { authenticatedFetch } from "@/lib/http-commons/client";
 import { normalizeProblem, readProblemResponse } from "@/lib/http-commons/problem";
 import type { Schemas } from "./types";
 
-export type BackupEntry = Schemas["dto.BackupEntryDTO"];
+export type BackupEntry = Schemas["BackupEntryDTO"];
 
-export type RestoreOperation = Schemas["dto.RestoreOperationDTO"] & {
+export type RestoreOperation = Schemas["RestoreOperationDTO"] & {
   id: string;
   backup_name: string;
   status: string;

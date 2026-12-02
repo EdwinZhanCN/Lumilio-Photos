@@ -11,7 +11,7 @@ import type {
 import { useAssetIndexingStats, type AssetIndexingStats } from "./useAssetIndexing";
 import { useLumenRuntime, type LumenNodeRuntime } from "./useLumenRuntime";
 
-type NodeTask = NonNullable<components["schemas"]["dto.LumenNodeTaskDTO"]["task"]>;
+type NodeTask = NonNullable<components["schemas"]["LumenNodeTaskDTO"]["task"]>;
 
 const CAPABILITY_OF_TASK: Record<NodeTask, LumenCapability | null> = {
   semantic_image_embed: "semantic",

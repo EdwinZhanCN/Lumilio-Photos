@@ -44,9 +44,9 @@ type Auth = {
 };
 type User = { user_id: number; username: string };
 type Repository = { id: string; name: string; path: string };
-type StorageTargets = components["schemas"]["dto.StorageTargetsResponseDTO"];
-type CreateRepositoryResponse = components["schemas"]["dto.CreateRepositoryResponseDTO"];
-type StorageDiagnostics = components["schemas"]["dto.StorageDiagnosticsResponseDTO"];
+type StorageTargets = components["schemas"]["StorageTargetsResponseDTO"];
+type CreateRepositoryResponse = components["schemas"]["CreateRepositoryResponseDTO"];
+type StorageDiagnostics = components["schemas"]["StorageDiagnosticsResponseDTO"];
 
 async function ensureAttemptAdmin(index: number, adminToken: string) {
   const username = `e2e-a${index}`;

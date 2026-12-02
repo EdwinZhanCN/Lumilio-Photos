@@ -17,7 +17,7 @@ describe("Asset delete confirmation", () => {
         { id: "repo-b", name: "Second" },
       ],
       retention_days: 17,
-    } satisfies components["schemas"]["dto.AssetDeleteImpactDTO"];
+    } satisfies components["schemas"]["AssetDeleteImpactDTO"];
     worker.use(
       http.post("*/api/v1/assets/delete-impact", async ({ request }) => {
         requests.push(await request.json());

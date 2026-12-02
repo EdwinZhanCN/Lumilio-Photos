@@ -7,10 +7,10 @@ import { PLAYBACK_START_TIMEOUT, smokeAsset } from "../support/assets";
 import { t } from "../support/i18n";
 import type { components } from "../../src/lib/http-commons/schema.d.ts";
 
-type TrackPage = components["schemas"]["dto.MusicTrackPageDTO"];
-type Album = components["schemas"]["dto.MusicAlbumDTO"];
-type Upload = components["schemas"]["dto.UploadResponseDTO"];
-type Operations = components["schemas"]["dto.UploadOperationStatusResponseDTO"];
+type TrackPage = components["schemas"]["MusicTrackPageDTO"];
+type Album = components["schemas"]["MusicAlbumDTO"];
+type Upload = components["schemas"]["UploadResponseDTO"];
+type Operations = components["schemas"]["UploadOperationStatusResponseDTO"];
 
 // Original Bandcamp files shared with demo: AAC remaster and original FLAC.
 const sources = [

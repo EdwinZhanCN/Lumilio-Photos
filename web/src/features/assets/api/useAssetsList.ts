@@ -24,7 +24,7 @@ import {
 import { generateViewKey } from "../model/viewKey";
 import { buildAssetApiFilter, normalizeAssetSort } from "./assetViewModel";
 
-type AssetQueryRequest = components["schemas"]["dto.AssetQueryRequestDTO"];
+type AssetQueryRequest = components["schemas"]["AssetQueryRequestDTO"];
 
 type AssetsListQueryResult = {
   assets: Asset[];

@@ -5,7 +5,7 @@ import { t } from "@test/i18n";
 import type { components } from "@/lib/http-commons/schema.d.ts";
 import SharedLinks from "./SharedLinksFlow";
 
-type Link = components["schemas"]["dto.ShareLinkDTO"];
+type Link = components["schemas"]["ShareLinkDTO"];
 
 const past = new Date(Date.now() - 86_400_000).toISOString();
 const future = new Date(Date.now() + 10 * 86_400_000).toISOString();

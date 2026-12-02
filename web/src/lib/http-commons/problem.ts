@@ -1,9 +1,9 @@
 import type { TFunction } from "i18next";
 import type { components } from "./schema";
 
-export type KnownProblem = components["schemas"]["api.ProblemResponse"];
+export type KnownProblem = components["schemas"]["ProblemResponse"];
 export type KnownProblemType = KnownProblem["type"];
-export type KnownProblemReference = components["schemas"]["api.ProblemReference"];
+export type KnownProblemReference = components["schemas"]["ProblemReference"];
 
 const INSTANCE_PATTERN = /^urn:lumilio:problem:[0-9a-f]{32}$/;
 

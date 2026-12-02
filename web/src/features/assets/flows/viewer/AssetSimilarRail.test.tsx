@@ -7,8 +7,8 @@ import type { Asset } from "@/lib/assets/types";
 import type { components } from "@/lib/http-commons/schema";
 import { AssetSimilarRail } from "./AssetSimilarRail";
 
-type CapabilitiesResponse = components["schemas"]["dto.CapabilitiesResponseDTO"];
-type SearchAssetsResponse = components["schemas"]["dto.SearchAssetsResponseDTO"];
+type CapabilitiesResponse = components["schemas"]["CapabilitiesResponseDTO"];
+type SearchAssetsResponse = components["schemas"]["SearchAssetsResponseDTO"];
 
 const queryAssetId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 const inCarouselId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";

@@ -4,9 +4,9 @@ import type { components } from "@/lib/http-commons";
 
 type Schemas = components["schemas"];
 
-export type FocalLengthBucket = Schemas["handler.FocalLengthBucket"];
-export type CameraLensCombination = Schemas["handler.CameraLensCombination"];
-export type TimeBucket = Schemas["handler.TimeBucket"];
+export type FocalLengthBucket = Schemas["FocalLengthBucket"];
+export type CameraLensCombination = Schemas["CameraLensCombination"];
+export type TimeBucket = Schemas["TimeBucket"];
 
 const stats = {
   staleTime: 2 * 60 * 1000,

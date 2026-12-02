@@ -4,7 +4,7 @@ import { getToken } from "@/lib/http-commons/auth";
 import { fetchEventSource } from "@microsoft/fetch-event-source";
 import { normalizeProblem, readProblemResponse } from "@/lib/http-commons/problem";
 
-type UploadOperationStatus = components["schemas"]["dto.UploadOperationStatusDTO"];
+type UploadOperationStatus = components["schemas"]["UploadOperationStatusDTO"];
 
 export interface WaitForUploadOperationsOptions {
   intervalMs?: number;

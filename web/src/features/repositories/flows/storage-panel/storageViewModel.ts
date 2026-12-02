@@ -3,9 +3,9 @@ import type { StorageViewResponse } from "../../api/useStorageView";
 import { normalizeRepositoryRole } from "../../model/storageEntities";
 import { deriveStorageLabel, type StorageLabel } from "../../model/storageLabels";
 
-type StorageRepositoryViewDTO = components["schemas"]["dto.StorageRepositoryViewDTO"];
-type StorageLocationViewDTO = components["schemas"]["dto.StorageLocationViewDTO"];
-type StorageCapacityGroupDTO = components["schemas"]["dto.StorageCapacityGroupDTO"];
+type StorageRepositoryViewDTO = components["schemas"]["StorageRepositoryViewDTO"];
+type StorageLocationViewDTO = components["schemas"]["StorageLocationViewDTO"];
+type StorageCapacityGroupDTO = components["schemas"]["StorageCapacityGroupDTO"];
 
 /**
  * One Repository's availability. Reading and writing are separate facts, but

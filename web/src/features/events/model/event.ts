@@ -1,9 +1,9 @@
 import type { components } from "@/lib/http-commons";
 
-export type EventSummary = components["schemas"]["dto.EventSummaryDTO"];
-export type EventDetail = components["schemas"]["dto.EventDetailDTO"];
-export type EventPatch = components["schemas"]["dto.EventPatchRequestDTO"];
-export type EventShareRequest = components["schemas"]["dto.EventShareRequestDTO"];
+export type EventSummary = components["schemas"]["EventSummaryDTO"];
+export type EventDetail = components["schemas"]["EventDetailDTO"];
+export type EventPatch = components["schemas"]["EventPatchRequestDTO"];
+export type EventShareRequest = components["schemas"]["EventShareRequestDTO"];
 
 /** The name a person gave the Event, or undefined while the system's own title applies. */
 export function eventName(event: Pick<EventSummary, "title_override">): string | undefined {

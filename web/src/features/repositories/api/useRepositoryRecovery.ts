@@ -6,9 +6,9 @@ import { $api } from "@/lib/http-commons/queryClient";
 import type { components } from "@/lib/http-commons/schema";
 import { storageViewQueryKey } from "./useStorageView";
 
-export type RepositoryRecovery = components["schemas"]["dto.RepositoryRecoveryDTO"];
-export type RepositoryRecoveryItem = components["schemas"]["dto.RepositoryRecoveryItemDTO"];
-export type RepositoryRecoveryReceipt = components["schemas"]["dto.RepositoryRecoveryReceiptDTO"];
+export type RepositoryRecovery = components["schemas"]["RepositoryRecoveryDTO"];
+export type RepositoryRecoveryItem = components["schemas"]["RepositoryRecoveryItemDTO"];
+export type RepositoryRecoveryReceipt = components["schemas"]["RepositoryRecoveryReceiptDTO"];
 
 export const repositoryRecoveryQueryKey = (repositoryId: string) =>
   [
