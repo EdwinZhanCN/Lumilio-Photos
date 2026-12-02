@@ -13,7 +13,19 @@
  *
  * Regenerate with `node src/ui/icon/generate.ts` (from web/).
  */
-import { bar, bracket, circ, ellipse, heart, rpoly, rr, ring, ringCirc, star4 } from "./shapes.ts";
+import {
+  arcBand,
+  bar,
+  bracket,
+  circ,
+  ellipse,
+  heart,
+  rpoly,
+  rr,
+  ring,
+  ringCirc,
+  star4,
+} from "./shapes.ts";
 
 export type Plane = "body" | "front" | "mark" | "rim";
 
@@ -243,28 +255,25 @@ export const iconSource = {
     rim(ringCirc(8, 8, 6.5)),
     mark(circ(11, 8, 1.5)),
   ],
+  // A grease pencil circling a frame on the light table: the assistant picks
+  // and marks. The loop ends where the wax tip rests.
+  // A grease pencil circling a pick on the light table: the assistant
+  // chooses and marks. The stroke ends where the wax tip rests.
   assistant: [
-    body(
-      rpoly(
-        [
-          [8, 1.5],
-          [14.5, 14],
-          [8, 14],
-        ],
-        [1, 1, 0],
-      ),
-    ),
+    mark(arcBand(7, 10, 4.5, 1.25, 15, 135)),
+    body(bar(5.69, 11.31, 13.75, 3.25, 3.5, 0.9), { group: "pencil" }),
     front(
       rpoly(
         [
-          [8, 1.5],
-          [8, 14],
-          [1.5, 14],
+          [3.85, 13.15],
+          [4.45, 10.07],
+          [6.93, 12.55],
         ],
-        [1, 0, 1],
+        [0.45, 0.3, 0.3],
       ),
+      { group: "pencil" },
     ),
-    mark(circ(8, 10, 1.25)),
+    front(bar(6.29, 8.24, 8.76, 10.71, 0.75, 0.2), { group: "pencil" }),
   ],
   "cloud-import": [
     body("M4.5 13H11.5A3 3 0 0 0 11.5 7A4 4 0 0 0 3.5 7.2A3 3 0 0 0 4.5 13Z"),

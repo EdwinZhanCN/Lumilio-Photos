@@ -65,3 +65,8 @@ box. The two would have drawn the same run in two unrelated languages.
   the assistant. The panel opens from the island's trace ("Open in the
   assistant panel"), from the asset viewer's assistant button, and at
   `/lumilio`.
+- 2026-12-02 (owner): the assistant glyph is a grease pencil (china marker)
+  with the stroke it has just drawn: the light table's tool for circling a
+  pick. It replaces the split pyramid, which read as nothing at 16 px. A full
+  ring around a diagonal pencil was rejected because at 16 px it is the
+  magnifying glass of Search, which the island's toggle sits next to.

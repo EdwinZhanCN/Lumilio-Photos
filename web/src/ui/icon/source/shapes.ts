@@ -163,3 +163,34 @@ export function bracket(
     "Z",
   ].join("");
 }
+
+/**
+ * An open band along a circle, `w` wide with round ends, from angle `a0` to
+ * `a1` in degrees (0 points right, angles grow clockwise as in SVG): a stroke
+ * drawn as a filled silhouette.
+ */
+export function arcBand(
+  cx: number,
+  cy: number,
+  r: number,
+  w: number,
+  a0: number,
+  a1: number,
+): string {
+  const at = (radius: number, deg: number) => {
+    const rad = (deg * Math.PI) / 180;
+    return `${n(cx + radius * Math.cos(rad))} ${n(cy + radius * Math.sin(rad))}`;
+  };
+  const outer = r + w / 2;
+  const inner = r - w / 2;
+  const cap = w / 2;
+  const large = Math.abs(a1 - a0) > 180 ? 1 : 0;
+  return [
+    `M${at(outer, a0)}`,
+    `A${n(outer)} ${n(outer)} 0 ${large} 1 ${at(outer, a1)}`,
+    `A${n(cap)} ${n(cap)} 0 0 1 ${at(inner, a1)}`,
+    `A${n(inner)} ${n(inner)} 0 ${large} 0 ${at(inner, a0)}`,
+    `A${n(cap)} ${n(cap)} 0 0 1 ${at(outer, a0)}`,
+    "Z",
+  ].join("");
+}
