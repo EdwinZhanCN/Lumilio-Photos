@@ -176,19 +176,34 @@ test("@people two recognised people merge into one through the edit dialog", asy
 
     await new LoginPage(page).signIn(workspace.username, workspace.password);
     await page.goto(`/people/${personA}`);
-    await page.getByRole("button", { name: t("people.details.editAction"), exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: t("people.edit.title") });
+    // Merge lives in the person's overflow menu in the page header, next to
+    // Review faces; the embedded asset browser has a "More actions" of its own.
+    await page
+      .locator("header")
+      .filter({ has: page.getByRole("button", { name: t("people.details.reviewFaces") }) })
+      .getByRole("button", { name: t("common.moreActions"), exact: true })
+      .click();
+    await page
+      .getByRole("menuitem", { name: t("people.details.mergeAction"), exact: true })
+      .click();
+    const dialog = page.getByRole("dialog", { name: t("people.merge.title") });
     await expect(dialog).toBeVisible();
-    await dialog.getByRole("tab", { name: t("people.edit.tabs.merge") }).click();
-    await dialog.getByPlaceholder(t("people.picker.searchPlaceholder")).fill(sourceName);
-    await dialog.getByRole("button", { name: new RegExp(sourceName) }).click();
+    await dialog
+      .getByRole("searchbox", { name: t("people.picker.searchPlaceholder") })
+      .fill(sourceName);
+    // The option is named by the avatar and the name; the name is unique per attempt.
+    await dialog.getByRole("checkbox", { name: sourceName }).check();
+    await dialog.getByRole("button", { name: t("people.merge.review"), exact: true }).click();
 
     const merged = page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname === `/api/v1/people/${personA}/merge` &&
         response.request().method() === "POST",
     );
-    await dialog.getByRole("button", { name: t("people.merge.confirm"), exact: true }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: t("people.merge.confirm"), exact: true })
+      .click();
     const mergeResponse = await merged;
     expect(mergeResponse.status()).toBe(200);
 

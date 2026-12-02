@@ -119,6 +119,11 @@ export interface RowProps {
   /** Makes the name a link that covers the row. */
   to?: string;
   className?: string;
+  /**
+   * Identity hooks for tests (`data-testid`, `data-<id>`): a row's name is not
+   * unique, so a spec scopes a row by the id it carries.
+   */
+  [data: `data-${string}`]: string | undefined;
 }
 
 /** A Ledger row: 44 px (56 px with a description). Name, facts in cells, a state, one action. */
@@ -135,6 +140,7 @@ export function Row({
   menuLabel,
   to,
   className,
+  ...data
 }: RowProps) {
   const { t } = useI18n();
   const { columns } = useContext(GroupContext);
@@ -143,6 +149,7 @@ export function Row({
 
   return (
     <div
+      {...data}
       role={tabular ? "row" : "listitem"}
       className={cx(
         "relative flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-3.5 py-1.5 first:border-t-0",

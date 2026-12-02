@@ -39,8 +39,17 @@ type RestoreOperation = {
   message: string;
 };
 
+/** A backup is a row of the backups table, identified by its file name. */
 function backupRow(page: Page, name: string): Locator {
-  return page.getByRole("listitem").filter({ hasText: name });
+  return page.getByRole("row").filter({ hasText: name });
+}
+
+/** Restore asks once, in a dialog that names the backup. */
+async function confirmRestore(page: Page): Promise<void> {
+  await page
+    .getByRole("alertdialog", { name: t("settings.serverSettings.backup.confirmRestore") })
+    .getByRole("button", { name: t("settings.serverSettings.backup.restore"), exact: true })
+    .click();
 }
 
 async function listBackups(token: string): Promise<BackupEntry[]> {
@@ -157,12 +166,7 @@ async function restoreFromRow(page: Page, row: Locator): Promise<string> {
       exact: true,
     })
     .click();
-  await row
-    .getByRole("button", {
-      name: t("settings.serverSettings.backup.confirmYes"),
-      exact: true,
-    })
-    .click();
+  await confirmRestore(page);
   const response = await responsePromise;
   expect(response.status()).toBe(202);
   const operation = (await response.json()) as RestoreOperation;
@@ -183,12 +187,7 @@ async function rejectRestoreFromRow(page: Page, row: Locator): Promise<void> {
       exact: true,
     })
     .click();
-  await row
-    .getByRole("button", {
-      name: t("settings.serverSettings.backup.confirmYes"),
-      exact: true,
-    })
-    .click();
+  await confirmRestore(page);
   const response = await responsePromise;
   expect(response.status()).toBe(500);
 }
@@ -330,11 +329,9 @@ test("@backup-recovery admin UI proves backup, download, restore, and rollback",
   await expect(routineRow).toBeVisible();
 
   const downloadPromise = page.waitForEvent("download");
-  await routineRow
-    .getByRole("button", {
-      name: t("settings.serverSettings.backup.download"),
-      exact: true,
-    })
+  await routineRow.getByRole("button", { name: t("common.moreActions"), exact: true }).click();
+  await page
+    .getByRole("menuitem", { name: t("settings.serverSettings.backup.download"), exact: true })
     .click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe(routineName);

@@ -1,6 +1,7 @@
 import { expect, test } from "../fixtures/test";
 import { GalleryPage } from "../pages/gallery.page";
 import { LoginPage } from "../pages/login.page";
+import { uploadThroughDialog } from "../pages/upload.page";
 import { api, baseURL } from "../support/api";
 import { uniqueJpeg } from "../support/assets";
 import { t } from "../support/i18n";
@@ -51,28 +52,11 @@ test("@smoke owner shares a photo, a logged-out recipient opens it, and revoke c
   const title = `E2E Share ${workspace.username}`;
 
   await new LoginPage(page).signIn(workspace.username, workspace.password);
-  await page.goto("/upload");
-  await page
-    .getByLabel(t("upload.UnifiedUploadSection.upload_target_label"))
-    .selectOption({ label: workspace.repositoryName });
-  await page.locator('input[type="file"]').setInputFiles({
+  await uploadThroughDialog(page, workspace.repositoryName, {
     name: filename,
     mimeType: "image/jpeg",
     buffer: uniqueJpeg(workspace.uploadSource, `lumilio-share:${filename}`),
   });
-  const accepted = page.waitForResponse(
-    (response) =>
-      /\/api\/v1\/assets(\/batch)?$/.test(new URL(response.url()).pathname) &&
-      response.request().method() === "POST" &&
-      response.ok(),
-    { timeout: 60_000 },
-  );
-  await page
-    .getByRole("button", {
-      name: t("upload.UnifiedUploadSection.upload_button", { countLabel: " (1)" }),
-    })
-    .click();
-  await accepted;
 
   let assetID: string | undefined;
   await expect(async () => {

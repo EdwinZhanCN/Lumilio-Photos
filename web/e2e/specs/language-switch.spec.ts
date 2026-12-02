@@ -23,11 +23,22 @@ function sidebarLink(page: Page, name: string) {
   return page.getByRole("link", { name, exact: true }).filter({ visible: true }).first();
 }
 
+/** The sidebar entry of the current page (Storage belongs to Settings). */
+function currentSidebarLink(page: Page, name: string) {
+  return page
+    .locator('[aria-current="page"]')
+    .getByText(name, { exact: true })
+    .filter({ visible: true })
+    .first();
+}
+
 async function chooseLanguage(page: Page, control: string, option: "English" | "中文") {
-  // The language control is a dropdown button named after the Language row;
-  // its options are endonyms defined in code, not translated copy.
-  await page.getByRole("button", { name: control, exact: true }).click();
-  await page.getByRole("button", { name: option, exact: true }).click();
+  // The language control is a radio group named after the Language row; its
+  // options are endonyms defined in code, not translated copy.
+  await page
+    .getByRole("radiogroup", { name: control, exact: true })
+    .getByRole("radio", { name: option, exact: true })
+    .click();
 }
 
 test("@smoke the interface switches to 中文 with the registry terms and back to English", async ({
@@ -44,7 +55,7 @@ test("@smoke the interface switches to 中文 with the registry terms and back t
   // The preference is persisted, so a reload keeps the language.
   await page.reload();
   await expect.poll(() => documentLanguage(page)).toBe("zh");
-  await expect(sidebarLink(page, tz("sidebar.settings"))).toBeVisible();
+  await expect(sidebarLink(page, tz("shell.nav.settings"))).toBeVisible();
 
   // Storage: the heading, the Add Repository action, and the Storage Location
   // summary read with the registry's terms, and nothing shows a raw key.
@@ -56,7 +67,7 @@ test("@smoke the interface switches to 中文 with the registry terms and back t
   expect(addRepository).toContain(TERMS.repository.zh);
   await expect(page.getByRole("button", { name: addRepository, exact: true })).toBeVisible();
   await expect(page.getByText(TERMS.storageLocation.zh).first()).toBeVisible();
-  await expect(sidebarLink(page, tz("sidebar.storage"))).toBeVisible();
+  await expect(currentSidebarLink(page, tz("shell.nav.settings"))).toBeVisible();
   await expectNoRawKeys(page);
 
   // Photos.
@@ -64,7 +75,7 @@ test("@smoke the interface switches to 中文 with the registry terms and back t
   await expect(
     page.getByLabel(tz("assets.assetsPageHeader.scope.title")).filter({ visible: true }).first(),
   ).toBeVisible();
-  await expect(sidebarLink(page, tz("sidebar.assets"))).toBeVisible();
+  await expect(sidebarLink(page, tz("shell.nav.assets"))).toBeVisible();
   await expectNoRawKeys(page);
 
   // Back to English from the translated settings page.
