@@ -24,7 +24,7 @@ import {
 } from "../model/music";
 
 type RepeatMode = "off" | "all" | "one";
-type PlaybackPage = components["schemas"]["dto.MusicPlaybackPageDTO"];
+type PlaybackPage = components["schemas"]["MusicPlaybackPageDTO"];
 
 type PlayerState = {
   queue: MusicQueueItem[];

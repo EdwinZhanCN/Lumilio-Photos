@@ -7,7 +7,7 @@ import type { Asset } from "@/lib/http-commons";
 import type { components } from "@/lib/http-commons/schema";
 import FullScreenBasicInfo from "./FullScreenBasicInfo";
 
-type AssetDetail = components["schemas"]["dto.AssetDetailDTO"];
+type AssetDetail = components["schemas"]["AssetDetailDTO"];
 
 const assetId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 const photo: Asset = {

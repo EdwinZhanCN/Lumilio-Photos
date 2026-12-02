@@ -2,9 +2,9 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { $api } from "@/lib/http-commons/queryClient";
 import type { components } from "@/lib/http-commons/schema.d.ts";
 
-export type SetupPrimaryTarget = components["schemas"]["dto.SetupPrimaryTargetDTO"];
-export type SetupPrimaryReview = components["schemas"]["dto.SetupPrimaryReviewDTO"];
-export type SetupDefaultStorage = components["schemas"]["dto.SetupDefaultStorageDTO"];
+export type SetupPrimaryTarget = components["schemas"]["SetupPrimaryTargetDTO"];
+export type SetupPrimaryReview = components["schemas"]["SetupPrimaryReviewDTO"];
+export type SetupDefaultStorage = components["schemas"]["SetupDefaultStorageDTO"];
 
 export const setupPrimaryTargetQueryKey = ["get", "/api/v1/setup/primary-target"] as const;
 

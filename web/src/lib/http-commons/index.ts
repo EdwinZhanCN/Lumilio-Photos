@@ -7,13 +7,13 @@ export type { paths, components, webhooks } from "./schema";
 import type { components } from "./schema";
 
 // Export commonly used types from generated schema
-export type Asset = components["schemas"]["dto.AssetDTO"];
-export type AssetDTO = components["schemas"]["dto.AssetDTO"];
+export type Asset = components["schemas"]["AssetDTO"];
+export type AssetDTO = components["schemas"]["AssetDTO"];
 
 // Export metadata types from generated schema
-export type PhotoSpecificMetadata = components["schemas"]["dbtypes.PhotoSpecificMetadata"];
-export type VideoSpecificMetadata = components["schemas"]["dbtypes.VideoSpecificMetadata"];
-export type AudioSpecificMetadata = components["schemas"]["dbtypes.AudioSpecificMetadata"];
+export type PhotoSpecificMetadata = components["schemas"]["PhotoSpecificMetadata"];
+export type VideoSpecificMetadata = components["schemas"]["VideoSpecificMetadata"];
+export type AudioSpecificMetadata = components["schemas"]["AudioSpecificMetadata"];
 
 // Union type for all specific metadata types
 export type SpecificMetadata =

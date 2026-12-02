@@ -19,10 +19,10 @@ import type { components } from "../../src/lib/http-commons/schema.d.ts";
  * backup → restore → the state is still there.
  */
 
-type StorageTargets = components["schemas"]["dto.StorageTargetsResponseDTO"];
-type BrowseResponse = components["schemas"]["dto.QueryAssetsResponseDTO"];
-type BackupList = components["schemas"]["dto.BackupListDTO"];
-type RestoreOperation = components["schemas"]["dto.RestoreOperationDTO"];
+type StorageTargets = components["schemas"]["StorageTargetsResponseDTO"];
+type BrowseResponse = components["schemas"]["QueryAssetsResponseDTO"];
+type BackupList = components["schemas"]["BackupListDTO"];
+type RestoreOperation = components["schemas"]["RestoreOperationDTO"];
 type Album = { album_id: number; cover_asset_id?: string | null };
 
 const username = process.env.LUMILIO_SMOKE_USERNAME ?? "smoke-admin";

@@ -36,7 +36,7 @@ export default function RemoveRepositoryModal({
     "/api/v1/storage/repositories/{id}/detach-impact",
   );
   const [impact, setImpact] = useState<
-    components["schemas"]["dto.RepositoryRemovalImpactDTO"] | undefined
+    components["schemas"]["RepositoryRemovalImpactDTO"] | undefined
   >(undefined);
   const [impactLoading, setImpactLoading] = useState(false);
   const [impactError, setImpactError] = useState(false);

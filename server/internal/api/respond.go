@@ -24,20 +24,20 @@ type StorageNameCollisionProblemResponse = problem.StorageNameCollisionDetails
 
 // RepositoryCommandProblemResponse is the OpenAPI placeholder for the 409
 // union of the Repository commands (rename, detach, candidate reconnect):
-// openapinormalize replaces its schema with the exact oneOf of the typed
+// tools/openapi replaces its schema with the exact oneOf of the typed
 // action refusal, busy, ownership, identity, original-online, volume
 // qualification, and name-collision Problems.
 type RepositoryCommandProblemResponse = problem.Details
 
 // RepositoryCandidateProblemResponse is the OpenAPI placeholder for the 409
-// union of the candidate commands (open, resolve): openapinormalize replaces
+// union of the candidate commands (open, resolve): tools/openapi replaces
 // its schema with the exact oneOf of the create refusals (confirmation
 // required, stale assessment, the typed storage refusals, Repository
 // conflict) and the Repository command refusals.
 type RepositoryCandidateProblemResponse = problem.Details
 
 // RepositoryCreateProblemResponse is the OpenAPI placeholder for the create
-// commands' 409 union; openapinormalize replaces its schema with the exact
+// commands' 409 union; tools/openapi replaces its schema with the exact
 // oneOf of repository/conflict and the typed storage refusals.
 type RepositoryCreateProblemResponse = problem.Details
 type ProblemReference = problem.Reference

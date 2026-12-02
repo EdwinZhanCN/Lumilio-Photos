@@ -33,9 +33,9 @@ import {
   type AssetUserFilter,
 } from "../model/filter";
 
-type AgentPinDTO = components["schemas"]["dto.AgentPinDTO"];
-type AssetQueryRequestDTO = components["schemas"]["dto.AssetQueryRequestDTO"];
-type SearchAssetsRequestDTO = components["schemas"]["dto.SearchAssetsRequestDTO"];
+type AgentPinDTO = components["schemas"]["AgentPinDTO"];
+type AssetQueryRequestDTO = components["schemas"]["AssetQueryRequestDTO"];
+type SearchAssetsRequestDTO = components["schemas"]["SearchAssetsRequestDTO"];
 
 const PAGE_SIZE = 60;
 

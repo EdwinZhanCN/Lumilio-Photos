@@ -1,12 +1,12 @@
 import type { components } from "@/lib/http-commons";
 
-export type MusicTrack = components["schemas"]["dto.MusicTrackDTO"];
-export type MusicAlbum = components["schemas"]["dto.MusicAlbumDTO"];
-export type MusicArtist = components["schemas"]["dto.MusicArtistDTO"];
-export type MusicPlaylist = components["schemas"]["dto.MusicPlaylistDTO"];
-export type MusicPlaylistEntry = components["schemas"]["dto.MusicPlaylistEntryDTO"];
-export type MusicPlaybackEntry = components["schemas"]["dto.MusicPlaybackEntryDTO"];
-export type MusicPlaybackSource = components["schemas"]["dto.MusicPlaybackSourceRequestDTO"];
+export type MusicTrack = components["schemas"]["MusicTrackDTO"];
+export type MusicAlbum = components["schemas"]["MusicAlbumDTO"];
+export type MusicArtist = components["schemas"]["MusicArtistDTO"];
+export type MusicPlaylist = components["schemas"]["MusicPlaylistDTO"];
+export type MusicPlaylistEntry = components["schemas"]["MusicPlaylistEntryDTO"];
+export type MusicPlaybackEntry = components["schemas"]["MusicPlaybackEntryDTO"];
+export type MusicPlaybackSource = components["schemas"]["MusicPlaybackSourceRequestDTO"];
 
 export type MusicView = "overview" | "tracks" | "albums" | "artists" | "playlists";
 

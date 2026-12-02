@@ -62,7 +62,8 @@ where a shorter label would otherwise also match a longer one, as "Password"
 does against the "Show password" toggle.
 
 Type API bodies from generated OpenAPI types
-(`components["schemas"]["dto.X"]`) rather than hand-written shapes, so a
+(`components["schemas"]["AssetDTO"]`: a schema is named after its Go type,
+without the package) rather than hand-written shapes, so a
 browse-contract change breaks the build instead of failing at runtime.
 
 ## Verify

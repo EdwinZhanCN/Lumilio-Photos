@@ -1,8 +1,8 @@
 import type { ComponentType } from "react";
 import type { components } from "@/lib/http-commons/schema";
 
-export type AgentPinDTO = components["schemas"]["dto.AgentPinDTO"];
-export type AgentRefFacetsDTO = components["schemas"]["dto.AgentRefFacetsDTO"];
+export type AgentPinDTO = components["schemas"]["AgentPinDTO"];
+export type AgentRefFacetsDTO = components["schemas"]["AgentRefFacetsDTO"];
 
 /** Where a widget's assets hydrate from: a session ref (chat) or a durable
  * pin (the Pins tab). View bodies never receive asset data directly — they fetch it

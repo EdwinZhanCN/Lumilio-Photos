@@ -9,7 +9,7 @@ import { localizeAPIProblem } from "@/lib/http-commons/problem";
 import type { components } from "@/lib/http-commons/schema.d.ts";
 import { InfoSection } from "./InfoParts";
 
-type OCRResult = components["schemas"]["dto.AssetOCRResultDTO"];
+type OCRResult = components["schemas"]["AssetOCRResultDTO"];
 
 interface OCRTextSectionProps {
   result?: OCRResult;

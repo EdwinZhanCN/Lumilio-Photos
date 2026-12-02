@@ -1,9 +1,9 @@
 import { $api } from "@/lib/http-commons/queryClient";
 import type { components } from "@/lib/http-commons/schema";
 
-export type StorageAssessment = components["schemas"]["dto.StorageAssessmentDTO"];
+export type StorageAssessment = components["schemas"]["StorageAssessmentDTO"];
 export type StorageAssessmentIntent =
-  components["schemas"]["dto.StorageAssessmentRequestDTO"]["intent"];
+  components["schemas"]["StorageAssessmentRequestDTO"]["intent"];
 
 /**
  * Read-only Server review of a Repository create target: support, typed

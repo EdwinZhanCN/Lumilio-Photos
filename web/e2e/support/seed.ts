@@ -16,8 +16,8 @@ type Repository = {
   id: string;
 };
 
-type StorageTargets = components["schemas"]["dto.StorageTargetsResponseDTO"];
-type CreateRepositoryResponse = components["schemas"]["dto.CreateRepositoryResponseDTO"];
+type StorageTargets = components["schemas"]["StorageTargetsResponseDTO"];
+type CreateRepositoryResponse = components["schemas"]["CreateRepositoryResponseDTO"];
 
 async function request<T = Record<string, unknown>>(
   pathname: string,

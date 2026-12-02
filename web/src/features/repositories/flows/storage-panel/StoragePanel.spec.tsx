@@ -191,7 +191,7 @@ const storageViewFixture = {
 const lastScan = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
 
 type DiagnosticItem = NonNullable<
-  components["schemas"]["dto.StorageDiagnosticsResponseDTO"]["items"]
+  components["schemas"]["StorageDiagnosticsResponseDTO"]["items"]
 >[number];
 
 /** What the Server measured at each Storage Location's folder. */
@@ -229,7 +229,7 @@ const diagnosticsFixture: DiagnosticItem[] = [
 ];
 
 const auditFixture: NonNullable<
-  components["schemas"]["dto.ListLifecycleAuditEventsResponseDTO"]["events"]
+  components["schemas"]["ListLifecycleAuditEventsResponseDTO"]["events"]
 > = [
   {
     event_id: "audit-1",
@@ -1225,8 +1225,8 @@ test("an unavailable external Storage Location reconnects through a native Locat
   });
 });
 
-type RecoveryResponse = components["schemas"]["dto.RepositoryRecoveryDTO"];
-type RecoveryItem = components["schemas"]["dto.RepositoryRecoveryItemDTO"];
+type RecoveryResponse = components["schemas"]["RepositoryRecoveryDTO"];
+type RecoveryItem = components["schemas"]["RepositoryRecoveryItemDTO"];
 
 const stagingItem = {
   id: "11111111-1111-4111-8111-111111111111",

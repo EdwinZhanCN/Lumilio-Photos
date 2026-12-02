@@ -17,7 +17,7 @@ type AuthResponse = {
 
 // Derived from the generated OpenAPI types rather than hand-written, so a
 // browse-contract change breaks the build instead of failing at runtime.
-type QueryResponse = components["schemas"]["dto.QueryAssetsResponseDTO"];
+type QueryResponse = components["schemas"]["QueryAssetsResponseDTO"];
 
 type UploadResponse = {
   receipt_id: string;

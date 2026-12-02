@@ -7,8 +7,8 @@ import type { components } from "@/lib/http-commons/schema";
 import ProcessingPage from "./ProcessingPage";
 import { useProcessingSummary } from "../../index";
 
-type Summary = components["schemas"]["processing.Summary"];
-type Stage = components["schemas"]["processing.StageSummary"];
+type Summary = components["schemas"]["Summary"];
+type Stage = components["schemas"]["StageSummary"];
 
 function stage(
   id: Stage["id"],

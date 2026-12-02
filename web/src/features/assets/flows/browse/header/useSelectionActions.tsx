@@ -26,7 +26,7 @@ import { toSelectedLogicalMedia } from "../../../model/selectedLogicalMedia";
 import type { TagPickerItem } from "../../../components/TagPickerMenu";
 import type { SelectionActionOptions } from "./types";
 
-type TagSuggestion = components["schemas"]["dto.TagDTO"];
+type TagSuggestion = components["schemas"]["TagDTO"];
 
 /** How long the Undo toast of a reversible action stays. */
 const UNDO_TOAST_MS = 8000;

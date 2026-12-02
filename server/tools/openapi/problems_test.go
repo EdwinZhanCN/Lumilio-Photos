@@ -49,12 +49,12 @@ func TestGeneratedAPIErrorsUseOnlyProblemJSON(t *testing.T) {
 				require.Equal(t, problem.MediaType, content.Content[0].Value)
 				ref := mappingValue(mappingValue(content.Content[1], "schema"), "$ref").Value
 				require.Contains(t, []string{
-					"#/components/schemas/api.ProblemResponse",
-					"#/components/schemas/api.RateLimitedProblemResponse",
-					"#/components/schemas/api.RepositoryConflictProblemResponse",
-					"#/components/schemas/api.RepositoryCreateProblemResponse",
-					"#/components/schemas/api.RepositoryCommandProblemResponse",
-					"#/components/schemas/api.RepositoryCandidateProblemResponse",
+					"#/components/schemas/ProblemResponse",
+					"#/components/schemas/RateLimitedProblemResponse",
+					"#/components/schemas/RepositoryConflictProblemResponse",
+					"#/components/schemas/RepositoryCreateProblemResponse",
+					"#/components/schemas/RepositoryCommandProblemResponse",
+					"#/components/schemas/RepositoryCandidateProblemResponse",
 				}, ref)
 				checked++
 			}
@@ -66,16 +66,16 @@ func TestGeneratedAPIErrorsUseOnlyProblemJSON(t *testing.T) {
 func TestGeneratedProblemUnionsAreExactAndCoverRegistry(t *testing.T) {
 	root := loadGeneratedSpec(t)
 	schemas := mappingValue(mappingValue(root, "components"), "schemas")
-	httpUnion := mappingValue(schemas, "api.ProblemResponse")
-	referenceUnion := mappingValue(schemas, "api.ProblemReference")
+	httpUnion := mappingValue(schemas, "ProblemResponse")
+	referenceUnion := mappingValue(schemas, "ProblemReference")
 	require.Len(t, mappingValue(httpUnion, "oneOf").Content, len(problem.Registered())+1)
 	require.Len(t, mappingValue(referenceUnion, "oneOf").Content, len(problem.Registered()))
 
 	for _, descriptor := range problem.Registered() {
-		requireProblemSchema(t, schemas, "api."+schemaName(descriptor.Type)+"Problem", descriptor.Type, true)
-		requireProblemSchema(t, schemas, "api."+schemaName(descriptor.Type)+"ProblemReference", descriptor.Type, false)
+		requireProblemSchema(t, schemas, schemaName(descriptor.Type)+"Problem", descriptor.Type, true)
+		requireProblemSchema(t, schemas, schemaName(descriptor.Type)+"ProblemReference", descriptor.Type, false)
 	}
-	requireProblemSchema(t, schemas, "api.AboutBlankProblem", "about:blank", true)
+	requireProblemSchema(t, schemas, "AboutBlankProblem", "about:blank", true)
 }
 
 func requireProblemSchema(t *testing.T, schemas *yaml.Node, name, problemType string, httpProblem bool) {

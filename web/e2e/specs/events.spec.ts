@@ -5,12 +5,12 @@ import { api } from "../support/api";
 import { uniqueJpeg } from "../support/assets";
 import type { components } from "../../src/lib/http-commons/schema.d.ts";
 
-type EventList = components["schemas"]["dto.EventListPageDTO"];
-type EventAssets = components["schemas"]["dto.EventAssetsPageDTO"];
-type EventRebuildStatus = components["schemas"]["dto.EventRebuildStatusDTO"];
-type EventMutation = components["schemas"]["dto.EventMutationResponseDTO"];
-type EventShare = components["schemas"]["dto.CreateShareLinkResponseDTO"];
-type PublicShare = components["schemas"]["dto.PublicShareMetadataDTO"];
+type EventList = components["schemas"]["EventListPageDTO"];
+type EventAssets = components["schemas"]["EventAssetsPageDTO"];
+type EventRebuildStatus = components["schemas"]["EventRebuildStatusDTO"];
+type EventMutation = components["schemas"]["EventMutationResponseDTO"];
+type EventShare = components["schemas"]["CreateShareLinkResponseDTO"];
+type PublicShare = components["schemas"]["PublicShareMetadataDTO"];
 
 test("@smoke Events rebuild, correct, redirect, and freeze a share snapshot", async ({
   page,
@@ -42,7 +42,7 @@ test("@smoke Events rebuild, correct, redirect, and freeze a share snapshot", as
   // extracted facts so the rebuild below is the settled topology.
   for (const filename of eventFilenames) {
     await expect(async () => {
-      const result = await api<components["schemas"]["dto.QueryAssetsResponseDTO"]>(
+      const result = await api<components["schemas"]["QueryAssetsResponseDTO"]>(
         "/api/v1/assets/list",
         {
           method: "POST",
@@ -92,7 +92,7 @@ test("@smoke Events rebuild, correct, redirect, and freeze a share snapshot", as
       token: workspace.token,
       body: JSON.stringify({ event_ids: [survivor, other], survivor_event_id: survivor }),
     });
-    const redirected = await api<components["schemas"]["dto.EventDetailDTO"]>(
+    const redirected = await api<components["schemas"]["EventDetailDTO"]>(
       `/api/v1/events/${other}`,
       { token: workspace.token },
     );

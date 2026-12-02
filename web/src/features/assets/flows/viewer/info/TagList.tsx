@@ -7,7 +7,7 @@ import type { components } from "@/lib/http-commons/schema.d.ts";
 import { useAssetTags, isManualTag, type AssetTag } from "../../../api/useAssetTags";
 import { InfoSection } from "./InfoParts";
 
-type TagSuggestion = components["schemas"]["dto.TagDTO"];
+type TagSuggestion = components["schemas"]["TagDTO"];
 
 interface TagListProps {
   assetId?: string;

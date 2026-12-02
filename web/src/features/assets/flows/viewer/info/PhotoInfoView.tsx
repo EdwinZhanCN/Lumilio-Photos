@@ -23,7 +23,7 @@ import { Rating } from "./Rating";
 import TagList from "./TagList";
 import { useAssetEdits } from "./useAssetEdits";
 
-type OCRResult = components["schemas"]["dto.AssetOCRResultDTO"];
+type OCRResult = components["schemas"]["AssetOCRResultDTO"];
 
 interface PhotoInfoViewProps {
   asset: Asset;

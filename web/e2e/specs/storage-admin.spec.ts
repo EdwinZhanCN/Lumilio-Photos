@@ -9,12 +9,12 @@ import { t } from "../support/i18n";
 import { placeScanFixture } from "../support/workspace";
 import type { components } from "../../src/lib/http-commons/schema.d.ts";
 
-type StorageView = components["schemas"]["dto.StorageViewResponseDTO"];
-type StorageRepositoryView = components["schemas"]["dto.StorageRepositoryViewDTO"];
-type CreateRepositoryResponse = components["schemas"]["dto.CreateRepositoryResponseDTO"];
-type ScanAccepted = components["schemas"]["dto.RepositoryScanQueuedDTO"];
-type ScanRun = components["schemas"]["dto.RepositoryScanRunDTO"];
-type AssetList = components["schemas"]["dto.QueryAssetsResponseDTO"];
+type StorageView = components["schemas"]["StorageViewResponseDTO"];
+type StorageRepositoryView = components["schemas"]["StorageRepositoryViewDTO"];
+type CreateRepositoryResponse = components["schemas"]["CreateRepositoryResponseDTO"];
+type ScanAccepted = components["schemas"]["RepositoryScanQueuedDTO"];
+type ScanRun = components["schemas"]["RepositoryScanRunDTO"];
+type AssetList = components["schemas"]["QueryAssetsResponseDTO"];
 
 // Explicit terminal states from RepositoryScanRunDTO: a missing or unknown
 // status must never accidentally satisfy the completion wait.

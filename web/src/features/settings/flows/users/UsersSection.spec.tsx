@@ -7,7 +7,7 @@ import { t } from "@test/i18n";
 import type { components } from "@/lib/http-commons/schema";
 import UsersSection from "./UsersSection";
 
-type ManagedUserDTO = components["schemas"]["dto.ManagedUserDTO"];
+type ManagedUserDTO = components["schemas"]["ManagedUserDTO"];
 
 // PhotoPicker (the heavy asset browser, only mounted when picking an avatar) is
 // the boundary of this flow spec. The real auth bootstrap, users query and

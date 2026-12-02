@@ -12,13 +12,13 @@ import {
 import { t } from "../support/i18n";
 import type { components } from "../../src/lib/http-commons/schema.d.ts";
 
-type Upload = components["schemas"]["dto.UploadResponseDTO"];
-type Operations = components["schemas"]["dto.UploadOperationStatusResponseDTO"];
-type SystemSettings = components["schemas"]["dto.SystemSettingsDTO"];
-type PeopleList = components["schemas"]["dto.ListPeopleResponseDTO"];
-type PersonFaces = components["schemas"]["dto.ListPersonFacesResponseDTO"];
-type PersonDetail = components["schemas"]["dto.PersonDetailDTO"];
-type BrowseResponse = components["schemas"]["dto.QueryAssetsResponseDTO"];
+type Upload = components["schemas"]["UploadResponseDTO"];
+type Operations = components["schemas"]["UploadOperationStatusResponseDTO"];
+type SystemSettings = components["schemas"]["SystemSettingsDTO"];
+type PeopleList = components["schemas"]["ListPeopleResponseDTO"];
+type PersonFaces = components["schemas"]["ListPersonFacesResponseDTO"];
+type PersonDetail = components["schemas"]["PersonDetailDTO"];
+type BrowseResponse = components["schemas"]["QueryAssetsResponseDTO"];
 
 // Face recognition runs on River workers after ingest and clusters
 // incrementally; a low-power E2E host needs a wide bound for six portraits.

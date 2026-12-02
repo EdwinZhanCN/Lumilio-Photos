@@ -7,11 +7,11 @@ import { uniqueJpeg } from "../support/assets";
 import { t } from "../support/i18n";
 import type { components } from "../../src/lib/http-commons/schema.d.ts";
 
-type BrowseResponse = components["schemas"]["dto.QueryAssetsResponseDTO"];
-type CreatedShare = components["schemas"]["dto.CreateShareLinkResponseDTO"];
-type RevokedShare = components["schemas"]["dto.ShareLinkDTO"];
-type PublicShare = components["schemas"]["dto.PublicShareMetadataDTO"];
-type PublicAssets = components["schemas"]["dto.PublicShareAssetListResponseDTO"];
+type BrowseResponse = components["schemas"]["QueryAssetsResponseDTO"];
+type CreatedShare = components["schemas"]["CreateShareLinkResponseDTO"];
+type RevokedShare = components["schemas"]["ShareLinkDTO"];
+type PublicShare = components["schemas"]["PublicShareMetadataDTO"];
+type PublicAssets = components["schemas"]["PublicShareAssetListResponseDTO"];
 
 // Share creation needs a finished ingest and a thumbnail before the recipient
 // sees media. The shared E2E host can be a low-power box, so this waits on

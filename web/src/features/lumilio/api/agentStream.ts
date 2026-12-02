@@ -22,7 +22,7 @@ import type {
 
 const baseUrl = import.meta.env.VITE_API_URL ?? "";
 
-type GeneratedAgentEffectStatus = components["schemas"]["handler.AgentEffectStatusResponse"];
+type GeneratedAgentEffectStatus = components["schemas"]["AgentEffectStatusResponse"];
 
 export type AgentEffectStatus = Omit<
   GeneratedAgentEffectStatus,
