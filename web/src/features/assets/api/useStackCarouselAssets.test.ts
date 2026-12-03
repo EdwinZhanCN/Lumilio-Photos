@@ -18,7 +18,7 @@ const createAsset = (assetId: string, overrides: Partial<Asset> = {}): Asset =>
 
 const createMember = (
   assetId: string,
-  position?: number,
+  position: number,
   overrides: Partial<StackMemberDTO> = {},
 ): StackMemberDTO => ({
   media_item_id: `item-${assetId}`,
@@ -32,9 +32,9 @@ describe("useStackCarouselAssets helpers", () => {
     vi.mocked(client.GET).mockReset();
   });
 
-  it("sorts members by position with undefined positions last", () => {
+  it("sorts members by position", () => {
     const members = normalizeStackMembers([
-      createMember("c"),
+      createMember("c", 2),
       createMember("b", 1),
       createMember("a", 0),
     ]);

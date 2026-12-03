@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"server/internal/api/dto"
+	duplicatesapi "server/internal/api/duplicates"
 )
 
 // originalPath finds the one original named filename in a repository,
@@ -61,21 +62,21 @@ func TestLifecycleDuplicateResolutionTrashesTheNonKeptFileAndRestoreReturnsIt(t 
 	album := server.createAlbum("Duplicates")
 	server.addToAlbum(album, duplicate[0].AssetID)
 
-	var detected dto.DetectDuplicatesResponseDTO
-	server.mustJSON(http.MethodPost, "/api/v1/duplicates/detect", dto.DetectDuplicatesRequestDTO{RepositoryID: server.primary.ID}, &detected)
+	var detected duplicatesapi.DetectDuplicatesResponseDTO
+	server.mustJSON(http.MethodPost, "/api/v1/duplicates/detect", duplicatesapi.DetectDuplicatesRequestDTO{RepositoryID: server.primary.ID}, &detected)
 	if detected.Groups != 1 || detected.AssetsAffected != 2 {
 		t.Fatalf("detection = %+v, want one group of two Assets", detected)
 	}
-	var groups dto.ListDuplicateGroupsResponseDTO
+	var groups duplicatesapi.ListDuplicateGroupsResponseDTO
 	server.mustJSON(http.MethodGet, "/api/v1/duplicates/groups?repository_id="+server.primary.ID, nil, &groups)
 	if len(groups.Groups) != 1 || len(groups.Groups[0].Assets) != 2 {
 		t.Fatalf("groups = %+v, want one group with two members", groups)
 	}
 	group := groups.Groups[0]
 
-	var merged dto.MergeDuplicateGroupResponseDTO
+	var merged duplicatesapi.MergeDuplicateGroupResponseDTO
 	server.mustJSON(http.MethodPost, "/api/v1/duplicates/groups/"+group.GroupID+"/merge",
-		dto.MergeDuplicateGroupRequestDTO{KeeperAssetID: keeper[0].AssetID}, &merged)
+		duplicatesapi.MergeDuplicateGroupRequestDTO{KeeperAssetID: keeper[0].AssetID}, &merged)
 	if merged.KeeperAssetID != keeper[0].AssetID || len(merged.MergedDuplicates) != 1 || merged.MergedDuplicates[0] != duplicate[0].AssetID {
 		t.Fatalf("merge = %+v, want keeper %s and duplicate %s", merged, keeper[0].AssetID, duplicate[0].AssetID)
 	}

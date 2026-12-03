@@ -1,14 +1,18 @@
-package dto
+package duplicates
 
-import "time"
+import (
+	"time"
+
+	"server/internal/api/dto"
+)
 
 // DuplicateAssetDTO describes a single member of a duplicate group.
 // The embedded asset gives the UI everything it needs to render the thumbnail
 // while role/file_size drive the merge picker UX.
 type DuplicateAssetDTO struct {
-	Asset    AssetDTO `json:"asset"`
-	Role     string   `json:"role" example:"keeper" enums:"keeper,duplicate,candidate" enum:"keeper,duplicate,candidate"`
-	FileSize int64    `json:"file_size" example:"6291456"`
+	Asset    dto.AssetDTO `json:"asset"`
+	Role     string       `json:"role" example:"keeper" enum:"keeper,duplicate,candidate"`
+	FileSize int64        `json:"file_size" example:"6291456"`
 }
 
 // DuplicateEdgeDTO is the per-pair evidence behind a duplicate group, used by
@@ -16,7 +20,7 @@ type DuplicateAssetDTO struct {
 type DuplicateEdgeDTO struct {
 	AssetIDA   string  `json:"asset_id_a" example:"550e8400-e29b-41d4-a716-446655440000"`
 	AssetIDB   string  `json:"asset_id_b" example:"660e8400-e29b-41d4-a716-446655440001"`
-	Method     string  `json:"method" example:"exact" enums:"exact,phash" enum:"exact,phash"`
+	Method     string  `json:"method" example:"exact" enum:"exact,phash"`
 	Distance   float64 `json:"distance" example:"0"`
 	Confidence float64 `json:"confidence" example:"1.0"`
 }
@@ -25,8 +29,8 @@ type DuplicateEdgeDTO struct {
 type DuplicateGroupDTO struct {
 	GroupID                  string              `json:"group_id" example:"7c0a4220-1f15-4eb5-94e1-1f4b1d3e4f12"`
 	RepositoryID             string              `json:"repository_id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	Method                   string              `json:"method" example:"mixed" enums:"exact,phash,mixed" enum:"exact,phash,mixed"`
-	Status                   string              `json:"status" example:"pending" enums:"pending,merged,dismissed" enum:"pending,merged,dismissed"`
+	Method                   string              `json:"method" example:"mixed" enum:"exact,phash,mixed"`
+	Status                   string              `json:"status" example:"pending" enum:"pending,merged,dismissed"`
 	AssetCount               int32               `json:"asset_count" example:"3"`
 	TotalSize                int64               `json:"total_size" example:"15728640"`
 	RecoverableBytes         int64               `json:"recoverable_bytes" example:"10485760"`
@@ -60,7 +64,7 @@ type ListDuplicateGroupsResponseDTO struct {
 
 // DetectDuplicatesRequestDTO is the body for POST /duplicates/detect.
 type DetectDuplicatesRequestDTO struct {
-	RepositoryID string `json:"repository_id" binding:"required,uuid" example:"550e8400-e29b-41d4-a716-446655440000"`
+	RepositoryID string `json:"repository_id" format:"uuid" example:"550e8400-e29b-41d4-a716-446655440000"`
 }
 
 // DetectDuplicatesResponseDTO summarizes a detection run for the UI.
@@ -88,7 +92,7 @@ type MergeDuplicatePolicyDTO struct {
 
 // MergeDuplicateGroupRequestDTO is the body for POST /duplicates/groups/:id/merge.
 type MergeDuplicateGroupRequestDTO struct {
-	KeeperAssetID     string                   `json:"keeper_asset_id" binding:"required,uuid" example:"550e8400-e29b-41d4-a716-446655440000"`
+	KeeperAssetID     string                   `json:"keeper_asset_id" format:"uuid" example:"550e8400-e29b-41d4-a716-446655440000"`
 	DuplicateAssetIDs []string                 `json:"duplicate_asset_ids,omitempty" example:"660e8400-e29b-41d4-a716-446655440001"`
 	Policy            *MergeDuplicatePolicyDTO `json:"policy,omitempty"`
 }

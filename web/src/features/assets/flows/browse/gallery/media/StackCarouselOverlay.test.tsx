@@ -39,8 +39,8 @@ function serveStack() {
       stack_id: "stack-1",
       member_count: 2,
       members: [
-        { primary_asset_id: "cover", position: 0 },
-        { primary_asset_id: "member", position: 1 },
+        { media_item_id: "cover", primary_asset_id: "cover", position: 0 },
+        { media_item_id: "member", primary_asset_id: "member", position: 1 },
       ],
     },
   } satisfies StackByAssetResponse;

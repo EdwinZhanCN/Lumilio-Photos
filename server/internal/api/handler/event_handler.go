@@ -841,3 +841,17 @@ var timeNow = func() time.Time { return time.Now().UTC() }
 func eventConflict(c *gin.Context, err error, message string) {
 	api.WriteProblem(c, api.StatusProblem(http.StatusConflict, err))
 }
+
+// parseBoolQuery reads an optional boolean query parameter; a missing or
+// malformed value is false.
+func parseBoolQuery(c *gin.Context, key string) bool {
+	raw := strings.TrimSpace(c.Query(key))
+	if raw == "" {
+		return false
+	}
+	parsed, err := strconv.ParseBool(raw)
+	if err != nil {
+		return false
+	}
+	return parsed
+}

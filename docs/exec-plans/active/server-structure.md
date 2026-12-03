@@ -1,7 +1,7 @@
 # Server structure: capability packages and Atlas as the only architecture gate
 
 Status: active, created 2026-10-19; B1 done 2026-11-14 (#275), B2 done 2026-11-14 (#276); Phase B resumed after
-the storage plans: B3 done 2026-11-29 (#298), B4 done 2026-11-30 (#300), B5 done 2026-11-30 (#301), B6 done 2026-11-30 (#302), B7 done 2026-11-30 (#303), B8 done 2026-11-30 (#305; `internal/service` deleted); section-B8 full run done 2026-12-01 (#309, on OrbStack); B9 done 2026-12-01 (#310; schema names without package prefix, `tools/openapi`); B10 done 2026-12-03 (#312; `api/httpx`, Huma pilot of 15 operations); B11a done 2026-12-03 (#314; `api/auth`, 28 operations); B11b done 2026-12-03 (#315; `api/music`, `api/sharing`, 40 operations, `httpx.Stream`, `api/assetfiles`); next B11c. Owner decisions
+the storage plans: B3 done 2026-11-29 (#298), B4 done 2026-11-30 (#300), B5 done 2026-11-30 (#301), B6 done 2026-11-30 (#302), B7 done 2026-11-30 (#303), B8 done 2026-11-30 (#305; `internal/service` deleted); section-B8 full run done 2026-12-01 (#309, on OrbStack); B9 done 2026-12-01 (#310; schema names without package prefix, `tools/openapi`); B10 done 2026-12-03 (#312; `api/httpx`, Huma pilot of 15 operations); B11a done 2026-12-03 (#314; `api/auth`, 28 operations); B11b done 2026-12-03 (#315; `api/music`, `api/sharing`, 40 operations, `httpx.Stream`, `api/assetfiles`); B11c done 2026-12-03 (#316; `api/people`, `api/stacks`, `api/duplicates`, `api/search`, 28 operations, `api/assetquery`); next B11d. Owner decisions
 (2026-10-19): the cleanest structure wins over a move-only refactor, so code,
 Go type names, and OpenAPI schema names may change; Atlas replaces
 `server/tools/architecturecheck`; Huma replaces swag, so the HTTP contract is
@@ -467,6 +467,22 @@ What B10 settled for every B11 session (`api/system`, `api/places`, and
   cannot be parameterized across packages. An optional JSON body is a
   pointer field; a `required:"false"` value body is still required at run
   time.
+- **What B11c added for later sessions.** `api/assetquery` holds the
+  asset-wall browse helpers (`Build`, `NormalizePagination`, the
+  `Validate*` checks, `ScopeToOwner`, `BrowseResponse`, `BrowseItems`)
+  that the gin asset handlers, `api/assettimeline`, and `api/people` share;
+  it imports neither gin nor Huma, so B11e reuses it as is.
+  `Operation.SkipValidateBody` decodes a gin-era request type whose accepted
+  JSON is wider than its schema (`AssetQueryRequestDTO`: date-only bounds,
+  the legacy filename `mode`, case-insensitive sort and stack mode, clamped
+  paging) without schema validation; the operation validates it, as gin
+  did. `AssetDTO.TransformSchema` renders `specific_metadata` as the
+  photo/video/audio `oneOf` and, while `AssetDetailDTO` (which embeds it)
+  is still swag-documented, clears `required` and `nullable` so the two
+  agree; B11d deletes that second half when it moves `AssetDetailDTO`, and
+  the Web adopts the required fields for both at once.
+  `duplicates.Service.MemberAssets` loads a group's member Assets, so the
+  transport needs no `catalog/repo` query.
 - **Atlas.** `huma-imports` and `gin-imports` confine the libraries; the
   `gin-imports` exception list (`api/handler`, `api/assettimeline`) only
   shrinks.

@@ -78,6 +78,11 @@ type Service interface {
 	// ErrDuplicateGroupNotFound so their existence is not leaked.
 	GetGroup(ctx context.Context, groupID uuid.UUID, requireOwner *int32) (DuplicateGroupDetail, error)
 
+	// MemberAssets loads the Assets the groups list, keyed by Asset ID. An
+	// Asset that can no longer be read (deleted after a merge or elsewhere)
+	// is left out, so its group renders without it.
+	MemberAssets(ctx context.Context, groups []DuplicateGroupDetail) map[uuid.UUID]repo.Asset
+
 	// MergeGroup is the Apple Photos-style merge: keeper retains visual + selected
 	// metadata is unioned onto keeper, and all other duplicates are soft deleted.
 	MergeGroup(ctx context.Context, params MergeGroupParams) (MergeGroupResult, error)
@@ -767,6 +772,23 @@ func (s *duplicateService) GetGroup(ctx context.Context, groupID uuid.UUID, requ
 		return DuplicateGroupDetail{}, err
 	}
 	return DuplicateGroupDetail{Group: group, Assets: assets, Edges: edges}, nil
+}
+
+func (s *duplicateService) MemberAssets(ctx context.Context, groups []DuplicateGroupDetail) map[uuid.UUID]repo.Asset {
+	assets := make(map[uuid.UUID]repo.Asset)
+	for _, group := range groups {
+		for _, member := range group.Assets {
+			if _, loaded := assets[member.AssetID]; loaded {
+				continue
+			}
+			asset, err := s.queries.GetAssetByID(ctx, member.AssetID)
+			if err != nil {
+				continue
+			}
+			assets[member.AssetID] = asset
+		}
+	}
+	return assets
 }
 
 // ----------------------------------------------------------------------------

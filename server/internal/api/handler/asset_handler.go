@@ -16,8 +16,6 @@ import (
 	"server/internal/foundation/memory"
 	"server/internal/ingest/upload"
 	"server/internal/lumen"
-	"server/internal/search/indexing"
-	"server/internal/stacks"
 	"server/internal/storage"
 	roelocations "server/internal/storage/locations"
 	"server/internal/system"
@@ -31,8 +29,6 @@ type AssetHandler struct {
 	assetService       assets.Service
 	trashRetentionDays int
 	authService        *auth.Service
-	indexingService    indexing.Service
-	stackService       stacks.Service
 	queries            *repo.Queries
 	readQueries        *repo.Queries
 	reader             *catalogtx.Reader
@@ -53,8 +49,6 @@ type AssetHandler struct {
 func NewAssetHandler(
 	assetService assets.Service,
 	authService *auth.Service,
-	indexingService indexing.Service,
-	stackService stacks.Service,
 	queries *repo.Queries,
 	writer *catalogtx.Writer,
 	readQueries *repo.Queries,
@@ -74,8 +68,6 @@ func NewAssetHandler(
 	handler := &AssetHandler{
 		assetService:    assetService,
 		authService:     authService,
-		indexingService: indexingService,
-		stackService:    stackService,
 		queries:         queries,
 		writer:          writer,
 		readQueries:     readQueries,

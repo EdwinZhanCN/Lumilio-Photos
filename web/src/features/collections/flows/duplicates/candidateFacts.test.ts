@@ -10,18 +10,26 @@ describe("candidate facts", () => {
 
   it("marks only the facts that differ between candidates", () => {
     const a = candidateFacts(
-      { file_size: 2048, asset: { width: 400, height: 300, mime_type: "image/jpeg" } },
+      {
+        role: "candidate",
+        file_size: 2048,
+        asset: { width: 400, height: 300, mime_type: "image/jpeg" },
+      },
       "Family",
     );
     const b = candidateFacts(
-      { file_size: 4096, asset: { width: 400, height: 300, mime_type: "image/jpeg" } },
+      {
+        role: "candidate",
+        file_size: 4096,
+        asset: { width: 400, height: 300, mime_type: "image/jpeg" },
+      },
       "Family",
     );
     expect([...differingFacts([a, b])]).toEqual(["size"]);
   });
 
   it("treats a fact the API did not provide as missing, not as zero", () => {
-    const facts = candidateFacts({ asset: {} }, null);
+    const facts = candidateFacts({ role: "candidate", file_size: 0, asset: {} }, null);
     expect(facts.resolution).toBeNull();
     expect(facts.size).toBeNull();
     expect(facts.date).toBeNull();

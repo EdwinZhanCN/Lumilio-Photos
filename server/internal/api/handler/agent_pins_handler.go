@@ -10,7 +10,7 @@ import (
 	"server/internal/agent/pins"
 	"server/internal/agent/ref"
 	"server/internal/api"
-	"server/internal/api/assettimeline"
+	"server/internal/api/assetquery"
 	"server/internal/api/dto"
 	"server/internal/api/httpx"
 	"server/internal/assets"
@@ -260,16 +260,16 @@ func (h *AgentHandler) QueryPinAssets(c *gin.Context) {
 		return
 	}
 
-	normalizeAssetQueryPagination(&req.Pagination)
-	if err := validateAssetQuerySearchType(req.SearchType); err != nil {
+	assetquery.NormalizePagination(&req.Pagination)
+	if err := assetquery.ValidateSearchType(req.SearchType); err != nil {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
 	}
-	if err := validateAssetQuerySortBy(req.SortBy); err != nil {
+	if err := assetquery.ValidateSortBy(req.SortBy); err != nil {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
 	}
-	if err := validateStackMode(req.StackMode); err != nil {
+	if err := assetquery.ValidateStackMode(req.StackMode); err != nil {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
 	}
@@ -277,7 +277,7 @@ func (h *AgentHandler) QueryPinAssets(c *gin.Context) {
 		req.SearchType = "filename"
 	}
 
-	params, err := assettimeline.Build(req.Query, req.SearchType, req.SortBy, req.ViewerTimezone, req.StackMode, req.Filter, req.Pagination)
+	params, err := assetquery.Build(req.Query, req.SearchType, req.SortBy, req.ViewerTimezone, req.StackMode, req.Filter, req.Pagination)
 	if err != nil {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
@@ -300,7 +300,7 @@ func (h *AgentHandler) QueryPinAssets(c *gin.Context) {
 		return
 	}
 
-	api.JSONOK(c, toQueryBrowseResponseDTO(result, req.Pagination.Limit, req.Pagination.Offset))
+	api.JSONOK(c, assetquery.BrowseResponse(result, req.Pagination.Limit, req.Pagination.Offset))
 }
 
 // SearchPinAssets searches inside a pinned widget using the normal assets search contract.
@@ -334,8 +334,8 @@ func (h *AgentHandler) SearchPinAssets(c *gin.Context) {
 		return
 	}
 
-	normalizeAssetQueryPagination(&req.Pagination)
-	if err := validateAssetQuerySortBy(req.SortBy); err != nil {
+	assetquery.NormalizePagination(&req.Pagination)
+	if err := assetquery.ValidateSortBy(req.SortBy); err != nil {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
 	}
@@ -355,7 +355,7 @@ func (h *AgentHandler) SearchPinAssets(c *gin.Context) {
 		return
 	}
 
-	params, err := assettimeline.Build(req.Query, "filename", req.SortBy, req.ViewerTimezone, "", req.Filter, req.Pagination)
+	params, err := assetquery.Build(req.Query, "filename", req.SortBy, req.ViewerTimezone, "", req.Filter, req.Pagination)
 	if err != nil {
 		api.WriteProblem(c, api.BadRequest(err))
 		return

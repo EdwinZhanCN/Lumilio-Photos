@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"server/internal/api"
+	"server/internal/api/assetquery"
 	"server/internal/api/assettimeline"
 	"server/internal/api/dto"
 	"server/internal/api/problem"
@@ -46,46 +47,12 @@ func (h *AssetHandler) GetAssetTypes(c *gin.Context) {
 	api.JSONOK(c, dto.AssetTypesResponseDTO{Types: types})
 }
 
-func normalizeAssetQueryPagination(pagination *dto.PaginationDTO) {
-	if pagination.Limit <= 0 || pagination.Limit > 100 {
-		pagination.Limit = 20
-	}
-	if pagination.Offset < 0 {
-		pagination.Offset = 0
-	}
-}
-
-func validateAssetQuerySearchType(searchType string) error {
-	if searchType == "" || searchType == "filename" || searchType == "semantic" {
-		return nil
-	}
-	return errors.New("invalid search type")
-}
-
-func validateAssetQuerySortBy(sortBy string) error {
-	switch strings.ToLower(strings.TrimSpace(sortBy)) {
-	case "", "recently_added", "date_captured":
-		return nil
-	default:
-		return errors.New("invalid sort_by")
-	}
-}
-
 func validateSearchEnhancementMode(mode string) error {
 	switch strings.ToLower(strings.TrimSpace(mode)) {
 	case "", "auto", "off", "only":
 		return nil
 	default:
 		return errors.New("invalid enhancement mode")
-	}
-}
-
-func validateStackMode(mode string) error {
-	switch strings.ToLower(strings.TrimSpace(mode)) {
-	case "", assets.StackModeCollapsed, assets.StackModeExpanded:
-		return nil
-	default:
-		return errors.New("invalid stack mode")
 	}
 }
 
@@ -99,101 +66,11 @@ func rejectSearchStackMode(mode string) error {
 	return nil
 }
 
-func toBrowseMediaItemDTO(media assets.BrowseMediaItem) dto.BrowseMediaItemDTO {
-	item := dto.BrowseMediaItemDTO{
-		MediaItemID:  media.MediaItemID.String(),
-		MediaKind:    media.MediaKind,
-		PrimaryAsset: dto.ToAssetDTO(media.PrimaryAsset),
-		Composition: dto.MediaCompositionDTO{
-			ComponentCount: media.ComponentCount,
-			HasRAW:         media.HasRAW,
-			HasJPEG:        media.HasJPEG,
-			HasEdited:      media.HasEdited,
-			HasLiveMotion:  media.HasLiveMotion,
-		},
-	}
-	if media.StackID != uuid.Nil {
-		item.Stack = &dto.StackPreviewDTO{
-			StackID:   media.StackID.String(),
-			StackKind: string(media.StackKind),
-		}
-	}
-	return item
-}
-
-func toBrowseStackMemberDTOs(members []assets.BrowseStackMember) []dto.BrowseStackMemberDTO {
-	items := make([]dto.BrowseStackMemberDTO, 0, len(members))
-	for _, member := range members {
-		items = append(items, dto.BrowseStackMemberDTO{
-			MediaItemID:    member.MediaItemID.String(),
-			PrimaryAssetID: member.PrimaryAssetID.String(),
-		})
-	}
-	return items
-}
-
-func toBrowseItemDTOs(items []assets.BrowseItem) []dto.BrowseItemDTO {
-	dtos := make([]dto.BrowseItemDTO, 0, len(items))
-	for _, item := range items {
-		if item.Type == assets.BrowseItemTypeStack && item.Stack != nil {
-			cover := toBrowseMediaItemDTO(item.Stack.Cover)
-			stackSize := len(item.Stack.Members)
-			cover.Stack = &dto.StackPreviewDTO{
-				StackID:    item.Stack.StackID.String(),
-				StackKind:  string(item.Stack.Kind),
-				StackCover: true,
-				StackSize:  &stackSize,
-			}
-			dtos = append(dtos, dto.BrowseItemDTO{
-				Type:     assets.BrowseItemTypeStack,
-				ID:       item.ID,
-				BestTsMs: item.BestTsMs,
-				Stack: &dto.BrowseStackDTO{
-					StackID:        item.Stack.StackID.String(),
-					StackKind:      string(item.Stack.Kind),
-					Cover:          cover,
-					Members:        toBrowseStackMemberDTOs(item.Stack.Members),
-					MatchedMembers: toBrowseStackMemberDTOs(item.Stack.MatchedMembers),
-				},
-			})
-			continue
-		}
-
-		if item.MediaItem == nil {
-			continue
-		}
-		media := toBrowseMediaItemDTO(*item.MediaItem)
-		dtos = append(dtos, dto.BrowseItemDTO{
-			Type:      assets.BrowseItemTypeMediaItem,
-			ID:        item.ID,
-			MediaItem: &media,
-			BestTsMs:  item.BestTsMs,
-		})
-	}
-	return dtos
-}
-
-func toQueryBrowseResponseDTO(result assets.BrowseQueryResult, limit, offset int) dto.QueryAssetsResponseDTO {
-	totalVisible := int(result.TotalVisible)
-	totalMediaItems := int(result.TotalMediaItems)
-	totalFiles := int(result.TotalFiles)
-	itemDTOs := toBrowseItemDTOs(result.Items)
-	return dto.QueryAssetsResponseDTO{
-		Items:           itemDTOs,
-		TotalVisible:    &totalVisible,
-		TotalMediaItems: &totalMediaItems,
-		TotalFiles:      &totalFiles,
-		StackMode:       result.StackMode,
-		Limit:           limit,
-		Offset:          offset,
-	}
-}
-
 func toSearchBrowseResponseDTO(result assets.SearchBrowseResult, limit, offset int) dto.SearchAssetsResponseDTO {
 	resultsTotalVisible := int(result.ResultsTotalVisible)
 	resultsTotalMediaItems := int(result.ResultsTotalMediaItems)
-	topItemDTOs := toBrowseItemDTOs(result.TopResults)
-	resultItemDTOs := toBrowseItemDTOs(result.Results)
+	topItemDTOs := assetquery.BrowseItems(result.TopResults)
+	resultItemDTOs := assetquery.BrowseItems(result.Results)
 	return dto.SearchAssetsResponseDTO{
 		TopItems: topItemDTOs,
 		TopResultsMeta: dto.SearchTopResultsMetaDTO{
@@ -267,17 +144,17 @@ func (h *AssetHandler) QueryAssets(c *gin.Context) {
 		return
 	}
 
-	normalizeAssetQueryPagination(&req.Pagination)
+	assetquery.NormalizePagination(&req.Pagination)
 
-	if err := validateAssetQuerySearchType(req.SearchType); err != nil {
+	if err := assetquery.ValidateSearchType(req.SearchType); err != nil {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
 	}
-	if err := validateAssetQuerySortBy(req.SortBy); err != nil {
+	if err := assetquery.ValidateSortBy(req.SortBy); err != nil {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
 	}
-	if err := validateStackMode(req.StackMode); err != nil {
+	if err := assetquery.ValidateStackMode(req.StackMode); err != nil {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
 	}
@@ -287,7 +164,7 @@ func (h *AssetHandler) QueryAssets(c *gin.Context) {
 		req.SearchType = "filename"
 	}
 
-	params, err := assettimeline.Build(req.Query, req.SearchType, req.SortBy, req.ViewerTimezone, req.StackMode, req.Filter, req.Pagination)
+	params, err := assetquery.Build(req.Query, req.SearchType, req.SortBy, req.ViewerTimezone, req.StackMode, req.Filter, req.Pagination)
 	if err != nil {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
@@ -310,7 +187,7 @@ func (h *AssetHandler) QueryAssets(c *gin.Context) {
 		return
 	}
 
-	response := toQueryBrowseResponseDTO(
+	response := assetquery.BrowseResponse(
 		browseResult,
 		req.Pagination.Limit,
 		req.Pagination.Offset,
@@ -345,8 +222,8 @@ func (h *AssetHandler) SearchAssets(c *gin.Context) {
 		return
 	}
 
-	normalizeAssetQueryPagination(&req.Pagination)
-	if err := validateAssetQuerySortBy(req.SortBy); err != nil {
+	assetquery.NormalizePagination(&req.Pagination)
+	if err := assetquery.ValidateSortBy(req.SortBy); err != nil {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
 	}
@@ -379,7 +256,7 @@ func (h *AssetHandler) SearchAssets(c *gin.Context) {
 		}
 	}
 
-	params, err := assettimeline.Build(query, "filename", req.SortBy, req.ViewerTimezone, "", req.Filter, req.Pagination)
+	params, err := assetquery.Build(query, "filename", req.SortBy, req.ViewerTimezone, "", req.Filter, req.Pagination)
 	if err != nil {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
@@ -483,10 +360,10 @@ func (h *AssetHandler) SearchAssetsByImage(c *gin.Context) {
 		Limit:  formIntDefault(c.PostForm("limit"), 20),
 		Offset: formIntDefault(c.PostForm("offset"), 0),
 	}
-	normalizeAssetQueryPagination(&pagination)
+	assetquery.NormalizePagination(&pagination)
 	topResultsLimit := formIntDefault(c.PostForm("top_results_limit"), 0)
 
-	params, err := assettimeline.Build("", "filename", "", c.PostForm("viewer_timezone"), "", filter, pagination)
+	params, err := assetquery.Build("", "filename", "", c.PostForm("viewer_timezone"), "", filter, pagination)
 	if err != nil {
 		api.WriteProblem(c, api.BadRequest(err))
 		return

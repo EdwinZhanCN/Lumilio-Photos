@@ -43,10 +43,10 @@ sequenceDiagram
 | Assets search (Web) | `ts:useAssetsSearch` [`web/src/features/assets/api/useAssetsSearch.ts`](../../../../web/src/features/assets/api/useAssetsSearch.ts) |
 | AssetHandler | `go:handler.AssetHandler.SearchAssets` [`server/internal/api/handler/asset_query_handler.go`](../../../../server/internal/api/handler/asset_query_handler.go) |
 | assets.Service | `go:assets.Service` [`server/internal/assets/service.go`](../../../../server/internal/assets/service.go) |
-| Embedding retriever | `go:search.EmbeddingRetriever` [`server/internal/search/retrievers.go`](../../../../server/internal/search/retrievers.go) |
+| Embedding retriever | `go:server/internal/search.EmbeddingRetriever` [`server/internal/search/retrievers.go`](../../../../server/internal/search/retrievers.go) |
 | Home Native node | `go:server/internal/lumen.Service` [`server/internal/lumen/service.go`](../../../../server/internal/lumen/service.go) |
 | Vec1 vector index | `sql:search_embeddings_vec` [`server/migrations/000001_storage_baseline.up.sql`](../../../../server/migrations/000001_storage_baseline.up.sql) |
-| Bleve OCR retriever | `go:search.BleveOCRRetriever` [`server/internal/search/retrievers.go`](../../../../server/internal/search/retrievers.go) |
+| Bleve OCR retriever | `go:server/internal/search.BleveOCRRetriever` [`server/internal/search/retrievers.go`](../../../../server/internal/search/retrievers.go) |
 | Place retriever (FTS5) | `sql:location_search_fts` [`server/migrations/000001_storage_baseline.up.sql`](../../../../server/migrations/000001_storage_baseline.up.sql) |
 | Catalog reader | `go:repo.Queries` [`server/internal/catalog/repo/db.go`](../../../../server/internal/catalog/repo/db.go) |
 
@@ -56,13 +56,13 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | 1 | web → handler | POST /assets/search {query, filter} | `api:POST /api/v1/assets/search` [`server/docs/swagger.yaml`](../../../../server/docs/swagger.yaml) |
 | 2 | handler → assets | SearchBrowseItems | `go:assets.Service.SearchBrowseItems` [`server/internal/assets/service.go`](../../../../server/internal/assets/service.go) |
-| 3 | assets → semantic | _par every channel is self-thresholded_ — RetrieveSet (calibrated cutoff) | `go:search.EmbeddingRetriever.RetrieveSet` [`server/internal/search/setretrieve.go`](../../../../server/internal/search/setretrieve.go) |
+| 3 | assets → semantic | _par every channel is self-thresholded_ — RetrieveSet (calibrated cutoff) | `go:server/internal/search.EmbeddingRetriever.RetrieveSet` [`server/internal/search/setretrieve.go`](../../../../server/internal/search/setretrieve.go) |
 | 4 | semantic → lumen | _par every channel is self-thresholded_ — embed query text in the default index's embedding space | `go:server/internal/lumen.Service.SemanticTextEmbed` [`server/internal/lumen/service.go`](../../../../server/internal/lumen/service.go) |
 | 5 | semantic → vec | _par every channel is self-thresholded_ — KNN in the active embedding space, cosine floor |  |
-| 6 | assets → ocr | _else OCR_ — strict-then-relaxed Bleve match | `go:search.BleveOCRRetriever.Retrieve` [`server/internal/search/retrievers.go`](../../../../server/internal/search/retrievers.go) |
-| 7 | assets → place | _else place_ — FTS match on place names | `go:search.NewPlaceRetriever` [`server/internal/search/retrievers.go`](../../../../server/internal/search/retrievers.go) |
+| 6 | assets → ocr | _else OCR_ — strict-then-relaxed Bleve match | `go:server/internal/search.BleveOCRRetriever.Retrieve` [`server/internal/search/retrievers.go`](../../../../server/internal/search/retrievers.go) |
+| 7 | assets → place | _else place_ — FTS match on place names | `go:server/internal/search.NewPlaceRetriever` [`server/internal/search/retrievers.go`](../../../../server/internal/search/retrievers.go) |
 | 8 | assets → catalog | _else filename_ — filename match, one primary per media item | `go:repo.Queries.GetMediaItemRefsUnified` [`server/internal/catalog/repo/assets_01.sql.go`](../../../../server/internal/catalog/repo/assets_01.sql.go) |
-| 9 | assets → assets | weighted RRF (semantic 1.0, place 0.8, OCR 0.7, filename 0.6) | `go:search.FuseSet` [`server/internal/search/setretrieve.go`](../../../../server/internal/search/setretrieve.go) |
+| 9 | assets → assets | weighted RRF (semantic 1.0, place 0.8, OCR 0.7, filename 0.6) | `go:server/internal/search.FuseSet` [`server/internal/search/setretrieve.go`](../../../../server/internal/search/setretrieve.go) |
 | 10 | assets → catalog | hydrate the ranked media items in the requested lifecycle state | `go:assets.assetService.browseItemsForMediaRefs` [`server/internal/assets/browse.go`](../../../../server/internal/assets/browse.go) |
 | 11 | handler → web | best results (top-N by confidence) + full set under the chosen sort |  |
 
