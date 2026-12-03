@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 
+	"server/internal/agent/core"
 	"server/internal/agent/ref"
 	"server/internal/api/assetquery"
 	"server/internal/api/httpx"
@@ -180,7 +181,7 @@ func snapshotAssets(ctx context.Context, deps Deps, userID int32, page []uuid.UU
 	}
 	byID := make(map[uuid.UUID]assetquery.AssetDTO, len(rows))
 	for _, row := range rows {
-		byID[row.AssetID] = assetquery.ToAssetDTO(row)
+		byID[row.AssetID] = toAssetDTO(row)
 	}
 	for _, id := range page {
 		if row, found := byID[id]; found {
@@ -188,4 +189,51 @@ func snapshotAssets(ctx context.Context, deps Deps, userID int32, page []uuid.UU
 		}
 	}
 	return assets, nil
+}
+
+// toAssetDTO maps a ref or pin page's Asset to the wire shape the asset
+// wall uses, field for field as [assetquery.ToAssetDTO] maps an Asset row.
+func toAssetDTO(a core.Asset) assetquery.AssetDTO {
+	var width *int32
+	if a.Width != nil {
+		value := int32(*a.Width)
+		width = &value
+	}
+	var height *int32
+	if a.Height != nil {
+		value := int32(*a.Height)
+		height = &value
+	}
+	var captureOffsetMinutes *int16
+	if a.CaptureOffsetMinutes != nil {
+		value := int16(*a.CaptureOffsetMinutes)
+		captureOffsetMinutes = &value
+	}
+	var rating *int32
+	if a.Rating != nil {
+		value := int32(*a.Rating)
+		rating = &value
+	}
+	liked := a.Liked
+	return assetquery.AssetDTO{
+		AssetID:              a.AssetID.String(),
+		OwnerID:              a.OwnerID,
+		ContentID:            a.ContentID.String(),
+		Type:                 a.Type,
+		OriginalFilename:     a.OriginalFilename,
+		MimeType:             a.MimeType,
+		Width:                width,
+		Height:               height,
+		Duration:             a.Duration,
+		UploadTime:           a.UploadTime,
+		TakenTime:            a.TakenTime,
+		CaptureOffsetMinutes: captureOffsetMinutes,
+		GPSLatitude:          a.GPSLatitude,
+		GPSLongitude:         a.GPSLongitude,
+		Rating:               rating,
+		Liked:                &liked,
+		LifecycleState:       a.LifecycleState,
+		Metadata:             a.SpecificMetadata,
+		Status:               assetquery.ToAssetStatusDTO(a.Status),
+	}
 }

@@ -40,7 +40,7 @@ func TestAuthorizedLibraryReadOCRDocumentsIsOwnerScopedAndOrdered(t *testing.T) 
 
 	for _, row := range rows {
 		if row.AssetID == ids.ownerVideo {
-			require.Zero(t, row.HasOcrResult)
+			require.False(t, row.HasOCRResult)
 			require.Zero(t, row.RegionCount)
 		}
 	}

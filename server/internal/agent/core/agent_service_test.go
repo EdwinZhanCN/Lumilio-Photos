@@ -60,7 +60,7 @@ func TestEnsureThreadPersistsMissingBindingsAsJSONArrays(t *testing.T) {
 	require.NoError(t, err)
 
 	service := &agentService{queries: catalog.Queries}
-	_, err = service.EnsureThread(ctx, user.UserID, "missing-bindings", "free", ThreadBindings{
+	err = service.EnsureThread(ctx, user.UserID, "missing-bindings", "free", ThreadBindings{
 		Context:  json.RawMessage("null"),
 		Mentions: json.RawMessage("null"),
 	})
@@ -230,7 +230,10 @@ func newAwaitingAgentFixture(t *testing.T, provider LLMConfigProvider) awaitingA
 		catalog.Queries, catalog.Writer, provider, refStore, libraries,
 		NewConversationStore(0), "",
 	).(*agentService)
-	thread, err := service.EnsureThread(ctx, user.UserID, "resume-thread", "free", ThreadBindings{})
+	require.NoError(t, service.EnsureThread(ctx, user.UserID, "resume-thread", "free", ThreadBindings{}))
+	thread, err := catalog.Queries.GetAgentThread(ctx, repo.GetAgentThreadParams{
+		UserID: user.UserID, ThreadID: "resume-thread",
+	})
 	require.NoError(t, err)
 	oldRunID, err := service.createRun(ctx, thread)
 	require.NoError(t, err)

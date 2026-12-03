@@ -43,7 +43,9 @@ type ThreadBindings struct {
 }
 
 type AgentService interface {
-	EnsureThread(ctx context.Context, userID int32, threadID, mode string, bindings ThreadBindings) (repo.AgentThread, error)
+	// EnsureThread creates the owner's thread or updates its mode and
+	// bindings.
+	EnsureThread(ctx context.Context, userID int32, threadID, mode string, bindings ThreadBindings) error
 	AskAgent(ctx context.Context, userID int32, threadID, query, syntheticData string, sideChannels ...chan<- *SideChannelEvent) (*AgentRun, error)
 	ResumeAgent(ctx context.Context, userID int32, threadID string, params *adk.ResumeParams, sideChannels ...chan<- *SideChannelEvent) (*AgentRun, error)
 	CancelRun(ctx context.Context, userID int32, threadID string, runID uuid.UUID) (string, error)
@@ -89,19 +91,20 @@ func IsValidMode(mode string) bool {
 	return ok
 }
 
-func (s *agentService) EnsureThread(ctx context.Context, userID int32, threadID, mode string, bindings ThreadBindings) (repo.AgentThread, error) {
+func (s *agentService) EnsureThread(ctx context.Context, userID int32, threadID, mode string, bindings ThreadBindings) error {
 	if !IsValidMode(mode) {
-		return repo.AgentThread{}, fmt.Errorf("invalid agent mode %q", mode)
+		return fmt.Errorf("invalid agent mode %q", mode)
 	}
 	bindings.Context = normalizeThreadBinding(bindings.Context)
 	bindings.Mentions = normalizeThreadBinding(bindings.Mentions)
-	return s.queries.UpsertAgentThread(ctx, repo.UpsertAgentThreadParams{
+	_, err := s.queries.UpsertAgentThread(ctx, repo.UpsertAgentThreadParams{
 		UserID: userID, ThreadID: threadID, CheckpointKey: CheckpointKey(userID, threadID),
 		Mode: mode, ContextBindings: dbtypes.JSON(bindings.Context), MentionBindings: dbtypes.JSON(bindings.Mentions),
 		PolicyVersion: CurrentAgentPolicyVersion,
 		CreatedAt:     dbtypes.NewTimestamp(time.Now()),
 		UpdatedAt:     dbtypes.NewTimestamp(time.Now()),
 	})
+	return err
 }
 
 func normalizeThreadBinding(binding json.RawMessage) json.RawMessage {

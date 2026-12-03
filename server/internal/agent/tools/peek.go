@@ -2,7 +2,6 @@ package tools
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -78,8 +77,8 @@ func RegisterPeek() {
 			byID := make(map[uuid.UUID]peekRow, len(rows))
 			for _, row := range rows {
 				var parts []string
-				if row.CapturedAt.Valid {
-					parts = append(parts, row.CapturedAt.Time.Format("2006-01-02"))
+				if row.CapturedAt != nil {
+					parts = append(parts, row.CapturedAt.Format("2006-01-02"))
 				}
 				if row.OriginalFilename != "" {
 					parts = append(parts, ref.SanitizeUserText(row.OriginalFilename, ref.MaxPeekFieldLen))
@@ -91,10 +90,10 @@ func RegisterPeek() {
 				if row.Liked {
 					parts = append(parts, "liked")
 				}
-				if place := sqliteText(row.Place); place != "" {
+				if place := row.Place; place != "" {
 					parts = append(parts, "@"+ref.SanitizeUserText(place, ref.MaxFacetValueLen))
 				}
-				if people := sanitizePeople(sqliteStringSlice(row.People)); people != "" {
+				if people := sanitizePeople(row.People); people != "" {
 					parts = append(parts, people)
 				}
 				byID[row.AssetID] = peekRow{line: strings.Join(parts, " · ")}
@@ -143,36 +142,4 @@ func sanitizePeople(names []string) string {
 		out += " +"
 	}
 	return out
-}
-
-func sqliteText(value any) string {
-	switch typed := value.(type) {
-	case string:
-		return typed
-	case []byte:
-		return string(typed)
-	case *string:
-		if typed != nil {
-			return *typed
-		}
-	}
-	return ""
-}
-
-func sqliteStringSlice(value any) []string {
-	switch typed := value.(type) {
-	case []string:
-		return typed
-	case string:
-		var values []string
-		if json.Unmarshal([]byte(typed), &values) == nil {
-			return values
-		}
-	case []byte:
-		var values []string
-		if json.Unmarshal(typed, &values) == nil {
-			return values
-		}
-	}
-	return nil
 }

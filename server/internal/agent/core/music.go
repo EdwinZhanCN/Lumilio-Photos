@@ -27,7 +27,47 @@ type MusicSearch struct {
 	Limit                 int     `json:"limit,omitempty" jsonschema:"minimum=1,maximum=100"`
 }
 
-func (l *AuthorizedLibrary) SearchMusic(ctx context.Context, in MusicSearch, scope []uuid.UUID) ([]repo.SearchAgentMusicRow, bool, error) {
+// MusicTrack is an owner-visible music track as the Agent selects and shows
+// it.
+type MusicTrack struct {
+	TrackID    uuid.UUID
+	Title      string
+	ArtistName string
+	AlbumTitle string
+	Genre      string
+	// Duration is nil when the length is unknown.
+	Duration         *float64
+	Rating           *int64
+	Liked            bool
+	OriginalFilename string
+	MimeType         string
+}
+
+func toMusicTracks(rows []repo.SearchAgentMusicRow) []MusicTrack {
+	if rows == nil {
+		return nil
+	}
+	out := make([]MusicTrack, len(rows))
+	for i, row := range rows {
+		out[i] = MusicTrack{
+			TrackID: row.TrackID, Title: row.Title, ArtistName: row.ArtistName,
+			AlbumTitle: row.AlbumTitle, Genre: row.Genre, Duration: row.Duration,
+			Rating: row.Rating, Liked: row.Liked,
+			OriginalFilename: row.OriginalFilename, MimeType: row.MimeType,
+		}
+	}
+	return out
+}
+
+// MusicPlaylist is an owner's music playlist as an append target.
+type MusicPlaylist struct {
+	PlaylistID uuid.UUID
+	Title      string
+	// Revision is the playlist's optimistic-concurrency revision.
+	Revision int64
+}
+
+func (l *AuthorizedLibrary) SearchMusic(ctx context.Context, in MusicSearch, scope []uuid.UUID) ([]MusicTrack, bool, error) {
 	if in.MinRating < 0 || in.MinRating > 5 || in.DurationBudgetSeconds < 0 || in.Limit < 0 || in.Limit > MaxMusicSelection {
 		return nil, false, errors.New("invalid music limits")
 	}
@@ -36,16 +76,17 @@ func (l *AuthorizedLibrary) SearchMusic(ctx context.Context, in MusicSearch, sco
 			return nil, false, err
 		}
 	}
-	rows, err := l.queries.SearchAgentMusic(ctx, repo.SearchAgentMusicParams{OwnerID: l.userID, AssetIds: dbtypes.UUIDsJSONParam(scope), Scoped: scope != nil, Query: in.Query, Artist: in.Artist, ExcludeArtist: in.ExcludeArtist, Genre: in.Genre, LikedOnly: in.LikedOnly, MinRating: in.MinRating, MissingCover: in.MissingCover, MissingLyrics: in.MissingLyrics})
+	found, err := l.queries.SearchAgentMusic(ctx, repo.SearchAgentMusicParams{OwnerID: l.userID, AssetIds: dbtypes.UUIDsJSONParam(scope), Scoped: scope != nil, Query: in.Query, Artist: in.Artist, ExcludeArtist: in.ExcludeArtist, Genre: in.Genre, LikedOnly: in.LikedOnly, MinRating: in.MinRating, MissingCover: in.MissingCover, MissingLyrics: in.MissingLyrics})
 	if err != nil {
 		return nil, false, err
 	}
+	rows := toMusicTracks(found)
 	truncated := len(rows) > 2000
 	if truncated {
 		rows = rows[:2000]
 	}
 	if scope != nil {
-		byID := make(map[uuid.UUID]repo.SearchAgentMusicRow, len(rows))
+		byID := make(map[uuid.UUID]MusicTrack, len(rows))
 		for _, row := range rows {
 			byID[row.TrackID] = row
 		}
@@ -60,9 +101,9 @@ func (l *AuthorizedLibrary) SearchMusic(ctx context.Context, in MusicSearch, sco
 	return selected, truncated || limited, nil
 }
 
-func selectMusic(rows []repo.SearchAgentMusicRow, in MusicSearch) ([]repo.SearchAgentMusicRow, bool) {
+func selectMusic(rows []MusicTrack, in MusicSearch) ([]MusicTrack, bool) {
 	if in.DiverseArtists {
-		groups := map[string][]repo.SearchAgentMusicRow{}
+		groups := map[string][]MusicTrack{}
 		artists := []string{}
 		for _, row := range rows {
 			key := strings.ToLower(strings.TrimSpace(row.ArtistName))
@@ -71,7 +112,7 @@ func selectMusic(rows []repo.SearchAgentMusicRow, in MusicSearch) ([]repo.Search
 			}
 			groups[key] = append(groups[key], row)
 		}
-		ordered := make([]repo.SearchAgentMusicRow, 0, len(rows))
+		ordered := make([]MusicTrack, 0, len(rows))
 		for len(ordered) < len(rows) {
 			for _, artist := range artists {
 				if len(groups[artist]) > 0 {
@@ -86,7 +127,7 @@ func selectMusic(rows []repo.SearchAgentMusicRow, in MusicSearch) ([]repo.Search
 	if limit == 0 {
 		limit = 30
 	}
-	out := make([]repo.SearchAgentMusicRow, 0, min(limit, len(rows)))
+	out := make([]MusicTrack, 0, min(limit, len(rows)))
 	duration := 0.0
 	for _, row := range rows {
 		if len(out) >= limit {
@@ -104,7 +145,7 @@ func selectMusic(rows []repo.SearchAgentMusicRow, in MusicSearch) ([]repo.Search
 }
 
 // MusicTracks rejects partial snapshots and restores the exact authorized order.
-func (l *AuthorizedLibrary) MusicTracks(ctx context.Context, ids []uuid.UUID) ([]repo.SearchAgentMusicRow, error) {
+func (l *AuthorizedLibrary) MusicTracks(ctx context.Context, ids []uuid.UUID) ([]MusicTrack, error) {
 	if len(ids) > MaxMusicSelection {
 		return nil, errors.New("music snapshot too large")
 	}
@@ -118,9 +159,21 @@ func (l *AuthorizedLibrary) MusicTracks(ctx context.Context, ids []uuid.UUID) ([
 	return rows, nil
 }
 
-func (l *AuthorizedLibrary) LookupMusicPlaylists(ctx context.Context, query string) ([]repo.LookupAgentMusicPlaylistsRow, error) {
-	return l.queries.LookupAgentMusicPlaylists(ctx, repo.LookupAgentMusicPlaylistsParams{OwnerID: l.userID, Query: &query})
+func (l *AuthorizedLibrary) LookupMusicPlaylists(ctx context.Context, query string) ([]MusicPlaylist, error) {
+	rows, err := l.queries.LookupAgentMusicPlaylists(ctx, repo.LookupAgentMusicPlaylistsParams{OwnerID: l.userID, Query: &query})
+	if rows == nil {
+		return nil, err
+	}
+	out := make([]MusicPlaylist, len(rows))
+	for i, row := range rows {
+		out[i] = MusicPlaylist{PlaylistID: row.PlaylistID, Title: row.Title, Revision: row.Revision}
+	}
+	return out, err
 }
-func (l *AuthorizedLibrary) MusicPlaylist(ctx context.Context, id uuid.UUID) (repo.GetMusicPlaylistRow, error) {
-	return l.queries.GetMusicPlaylist(ctx, repo.GetMusicPlaylistParams{OwnerID: l.userID, PlaylistID: id})
+func (l *AuthorizedLibrary) MusicPlaylist(ctx context.Context, id uuid.UUID) (MusicPlaylist, error) {
+	row, err := l.queries.GetMusicPlaylist(ctx, repo.GetMusicPlaylistParams{OwnerID: l.userID, PlaylistID: id})
+	if err != nil {
+		return MusicPlaylist{}, err
+	}
+	return MusicPlaylist{PlaylistID: row.PlaylistID, Title: row.Title, Revision: row.Revision}, nil
 }

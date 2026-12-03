@@ -74,7 +74,7 @@ func RegisterDedupe() {
 				if row.Vector == nil {
 					continue
 				}
-				if h, ok := phash.FromVector(row.Vector.Slice()); ok {
+				if h, ok := phash.FromVector(row.Vector); ok {
 					hashOf[row.AssetID] = h
 				}
 			}

@@ -6,7 +6,6 @@ import (
 	"log"
 	"net/http"
 	"strings"
-	"time"
 
 	"server/internal/agent/pins"
 	"server/internal/agent/ref"
@@ -14,8 +13,6 @@ import (
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/assets"
-	"server/internal/catalog/dbtypes"
-	"server/internal/catalog/repo"
 	"server/internal/search/indexing"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -440,27 +437,19 @@ func ownerScoped(ctx context.Context, params assets.QueryAssetsParams) assets.Qu
 	return assetquery.ScopeToOwner(params, user)
 }
 
-func toAgentPinDTO(pin repo.AgentPin) AgentPinDTO {
+func toAgentPinDTO(pin pins.Pin) AgentPinDTO {
 	return AgentPinDTO{
 		PinID:     pin.PinID.String(),
 		Title:     pin.Title,
 		Widget:    pin.Widget,
 		Mode:      pin.Mode,
-		Count:     len(pin.AssetIds),
+		Count:     len(pin.AssetIDs),
 		Summary:   pin.Summary,
 		Truncated: pin.Truncated,
 		Layout: AgentPinLayoutDTO{
-			X: int(pin.LayoutX), Y: int(pin.LayoutY), W: int(pin.LayoutW), H: int(pin.LayoutH),
+			X: pin.Layout.X, Y: pin.Layout.Y, W: pin.Layout.W, H: pin.Layout.H,
 		},
-		CreatedAt:               pin.CreatedAt.Time,
-		LastSuccessfulRefreshAt: timePointer(pin.LastSuccessfulRefreshAt),
+		CreatedAt:               pin.CreatedAt,
+		LastSuccessfulRefreshAt: pin.LastSuccessfulRefreshAt,
 	}
-}
-
-func timePointer(value dbtypes.Timestamp) *time.Time {
-	if !value.Valid {
-		return nil
-	}
-	t := value.Time
-	return &t
 }

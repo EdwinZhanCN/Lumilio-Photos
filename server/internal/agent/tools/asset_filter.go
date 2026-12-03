@@ -10,8 +10,6 @@ import (
 
 	"server/internal/agent/core"
 	"server/internal/agent/ref"
-	"server/internal/catalog/dbtypes"
-	"server/internal/catalog/repo"
 	"server/internal/media/assetmeta"
 
 	"github.com/cloudwego/eino/components/tool"
@@ -164,16 +162,16 @@ func applyMinQualityPercentile(
 	return kept, note, nil
 }
 
-func buildFilterParams(input *AssetFilterInput) (*repo.GetMediaItemRefsUnifiedParams, *ref.Error) {
+func buildFilterParams(input *AssetFilterInput) (*core.AssetFilter, *ref.Error) {
 	// Fetch one row past the cap so truncation is detectable.
-	params := repo.GetMediaItemRefsUnifiedParams{Limit: ref.MaxSnapshotSize + 1}
+	params := core.AssetFilter{Limit: ref.MaxSnapshotSize + 1}
 
 	if input.DateFrom != "" {
 		t, err := time.Parse("2006-01-02", input.DateFrom)
 		if err != nil {
 			return nil, ref.InvalidArgument(fmt.Sprintf("date_from %q is not YYYY-MM-DD", input.DateFrom))
 		}
-		params.DateFrom = dbtypes.NewTimestamp(t)
+		params.DateFrom = &t
 	}
 	if input.DateTo != "" {
 		t, err := time.Parse("2006-01-02", input.DateTo)
@@ -182,7 +180,7 @@ func buildFilterParams(input *AssetFilterInput) (*repo.GetMediaItemRefsUnifiedPa
 		}
 		// Inclusive end of day.
 		t = t.Add(24*time.Hour - time.Nanosecond)
-		params.DateTo = dbtypes.NewTimestamp(t)
+		params.DateTo = &t
 	}
 	if input.Type != "" {
 		assetType := strings.ToUpper(strings.TrimSpace(input.Type))
@@ -194,9 +192,7 @@ func buildFilterParams(input *AssetFilterInput) (*repo.GetMediaItemRefsUnifiedPa
 		}
 	}
 	if input.Filename != "" {
-		operator := "contains"
-		params.FilenameVal = &input.Filename
-		params.FilenameOperator = &operator
+		params.FilenameContains = &input.Filename
 	}
 	if input.Composition != "" {
 		composition := strings.ToLower(strings.TrimSpace(input.Composition))
@@ -232,7 +228,7 @@ func buildFilterParams(input *AssetFilterInput) (*repo.GetMediaItemRefsUnifiedPa
 			kinds = append(kinds, kind)
 		}
 		if len(kinds) > 0 {
-			params.StackKinds = dbtypes.StringsJSONParam(kinds)
+			params.StackKinds = kinds
 		}
 	}
 	if input.Rating != nil {
@@ -262,7 +258,7 @@ func buildFilterParams(input *AssetFilterInput) (*repo.GetMediaItemRefsUnifiedPa
 		params.AlbumID = &albumID
 	}
 	if len(input.TagNames) > 0 {
-		params.TagNames = dbtypes.StringsJSONParam(input.TagNames)
+		params.TagNames = input.TagNames
 	}
 	return &params, nil
 }
