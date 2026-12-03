@@ -4,7 +4,9 @@
 // [Service] resolves and admits the target Repository, stages and hashes the
 // bytes, and records each staged file with its pending ingest receipt in one
 // catalog transaction; the ingest is background work. It also answers the
-// content precheck and reads the ingest receipts an owner's uploads made.
+// content precheck and reads the ingest receipts an owner's uploads made
+// ([Service.OperationStatuses]): an upload reads as completed only once its
+// Asset is on the browse wall, not merely ingested.
 //
 // Multipart field names encode the session and chunk position
 // ([GenerateSingleFieldName], [GenerateChunkFieldName], [ParseFileField]).

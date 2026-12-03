@@ -66,11 +66,15 @@ func catalogTables(t *testing.T) *sql.DB {
 	database.SetMaxOpenConns(1)
 	for _, statement := range []string{
 		`CREATE TABLE repositories(repo_id TEXT PRIMARY KEY, name TEXT, path TEXT, config TEXT, reachability TEXT, activity TEXT, pause_reason TEXT, last_sync INTEGER, created_at INTEGER, updated_at INTEGER, default_owner_id INTEGER, role TEXT, storage_location_id TEXT, path_case TEXT, path_normalization TEXT)`,
-		`CREATE TABLE assets(asset_id TEXT, original_filename TEXT, content_id TEXT)`,
+		`CREATE TABLE assets(asset_id TEXT, original_filename TEXT, content_id TEXT, lifecycle_state TEXT NOT NULL DEFAULT 'active')`,
 		`CREATE TABLE content_objects(content_id TEXT, full_hash TEXT, file_size INTEGER)`,
 		`CREATE TABLE active_asset_occurrences(asset_id TEXT, repository_id TEXT, quick_fingerprint TEXT, file_size INTEGER)`,
 		`CREATE TABLE catalog_operation_receipts (receipt_id TEXT PRIMARY KEY, kind TEXT NOT NULL, subject_id TEXT NOT NULL, state TEXT NOT NULL, terminal_error TEXT)`,
-		`CREATE TABLE repository_staging_commits (commit_id TEXT PRIMARY KEY, original_filename TEXT NOT NULL, owner_id INTEGER NOT NULL)`,
+		`CREATE TABLE repository_staging_commits (commit_id TEXT PRIMARY KEY, original_filename TEXT NOT NULL, owner_id INTEGER NOT NULL, asset_id TEXT)`,
+		`CREATE TABLE media_items(media_item_id TEXT PRIMARY KEY, primary_asset_id TEXT)`,
+		`CREATE TABLE media_item_assets(media_item_id TEXT, asset_id TEXT)`,
+		`CREATE TABLE asset_pipeline_state(asset_id TEXT, stage TEXT, applied_version INTEGER, terminal_error TEXT)`,
+		`CREATE TABLE asset_pipeline_failures(asset_id TEXT, stage TEXT)`,
 	} {
 		_, err = database.Exec(statement)
 		require.NoError(t, err)
@@ -98,7 +102,7 @@ func TestPrecheckMatchesFullAndQuickFingerprints(t *testing.T) {
 	database := catalogTables(t)
 	rid := insertRepository(t, database, storagestate.RepositoryReachabilityActive, storagestate.RepositoryActivityIdle, "")
 	aid := uuid.NewString()
-	_, err := database.Exec(`INSERT INTO assets VALUES (?, 'test.jpg', 'content')`, aid)
+	_, err := database.Exec(`INSERT INTO assets(asset_id, original_filename, content_id) VALUES (?, 'test.jpg', 'content')`, aid)
 	require.NoError(t, err)
 	_, err = database.Exec(`INSERT INTO content_objects VALUES ('content','full',42)`)
 	require.NoError(t, err)

@@ -10,9 +10,10 @@
 // part into staging through a 1 MiB buffer, and the single upload spills
 // past 32 MiB to a temporary file. A request is accepted once its file is
 // staged and recorded with its ingest receipt; the upload is complete only
-// when the receipt is terminal, which GET /api/v1/assets/batch/operations
-// reports for the caller's own receipts and its stream sends until each is
-// terminal ([httpx.EventStream]).
+// when the receipt is terminal and, for a completed one, its Asset is listed
+// in browse. GET /api/v1/assets/batch/operations reports that for the
+// caller's own receipts and its stream sends it until each is terminal
+// ([httpx.EventStream]).
 //
 // A target Repository that is unknown is a 404, an invalid ID a 400, and
 // one whose upload admission refuses the write a 409; a full volume is a
