@@ -125,7 +125,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `http` → `agent`: 4 package import(s), declared
 - `http` → `assets`: 11 package import(s), declared
 - `http` → `auth`: 11 package import(s), declared
-- `http` → `catalog`: 4 package import(s), declared
+- `http` → `catalog`: 2 package import(s), declared
 - `http` → `domain`: 1 package import(s), declared
 - `http` → `duplicates`: 2 package import(s), declared
 - `http` → `foundation`: 7 package import(s), declared
@@ -168,7 +168,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `runtime` → `agent`: 5 package import(s), declared
 - `runtime` → `assets`: 3 package import(s), declared
 - `runtime` → `auth`: 1 package import(s), declared
-- `runtime` → `catalog`: 4 package import(s), declared
+- `runtime` → `catalog`: 3 package import(s), declared
 - `runtime` → `domain`: 1 package import(s), declared
 - `runtime` → `duplicates`: 1 package import(s), declared
 - `runtime` → `foundation`: 5 package import(s), declared

@@ -141,7 +141,7 @@ func TestCloudImportCancelAndResumeKeepDurableReceipts(t *testing.T) {
 		t.Fatal("worker did not enter provider List")
 	}
 	type cancelResult struct {
-		run repo.CloudImportRun
+		run ImportRun
 		err error
 	}
 	cancelResultChannel := make(chan cancelResult, 1)
@@ -208,7 +208,7 @@ func TestCloudImportCancelAndResumeKeepDurableReceipts(t *testing.T) {
 	}
 	scopesByCredential := make(map[uuid.UUID]string, len(status.Sources))
 	for _, source := range status.Sources {
-		scopesByCredential[source.Credential.CredentialID] = unmarshalRemoteScope(source.Binding.RemoteScope)["album"]
+		scopesByCredential[source.Credential.CredentialID] = source.Binding.RemoteScope["album"]
 	}
 	if scopesByCredential[credentialID] != "Favorites" || scopesByCredential[secondCredentialID] != "Shared" {
 		t.Fatalf("same-provider source scopes = %v", scopesByCredential)

@@ -467,9 +467,10 @@ rules:
     budgets: { measure: sql, default: 0, except: [server/internal/catalog/**] }
 
   # Database boundary rule 2: transport maps capability types, and the
-  # composition root only constructs; both may still name a catalog handle
-  # (server/app wires catalogtx readers, writers, and the query set into the
-  # capabilities), but neither runs a statement through one.
+  # composition root only constructs; both may still hold a catalog handle
+  # (server/app wires catalogtx readers and writers, and the catalog's query
+  # set without naming its type, into the capabilities), but neither runs a
+  # statement through one. transport-rows below is the rule's import clause.
   - id: transport-sql
     why: transport and the composition root run no SQL; every query belongs to catalog, work, a capability, or ingest, so the transport maps capability types only
     calls:
@@ -490,6 +491,17 @@ rules:
         - (*server/internal/catalog/catalogtx.Tx).*
         - (server/internal/catalog/catalogtx.Statements).*
       forbid: [server/internal/api/**, server/app]
+
+  # Database boundary rule 2, its import clause (B13m): with every capability
+  # speaking its own types, transport and the composition root import no
+  # generated package at all. Wiring passes a catalog handle on through the
+  # catalog's own fields (catalog.DB.Queries) without naming its type.
+  # Production files only: tests may seed rows through the query set.
+  - id: transport-rows
+    why: transport and the composition root never name a generated row or query type; they map and wire capability types only
+    forbid_imports:
+      from: [server/internal/api/**, server/app]
+      imports: [server/internal/catalog/repo]
 
   # Database boundary rule 5: the sqlc rows may name product vocabulary that
   # a capability owns (a Repository's role, an Asset's metadata), but only

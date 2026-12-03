@@ -76,7 +76,7 @@
       "go:queue.assetMacroWorker.work": "ee151db46e97780a",
       "go:queue.continuationExecutor.JobSetStateIfRunningMany": "e4c9974c9dcaf914",
       "go:server/app.pipelineRuntime.analyze": "4d9d8ddb6b0ee596",
-      "go:server/app.run": "eabe3142d8c39b70",
+      "go:server/app.run": "42eab7fb57d4a6d1",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa"
     },
     "bootstrap": {
@@ -256,6 +256,7 @@
       "server/internal/lifecycle.collectAssetsTx executes non-constant SQL"
     ],
     "storage-reconciliation": [],
+    "transport-rows": [],
     "transport-sql": [],
     "tx-purity": []
   },

@@ -10,7 +10,6 @@ import (
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/auth"
-	"server/internal/catalog/repo"
 	"server/internal/ingest/cloud"
 	"server/internal/storage"
 
@@ -27,9 +26,9 @@ type cloudAccessServiceStub struct {
 	importErr        error
 }
 
-func (s *cloudAccessServiceStub) ListCredentials(_ context.Context, access cloud.CredentialAccess) ([]repo.CloudCredential, error) {
+func (s *cloudAccessServiceStub) ListCredentials(_ context.Context, access cloud.CredentialAccess) ([]cloud.Credential, error) {
 	s.listAccess = access
-	return []repo.CloudCredential{{OwnerID: access.UserID, Provider: "icloud", DisplayName: "Mine"}}, nil
+	return []cloud.Credential{{OwnerID: access.UserID, Provider: "icloud", DisplayName: "Mine"}}, nil
 }
 
 func (s *cloudAccessServiceStub) DisconnectCredential(_ context.Context, _ uuid.UUID, access cloud.CredentialAccess) error {

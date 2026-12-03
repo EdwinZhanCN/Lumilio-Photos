@@ -1,7 +1,7 @@
 # Server structure: capability packages and Atlas as the only architecture gate
 
 Status: active, created 2026-10-19; B1 done 2026-11-14 (#275), B2 done 2026-11-14 (#276); Phase B resumed after
-the storage plans: B3 done 2026-11-29 (#298), B4 done 2026-11-30 (#300), B5 done 2026-11-30 (#301), B6 done 2026-11-30 (#302), B7 done 2026-11-30 (#303), B8 done 2026-11-30 (#305; `internal/service` deleted); section-B8 full run done 2026-12-01 (#309, on OrbStack); B9 done 2026-12-01 (#310; schema names without package prefix, `tools/openapi`); B10 done 2026-12-03 (#312; `api/httpx`, Huma pilot of 15 operations); B11a done 2026-12-03 (#314; `api/auth`, 28 operations); B11b done 2026-12-03 (#315; `api/music`, `api/sharing`, 40 operations, `httpx.Stream`, `api/assetfiles`); B11c done 2026-12-03 (#316; `api/people`, `api/stacks`, `api/duplicates`, `api/search`, 28 operations, `api/assetquery`); B11d done 2026-12-03 (#318; `api/assets` JSON, 42 operations, `assets/albums`, `assets/stats`); B11e done 2026-12-03 (#319; `api/assetbrowse`, `api/assetmedia`, `api/uploads`, 31 operations, `ingest/upload.Service`, `httpx.RequestBody`, `httpx.EventStream`); B11f done 2026-12-03 (#320; `api/storage`, backups in `api/system`, 38 operations, `httpx.JSONStream`, `recovery.Service.Counts`); B11g done (#322; `api/cloud`, `api/events`, `api/agent`, queue in `api/system`, 50 operations, `api/dto` and `api/handler` deleted, `httpx.EventStreamOptions`); B11h done (#323; swag deleted, Huma serves `/api/openapi.json` and `/api/docs`, Atlas `transport-sql`); B12 done (#324; host filesystem facts and all storage platform code → `storage/hostfs`); B13a done (#325; `dbtypes` split, Atlas rules `catalog-repo-leaves` and `capability-rows`); B13b done (#326; `sharing.ShareLink`); B13c done (#327); B13d done (#328; `assets.Asset`, `assets.Tag`, `assets.ThumbnailFile`, `stats.Reader`); B13e done (#329; `search.EmbeddingSpace`, `search.Response.AssetIDs`); B13f done (#330); next B13g (`species`). B13g done (#332; the dead `species.Service` deleted); next B13h (`stacks`). B13h done (#333; `stacks.Relation`, `stacks.InitialRelation`); next B13i (`duplicates`). B13j done (#334; the stored-geocoding row mapper moves into `places`, `places → system` edge dropped). B13i done (#335; `duplicates.Group`, `Member`, `Edge`, `Asset`; `assetquery.RowToAssetDTO` deleted); next B13k (`auth`). B13k done (#336; `ConvertUserToResponse` unexported, `BreakGlassReset` answers `UserResponse`); next B13l (`storage`). B13l done (#337; `storage.Repository`, `storage.StorageLocation`, `scan.Run`, `scan.StatTuple`, admission split into `storage/admission`); next B13m (rule 2's import clause). Owner decisions
+the storage plans: B3 done 2026-11-29 (#298), B4 done 2026-11-30 (#300), B5 done 2026-11-30 (#301), B6 done 2026-11-30 (#302), B7 done 2026-11-30 (#303), B8 done 2026-11-30 (#305; `internal/service` deleted); section-B8 full run done 2026-12-01 (#309, on OrbStack); B9 done 2026-12-01 (#310; schema names without package prefix, `tools/openapi`); B10 done 2026-12-03 (#312; `api/httpx`, Huma pilot of 15 operations); B11a done 2026-12-03 (#314; `api/auth`, 28 operations); B11b done 2026-12-03 (#315; `api/music`, `api/sharing`, 40 operations, `httpx.Stream`, `api/assetfiles`); B11c done 2026-12-03 (#316; `api/people`, `api/stacks`, `api/duplicates`, `api/search`, 28 operations, `api/assetquery`); B11d done 2026-12-03 (#318; `api/assets` JSON, 42 operations, `assets/albums`, `assets/stats`); B11e done 2026-12-03 (#319; `api/assetbrowse`, `api/assetmedia`, `api/uploads`, 31 operations, `ingest/upload.Service`, `httpx.RequestBody`, `httpx.EventStream`); B11f done 2026-12-03 (#320; `api/storage`, backups in `api/system`, 38 operations, `httpx.JSONStream`, `recovery.Service.Counts`); B11g done (#322; `api/cloud`, `api/events`, `api/agent`, queue in `api/system`, 50 operations, `api/dto` and `api/handler` deleted, `httpx.EventStreamOptions`); B11h done (#323; swag deleted, Huma serves `/api/openapi.json` and `/api/docs`, Atlas `transport-sql`); B12 done (#324; host filesystem facts and all storage platform code → `storage/hostfs`); B13a done (#325; `dbtypes` split, Atlas rules `catalog-repo-leaves` and `capability-rows`); B13b done (#326; `sharing.ShareLink`); B13c done (#327); B13d done (#328; `assets.Asset`, `assets.Tag`, `assets.ThumbnailFile`, `stats.Reader`); B13e done (#329; `search.EmbeddingSpace`, `search.Response.AssetIDs`); B13f done (#330); next B13g (`species`). B13g done (#332; the dead `species.Service` deleted); next B13h (`stacks`). B13h done (#333; `stacks.Relation`, `stacks.InitialRelation`); next B13i (`duplicates`). B13j done (#334; the stored-geocoding row mapper moves into `places`, `places → system` edge dropped). B13i done (#335; `duplicates.Group`, `Member`, `Edge`, `Asset`; `assetquery.RowToAssetDTO` deleted); next B13k (`auth`). B13k done (#336; `ConvertUserToResponse` unexported, `BreakGlassReset` answers `UserResponse`); next B13l (`storage`). B13l done (#337; `storage.Repository`, `storage.StorageLocation`, `scan.Run`, `scan.StatTuple`, admission split into `storage/admission`); next B13m (rule 2's import clause). B13m done (#338; `cloud.Credential`, `cloud.ImportRun`, `cloud.Binding`, Atlas rule `transport-rows`); next B14. Owner decisions
 (2026-10-19): the cleanest structure wins over a move-only refactor, so code,
 Go type names, and OpenAPI schema names may change; Atlas replaces
 `server/tools/architecturecheck`; Huma replaces swag, so the HTTP contract is
@@ -586,8 +586,10 @@ What B10 settled for every B11 session (`api/system`, `api/places`, and
   Database boundary rule 2 is the Atlas rule `transport-sql`: nothing under
   `api/` or in `server/app` calls a generated query (`(*repo.Queries).*`, a
   new method-set target form) or a `catalogtx` statement or transaction
-  method; naming a handle and passing it on (wiring, `Reader.Statements()`)
-  stays allowed, and naming `repo` row types waits for rule 3 (B13). Its
+  method; holding a handle and passing it on (wiring, `Reader.Statements()`)
+  stays allowed. Rule 2 is complete since B13m: its import clause is the
+  Atlas rule `transport-rows` (nothing under `api/` or in `server/app`
+  imports `catalog/repo`, production files only). Its
   three findings moved: the runtime diagnostic queries to
   `processing.ReadCatalogPipeline`/`ReadMacroQueue`, the post-restore user
   check to `auth.UserService.CountUsers`.
@@ -674,7 +676,7 @@ mappers and transport code change:
 | B13j (done, #334) | `system` | 1 → 0 |
 | B13k (done, #336) | `auth` | 2 → 0 |
 | B13l (done, #337) | `storage` (after B12) | 78 → 0 |
-| B13m | Rule 2's import clause | — |
+| B13m (done, #338) | Rule 2's import clause | — |
 
 B13d left one path on rows: `duplicates.Service.MemberAssets` still
 answers `repo.Asset`, and `duplicates` may not import `assets`, so
@@ -756,16 +758,36 @@ mapping. No group edge changed.
 
 B13j and B13k are small enough to share one PR if the owner prefers. B13m
 turns "nothing under `api/` and in `server/app` imports `catalog/repo`" into
-an import rule once every ceiling is zero. Today `api/` imports `repo` in
+an import rule once every ceiling is zero. At B13a `api/` imported `repo` in
 ten production files, all for row types the capabilities above still
-export (`repo.Asset`, `Repository`, `RepositoryScan`, `ShareLink`,
+exported (`repo.Asset`, `Repository`, `RepositoryScan`, `ShareLink`,
 `AgentPin`), plus `repo.CloudCredential` and `CloudImportRun` from
 `ingest/cloud`, which rule 3 does not cover, so B13m maps those too.
-After B13l only `api/cloud` (those two cloud rows) remains.
-`server/app` names `*repo.Queries` in wiring (the `scan.Config.Activate`
-closure, `initMLServices`); its storage rows went at B13l. B13m passes the
-handle without naming its type (a named function type in `scan`, the
-catalog's own accessor).
+After B13l only `api/cloud` (those two cloud rows) remained, and
+`server/app` named `*repo.Queries` in wiring (the `scan.Config.Activate`
+closure, `initMLServices`).
+
+B13m: `ingest/cloud` answers `Credential` (no secret, identity hash, or
+session directory), `ImportRun` (no resume link or error text), and
+`Binding` (no Repository or credential ID, no row timestamps), only the
+fields transport reads, mapped by unexported functions in `records.go`
+(an empty, invalid, or `{}` config is nil, an unset time zero or nil, a
+NULL last run nil, as the transport rendered them). `CloudSyncService`,
+`CreateCloudCredentialResult`, `RepositoryCloudSource`, and
+`RepositoryCloudStatus` speak them; the provider plumbing inside the
+package (`CredentialProvider.NewImporter`, `CredentialChallengeInput`)
+stays on rows, since `ingest` writes rows by design. The cloud wire JSON
+is pinned in `api/cloud/wire_pin_test.go` with strings produced by the old
+row mapping. `server/app` passes `assets.ApplyAssetActivationTx` as the
+existing `scan.ActivateFunc` and hands `initMLServices` the `*catalog.DB`,
+reading `Queries`, `Writer`, and `Reader` from it, so neither names a
+`repo` type. The import clause is the Atlas rule `transport-rows`
+(`forbid_imports` from `server/internal/api/**` and `server/app`). Atlas
+facts cover production files only, and so does the rule: tests in
+`api/agent`, `api/assets`, `api/uploads`, and `server/app` still import
+`catalog/repo` to seed rows, stub an `ingest` interface that answers a
+row, or read an album type constant; rule 2 is about what transport maps
+and wiring names, not how tests build fixtures. No group edge changed.
 
 ## Validation boundaries
 
