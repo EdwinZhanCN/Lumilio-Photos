@@ -21,6 +21,7 @@ import (
 	"server/internal/media/assetmeta"
 	"server/internal/media/exif"
 	fileutil "server/internal/media/file"
+	"server/internal/stacks"
 	"server/internal/storage"
 	"server/internal/storage/layout"
 	"server/internal/work/execution"
@@ -92,7 +93,7 @@ func (ap *AssetProcessor) extractVideoMetadata(ctx context.Context, asset *repo.
 	if err != nil {
 		return MetadataResult{}, fmt.Errorf("marshal metadata: %w", err)
 	}
-	relation := repo.InitialMediaRelation(&fileutil.ValidationResult{MimeType: asset.MimeType}, asset.OriginalFilename)
+	relation := stacks.InitialRelation(&fileutil.ValidationResult{MimeType: asset.MimeType}, asset.OriginalFilename)
 	return MetadataResult{AssetID: asset.AssetID, SourceContentID: asset.ContentID, Metadata: sm, Common: common, ExifRaw: dbtypes.JSON(result.Raw), ComponentRelation: string(relation)}, nil
 }
 

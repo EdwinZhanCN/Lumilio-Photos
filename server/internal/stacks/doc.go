@@ -11,6 +11,12 @@
 // [NormalizePresentationStack] keep primaries and stacks consistent after
 // membership changes.
 //
+// A component's role in its media item is a [Relation], stored as
+// media_item_assets.relation. [InitialRelation] is the one place that derives
+// the first relation from file facts (RAW, JPEG, or original); ingest calls it
+// when it records extracted metadata, and detection reconciles stored
+// relations against it.
+//
 // Detection groups candidates per owner with
 // [server/internal/duplicates.DetectionOwnerKey], so a stack never spans
 // owners.

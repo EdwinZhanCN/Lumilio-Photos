@@ -51,7 +51,7 @@ type MediaItemInfo struct {
 
 type MediaItemComponentInfo struct {
 	AssetID  uuid.UUID
-	Relation repo.StackRelation
+	Relation Relation
 	Position int32
 }
 
@@ -102,20 +102,20 @@ func iterationBaseName(filename string) (string, bool) {
 }
 
 // classifyRelation assigns the structural-merge relation for a component.
-// RAW/JPEG determination is delegated to repo.InitialMediaRelation so extension
+// RAW/JPEG determination is delegated to InitialRelation so extension
 // rules live in exactly one place; this function only adds the merge-specific
 // edited-version fallback.
-func classifyRelation(filename string) repo.StackRelation {
-	switch repo.InitialMediaRelation(nil, filename) {
-	case repo.StackRelationRawOriginal:
-		return repo.StackRelationRawOriginal
-	case repo.StackRelationJpegOriginal:
-		return repo.StackRelationJpegOriginal
+func classifyRelation(filename string) Relation {
+	switch InitialRelation(nil, filename) {
+	case RelationRawOriginal:
+		return RelationRawOriginal
+	case RelationJpegOriginal:
+		return RelationJpegOriginal
 	}
 	if isIteration(filename) {
-		return repo.StackRelationEditedVersion
+		return RelationEditedVersion
 	}
-	return repo.StackRelationAlternative
+	return RelationAlternative
 }
 
 func isIteration(filename string) bool {
@@ -244,7 +244,7 @@ func ApplyAutoDetectStacksTx(ctx context.Context, tx *sql.Tx, queries *repo.Quer
 	for _, cluster := range timeCluster(candidates) {
 		hasRaw := false
 		for _, candidate := range cluster.Members {
-			if classifyRelation(candidate.OriginalFilename) == repo.StackRelationRawOriginal {
+			if classifyRelation(candidate.OriginalFilename) == RelationRawOriginal {
 				hasRaw = true
 			}
 		}
@@ -291,7 +291,7 @@ func ApplyAutoDetectStacksTx(ctx context.Context, tx *sql.Tx, queries *repo.Quer
 func reconcileComponentRelationsWithQueries(ctx context.Context, queries *repo.Queries, candidates []repo.FindCandidatesForStackingByNameRow) (map[uuid.UUID]struct{}, error) {
 	affected := make(map[uuid.UUID]struct{})
 	for _, candidate := range candidates {
-		expected := repo.InitialMediaRelation(nil, candidate.OriginalFilename)
+		expected := InitialRelation(nil, candidate.OriginalFilename)
 		if candidate.Relation == string(expected) {
 			continue
 		}
@@ -485,7 +485,7 @@ func mergeStructuralMediaItemTx(ctx context.Context, tx *sql.Tx, qtx *repo.Queri
 	// re-picked by NormalizeMediaItemPrimaryAsset once every component moved.
 	primary := members[0]
 	for _, member := range members {
-		if classifyRelation(member.OriginalFilename) == repo.StackRelationJpegOriginal {
+		if classifyRelation(member.OriginalFilename) == RelationJpegOriginal {
 			primary = member
 			break
 		}
@@ -845,7 +845,7 @@ func (s *stackService) GetMediaItemByAsset(ctx context.Context, assetID uuid.UUI
 	for _, component := range components {
 		info.Components = append(info.Components, MediaItemComponentInfo{
 			AssetID:  component.AssetID,
-			Relation: repo.StackRelation(component.Relation),
+			Relation: Relation(component.Relation),
 			Position: int32(component.Position),
 		})
 	}
@@ -992,7 +992,7 @@ func matchLivePhotoPairTx(ctx context.Context, tx *sql.Tx, qtx *repo.Queries, ph
 	}
 	if err := qtx.MoveMediaItemComponent(ctx, repo.MoveMediaItemComponentParams{
 		TargetMediaItemID: photoItemID,
-		Relation:          string(repo.StackRelationLivePhotoStill),
+		Relation:          string(RelationLivePhotoStill),
 		Position:          0,
 		AssetID:           photoID,
 	}); err != nil {
@@ -1000,7 +1000,7 @@ func matchLivePhotoPairTx(ctx context.Context, tx *sql.Tx, qtx *repo.Queries, ph
 	}
 	if err := qtx.MoveMediaItemComponent(ctx, repo.MoveMediaItemComponentParams{
 		TargetMediaItemID: photoItemID,
-		Relation:          string(repo.StackRelationLivePhotoVideo),
+		Relation:          string(RelationLivePhotoVideo),
 		Position:          1,
 		AssetID:           videoID,
 	}); err != nil {
