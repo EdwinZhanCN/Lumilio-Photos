@@ -14,12 +14,36 @@ import (
 
 	"server/config"
 	"server/internal/catalog"
+	"server/internal/catalog/repo"
 	"server/internal/foundation/settings"
 	"server/internal/foundation/testutil"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 )
+
+func TestNormalizeStoredGeocodingReadsTheGeocodingColumns(t *testing.T) {
+	got, err := normalizeStoredGeocoding(repo.Setting{
+		GeocodingProvider:          " Nominatim ",
+		GeocodingNominatimEndpoint: "https://nominatim.example.test/",
+		GeocodingLanguage:          " ZH-CN ",
+		GeocodingUserAgent:         " Lumilio test ",
+		GeocodingRevision:          7,
+	})
+	require.NoError(t, err)
+	want, err := (settings.Geocoding{
+		Provider:          " Nominatim ",
+		NominatimEndpoint: "https://nominatim.example.test/",
+		Language:          " ZH-CN ",
+		UserAgent:         " Lumilio test ",
+	}).Normalize()
+	require.NoError(t, err)
+	require.Equal(t, want, got)
+	require.True(t, got.IsEnabled())
+
+	_, err = normalizeStoredGeocoding(repo.Setting{GeocodingProvider: "unknown"})
+	require.Error(t, err)
+}
 
 func TestReverseGeocoderDefaultsToDisabled(t *testing.T) {
 	geocoder := newReverseGeocoder(settings.Geocoding{})

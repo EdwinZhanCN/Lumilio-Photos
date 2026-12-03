@@ -218,7 +218,7 @@ func (s *settingsService) UpdateSystemSettings(ctx context.Context, input Update
 		UpdatedBy:                   input.UpdatedBy,
 	}
 
-	currentGeocoding, err := NormalizeStoredGeocoding(row)
+	currentGeocoding, err := normalizeStoredGeocoding(row)
 	if err != nil {
 		return Settings{}, fmt.Errorf("%w: stored geocoding settings: %v", ErrInvalidSettings, err)
 	}
@@ -427,7 +427,7 @@ func (s *settingsService) GetGeocodingConfig(ctx context.Context) (settings.Geoc
 	if err != nil {
 		return settings.Geocoding{}, err
 	}
-	return NormalizeStoredGeocoding(row)
+	return normalizeStoredGeocoding(row)
 }
 
 func (s *settingsService) updateGeocodingSettings(
@@ -613,9 +613,9 @@ func mapSystemSettings(row repo.Setting) Settings {
 	}
 }
 
-// NormalizeStoredGeocoding returns the normalized geocoding settings stored in
-// the settings row. Places reads them inside its own catalog transactions.
-func NormalizeStoredGeocoding(row repo.Setting) (settings.Geocoding, error) {
+// normalizeStoredGeocoding returns the normalized geocoding settings stored in
+// the settings row.
+func normalizeStoredGeocoding(row repo.Setting) (settings.Geocoding, error) {
 	return (settings.Geocoding{
 		Provider:          row.GeocodingProvider,
 		NominatimEndpoint: row.GeocodingNominatimEndpoint,

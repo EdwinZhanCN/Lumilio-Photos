@@ -19,7 +19,6 @@ flowchart LR
     subgraph n_g_Depends_on["Depends on"]
         n_out_catalog[/"Catalog"/]
         n_out_foundation[/"Foundation"/]
-        n_out_system[/"Instance settings and setup"/]
         n_out_work[/"Work contracts"/]
     end
     n_in_http -.-> n_g_Places
@@ -27,10 +26,9 @@ flowchart LR
     n_in_runtime -.-> n_g_Places
     n_g_Places -.-> n_out_catalog
     n_g_Places -.-> n_out_foundation
-    n_g_Places -.-> n_out_system
     n_g_Places -.-> n_out_work
     classDef external stroke-dasharray:4 3
-    class n_in_http,n_in_ingest,n_in_runtime,n_out_catalog,n_out_foundation,n_out_system,n_out_work external
+    class n_in_http,n_in_ingest,n_in_runtime,n_out_catalog,n_out_foundation,n_out_work external
 ```
 
 ## Elements
@@ -43,5 +41,4 @@ flowchart LR
 | places | Package places is the location capability: owner- and repository-scoped geohash clusters of photos with GPS, and their reverse-geocoded labels. | `mod:server/internal/places` [`server/internal/places/doc.go`](../../../../server/internal/places/doc.go) |
 | Catalog |  | `group:catalog` |
 | Foundation |  | `group:foundation` |
-| Instance settings and setup |  | `group:system` |
 | Work contracts |  | `group:work` |

@@ -18,6 +18,6 @@
 //
 // Reverse geocoding ([ReverseGeocoder], [ReverseGeocodeResult]) is disabled
 // unless the stored geocoding settings name a provider; places reads them
-// through [server/internal/system.NormalizeStoredGeocoding]. The Nominatim
+// from the settings row the system capability writes. The Nominatim
 // geocoder is paced, bounds the response body, and honours Retry-After.
 package places

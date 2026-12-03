@@ -192,7 +192,7 @@ groups:
     title: Places
     side: server
     match: [server/internal/places/**]
-    uses: [foundation, catalog, work, system]
+    uses: [foundation, catalog, work]
     summary: >-
       Geohash location clusters of photos with GPS and their reverse-geocoded
       labels, maintained as a catalog projection whose bounded rebuild and

@@ -106,16 +106,6 @@ Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `music`, `s
 | `server/internal/assets/albums` | Package albums owns albums: a user's ordered collections of Assets. | [`server/internal/assets/albums/doc.go`](../../../server/internal/assets/albums/doc.go) |
 | `server/internal/assets/stats` | Package stats reads the library's photo statistics: focal lengths, camera and lens combinations, capture hours and months, daily activity, and the years with photos. | [`server/internal/assets/stats/doc.go`](../../../server/internal/assets/stats/doc.go) |
 
-### Places (`places`)
-
-Geohash location clusters of photos with GPS and their reverse-geocoded labels, maintained as a catalog projection whose bounded rebuild and geocoding batches the commit coordinator applies.
-
-Uses: `foundation`, `catalog`, `work`, `system`
-
-| Module | Purpose | Doc |
-| --- | --- | --- |
-| `server/internal/places` | Package places is the location capability: owner- and repository-scoped geohash clusters of photos with GPS, and their reverse-geocoded labels. | [`server/internal/places/doc.go`](../../../server/internal/places/doc.go) |
-
 ### Search (`search`)
 
 Library search and the indexes it reads: retrievers over Vec1 semantic vectors, places, and the OCR sidecar fused by reciprocal rank, the zero-shot classification math, and indexing, which stores embeddings, OCR text, and classifier tags through transaction-scoped writers the commit coordinator calls and queues the bounded rebuilds that refill them.
@@ -204,6 +194,16 @@ Uses: `foundation`, `catalog`, `work`
 | `server/internal/event` | Package event owns deterministic media Event semantics: owner-scoped Event candidates, the events-v1 segmentation and reconciliation, user corrections, and resolution. | [`server/internal/event/doc.go`](../../../server/internal/event/doc.go) |
 | `server/internal/lifecycle` | Package lifecycle holds the Asset lifecycle's catalog rules. | [`server/internal/lifecycle/doc.go`](../../../server/internal/lifecycle/doc.go) |
 | `server/internal/llm` | Package llm adapts the configured chat-model provider for the Lumilio Agent. | [`server/internal/llm/doc.go`](../../../server/internal/llm/doc.go) |
+
+### Places (`places`)
+
+Geohash location clusters of photos with GPS and their reverse-geocoded labels, maintained as a catalog projection whose bounded rebuild and geocoding batches the commit coordinator applies.
+
+Uses: `foundation`, `catalog`, `work`
+
+| Module | Purpose | Doc |
+| --- | --- | --- |
+| `server/internal/places` | Package places is the location capability: owner- and repository-scoped geohash clusters of photos with GPS, and their reverse-geocoded labels. | [`server/internal/places/doc.go`](../../../server/internal/places/doc.go) |
 
 ### Work contracts (`work`)
 
