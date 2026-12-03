@@ -38,11 +38,12 @@ function serveMediaItem(assetId: string) {
   const response = {
     asset_id: assetId,
     media_item: {
+      media_item_id: "raw",
       media_kind: "photo",
       primary_asset_id: "raw",
       components: [
-        { asset_id: "raw", relation: "raw_original" },
-        { asset_id: "jpeg", relation: "jpeg_original" },
+        { asset_id: "raw", relation: "raw_original", position: 0 },
+        { asset_id: "jpeg", relation: "jpeg_original", position: 1 },
       ],
     },
   } satisfies MediaItemByAssetResponse;

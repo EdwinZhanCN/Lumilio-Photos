@@ -41,6 +41,14 @@ const searchResponse: SearchAssetsResponse = {
       id: `media:${inCarouselId}`,
       media_item: {
         media_item_id: inCarouselId,
+        media_kind: "photo",
+        composition: {
+          component_count: 1,
+          has_raw: false,
+          has_jpeg: true,
+          has_edited: false,
+          has_live_motion: false,
+        },
         primary_asset: {
           asset_id: inCarouselId,
           original_filename: "in-carousel.jpg",
@@ -53,6 +61,14 @@ const searchResponse: SearchAssetsResponse = {
       id: `media:${outsideId}`,
       media_item: {
         media_item_id: outsideId,
+        media_kind: "photo",
+        composition: {
+          component_count: 1,
+          has_raw: false,
+          has_jpeg: true,
+          has_edited: false,
+          has_live_motion: false,
+        },
         primary_asset: {
           asset_id: outsideId,
           original_filename: "outside.jpg",

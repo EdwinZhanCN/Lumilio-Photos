@@ -2,11 +2,16 @@ package api
 
 import (
 	authapi "server/internal/api/auth"
+	duplicatesapi "server/internal/api/duplicates"
 	musicapi "server/internal/api/music"
+	peopleapi "server/internal/api/people"
 	placesapi "server/internal/api/places"
+	searchapi "server/internal/api/search"
 	sharingapi "server/internal/api/sharing"
 	speciesapi "server/internal/api/species"
+	stacksapi "server/internal/api/stacks"
 	systemapi "server/internal/api/system"
+	"server/internal/duplicates"
 	"server/internal/music"
 	"server/internal/places"
 	"server/internal/species"
@@ -17,12 +22,16 @@ import (
 // Operations are the dependencies of the Huma transport packages, one field
 // per package.
 type Operations struct {
-	Auth    authapi.Deps
-	System  systemapi.Deps
-	Places  places.Service
-	Species species.ReferenceService
-	Music   music.Service
-	Sharing sharingapi.Deps
+	Auth       authapi.Deps
+	System     systemapi.Deps
+	Places     places.Service
+	Species    species.ReferenceService
+	Music      music.Service
+	Sharing    sharingapi.Deps
+	People     peopleapi.Deps
+	Stacks     stacksapi.Deps
+	Duplicates duplicates.Service
+	Search     searchapi.Deps
 }
 
 // RegisterOperations adds every Huma operation to api. With a zero
@@ -34,4 +43,8 @@ func RegisterOperations(api huma.API, operations Operations) {
 	speciesapi.Register(api, operations.Species)
 	musicapi.Register(api, operations.Music)
 	sharingapi.Register(api, operations.Sharing)
+	peopleapi.Register(api, operations.People)
+	stacksapi.Register(api, operations.Stacks)
+	duplicatesapi.Register(api, operations.Duplicates)
+	searchapi.Register(api, operations.Search)
 }

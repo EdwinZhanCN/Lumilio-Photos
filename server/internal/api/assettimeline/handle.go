@@ -3,11 +3,11 @@ package assettimeline
 import (
 	"errors"
 	"log"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 
 	"server/internal/api"
+	"server/internal/api/assetquery"
 	"server/internal/api/dto"
 	"server/internal/assets"
 )
@@ -36,7 +36,7 @@ func QueryAssetTimeline(c *gin.Context, service assets.Service, scope func(asset
 	if req.SearchType == "" {
 		req.SearchType = "filename"
 	}
-	params, err := Build(req.Query, req.SearchType, req.SortBy, req.ViewerTimezone, req.StackMode, req.Filter, dto.PaginationDTO{Limit: 1, Offset: 0})
+	params, err := assetquery.Build(req.Query, req.SearchType, req.SortBy, req.ViewerTimezone, req.StackMode, req.Filter, dto.PaginationDTO{Limit: 1, Offset: 0})
 	if err != nil {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
@@ -62,18 +62,11 @@ func QueryAssetTimeline(c *gin.Context, service assets.Service, scope func(asset
 }
 
 func validateTimelineRequest(req dto.AssetTimelineRequestDTO) error {
-	if req.SearchType != "" && req.SearchType != "filename" && req.SearchType != "semantic" {
-		return errors.New("invalid search type")
+	if err := assetquery.ValidateSearchType(req.SearchType); err != nil {
+		return err
 	}
-	switch strings.ToLower(strings.TrimSpace(req.SortBy)) {
-	case "", "recently_added", "date_captured":
-	default:
-		return errors.New("invalid sort_by")
+	if err := assetquery.ValidateSortBy(req.SortBy); err != nil {
+		return err
 	}
-	switch strings.ToLower(strings.TrimSpace(req.StackMode)) {
-	case "", assets.StackModeCollapsed, assets.StackModeExpanded:
-	default:
-		return errors.New("invalid stack mode")
-	}
-	return nil
+	return assetquery.ValidateStackMode(req.StackMode)
 }

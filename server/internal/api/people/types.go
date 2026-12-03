@@ -1,4 +1,4 @@
-package dto
+package people
 
 import (
 	"time"
@@ -45,7 +45,7 @@ type FaceClusterRebuildResponseDTO struct {
 }
 
 type UpdatePersonRequestDTO struct {
-	Name string `json:"name" binding:"required"`
+	Name string `json:"name" minLength:"1"`
 }
 
 // PersonFaceDTO is a UI-safe view of one face that belongs to a person. It
@@ -71,19 +71,19 @@ type ListPersonFacesResponseDTO struct {
 }
 
 type MergePeopleRequestDTO struct {
-	SourcePersonIDs []int32 `json:"source_person_ids" binding:"required"`
+	SourcePersonIDs []int32 `json:"source_person_ids" minItems:"1"`
 }
 
 type MoveFaceRequestDTO struct {
-	TargetPersonID int32 `json:"target_person_id" binding:"required"`
+	TargetPersonID int32 `json:"target_person_id" doc:"Person to move the face to; never 0 or the source person"`
 }
 
 type SetPersonCoverRequestDTO struct {
-	FaceID int32 `json:"face_id" binding:"required"`
+	FaceID int32 `json:"face_id" doc:"Face of the person; never 0"`
 }
 
 type SetPersonHiddenRequestDTO struct {
-	Hidden bool `json:"hidden"`
+	Hidden bool `json:"hidden" required:"false" doc:"Absent means false"`
 }
 
 // PersonCorrectionResponseDTO is the focused result of a correction action. The
@@ -93,7 +93,7 @@ type PersonCorrectionResponseDTO struct {
 	Person *PersonDetailDTO `json:"person,omitempty"`
 }
 
-func ToPersonFaceDTO(face people.PersonFace) PersonFaceDTO {
+func toPersonFaceDTO(face people.PersonFace) PersonFaceDTO {
 	return PersonFaceDTO{
 		FaceID:           face.FaceID,
 		AssetID:          face.AssetID,
@@ -107,7 +107,7 @@ func ToPersonFaceDTO(face people.PersonFace) PersonFaceDTO {
 	}
 }
 
-func ToPersonSummaryDTO(person people.Person) PersonSummaryDTO {
+func toPersonSummaryDTO(person people.Person) PersonSummaryDTO {
 	return PersonSummaryDTO{
 		PersonID:              person.PersonID,
 		Name:                  person.Name,
@@ -123,13 +123,13 @@ func ToPersonSummaryDTO(person people.Person) PersonSummaryDTO {
 	}
 }
 
-func ToPersonDetailDTO(person people.Person) PersonDetailDTO {
+func toPersonDetailDTO(person people.Person) PersonDetailDTO {
 	return PersonDetailDTO{
-		PersonSummaryDTO: ToPersonSummaryDTO(person),
+		PersonSummaryDTO: toPersonSummaryDTO(person),
 	}
 }
 
-func ToFaceClusterRebuildResponseDTO(result people.FaceClusterRebuildResult) FaceClusterRebuildResponseDTO {
+func toFaceClusterRebuildResponseDTO(result people.FaceClusterRebuildResult) FaceClusterRebuildResponseDTO {
 	return FaceClusterRebuildResponseDTO{
 		Algorithm:       result.Algorithm,
 		RepositoryID:    result.RepositoryID,

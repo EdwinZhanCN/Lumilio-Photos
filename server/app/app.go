@@ -23,8 +23,11 @@ import (
 	authapi "server/internal/api/auth"
 	"server/internal/api/handler"
 	"server/internal/api/httporigin"
+	peopleapi "server/internal/api/people"
+	searchapi "server/internal/api/search"
 	"server/internal/api/servertransport"
 	sharingapi "server/internal/api/sharing"
+	stacksapi "server/internal/api/stacks"
 	systemapi "server/internal/api/system"
 	"server/internal/assets"
 	"server/internal/auth"
@@ -849,20 +852,18 @@ func run(
 	}
 
 	// Initialize controllers with new storage system
-	assetController := handler.NewAssetHandler(assetService, authService, indexingService, stackService, queries, database.Writer, database.ReaderQueries, database.Reader, repoManager, stagingManager, settingsService, lumenService, repositoryFiles)
+	assetController := handler.NewAssetHandler(assetService, authService, queries, database.Writer, database.ReaderQueries, database.Reader, repoManager, stagingManager, settingsService, lumenService, repositoryFiles)
 	assetController.SetTrashRetentionDays(appConfig.RepositoryTrash.RetentionDays)
 	assetController.SetLocationResolver(assetLocationResolver)
 	assetController.StartCleanupTasks(ctx)
 	authGuards := api.NewAuthGuards(authService)
 	albumController := handler.NewAlbumHandler(&albumService, queries, database.Writer, settingsService, lumenService)
-	peopleController := handler.NewPeopleHandler(assetService, faceService, authService, repoManager, repositoryFiles)
 	queueController := handler.NewQueueHandler(queueDatabase.Reader, database.Reader)
 	queueController.SetRetryWriter(database.Writer)
 	statsController := handler.NewStatsHandler(queries)
 	agentController := handler.NewAgentHandler(agentService, refStore, authorizedLibraries, agentPins, assetService)
 	settingsController := handler.NewSettingsHandler(backupService)
 	runtimeInfo := systemapi.NewRuntimeInfo(appConfig)
-	classifierController := handler.NewClassifierHandler(classifierService)
 	// Initialize Cloud Sync service and handler
 	cloudSyncService := cloud.NewCloudSyncService(queries, sourceMaterializer, stagingManager, repoManager, appConfig.Auth.SecretKeyFile, appConfig.StorageConfig.CloudDir(), appLogger.Named("cloud_sync"))
 	// Reconcile import runs left "running"/"queued" by a previous crash/restart
@@ -876,7 +877,6 @@ func run(
 	storageController := handler.NewStorageHandler(repoManager, database.ReaderQueries, repositoryScanner)
 	storageController.SetRecovery(privateRecovery)
 	hostActionController := handler.NewHostActionHandler(repoManager, controls.RepositoryManagerReady != nil)
-	duplicateController := handler.NewDuplicateHandler(duplicateService, queries)
 	eventController := handler.NewEventHandler(eventService, database.Writer, database.Reader, shareLinkService)
 
 	// Initialize Swagger docs
@@ -891,16 +891,13 @@ func run(
 		assetController,
 		authGuards,
 		albumController,
-		peopleController,
 		queueController,
 		statsController,
 		agentController,
 		settingsController,
-		classifierController,
 		storageController,
 		repositoryScanController,
 		hostActionController,
-		duplicateController,
 		eventController,
 		cloudController,
 		handler.RequireLLMAgentEnabled(settingsService),
@@ -930,6 +927,21 @@ func run(
 				Shares: shareLinkService,
 				Assets: assetService,
 				Files:  assetLocationResolver,
+			},
+			People: peopleapi.Deps{
+				People:      faceService,
+				Assets:      assetService,
+				MediaTokens: authService,
+				Files:       assetLocationResolver,
+			},
+			Stacks: stacksapi.Deps{
+				Stacks: stackService,
+				Assets: assetService,
+			},
+			Duplicates: duplicateService,
+			Search: searchapi.Deps{
+				Indexing:   indexingService,
+				Classifier: classifierService,
 			},
 		},
 	)

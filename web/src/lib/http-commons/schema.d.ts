@@ -2070,6 +2070,257 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assets/indexing/rebuild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Queue asset index rebuild
+         * @description Queue a background batch that backfills AI indexing for existing photos.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["RebuildAssetIndexesRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Reindex job queued successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RebuildAssetIndexesResponseDTO"];
+                    };
+                };
+                /** @description Invalid request parameters */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/indexing/rebuild/{receipt_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get asset index rebuild status
+         * @description Report whether a rebuild receipt is pending, completed, or failed. A receipt completes only after every page was requested and every enrichment stage it requested was applied.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Rebuild receipt ID */
+                    receipt_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetIndexingRebuildStatusDTO"];
+                    };
+                };
+                /** @description Invalid receipt ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Rebuild receipt not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/indexing/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get asset indexing stats
+         * @description Return indexing coverage and queued job counts for photo AI tasks.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Optional repository UUID filter */
+                    repository_id?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Indexing stats retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetIndexingStatsResponseDTO"];
+                    };
+                };
+                /** @description Invalid repository ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/stacks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create manual stack
+         * @description Manually groups the specified assets into a new stack
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateManualStackRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StackDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assets/{id}": {
         parameters: {
             query?: never;
@@ -4978,201 +5229,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/assets/indexing/rebuild": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Queue asset index rebuild
-         * @description Queue a background batch that backfills AI indexing for existing photos.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Reindex request */
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["RebuildAssetIndexesRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description Reindex job queued successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["RebuildAssetIndexesResponseDTO"];
-                    };
-                };
-                /** @description Invalid request parameters */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/indexing/rebuild/{receipt_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get asset index rebuild status
-         * @description Report whether a rebuild receipt is pending, completed, or failed. A receipt completes only after every page was requested and every enrichment stage it requested was applied.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Rebuild receipt ID */
-                    receipt_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AssetIndexingRebuildStatusDTO"];
-                    };
-                };
-                /** @description Invalid receipt ID */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Rebuild receipt not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/indexing/stats": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get asset indexing stats
-         * @description Return indexing coverage and queued job counts for photo AI tasks.
-         */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Optional repository UUID filter */
-                    repository_id?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            responses: {
-                /** @description Indexing stats retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AssetIndexingStatsResponseDTO"];
-                    };
-                };
-                /** @description Invalid repository ID */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/assets/liked": {
         parameters: {
             query?: never;
@@ -5868,68 +5924,6 @@ export interface paths {
                 };
                 /** @description Image Semantic Analysis unavailable */
                 503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/stacks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create manual stack
-         * @description Manually groups the specified assets into a new stack
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Asset IDs to stack */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["CreateManualStackRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description Created */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["StackDTO"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Conflict */
-                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -7977,7 +7971,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Prompts and threshold */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["ClassifierPreviewRequestDTO"];
@@ -8752,7 +8745,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Repository to scan */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["DetectDuplicatesRequestDTO"];
@@ -8810,9 +8802,9 @@ export interface paths {
                 query?: {
                     /** @description Repository UUID */
                     repository_id?: string;
-                    /** @description pending | merged | dismissed (defaults to pending) */
-                    status?: string;
-                    /** @description Page size */
+                    /** @description Group status; defaults to pending */
+                    status?: "pending" | "merged" | "dismissed";
+                    /** @description Page size (1-100) */
                     limit?: number;
                     /** @description Page offset */
                     offset?: number;
@@ -8821,11 +8813,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description OK */
                 200: {
@@ -8885,11 +8873,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description OK */
                 200: {
@@ -8942,11 +8926,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description OK */
                 200: {
@@ -8999,14 +8979,16 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Optional key that makes a retried merge one trash request */
+                    "Idempotency-Key"?: string;
+                };
                 path: {
                     /** @description Duplicate group UUID */
                     id: string;
                 };
                 cookie?: never;
             };
-            /** @description Merge configuration */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["MergeDuplicateGroupRequestDTO"];
@@ -9096,11 +9078,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description OK */
                 200: {
@@ -11092,6 +11070,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/people/rebuild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rebuild people clusters
+         * @description Rebuild recognized people for the selected repository scope using HDBSCAN over face embeddings.
+         */
+        post: {
+            parameters: {
+                query?: {
+                    /** @description Optional repository UUID filter */
+                    repository_id?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description People clusters rebuilt successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FaceClusterRebuildResponseDTO"];
+                    };
+                };
+                /** @description Invalid request parameters */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/people/{id}": {
         parameters: {
             query?: never;
@@ -11175,7 +11222,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Person update payload */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["UpdatePersonRequestDTO"];
@@ -11245,7 +11291,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Asset query parameters */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["AssetQueryRequestDTO"];
@@ -11321,6 +11366,8 @@ export interface paths {
                 query?: {
                     /** @description Optional repository UUID filter */
                     repository_id?: string;
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
                 };
                 header?: never;
                 path: {
@@ -11337,8 +11384,15 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "image/webp": Record<string, never>;
+                        "image/webp": string;
                     };
+                };
+                /** @description The crop matches If-None-Match */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description Invalid request parameters */
                 400: {
@@ -11401,7 +11455,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Cover payload */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["SetPersonCoverRequestDTO"];
@@ -11584,6 +11637,8 @@ export interface paths {
                 query?: {
                     /** @description Optional repository UUID filter */
                     repository_id?: string;
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
                 };
                 header?: never;
                 path: {
@@ -11602,8 +11657,15 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "image/webp": Record<string, never>;
+                        "image/webp": string;
                     };
+                };
+                /** @description The crop matches If-None-Match */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description Invalid request parameters */
                 400: {
@@ -11685,7 +11747,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Move payload */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["MoveFaceRequestDTO"];
@@ -11829,7 +11890,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Hidden payload */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["SetPersonHiddenRequestDTO"];
@@ -11904,7 +11964,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Merge payload */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["MergePeopleRequestDTO"];
@@ -11991,75 +12050,6 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/people/rebuild": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Rebuild people clusters
-         * @description Rebuild recognized people for the selected repository scope using HDBSCAN over face embeddings.
-         */
-        post: {
-            parameters: {
-                query?: {
-                    /** @description Optional repository UUID filter */
-                    repository_id?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description People clusters rebuilt successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FaceClusterRebuildResponseDTO"];
-                    };
-                };
-                /** @description Invalid request parameters */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
         delete?: never;
         options?: never;
         head?: never;
@@ -16474,6 +16464,59 @@ export interface components {
             /** @example alex */
             username?: string;
         };
+        AssetIndexingRebuildStatusDTO: {
+            /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
+            receipt_id: string;
+            /**
+             * @example pending
+             * @enum {string}
+             */
+            state: "pending" | "completed" | "failed";
+            /** @example attempts_exhausted */
+            terminal_error?: string;
+        };
+        AssetIndexingStatsResponseDTO: {
+            /**
+             * Format: int64
+             * @example 2400
+             */
+            photo_total: number;
+            /**
+             * Format: int64
+             * @example 1
+             */
+            reindex_jobs: number;
+            tasks: components["schemas"]["AssetIndexingTaskSetStatsDTO"];
+            /**
+             * Format: int64
+             * @example 120
+             */
+            video_total: number;
+        };
+        AssetIndexingTaskSetStatsDTO: {
+            bioclip: components["schemas"]["AssetIndexingTaskStatsDTO"];
+            face: components["schemas"]["AssetIndexingTaskStatsDTO"];
+            ocr: components["schemas"]["AssetIndexingTaskStatsDTO"];
+            semantic: components["schemas"]["AssetIndexingTaskStatsDTO"];
+            video_semantic: components["schemas"]["AssetIndexingTaskStatsDTO"];
+        };
+        AssetIndexingTaskStatsDTO: {
+            /**
+             * Format: int64
+             * @example 1200
+             */
+            indexed_count: number;
+            /**
+             * Format: int64
+             * @example 12
+             */
+            queued_jobs: number;
+            /**
+             * Format: int64
+             * @example 2400
+             */
+            total_count: number;
+        };
         AuthResponseDTO: {
             bootstrap_admin?: boolean;
             csrfToken?: string;
@@ -16486,6 +16529,11 @@ export interface components {
             requires_password_change: boolean;
             token?: string;
             user?: components["schemas"]["UserDTO"];
+        };
+        AutoDetectStacksResponseDTO: {
+            repository_id: string;
+            /** Format: int64 */
+            stacks_created: number;
         };
         BackupSettingsDTO: {
             enabled: boolean;
@@ -16521,9 +16569,37 @@ export interface components {
             current_password: string;
             new_password: string;
         };
+        ClassifierPreviewMatchDTO: {
+            asset_id: string;
+            /** Format: double */
+            score: number;
+        };
+        ClassifierPreviewRequestDTO: {
+            /** Format: int64 */
+            limit?: number;
+            negative_prompts?: string[];
+            /** @description At least one prompt; none may be empty */
+            positive_prompts: string[];
+            /** Format: double */
+            threshold?: number;
+        };
+        ClassifierPreviewResponseDTO: {
+            /** Format: int64 */
+            count: number;
+            matches: components["schemas"]["ClassifierPreviewMatchDTO"][];
+        };
         CompleteRequiredPasswordChangeRequestDTO: {
             new_password: string;
             password_change_token: string;
+        };
+        CreateManualStackRequestDTO: {
+            /**
+             * @example [
+             *       "550e8400-e29b-41d4-a716-446655440000",
+             *       "550e8400-e29b-41d4-a716-446655440001"
+             *     ]
+             */
+            asset_ids: string[];
         };
         CreateShareLinkRequestDTO: {
             allow_download?: boolean;
@@ -16540,12 +16616,189 @@ export interface components {
             source_ref?: string;
             title: string;
         };
+        DetectDuplicatesRequestDTO: {
+            /**
+             * Format: uuid
+             * @example 550e8400-e29b-41d4-a716-446655440000
+             */
+            repository_id: string;
+        };
+        DetectDuplicatesResponseDTO: {
+            /**
+             * Format: int64
+             * @example 18
+             */
+            assets_affected: number;
+            /**
+             * Format: int64
+             * @example 4
+             */
+            exact_groups: number;
+            /**
+             * Format: date-time
+             * @example 2026-05-12T08:23:45Z
+             */
+            generated_at: string;
+            /**
+             * Format: int64
+             * @example 7
+             */
+            groups: number;
+            /**
+             * Format: int64
+             * @example 1
+             */
+            mixed_groups: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            phash_groups: number;
+        };
         DisableTOTPRequestDTO: {
             security_token: string;
+        };
+        DuplicateAssetDTO: {
+            asset: components["schemas"]["AssetDTO"];
+            /**
+             * Format: int64
+             * @example 6291456
+             */
+            file_size: number;
+            /**
+             * @example keeper
+             * @enum {string}
+             */
+            role: "keeper" | "duplicate" | "candidate";
+        };
+        DuplicateEdgeDTO: {
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            asset_id_a: string;
+            /** @example 660e8400-e29b-41d4-a716-446655440001 */
+            asset_id_b: string;
+            /**
+             * Format: double
+             * @example 1
+             */
+            confidence: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            distance: number;
+            /**
+             * @example exact
+             * @enum {string}
+             */
+            method: "exact" | "phash";
+        };
+        DuplicateGroupDTO: {
+            /**
+             * Format: int32
+             * @example 3
+             */
+            asset_count: number;
+            assets: components["schemas"]["DuplicateAssetDTO"][];
+            /**
+             * Format: date-time
+             * @example 2026-05-12T08:23:45Z
+             */
+            detected_at: string;
+            /** @example duplicates-v2 */
+            detection_version: string;
+            edges?: components["schemas"]["DuplicateEdgeDTO"][];
+            /** @example 7c0a4220-1f15-4eb5-94e1-1f4b1d3e4f12 */
+            group_id: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            keeper_asset_id?: string;
+            /**
+             * @example mixed
+             * @enum {string}
+             */
+            method: "exact" | "phash" | "mixed";
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            recommended_keeper_asset_id?: string;
+            /**
+             * Format: int64
+             * @example 10485760
+             */
+            recoverable_bytes: number;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id: string;
+            /**
+             * Format: date-time
+             * @example 2026-05-12T08:25:00Z
+             */
+            resolved_at?: string;
+            /**
+             * @example pending
+             * @enum {string}
+             */
+            status: "pending" | "merged" | "dismissed";
+            /**
+             * Format: int64
+             * @example 15728640
+             */
+            total_size: number;
+        };
+        DuplicateSummaryDTO: {
+            /**
+             * Format: int64
+             * @example 0
+             */
+            dismissed_groups: number;
+            /**
+             * Format: date-time
+             * @example 2026-05-12T08:23:45Z
+             */
+            last_detected_at?: string;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            merged_groups: number;
+            /**
+             * Format: int64
+             * @example 18
+             */
+            pending_assets: number;
+            /**
+             * Format: int64
+             * @example 7
+             */
+            pending_groups: number;
+            /**
+             * Format: int64
+             * @example 11
+             */
+            recoverable_assets: number;
+            /**
+             * Format: int64
+             * @example 68157440
+             */
+            recoverable_bytes: number;
         };
         EnableTOTPRequestDTO: {
             code: string;
             setup_token: string;
+        };
+        FaceClusterRebuildResponseDTO: {
+            algorithm: string;
+            /** Format: int64 */
+            candidate_faces: number;
+            /** Format: int64 */
+            clustered_faces: number;
+            /** Format: int64 */
+            clusters_created: number;
+            /** Format: int64 */
+            clusters_reused: number;
+            /** Format: int64 */
+            clusters_total: number;
+            /** Format: int64 */
+            duration_ms: number;
+            /** Format: int64 */
+            noise_faces: number;
+            repository_id?: string;
         };
         GeocodingSettingsDTO: {
             /** @example en */
@@ -16595,6 +16848,42 @@ export interface components {
             /** @example openai */
             provider: string;
             supported_providers: components["schemas"]["LLMProviderDescriptorDTO"][];
+        };
+        ListDuplicateGroupsResponseDTO: {
+            groups: components["schemas"]["DuplicateGroupDTO"][];
+            /**
+             * Format: int64
+             * @example 20
+             */
+            limit: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset: number;
+            /**
+             * Format: int64
+             * @example 7
+             */
+            total: number;
+        };
+        ListPeopleResponseDTO: {
+            /** Format: int64 */
+            limit: number;
+            /** Format: int64 */
+            offset: number;
+            people: components["schemas"]["PersonSummaryDTO"][];
+            /** Format: int64 */
+            total: number;
+        };
+        ListPersonFacesResponseDTO: {
+            faces: components["schemas"]["PersonFaceDTO"][];
+            /** Format: int64 */
+            limit: number;
+            /** Format: int64 */
+            offset: number;
+            /** Format: int64 */
+            total: number;
         };
         ListShareLinksResponseDTO: {
             items: components["schemas"]["ShareLinkDTO"][];
@@ -16850,10 +17139,83 @@ export interface components {
             user_id: number;
             username: string;
         };
+        MediaItemByAssetResponseDTO: {
+            asset_id: string;
+            media_item: components["schemas"]["MediaItemDTO"];
+        };
+        MediaItemComponentDTO: {
+            asset_id: string;
+            /** Format: int32 */
+            position: number;
+            /** @enum {string} */
+            relation: "raw_original" | "jpeg_original" | "edited_version" | "alternative" | "live_photo_still" | "live_photo_video";
+        };
+        MediaItemDTO: {
+            components: components["schemas"]["MediaItemComponentDTO"][];
+            media_item_id: string;
+            /** @enum {string} */
+            media_kind: "photo" | "video" | "audio" | "live_photo";
+            primary_asset_id: string;
+        };
         MediaTokenDTO: {
             /** Format: date-time */
             expires_at: string;
             token: string;
+        };
+        MergeDuplicateGroupRequestDTO: {
+            /**
+             * @example [
+             *       "660e8400-e29b-41d4-a716-446655440001"
+             *     ]
+             */
+            duplicate_asset_ids?: string[];
+            /**
+             * Format: uuid
+             * @example 550e8400-e29b-41d4-a716-446655440000
+             */
+            keeper_asset_id: string;
+            policy?: components["schemas"]["MergeDuplicatePolicyDTO"];
+        };
+        MergeDuplicateGroupResponseDTO: {
+            /** @example 7c0a4220-1f15-4eb5-94e1-1f4b1d3e4f12 */
+            group_id: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            keeper_asset_id: string;
+            /**
+             * @example [
+             *       "660e8400-e29b-41d4-a716-446655440001"
+             *     ]
+             */
+            merged_duplicates: string[];
+            /**
+             * Format: int64
+             * @example 10485760
+             */
+            recovered_bytes: number;
+        };
+        MergeDuplicatePolicyDTO: {
+            /** @example true */
+            albums?: boolean;
+            /** @example true */
+            description?: boolean;
+            /** @example false */
+            faces?: boolean;
+            /** @example true */
+            liked?: boolean;
+            /** @example true */
+            rating?: boolean;
+            /** @example true */
+            tags?: boolean;
+        };
+        MergePeopleRequestDTO: {
+            source_person_ids: number[];
+        };
+        MoveFaceRequestDTO: {
+            /**
+             * Format: int32
+             * @description Person to move the face to; never 0 or the source person
+             */
+            target_person_id: number;
         };
         MusicAlbumAssignmentRequestDTO: {
             /** @description Album UUID; absent or an empty string clears the album */
@@ -17150,6 +17512,62 @@ export interface components {
             challenge_token: string;
             credential: unknown;
         };
+        PersonCorrectionResponseDTO: {
+            person?: components["schemas"]["PersonDetailDTO"];
+        };
+        PersonDetailDTO: {
+            /** Format: int64 */
+            asset_count: number;
+            /** Format: date-time */
+            created_at: string;
+            has_cover: boolean;
+            /** Format: date-time */
+            hidden_at?: string;
+            is_confirmed: boolean;
+            is_hidden: boolean;
+            /** Format: int64 */
+            member_count: number;
+            name?: string;
+            /** Format: int32 */
+            person_id: number;
+            representative_asset_id?: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        PersonFaceDTO: {
+            asset_id: string;
+            /** Format: float */
+            confidence: number;
+            /** Format: int32 */
+            face_id: number;
+            filename?: string;
+            has_crop: boolean;
+            is_manual: boolean;
+            is_representative: boolean;
+            /** Format: date-time */
+            taken_time?: string;
+            /** Format: date-time */
+            upload_time?: string;
+        };
+        PersonSummaryDTO: {
+            /** Format: int64 */
+            asset_count: number;
+            /** Format: date-time */
+            created_at: string;
+            has_cover: boolean;
+            /** Format: date-time */
+            hidden_at?: string;
+            is_confirmed: boolean;
+            is_hidden: boolean;
+            /** Format: int64 */
+            member_count: number;
+            name?: string;
+            /** Format: int32 */
+            person_id: number;
+            representative_asset_id?: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
         PlaceListResponseDTO: {
             /** @example true */
             geocoding_enabled: boolean;
@@ -17256,6 +17674,45 @@ export interface components {
             include_originals: boolean;
             title: string;
         };
+        RebuildAssetIndexesRequestDTO: {
+            /**
+             * Format: int64
+             * @example 200
+             */
+            limit?: number;
+            /** @example true */
+            missing_only?: boolean;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id?: string;
+            /** @example false */
+            reset_semantic?: boolean;
+            /**
+             * @example [
+             *       "semantic",
+             *       "ocr"
+             *     ]
+             */
+            tasks?: string[];
+        };
+        RebuildAssetIndexesResponseDTO: {
+            disabled_tasks?: string[];
+            /**
+             * Format: int64
+             * @example 200
+             */
+            limit: number;
+            /** @example Index rebuild job queued successfully */
+            message: string;
+            /** @example true */
+            missing_only: boolean;
+            /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
+            receipt_id?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id?: string;
+            requested_tasks: string[];
+            /** @example queued */
+            status: string;
+        };
         RebuildLocationClustersRequestDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
@@ -17340,6 +17797,17 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
             security_token: string;
+        };
+        SetPersonCoverRequestDTO: {
+            /**
+             * Format: int32
+             * @description Face of the person; never 0
+             */
+            face_id: number;
+        };
+        SetPersonHiddenRequestDTO: {
+            /** @description Absent means false */
+            hidden?: boolean;
         };
         SetupDefaultStorageDTO: {
             /** @example parse storage location marker: yaml: line 1 */
@@ -17463,6 +17931,36 @@ export interface components {
             /** @example https://en.wikipedia.org/wiki/Rucervus_duvaucelii */
             wikipedia_url?: string;
         };
+        StackByAssetResponseDTO: {
+            asset_id: string;
+            stack: components["schemas"]["StackDTO"];
+        };
+        StackDTO: {
+            /**
+             * Format: int64
+             * @example 3
+             */
+            member_count: number;
+            members: components["schemas"]["StackMemberDTO"][];
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            stack_id: string;
+            /**
+             * @example burst
+             * @enum {string}
+             */
+            stack_kind?: "burst" | "manual";
+        };
+        StackMemberDTO: {
+            /** @example 550e8400-e29b-41d4-a716-446655440001 */
+            media_item_id: string;
+            /**
+             * Format: int32
+             * @example 0
+             */
+            position: number;
+            /** @example 550e8400-e29b-41d4-a716-446655440002 */
+            primary_asset_id: string;
+        };
         SystemSettingsDTO: {
             backup: components["schemas"]["BackupSettingsDTO"];
             geocoding: components["schemas"]["GeocodingSettingsDTO"];
@@ -17524,6 +18022,9 @@ export interface components {
             avatar_asset_id?: string;
             /** @example Alex Chen */
             display_name?: string;
+        };
+        UpdatePersonRequestDTO: {
+            name: string;
         };
         UpdateShareLinkRequestDTO: {
             allow_download?: boolean;
@@ -17617,21 +18118,25 @@ export interface components {
             /** @example John Doe */
             artist?: string;
             artist_ids?: string[];
-            /**
-             * @description Ordered credits and identifiers are kept as extracted evidence. They are
-             *     deliberately not inferred by splitting punctuation in a display name.
-             */
             artists?: string[];
-            /** @example 128000 */
+            /**
+             * Format: int64
+             * @example 128000
+             */
             bitrate?: number;
-            /** @example 2 */
+            /**
+             * Format: int64
+             * @example 2
+             */
             channels?: number;
             /** @example AAC */
             codec?: string;
             compilation?: boolean;
             /** @example Song Description */
             description?: string;
+            /** Format: int64 */
             disc_number?: number;
+            /** Format: int64 */
             disc_total?: number;
             edition?: string;
             /** @example Pop */
@@ -17639,13 +18144,21 @@ export interface components {
             release_date?: string;
             release_id?: string;
             release_precision?: string;
-            /** @example 44100 */
+            /**
+             * Format: int64
+             * @example 44100
+             */
             sample_rate?: number;
             /** @example Song Title */
             title?: string;
+            /** Format: int64 */
             track_number?: number;
+            /** Format: int64 */
             track_total?: number;
-            /** @example 2023 */
+            /**
+             * Format: int64
+             * @example 2023
+             */
             year?: number;
         };
         PhotoSpecificMetadata: {
@@ -17653,22 +18166,28 @@ export interface components {
             camera_model?: string;
             content_identifier?: string;
             description?: string;
+            /** Format: float */
             exposure_compensation?: number;
             exposure_time?: string;
+            /** Format: float */
             f_number?: number;
+            /** Format: float */
             focal_length?: number;
             is_raw?: boolean;
+            /** Format: int64 */
             iso_speed?: number;
             lens_model?: string;
         };
         SpeciesPredictionMeta: {
-            /** @description 物种标签 */
-            label?: string;
-            /** @description 置信度分数 */
-            score?: number;
+            label: string;
+            /** Format: float */
+            score: number;
         };
         VideoSpecificMetadata: {
-            /** @example 1000000 */
+            /**
+             * Format: int64
+             * @example 1000000
+             */
             bitrate?: number;
             /** @example Canon */
             camera_make?: string;
@@ -17679,7 +18198,10 @@ export interface components {
             content_identifier?: string;
             /** @example A beautiful sunset over the ocean */
             description?: string;
-            /** @example 30 */
+            /**
+             * Format: double
+             * @example 30
+             */
             frame_rate?: number;
         };
         AddAssetTagRequestDTO: {
@@ -17909,33 +18431,39 @@ export interface components {
         };
         AssetDTO: {
             asset_id?: string;
+            /** Format: int32 */
             capture_offset_minutes?: number;
             content_id?: string;
+            /** Format: double */
             duration?: number;
+            /** Format: int64 */
             file_size?: number;
+            /** Format: double */
             gps_latitude?: number;
+            /** Format: double */
             gps_longitude?: number;
             hash?: string;
+            /** Format: int32 */
             height?: number;
-            /**
-             * @description LifecycleState is derived from the Asset's files: active while any is
-             *     present, missing while any is missing, trashed when all are in the
-             *     repository trash.
-             * @enum {string}
-             */
+            /** @enum {string} */
             lifecycle_state?: "active" | "missing" | "trashed";
             liked?: boolean;
             mime_type?: string;
             original_filename?: string;
+            /** Format: int32 */
             owner_id?: number;
+            /** Format: int32 */
             rating?: number;
             species_predictions?: components["schemas"]["SpeciesPredictionMeta"][];
             specific_metadata?: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
             stack?: components["schemas"]["StackPreviewDTO"];
             status?: components["schemas"]["AssetStatusDTO"];
+            /** Format: date-time */
             taken_time?: string;
             type?: string;
+            /** Format: date-time */
             upload_time?: string;
+            /** Format: int32 */
             width?: number;
         };
         AssetDeleteImpactDTO: {
@@ -18006,9 +18534,11 @@ export interface components {
             total_faces?: number;
             updated_at?: string;
         };
-        /** @description Unified filter options */
         AssetFilterDTO: {
-            /** @example 123 */
+            /**
+             * Format: int64
+             * @example 123
+             */
             album_id?: number;
             /** @example Canon EOS R5 */
             camera_model?: string;
@@ -18018,16 +18548,11 @@ export interface components {
             filename?: components["schemas"]["FilenameFilterDTO"];
             /** @example inbox/2026/05 */
             folder_path?: string;
-            /**
-             * @description FolderRecursive controls whether FolderPath matches descendants (default true) or direct contents only.
-             * @example true
-             */
+            /** @example true */
             folder_recursive?: boolean;
             /** @example EF 50mm f/1.8 */
             lens?: string;
             /**
-             * @description LifecycleState selects Assets in one lifecycle state; omitted means
-             *     active. The Trash lists "trashed" and the Missing view "missing".
              * @example active
              * @enum {string}
              */
@@ -18036,13 +18561,22 @@ export interface components {
             liked?: boolean;
             location?: components["schemas"]["LocationBBoxDTO"];
             media_item?: components["schemas"]["MediaItemFilterDTO"];
-            /** @example 123 */
+            /**
+             * Format: int32
+             * @example 123
+             */
             owner_id?: number;
-            /** @example 42 */
+            /**
+             * Format: int32
+             * @example 42
+             */
             person_id?: number;
             /** @example eyJuIjoia3lvdG8iLCJyIjoia3lvdG8iLCJjIjoiamFwYW4ifQ */
             place_key?: string;
-            /** @example 5 */
+            /**
+             * Format: int64
+             * @example 5
+             */
             rating?: number;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
@@ -18058,7 +18592,6 @@ export interface components {
              */
             type?: "PHOTO" | "VIDEO" | "AUDIO";
             /**
-             * @description Multiple asset types
              * @example [
              *       "PHOTO",
              *       "VIDEO"
@@ -18069,41 +18602,6 @@ export interface components {
         AssetImpactRepositoryDTO: {
             id?: string;
             name?: string;
-        };
-        AssetIndexingRebuildStatusDTO: {
-            /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
-            receipt_id?: string;
-            /**
-             * @example pending
-             * @enum {string}
-             */
-            state?: "pending" | "completed" | "failed";
-            /** @example attempts_exhausted */
-            terminal_error?: string;
-        };
-        AssetIndexingStatsResponseDTO: {
-            /** @example 2400 */
-            photo_total?: number;
-            /** @example 1 */
-            reindex_jobs?: number;
-            tasks?: components["schemas"]["AssetIndexingTaskSetStatsDTO"];
-            /** @example 120 */
-            video_total?: number;
-        };
-        AssetIndexingTaskSetStatsDTO: {
-            bioclip?: components["schemas"]["AssetIndexingTaskStatsDTO"];
-            face?: components["schemas"]["AssetIndexingTaskStatsDTO"];
-            ocr?: components["schemas"]["AssetIndexingTaskStatsDTO"];
-            semantic?: components["schemas"]["AssetIndexingTaskStatsDTO"];
-            video_semantic?: components["schemas"]["AssetIndexingTaskStatsDTO"];
-        };
-        AssetIndexingTaskStatsDTO: {
-            /** @example 1200 */
-            indexed_count?: number;
-            /** @example 12 */
-            queued_jobs?: number;
-            /** @example 2400 */
-            total_count?: number;
         };
         AssetLifecycleResultDTO: {
             assets?: number;
@@ -18168,13 +18666,9 @@ export interface components {
         AssetQueryRequestDTO: {
             filter?: components["schemas"]["AssetFilterDTO"];
             pagination?: components["schemas"]["PaginationDTO"];
-            /**
-             * @description Search keyword (optional)
-             * @example sunset photo
-             */
+            /** @example sunset photo */
             query?: string;
             /**
-             * @description "filename" (default) | "semantic"
              * @example filename
              * @enum {string}
              */
@@ -18216,7 +18710,7 @@ export interface components {
              * @example processing
              * @enum {string}
              */
-            state?: "processing" | "completed" | "failed";
+            state: "processing" | "completed" | "failed";
         };
         AssetTagDTO: {
             confidence?: number;
@@ -18280,10 +18774,6 @@ export interface components {
         AssetTypesResponseDTO: {
             types?: components["schemas"]["AssetType"][];
         };
-        AutoDetectStacksResponseDTO: {
-            repository_id?: string;
-            stacks_created?: number;
-        };
         BackupEntryDTO: {
             /** @example 1.2.3 */
             app_version?: string;
@@ -18320,61 +18810,50 @@ export interface components {
             };
         };
         BrowseItemDTO: {
-            /** @example 12500 */
+            /**
+             * Format: int32
+             * @example 12500
+             */
             best_ts_ms?: number;
             /** @example media:550e8400-e29b-41d4-a716-446655440000 */
-            id?: string;
+            id: string;
             media_item?: components["schemas"]["BrowseMediaItemDTO"];
             stack?: components["schemas"]["BrowseStackDTO"];
             /**
              * @example media_item
              * @enum {string}
              */
-            type?: "media_item" | "stack";
+            type: "media_item" | "stack";
         };
         BrowseMediaItemDTO: {
-            composition?: components["schemas"]["MediaCompositionDTO"];
+            composition: components["schemas"]["MediaCompositionDTO"];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            media_item_id?: string;
+            media_item_id: string;
             /**
              * @example photo
              * @enum {string}
              */
-            media_kind?: "photo" | "video" | "audio";
-            primary_asset?: components["schemas"]["AssetDTO"];
+            media_kind: "photo" | "video" | "audio";
+            primary_asset: components["schemas"]["AssetDTO"];
             stack?: components["schemas"]["StackPreviewDTO"];
         };
         BrowseStackDTO: {
-            cover?: components["schemas"]["BrowseMediaItemDTO"];
+            cover: components["schemas"]["BrowseMediaItemDTO"];
             matched_members?: components["schemas"]["BrowseStackMemberDTO"][];
-            members?: components["schemas"]["BrowseStackMemberDTO"][];
+            members: components["schemas"]["BrowseStackMemberDTO"][];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            stack_id?: string;
+            stack_id: string;
             /**
              * @example burst
              * @enum {string}
              */
-            stack_kind?: "burst" | "manual";
+            stack_kind: "burst" | "manual";
         };
         BrowseStackMemberDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            media_item_id?: string;
+            media_item_id: string;
             /** @example 550e8400-e29b-41d4-a716-446655440001 */
-            primary_asset_id?: string;
-        };
-        ClassifierPreviewMatchDTO: {
-            asset_id?: string;
-            score?: number;
-        };
-        ClassifierPreviewRequestDTO: {
-            limit?: number;
-            negative_prompts?: string[];
-            positive_prompts: string[];
-            threshold?: number;
-        };
-        ClassifierPreviewResponseDTO: {
-            count?: number;
-            matches?: components["schemas"]["ClassifierPreviewMatchDTO"][];
+            primary_asset_id: string;
         };
         CloudAuthChallengeDTO: {
             /** @example cloudProvider.icloud.challenge.sms.description */
@@ -18520,15 +18999,6 @@ export interface components {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             storage_location_id?: string;
         };
-        CreateManualStackRequestDTO: {
-            /**
-             * @example [
-             *       "550e8400-e29b-41d4-a716-446655440000",
-             *       "550e8400-e29b-41d4-a716-446655440001"
-             *     ]
-             */
-            asset_ids?: string[];
-        };
         CreateRepositoryRequestDTO: {
             /**
              * @description AcknowledgedRisks lists every risk code the administrator acknowledged
@@ -18626,31 +19096,15 @@ export interface components {
             total_size: number;
         };
         DateRangeDTO: {
+            /** Format: date-time */
             from?: string;
+            /** Format: date-time */
             to?: string;
         };
         DetachRepositoryResponseDTO: {
             /** @example true */
             files_preserved?: boolean;
             operation?: components["schemas"]["LifecycleReceiptDTO"];
-        };
-        DetectDuplicatesRequestDTO: {
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id: string;
-        };
-        DetectDuplicatesResponseDTO: {
-            /** @example 18 */
-            assets_affected?: number;
-            /** @example 4 */
-            exact_groups?: number;
-            /** @example 2026-05-12T08:23:45Z */
-            generated_at?: string;
-            /** @example 7 */
-            groups?: number;
-            /** @example 1 */
-            mixed_groups?: number;
-            /** @example 2 */
-            phash_groups?: number;
         };
         DownloadAssetsRequestDTO: {
             /**
@@ -18660,81 +19114,6 @@ export interface components {
              *     ]
              */
             asset_ids: string[];
-        };
-        DuplicateAssetDTO: {
-            asset?: components["schemas"]["AssetDTO"];
-            /** @example 6291456 */
-            file_size?: number;
-            /**
-             * @example keeper
-             * @enum {string}
-             */
-            role?: "keeper" | "duplicate" | "candidate";
-        };
-        DuplicateEdgeDTO: {
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            asset_id_a?: string;
-            /** @example 660e8400-e29b-41d4-a716-446655440001 */
-            asset_id_b?: string;
-            /** @example 1 */
-            confidence?: number;
-            /** @example 0 */
-            distance?: number;
-            /**
-             * @example exact
-             * @enum {string}
-             */
-            method?: "exact" | "phash";
-        };
-        DuplicateGroupDTO: {
-            /** @example 3 */
-            asset_count?: number;
-            assets?: components["schemas"]["DuplicateAssetDTO"][];
-            /** @example 2026-05-12T08:23:45Z */
-            detected_at?: string;
-            /** @example duplicates-v2 */
-            detection_version?: string;
-            edges?: components["schemas"]["DuplicateEdgeDTO"][];
-            /** @example 7c0a4220-1f15-4eb5-94e1-1f4b1d3e4f12 */
-            group_id?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            keeper_asset_id?: string;
-            /**
-             * @example mixed
-             * @enum {string}
-             */
-            method?: "exact" | "phash" | "mixed";
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            recommended_keeper_asset_id?: string;
-            /** @example 10485760 */
-            recoverable_bytes?: number;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
-            /** @example 2026-05-12T08:25:00Z */
-            resolved_at?: string;
-            /**
-             * @example pending
-             * @enum {string}
-             */
-            status?: "pending" | "merged" | "dismissed";
-            /** @example 15728640 */
-            total_size?: number;
-        };
-        DuplicateSummaryDTO: {
-            /** @example 0 */
-            dismissed_groups?: number;
-            /** @example 2026-05-12T08:23:45Z */
-            last_detected_at?: string;
-            /** @example 2 */
-            merged_groups?: number;
-            /** @example 18 */
-            pending_assets?: number;
-            /** @example 7 */
-            pending_groups?: number;
-            /** @example 11 */
-            recoverable_assets?: number;
-            /** @example 68157440 */
-            recoverable_bytes?: number;
         };
         EventAddMembersRequestDTO: {
             asset_ids: string[];
@@ -18843,17 +19222,6 @@ export interface components {
             start_at?: number;
             timezone?: string;
             title_override?: string;
-        };
-        FaceClusterRebuildResponseDTO: {
-            algorithm?: string;
-            candidate_faces?: number;
-            clustered_faces?: number;
-            clusters_created?: number;
-            clusters_reused?: number;
-            clusters_total?: number;
-            duration_ms?: number;
-            noise_faces?: number;
-            repository_id?: string;
         };
         FeaturedAssetsResponseDTO: {
             assets?: components["schemas"]["AssetDTO"][];
@@ -19048,42 +19416,33 @@ export interface components {
         ListCloudProvidersResponse: {
             providers?: components["schemas"]["CloudProviderDTO"][];
         };
-        ListDuplicateGroupsResponseDTO: {
-            groups?: components["schemas"]["DuplicateGroupDTO"][];
-            /** @example 20 */
-            limit?: number;
-            /** @example 0 */
-            offset?: number;
-            /** @example 7 */
-            total?: number;
-        };
         ListLifecycleAuditEventsResponseDTO: {
             events?: components["schemas"]["LifecycleAuditEventDTO"][];
-        };
-        ListPeopleResponseDTO: {
-            limit?: number;
-            offset?: number;
-            people?: components["schemas"]["PersonSummaryDTO"][];
-            total?: number;
-        };
-        ListPersonFacesResponseDTO: {
-            faces?: components["schemas"]["PersonFaceDTO"][];
-            limit?: number;
-            offset?: number;
-            total?: number;
         };
         ListRepositoryCandidatesResponseDTO: {
             candidates?: components["schemas"]["RepositoryCandidateDTO"][];
         };
         LocationBBoxDTO: {
-            /** @example -122.3 */
-            east?: number;
-            /** @example 37.9 */
-            north?: number;
-            /** @example 37.7 */
-            south?: number;
-            /** @example -122.5 */
-            west?: number;
+            /**
+             * Format: double
+             * @example -122.3
+             */
+            east: number;
+            /**
+             * Format: double
+             * @example 37.9
+             */
+            north: number;
+            /**
+             * Format: double
+             * @example 37.7
+             */
+            south: number;
+            /**
+             * Format: double
+             * @example -122.5
+             */
+            west: number;
         };
         LumilioSidecarSourceDTO: {
             /** @example 1048576 */
@@ -19119,89 +19478,30 @@ export interface components {
          */
         MediaComposition: "contains_raw" | "jpeg_raw" | "raw_unpaired" | "no_raw" | "live_photo" | "contains_raw" | "jpeg_raw" | "raw_unpaired" | "no_raw" | "live_photo";
         MediaCompositionDTO: {
-            /** @example 2 */
-            component_count?: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            component_count: number;
             /** @example false */
-            has_edited?: boolean;
+            has_edited: boolean;
             /** @example true */
-            has_jpeg?: boolean;
+            has_jpeg: boolean;
             /** @example false */
-            has_live_motion?: boolean;
+            has_live_motion: boolean;
             /** @example true */
-            has_raw?: boolean;
-        };
-        MediaItemByAssetResponseDTO: {
-            asset_id?: string;
-            media_item?: components["schemas"]["MediaItemDTO"];
-        };
-        MediaItemComponentDTO: {
-            asset_id?: string;
-            position?: number;
-            /** @enum {string} */
-            relation?: "raw_original" | "jpeg_original" | "edited_version" | "alternative" | "live_photo_still" | "live_photo_video";
-        };
-        MediaItemDTO: {
-            components?: components["schemas"]["MediaItemComponentDTO"][];
-            media_item_id?: string;
-            /** @enum {string} */
-            media_kind?: "photo" | "video" | "audio" | "live_photo";
-            primary_asset_id?: string;
+            has_raw: boolean;
         };
         MediaItemFilterDTO: {
-            composition?: components["schemas"]["MediaComposition"];
-        };
-        MergeDuplicateGroupRequestDTO: {
             /**
-             * @example [
-             *       "660e8400-e29b-41d4-a716-446655440001"
-             *     ]
+             * @example jpeg_raw
+             * @enum {string}
              */
-            duplicate_asset_ids?: string[];
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            keeper_asset_id: string;
-            policy?: components["schemas"]["MergeDuplicatePolicyDTO"];
-        };
-        MergeDuplicateGroupResponseDTO: {
-            /** @example 7c0a4220-1f15-4eb5-94e1-1f4b1d3e4f12 */
-            group_id?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            keeper_asset_id?: string;
-            /**
-             * @example [
-             *       "660e8400-e29b-41d4-a716-446655440001"
-             *     ]
-             */
-            merged_duplicates?: string[];
-            /** @example 10485760 */
-            recovered_bytes?: number;
-        };
-        MergeDuplicatePolicyDTO: {
-            /** @example true */
-            albums?: boolean;
-            /** @example true */
-            description?: boolean;
-            /**
-             * @description Faces re-parents face_items onto the keeper. Only applied for exact
-             *     duplicate groups (the service enforces this constraint).
-             * @example false
-             */
-            faces?: boolean;
-            /** @example true */
-            liked?: boolean;
-            /** @example true */
-            rating?: boolean;
-            /** @example true */
-            tags?: boolean;
-        };
-        MergePeopleRequestDTO: {
-            source_person_ids: number[];
+            composition?: "contains_raw" | "jpeg_raw" | "raw_unpaired" | "no_raw" | "live_photo";
         };
         MessageResponseDTO: {
             /** @example Operation completed successfully */
-            message?: string;
-        };
-        MoveFaceRequestDTO: {
-            target_person_id: number;
+            message: string;
         };
         MusicCreditDTO: {
             /** Format: uuid */
@@ -19296,54 +19596,17 @@ export interface components {
             camera_models?: string[];
             lenses?: string[];
         };
-        /** @description limit, offset */
         PaginationDTO: {
-            /** @example 20 */
+            /**
+             * Format: int64
+             * @example 20
+             */
             limit?: number;
-            /** @example 0 */
+            /**
+             * Format: int64
+             * @example 0
+             */
             offset?: number;
-        };
-        PersonCorrectionResponseDTO: {
-            person?: components["schemas"]["PersonDetailDTO"];
-        };
-        PersonDetailDTO: {
-            asset_count?: number;
-            created_at?: string;
-            /** @description HasCover reports whether GET /people/{id}/cover serves a face crop. */
-            has_cover?: boolean;
-            hidden_at?: string;
-            is_confirmed?: boolean;
-            is_hidden?: boolean;
-            member_count?: number;
-            name?: string;
-            person_id?: number;
-            representative_asset_id?: string;
-            updated_at?: string;
-        };
-        PersonFaceDTO: {
-            asset_id?: string;
-            confidence?: number;
-            face_id?: number;
-            filename?: string;
-            has_crop?: boolean;
-            is_manual?: boolean;
-            is_representative?: boolean;
-            taken_time?: string;
-            upload_time?: string;
-        };
-        PersonSummaryDTO: {
-            asset_count?: number;
-            created_at?: string;
-            /** @description HasCover reports whether GET /people/{id}/cover serves a face crop. */
-            has_cover?: boolean;
-            hidden_at?: string;
-            is_confirmed?: boolean;
-            is_hidden?: boolean;
-            member_count?: number;
-            name?: string;
-            person_id?: number;
-            representative_asset_id?: string;
-            updated_at?: string;
         };
         ProgressSummaryDTO: {
             active_sessions?: number;
@@ -19354,20 +19617,35 @@ export interface components {
         };
         QueryAssetsResponseDTO: {
             items?: components["schemas"]["BrowseItemDTO"][];
-            /** @example 20 */
-            limit?: number;
-            /** @example 0 */
-            offset?: number;
+            /**
+             * Format: int64
+             * @example 20
+             */
+            limit: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset: number;
             /**
              * @example collapsed
              * @enum {string}
              */
             stack_mode?: "collapsed" | "expanded";
-            /** @example 213 */
+            /**
+             * Format: int64
+             * @example 213
+             */
             total_files?: number;
-            /** @example 150 */
+            /**
+             * Format: int64
+             * @example 150
+             */
             total_media_items?: number;
-            /** @example 120 */
+            /**
+             * Format: int64
+             * @example 120
+             */
             total_visible?: number;
         };
         RebuildAlbumBioClipResponseDTO: {
@@ -19375,45 +19653,6 @@ export interface components {
             message?: string;
             /** @example 12 */
             queued_assets?: number;
-            /** @example queued */
-            status?: string;
-        };
-        RebuildAssetIndexesRequestDTO: {
-            /** @example 200 */
-            limit?: number;
-            /** @example true */
-            missing_only?: boolean;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
-            /**
-             * @description ResetSemantic globally wipes all photo and video semantic vectors and
-             *     rebuilds both lanes from scratch. Use after switching the embedding model
-             *     (drop+refill) so no two models' vectors are mixed. Repository-scoped resets
-             *     are rejected; the semantic task must be included.
-             * @example false
-             */
-            reset_semantic?: boolean;
-            /**
-             * @example [
-             *       "semantic",
-             *       "ocr"
-             *     ]
-             */
-            tasks?: string[];
-        };
-        RebuildAssetIndexesResponseDTO: {
-            disabled_tasks?: string[];
-            /** @example 200 */
-            limit?: number;
-            /** @example Index rebuild job queued successfully */
-            message?: string;
-            /** @example true */
-            missing_only?: boolean;
-            /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
-            receipt_id?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
-            requested_tasks?: string[];
             /** @example queued */
             status?: string;
         };
@@ -19849,12 +20088,6 @@ export interface components {
             status?: string;
             total_chunks?: number;
         };
-        SetPersonCoverRequestDTO: {
-            face_id: number;
-        };
-        SetPersonHiddenRequestDTO: {
-            hidden?: boolean;
-        };
         SetupPrimaryRecoveryDTO: {
             /**
              * Format: int64
@@ -19924,45 +20157,21 @@ export interface components {
              */
             storage_strategy?: "date" | "flat" | "cas";
         };
-        StackByAssetResponseDTO: {
-            asset_id?: string;
-            stack?: components["schemas"]["StackDTO"];
-        };
-        StackDTO: {
-            /** @example 3 */
-            member_count?: number;
-            members?: components["schemas"]["StackMemberDTO"][];
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            stack_id?: string;
-            /**
-             * @example burst
-             * @enum {string}
-             */
-            stack_kind?: "burst" | "manual";
-        };
         StackFilterDTO: {
             kinds?: ("burst" | "manual")[];
-            membership?: components["schemas"]["StackMembership"];
-        };
-        StackMemberDTO: {
-            /** @example 550e8400-e29b-41d4-a716-446655440001 */
-            media_item_id?: string;
-            /** @example 0 */
-            position?: number;
-            /** @example 550e8400-e29b-41d4-a716-446655440002 */
-            primary_asset_id?: string;
+            /**
+             * @example stacked
+             * @enum {string}
+             */
+            membership?: "stacked" | "unstacked";
         };
         /**
          * @example stacked
          * @enum {string}
          */
         StackMembership: "stacked" | "unstacked" | "stacked" | "unstacked";
-        /** @description Stack fields (populated when stack mode is enabled) */
         StackPreviewDTO: {
-            /**
-             * @description Whether this asset is the cover of its stack
-             * @example true
-             */
+            /** @example true */
             stack_cover?: boolean;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             stack_id?: string;
@@ -19972,7 +20181,7 @@ export interface components {
              */
             stack_kind?: "burst" | "manual";
             /**
-             * @description Number of members in the stack
+             * Format: int64
              * @example 3
              */
             stack_size?: number;
@@ -20507,9 +20716,6 @@ export interface components {
         UpdateLikeRequestDTO: {
             /** @example true */
             liked?: boolean;
-        };
-        UpdatePersonRequestDTO: {
-            name: string;
         };
         UpdateRatingAndLikeRequestDTO: {
             /** @example true */

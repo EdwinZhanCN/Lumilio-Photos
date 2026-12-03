@@ -27,12 +27,23 @@ const createAsset = (assetId: string, overrides: Partial<Asset> = {}): Asset =>
     ...overrides,
   }) as Asset;
 
+/** A single-file photo: what the server reports for an ordinary JPEG. */
+const singlePhoto = {
+  component_count: 1,
+  has_raw: false,
+  has_jpeg: true,
+  has_edited: false,
+  has_live_motion: false,
+};
+
 /** Server browse rows are media items; the media item id doubles as the asset id here. */
 const mediaItemDTO = (assetId: string, overrides: Partial<Asset> = {}): BrowseItemDTO => ({
   type: "media_item",
   id: `media:${assetId}`,
   media_item: {
     media_item_id: assetId,
+    media_kind: "photo",
+    composition: singlePhoto,
     primary_asset: createAsset(assetId, overrides),
   },
 });
@@ -59,6 +70,8 @@ const stackDTO = (
     stack_kind: options.stackKind ?? "burst",
     cover: {
       media_item_id: options.coverAssetId,
+      media_kind: "photo",
+      composition: singlePhoto,
       primary_asset: createAsset(options.coverAssetId, options.coverOverrides),
     },
     members: options.memberAssetIds.map(memberDTO),
@@ -494,6 +507,7 @@ describe("browseItems", () => {
         id: "media:pair",
         media_item: {
           media_item_id: "pair",
+          media_kind: "photo",
           primary_asset: createAsset("pair"),
           composition: {
             component_count: 2,
@@ -523,6 +537,8 @@ describe("browseItems", () => {
           stack_kind: "burst",
           cover: {
             media_item_id: "cover",
+            media_kind: "photo",
+            composition: singlePhoto,
             primary_asset: createAsset("cover"),
             stack: { stack_id: "stack-1", stack_size: 3, stack_cover: true, stack_kind: "burst" },
           },

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"server/internal/api"
+	"server/internal/api/assetquery"
 	"server/internal/assets"
 	"server/internal/auth"
 	"server/internal/catalog/repo"
@@ -15,21 +16,8 @@ import (
 )
 
 func applyAssetOwnershipScope(c *gin.Context, params assets.QueryAssetsParams) assets.QueryAssetsParams {
-	user, ok := currentUserFromContext(c)
-	if !ok {
-		return params
-	}
-	// Generic asset browsing is intentionally global for administrators, but
-	// Event membership is an owner-scoped topology. Event routes resolve the
-	// current user's Event identity, so an Event-filtered asset query must carry
-	// that same owner instead of treating nil as an all-owner scope.
-	if auth.IsAdminRole(user.Role) && (params.EventID == nil || strings.TrimSpace(*params.EventID) == "") {
-		return params
-	}
-
-	ownerID := int32(user.UserID)
-	params.OwnerID = &ownerID
-	return params
+	user, _ := currentUserFromContext(c)
+	return assetquery.ScopeToOwner(params, user)
 }
 
 func applyMapPointOwnershipScope(c *gin.Context, params assets.QueryPhotoMapPointsParams) assets.QueryPhotoMapPointsParams {

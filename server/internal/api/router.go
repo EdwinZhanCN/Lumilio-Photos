@@ -55,16 +55,13 @@ type AssetControllerInterface interface {
 	GetAssetThumbnail(c *gin.Context)
 
 	// New filtering and search operations
-	QueryAssets(c *gin.Context)          // POST /assets/list - Unified asset listing, filtering, and search
-	QueryAssetTimeline(c *gin.Context)   // POST /assets/timeline - Monthly timeline buckets and offsets
-	SearchAssets(c *gin.Context)         // POST /assets/search - Sectioned search with top results and fallback results
-	SearchAssetsByImage(c *gin.Context)  // POST /assets/search/by-image - Visual search from an uploaded image
-	GetIndexingStats(c *gin.Context)     // GET /assets/indexing/stats - Index coverage and queue status
-	RebuildAssetIndexes(c *gin.Context)  // POST /assets/indexing/rebuild - Queue reindex backfill for existing assets
-	GetAssetIndexRebuild(c *gin.Context) // GET /assets/indexing/rebuild/:receipt_id - Rebuild receipt state
-	GetFilterOptions(c *gin.Context)     // GET /assets/filter-options - Get available filter options
-	GetFeaturedAssets(c *gin.Context)    // GET /assets/featured - Curated featured photos for home/gallery
-	GetPhotoMapPoints(c *gin.Context)    // GET /assets/map-points - Lightweight photo map points with GPS
+	QueryAssets(c *gin.Context)         // POST /assets/list - Unified asset listing, filtering, and search
+	QueryAssetTimeline(c *gin.Context)  // POST /assets/timeline - Monthly timeline buckets and offsets
+	SearchAssets(c *gin.Context)        // POST /assets/search - Sectioned search with top results and fallback results
+	SearchAssetsByImage(c *gin.Context) // POST /assets/search/by-image - Visual search from an uploaded image
+	GetFilterOptions(c *gin.Context)    // GET /assets/filter-options - Get available filter options
+	GetFeaturedAssets(c *gin.Context)   // GET /assets/featured - Curated featured photos for home/gallery
+	GetPhotoMapPoints(c *gin.Context)   // GET /assets/map-points - Lightweight photo map points with GPS
 
 	// Rating management operations
 	UpdateAssetRating(c *gin.Context)        // PUT /assets/:id/rating - Update asset rating
@@ -87,13 +84,6 @@ type AssetControllerInterface interface {
 
 	// Reprocessing operations
 	ReprocessAsset(c *gin.Context) // POST /assets/:id/reprocess - Reprocess failed or warning assets
-
-	// Stack operations
-	GetAssetStack(c *gin.Context)     // GET /assets/:id/stack - Get stack containing this asset
-	GetAssetMediaItem(c *gin.Context) // GET /assets/:id/media-item - Get logical media item and components
-	CreateManualStack(c *gin.Context) // POST /assets/stacks - Manually create a stack from assets
-	UnstackAsset(c *gin.Context)      // DELETE /assets/:id/stack - Remove asset from its stack
-	AutoDetectStacks(c *gin.Context)  // POST /repositories/:id/stacks/detect - Merge structural media and detect bursts
 }
 
 // AuthControllerInterface defines the interface for authentication controllers
@@ -117,22 +107,6 @@ type AlbumControllerInterface interface {
 	UpdateAssetPositionInAlbum(c *gin.Context)
 	RebuildAlbumBioClip(c *gin.Context)
 	GetAssetAlbums(c *gin.Context)
-}
-
-type PeopleControllerInterface interface {
-	ListPeople(c *gin.Context)
-	RebuildPeople(c *gin.Context)
-	GetPerson(c *gin.Context)
-	GetPersonCover(c *gin.Context)
-	UpdatePerson(c *gin.Context)
-	ListPersonAssets(c *gin.Context)
-	ListPersonFaces(c *gin.Context)
-	GetPersonFaceCrop(c *gin.Context)
-	MergePeople(c *gin.Context)
-	MoveFace(c *gin.Context)
-	RemoveFace(c *gin.Context)
-	SetPersonCover(c *gin.Context)
-	SetPersonHidden(c *gin.Context)
 }
 
 // QueueControllerInterface defines the interface for queue monitoring controllers
@@ -183,10 +157,6 @@ type SettingsControllerInterface interface {
 	GetLatestRestoreOperation(c *gin.Context)
 }
 
-type ClassifierControllerInterface interface {
-	PreviewClassifier(c *gin.Context)
-}
-
 type StorageControllerInterface interface {
 	GetStorageTargets(c *gin.Context)     // GET /storage/targets - Authenticated storage selectors
 	GetStorageView(c *gin.Context)        // GET /storage/view - Admin storage read model
@@ -225,16 +195,6 @@ type HostActionControllerInterface interface {
 	GetHostAction(c *gin.Context)
 	ResolveHostAction(c *gin.Context)
 	CancelHostAction(c *gin.Context)
-}
-
-// DuplicateControllerInterface defines the Utilities Rail "Duplicates" endpoints.
-type DuplicateControllerInterface interface {
-	GetDuplicateSummary(c *gin.Context)   // GET    /duplicates/summary
-	ListDuplicateGroups(c *gin.Context)   // GET    /duplicates/groups
-	GetDuplicateGroup(c *gin.Context)     // GET    /duplicates/groups/:id
-	DetectDuplicates(c *gin.Context)      // POST   /duplicates/detect
-	MergeDuplicateGroup(c *gin.Context)   // POST   /duplicates/groups/:id/merge
-	DismissDuplicateGroup(c *gin.Context) // POST   /duplicates/groups/:id/dismiss
 }
 
 type EventControllerInterface interface {
@@ -277,16 +237,13 @@ func NewRouter(
 	assetController AssetControllerInterface,
 	authController AuthGuardsInterface,
 	albumController AlbumControllerInterface,
-	peopleController PeopleControllerInterface,
 	queueController QueueControllerInterface,
 	statsController StatsControllerInterface,
 	agentController AgentControllerInterface,
 	settingsController SettingsControllerInterface,
-	classifierController ClassifierControllerInterface,
 	storageController StorageControllerInterface,
 	repositoryScanController RepositoryScanControllerInterface,
 	hostActionController HostActionControllerInterface,
-	duplicateController DuplicateControllerInterface,
 	eventController EventControllerInterface,
 	cloudController CloudControllerInterface,
 	agentAvailabilityMiddleware gin.HandlerFunc,
@@ -346,12 +303,6 @@ func NewRouter(
 			settings.GET("/backup-restores/:id", settingsController.GetRestoreOperation)
 		}
 
-		classifiers := v1.Group("/classifiers")
-		classifiers.Use(authController.AuthMiddleware(), authController.RequireAdmin(), appInitializedMiddleware)
-		{
-			classifiers.POST("/preview", classifierController.PreviewClassifier)
-		}
-
 		storageRoutes := v1.Group("/storage")
 		storageRoutes.Use(authController.AuthMiddleware())
 		{
@@ -397,7 +348,6 @@ func NewRouter(
 			repositories.GET("/:id/cloud", cloudController.GetRepositoryCloudStatus)
 			repositories.POST("/:id/cloud/sources", cloudController.BindRepositoryCloudSource)
 			repositories.POST("/:id/cloud/import", cloudController.StartRepositoryImport)
-			repositories.POST("/:id/stacks/detect", assetController.AutoDetectStacks)
 		}
 
 		// Asset routes (new unified API) - with optional authentication
@@ -409,9 +359,6 @@ func NewRouter(
 			assets.GET("/filter-options", assetController.GetFilterOptions)
 			assets.GET("/featured", assetController.GetFeaturedAssets)
 			assets.GET("/map-points", assetController.GetPhotoMapPoints)
-			assets.GET("/indexing/stats", authController.AuthMiddleware(), authController.RequireAdmin(), assetController.GetIndexingStats)
-			assets.POST("/indexing/rebuild", authController.AuthMiddleware(), authController.RequireAdmin(), assetController.RebuildAssetIndexes)
-			assets.GET("/indexing/rebuild/:receipt_id", authController.AuthMiddleware(), authController.RequireAdmin(), assetController.GetAssetIndexRebuild)
 			assets.POST("/list", assetController.QueryAssets)
 			assets.POST("/timeline", assetController.QueryAssetTimeline)
 			assets.POST("/search", assetController.SearchAssets)
@@ -472,12 +419,6 @@ func NewRouter(
 			assets.GET("/folders", assetController.GetFolders)
 			assets.GET("/folders/summary", assetController.GetFolderSummary)
 
-			// Stack routes. Reads use optional auth (handler enforces
-			// per-asset ownership); mutations require authentication.
-			assets.GET("/:id/stack", assetController.GetAssetStack)
-			assets.GET("/:id/media-item", assetController.GetAssetMediaItem)
-			assets.DELETE("/:id/stack", authController.AuthMiddleware(), assetController.UnstackAsset)
-			assets.POST("/stacks", authController.AuthMiddleware(), assetController.CreateManualStack)
 		}
 
 		// Album routes - with authentication required
@@ -499,35 +440,8 @@ func NewRouter(
 		people := v1.Group("/people")
 		people.Use(appInitializedMiddleware, authController.OptionalAuthMiddleware())
 		{
-			people.GET("", peopleController.ListPeople)
-			people.POST("/rebuild", authController.AuthMiddleware(), peopleController.RebuildPeople)
-			people.GET("/:id", peopleController.GetPerson)
-			people.GET("/:id/cover", peopleController.GetPersonCover)
-			people.PATCH("/:id", authController.AuthMiddleware(), peopleController.UpdatePerson)
-			people.POST("/:id/assets/list", peopleController.ListPersonAssets)
-			people.GET("/:id/faces", peopleController.ListPersonFaces)
-			people.GET("/:id/faces/:faceId/crop", peopleController.GetPersonFaceCrop)
-			people.POST("/:id/merge", authController.AuthMiddleware(), peopleController.MergePeople)
-			people.POST("/:id/faces/:faceId/move", authController.AuthMiddleware(), peopleController.MoveFace)
-			people.POST("/:id/faces/:faceId/remove", authController.AuthMiddleware(), peopleController.RemoveFace)
-			people.PUT("/:id/cover", authController.AuthMiddleware(), peopleController.SetPersonCover)
-			people.PUT("/:id/hidden", authController.AuthMiddleware(), peopleController.SetPersonHidden)
 			people.GET("/:id/events", authController.AuthMiddleware(), eventController.GetPersonEvents)
 			people.GET("/:id/relations", authController.AuthMiddleware(), eventController.GetPersonRelations)
-		}
-
-		// Duplicate detection routes (Utilities Rail). Reads and per-group
-		// merge/dismiss are owner-scoped inside the handlers; detection is a
-		// repository-wide maintenance job and stays admin-only (Manage page).
-		duplicates := v1.Group("/duplicates")
-		duplicates.Use(authController.AuthMiddleware(), appInitializedMiddleware)
-		{
-			duplicates.GET("/summary", duplicateController.GetDuplicateSummary)
-			duplicates.GET("/groups", duplicateController.ListDuplicateGroups)
-			duplicates.GET("/groups/:id", duplicateController.GetDuplicateGroup)
-			duplicates.POST("/detect", authController.RequireAdmin(), duplicateController.DetectDuplicates)
-			duplicates.POST("/groups/:id/merge", duplicateController.MergeDuplicateGroup)
-			duplicates.POST("/groups/:id/dismiss", duplicateController.DismissDuplicateGroup)
 		}
 
 		events := v1.Group("/events")

@@ -19,7 +19,7 @@ nodes:
     anchor: go:assets.Service
   - id: semantic
     label: Embedding retriever
-    anchor: go:search.EmbeddingRetriever
+    anchor: go:server/internal/search.EmbeddingRetriever
   - id: lumen
     label: Home Native node
     anchor: go:server/internal/lumen.Service
@@ -28,7 +28,7 @@ nodes:
     anchor: sql:search_embeddings_vec
   - id: ocr
     label: Bleve OCR retriever
-    anchor: go:search.BleveOCRRetriever
+    anchor: go:server/internal/search.BleveOCRRetriever
   - id: place
     label: Place retriever (FTS5)
     anchor: sql:location_search_fts
@@ -50,7 +50,7 @@ steps:
       - from: assets
         to: semantic
         label: RetrieveSet (calibrated cutoff)
-        anchor: go:search.EmbeddingRetriever.RetrieveSet
+        anchor: go:server/internal/search.EmbeddingRetriever.RetrieveSet
       - from: semantic
         to: lumen
         label: embed query text in the default index's embedding space
@@ -65,13 +65,13 @@ steps:
           - from: assets
             to: ocr
             label: strict-then-relaxed Bleve match
-            anchor: go:search.BleveOCRRetriever.Retrieve
+            anchor: go:server/internal/search.BleveOCRRetriever.Retrieve
       - label: place
         steps:
           - from: assets
             to: place
             label: FTS match on place names
-            anchor: go:search.NewPlaceRetriever
+            anchor: go:server/internal/search.NewPlaceRetriever
       - label: filename
         steps:
           - from: assets
@@ -81,7 +81,7 @@ steps:
   - from: assets
     to: assets
     label: weighted RRF (semantic 1.0, place 0.8, OCR 0.7, filename 0.6)
-    anchor: go:search.FuseSet
+    anchor: go:server/internal/search.FuseSet
   - from: assets
     to: catalog
     label: hydrate the ranked media items in the requested lifecycle state

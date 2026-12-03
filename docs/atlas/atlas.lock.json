@@ -75,7 +75,7 @@
       "go:queue.assetMacroWorker.work": "ee151db46e97780a",
       "go:queue.continuationExecutor.JobSetStateIfRunningMany": "e4c9974c9dcaf914",
       "go:server/app.pipelineRuntime.analyze": "4d9d8ddb6b0ee596",
-      "go:server/app.run": "74cc57504c97252a",
+      "go:server/app.run": "e7961c093708766c",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa"
     },
     "bootstrap": {
@@ -109,17 +109,17 @@
       "go:assets.Service.SearchBrowseItems": "191c2596bd033455",
       "go:assets.assetService.browseItemsForMediaRefs": "5d1fdbc893335a72",
       "go:assets.assetService.resolveSemanticQueryEmbedding": "71efd43c2a02ac26",
-      "go:handler.AssetHandler.SearchAssets": "7563f73b515843ea",
+      "go:handler.AssetHandler.SearchAssets": "8bc8f1c4c6e40b81",
       "go:repo.Queries": "b5241d595e0f537e",
       "go:repo.Queries.GetMediaItemRefsUnified": "76745874ebf9ece1",
-      "go:search.BleveOCRRetriever": "7c57c92ca399e989",
-      "go:search.BleveOCRRetriever.Retrieve": "02417b1041c5518d",
-      "go:search.EmbeddingRetriever": "40e8e78d354eef3a",
-      "go:search.EmbeddingRetriever.RetrieveSet": "8f537e0bc8bd5399",
-      "go:search.FuseSet": "646c4391b1acb2da",
-      "go:search.NewPlaceRetriever": "1b4fdda0734ba679",
       "go:server/internal/lumen.Service": "0233558eb3eee7d9",
       "go:server/internal/lumen.Service.SemanticTextEmbed": "410cfc1e970907d7",
+      "go:server/internal/search.BleveOCRRetriever": "7c57c92ca399e989",
+      "go:server/internal/search.BleveOCRRetriever.Retrieve": "02417b1041c5518d",
+      "go:server/internal/search.EmbeddingRetriever": "40e8e78d354eef3a",
+      "go:server/internal/search.EmbeddingRetriever.RetrieveSet": "8f537e0bc8bd5399",
+      "go:server/internal/search.FuseSet": "646c4391b1acb2da",
+      "go:server/internal/search.NewPlaceRetriever": "1b4fdda0734ba679",
       "ts:useAssetsSearch": "79e89f26181ccf01"
     },
     "repository-scan": {
@@ -156,7 +156,7 @@
       "ts:useLoginFlow": "237aa3a36d631275"
     },
     "system-context": {
-      "go:api.NewRouter": "8b3e79722e4c0eb1",
+      "go:api.NewRouter": "9308b10906acb2d7",
       "go:api.RegisterSPA": "acbd734046d4f776",
       "go:bleveocr.Index": "86f49a74107230c4",
       "go:bleveocr.Writer": "f69667b775cd3fdb",
@@ -187,7 +187,7 @@
       "go:assets.ApplyAssetActivationTx": "10d3c590d9a5d898",
       "go:commit.Coordinator": "ee857ece1bceae17",
       "go:commit.Coordinator.ApplyIngestReceipt": "b54f92b3a7236756",
-      "go:handler.AssetHandler": "80b4ca4753366db6",
+      "go:handler.AssetHandler": "117848beaa7378f3",
       "go:handler.AssetHandler.PrecheckUpload": "916bdb10163993be",
       "go:handler.AssetHandler.StreamUploadOperationStatus": "324fed9fc28901f0",
       "go:handler.AssetHandler.enqueueStagingCommit": "2ba49c13279118b5",
@@ -279,7 +279,7 @@
       "server/internal/work/processing": 13
     },
     "package-size": {
-      "server/internal/api/handler": 13560,
+      "server/internal/api/handler": 11570,
       "server/internal/storage": 14228
     }
   }

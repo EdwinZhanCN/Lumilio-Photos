@@ -11,6 +11,7 @@ type Runtime = components["schemas"]["LumenRuntimeDTO"];
 
 const task = (indexed: number, total: number) => ({
   indexed_count: indexed,
+  queued_jobs: 0,
   total_count: total,
 });
 

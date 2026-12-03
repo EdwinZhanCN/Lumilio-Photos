@@ -467,6 +467,22 @@ What B10 settled for every B11 session (`api/system`, `api/places`, and
   cannot be parameterized across packages. An optional JSON body is a
   pointer field; a `required:"false"` value body is still required at run
   time.
+- **What B11c added for later sessions.** `api/assetquery` holds the
+  asset-wall browse helpers (`Build`, `NormalizePagination`, the
+  `Validate*` checks, `ScopeToOwner`, `BrowseResponse`, `BrowseItems`)
+  that the gin asset handlers, `api/assettimeline`, and `api/people` share;
+  it imports neither gin nor Huma, so B11e reuses it as is.
+  `Operation.SkipValidateBody` decodes a gin-era request type whose accepted
+  JSON is wider than its schema (`AssetQueryRequestDTO`: date-only bounds,
+  the legacy filename `mode`, case-insensitive sort and stack mode, clamped
+  paging) without schema validation; the operation validates it, as gin
+  did. `AssetDTO.TransformSchema` renders `specific_metadata` as the
+  photo/video/audio `oneOf` and, while `AssetDetailDTO` (which embeds it)
+  is still swag-documented, clears `required` and `nullable` so the two
+  agree; B11d deletes that second half when it moves `AssetDetailDTO`, and
+  the Web adopts the required fields for both at once.
+  `duplicates.Service.MemberAssets` loads a group's member Assets, so the
+  transport needs no `catalog/repo` query.
 - **Atlas.** `huma-imports` and `gin-imports` confine the libraries; the
   `gin-imports` exception list (`api/handler`, `api/assettimeline`) only
   shrinks.

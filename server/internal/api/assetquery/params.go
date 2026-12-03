@@ -1,4 +1,4 @@
-package assettimeline
+package assetquery
 
 import (
 	"fmt"

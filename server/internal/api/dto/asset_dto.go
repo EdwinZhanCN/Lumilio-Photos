@@ -3,11 +3,14 @@ package dto
 import (
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"time"
 
 	"server/internal/api/problem"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+
+	"github.com/danielgtaylor/huma/v2"
 )
 
 // UploadAssetRequestDTO represents the request structure for asset upload
@@ -32,59 +35,6 @@ type ReprocessAssetResponseDTO struct {
 	ReceiptID string `json:"receipt_id" example:"21a0a629-7329-4623-9f0c-a53b99878edc"`
 	Status    string `json:"status" example:"queued"`
 	Message   string `json:"message" example:"Reprocessing request accepted"`
-}
-
-type RebuildAssetIndexesRequestDTO struct {
-	RepositoryID string   `json:"repository_id,omitempty" binding:"omitempty,uuid" example:"550e8400-e29b-41d4-a716-446655440000"`
-	Tasks        []string `json:"tasks,omitempty" example:"semantic,ocr"`
-	Limit        int      `json:"limit,omitempty" minimum:"1" maximum:"500" example:"200"`
-	MissingOnly  *bool    `json:"missing_only,omitempty" example:"true"`
-	// ResetSemantic globally wipes all photo and video semantic vectors and
-	// rebuilds both lanes from scratch. Use after switching the embedding model
-	// (drop+refill) so no two models' vectors are mixed. Repository-scoped resets
-	// are rejected; the semantic task must be included.
-	ResetSemantic *bool `json:"reset_semantic,omitempty" example:"false"`
-}
-
-type RebuildAssetIndexesResponseDTO struct {
-	Status         string   `json:"status" example:"queued"`
-	Message        string   `json:"message" example:"Index rebuild job queued successfully"`
-	ReceiptID      string   `json:"receipt_id,omitempty" example:"21a0a629-7329-4623-9f0c-a53b99878edc"`
-	RequestedTasks []string `json:"requested_tasks"`
-	DisabledTasks  []string `json:"disabled_tasks,omitempty"`
-	Limit          int      `json:"limit" example:"200"`
-	MissingOnly    bool     `json:"missing_only" example:"true"`
-	RepositoryID   *string  `json:"repository_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
-}
-
-// AssetIndexingRebuildStatusDTO reports one rebuild receipt. "completed" means
-// every page was requested and every enrichment stage it requested applied;
-// index coverage alone cannot distinguish that from an earlier rebuild.
-type AssetIndexingRebuildStatusDTO struct {
-	ReceiptID     string `json:"receipt_id" example:"21a0a629-7329-4623-9f0c-a53b99878edc"`
-	State         string `json:"state" enums:"pending,completed,failed" enum:"pending,completed,failed" example:"pending"`
-	TerminalError string `json:"terminal_error,omitempty" example:"attempts_exhausted"`
-}
-
-type AssetIndexingTaskStatsDTO struct {
-	IndexedCount int `json:"indexed_count" example:"1200"`
-	QueuedJobs   int `json:"queued_jobs" example:"12"`
-	TotalCount   int `json:"total_count" example:"2400"`
-}
-
-type AssetIndexingTaskSetStatsDTO struct {
-	Semantic      AssetIndexingTaskStatsDTO `json:"semantic"`
-	BioCLIP       AssetIndexingTaskStatsDTO `json:"bioclip"`
-	OCR           AssetIndexingTaskStatsDTO `json:"ocr"`
-	Face          AssetIndexingTaskStatsDTO `json:"face"`
-	VideoSemantic AssetIndexingTaskStatsDTO `json:"video_semantic"`
-}
-
-type AssetIndexingStatsResponseDTO struct {
-	PhotoTotal  int                          `json:"photo_total" example:"2400"`
-	VideoTotal  int                          `json:"video_total" example:"120"`
-	ReindexJobs int                          `json:"reindex_jobs" example:"1"`
-	Tasks       AssetIndexingTaskSetStatsDTO `json:"tasks"`
 }
 
 // UploadResponseDTO represents the response structure for file upload
@@ -257,6 +207,34 @@ type AssetDTO struct {
 	SpeciesPredictions []dbtypes.SpeciesPredictionMeta `json:"species_predictions,omitempty"`
 	// Stack fields (populated when stack mode is enabled)
 	Stack *StackPreviewDTO `json:"stack,omitempty"`
+}
+
+// TransformSchema documents AssetDTO as swag did while the asset routes are
+// still gin handlers (B11d moves them):
+//
+//   - specific_metadata is the photo, video, or audio metadata object it
+//     holds; its Go type is raw JSON, which Huma would render as a base64
+//     string.
+//   - No field is required and none is nullable. [AssetDetailDTO] embeds
+//     AssetDTO and is still documented by swag, which marks nothing
+//     required; documenting the same fields twice, differently, would make
+//     the Web's asset and asset-detail types disagree. B11d drops this half
+//     when it moves AssetDetailDTO, and the Web adopts the required fields
+//     for both at once.
+func (AssetDTO) TransformSchema(r huma.Registry, s *huma.Schema) *huma.Schema {
+	s.Properties["specific_metadata"] = &huma.Schema{
+		Type: huma.TypeObject,
+		OneOf: []*huma.Schema{
+			r.Schema(reflect.TypeFor[dbtypes.PhotoSpecificMetadata](), true, ""),
+			r.Schema(reflect.TypeFor[dbtypes.VideoSpecificMetadata](), true, ""),
+			r.Schema(reflect.TypeFor[dbtypes.AudioSpecificMetadata](), true, ""),
+		},
+	}
+	s.Required = nil
+	for _, property := range s.Properties {
+		property.Nullable = false
+	}
+	return s
 }
 
 // AssetStatusDTO is an asset's processing state as the product shows it:
@@ -996,8 +974,8 @@ type AssetTypesResponseDTO struct {
 
 // FilenameFilterDTO represents filename filtering options
 type FilenameFilterDTO struct {
-	Value    string `json:"value" example:"IMG_"`
-	Operator string `json:"operator" example:"starts_with" enums:"contains,matches,starts_with,ends_with" enum:"contains,matches,starts_with,ends_with"`
+	Value    string `json:"value" required:"false" example:"IMG_"`
+	Operator string `json:"operator" required:"false" example:"starts_with" enums:"contains,matches,starts_with,ends_with" enum:"contains,matches,starts_with,ends_with"`
 }
 
 // UnmarshalJSON accepts the current operator field and the legacy mode field.
@@ -1234,8 +1212,8 @@ type BulkLikeUpdateDTO struct {
 
 // PaginationDTO represents pagination options for list queries
 type PaginationDTO struct {
-	Limit  int `json:"limit" example:"20" minimum:"1" maximum:"100"`
-	Offset int `json:"offset" example:"0" minimum:"0"`
+	Limit  int `json:"limit" required:"false" example:"20" minimum:"1" maximum:"100"`
+	Offset int `json:"offset" required:"false" example:"0" minimum:"0"`
 }
 
 // AssetQueryRequestDTO is the unified request for listing/searching/filtering assets
@@ -1247,7 +1225,7 @@ type AssetQueryRequestDTO struct {
 	SortBy         string         `json:"sort_by,omitempty" example:"date_captured" enums:"recently_added,date_captured" enum:"recently_added,date_captured"`
 	ViewerTimezone string         `json:"viewer_timezone,omitempty" example:"America/New_York"`
 	StackMode      string         `json:"stack_mode,omitempty" example:"collapsed" enums:"collapsed,expanded" enum:"collapsed,expanded"`
-	Pagination     PaginationDTO  `json:"pagination"` // limit, offset
+	Pagination     PaginationDTO  `json:"pagination" required:"false"` // limit, offset; absent is the first page of 20
 }
 
 // AssetTimelineRequestDTO requests monthly timeline buckets and offsets for the

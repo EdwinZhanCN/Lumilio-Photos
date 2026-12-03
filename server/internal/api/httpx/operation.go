@@ -45,6 +45,11 @@ type Operation struct {
 	// limit, as before Huma, rather than Huma's 1 MiB and 5 s defaults.
 	MaxBodyBytes    int64
 	BodyReadTimeout time.Duration
+	// SkipValidateBody decodes the JSON body without checking it against its
+	// schema, as gin's binding did, for a shared gin-era request type whose
+	// accepted JSON is wider than its schema (a legacy field, a date without
+	// a time). The operation validates the decoded request itself.
+	SkipValidateBody bool
 }
 
 // Problem is one documented error response: an RFC 9457 Problem with the
@@ -98,16 +103,17 @@ func (op Operation) huma() huma.Operation {
 		}
 	}
 	operation := huma.Operation{
-		Method:          op.Method,
-		Path:            op.Path,
-		Summary:         op.Summary,
-		Description:     op.Description,
-		Tags:            op.Tags,
-		DefaultStatus:   status,
-		Responses:       responses,
-		MaxBodyBytes:    -1,
-		BodyReadTimeout: -1,
-		Metadata:        map[string]any{guardsMetadataKey: append([]Guard(nil), op.Guards...)},
+		Method:           op.Method,
+		Path:             op.Path,
+		Summary:          op.Summary,
+		Description:      op.Description,
+		Tags:             op.Tags,
+		DefaultStatus:    status,
+		Responses:        responses,
+		MaxBodyBytes:     -1,
+		BodyReadTimeout:  -1,
+		SkipValidateBody: op.SkipValidateBody,
+		Metadata:         map[string]any{guardsMetadataKey: append([]Guard(nil), op.Guards...)},
 	}
 	if op.MaxBodyBytes > 0 {
 		operation.MaxBodyBytes = op.MaxBodyBytes
