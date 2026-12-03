@@ -1990,11 +1990,20 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Asset file to upload | Repository UUID (uses default repository if not provided) */
-            requestBody?: {
+            requestBody: {
                 content: {
-                    "application/x-www-form-urlencoded": Record<string, never> | string;
-                    "multipart/form-data": Record<string, never>;
+                    "multipart/form-data": {
+                        /**
+                         * Format: binary
+                         * @description Asset file to upload
+                         */
+                        file: string;
+                        /**
+                         * @description Repository UUID (uses default repository if not provided)
+                         * @example 550e8400-e29b-41d4-a716-446655440000
+                         */
+                        repository_id?: string;
+                    };
                 };
             };
             responses: {
@@ -2007,8 +2016,35 @@ export interface paths {
                         "application/json": components["schemas"]["UploadResponseDTO"];
                     };
                 };
-                /** @description Bad request - no file provided or parse error */
+                /** @description Invalid repository ID, no repository available, or invalid request */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description No signed-in user owns the upload */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository offline, read-only, paused, or refusing uploads */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2027,6 +2063,15 @@ export interface paths {
                 };
                 /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
                 503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository volume has insufficient space */
+                507: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2118,6 +2163,376 @@ export interface paths {
                 };
                 /** @description Internal Server Error */
                 500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Batch upload assets with chunk support
+         * @description Unified batch upload endpoint that supports both small files and chunked large files. Field names should follow format: single_{session_id} for single files or chunk_{session_id}_{index}_{total} for chunks.
+         */
+        post: {
+            parameters: {
+                query?: {
+                    /** @description Repository UUID (uses default repository if not provided) */
+                    repository_id?: string;
+                };
+                header?: {
+                    /** @description Client-computed content hash of the file */
+                    "X-Upload-Fingerprint"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /**
+                         * @description Repository UUID (uses default repository if not provided)
+                         * @example 550e8400-e29b-41d4-a716-446655440000
+                         */
+                        repository_id?: string;
+                    } & {
+                        [key: string]: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Batch upload completed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BatchUploadResponseDTO"];
+                    };
+                };
+                /** @description Invalid repository ID, no repository available, or invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository offline, read-only, paused, or refusing uploads */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/batch/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get upload configuration
+         * @description Get current upload configuration including chunk size and concurrency limits based on system memory
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Upload configuration */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UploadConfigResponseDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/batch/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get upload materialization status
+         * @description Get ingest receipt state owned by the current caller
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Comma-separated catalog receipt IDs, 1 to 100 */
+                    receipt_ids: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Upload materialization status */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UploadOperationStatusResponseDTO"];
+                    };
+                };
+                /** @description Invalid receipt IDs, or no signed-in user */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/batch/operations/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stream upload materialization status
+         * @description Server-sent events: an operations event with an UploadOperationStatusResponseDTO every 500 ms, a done event with the last one once every requested receipt is terminal, a heartbeat event every 15 s, and an error event with a Problem Reference when the receipts cannot be read.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Comma-separated catalog receipt IDs, 1 to 100 */
+                    receipt_ids: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description SSE stream */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/event-stream": string;
+                    };
+                };
+                /** @description Invalid receipt IDs */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/batch/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get upload progress
+         * @description Get detailed progress information for upload sessions
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Comma-separated session IDs (optional) */
+                    session_ids?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Upload progress details */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UploadProgressResponseDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/batch/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create or resume an upload session */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateUploadSessionRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Upload session state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UploadSessionResponseDTO"];
+                    };
+                };
+                /** @description Invalid repository ID, no repository available, or invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository offline, read-only, paused, or refusing uploads */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository volume has insufficient space */
+                507: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2318,6 +2733,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assets/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Download assets
+         * @description Serve original files for the requested asset IDs as a zip archive.
+         */
+        post: {
+            parameters: {
+                query?: {
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DownloadAssetsRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Zip archive */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/zip": string;
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset or original file not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description asset_missing, asset_offline, or asset_trashed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assets/empty-trash": {
         parameters: {
             query?: never;
@@ -2421,6 +2936,246 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/featured": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get featured photos
+         * @description Select a small set of featured photos using deterministic weighted sampling (A-ES) with diversity constraints.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Number of featured photos to return */
+                    count?: number;
+                    /** @description Max candidate photos considered before selection */
+                    candidate_limit?: number;
+                    /** @description Only consider photos from the last N days (0 disables date cutoff) */
+                    days?: number;
+                    /** @description Deterministic seed (default: current UTC date YYYY-MM-DD) */
+                    seed?: string;
+                    /** @description Optional repository UUID filter */
+                    repository_id?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Featured photos selected successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FeaturedAssetsResponseDTO"];
+                    };
+                };
+                /** @description Invalid request parameters */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/filter-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get filter options
+         * @description Get available camera models and lenses for filter dropdowns
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Filter options retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OptionsResponseDTO"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List folder summaries
+         * @description List immediate child folders of a repository-relative path, with recursive asset counts and covers, for the Folders collection view
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Optional repository UUID filter */
+                    repository_id?: string;
+                    /** @description Repository-relative parent folder path (empty for root) */
+                    path?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Folder summaries retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FolderListResponseDTO"];
+                    };
+                };
+                /** @description Invalid request parameters */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/folders/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get one folder summary
+         * @description Get recursive asset counts, date range, and cover for one repository-relative folder path, for the Folder detail header
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description Repository UUID */
+                    repository_id: string;
+                    /** @description Repository-relative folder path (empty for root) */
+                    path?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Folder summary retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FolderSummaryDTO"];
+                    };
+                };
+                /** @description Invalid request parameters */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2591,6 +3346,372 @@ export interface paths {
                 };
                 /** @description Invalid repository ID */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/liked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get liked assets
+         * @description Get all assets that have been liked/favorited
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Number of assets to return; not above zero is 20 */
+                    limit?: number;
+                    /** @description Number of assets to skip; negative is 0 */
+                    offset?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Liked assets retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetListResponseDTO"];
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Query assets (unified endpoint)
+         * @description Unified endpoint for listing, filtering, and searching assets. Replaces separate /filter and /search endpoints. A limit outside 1–100 is 20 and a negative offset 0.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssetQueryRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Assets queried successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["QueryAssetsResponseDTO"];
+                    };
+                };
+                /** @description Invalid request parameters */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Image Semantic Analysis unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/map-points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get photo map points
+         * @description Return the located active photos, newest first, one page at a time, optionally inside a viewport.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Page size (1-5000) */
+                    limit?: number;
+                    /** @description Page offset */
+                    offset?: number;
+                    /** @description Optional repository UUID filter */
+                    repository_id?: string;
+                    /** @description Viewport south latitude (-90 to 90); the four bounds are given together or not at all */
+                    south?: number;
+                    /** @description Viewport north latitude (-90 to 90) */
+                    north?: number;
+                    /** @description Viewport west longitude (-180 to 180) */
+                    west?: number;
+                    /** @description Viewport east longitude (-180 to 180); west greater than east crosses the antimeridian */
+                    east?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Map points retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetMapPointListResponseDTO"];
+                    };
+                };
+                /** @description Invalid request parameters */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/precheck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Precheck uploads against existing content fingerprints
+         * @description Given client-computed BLAKE3 fingerprints, reports advisory candidates. Candidates must still be uploaded for server-side full-file verification.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UploadPrecheckRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Advisory candidates, in request order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UploadPrecheckResponseDTO"];
+                    };
+                };
+                /** @description Invalid repository ID, no repository available, or invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository offline, read-only, paused, or refusing uploads */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/rating/{rating}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get assets by rating
+         * @description Get assets with a specific rating (0-5)
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Number of assets to return; not above zero is 20 */
+                    limit?: number;
+                    /** @description Number of assets to skip; negative is 0 */
+                    offset?: number;
+                };
+                header?: never;
+                path: {
+                    /** @description Rating (0-5) */
+                    rating: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Assets retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetListResponseDTO"];
+                    };
+                };
+                /** @description Bad request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2826,6 +3947,180 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assets/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search assets
+         * @description Search assets with optional top results enhancement, filename fallback, or visual similarity to a catalog asset. A limit outside 1–100 is 20 and a negative offset 0.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SearchAssetsRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Assets searched successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SearchAssetsResponseDTO"];
+                    };
+                };
+                /** @description Invalid request parameters */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Query asset not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Query asset has no Image Semantic Analysis embedding */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Image Semantic Analysis unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/search/by-image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search assets by image
+         * @description Embed an uploaded image with Image Semantic Analysis and return visually similar catalog media. The original is reduced to an in-memory medium thumbnail, then discarded; it is not stored. RAW uses the same OpenPhoto path as ingest. Maximum upload size is 256 MiB.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /**
+                         * Format: binary
+                         * @description Query image
+                         */
+                        file: string;
+                        /** @description JSON AssetFilterDTO */
+                        filter?: string;
+                        /** @description Page size */
+                        limit?: number;
+                        /** @description Page offset */
+                        offset?: number;
+                        /** @description KNN cap, maximum 200 */
+                        top_results_limit?: number;
+                        /** @description Viewer timezone */
+                        viewer_timezone?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Assets searched successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SearchAssetsResponseDTO"];
+                    };
+                };
+                /** @description Invalid request parameters, or an image over 256 MiB */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Image Semantic Analysis unavailable */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assets/stacks": {
         parameters: {
             query?: never;
@@ -2887,6 +4182,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assets/tag-summaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List tag summaries
+         * @description List manual and AI/system tags with usage counts and covers, for the Tags collection view
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Optional repository UUID filter */
+                    repository_id?: string;
+                    /** @description Optional tag source filter (e.g. manual, zeroshot) */
+                    source?: string;
+                    /** @description Search query (substring match on tag name) */
+                    q?: string;
+                    /** @description Max results */
+                    limit?: number;
+                    /** @description Result offset */
+                    offset?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tag summaries retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TagSummaryListResponseDTO"];
+                    };
+                };
+                /** @description Invalid request parameters */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assets/tags": {
         parameters: {
             query?: never;
@@ -2934,6 +4297,67 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Query asset timeline buckets
+         * @description Returns monthly asset counts and browse-list offsets for the active filter, sort order, stack mode, and viewer timezone.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssetTimelineRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Timeline buckets retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetTimelineResponseDTO"];
+                    };
+                };
+                /** @description Invalid request parameters */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -3106,6 +4530,45 @@ export interface paths {
                     };
                     content: {
                         "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get supported asset types
+         * @description Retrieve a list of all supported asset types in the system.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Asset types retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetTypesResponseDTO"];
                     };
                 };
             };
@@ -3440,15 +4903,14 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
                     /** @description Pinned representation; omitted, the request redirects to the currently available one */
                     variant?: "web" | "original";
                 };
                 header?: never;
                 path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
+                    /** @description Asset ID (UUID format) */
                     id: string;
                 };
                 cookie?: never;
@@ -3461,17 +4923,17 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "audio/mpeg": Record<string, never>;
+                        "audio/mpeg": string;
                     };
                 };
-                /** @description Temporary Redirect */
+                /** @description Redirect to the pinned representation */
                 307: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
-                /** @description Invalid asset ID */
+                /** @description Invalid asset ID, variant, or not audio */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -3480,7 +4942,25 @@ export interface paths {
                         "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
-                /** @description Asset not found or not audio */
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset or representation not found */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -3522,7 +5002,99 @@ export interface paths {
         post?: never;
         delete?: never;
         options?: never;
-        head?: never;
+        /**
+         * Get web-optimized audio
+         * @description Serve the web-optimized MP3 audio version for an asset by asset ID.
+         */
+        head: {
+            parameters: {
+                query?: {
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
+                    /** @description Pinned representation; omitted, the request redirects to the currently available one */
+                    variant?: "web" | "original";
+                };
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Web-optimized audio file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "audio/mpeg": string;
+                    };
+                };
+                /** @description Redirect to the pinned representation */
+                307: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid asset ID, variant, or not audio */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset or representation not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description asset_missing, asset_offline, or asset_trashed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
         patch?: never;
         trace?: never;
     };
@@ -3748,6 +5320,8 @@ export interface paths {
         get: {
             parameters: {
                 query: {
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
                     /** @description Output format (jpeg, png, webp, avif) */
                     format: string;
                     /** @description Quality 1-100 for lossy formats */
@@ -3761,7 +5335,7 @@ export interface paths {
                 };
                 header?: never;
                 path: {
-                    /** @description Asset ID */
+                    /** @description Asset ID (UUID format) */
                     id: string;
                 };
                 cookie?: never;
@@ -3774,10 +5348,10 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "image/avif": Record<string, never>;
-                        "image/jpeg": Record<string, never>;
-                        "image/png": Record<string, never>;
-                        "image/webp": Record<string, never>;
+                        "image/avif": string;
+                        "image/jpeg": string;
+                        "image/png": string;
+                        "image/webp": string;
                     };
                 };
                 /** @description Invalid request */
@@ -3809,6 +5383,15 @@ export interface paths {
                 };
                 /** @description Asset or original file not found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository offline */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -3990,13 +5573,13 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
+                };
                 header?: never;
                 path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
+                    /** @description Asset ID (UUID format) */
                     id: string;
                 };
                 cookie?: never;
@@ -4009,11 +5592,29 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/octet-stream": Record<string, never>;
+                        "application/octet-stream": string;
                     };
                 };
                 /** @description Invalid asset ID */
                 400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4063,7 +5664,90 @@ export interface paths {
         post?: never;
         delete?: never;
         options?: never;
-        head?: never;
+        /**
+         * Get original file
+         * @description Serve the original file content for an asset by asset ID. Returns the file as an octet-stream.
+         */
+        head: {
+            parameters: {
+                query?: {
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
+                };
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Original file content */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": string;
+                    };
+                };
+                /** @description Invalid asset ID */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description asset_missing, asset_offline, or asset_trashed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
         patch?: never;
         trace?: never;
     };
@@ -4781,15 +6465,17 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
                     /** @description Thumbnail size */
                     size?: "small" | "medium" | "large" | "waveform";
                 };
-                header?: never;
+                header?: {
+                    /** @description ETag of a cached thumbnail */
+                    "If-None-Match"?: string;
+                };
                 path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
+                    /** @description Asset ID (UUID format) */
                     id: string;
                 };
                 cookie?: never;
@@ -4802,484 +6488,17 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "image/jpeg": Record<string, never>;
+                        "image/jpeg": string;
                     };
                 };
-                /** @description Invalid asset ID or size parameter */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Asset or thumbnail not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/{id}/video/web": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get web-optimized video
-         * @description Serve the web-optimized MP4 video version for an asset by asset ID.
-         */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Pinned representation; omitted, the request redirects to the currently available one */
-                    variant?: "web" | "original";
-                };
-                header?: never;
-                path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Web-optimized video file */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "video/mp4": Record<string, never>;
-                    };
-                };
-                /** @description Temporary Redirect */
-                307: {
+                /** @description Cached thumbnail is current */
+                304: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content?: never;
                 };
-                /** @description Invalid asset ID */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Asset not found or not a video */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description asset_missing, asset_offline, or asset_trashed */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/batch": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Batch upload assets with chunk support
-         * @description Unified batch upload endpoint that supports both small files and chunked large files. Field names should follow format: single_{session_id} for single files or chunk_{session_id}_{index}_{total} for chunks.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Repository UUID (uses default repository if not provided) | Single file upload - use format: single_{session_id} | Chunked file upload - use format: chunk_{session_id}_{index}_{total} */
-            requestBody?: {
-                content: {
-                    "application/x-www-form-urlencoded": string | Record<string, never> | Record<string, never>;
-                    "multipart/form-data": Record<string, never>;
-                };
-            };
-            responses: {
-                /** @description Batch upload completed */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BatchUploadResponseDTO"];
-                    };
-                };
-                /** @description Bad request - no files provided or parse error */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/batch/config": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get upload configuration
-         * @description Get current upload configuration including chunk size and concurrency limits based on system memory
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            responses: {
-                /** @description Upload configuration */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["UploadConfigResponseDTO"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/batch/operations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get upload materialization status
-         * @description Get ingest receipt state owned by the current caller
-         */
-        get: {
-            parameters: {
-                query: {
-                    /** @description Comma-separated catalog receipt IDs */
-                    receipt_ids: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Upload materialization status */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["UploadOperationStatusResponseDTO"];
-                    };
-                };
-                /** @description Invalid receipt IDs */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/batch/operations/stream": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Stream upload materialization status */
-        get: {
-            parameters: {
-                query: {
-                    /** @description Comma-separated catalog receipt IDs */
-                    receipt_ids: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description SSE stream */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/event-stream": string;
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/batch/progress": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get upload progress
-         * @description Get detailed progress information for upload sessions
-         */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Comma-separated session IDs (optional) */
-                    session_ids?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            responses: {
-                /** @description Upload progress details */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["UploadProgressResponseDTO"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/batch/sessions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create or resume an upload session */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Upload metadata */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["CreateUploadSessionRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["UploadSessionResponseDTO"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/download": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Download assets
-         * @description Serve original files for the requested asset IDs as a zip archive.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Asset IDs to download */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["DownloadAssetsRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description Zip archive */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/zip": Record<string, never>;
-                    };
-                };
-                /** @description Invalid request */
+                /** @description Invalid asset ID or size parameter */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -5306,7 +6525,325 @@ export interface paths {
                         "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
-                /** @description Asset or original file not found */
+                /** @description Asset or thumbnail not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository offline */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /**
+         * Get asset thumbnail
+         * @description Retrieve a specific thumbnail image for an asset by asset ID and size parameter. Returns the image file directly.
+         */
+        head: {
+            parameters: {
+                query?: {
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
+                    /** @description Thumbnail size */
+                    size?: "small" | "medium" | "large" | "waveform";
+                };
+                header?: {
+                    /** @description ETag of a cached thumbnail */
+                    "If-None-Match"?: string;
+                };
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thumbnail image file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": string;
+                    };
+                };
+                /** @description Cached thumbnail is current */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid asset ID or size parameter */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset or thumbnail not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository offline */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{id}/video/web": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get web-optimized video
+         * @description Serve the web-optimized MP4 video version for an asset by asset ID.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
+                    /** @description Pinned representation; omitted, the request redirects to the currently available one */
+                    variant?: "web" | "original";
+                };
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Web-optimized video file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "video/mp4": string;
+                    };
+                };
+                /** @description Redirect to the pinned representation */
+                307: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid asset ID, variant, or not a video */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset or representation not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description asset_missing, asset_offline, or asset_trashed */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /**
+         * Get web-optimized video
+         * @description Serve the web-optimized MP4 video version for an asset by asset ID.
+         */
+        head: {
+            parameters: {
+                query?: {
+                    /** @description Media token, for a request without a session */
+                    mt?: string;
+                    /** @description Pinned representation; omitted, the request redirects to the currently available one */
+                    variant?: "web" | "original";
+                };
+                header?: never;
+                path: {
+                    /** @description Asset ID (UUID format) */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Web-optimized video file */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "video/mp4": string;
+                    };
+                };
+                /** @description Redirect to the pinned representation */
+                307: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid asset ID, variant, or not a video */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Authentication required */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Asset or representation not found */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -5335,935 +6872,6 @@ export interface paths {
                 };
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/featured": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get featured photos
-         * @description Select a small set of featured photos using deterministic weighted sampling (A-ES) with diversity constraints.
-         */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Number of featured photos to return */
-                    count?: number;
-                    /** @description Max candidate photos considered before selection */
-                    candidate_limit?: number;
-                    /** @description Only consider photos from the last N days (0 disables date cutoff) */
-                    days?: number;
-                    /** @description Deterministic seed (default: current UTC date YYYY-MM-DD) */
-                    seed?: string;
-                    /** @description Optional repository UUID filter */
-                    repository_id?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            responses: {
-                /** @description Featured photos selected successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FeaturedAssetsResponseDTO"];
-                    };
-                };
-                /** @description Invalid request parameters */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/filter-options": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get filter options
-         * @description Get available camera models and lenses for filter dropdowns
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            responses: {
-                /** @description Filter options retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["OptionsResponseDTO"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/folders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List folder summaries
-         * @description List immediate child folders of a repository-relative path, with recursive asset counts and covers, for the Folders collection view
-         */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Optional repository UUID filter */
-                    repository_id?: string;
-                    /** @description Repository-relative parent folder path (empty for root) */
-                    path?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Folder summaries retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FolderListResponseDTO"];
-                    };
-                };
-                /** @description Invalid request parameters */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/folders/summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get one folder summary
-         * @description Get recursive asset counts, date range, and cover for one repository-relative folder path, for the Folder detail header
-         */
-        get: {
-            parameters: {
-                query: {
-                    /** @description Repository UUID */
-                    repository_id: string;
-                    /** @description Repository-relative folder path (empty for root) */
-                    path?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Folder summary retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["FolderSummaryDTO"];
-                    };
-                };
-                /** @description Invalid request parameters */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/liked": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get liked assets
-         * @description Get all assets that have been liked/favorited
-         */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Number of assets to return */
-                    limit?: number;
-                    /** @description Number of assets to skip */
-                    offset?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            responses: {
-                /** @description Liked assets retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AssetListResponseDTO"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/list": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Query assets (unified endpoint)
-         * @description Unified endpoint for listing, filtering, and searching assets. Replaces separate /filter and /search endpoints.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Query parameters */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AssetQueryRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description Assets queried successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["QueryAssetsResponseDTO"];
-                    };
-                };
-                /** @description Invalid request parameters */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Image Semantic Analysis unavailable */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/map-points": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get photo map points
-         * @description Return lightweight paginated photo records containing only map-related fields (asset ID, filename, times, GPS lat/lon).
-         */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Page size (1-5000) */
-                    limit?: number;
-                    /** @description Page offset */
-                    offset?: number;
-                    /** @description Optional repository UUID filter */
-                    repository_id?: string;
-                    /** @description Viewport south latitude (-90 to 90) */
-                    south?: number;
-                    /** @description Viewport north latitude (-90 to 90) */
-                    north?: number;
-                    /** @description Viewport west longitude (-180 to 180) */
-                    west?: number;
-                    /** @description Viewport east longitude (-180 to 180) */
-                    east?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            responses: {
-                /** @description Map points retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AssetMapPointListResponseDTO"];
-                    };
-                };
-                /** @description Invalid request parameters */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/precheck": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Precheck uploads against existing content fingerprints
-         * @description Given client-computed BLAKE3 fingerprints, reports advisory candidates. Candidates must still be uploaded for server-side full-file verification.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Candidate files */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["UploadPrecheckRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["UploadPrecheckResponseDTO"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal Server Error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/rating/{rating}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get assets by rating
-         * @description Get assets with a specific rating (0-5)
-         */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Number of assets to return */
-                    limit?: number;
-                    /** @description Number of assets to skip */
-                    offset?: number;
-                };
-                header?: never;
-                path: {
-                    /** @description Rating (0-5) */
-                    rating: number;
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            responses: {
-                /** @description Assets retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AssetListResponseDTO"];
-                    };
-                };
-                /** @description Bad request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Search assets
-         * @description Search assets with optional top results enhancement, filename fallback, or visual similarity to a catalog asset.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Search parameters */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["SearchAssetsRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description Assets searched successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["SearchAssetsResponseDTO"];
-                    };
-                };
-                /** @description Invalid request parameters */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Query asset not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Query asset has no Image Semantic Analysis embedding */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Image Semantic Analysis unavailable */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/search/by-image": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Search assets by image
-         * @description Embed an uploaded image with Image Semantic Analysis and return visually similar catalog media. The original is reduced to an in-memory medium thumbnail, then discarded; it is not stored. RAW uses the same OpenPhoto path as ingest. Maximum upload size is 256 MiB.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Query image | JSON AssetFilterDTO | Page size | Page offset | KNN cap, maximum 200 | Viewer timezone */
-            requestBody?: {
-                content: {
-                    "application/x-www-form-urlencoded": Record<string, never> | string | number;
-                    "multipart/form-data": Record<string, never>;
-                };
-            };
-            responses: {
-                /** @description Assets searched successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["SearchAssetsResponseDTO"];
-                    };
-                };
-                /** @description Invalid request parameters */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Image Semantic Analysis unavailable */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/tag-summaries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List tag summaries
-         * @description List manual and AI/system tags with usage counts and covers, for the Tags collection view
-         */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Optional repository UUID filter */
-                    repository_id?: string;
-                    /** @description Optional tag source filter (e.g. manual, zeroshot) */
-                    source?: string;
-                    /** @description Search query (substring match on tag name) */
-                    q?: string;
-                    /** @description Max results */
-                    limit?: number;
-                    /** @description Result offset */
-                    offset?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Tag summaries retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["TagSummaryListResponseDTO"];
-                    };
-                };
-                /** @description Invalid request parameters */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/timeline": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Query asset timeline buckets
-         * @description Returns monthly asset counts and browse-list offsets for the active filter, sort order, stack mode, and viewer timezone.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Timeline query parameters */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AssetTimelineRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description Timeline buckets retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AssetTimelineResponseDTO"];
-                    };
-                };
-                /** @description Invalid request parameters */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/types": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get supported asset types
-         * @description Retrieve a list of all supported asset types in the system.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            responses: {
-                /** @description Asset types retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AssetTypesResponseDTO"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -16637,6 +17245,42 @@ export interface components {
             files: number;
             renamed: components["schemas"]["AssetRestoredPathDTO"][];
         };
+        AssetListResponseDTO: {
+            assets: components["schemas"]["AssetDTO"][];
+            /**
+             * Format: int64
+             * @example 20
+             */
+            limit: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset: number;
+            /**
+             * Format: int64
+             * @example 150
+             */
+            total?: number;
+        };
+        AssetMapPointListResponseDTO: {
+            /**
+             * Format: int64
+             * @example 1000
+             */
+            limit: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset: number;
+            points: components["schemas"]["AssetDTO"][];
+            /**
+             * Format: int64
+             * @example 1500
+             */
+            total?: number;
+        };
         AssetOCRResultDTO: {
             /** Format: date-time */
             created_at?: string;
@@ -16706,6 +17350,50 @@ export interface components {
             /** Format: int64 */
             thumbnail_id: number;
         };
+        AssetTimelineBucketDTO: {
+            /**
+             * Format: int64
+             * @example 142
+             */
+            count: number;
+            /** @example 2025-11 */
+            month: string;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset: number;
+        };
+        AssetTimelineRequestDTO: {
+            filter?: components["schemas"]["AssetFilterDTO"];
+            /** @example sunset photo */
+            query?: string;
+            /**
+             * @example filename
+             * @enum {string}
+             */
+            search_type?: "filename" | "semantic";
+            /**
+             * @example date_captured
+             * @enum {string}
+             */
+            sort_by?: "recently_added" | "date_captured";
+            /**
+             * @example collapsed
+             * @enum {string}
+             */
+            stack_mode?: "collapsed" | "expanded";
+            /** @example America/New_York */
+            viewer_timezone?: string;
+        };
+        AssetTimelineResponseDTO: {
+            buckets: components["schemas"]["AssetTimelineBucketDTO"][];
+            /**
+             * Format: int64
+             * @example 1240
+             */
+            total_visible: number;
+        };
         AssetTrashHoldsDTO: {
             asset_ids: string[];
             /**
@@ -16713,6 +17401,9 @@ export interface components {
              * @example 3
              */
             count: number;
+        };
+        AssetTypesResponseDTO: {
+            types: ("PHOTO" | "VIDEO" | "AUDIO")[];
         };
         AuthResponseDTO: {
             bootstrap_admin?: boolean;
@@ -16747,6 +17438,21 @@ export interface components {
              * @example 14
              */
             keep_last: number;
+        };
+        BatchUploadResponseDTO: {
+            results: components["schemas"]["BatchUploadResultDTO"][];
+        };
+        BatchUploadResultDTO: {
+            content_hash: string;
+            file_name?: string;
+            message?: string;
+            problem?: components["schemas"]["ProblemReference"];
+            receipt_id?: string;
+            session_id?: string;
+            /** Format: int64 */
+            size?: number;
+            status?: string;
+            success: boolean;
         };
         BrowserCapabilitiesDTO: {
             /** @example http://192.168.1.20:6680 */
@@ -16834,6 +17540,17 @@ export interface components {
             source_ref?: string;
             title: string;
         };
+        CreateUploadSessionRequestDTO: {
+            client_fingerprint?: string;
+            content_type?: string;
+            filename: string;
+            repository_id?: string;
+            session_id?: string;
+            /** Format: int64 */
+            total_chunks: number;
+            /** Format: int64 */
+            total_size: number;
+        };
         DetectDuplicatesRequestDTO: {
             /**
              * Format: uuid
@@ -16875,6 +17592,9 @@ export interface components {
         };
         DisableTOTPRequestDTO: {
             security_token: string;
+        };
+        DownloadAssetsRequestDTO: {
+            asset_ids: string[];
         };
         DuplicateAssetDTO: {
             asset: components["schemas"]["AssetDTO"];
@@ -17018,6 +17738,28 @@ export interface components {
             noise_faces: number;
             repository_id?: string;
         };
+        FeaturedAssetsResponseDTO: {
+            assets: components["schemas"]["AssetDTO"][];
+            /**
+             * Format: int64
+             * @example 240
+             */
+            candidate_count: number;
+            /**
+             * Format: int64
+             * @example 8
+             */
+            count: number;
+            /**
+             * Format: date-time
+             * @example 2026-02-10T12:00:00Z
+             */
+            generated_at_time: string;
+            /** @example 2026-02-10 */
+            seed: string;
+            /** @example weighted_aes_v1 */
+            strategy: string;
+        };
         FocalLengthBucket: {
             /** Format: int64 */
             count: number;
@@ -17028,6 +17770,51 @@ export interface components {
             data: components["schemas"]["FocalLengthBucket"][];
             /** Format: int64 */
             total: number;
+        };
+        FolderListResponseDTO: {
+            folders: components["schemas"]["FolderSummaryDTO"][];
+            parent_path: string;
+        };
+        FolderSummaryDTO: {
+            /**
+             * Format: int64
+             * @example 128
+             */
+            asset_count: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            audio_count: number;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            cover_asset_id?: string;
+            /** Format: date-time */
+            date_end?: string;
+            /** Format: date-time */
+            date_start?: string;
+            /**
+             * Format: int64
+             * @example 3
+             */
+            depth: number;
+            /** @example 05 */
+            display_name: string;
+            /** @example inbox/2026/05 */
+            folder_path: string;
+            /**
+             * Format: int64
+             * @example 110
+             */
+            photo_count: number;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id: string;
+            /** @example Primary Repository */
+            repository_name: string;
+            /**
+             * Format: int64
+             * @example 18
+             */
+            video_count: number;
         };
         GeocodingSettingsDTO: {
             /** @example en */
@@ -17780,6 +18567,10 @@ export interface components {
             /** Format: int64 */
             track_total?: number;
         };
+        OptionsResponseDTO: {
+            camera_models: string[];
+            lenses: string[];
+        };
         PasskeyCredentialSummaryDTO: {
             /** Format: date-time */
             created_at: string;
@@ -17933,6 +18724,18 @@ export interface components {
         ProbeResponse: {
             /** @example ok */
             status: string;
+        };
+        ProgressSummaryDTO: {
+            /** Format: int64 */
+            active_sessions: number;
+            /** Format: int64 */
+            completed_files: number;
+            /** Format: int64 */
+            failed_sessions: number;
+            /** Format: double */
+            overall_progress: number;
+            /** Format: int64 */
+            total_sessions: number;
         };
         PublicAssetDTO: {
             asset_id: string;
@@ -18140,6 +18943,24 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
             security_token: string;
+        };
+        SessionProgressDTO: {
+            /** Format: int64 */
+            bytes_done: number;
+            /** Format: int64 */
+            bytes_total: number;
+            completed_chunks: number[];
+            filename: string;
+            /** Format: date-time */
+            last_activity: string;
+            /** Format: double */
+            progress: number;
+            /** Format: int64 */
+            received_chunks: number;
+            session_id: string;
+            status: string;
+            /** Format: int64 */
+            total_chunks: number;
         };
         SetPersonCoverRequestDTO: {
             /**
@@ -18688,6 +19509,29 @@ export interface components {
         TagListResponseDTO: {
             tags: components["schemas"]["TagDTO"][];
         };
+        TagSummaryDTO: {
+            /**
+             * Format: int64
+             * @example 37
+             */
+            asset_count: number;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            cover_asset_id?: string;
+            /** Format: date-time */
+            last_used_at?: string;
+            /** @example manual */
+            source?: string;
+            /**
+             * Format: int32
+             * @example 42
+             */
+            tag_id: number;
+            /** @example document */
+            tag_name: string;
+        };
+        TagSummaryListResponseDTO: {
+            tags: components["schemas"]["TagSummaryDTO"][];
+        };
         TimeBucket: {
             /** Format: int64 */
             count: number;
@@ -18797,6 +19641,106 @@ export interface components {
             llm?: components["schemas"]["UpdateLLMSettingsDTO"];
             ml?: components["schemas"]["UpdateMLSettingsDTO"];
         };
+        UploadConfigResponseDTO: {
+            /** Format: int64 */
+            chunk_size: number;
+            /** Format: int64 */
+            max_concurrent: number;
+            /** Format: int64 */
+            max_in_flight_requests: number;
+            /** Format: int64 */
+            memory_buffer: number;
+            /** Format: int64 */
+            merge_concurrency: number;
+        };
+        UploadOperationStatusDTO: {
+            /** @example photo.jpg */
+            file_name: string;
+            problem?: components["schemas"]["ProblemReference"];
+            /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
+            receipt_id: string;
+            /** @example completed */
+            status: string;
+            /** @example true */
+            success: boolean;
+            /** @example true */
+            terminal: boolean;
+        };
+        UploadOperationStatusResponseDTO: {
+            operations: components["schemas"]["UploadOperationStatusDTO"][];
+        };
+        UploadPrecheckFileDTO: {
+            /** @example blake3-size-first-last-1m-v1 */
+            fingerprint_version?: string;
+            /** @example abcd1234567890 */
+            hash: string;
+            /** @example true */
+            is_quick?: boolean;
+            /**
+             * Format: int64
+             * @example 1048576
+             */
+            size: number;
+        };
+        UploadPrecheckRequestDTO: {
+            files: components["schemas"]["UploadPrecheckFileDTO"][];
+            /**
+             * @description Target Repository ID; the primary Repository when empty
+             * @example 550e8400-e29b-41d4-a716-446655440000
+             */
+            repository_id?: string;
+        };
+        UploadPrecheckResponseDTO: {
+            /**
+             * Format: int64
+             * @example 3
+             */
+            duplicate_count: number;
+            results: components["schemas"]["UploadPrecheckResultDTO"][];
+        };
+        UploadPrecheckResultDTO: {
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            asset_id?: string;
+            /** @example true */
+            candidate: boolean;
+            /** @example true */
+            duplicate: boolean;
+            /** @example photo.jpg */
+            file_name?: string;
+            /** @example abcd1234567890 */
+            hash: string;
+        };
+        UploadProgressResponseDTO: {
+            sessions: components["schemas"]["SessionProgressDTO"][];
+            summary: components["schemas"]["ProgressSummaryDTO"];
+        };
+        UploadResponseDTO: {
+            /** @example abcd1234567890 */
+            content_hash: string;
+            /** @example photo.jpg */
+            file_name: string;
+            /** @example File received and queued for processing */
+            message: string;
+            /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
+            receipt_id: string;
+            /**
+             * Format: int64
+             * @example 1048576
+             */
+            size: number;
+            /** @example processing */
+            status: string;
+        };
+        UploadSessionResponseDTO: {
+            /** Format: int64 */
+            bytes_received: number;
+            receipt_id?: string;
+            received_chunks: number[];
+            session_id: string;
+            status: string;
+            /** Format: int64 */
+            total_chunks: number;
+        };
         UserDTO: {
             avatar_asset_id?: string;
             /** Format: date-time */
@@ -18860,8 +19804,6 @@ export interface components {
             status?: string;
             tool_name?: string;
         };
-        /** @enum {string} */
-        AssetType: "PHOTO" | "VIDEO" | "AUDIO";
         AudioSpecificMetadata: {
             /** @example Album Title */
             album?: string;
@@ -19215,38 +20157,6 @@ export interface components {
              */
             types?: string[];
         };
-        AssetListResponseDTO: {
-            assets?: components["schemas"]["AssetDTO"][];
-            /** @example 20 */
-            limit?: number;
-            /** @example 0 */
-            offset?: number;
-            /** @example 150 */
-            total?: number;
-        };
-        AssetMapPointDTO: {
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            asset_id?: string;
-            /** @example 37.7749 */
-            gps_latitude?: number;
-            /** @example -122.4194 */
-            gps_longitude?: number;
-            /** @example IMG_1234.HEIC */
-            original_filename?: string;
-            /** @example 2026-02-09T08:30:00Z */
-            taken_time?: string;
-            /** @example 2026-02-10T12:00:00Z */
-            upload_time?: string;
-        };
-        AssetMapPointListResponseDTO: {
-            /** @example 1000 */
-            limit?: number;
-            /** @example 0 */
-            offset?: number;
-            points?: components["schemas"]["AssetMapPointDTO"][];
-            /** @example 1500 */
-            total?: number;
-        };
         AssetQueryRequestDTO: {
             filter?: components["schemas"]["AssetFilterDTO"];
             pagination?: components["schemas"]["PaginationDTO"];
@@ -19277,44 +20187,6 @@ export interface components {
              */
             state: "processing" | "completed" | "failed";
         };
-        AssetTimelineBucketDTO: {
-            /** @example 142 */
-            count?: number;
-            /** @example 2025-11 */
-            month?: string;
-            /** @example 0 */
-            offset?: number;
-        };
-        AssetTimelineRequestDTO: {
-            filter?: components["schemas"]["AssetFilterDTO"];
-            /** @example sunset photo */
-            query?: string;
-            /**
-             * @example filename
-             * @enum {string}
-             */
-            search_type?: "filename" | "semantic";
-            /**
-             * @example date_captured
-             * @enum {string}
-             */
-            sort_by?: "recently_added" | "date_captured";
-            /**
-             * @example collapsed
-             * @enum {string}
-             */
-            stack_mode?: "collapsed" | "expanded";
-            /** @example America/New_York */
-            viewer_timezone?: string;
-        };
-        AssetTimelineResponseDTO: {
-            buckets?: components["schemas"]["AssetTimelineBucketDTO"][];
-            /** @example 1240 */
-            total_visible?: number;
-        };
-        AssetTypesResponseDTO: {
-            types?: components["schemas"]["AssetType"][];
-        };
         BackupEntryDTO: {
             /** @example 1.2.3 */
             app_version?: string;
@@ -19329,20 +20201,6 @@ export interface components {
         };
         BackupListDTO: {
             backups?: components["schemas"]["BackupEntryDTO"][];
-        };
-        BatchUploadResponseDTO: {
-            results?: components["schemas"]["BatchUploadResultDTO"][];
-        };
-        BatchUploadResultDTO: {
-            content_hash?: string;
-            file_name?: string;
-            message?: string;
-            problem?: components["schemas"]["ProblemReference"];
-            receipt_id?: string;
-            session_id?: string;
-            size?: number;
-            status?: string;
-            success?: boolean;
         };
         BindRepositoryCloudSourceRequest: {
             credential_id: string;
@@ -19620,15 +20478,6 @@ export interface components {
             /** Format: int64 */
             view_count: number;
         };
-        CreateUploadSessionRequestDTO: {
-            client_fingerprint?: string;
-            content_type?: string;
-            filename: string;
-            repository_id?: string;
-            session_id?: string;
-            total_chunks: number;
-            total_size: number;
-        };
         DateRangeDTO: {
             /** Format: date-time */
             from?: string;
@@ -19639,15 +20488,6 @@ export interface components {
             /** @example true */
             files_preserved?: boolean;
             operation?: components["schemas"]["LifecycleReceiptDTO"];
-        };
-        DownloadAssetsRequestDTO: {
-            /**
-             * @example [
-             *       "550e8400-e29b-41d4-a716-446655440000",
-             *       "550e8400-e29b-41d4-a716-446655440001"
-             *     ]
-             */
-            asset_ids: string[];
         };
         EventAddMembersRequestDTO: {
             asset_ids: string[];
@@ -19757,19 +20597,6 @@ export interface components {
             timezone?: string;
             title_override?: string;
         };
-        FeaturedAssetsResponseDTO: {
-            assets?: components["schemas"]["AssetDTO"][];
-            /** @example 240 */
-            candidate_count?: number;
-            /** @example 8 */
-            count?: number;
-            /** @example 2026-02-10T12:00:00Z */
-            generated_at_time?: string;
-            /** @example 2026-02-10 */
-            seed?: string;
-            /** @example weighted_aes_v1 */
-            strategy?: string;
-        };
         FilenameFilterDTO: {
             /**
              * @example starts_with
@@ -19778,34 +20605,6 @@ export interface components {
             operator?: "contains" | "matches" | "starts_with" | "ends_with";
             /** @example IMG_ */
             value?: string;
-        };
-        FolderListResponseDTO: {
-            folders?: components["schemas"]["FolderSummaryDTO"][];
-            parent_path?: string;
-        };
-        FolderSummaryDTO: {
-            /** @example 128 */
-            asset_count?: number;
-            /** @example 0 */
-            audio_count?: number;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            cover_asset_id?: string;
-            date_end?: string;
-            date_start?: string;
-            /** @example 3 */
-            depth?: number;
-            /** @example 05 */
-            display_name?: string;
-            /** @example inbox/2026/05 */
-            folder_path?: string;
-            /** @example 110 */
-            photo_count?: number;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
-            /** @example Primary Repository */
-            repository_name?: string;
-            /** @example 18 */
-            video_count?: number;
         };
         HostActionConflictDTO: {
             /**
@@ -20076,10 +20875,6 @@ export interface components {
             /** @example com */
             value?: string;
         };
-        OptionsResponseDTO: {
-            camera_models?: string[];
-            lenses?: string[];
-        };
         PaginationDTO: {
             /**
              * Format: int64
@@ -20091,13 +20886,6 @@ export interface components {
              * @example 0
              */
             offset?: number;
-        };
-        ProgressSummaryDTO: {
-            active_sessions?: number;
-            completed_files?: number;
-            failed_sessions?: number;
-            overall_progress?: number;
-            total_sessions?: number;
         };
         QueryAssetsResponseDTO: {
             items?: components["schemas"]["BrowseItemDTO"][];
@@ -20464,7 +21252,7 @@ export interface components {
              */
             enhancement_mode?: "auto" | "off" | "only";
             filter?: components["schemas"]["AssetFilterDTO"];
-            pagination?: components["schemas"]["PaginationDTO"];
+            pagination: components["schemas"]["PaginationDTO"];
             /** @example red bird on branch */
             query?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
@@ -20474,50 +21262,75 @@ export interface components {
              * @enum {string}
              */
             sort_by?: "recently_added" | "date_captured";
-            /** @example 200 */
+            /**
+             * Format: int64
+             * @example 200
+             */
             top_results_limit?: number;
             /** @example America/New_York */
             viewer_timezone?: string;
         };
         SearchAssetsResponseDTO: {
-            /** @example 20 */
-            limit?: number;
-            /** @example 0 */
-            offset?: number;
+            /**
+             * Format: int64
+             * @example 20
+             */
+            limit: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset: number;
             result_items?: components["schemas"]["BrowseItemDTO"][];
-            /** @example 150 */
+            /**
+             * Format: int64
+             * @example 150
+             */
             results_total_media_items?: number;
-            /** @example 120 */
+            /**
+             * Format: int64
+             * @example 120
+             */
             results_total_visible?: number;
             top_items?: components["schemas"]["BrowseItemDTO"][];
-            top_results_meta?: components["schemas"]["SearchTopResultsMetaDTO"];
+            top_results_meta: components["schemas"]["SearchTopResultsMetaDTO"];
         };
         SearchDebugContributionDTO: {
-            rank?: number;
-            raw_score?: number;
-            rrf_score?: number;
-            weight?: number;
+            /** Format: int64 */
+            rank: number;
+            /** Format: double */
+            raw_score: number;
+            /** Format: double */
+            rrf_score: number;
+            /** Format: double */
+            weight: number;
         };
         SearchDebugItemDTO: {
-            asset_id?: string;
-            contributions?: {
+            asset_id: string;
+            contributions: {
                 [key: string]: components["schemas"]["SearchDebugContributionDTO"];
             };
-            score?: number;
+            /** Format: double */
+            score: number;
         };
         SearchSourceMetaDTO: {
-            candidate_count?: number;
-            duration_ms?: number;
+            /** Format: int64 */
+            candidate_count: number;
+            /** Format: int64 */
+            duration_ms: number;
             error?: string;
-            type?: string;
-            weight?: number;
+            type: string;
+            /** Format: double */
+            weight: number;
         };
         SearchTopResultsMetaDTO: {
+            /** Format: int64 */
             candidate_count?: number;
+            /** Format: int64 */
             candidate_pool_size?: number;
             debug?: components["schemas"]["SearchDebugItemDTO"][];
-            degraded?: boolean;
-            enabled?: boolean;
+            degraded: boolean;
+            enabled: boolean;
             /** @example runtime_unavailable */
             reason?: string;
             /**
@@ -20527,20 +21340,8 @@ export interface components {
              *       "place"
              *     ]
              */
-            source_types?: string[];
+            source_types: string[];
             sources?: components["schemas"]["SearchSourceMetaDTO"][];
-        };
-        SessionProgressDTO: {
-            bytes_done?: number;
-            bytes_total?: number;
-            completed_chunks?: number[];
-            filename?: string;
-            last_activity?: string;
-            progress?: number;
-            received_chunks?: number;
-            session_id?: string;
-            status?: string;
-            total_chunks?: number;
         };
         SetupPrimaryRecoveryDTO: {
             /**
@@ -20914,22 +21715,6 @@ export interface components {
             repositories?: components["schemas"]["StorageRepositoryViewDTO"][];
             storage_locations?: components["schemas"]["StorageLocationViewDTO"][];
         };
-        TagSummaryDTO: {
-            /** @example 37 */
-            asset_count?: number;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            cover_asset_id?: string;
-            last_used_at?: string;
-            /** @example manual */
-            source?: string;
-            /** @example 42 */
-            tag_id?: number;
-            /** @example document */
-            tag_name?: string;
-        };
-        TagSummaryListResponseDTO: {
-            tags?: components["schemas"]["TagSummaryDTO"][];
-        };
         UpdateAgentPinLayoutRequest: {
             layouts: components["schemas"]["AgentPinLayoutItemDTO"][];
         };
@@ -20938,91 +21723,6 @@ export interface components {
             title?: string;
             /** @example number_card */
             widget?: string;
-        };
-        UploadConfigResponseDTO: {
-            chunk_size?: number;
-            max_concurrent?: number;
-            max_in_flight_requests?: number;
-            memory_buffer?: number;
-            merge_concurrency?: number;
-        };
-        UploadOperationStatusDTO: {
-            /** @example photo.jpg */
-            file_name?: string;
-            problem?: components["schemas"]["ProblemReference"];
-            /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
-            receipt_id?: string;
-            /** @example completed */
-            status?: string;
-            /** @example true */
-            success?: boolean;
-            /** @example true */
-            terminal?: boolean;
-        };
-        UploadOperationStatusResponseDTO: {
-            operations?: components["schemas"]["UploadOperationStatusDTO"][];
-        };
-        UploadPrecheckFileDTO: {
-            /** @example blake3-size-first-last-1m-v1 */
-            fingerprint_version?: string;
-            /** @example abcd1234567890 */
-            hash: string;
-            /** @example true */
-            is_quick?: boolean;
-            /** @example 1048576 */
-            size: number;
-        };
-        UploadPrecheckRequestDTO: {
-            files: components["schemas"]["UploadPrecheckFileDTO"][];
-            /**
-             * @description RepositoryID is optional; the primary repository is used when it is empty,
-             *     mirroring the upload endpoints.
-             * @example 550e8400-e29b-41d4-a716-446655440000
-             */
-            repository_id?: string;
-        };
-        UploadPrecheckResponseDTO: {
-            /** @example 3 */
-            duplicate_count?: number;
-            results?: components["schemas"]["UploadPrecheckResultDTO"][];
-        };
-        UploadPrecheckResultDTO: {
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            asset_id?: string;
-            /** @example true */
-            candidate?: boolean;
-            /** @example true */
-            duplicate?: boolean;
-            /** @example photo.jpg */
-            file_name?: string;
-            /** @example abcd1234567890 */
-            hash?: string;
-        };
-        UploadProgressResponseDTO: {
-            sessions?: components["schemas"]["SessionProgressDTO"][];
-            summary?: components["schemas"]["ProgressSummaryDTO"];
-        };
-        UploadResponseDTO: {
-            /** @example abcd1234567890 */
-            content_hash?: string;
-            /** @example photo.jpg */
-            file_name?: string;
-            /** @example File received and queued for processing */
-            message?: string;
-            /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
-            receipt_id?: string;
-            /** @example 1048576 */
-            size?: number;
-            /** @example processing */
-            status?: string;
-        };
-        UploadSessionResponseDTO: {
-            bytes_received?: number;
-            receipt_id?: string;
-            received_chunks?: number[];
-            session_id?: string;
-            status?: string;
-            total_chunks?: number;
         };
         VerifyCloudAuthChallengeRequest: {
             inputs: {

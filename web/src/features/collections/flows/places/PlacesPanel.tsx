@@ -6,7 +6,6 @@ import { DefinitionList } from "@/components/ledger";
 import { SidePanel } from "@/components/page";
 import { AssetPreviewGrid } from "@/features/assets";
 import type { MapPhotoPoint, MapSelection } from "@/features/assets/map";
-import type { Asset } from "@/lib/assets/types";
 import { useI18n } from "@/lib/i18n.tsx";
 
 export interface PlacesPanelProps {
@@ -27,27 +26,6 @@ export interface PlacesPanelProps {
   stacked: boolean;
 }
 
-// A map point carries only what the map needs; the preview grid reads the
-// identity, name, and times, so the facts a point lacks stay empty.
-const toAsset = (point: MapPhotoPoint): Asset => ({
-  asset_id: point.asset_id ?? "",
-  content_id: "",
-  original_filename: point.original_filename ?? "",
-  mime_type: "",
-  taken_time: point.taken_time,
-  upload_time: point.upload_time ?? "",
-  gps_latitude: point.gps_latitude,
-  gps_longitude: point.gps_longitude,
-  type: "PHOTO",
-  lifecycle_state: "active",
-  status: { state: "completed" },
-  owner_id: null,
-  width: null,
-  height: null,
-  duration: null,
-  specific_metadata: {},
-});
-
 /** The assets of the visible area, or of the selected cluster, docked beside the map. */
 export function PlacesPanel({
   points,
@@ -67,9 +45,7 @@ export function PlacesPanel({
 
   const assets = useMemo(() => {
     const wanted = selection ? new Set(selection.assetIds) : null;
-    return points
-      .filter((point) => !wanted || (point.asset_id && wanted.has(point.asset_id)))
-      .map(toAsset);
+    return points.filter((point) => !wanted || (point.asset_id && wanted.has(point.asset_id)));
   }, [points, selection]);
 
   const collectionStatus =

@@ -6,159 +6,11 @@ import (
 	"reflect"
 	"time"
 
-	"server/internal/api/problem"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 
 	"github.com/danielgtaylor/huma/v2"
 )
-
-// UploadAssetRequestDTO represents the request structure for asset upload
-type UploadAssetRequestDTO struct {
-	RepositoryID string `form:"repository_id" binding:"omitempty,uuid" example:"550e8400-e29b-41d4-a716-446655440000"`
-}
-
-// BatchUploadRequestDTO represents the request structure for batch upload
-type BatchUploadRequestDTO struct {
-	RepositoryID string `form:"repository_id" binding:"omitempty,uuid" example:"550e8400-e29b-41d4-a716-446655440000"`
-}
-
-// UploadResponseDTO represents the response structure for file upload
-type UploadResponseDTO struct {
-	ReceiptID   string `json:"receipt_id" example:"21a0a629-7329-4623-9f0c-a53b99878edc"`
-	Status      string `json:"status" example:"processing"`
-	FileName    string `json:"file_name" example:"photo.jpg"`
-	Size        int64  `json:"size" example:"1048576"`
-	ContentHash string `json:"content_hash" example:"abcd1234567890"`
-	Message     string `json:"message" example:"File received and queued for processing"`
-}
-
-// BatchUploadResponseDTO represents the response structure for batch upload
-type BatchUploadResponseDTO struct {
-	Results []BatchUploadResultDTO `json:"results"`
-}
-
-// BatchUploadResultDTO represents a single result in a batch upload
-type BatchUploadResultDTO struct {
-	Success     bool               `json:"success"`
-	SessionID   string             `json:"session_id,omitempty"`
-	FileName    string             `json:"file_name,omitempty"`
-	ContentHash string             `json:"content_hash"`
-	ReceiptID   *string            `json:"receipt_id,omitempty"`
-	Status      *string            `json:"status,omitempty"`
-	Size        *int64             `json:"size,omitempty"`
-	Message     *string            `json:"message,omitempty"`
-	Problem     *problem.Reference `json:"problem,omitempty"`
-}
-
-// UploadPrecheckFileDTO is one candidate file in an upload precheck request.
-// Hash is the client-computed BLAKE3 fingerprint, which for files over 100 MiB
-// is the quick hash (little-endian size plus the first and last 1 MiB chunk).
-// Size is matched alongside the hash so a quick-hash fingerprint cannot alias a
-// file of a different length.
-type UploadPrecheckFileDTO struct {
-	Hash               string  `json:"hash" binding:"required" example:"abcd1234567890"`
-	Size               int64   `json:"size" binding:"required" example:"1048576"`
-	IsQuick            bool    `json:"is_quick" example:"true"`
-	FingerprintVersion *string `json:"fingerprint_version,omitempty" example:"blake3-size-first-last-1m-v1"`
-}
-
-// UploadPrecheckRequestDTO is the body for POST /assets/precheck.
-type UploadPrecheckRequestDTO struct {
-	// RepositoryID is optional; the primary repository is used when it is empty,
-	// mirroring the upload endpoints.
-	RepositoryID string                  `json:"repository_id,omitempty" binding:"omitempty,uuid" example:"550e8400-e29b-41d4-a716-446655440000"`
-	Files        []UploadPrecheckFileDTO `json:"files" binding:"required,min=1,dive"`
-}
-
-// UploadPrecheckResultDTO reports possible existing content. Candidate is only
-// a preflight hint; Duplicate remains false until server-side full-file
-// verification and must never cause the client to skip transport.
-type UploadPrecheckResultDTO struct {
-	Hash      string  `json:"hash" example:"abcd1234567890"`
-	Duplicate bool    `json:"duplicate" example:"true"`
-	Candidate bool    `json:"candidate" example:"true"`
-	AssetID   *string `json:"asset_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
-	FileName  *string `json:"file_name,omitempty" example:"photo.jpg"`
-}
-
-// UploadPrecheckResponseDTO is the response for POST /assets/precheck.
-type UploadPrecheckResponseDTO struct {
-	Results        []UploadPrecheckResultDTO `json:"results"`
-	DuplicateCount int                       `json:"duplicate_count" example:"3"`
-}
-
-// UploadConfigResponseDTO represents the response structure for upload configuration
-type UploadConfigResponseDTO struct {
-	ChunkSize           int64 `json:"chunk_size"`
-	MaxConcurrent       int   `json:"max_concurrent"`
-	MemoryBuffer        int64 `json:"memory_buffer"`
-	MergeConcurrency    int   `json:"merge_concurrency"`
-	MaxInFlightRequests int   `json:"max_in_flight_requests"`
-}
-
-type CreateUploadSessionRequestDTO struct {
-	SessionID         string `json:"session_id,omitempty" binding:"omitempty,uuid"`
-	Filename          string `json:"filename" binding:"required"`
-	TotalSize         int64  `json:"total_size" binding:"required,gte=1"`
-	TotalChunks       int    `json:"total_chunks" binding:"required,gte=1"`
-	ContentType       string `json:"content_type,omitempty"`
-	RepositoryID      string `json:"repository_id,omitempty" binding:"omitempty,uuid"`
-	ClientFingerprint string `json:"client_fingerprint,omitempty"`
-}
-
-type UploadSessionResponseDTO struct {
-	SessionID      string  `json:"session_id"`
-	Status         string  `json:"status"`
-	TotalChunks    int     `json:"total_chunks"`
-	ReceivedChunks []int   `json:"received_chunks"`
-	BytesReceived  int64   `json:"bytes_received"`
-	ReceiptID      *string `json:"receipt_id,omitempty"`
-}
-
-// SessionProgressDTO represents progress information for an upload session
-type SessionProgressDTO struct {
-	SessionID       string    `json:"session_id"`
-	Filename        string    `json:"filename"`
-	Status          string    `json:"status"`
-	Progress        float64   `json:"progress"`
-	Received        int       `json:"received_chunks"`
-	Total           int       `json:"total_chunks"`
-	BytesDone       int64     `json:"bytes_done"`
-	BytesTotal      int64     `json:"bytes_total"`
-	LastActivity    time.Time `json:"last_activity"`
-	CompletedChunks []int     `json:"completed_chunks"`
-}
-
-// ProgressSummaryDTO represents summary information for all upload sessions
-type ProgressSummaryDTO struct {
-	TotalSessions   int     `json:"total_sessions"`
-	ActiveSessions  int     `json:"active_sessions"`
-	CompletedFiles  int     `json:"completed_files"`
-	FailedSessions  int     `json:"failed_sessions"`
-	OverallProgress float64 `json:"overall_progress"`
-}
-
-// UploadProgressResponseDTO represents the response structure for upload progress
-type UploadProgressResponseDTO struct {
-	Sessions []SessionProgressDTO `json:"sessions"`
-	Summary  ProgressSummaryDTO   `json:"summary"`
-}
-
-// UploadOperationStatusDTO reports catalog-owned ingest receipt state. It is
-// independent of the disposable queue database.
-type UploadOperationStatusDTO struct {
-	ReceiptID string             `json:"receipt_id" example:"21a0a629-7329-4623-9f0c-a53b99878edc"`
-	FileName  string             `json:"file_name" example:"photo.jpg"`
-	Status    string             `json:"status" example:"completed"`
-	Terminal  bool               `json:"terminal" example:"true"`
-	Success   bool               `json:"success" example:"true"`
-	Problem   *problem.Reference `json:"problem,omitempty"`
-}
-
-type UploadOperationStatusResponseDTO struct {
-	Operations []UploadOperationStatusDTO `json:"operations"`
-}
 
 // AssetDTO represents an asset
 type AssetDTO struct {
@@ -303,48 +155,6 @@ func ToAssetDTO(a repo.Asset) AssetDTO {
 	}
 }
 
-// TagSummaryDTO summarizes one tag's usage across the caller's accessible
-// asset set. Distinct (tag_id, source) pairs are reported separately since a
-// tag name can carry both manual and AI/system assignments.
-type TagSummaryDTO struct {
-	TagID        int32      `json:"tag_id" example:"42"`
-	TagName      string     `json:"tag_name" example:"document"`
-	Source       string     `json:"source,omitempty" example:"manual"`
-	AssetCount   int64      `json:"asset_count" example:"37"`
-	CoverAssetID *string    `json:"cover_asset_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
-	LastUsedAt   *time.Time `json:"last_used_at,omitempty"`
-}
-
-// TagSummaryListResponseDTO is a browsable, count/cover-enriched tag list,
-// distinct from the autocomplete-oriented TagListResponseDTO.
-type TagSummaryListResponseDTO struct {
-	Tags []TagSummaryDTO `json:"tags"`
-}
-
-// FolderSummaryDTO summarizes assets grouped under one immediate child
-// folder of the requested parent path. FolderPath and DisplayName are
-// repository-relative; absolute host paths are never exposed here.
-type FolderSummaryDTO struct {
-	RepositoryID   string     `json:"repository_id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	RepositoryName string     `json:"repository_name" example:"Primary Repository"`
-	FolderPath     string     `json:"folder_path" example:"inbox/2026/05"`
-	DisplayName    string     `json:"display_name" example:"05"`
-	Depth          int        `json:"depth" example:"3"`
-	AssetCount     int64      `json:"asset_count" example:"128"`
-	PhotoCount     int64      `json:"photo_count" example:"110"`
-	VideoCount     int64      `json:"video_count" example:"18"`
-	AudioCount     int64      `json:"audio_count" example:"0"`
-	DateStart      *time.Time `json:"date_start,omitempty"`
-	DateEnd        *time.Time `json:"date_end,omitempty"`
-	CoverAssetID   *string    `json:"cover_asset_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
-}
-
-// FolderListResponseDTO is a browsable folder listing scoped to one parent path.
-type FolderListResponseDTO struct {
-	Folders    []FolderSummaryDTO `json:"folders"`
-	ParentPath string             `json:"parent_path"`
-}
-
 func unmarshalJSONColumn(value any, target any) bool {
 	var raw []byte
 	switch typed := value.(type) {
@@ -360,14 +170,6 @@ func unmarshalJSONColumn(value any, target any) bool {
 		return false
 	}
 	return len(raw) > 0 && json.Unmarshal(raw, target) == nil
-}
-
-// AssetListResponseDTO represents the response structure for asset listing
-type AssetListResponseDTO struct {
-	Assets []AssetDTO `json:"assets"`
-	Total  *int       `json:"total,omitempty" example:"150"`
-	Limit  int        `json:"limit" example:"20"`
-	Offset int        `json:"offset" example:"0"`
 }
 
 type QueryAssetsResponseDTO struct {
@@ -391,47 +193,9 @@ type SearchAssetsResponseDTO struct {
 	Offset                 int                     `json:"offset" example:"0"`
 }
 
-// DownloadAssetsRequestDTO represents a bulk original-file download request.
-type DownloadAssetsRequestDTO struct {
-	AssetIDs []string `json:"asset_ids" binding:"required" example:"550e8400-e29b-41d4-a716-446655440000,550e8400-e29b-41d4-a716-446655440001"`
-}
-
-// FeaturedAssetsResponseDTO represents curated featured photos for home/gallery use.
-type FeaturedAssetsResponseDTO struct {
-	Assets          []AssetDTO `json:"assets"`
-	Count           int        `json:"count" example:"8"`
-	CandidateCount  int        `json:"candidate_count" example:"240"`
-	Seed            string     `json:"seed" example:"2026-02-10"`
-	Strategy        string     `json:"strategy" example:"weighted_aes_v1"`
-	GeneratedAtTime time.Time  `json:"generated_at_time" example:"2026-02-10T12:00:00Z"`
-}
-
-// AssetMapPointDTO represents a lightweight map point for photo location rendering.
-type AssetMapPointDTO struct {
-	AssetID          string     `json:"asset_id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	OriginalFilename string     `json:"original_filename" example:"IMG_1234.HEIC"`
-	UploadTime       time.Time  `json:"upload_time" example:"2026-02-10T12:00:00Z"`
-	TakenTime        *time.Time `json:"taken_time,omitempty" example:"2026-02-09T08:30:00Z"`
-	GPSLatitude      float64    `json:"gps_latitude" example:"37.7749"`
-	GPSLongitude     float64    `json:"gps_longitude" example:"-122.4194"`
-}
-
-// AssetMapPointListResponseDTO represents paginated lightweight photo map points.
-type AssetMapPointListResponseDTO struct {
-	Points []AssetMapPointDTO `json:"points"`
-	Total  *int               `json:"total,omitempty" example:"1500"`
-	Limit  int                `json:"limit" example:"1000"`
-	Offset int                `json:"offset" example:"0"`
-}
-
 // MessageResponseDTO represents a simple message response
 type MessageResponseDTO struct {
 	Message string `json:"message" example:"Operation completed successfully"`
-}
-
-// AssetTypesResponseDTO represents the response structure for asset types
-type AssetTypesResponseDTO struct {
-	Types []dbtypes.AssetType `json:"types"`
 }
 
 // FilenameFilterDTO represents filename filtering options
@@ -578,13 +342,6 @@ type AssetFilterDTO struct {
 	FolderRecursive *bool `json:"folder_recursive,omitempty" example:"true"`
 }
 
-// FilterAssetsRequestDTO represents the request structure for filtering assets
-type FilterAssetsRequestDTO struct {
-	Filter AssetFilterDTO `json:"filter"`
-	Limit  int            `json:"limit" example:"20" minimum:"1" maximum:"100"`
-	Offset int            `json:"offset" example:"0" minimum:"0"`
-}
-
 // SearchAssetsRequestDTO represents the request structure for searching assets
 type SearchAssetsRequestDTO struct {
 	Query            string         `json:"query,omitempty" example:"red bird on branch"`
@@ -598,7 +355,7 @@ type SearchAssetsRequestDTO struct {
 	// StackMode is no longer part of the search contract: search results are
 	// always flat by media item. The field only remains bindable so handlers
 	// can reject requests that still send it.
-	StackMode string `json:"stack_mode,omitempty" swaggerignore:"true"`
+	StackMode string `json:"stack_mode,omitempty" swaggerignore:"true" hidden:"true"`
 	Debug     bool   `json:"debug,omitempty"`
 }
 
@@ -634,44 +391,6 @@ type SearchDebugItemDTO struct {
 	Contributions map[string]SearchDebugContributionDTO `json:"contributions"`
 }
 
-// OptionsResponseDTO represents the response for filter options
-type OptionsResponseDTO struct {
-	CameraModels []string `json:"camera_models"`
-	Lenses       []string `json:"lenses"`
-}
-
-// BulkLikeUpdateDTO represents the result of a bulk like/unlike operation
-// This DTO is returned by the bulk_like_assets tool and contains the summary
-// of the operation, including success/failure counts and affected asset IDs.
-type BulkLikeUpdateDTO struct {
-	// Total number of assets in the batch
-	Total int `json:"total" example:"100" minimum:"0"`
-
-	// Number of successfully updated assets
-	Success int `json:"success" example:"98" minimum:"0"`
-
-	// Number of failed updates
-	Failed int `json:"failed" example:"2" minimum:"0"`
-
-	// List of asset IDs that failed to update (only present when Failed > 0)
-	FailedAssetIDs []string `json:"failed_asset_ids,omitempty" example:"550e8400-e29b-41d4-a716-446655440000,660e8400-e29b-41d4-a716-446655440001"`
-
-	// The like status that was applied (true = liked, false = unliked)
-	Liked bool `json:"liked" example:"true"`
-
-	// Action performed: "like" or "unlike"
-	Action string `json:"action" example:"like" enums:"like,unlike" enum:"like,unlike"`
-
-	// Reference ID for this result (can be used in subsequent tool calls)
-	RefID string `json:"ref_id,omitempty" example:"ref_1234567890"`
-
-	// Human-readable description
-	Description string `json:"description" example:"Bulk like: 98/100 successful"`
-
-	// Timestamp when the operation completed
-	Timestamp string `json:"timestamp" example:"2026-01-18T19:34:00Z"`
-}
-
 // PaginationDTO represents pagination options for list queries
 type PaginationDTO struct {
 	Limit  int `json:"limit" required:"false" example:"20" minimum:"1" maximum:"100"`
@@ -688,30 +407,6 @@ type AssetQueryRequestDTO struct {
 	ViewerTimezone string         `json:"viewer_timezone,omitempty" example:"America/New_York"`
 	StackMode      string         `json:"stack_mode,omitempty" example:"collapsed" enums:"collapsed,expanded" enum:"collapsed,expanded"`
 	Pagination     PaginationDTO  `json:"pagination" required:"false"` // limit, offset; absent is the first page of 20
-}
-
-// AssetTimelineRequestDTO requests monthly timeline buckets and offsets for the
-// current browse filter, sort order, stack mode, and viewer timezone.
-type AssetTimelineRequestDTO struct {
-	Query          string         `json:"query,omitempty" example:"sunset photo"`
-	SearchType     string         `json:"search_type,omitempty" example:"filename" enums:"filename,semantic" enum:"filename,semantic"`
-	Filter         AssetFilterDTO `json:"filter,omitempty"`
-	SortBy         string         `json:"sort_by,omitempty" example:"date_captured" enums:"recently_added,date_captured" enum:"recently_added,date_captured"`
-	ViewerTimezone string         `json:"viewer_timezone,omitempty" example:"America/New_York"`
-	StackMode      string         `json:"stack_mode,omitempty" example:"collapsed" enums:"collapsed,expanded" enum:"collapsed,expanded"`
-}
-
-// AssetTimelineBucketDTO summarizes one calendar month in the browse timeline.
-type AssetTimelineBucketDTO struct {
-	Month  string `json:"month" example:"2025-11"`
-	Count  int    `json:"count" example:"142"`
-	Offset int    `json:"offset" example:"0"`
-}
-
-// AssetTimelineResponseDTO returns monthly timeline buckets ordered newest-first.
-type AssetTimelineResponseDTO struct {
-	Buckets      []AssetTimelineBucketDTO `json:"buckets"`
-	TotalVisible int                      `json:"total_visible" example:"1240"`
 }
 
 // MediaCompositionDTO summarizes a media item's component files for badges.

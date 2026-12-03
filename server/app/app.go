@@ -20,6 +20,8 @@ import (
 	"server/internal/agent/ref"
 	"server/internal/agent/tools"
 	"server/internal/api"
+	"server/internal/api/assetbrowse"
+	"server/internal/api/assetmedia"
 	assetsapi "server/internal/api/assets"
 	authapi "server/internal/api/auth"
 	"server/internal/api/handler"
@@ -30,6 +32,7 @@ import (
 	sharingapi "server/internal/api/sharing"
 	stacksapi "server/internal/api/stacks"
 	systemapi "server/internal/api/system"
+	uploadsapi "server/internal/api/uploads"
 	"server/internal/assets"
 	"server/internal/assets/albums"
 	"server/internal/assets/stats"
@@ -49,6 +52,7 @@ import (
 	"server/internal/ingest/processors"
 	"server/internal/ingest/queue"
 	"server/internal/ingest/sourcing"
+	"server/internal/ingest/upload"
 	"server/internal/lumen"
 	"server/internal/media/imaging"
 	"server/internal/music"
@@ -854,9 +858,8 @@ func run(
 	}
 
 	// Initialize controllers with new storage system
-	assetController := handler.NewAssetHandler(assetService, authService, queries, database.Writer, database.Reader, repoManager, stagingManager, repositoryFiles)
-	assetController.SetLocationResolver(assetLocationResolver)
-	assetController.StartCleanupTasks(ctx)
+	uploadService := upload.NewService(queries, database.ReaderQueries, database.Writer, repoManager, stagingManager, repositoryFiles)
+	uploadService.StartCleanupTasks(ctx)
 	authGuards := api.NewAuthGuards(authService)
 	queueController := handler.NewQueueHandler(queueDatabase.Reader, database.Reader)
 	queueController.SetRetryWriter(database.Writer)
@@ -887,7 +890,6 @@ func run(
 
 	// Set up the router: the remaining gin handlers and the Huma operations
 	router := api.NewRouter(
-		assetController,
 		authGuards,
 		queueController,
 		agentController,
@@ -939,6 +941,13 @@ func run(
 			Search: searchapi.Deps{
 				Indexing:   indexingService,
 				Classifier: classifierService,
+			},
+			Uploads: uploadsapi.Deps{Uploads: uploadService},
+			Browse:  assetbrowse.Deps{Assets: assetService},
+			Media: assetmedia.Deps{
+				Assets:      assetService,
+				MediaTokens: authService,
+				Files:       assetLocationResolver,
 			},
 			Assets: assetsapi.Deps{
 				Assets:             assetService,

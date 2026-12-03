@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
+
+	"github.com/danielgtaylor/huma/v2"
 )
 
 const (
@@ -484,6 +486,12 @@ type Reference struct {
 	Type      string `json:"type" binding:"required" example:"https://lumilio.org/problems/upload/processing-failed"`
 	Instance  string `json:"instance" binding:"required" example:"urn:lumilio:problem:0123456789abcdef0123456789abcdef"`
 	Retryable *bool  `json:"retryable,omitempty"`
+}
+
+// Schema documents a Reference in a Huma operation as the ProblemReference
+// union of every registered Problem type, which the spec export installs.
+func (Reference) Schema(huma.Registry) *huma.Schema {
+	return &huma.Schema{Ref: "#/components/schemas/ProblemReference"}
 }
 
 // NewInstance creates an opaque occurrence URI for one request or ephemeral

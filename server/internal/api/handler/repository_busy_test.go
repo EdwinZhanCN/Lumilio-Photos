@@ -45,19 +45,10 @@ func TestRepositoryBusyIsAnsweredWithTheBusyProblem(t *testing.T) {
 	busy := fmt.Errorf("open repository: %w", storage.ErrRepositoryBusy)
 
 	ctx, recorder := busyTestContext()
-	respondRepositoryResolveError(ctx, busy, "resolve")
-	requireBusyProblem(t, "media resolve", recorder)
-
-	ctx, recorder = busyTestContext()
 	writeRecoveryFailure(ctx, fmt.Errorf("%w: %w", recovery.ErrRepositoryOffline, busy))
 	requireBusyProblem(t, "recovery action", recorder)
 
 	// Without busy the answers stay what they were.
-	ctx, recorder = busyTestContext()
-	respondRepositoryResolveError(ctx, fmt.Errorf("open: %w", storage.ErrRepositoryOffline), "resolve")
-	if recorder.Code != http.StatusConflict {
-		t.Fatalf("offline media resolve = %d, want 409", recorder.Code)
-	}
 	ctx, recorder = busyTestContext()
 	writeRecoveryFailure(ctx, recovery.ErrRepositoryOffline)
 	if recorder.Code != http.StatusServiceUnavailable || recorder.Header().Get("Retry-After") != "" {

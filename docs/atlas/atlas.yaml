@@ -748,7 +748,7 @@ rules:
       from: [server/**, desktop/**]
       # The gin handlers and the asset timeline parser leave with their
       # B11 sessions; this list only shrinks.
-      except: [server/internal/api, server/internal/api/httpx, server/app, server/internal/api/handler, server/internal/api/assettimeline]
+      except: [server/internal/api, server/internal/api/httpx, server/app, server/internal/api/handler]
       imports: [github.com/gin-gonic/gin, github.com/gin-gonic/gin/**, github.com/danielgtaylor/huma/v2/adapters/**]
 
   - id: package-size
@@ -816,7 +816,7 @@ invariants:
     - title: ML and LLM are optional.
       enforced_by:
         - go:server/internal/assets.TestSearchAssets_FusedSet_SemanticDegradedStillReturnsResults
-        - go:server/internal/api/handler.TestAssetHandlerSearchAssets_ReturnsDegradedResultsWithout503
+        - go:server/internal/api/assetbrowse.TestSearchAssetsReturnsDegradedResultsWithout503
         - go:server/internal/lumen.TestNewLumenServiceFromAppConfigDisabled
     - title: The Desktop App supervises, it does not reimplement.
       enforced_by:

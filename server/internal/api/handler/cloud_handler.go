@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -17,6 +18,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/ingest/cloud"
+	"server/internal/storage"
 )
 
 // CloudHandler handles cloud credential and import endpoints.
@@ -717,4 +719,22 @@ func dbTimePtr(value dbtypes.Timestamp) *time.Time {
 	}
 	t := value.Time
 	return &t
+}
+
+// writeUploadAdmissionError maps shared upload admission failures to 409
+// responses. It returns true when err was handled.
+func writeUploadAdmissionError(c *gin.Context, err error) bool {
+	switch {
+	case errors.Is(err, storage.ErrRepositoryOffline),
+		errors.Is(err, storage.ErrRepositoryBusy),
+		errors.Is(err, storage.ErrRepositoryIdentityError),
+		errors.Is(err, storage.ErrRepositoryRecoveryRequired),
+		errors.Is(err, storage.ErrRepositoryUploadPaused),
+		errors.Is(err, storage.ErrRepositoryUploadLowSpace),
+		errors.Is(err, storage.ErrRepositoryReadOnly):
+		api.WriteProblem(c, api.StatusProblem(http.StatusConflict, err))
+		return true
+	default:
+		return false
+	}
 }

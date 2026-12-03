@@ -1,12 +1,6 @@
 -- name: GetPhotoMapPoints :many
--- Lightweight photo locations for map clustering/rendering.
-SELECT
-  a.asset_id,
-  a.original_filename,
-  a.upload_time,
-  a.taken_time,
-  a.gps_latitude AS gps_latitude,
-  a.gps_longitude AS gps_longitude
+-- Located photos for the map, with the Asset facts its preview shows.
+SELECT a.*
 FROM assets a
 WHERE a.lifecycle_state = 'active'
   AND a.type = 'PHOTO'

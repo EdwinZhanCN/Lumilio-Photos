@@ -1,7 +1,12 @@
 package httpx
 
 import (
+	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
+
+	"server/internal/api/problem"
 
 	"github.com/danielgtaylor/huma/v2"
 )
@@ -20,6 +25,56 @@ func Stream(write func(w http.ResponseWriter, r *http.Request)) *huma.StreamResp
 		r, w := unwrap(ctx)
 		write(w, r)
 	}}
+}
+
+// EventStream is the success body of an operation that answers with
+// server-sent events. run gets the request and send, which writes one event
+// whose data is value as JSON, flushes it, and reports whether the client
+// still receives; the stream ends when run returns. The response is
+// text/event-stream, never cached. A writer that cannot flush is answered
+// with the about:blank 500 instead.
+//
+// The operation documents the stream as [Operation.Stream] of
+// "text/event-stream".
+func EventStream(run func(r *http.Request, send func(event string, value any) bool)) *huma.StreamResponse {
+	return Stream(func(w http.ResponseWriter, r *http.Request) {
+		flusher, ok := w.(http.Flusher)
+		if !ok {
+			writeProblem(w, r, problem.About(http.StatusInternalServerError, errors.New("streaming unsupported")))
+			return
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Header().Set("Connection", "keep-alive")
+		run(r, func(event string, value any) bool {
+			data, err := json.Marshal(value)
+			if err != nil {
+				return false
+			}
+			if _, err := fmt.Fprintf(w, "event: %s\ndata: %s\n\n", event, data); err != nil {
+				return false
+			}
+			flusher.Flush()
+			return true
+		})
+	})
+}
+
+// writeProblem answers a request whose stream has not started with failure.
+func writeProblem(w http.ResponseWriter, r *http.Request, failure problem.Failure) {
+	failed := newError(failure)
+	if c, ok := ginContext(r.Context()); ok {
+		Record(c, failed.failure, failed.instance)
+	}
+	for name, values := range failed.GetHeaders() {
+		for _, value := range values {
+			w.Header().Add(name, value)
+		}
+	}
+	body, _ := failed.MarshalJSON()
+	w.Header().Set("Content-Type", problem.MediaType)
+	w.WriteHeader(failed.GetStatus())
+	_, _ = w.Write(body)
 }
 
 // unwrap returns the request and writer of ctx: the gin context the adapter

@@ -14,8 +14,11 @@ nodes:
     label: Hash worker
     anchor: ts:useGenerateHashcode
   - id: api
-    label: AssetHandler
-    anchor: go:handler.AssetHandler
+    label: Upload operations
+    anchor: mod:server/internal/api/uploads
+  - id: uploader
+    label: Upload service
+    anchor: go:server/internal/ingest/upload.Service
   - id: staging
     label: Repository staging
     anchor: go:server/internal/storage.StagingManager
@@ -50,7 +53,7 @@ steps:
     to: web
     label: known files are marked duplicate and skip transport
     reply: true
-    anchor: go:handler.AssetHandler.PrecheckUpload
+    anchor: go:server/internal/ingest/upload.Service.Precheck
   - block: alt
     label: small files
     steps:
@@ -66,18 +69,22 @@ steps:
             label: create session, then POST chunks
             anchor: api:POST /api/v1/assets/batch/sessions
   - from: api
+    to: uploader
+    label: admit the Repository, hand over the multipart stream
+    anchor: go:server/internal/ingest/upload.Service.Batch
+  - from: uploader
     to: staging
     label: stream each part into its upload session's directory under .lumilio/work/uploads/, one segment per short handle
     anchor: go:server/internal/storage.StagingManager.CreateSessionFile
     via: [go:upload.StagePart]
-  - from: api
-    to: api
+  - from: uploader
+    to: uploader
     label: re-hash staged bytes and validate the media type
-    anchor: go:handler.AssetHandler.processCompletedUpload
-  - from: api
+    anchor: go:server/internal/ingest/upload.Service.completeUpload
+  - from: uploader
     to: catalog
     label: one transaction — staging commit + pending ingest receipt
-    anchor: go:handler.AssetHandler.enqueueStagingCommit
+    anchor: go:server/internal/ingest/upload.Service.EnqueueStagingCommit
   - from: api
     to: web
     label: receipt_id per file ("processing")
@@ -123,13 +130,13 @@ steps:
     to: web
     label: terminal status for every receipt — refresh asset queries
     reply: true
-    anchor: go:handler.AssetHandler.StreamUploadOperationStatus
+    anchor: go:server/internal/api/uploads.streamOperations
   - note: The requested stages are now pending desired state; the scheduler derives their River jobs on the next pass (see Background work).
     over: scheduler,river
 notes:
   - title: Why the request never does the work
     body: >-
-      The HTTP handler's only durable effect is one catalog transaction that
+      The upload operation's only durable effect is one catalog transaction that
       records the staged file and a pending receipt. If the Server, River, or
       QueueDB dies afterwards, the next scheduler pass derives the same
       ingest job again from the catalog. Nothing is lost and nothing runs

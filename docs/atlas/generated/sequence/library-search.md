@@ -10,7 +10,7 @@ One search box, four independent channels. Each channel decides its own membersh
 sequenceDiagram
     autonumber
     participant n_web as Assets search (Web)
-    participant n_handler as AssetHandler
+    participant n_handler as Search operation
     participant n_assets as assets.Service
     participant n_semantic as Embedding retriever
     participant n_lumen as Home Native node
@@ -41,7 +41,7 @@ sequenceDiagram
 | Participant | Anchor |
 | --- | --- |
 | Assets search (Web) | `ts:useAssetsSearch` [`web/src/features/assets/api/useAssetsSearch.ts`](../../../../web/src/features/assets/api/useAssetsSearch.ts) |
-| AssetHandler | `go:handler.AssetHandler.SearchAssets` [`server/internal/api/handler/asset_query_handler.go`](../../../../server/internal/api/handler/asset_query_handler.go) |
+| Search operation | `go:server/internal/api/assetbrowse.registerSearch` [`server/internal/api/assetbrowse/search.go`](../../../../server/internal/api/assetbrowse/search.go) |
 | assets.Service | `go:server/internal/assets.Service` [`server/internal/assets/service.go`](../../../../server/internal/assets/service.go) |
 | Embedding retriever | `go:server/internal/search.EmbeddingRetriever` [`server/internal/search/retrievers.go`](../../../../server/internal/search/retrievers.go) |
 | Home Native node | `go:server/internal/lumen.Service` [`server/internal/lumen/service.go`](../../../../server/internal/lumen/service.go) |

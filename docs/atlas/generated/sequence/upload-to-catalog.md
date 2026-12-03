@@ -11,7 +11,8 @@ sequenceDiagram
     autonumber
     participant n_web as Upload queue (Web)
     participant n_hasher as Hash worker
-    participant n_api as AssetHandler
+    participant n_api as Upload operations
+    participant n_uploader as Upload service
     participant n_staging as Repository staging
     participant n_catalog as Catalog (SQLite)
     participant n_scheduler as Catalog scheduler
@@ -27,9 +28,10 @@ sequenceDiagram
     else large files
         n_web->>n_api: create session, then POST chunks
     end
-    n_api->>n_staging: stream each part into its upload session's directory under .lumilio/work/uploads/, one segment per short handle
-    n_api->>n_api: re-hash staged bytes and validate the media type
-    n_api->>n_catalog: one transaction — staging commit + pending ingest receipt
+    n_api->>n_uploader: admit the Repository, hand over the multipart stream
+    n_uploader->>n_staging: stream each part into its upload session's directory under .lumilio/work/uploads/, one segment per short handle
+    n_uploader->>n_uploader: re-hash staged bytes and validate the media type
+    n_uploader->>n_catalog: one transaction — staging commit + pending ingest receipt
     n_api-->>n_web: receipt_id per file (#quot;processing#quot;)
     n_web->>n_api: follow receipts (SSE, falls back to polling)
     n_scheduler->>n_catalog: read pending ingest receipts
@@ -50,7 +52,8 @@ sequenceDiagram
 | --- | --- |
 | Upload queue (Web) | `ts:features/upload#runUploadProcess` [`web/src/features/upload/modules/process/runner.ts`](../../../../web/src/features/upload/modules/process/runner.ts) |
 | Hash worker | `ts:useGenerateHashcode` [`web/src/features/upload/modules/process/useGenerateHashcode.ts`](../../../../web/src/features/upload/modules/process/useGenerateHashcode.ts) |
-| AssetHandler | `go:handler.AssetHandler` [`server/internal/api/handler/asset_handler.go`](../../../../server/internal/api/handler/asset_handler.go) |
+| Upload operations | `mod:server/internal/api/uploads` [`server/internal/api/uploads/doc.go`](../../../../server/internal/api/uploads/doc.go) |
+| Upload service | `go:server/internal/ingest/upload.Service` [`server/internal/ingest/upload/service.go`](../../../../server/internal/ingest/upload/service.go) |
 | Repository staging | `go:server/internal/storage.StagingManager` [`server/internal/storage/staging_manager.go`](../../../../server/internal/storage/staging_manager.go) |
 | Catalog (SQLite) | `sql:catalog_operation_receipts` [`server/migrations/000001_storage_baseline.up.sql`](../../../../server/migrations/000001_storage_baseline.up.sql) |
 | Catalog scheduler | `go:queue.Scheduler` [`server/internal/ingest/queue/scheduler.go`](../../../../server/internal/ingest/queue/scheduler.go) |
@@ -65,27 +68,28 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | 1 | web → hasher | fingerprint each file (BLAKE3 + size) | `ts:useGenerateHashcode` [`web/src/features/upload/modules/process/useGenerateHashcode.ts`](../../../../web/src/features/upload/modules/process/useGenerateHashcode.ts) |
 | 2 | web → api | POST /assets/precheck with hashes | `api:POST /api/v1/assets/precheck` [`server/docs/swagger.yaml`](../../../../server/docs/swagger.yaml) |
-| 3 | api → web | known files are marked duplicate and skip transport | `go:handler.AssetHandler.PrecheckUpload` [`server/internal/api/handler/asset_upload_handler.go`](../../../../server/internal/api/handler/asset_upload_handler.go) |
+| 3 | api → web | known files are marked duplicate and skip transport | `go:server/internal/ingest/upload.Service.Precheck` [`server/internal/ingest/upload/service.go`](../../../../server/internal/ingest/upload/service.go) |
 | 4 | web → api | _alt small files_ — POST /assets/batch (multipart batch) | `api:POST /api/v1/assets/batch` [`server/docs/swagger.yaml`](../../../../server/docs/swagger.yaml) |
 | 5 | web → api | _else large files_ — create session, then POST chunks | `api:POST /api/v1/assets/batch/sessions` [`server/docs/swagger.yaml`](../../../../server/docs/swagger.yaml) |
-| 6 | api → staging | stream each part into its upload session's directory under .lumilio/work/uploads/, one segment per short handle | `go:server/internal/storage.StagingManager.CreateSessionFile` [`server/internal/storage/staging_manager.go`](../../../../server/internal/storage/staging_manager.go) |
-| 7 | api → api | re-hash staged bytes and validate the media type | `go:handler.AssetHandler.processCompletedUpload` [`server/internal/api/handler/asset_upload_handler.go`](../../../../server/internal/api/handler/asset_upload_handler.go) |
-| 8 | api → catalog | one transaction — staging commit + pending ingest receipt | `go:handler.AssetHandler.enqueueStagingCommit` [`server/internal/api/handler/asset_upload_handler.go`](../../../../server/internal/api/handler/asset_upload_handler.go) |
-| 9 | api → web | receipt_id per file ("processing") |  |
-| 10 | web → api | follow receipts (SSE, falls back to polling) | `ts:waitForUploadOperations` [`web/src/lib/upload/uploadLifecycle.ts`](../../../../web/src/lib/upload/uploadLifecycle.ts) |
-| 11 | scheduler → catalog | read pending ingest receipts | `go:queue.Scheduler.ScheduleOnce` [`server/internal/ingest/queue/scheduler.go`](../../../../server/internal/ingest/queue/scheduler.go) |
-| 12 | scheduler → river | insert IngestAssetArgs{CommitID, ReceiptID} | `go:jobs.IngestAssetArgs` [`server/internal/work/jobs/macro.go`](../../../../server/internal/work/jobs/macro.go) |
-| 13 | river → materializer | run under the execution governor | `go:server/app.pipelineRuntime.ingest` [`server/app/pipeline_runtime.go`](../../../../server/app/pipeline_runtime.go) |
-| 14 | materializer → staging | claim commit, verify bytes, move staging file into inbox/ | `go:sourcing.SourceMaterializer.MaterializeCommit` [`server/internal/ingest/sourcing/materializer.go`](../../../../server/internal/ingest/sourcing/materializer.go) |
-| 15 | materializer → scanner | bind the on-disk file as known content | `go:scan.Scanner.BindKnownContent` [`server/internal/storage/scan/known.go`](../../../../server/internal/storage/scan/known.go) |
-| 16 | scanner → catalog | repository entry + Asset, request analyze/derivatives/transcode/enrich | `go:server/internal/assets.ApplyAssetActivationTx` [`server/internal/assets/activation.go`](../../../../server/internal/assets/activation.go) |
-| 17 | river → commits | acknowledge the ingest receipt | `go:commit.Coordinator.ApplyIngestReceipt` [`server/internal/ingest/commit/typed_catalog.go`](../../../../server/internal/ingest/commit/typed_catalog.go) |
-| 18 | commits → catalog | receipt becomes terminal; wake the scheduler |  |
-| 19 | api → web | terminal status for every receipt — refresh asset queries | `go:handler.AssetHandler.StreamUploadOperationStatus` [`server/internal/api/handler/asset_upload_handler.go`](../../../../server/internal/api/handler/asset_upload_handler.go) |
+| 6 | api → uploader | admit the Repository, hand over the multipart stream | `go:server/internal/ingest/upload.Service.Batch` [`server/internal/ingest/upload/service.go`](../../../../server/internal/ingest/upload/service.go) |
+| 7 | uploader → staging | stream each part into its upload session's directory under .lumilio/work/uploads/, one segment per short handle | `go:server/internal/storage.StagingManager.CreateSessionFile` [`server/internal/storage/staging_manager.go`](../../../../server/internal/storage/staging_manager.go) |
+| 8 | uploader → uploader | re-hash staged bytes and validate the media type | `go:server/internal/ingest/upload.Service.completeUpload` [`server/internal/ingest/upload/service.go`](../../../../server/internal/ingest/upload/service.go) |
+| 9 | uploader → catalog | one transaction — staging commit + pending ingest receipt | `go:server/internal/ingest/upload.Service.EnqueueStagingCommit` [`server/internal/ingest/upload/service.go`](../../../../server/internal/ingest/upload/service.go) |
+| 10 | api → web | receipt_id per file ("processing") |  |
+| 11 | web → api | follow receipts (SSE, falls back to polling) | `ts:waitForUploadOperations` [`web/src/lib/upload/uploadLifecycle.ts`](../../../../web/src/lib/upload/uploadLifecycle.ts) |
+| 12 | scheduler → catalog | read pending ingest receipts | `go:queue.Scheduler.ScheduleOnce` [`server/internal/ingest/queue/scheduler.go`](../../../../server/internal/ingest/queue/scheduler.go) |
+| 13 | scheduler → river | insert IngestAssetArgs{CommitID, ReceiptID} | `go:jobs.IngestAssetArgs` [`server/internal/work/jobs/macro.go`](../../../../server/internal/work/jobs/macro.go) |
+| 14 | river → materializer | run under the execution governor | `go:server/app.pipelineRuntime.ingest` [`server/app/pipeline_runtime.go`](../../../../server/app/pipeline_runtime.go) |
+| 15 | materializer → staging | claim commit, verify bytes, move staging file into inbox/ | `go:sourcing.SourceMaterializer.MaterializeCommit` [`server/internal/ingest/sourcing/materializer.go`](../../../../server/internal/ingest/sourcing/materializer.go) |
+| 16 | materializer → scanner | bind the on-disk file as known content | `go:scan.Scanner.BindKnownContent` [`server/internal/storage/scan/known.go`](../../../../server/internal/storage/scan/known.go) |
+| 17 | scanner → catalog | repository entry + Asset, request analyze/derivatives/transcode/enrich | `go:server/internal/assets.ApplyAssetActivationTx` [`server/internal/assets/activation.go`](../../../../server/internal/assets/activation.go) |
+| 18 | river → commits | acknowledge the ingest receipt | `go:commit.Coordinator.ApplyIngestReceipt` [`server/internal/ingest/commit/typed_catalog.go`](../../../../server/internal/ingest/commit/typed_catalog.go) |
+| 19 | commits → catalog | receipt becomes terminal; wake the scheduler |  |
+| 20 | api → web | terminal status for every receipt — refresh asset queries | `go:server/internal/api/uploads.streamOperations` [`server/internal/api/uploads/uploads.go`](../../../../server/internal/api/uploads/uploads.go) |
 
 ## Why the request never does the work
 
-The HTTP handler's only durable effect is one catalog transaction that records the staged file and a pending receipt. If the Server, River, or QueueDB dies afterwards, the next scheduler pass derives the same ingest job again from the catalog. Nothing is lost and nothing runs twice past the commit coordinator's fences.
+The upload operation's only durable effect is one catalog transaction that records the staged file and a pending receipt. If the Server, River, or QueueDB dies afterwards, the next scheduler pass derives the same ingest job again from the catalog. Nothing is lost and nothing runs twice past the commit coordinator's fences.
 
 ## Failed uploads
 

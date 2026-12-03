@@ -2,6 +2,7 @@ import "@/styles/App.css";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vite-plus/test";
 import { http, HttpResponse, worker } from "@test/msw";
+import { assetFixture } from "@test/assets";
 import { renderWithProviders } from "@test/render";
 import { t } from "@test/i18n";
 import MapFlow from "./MapFlow";
@@ -17,13 +18,15 @@ function renderPlaces() {
   );
 }
 
-const point = (id: string, offset: number) => ({
-  asset_id: id,
-  gps_latitude: 37.7749 + offset,
-  gps_longitude: -122.4194 + offset,
-  original_filename: `${id}.jpg`,
-  taken_time: "2026-02-09T08:30:00Z",
-});
+// A map point is the whole located Asset.
+const point = (id: string, offset: number) =>
+  assetFixture({
+    asset_id: id,
+    gps_latitude: 37.7749 + offset,
+    gps_longitude: -122.4194 + offset,
+    original_filename: `${id}.jpg`,
+    taken_time: "2026-02-09T08:30:00Z",
+  });
 
 function serve(points: ReturnType<typeof point>[], clusters: object[] = []) {
   worker.use(

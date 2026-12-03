@@ -1,6 +1,8 @@
 package api
 
 import (
+	"server/internal/api/assetbrowse"
+	"server/internal/api/assetmedia"
 	assetsapi "server/internal/api/assets"
 	authapi "server/internal/api/auth"
 	duplicatesapi "server/internal/api/duplicates"
@@ -12,6 +14,7 @@ import (
 	speciesapi "server/internal/api/species"
 	stacksapi "server/internal/api/stacks"
 	systemapi "server/internal/api/system"
+	"server/internal/api/uploads"
 	"server/internal/duplicates"
 	"server/internal/music"
 	"server/internal/places"
@@ -33,6 +36,9 @@ type Operations struct {
 	Stacks     stacksapi.Deps
 	Duplicates duplicates.Service
 	Search     searchapi.Deps
+	Uploads    uploads.Deps
+	Browse     assetbrowse.Deps
+	Media      assetmedia.Deps
 	Assets     assetsapi.Deps
 }
 
@@ -49,5 +55,10 @@ func RegisterOperations(api huma.API, operations Operations) {
 	stacksapi.Register(api, operations.Stacks)
 	duplicatesapi.Register(api, operations.Duplicates)
 	searchapi.Register(api, operations.Search)
+	// The literal /assets paths come before the /assets/{id} ones of
+	// assetsapi, for a router that matches in registration order.
+	uploads.Register(api, operations.Uploads)
+	assetbrowse.Register(api, operations.Browse)
+	assetmedia.Register(api, operations.Media)
 	assetsapi.Register(api, operations.Assets)
 }

@@ -7,19 +7,10 @@ package repo
 
 import (
 	"context"
-
-	"github.com/google/uuid"
-	"server/internal/catalog/dbtypes"
 )
 
 const getPhotoMapPoints = `-- name: GetPhotoMapPoints :many
-SELECT
-  a.asset_id,
-  a.original_filename,
-  a.upload_time,
-  a.taken_time,
-  a.gps_latitude AS gps_latitude,
-  a.gps_longitude AS gps_longitude
+SELECT a.asset_id, a.owner_id, a.content_id, a.type, a.original_filename, a.mime_type, a.width, a.height, a.duration, a.upload_time, a.taken_time, a.capture_offset_minutes, a.lifecycle_state, a.specific_metadata, a.rating, a.liked, a.status, a.updated_at, a.gps_latitude, a.gps_longitude, a.gps_geohash_5, a.gps_geohash_7, a.exif_raw
 FROM assets a
 WHERE a.lifecycle_state = 'active'
   AND a.type = 'PHOTO'
@@ -60,17 +51,8 @@ type GetPhotoMapPointsParams struct {
 	Limit        int64       `db:"limit" json:"limit"`
 }
 
-type GetPhotoMapPointsRow struct {
-	AssetID          uuid.UUID         `db:"asset_id" json:"asset_id"`
-	OriginalFilename string            `db:"original_filename" json:"original_filename"`
-	UploadTime       dbtypes.Timestamp `db:"upload_time" json:"upload_time"`
-	TakenTime        dbtypes.Timestamp `db:"taken_time" json:"taken_time"`
-	GpsLatitude      *float64          `db:"gps_latitude" json:"gps_latitude"`
-	GpsLongitude     *float64          `db:"gps_longitude" json:"gps_longitude"`
-}
-
-// Lightweight photo locations for map clustering/rendering.
-func (q *Queries) GetPhotoMapPoints(ctx context.Context, arg GetPhotoMapPointsParams) ([]GetPhotoMapPointsRow, error) {
+// Located photos for the map, with the Asset facts its preview shows.
+func (q *Queries) GetPhotoMapPoints(ctx context.Context, arg GetPhotoMapPointsParams) ([]Asset, error) {
 	rows, err := q.db.QueryContext(ctx, getPhotoMapPoints,
 		arg.RepositoryID,
 		arg.OwnerID,
@@ -85,16 +67,33 @@ func (q *Queries) GetPhotoMapPoints(ctx context.Context, arg GetPhotoMapPointsPa
 		return nil, err
 	}
 	defer rows.Close()
-	var items []GetPhotoMapPointsRow
+	var items []Asset
 	for rows.Next() {
-		var i GetPhotoMapPointsRow
+		var i Asset
 		if err := rows.Scan(
 			&i.AssetID,
+			&i.OwnerID,
+			&i.ContentID,
+			&i.Type,
 			&i.OriginalFilename,
+			&i.MimeType,
+			&i.Width,
+			&i.Height,
+			&i.Duration,
 			&i.UploadTime,
 			&i.TakenTime,
+			&i.CaptureOffsetMinutes,
+			&i.LifecycleState,
+			&i.SpecificMetadata,
+			&i.Rating,
+			&i.Liked,
+			&i.Status,
+			&i.UpdatedAt,
 			&i.GpsLatitude,
 			&i.GpsLongitude,
+			&i.GpsGeohash5,
+			&i.GpsGeohash7,
+			&i.ExifRaw,
 		); err != nil {
 			return nil, err
 		}

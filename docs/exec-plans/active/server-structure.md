@@ -495,9 +495,25 @@ What B10 settled for every B11 session (`api/system`, `api/places`, and
   `assets/stats` subpackages, keeping `assets` under its package-size
   ceiling. The Web builds complete contract objects with `@test/assets`
   (`assetFixture`, `albumFixture`) instead of casting partial ones.
+- **What B11e added for later sessions.** An operation that reads its own
+  body embeds `httpx.RequestBody`: its resolver hands the operation the raw
+  `*http.Request` before the body is read, wrapped in
+  `http.MaxBytesReader` when the operation sets `MaxBodyBytes` (a multipart
+  upload streams; `-1` keeps gin's no-limit). `Operation.Request` documents
+  such a body (multipart fields), set after `huma.Register` so Huma does
+  not try to read it. `httpx.EventStream` serves server-sent events: it
+  sets the event-stream headers, writes `event:`/`data:` frames as JSON,
+  and flushes each. `problem.Reference` is a named schema
+  (`ProblemReference`) so a DTO can embed it. Backticks in an operation
+  description break the generated `docs.go`; write plain prose. Upload
+  admission, staging, precheck and receipt reads moved into
+  `ingest/upload.Service`; the asset search helpers the Agent pins share
+  (`ValidateEnhancementMode`, `RejectSearchStackMode`, `SearchResponse`)
+  are in `api/assetquery`. humatest's own request helpers read the whole
+  body to log it, so a test of a streamed body serves the handler
+  `humatest.New` returns directly.
 - **Atlas.** `huma-imports` and `gin-imports` confine the libraries; the
-  `gin-imports` exception list (`api/handler`, `api/assettimeline`) only
-  shrinks.
+  `gin-imports` exception list (`api/handler`) only shrinks.
 
 ## Validation boundaries
 

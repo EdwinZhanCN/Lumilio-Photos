@@ -1,14 +1,12 @@
 // Package handler implements the gin HTTP controllers that
 // [server/internal/api.NewRouter] still mounts: one handler type per domain
-// ([AssetHandler], [StorageHandler],
-// [AgentHandler], [CloudHandler], and others). Each leaves
+// ([StorageHandler], [AgentHandler], [CloudHandler], and others). Each leaves
 // for a Huma transport package under server/internal/api in its
 // server-structure B11 session; the package is deleted at B11h.
 //
 // Handlers authenticate and authorize the request, bind and validate DTOs,
-// call one service, and translate errors into Problems. Upload handlers admit
-// batch and chunked transfers into repository staging; long work is accepted
-// and tracked, never performed inline.
+// call one service, and translate errors into Problems; long work is
+// accepted and tracked, never performed inline.
 //
 // Storage surface: any authenticated user may list upload targets (GET
 // /api/v1/storage/targets) without host paths, capacity, or verification
@@ -18,10 +16,4 @@
 // diagnostics. No storage endpoint deletes user media; detaching is explicit
 // (detach-impact, then detach), and creation selects a registered Storage
 // Location, never a host path.
-//
-// Accepted uploads expose their ingest lifecycle at GET
-// /api/v1/assets/batch/operations: an upload is complete only when its catalog
-// receipt is terminal, not when the multipart request returns. Map points take
-// an optional complete south,north,west,east viewport (antimeridian-aware) so
-// map rendering stays proportional to the visible area.
 package handler

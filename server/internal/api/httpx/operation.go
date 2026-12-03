@@ -39,10 +39,15 @@ type Operation struct {
 	// Responses are further documented responses that carry no body, such
 	// as a redirect.
 	Responses []Response
+	// Request documents a request body the operation reads itself through
+	// [RequestBody], such as a multipart upload; Huma derives no schema
+	// from it and never reads it.
+	Request *huma.RequestBody
 	// Problems are the documented error responses.
 	Problems []Problem
-	// MaxBodyBytes and BodyReadTimeout limit the request body; zero means no
-	// limit, as before Huma, rather than Huma's 1 MiB and 5 s defaults.
+	// MaxBodyBytes and BodyReadTimeout limit the request body; zero or -1
+	// means no limit, as before Huma, rather than Huma's 1 MiB and 5 s
+	// defaults. MaxBodyBytes also limits a body read through [RequestBody].
 	MaxBodyBytes    int64
 	BodyReadTimeout time.Duration
 	// SkipValidateBody decodes the JSON body without checking it against its
@@ -76,6 +81,21 @@ func Register[I, O any](api huma.API, op Operation, handler func(context.Context
 		}
 		return output, nil
 	})
+	if op.Request != nil {
+		// Documented only once registered: a request body Huma knows of
+		// before registration is one it reads.
+		registered(api, op.Method, op.Path).RequestBody = op.Request
+	}
+}
+
+// registered returns the documented operation of method and path.
+func registered(api huma.API, method, path string) *huma.Operation {
+	item := api.OpenAPI().Paths[path]
+	operations := map[string]*huma.Operation{
+		http.MethodGet: item.Get, http.MethodHead: item.Head, http.MethodPost: item.Post,
+		http.MethodPut: item.Put, http.MethodPatch: item.Patch, http.MethodDelete: item.Delete,
+	}
+	return operations[method]
 }
 
 func (op Operation) huma() huma.Operation {

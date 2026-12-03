@@ -339,11 +339,11 @@ func (h *AgentHandler) SearchPinAssets(c *gin.Context) {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
 	}
-	if err := rejectSearchStackMode(req.StackMode); err != nil {
+	if err := assetquery.RejectSearchStackMode(req.StackMode); err != nil {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
 	}
-	if err := validateSearchEnhancementMode(req.EnhancementMode); err != nil {
+	if err := assetquery.ValidateEnhancementMode(req.EnhancementMode); err != nil {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
 	}
@@ -379,7 +379,7 @@ func (h *AgentHandler) SearchPinAssets(c *gin.Context) {
 		return
 	}
 
-	api.JSONOK(c, toSearchBrowseResponseDTO(result, req.Pagination.Limit, req.Pagination.Offset))
+	api.JSONOK(c, assetquery.SearchResponse(result, req.Pagination.Limit, req.Pagination.Offset))
 }
 
 // UpdatePinLayout persists board layout changes.

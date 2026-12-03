@@ -1689,80 +1689,79 @@ const docTemplate = `{
                 "type": "object"
             },
             "AssetListResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "assets": {
                         "items": {
                             "$ref": "#/components/schemas/AssetDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "limit": {
-                        "example": 20,
+                        "examples": [
+                            20
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "offset": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "total": {
-                        "example": 150,
+                        "examples": [
+                            150
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
-                "type": "object"
-            },
-            "AssetMapPointDTO": {
-                "properties": {
-                    "asset_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
-                        "type": "string"
-                    },
-                    "gps_latitude": {
-                        "example": 37.7749,
-                        "type": "number"
-                    },
-                    "gps_longitude": {
-                        "example": -122.4194,
-                        "type": "number"
-                    },
-                    "original_filename": {
-                        "example": "IMG_1234.HEIC",
-                        "type": "string"
-                    },
-                    "taken_time": {
-                        "example": "2026-02-09T08:30:00Z",
-                        "type": "string"
-                    },
-                    "upload_time": {
-                        "example": "2026-02-10T12:00:00Z",
-                        "type": "string"
-                    }
-                },
+                "required": [
+                    "assets",
+                    "limit",
+                    "offset"
+                ],
                 "type": "object"
             },
             "AssetMapPointListResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "limit": {
-                        "example": 1000,
+                        "examples": [
+                            1000
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "offset": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "points": {
                         "items": {
-                            "$ref": "#/components/schemas/AssetMapPointDTO"
+                            "$ref": "#/components/schemas/AssetDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "total": {
-                        "example": 1500,
+                        "examples": [
+                            1500
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "points",
+                    "limit",
+                    "offset"
+                ],
                 "type": "object"
             },
             "AssetMissingProblem": {
@@ -2165,29 +2164,46 @@ const docTemplate = `{
                 "type": "object"
             },
             "AssetTimelineBucketDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "count": {
-                        "example": 142,
+                        "examples": [
+                            142
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "month": {
-                        "example": "2025-11",
+                        "examples": [
+                            "2025-11"
+                        ],
                         "type": "string"
                     },
                     "offset": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "month",
+                    "count",
+                    "offset"
+                ],
                 "type": "object"
             },
             "AssetTimelineRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "filter": {
                         "$ref": "#/components/schemas/AssetFilterDTO"
                     },
                     "query": {
-                        "example": "sunset photo",
+                        "examples": [
+                            "sunset photo"
+                        ],
                         "type": "string"
                     },
                     "search_type": {
@@ -2195,7 +2211,9 @@ const docTemplate = `{
                             "filename",
                             "semantic"
                         ],
-                        "example": "filename",
+                        "examples": [
+                            "filename"
+                        ],
                         "type": "string"
                     },
                     "sort_by": {
@@ -2203,7 +2221,9 @@ const docTemplate = `{
                             "recently_added",
                             "date_captured"
                         ],
-                        "example": "date_captured",
+                        "examples": [
+                            "date_captured"
+                        ],
                         "type": "string"
                     },
                     "stack_mode": {
@@ -2211,30 +2231,41 @@ const docTemplate = `{
                             "collapsed",
                             "expanded"
                         ],
-                        "example": "collapsed",
+                        "examples": [
+                            "collapsed"
+                        ],
                         "type": "string"
                     },
                     "viewer_timezone": {
-                        "example": "America/New_York",
+                        "examples": [
+                            "America/New_York"
+                        ],
                         "type": "string"
                     }
                 },
                 "type": "object"
             },
             "AssetTimelineResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "buckets": {
                         "items": {
                             "$ref": "#/components/schemas/AssetTimelineBucketDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "total_visible": {
-                        "example": 1240,
+                        "examples": [
+                            1240
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "buckets",
+                    "total_visible"
+                ],
                 "type": "object"
             },
             "AssetTrashHoldsDTO": {
@@ -2308,29 +2339,24 @@ const docTemplate = `{
                 ],
                 "type": "object"
             },
-            "AssetType": {
-                "enum": [
-                    "PHOTO",
-                    "VIDEO",
-                    "AUDIO"
-                ],
-                "type": "string",
-                "x-enum-varnames": [
-                    "AssetTypePhoto",
-                    "AssetTypeVideo",
-                    "AssetTypeAudio"
-                ]
-            },
             "AssetTypesResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "types": {
                         "items": {
-                            "$ref": "#/components/schemas/AssetType"
+                            "enum": [
+                                "PHOTO",
+                                "VIDEO",
+                                "AUDIO"
+                            ],
+                            "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "types"
+                ],
                 "type": "object"
             },
             "AudioSpecificMetadata": {
@@ -3051,18 +3077,22 @@ const docTemplate = `{
                 "type": "object"
             },
             "BatchUploadResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "results": {
                         "items": {
                             "$ref": "#/components/schemas/BatchUploadResultDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "results"
+                ],
                 "type": "object"
             },
             "BatchUploadResultDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "content_hash": {
                         "type": "string"
@@ -3083,6 +3113,7 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "size": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "status": {
@@ -3092,6 +3123,10 @@ const docTemplate = `{
                         "type": "boolean"
                     }
                 },
+                "required": [
+                    "success",
+                    "content_hash"
+                ],
                 "type": "object"
             },
             "BindRepositoryCloudSourceRequest": {
@@ -4181,6 +4216,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "CreateUploadSessionRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "client_fingerprint": {
                         "type": "string"
@@ -4189,6 +4225,7 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "filename": {
+                        "minLength": 1,
                         "type": "string"
                     },
                     "repository_id": {
@@ -4198,18 +4235,20 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "total_chunks": {
+                        "format": "int64",
                         "minimum": 1,
                         "type": "integer"
                     },
                     "total_size": {
+                        "format": "int64",
                         "minimum": 1,
                         "type": "integer"
                     }
                 },
                 "required": [
                     "filename",
-                    "total_chunks",
-                    "total_size"
+                    "total_size",
+                    "total_chunks"
                 ],
                 "type": "object"
             },
@@ -4358,17 +4397,13 @@ const docTemplate = `{
                 "type": "object"
             },
             "DownloadAssetsRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "asset_ids": {
-                        "example": [
-                            "550e8400-e29b-41d4-a716-446655440000",
-                            "550e8400-e29b-41d4-a716-446655440001"
-                        ],
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
                 "required": [
@@ -5074,35 +5109,56 @@ const docTemplate = `{
                 "type": "object"
             },
             "FeaturedAssetsResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "assets": {
                         "items": {
                             "$ref": "#/components/schemas/AssetDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "candidate_count": {
-                        "example": 240,
+                        "examples": [
+                            240
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "count": {
-                        "example": 8,
+                        "examples": [
+                            8
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "generated_at_time": {
-                        "example": "2026-02-10T12:00:00Z",
+                        "examples": [
+                            "2026-02-10T12:00:00Z"
+                        ],
+                        "format": "date-time",
                         "type": "string"
                     },
                     "seed": {
-                        "example": "2026-02-10",
+                        "examples": [
+                            "2026-02-10"
+                        ],
                         "type": "string"
                     },
                     "strategy": {
-                        "example": "weighted_aes_v1",
+                        "examples": [
+                            "weighted_aes_v1"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "assets",
+                    "count",
+                    "candidate_count",
+                    "seed",
+                    "strategy",
+                    "generated_at_time"
+                ],
                 "type": "object"
             },
             "FilenameFilterDTO": {
@@ -5168,69 +5224,112 @@ const docTemplate = `{
                 "type": "object"
             },
             "FolderListResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "folders": {
                         "items": {
                             "$ref": "#/components/schemas/FolderSummaryDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "parent_path": {
                         "type": "string"
                     }
                 },
+                "required": [
+                    "folders",
+                    "parent_path"
+                ],
                 "type": "object"
             },
             "FolderSummaryDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "asset_count": {
-                        "example": 128,
+                        "examples": [
+                            128
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "audio_count": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "cover_asset_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "date_end": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "date_start": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "depth": {
-                        "example": 3,
+                        "examples": [
+                            3
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "display_name": {
-                        "example": "05",
+                        "examples": [
+                            "05"
+                        ],
                         "type": "string"
                     },
                     "folder_path": {
-                        "example": "inbox/2026/05",
+                        "examples": [
+                            "inbox/2026/05"
+                        ],
                         "type": "string"
                     },
                     "photo_count": {
-                        "example": 110,
+                        "examples": [
+                            110
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "repository_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "repository_name": {
-                        "example": "Primary Repository",
+                        "examples": [
+                            "Primary Repository"
+                        ],
                         "type": "string"
                     },
                     "video_count": {
-                        "example": 18,
+                        "examples": [
+                            18
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "repository_id",
+                    "repository_name",
+                    "folder_path",
+                    "display_name",
+                    "depth",
+                    "asset_count",
+                    "photo_count",
+                    "video_count",
+                    "audio_count"
+                ],
                 "type": "object"
             },
             "GeocodingSettingsDTO": {
@@ -8392,22 +8491,25 @@ const docTemplate = `{
                 "type": "object"
             },
             "OptionsResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "camera_models": {
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "lenses": {
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "camera_models",
+                    "lenses"
+                ],
                 "type": "object"
             },
             "Overview": {
@@ -9315,23 +9417,36 @@ const docTemplate = `{
                 ]
             },
             "ProgressSummaryDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "active_sessions": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "completed_files": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "failed_sessions": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "overall_progress": {
+                        "format": "double",
                         "type": "number"
                     },
                     "total_sessions": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "total_sessions",
+                    "active_sessions",
+                    "completed_files",
+                    "failed_sessions",
+                    "overall_progress"
+                ],
                 "type": "object"
             },
             "PublicAssetDTO": {
@@ -11325,6 +11440,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "SearchAssetsRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "debug": {
                         "type": "boolean"
@@ -11335,7 +11451,9 @@ const docTemplate = `{
                             "off",
                             "only"
                         ],
-                        "example": "auto",
+                        "examples": [
+                            "auto"
+                        ],
                         "type": "string"
                     },
                     "filter": {
@@ -11345,11 +11463,15 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/PaginationDTO"
                     },
                     "query": {
-                        "example": "red bird on branch",
+                        "examples": [
+                            "red bird on branch"
+                        ],
                         "type": "string"
                     },
                     "similar_to_asset_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "sort_by": {
@@ -11357,78 +11479,116 @@ const docTemplate = `{
                             "recently_added",
                             "date_captured"
                         ],
-                        "example": "date_captured",
+                        "examples": [
+                            "date_captured"
+                        ],
                         "type": "string"
                     },
                     "top_results_limit": {
-                        "example": 200,
+                        "examples": [
+                            200
+                        ],
+                        "format": "int64",
                         "maximum": 200,
                         "minimum": 1,
                         "type": "integer"
                     },
                     "viewer_timezone": {
-                        "example": "America/New_York",
+                        "examples": [
+                            "America/New_York"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "pagination"
+                ],
                 "type": "object"
             },
             "SearchAssetsResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "limit": {
-                        "example": 20,
+                        "examples": [
+                            20
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "offset": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "result_items": {
                         "items": {
                             "$ref": "#/components/schemas/BrowseItemDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "results_total_media_items": {
-                        "example": 150,
+                        "examples": [
+                            150
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "results_total_visible": {
-                        "example": 120,
+                        "examples": [
+                            120
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "top_items": {
                         "items": {
                             "$ref": "#/components/schemas/BrowseItemDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "top_results_meta": {
                         "$ref": "#/components/schemas/SearchTopResultsMetaDTO"
                     }
                 },
+                "required": [
+                    "top_results_meta",
+                    "limit",
+                    "offset"
+                ],
                 "type": "object"
             },
             "SearchDebugContributionDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "rank": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "raw_score": {
+                        "format": "double",
                         "type": "number"
                     },
                     "rrf_score": {
+                        "format": "double",
                         "type": "number"
                     },
                     "weight": {
+                        "format": "double",
                         "type": "number"
                     }
                 },
+                "required": [
+                    "rank",
+                    "weight",
+                    "rrf_score",
+                    "raw_score"
+                ],
                 "type": "object"
             },
             "SearchDebugItemDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "asset_id": {
                         "type": "string"
@@ -11440,17 +11600,26 @@ const docTemplate = `{
                         "type": "object"
                     },
                     "score": {
+                        "format": "double",
                         "type": "number"
                     }
                 },
+                "required": [
+                    "asset_id",
+                    "score",
+                    "contributions"
+                ],
                 "type": "object"
             },
             "SearchSourceMetaDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "candidate_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "duration_ms": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "error": {
@@ -11460,25 +11629,34 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "weight": {
+                        "format": "double",
                         "type": "number"
                     }
                 },
+                "required": [
+                    "type",
+                    "weight",
+                    "candidate_count",
+                    "duration_ms"
+                ],
                 "type": "object"
             },
             "SearchTopResultsMetaDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "candidate_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "candidate_pool_size": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "debug": {
                         "items": {
                             "$ref": "#/components/schemas/SearchDebugItemDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "degraded": {
                         "type": "boolean"
@@ -11487,29 +11665,36 @@ const docTemplate = `{
                         "type": "boolean"
                     },
                     "reason": {
-                        "example": "runtime_unavailable",
+                        "examples": [
+                            "runtime_unavailable"
+                        ],
                         "type": "string"
                     },
                     "source_types": {
-                        "example": [
-                            "embedding",
-                            "ocr",
-                            "place"
+                        "examples": [
+                            [
+                                "embedding",
+                                "ocr",
+                                "place"
+                            ]
                         ],
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "sources": {
                         "items": {
                             "$ref": "#/components/schemas/SearchSourceMetaDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "enabled",
+                    "degraded",
+                    "source_types"
+                ],
                 "type": "object"
             },
             "SecurityVerificationRequestDTO": {
@@ -11611,30 +11796,36 @@ const docTemplate = `{
                 "type": "object"
             },
             "SessionProgressDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "bytes_done": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "bytes_total": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "completed_chunks": {
                         "items": {
+                            "format": "int64",
                             "type": "integer"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "filename": {
                         "type": "string"
                     },
                     "last_activity": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "progress": {
+                        "format": "double",
                         "type": "number"
                     },
                     "received_chunks": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "session_id": {
@@ -11644,9 +11835,22 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "total_chunks": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "session_id",
+                    "filename",
+                    "status",
+                    "progress",
+                    "received_chunks",
+                    "total_chunks",
+                    "bytes_done",
+                    "bytes_total",
+                    "last_activity",
+                    "completed_chunks"
+                ],
                 "type": "object"
             },
             "SetPersonCoverRequestDTO": {
@@ -14926,43 +15130,65 @@ const docTemplate = `{
                 "type": "object"
             },
             "TagSummaryDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "asset_count": {
-                        "example": 37,
+                        "examples": [
+                            37
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "cover_asset_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "last_used_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "source": {
-                        "example": "manual",
+                        "examples": [
+                            "manual"
+                        ],
                         "type": "string"
                     },
                     "tag_id": {
-                        "example": 42,
+                        "examples": [
+                            42
+                        ],
+                        "format": "int32",
                         "type": "integer"
                     },
                     "tag_name": {
-                        "example": "document",
+                        "examples": [
+                            "document"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "tag_id",
+                    "tag_name",
+                    "asset_count"
+                ],
                 "type": "object"
             },
             "TagSummaryListResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "tags": {
                         "items": {
                             "$ref": "#/components/schemas/TagSummaryDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "tags"
+                ],
                 "type": "object"
             },
             "TimeBucket": {
@@ -15365,81 +15591,126 @@ const docTemplate = `{
                 "type": "object"
             },
             "UploadConfigResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "chunk_size": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "max_concurrent": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "max_in_flight_requests": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "memory_buffer": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "merge_concurrency": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "chunk_size",
+                    "max_concurrent",
+                    "memory_buffer",
+                    "merge_concurrency",
+                    "max_in_flight_requests"
+                ],
                 "type": "object"
             },
             "UploadOperationStatusDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "file_name": {
-                        "example": "photo.jpg",
+                        "examples": [
+                            "photo.jpg"
+                        ],
                         "type": "string"
                     },
                     "problem": {
                         "$ref": "#/components/schemas/ProblemReference"
                     },
                     "receipt_id": {
-                        "example": "21a0a629-7329-4623-9f0c-a53b99878edc",
+                        "examples": [
+                            "21a0a629-7329-4623-9f0c-a53b99878edc"
+                        ],
                         "type": "string"
                     },
                     "status": {
-                        "example": "completed",
+                        "examples": [
+                            "completed"
+                        ],
                         "type": "string"
                     },
                     "success": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "terminal": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     }
                 },
+                "required": [
+                    "receipt_id",
+                    "file_name",
+                    "status",
+                    "terminal",
+                    "success"
+                ],
                 "type": "object"
             },
             "UploadOperationStatusResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "operations": {
                         "items": {
                             "$ref": "#/components/schemas/UploadOperationStatusDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "operations"
+                ],
                 "type": "object"
             },
             "UploadPrecheckFileDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "fingerprint_version": {
-                        "example": "blake3-size-first-last-1m-v1",
+                        "examples": [
+                            "blake3-size-first-last-1m-v1"
+                        ],
                         "type": "string"
                     },
                     "hash": {
-                        "example": "abcd1234567890",
+                        "examples": [
+                            "abcd1234567890"
+                        ],
+                        "minLength": 1,
                         "type": "string"
                     },
                     "is_quick": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "size": {
-                        "example": 1048576,
+                        "examples": [
+                            1048576
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
@@ -15450,18 +15721,20 @@ const docTemplate = `{
                 "type": "object"
             },
             "UploadPrecheckRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "files": {
                         "items": {
                             "$ref": "#/components/schemas/UploadPrecheckFileDTO"
                         },
                         "minItems": 1,
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "repository_id": {
-                        "description": "RepositoryID is optional; the primary repository is used when it is empty,\nmirroring the upload endpoints.",
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "description": "Target Repository ID; the primary Repository when empty",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     }
                 },
@@ -15471,44 +15744,67 @@ const docTemplate = `{
                 "type": "object"
             },
             "UploadPrecheckResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "duplicate_count": {
-                        "example": 3,
+                        "examples": [
+                            3
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "results": {
                         "items": {
                             "$ref": "#/components/schemas/UploadPrecheckResultDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "results",
+                    "duplicate_count"
+                ],
                 "type": "object"
             },
             "UploadPrecheckResultDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "asset_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "candidate": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "duplicate": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "file_name": {
-                        "example": "photo.jpg",
+                        "examples": [
+                            "photo.jpg"
+                        ],
                         "type": "string"
                     },
                     "hash": {
-                        "example": "abcd1234567890",
+                        "examples": [
+                            "abcd1234567890"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "hash",
+                    "duplicate",
+                    "candidate"
+                ],
                 "type": "object"
             },
             "UploadProcessingFailedProblem": {
@@ -15560,52 +15856,80 @@ const docTemplate = `{
                 "type": "object"
             },
             "UploadProgressResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "sessions": {
                         "items": {
                             "$ref": "#/components/schemas/SessionProgressDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "summary": {
                         "$ref": "#/components/schemas/ProgressSummaryDTO"
                     }
                 },
+                "required": [
+                    "sessions",
+                    "summary"
+                ],
                 "type": "object"
             },
             "UploadResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "content_hash": {
-                        "example": "abcd1234567890",
+                        "examples": [
+                            "abcd1234567890"
+                        ],
                         "type": "string"
                     },
                     "file_name": {
-                        "example": "photo.jpg",
+                        "examples": [
+                            "photo.jpg"
+                        ],
                         "type": "string"
                     },
                     "message": {
-                        "example": "File received and queued for processing",
+                        "examples": [
+                            "File received and queued for processing"
+                        ],
                         "type": "string"
                     },
                     "receipt_id": {
-                        "example": "21a0a629-7329-4623-9f0c-a53b99878edc",
+                        "examples": [
+                            "21a0a629-7329-4623-9f0c-a53b99878edc"
+                        ],
                         "type": "string"
                     },
                     "size": {
-                        "example": 1048576,
+                        "examples": [
+                            1048576
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "status": {
-                        "example": "processing",
+                        "examples": [
+                            "processing"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "receipt_id",
+                    "status",
+                    "file_name",
+                    "size",
+                    "content_hash",
+                    "message"
+                ],
                 "type": "object"
             },
             "UploadSessionResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "bytes_received": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "receipt_id": {
@@ -15613,10 +15937,10 @@ const docTemplate = `{
                     },
                     "received_chunks": {
                         "items": {
+                            "format": "int64",
                             "type": "integer"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "session_id": {
                         "type": "string"
@@ -15625,9 +15949,17 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "total_chunks": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "session_id",
+                    "status",
+                    "total_chunks",
+                    "received_chunks",
+                    "bytes_received"
+                ],
                 "type": "object"
             },
             "UserDTO": {
@@ -18001,28 +18333,31 @@ const docTemplate = `{
                 "description": "Upload a single photo, video, audio file, or document to the system. The file is staged in a repository and queued for processing.",
                 "requestBody": {
                     "content": {
-                        "application/x-www-form-urlencoded": {
-                            "schema": {
-                                "oneOf": [
-                                    {
-                                        "title": "file",
-                                        "type": "file"
-                                    },
-                                    {
-                                        "example": "\"550e8400-e29b-41d4-a716-446655440000\"",
-                                        "title": "repository_id",
-                                        "type": "string"
-                                    }
-                                ]
-                            }
-                        },
                         "multipart/form-data": {
                             "schema": {
+                                "properties": {
+                                    "file": {
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Asset file to upload",
+                                        "format": "binary",
+                                        "type": "string"
+                                    },
+                                    "repository_id": {
+                                        "description": "Repository UUID (uses default repository if not provided)",
+                                        "examples": [
+                                            "550e8400-e29b-41d4-a716-446655440000"
+                                        ],
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "file"
+                                ],
                                 "type": "object"
                             }
                         }
                     },
-                    "description": "Asset file to upload | Repository UUID (uses default repository if not provided)"
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -18043,7 +18378,37 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Bad request - no file provided or parse error"
+                        "description": "Invalid repository ID, no repository available, or invalid request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "No signed-in user owns the upload"
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository offline, read-only, paused, or refusing uploads"
                     },
                     "500": {
                         "content": {
@@ -18064,6 +18429,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
+                    },
+                    "507": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository volume has insufficient space"
                     }
                 },
                 "summary": "Upload a single asset",
@@ -18167,34 +18542,54 @@ const docTemplate = `{
         "/api/v1/assets/batch": {
             "post": {
                 "description": "Unified batch upload endpoint that supports both small files and chunked large files. Field names should follow format: single_{session_id} for single files or chunk_{session_id}_{index}_{total} for chunks.",
+                "parameters": [
+                    {
+                        "description": "Repository UUID (uses default repository if not provided)",
+                        "explode": false,
+                        "in": "query",
+                        "name": "repository_id",
+                        "schema": {
+                            "description": "Repository UUID (uses default repository if not provided)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Client-computed content hash of the file",
+                        "in": "header",
+                        "name": "X-Upload-Fingerprint",
+                        "schema": {
+                            "description": "Client-computed content hash of the file",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
-                        "application/x-www-form-urlencoded": {
-                            "schema": {
-                                "oneOf": [
-                                    {
-                                        "example": "\"550e8400-e29b-41d4-a716-446655440000\"",
-                                        "title": "repository_id",
-                                        "type": "string"
-                                    },
-                                    {
-                                        "title": "file",
-                                        "type": "file"
-                                    },
-                                    {
-                                        "title": "file",
-                                        "type": "file"
-                                    }
-                                ]
-                            }
-                        },
                         "multipart/form-data": {
                             "schema": {
+                                "additionalProperties": {
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
+                                },
+                                "description": "One file part per single file, named single_{session_id}, or per chunk, named chunk_{session_id}_{index}_{total}. A repository_id field before the files replaces the query parameter.",
+                                "properties": {
+                                    "repository_id": {
+                                        "description": "Repository UUID (uses default repository if not provided)",
+                                        "examples": [
+                                            "550e8400-e29b-41d4-a716-446655440000"
+                                        ],
+                                        "type": "string"
+                                    }
+                                },
                                 "type": "object"
                             }
                         }
                     },
-                    "description": "Repository UUID (uses default repository if not provided) | Single file upload - use format: single_{session_id} | Chunked file upload - use format: chunk_{session_id}_{index}_{total}"
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -18215,7 +18610,27 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Bad request - no files provided or parse error"
+                        "description": "Invalid repository ID, no repository available, or invalid request"
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository offline, read-only, paused, or refusing uploads"
                     },
                     "500": {
                         "content": {
@@ -18247,15 +18662,6 @@ const docTemplate = `{
         "/api/v1/assets/batch/config": {
             "get": {
                 "description": "Get current upload configuration including chunk size and concurrency limits based on system memory",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -18279,11 +18685,13 @@ const docTemplate = `{
                 "description": "Get ingest receipt state owned by the current caller",
                 "parameters": [
                     {
-                        "description": "Comma-separated catalog receipt IDs",
+                        "description": "Comma-separated catalog receipt IDs, 1 to 100",
+                        "explode": false,
                         "in": "query",
                         "name": "receipt_ids",
                         "required": true,
                         "schema": {
+                            "description": "Comma-separated catalog receipt IDs, 1 to 100",
                             "type": "string"
                         }
                     }
@@ -18307,7 +18715,7 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Invalid receipt IDs"
+                        "description": "Invalid receipt IDs, or no signed-in user"
                     }
                 },
                 "summary": "Get upload materialization status",
@@ -18318,13 +18726,16 @@ const docTemplate = `{
         },
         "/api/v1/assets/batch/operations/stream": {
             "get": {
+                "description": "Server-sent events: an operations event with an UploadOperationStatusResponseDTO every 500 ms, a done event with the last one once every requested receipt is terminal, a heartbeat event every 15 s, and an error event with a Problem Reference when the receipts cannot be read.",
                 "parameters": [
                     {
-                        "description": "Comma-separated catalog receipt IDs",
+                        "description": "Comma-separated catalog receipt IDs, 1 to 100",
+                        "explode": false,
                         "in": "query",
                         "name": "receipt_ids",
                         "required": true,
                         "schema": {
+                            "description": "Comma-separated catalog receipt IDs, 1 to 100",
                             "type": "string"
                         }
                     }
@@ -18334,11 +18745,23 @@ const docTemplate = `{
                         "content": {
                             "text/event-stream": {
                                 "schema": {
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
                                     "type": "string"
                                 }
                             }
                         },
                         "description": "SSE stream"
+                    },
+                    "400": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid receipt IDs"
                     }
                 },
                 "summary": "Stream upload materialization status",
@@ -18353,22 +18776,15 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Comma-separated session IDs (optional)",
+                        "explode": false,
                         "in": "query",
                         "name": "session_ids",
                         "schema": {
+                            "description": "Comma-separated session IDs (optional)",
                             "type": "string"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -18393,20 +18809,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/CreateUploadSessionRequestDTO",
-                                        "description": "Upload metadata",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/CreateUploadSessionRequestDTO"
                             }
                         }
                     },
-                    "description": "Upload metadata",
                     "required": true
                 },
                 "responses": {
@@ -18418,7 +18824,57 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "OK"
+                        "description": "Upload session state"
+                    },
+                    "400": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid repository ID, no repository available, or invalid request"
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository offline, read-only, paused, or refusing uploads"
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    },
+                    "507": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository volume has insufficient space"
                     }
                 },
                 "summary": "Create or resume an upload session",
@@ -18612,17 +19068,26 @@ const docTemplate = `{
         "/api/v1/assets/download": {
             "post": {
                 "description": "Serve original files for the requested asset IDs as a zip archive.",
+                "parameters": [
+                    {
+                        "description": "Media token, for a request without a session",
+                        "explode": false,
+                        "in": "query",
+                        "name": "mt",
+                        "schema": {
+                            "description": "Media token, for a request without a session",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/DownloadAssetsRequestDTO",
-                                "description": "Asset IDs to download",
-                                "summary": "data"
+                                "$ref": "#/components/schemas/DownloadAssetsRequestDTO"
                             }
                         }
                     },
-                    "description": "Asset IDs to download",
                     "required": true
                 },
                 "responses": {
@@ -18630,7 +19095,9 @@ const docTemplate = `{
                         "content": {
                             "application/zip": {
                                 "schema": {
-                                    "type": "file"
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
                                 }
                             }
                         },
@@ -18821,57 +19288,68 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Number of featured photos to return",
+                        "explode": false,
                         "in": "query",
                         "name": "count",
                         "schema": {
                             "default": 8,
+                            "description": "Number of featured photos to return",
+                            "format": "int64",
+                            "maximum": 24,
+                            "minimum": 1,
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Max candidate photos considered before selection",
+                        "explode": false,
                         "in": "query",
                         "name": "candidate_limit",
                         "schema": {
                             "default": 240,
+                            "description": "Max candidate photos considered before selection",
+                            "format": "int64",
+                            "maximum": 1000,
+                            "minimum": 16,
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Only consider photos from the last N days (0 disables date cutoff)",
+                        "explode": false,
                         "in": "query",
                         "name": "days",
                         "schema": {
                             "default": 3650,
+                            "description": "Only consider photos from the last N days (0 disables date cutoff)",
+                            "format": "int64",
+                            "maximum": 36500,
+                            "minimum": 0,
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Deterministic seed (default: current UTC date YYYY-MM-DD)",
+                        "explode": false,
                         "in": "query",
                         "name": "seed",
                         "schema": {
+                            "description": "Deterministic seed (default: current UTC date YYYY-MM-DD)",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Optional repository UUID filter",
+                        "explode": false,
                         "in": "query",
                         "name": "repository_id",
                         "schema": {
+                            "description": "Optional repository UUID filter",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -18913,15 +19391,6 @@ const docTemplate = `{
         "/api/v1/assets/filter-options": {
             "get": {
                 "description": "Get available camera models and lenses for filter dropdowns",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -18956,17 +19425,22 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Optional repository UUID filter",
+                        "explode": false,
                         "in": "query",
                         "name": "repository_id",
                         "schema": {
+                            "description": "Optional repository UUID filter",
+                            "format": "uuid",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Repository-relative parent folder path (empty for root)",
+                        "explode": false,
                         "in": "query",
                         "name": "path",
                         "schema": {
+                            "description": "Repository-relative parent folder path (empty for root)",
                             "type": "string"
                         }
                     }
@@ -19015,18 +19489,23 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Repository UUID",
+                        "explode": false,
                         "in": "query",
                         "name": "repository_id",
                         "required": true,
                         "schema": {
+                            "description": "Repository UUID",
+                            "format": "uuid",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Repository-relative folder path (empty for root)",
+                        "explode": false,
                         "in": "query",
                         "name": "path",
                         "schema": {
+                            "description": "Repository-relative folder path (empty for root)",
                             "type": "string"
                         }
                     }
@@ -19257,33 +19736,30 @@ const docTemplate = `{
                 "description": "Get all assets that have been liked/favorited",
                 "parameters": [
                     {
-                        "description": "Number of assets to return",
+                        "description": "Number of assets to return; not above zero is 20",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
                             "default": 20,
+                            "description": "Number of assets to return; not above zero is 20",
+                            "format": "int64",
                             "type": "integer"
                         }
                     },
                     {
-                        "description": "Number of assets to skip",
+                        "description": "Number of assets to skip; negative is 0",
+                        "explode": false,
                         "in": "query",
                         "name": "offset",
                         "schema": {
                             "default": 0,
+                            "description": "Number of assets to skip; negative is 0",
+                            "format": "int64",
                             "type": "integer"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -19294,6 +19770,26 @@ const docTemplate = `{
                             }
                         },
                         "description": "Liked assets retrieved successfully"
+                    },
+                    "400": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Bad request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Authentication required"
                     },
                     "500": {
                         "content": {
@@ -19314,18 +19810,15 @@ const docTemplate = `{
         },
         "/api/v1/assets/list": {
             "post": {
-                "description": "Unified endpoint for listing, filtering, and searching assets. Replaces separate /filter and /search endpoints.",
+                "description": "Unified endpoint for listing, filtering, and searching assets. Replaces separate /filter and /search endpoints. A limit outside 1–100 is 20 and a negative offset 0.",
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/AssetQueryRequestDTO",
-                                "description": "Query parameters",
-                                "summary": "data"
+                                "$ref": "#/components/schemas/AssetQueryRequestDTO"
                             }
                         }
                     },
-                    "description": "Query parameters",
                     "required": true
                 },
                 "responses": {
@@ -19378,76 +19871,92 @@ const docTemplate = `{
         },
         "/api/v1/assets/map-points": {
             "get": {
-                "description": "Return lightweight paginated photo records containing only map-related fields (asset ID, filename, times, GPS lat/lon).",
+                "description": "Return the located active photos, newest first, one page at a time, optionally inside a viewport.",
                 "parameters": [
                     {
                         "description": "Page size (1-5000)",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
                             "default": 1000,
+                            "description": "Page size (1-5000)",
+                            "format": "int64",
+                            "maximum": 5000,
+                            "minimum": 1,
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Page offset",
+                        "explode": false,
                         "in": "query",
                         "name": "offset",
                         "schema": {
                             "default": 0,
+                            "description": "Page offset",
+                            "format": "int64",
+                            "maximum": 10000000,
+                            "minimum": 0,
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Optional repository UUID filter",
+                        "explode": false,
                         "in": "query",
                         "name": "repository_id",
                         "schema": {
+                            "description": "Optional repository UUID filter",
+                            "format": "uuid",
                             "type": "string"
                         }
                     },
                     {
-                        "description": "Viewport south latitude (-90 to 90)",
+                        "description": "Viewport south latitude (-90 to 90); the four bounds are given together or not at all",
+                        "explode": false,
                         "in": "query",
                         "name": "south",
                         "schema": {
+                            "description": "Viewport south latitude (-90 to 90); the four bounds are given together or not at all",
+                            "format": "double",
                             "type": "number"
                         }
                     },
                     {
                         "description": "Viewport north latitude (-90 to 90)",
+                        "explode": false,
                         "in": "query",
                         "name": "north",
                         "schema": {
+                            "description": "Viewport north latitude (-90 to 90)",
+                            "format": "double",
                             "type": "number"
                         }
                     },
                     {
                         "description": "Viewport west longitude (-180 to 180)",
+                        "explode": false,
                         "in": "query",
                         "name": "west",
                         "schema": {
+                            "description": "Viewport west longitude (-180 to 180)",
+                            "format": "double",
                             "type": "number"
                         }
                     },
                     {
-                        "description": "Viewport east longitude (-180 to 180)",
+                        "description": "Viewport east longitude (-180 to 180); west greater than east crosses the antimeridian",
+                        "explode": false,
                         "in": "query",
                         "name": "east",
                         "schema": {
+                            "description": "Viewport east longitude (-180 to 180); west greater than east crosses the antimeridian",
+                            "format": "double",
                             "type": "number"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -19493,20 +20002,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/UploadPrecheckRequestDTO",
-                                        "description": "Candidate files",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/UploadPrecheckRequestDTO"
                             }
                         }
                     },
-                    "description": "Candidate files",
                     "required": true
                 },
                 "responses": {
@@ -19518,7 +20017,7 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "OK"
+                        "description": "Advisory candidates, in request order"
                     },
                     "400": {
                         "content": {
@@ -19528,7 +20027,7 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Bad Request"
+                        "description": "Invalid repository ID, no repository available, or invalid request"
                     },
                     "404": {
                         "content": {
@@ -19538,7 +20037,17 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Not Found"
+                        "description": "Repository not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository offline, read-only, paused, or refusing uploads"
                     },
                     "500": {
                         "content": {
@@ -19548,7 +20057,7 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Internal Server Error"
+                        "description": "Internal server error"
                     }
                 },
                 "summary": "Precheck uploads against existing content fingerprints",
@@ -19567,37 +20076,38 @@ const docTemplate = `{
                         "name": "rating",
                         "required": true,
                         "schema": {
+                            "description": "Rating (0-5)",
+                            "format": "int64",
+                            "maximum": 5,
+                            "minimum": 0,
                             "type": "integer"
                         }
                     },
                     {
-                        "description": "Number of assets to return",
+                        "description": "Number of assets to return; not above zero is 20",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
                             "default": 20,
+                            "description": "Number of assets to return; not above zero is 20",
+                            "format": "int64",
                             "type": "integer"
                         }
                     },
                     {
-                        "description": "Number of assets to skip",
+                        "description": "Number of assets to skip; negative is 0",
+                        "explode": false,
                         "in": "query",
                         "name": "offset",
                         "schema": {
                             "default": 0,
+                            "description": "Number of assets to skip; negative is 0",
+                            "format": "int64",
                             "type": "integer"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -19618,6 +20128,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Bad request"
+                    },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Authentication required"
                     },
                     "500": {
                         "content": {
@@ -19852,18 +20372,15 @@ const docTemplate = `{
         },
         "/api/v1/assets/search": {
             "post": {
-                "description": "Search assets with optional top results enhancement, filename fallback, or visual similarity to a catalog asset.",
+                "description": "Search assets with optional top results enhancement, filename fallback, or visual similarity to a catalog asset. A limit outside 1–100 is 20 and a negative offset 0.",
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/SearchAssetsRequestDTO",
-                                "description": "Search parameters",
-                                "summary": "data"
+                                "$ref": "#/components/schemas/SearchAssetsRequestDTO"
                             }
                         }
                     },
-                    "description": "Search parameters",
                     "required": true
                 },
                 "responses": {
@@ -19939,43 +20456,44 @@ const docTemplate = `{
                 "description": "Embed an uploaded image with Image Semantic Analysis and return visually similar catalog media. The original is reduced to an in-memory medium thumbnail, then discarded; it is not stored. RAW uses the same OpenPhoto path as ingest. Maximum upload size is 256 MiB.",
                 "requestBody": {
                     "content": {
-                        "application/x-www-form-urlencoded": {
-                            "schema": {
-                                "oneOf": [
-                                    {
-                                        "title": "file",
-                                        "type": "file"
-                                    },
-                                    {
-                                        "title": "filter",
-                                        "type": "string"
-                                    },
-                                    {
-                                        "title": "limit",
-                                        "type": "integer"
-                                    },
-                                    {
-                                        "title": "offset",
-                                        "type": "integer"
-                                    },
-                                    {
-                                        "title": "top_results_limit",
-                                        "type": "integer"
-                                    },
-                                    {
-                                        "title": "viewer_timezone",
-                                        "type": "string"
-                                    }
-                                ]
-                            }
-                        },
                         "multipart/form-data": {
                             "schema": {
+                                "properties": {
+                                    "file": {
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Query image",
+                                        "format": "binary",
+                                        "type": "string"
+                                    },
+                                    "filter": {
+                                        "description": "JSON AssetFilterDTO",
+                                        "type": "string"
+                                    },
+                                    "limit": {
+                                        "description": "Page size",
+                                        "type": "integer"
+                                    },
+                                    "offset": {
+                                        "description": "Page offset",
+                                        "type": "integer"
+                                    },
+                                    "top_results_limit": {
+                                        "description": "KNN cap, maximum 200",
+                                        "type": "integer"
+                                    },
+                                    "viewer_timezone": {
+                                        "description": "Viewer timezone",
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "file"
+                                ],
                                 "type": "object"
                             }
                         }
                     },
-                    "description": "Query image | JSON AssetFilterDTO | Page size | Page offset | KNN cap, maximum 200 | Viewer timezone"
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -19996,7 +20514,7 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Invalid request parameters"
+                        "description": "Invalid request parameters, or an image over 256 MiB"
                     },
                     "500": {
                         "content": {
@@ -20087,43 +20605,60 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Optional repository UUID filter",
+                        "explode": false,
                         "in": "query",
                         "name": "repository_id",
                         "schema": {
+                            "description": "Optional repository UUID filter",
+                            "format": "uuid",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Optional tag source filter (e.g. manual, zeroshot)",
+                        "explode": false,
                         "in": "query",
                         "name": "source",
                         "schema": {
+                            "description": "Optional tag source filter (e.g. manual, zeroshot)",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Search query (substring match on tag name)",
+                        "explode": false,
                         "in": "query",
                         "name": "q",
                         "schema": {
+                            "description": "Search query (substring match on tag name)",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Max results",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
                             "default": 50,
+                            "description": "Max results",
+                            "format": "int64",
+                            "maximum": 500,
+                            "minimum": 1,
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Result offset",
+                        "explode": false,
                         "in": "query",
                         "name": "offset",
                         "schema": {
                             "default": 0,
+                            "description": "Result offset",
+                            "format": "int64",
+                            "maximum": 10000000,
+                            "minimum": 0,
                             "type": "integer"
                         }
                     }
@@ -20228,20 +20763,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/AssetTimelineRequestDTO",
-                                        "description": "Timeline query parameters",
-                                        "summary": "data"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/AssetTimelineRequestDTO"
                             }
                         }
                     },
-                    "description": "Timeline query parameters",
                     "required": true
                 },
                 "responses": {
@@ -20461,15 +20986,6 @@ const docTemplate = `{
         "/api/v1/assets/types": {
             "get": {
                 "description": "Retrieve a list of all supported asset types in the system.",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -20894,19 +21410,34 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Asset ID (UUID format)",
-                        "example": "\"550e8400-e29b-41d4-a716-446655440000\"",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Media token, for a request without a session",
+                        "explode": false,
+                        "in": "query",
+                        "name": "mt",
+                        "schema": {
+                            "description": "Media token, for a request without a session",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Pinned representation; omitted, the request redirects to the currently available one",
+                        "explode": false,
                         "in": "query",
                         "name": "variant",
                         "schema": {
+                            "description": "Pinned representation; omitted, the request redirects to the currently available one",
                             "enum": [
                                 "web",
                                 "original"
@@ -20920,14 +21451,16 @@ const docTemplate = `{
                         "content": {
                             "audio/mpeg": {
                                 "schema": {
-                                    "type": "file"
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
                                 }
                             }
                         },
                         "description": "Web-optimized audio file"
                     },
                     "307": {
-                        "description": "Temporary Redirect"
+                        "description": "Redirect to the pinned representation"
                     },
                     "400": {
                         "content": {
@@ -20937,7 +21470,27 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Invalid asset ID"
+                        "description": "Invalid asset ID, variant, or not audio"
+                    },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Authentication required"
+                    },
+                    "403": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
                     },
                     "404": {
                         "content": {
@@ -20947,7 +21500,7 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Asset not found or not audio"
+                        "description": "Asset or representation not found"
                     },
                     "409": {
                         "content": {
@@ -20978,6 +21531,129 @@ const docTemplate = `{
                             }
                         },
                         "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
+                    }
+                },
+                "summary": "Get web-optimized audio",
+                "tags": [
+                    "assets"
+                ]
+            },
+            "head": {
+                "description": "Serve the web-optimized MP3 audio version for an asset by asset ID.",
+                "parameters": [
+                    {
+                        "description": "Asset ID (UUID format)",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Media token, for a request without a session",
+                        "explode": false,
+                        "in": "query",
+                        "name": "mt",
+                        "schema": {
+                            "description": "Media token, for a request without a session",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Pinned representation; omitted, the request redirects to the currently available one",
+                        "explode": false,
+                        "in": "query",
+                        "name": "variant",
+                        "schema": {
+                            "description": "Pinned representation; omitted, the request redirects to the currently available one",
+                            "enum": [
+                                "web",
+                                "original"
+                            ],
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "audio/mpeg": {
+                                "schema": {
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "description": "Web-optimized audio file"
+                    },
+                    "307": {
+                        "description": "Redirect to the pinned representation"
+                    },
+                    "400": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid asset ID, variant, or not audio"
+                    },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Authentication required"
+                    },
+                    "403": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Asset or representation not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "asset_missing, asset_offline, or asset_trashed"
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
                     }
                 },
                 "summary": "Get web-optimized audio",
@@ -21201,52 +21877,79 @@ const docTemplate = `{
                 "description": "Re-encode an asset's original file to JPEG, PNG, WebP, or AVIF with optional max dimensions and quality, and stream it back as a download.",
                 "parameters": [
                     {
-                        "description": "Asset ID",
+                        "description": "Asset ID (UUID format)",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Media token, for a request without a session",
+                        "explode": false,
+                        "in": "query",
+                        "name": "mt",
+                        "schema": {
+                            "description": "Media token, for a request without a session",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Output format (jpeg, png, webp, avif)",
+                        "explode": false,
                         "in": "query",
                         "name": "format",
                         "required": true,
                         "schema": {
+                            "description": "Output format (jpeg, png, webp, avif)",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Quality 1-100 for lossy formats",
+                        "explode": false,
                         "in": "query",
                         "name": "quality",
                         "schema": {
+                            "description": "Quality 1-100 for lossy formats",
+                            "format": "int64",
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Maximum output width in pixels",
+                        "explode": false,
                         "in": "query",
                         "name": "max_width",
                         "schema": {
+                            "description": "Maximum output width in pixels",
+                            "format": "int64",
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Maximum output height in pixels",
+                        "explode": false,
                         "in": "query",
                         "name": "max_height",
                         "schema": {
+                            "description": "Maximum output height in pixels",
+                            "format": "int64",
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Base download filename (without extension)",
+                        "explode": false,
                         "in": "query",
                         "name": "filename",
                         "schema": {
+                            "description": "Base download filename (without extension)",
                             "type": "string"
                         }
                     }
@@ -21256,22 +21959,30 @@ const docTemplate = `{
                         "content": {
                             "image/avif": {
                                 "schema": {
-                                    "type": "file"
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
                                 }
                             },
                             "image/jpeg": {
                                 "schema": {
-                                    "type": "file"
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
                                 }
                             },
                             "image/png": {
                                 "schema": {
-                                    "type": "file"
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
                                 }
                             },
                             "image/webp": {
                                 "schema": {
-                                    "type": "file"
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
                                 }
                             }
                         },
@@ -21316,6 +22027,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Asset or original file not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository offline"
                     },
                     "422": {
                         "content": {
@@ -21481,11 +22202,24 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Asset ID (UUID format)",
-                        "example": "\"550e8400-e29b-41d4-a716-446655440000\"",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Media token, for a request without a session",
+                        "explode": false,
+                        "in": "query",
+                        "name": "mt",
+                        "schema": {
+                            "description": "Media token, for a request without a session",
                             "type": "string"
                         }
                     }
@@ -21495,7 +22229,9 @@ const docTemplate = `{
                         "content": {
                             "application/octet-stream": {
                                 "schema": {
-                                    "type": "file"
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
                                 }
                             }
                         },
@@ -21510,6 +22246,26 @@ const docTemplate = `{
                             }
                         },
                         "description": "Invalid asset ID"
+                    },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Authentication required"
+                    },
+                    "403": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
                     },
                     "404": {
                         "content": {
@@ -21550,6 +22306,112 @@ const docTemplate = `{
                             }
                         },
                         "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
+                    }
+                },
+                "summary": "Get original file",
+                "tags": [
+                    "assets"
+                ]
+            },
+            "head": {
+                "description": "Serve the original file content for an asset by asset ID. Returns the file as an octet-stream.",
+                "parameters": [
+                    {
+                        "description": "Asset ID (UUID format)",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Media token, for a request without a session",
+                        "explode": false,
+                        "in": "query",
+                        "name": "mt",
+                        "schema": {
+                            "description": "Media token, for a request without a session",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "description": "Original file content"
+                    },
+                    "400": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid asset ID"
+                    },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Authentication required"
+                    },
+                    "403": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Asset not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "asset_missing, asset_offline, or asset_trashed"
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
                     }
                 },
                 "summary": "Get original file",
@@ -22323,26 +23185,50 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Asset ID (UUID format)",
-                        "example": "\"550e8400-e29b-41d4-a716-446655440000\"",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Media token, for a request without a session",
+                        "explode": false,
+                        "in": "query",
+                        "name": "mt",
+                        "schema": {
+                            "description": "Media token, for a request without a session",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Thumbnail size",
+                        "explode": false,
                         "in": "query",
                         "name": "size",
                         "schema": {
                             "default": "medium",
+                            "description": "Thumbnail size",
                             "enum": [
                                 "small",
                                 "medium",
                                 "large",
                                 "waveform"
                             ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "ETag of a cached thumbnail",
+                        "in": "header",
+                        "name": "If-None-Match",
+                        "schema": {
+                            "description": "ETag of a cached thumbnail",
                             "type": "string"
                         }
                     }
@@ -22352,11 +23238,16 @@ const docTemplate = `{
                         "content": {
                             "image/jpeg": {
                                 "schema": {
-                                    "type": "file"
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
                                 }
                             }
                         },
                         "description": "Thumbnail image file"
+                    },
+                    "304": {
+                        "description": "Cached thumbnail is current"
                     },
                     "400": {
                         "content": {
@@ -22368,6 +23259,26 @@ const docTemplate = `{
                         },
                         "description": "Invalid asset ID or size parameter"
                     },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Authentication required"
+                    },
+                    "403": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
                     "404": {
                         "content": {
                             "application/problem+json": {
@@ -22377,6 +23288,16 @@ const docTemplate = `{
                             }
                         },
                         "description": "Asset or thumbnail not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository offline"
                     },
                     "500": {
                         "content": {
@@ -22403,6 +23324,141 @@ const docTemplate = `{
                 "tags": [
                     "assets"
                 ]
+            },
+            "head": {
+                "description": "Retrieve a specific thumbnail image for an asset by asset ID and size parameter. Returns the image file directly.",
+                "parameters": [
+                    {
+                        "description": "Asset ID (UUID format)",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Media token, for a request without a session",
+                        "explode": false,
+                        "in": "query",
+                        "name": "mt",
+                        "schema": {
+                            "description": "Media token, for a request without a session",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Thumbnail size",
+                        "explode": false,
+                        "in": "query",
+                        "name": "size",
+                        "schema": {
+                            "default": "medium",
+                            "description": "Thumbnail size",
+                            "enum": [
+                                "small",
+                                "medium",
+                                "large",
+                                "waveform"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "ETag of a cached thumbnail",
+                        "in": "header",
+                        "name": "If-None-Match",
+                        "schema": {
+                            "description": "ETag of a cached thumbnail",
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "image/jpeg": {
+                                "schema": {
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "description": "Thumbnail image file"
+                    },
+                    "304": {
+                        "description": "Cached thumbnail is current"
+                    },
+                    "400": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid asset ID or size parameter"
+                    },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Authentication required"
+                    },
+                    "403": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Asset or thumbnail not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Repository offline"
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "summary": "Get asset thumbnail",
+                "tags": [
+                    "assets"
+                ]
             }
         },
         "/api/v1/assets/{id}/video/web": {
@@ -22411,19 +23467,34 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Asset ID (UUID format)",
-                        "example": "\"550e8400-e29b-41d4-a716-446655440000\"",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Media token, for a request without a session",
+                        "explode": false,
+                        "in": "query",
+                        "name": "mt",
+                        "schema": {
+                            "description": "Media token, for a request without a session",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Pinned representation; omitted, the request redirects to the currently available one",
+                        "explode": false,
                         "in": "query",
                         "name": "variant",
                         "schema": {
+                            "description": "Pinned representation; omitted, the request redirects to the currently available one",
                             "enum": [
                                 "web",
                                 "original"
@@ -22437,14 +23508,16 @@ const docTemplate = `{
                         "content": {
                             "video/mp4": {
                                 "schema": {
-                                    "type": "file"
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
                                 }
                             }
                         },
                         "description": "Web-optimized video file"
                     },
                     "307": {
-                        "description": "Temporary Redirect"
+                        "description": "Redirect to the pinned representation"
                     },
                     "400": {
                         "content": {
@@ -22454,7 +23527,27 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Invalid asset ID"
+                        "description": "Invalid asset ID, variant, or not a video"
+                    },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Authentication required"
+                    },
+                    "403": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
                     },
                     "404": {
                         "content": {
@@ -22464,7 +23557,7 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Asset not found or not a video"
+                        "description": "Asset or representation not found"
                     },
                     "409": {
                         "content": {
@@ -22495,6 +23588,129 @@ const docTemplate = `{
                             }
                         },
                         "description": "Repository busy: a storage command holds the Repository; retry after Retry-After"
+                    }
+                },
+                "summary": "Get web-optimized video",
+                "tags": [
+                    "assets"
+                ]
+            },
+            "head": {
+                "description": "Serve the web-optimized MP4 video version for an asset by asset ID.",
+                "parameters": [
+                    {
+                        "description": "Asset ID (UUID format)",
+                        "in": "path",
+                        "name": "id",
+                        "required": true,
+                        "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Media token, for a request without a session",
+                        "explode": false,
+                        "in": "query",
+                        "name": "mt",
+                        "schema": {
+                            "description": "Media token, for a request without a session",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Pinned representation; omitted, the request redirects to the currently available one",
+                        "explode": false,
+                        "in": "query",
+                        "name": "variant",
+                        "schema": {
+                            "description": "Pinned representation; omitted, the request redirects to the currently available one",
+                            "enum": [
+                                "web",
+                                "original"
+                            ],
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "video/mp4": {
+                                "schema": {
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "description": "Web-optimized video file"
+                    },
+                    "307": {
+                        "description": "Redirect to the pinned representation"
+                    },
+                    "400": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid asset ID, variant, or not a video"
+                    },
+                    "401": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Authentication required"
+                    },
+                    "403": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Asset or representation not found"
+                    },
+                    "409": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "asset_missing, asset_offline, or asset_trashed"
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
                     }
                 },
                 "summary": "Get web-optimized video",

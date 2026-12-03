@@ -18,46 +18,6 @@ import (
 	"go.uber.org/zap"
 )
 
-// AssetControllerInterface defines the interface for asset controllers
-type AssetControllerInterface interface {
-	// Legacy asset operations
-	UploadAsset(c *gin.Context)
-	GetOriginalFile(c *gin.Context)
-	ExportAsset(c *gin.Context) // GET /assets/:id/export - Re-encode original to jpeg/png/webp/avif
-	DownloadAssets(c *gin.Context)
-	GetWebVideo(c *gin.Context)
-	GetWebAudio(c *gin.Context)
-	PrecheckUpload(c *gin.Context)
-	BatchUploadAssets(c *gin.Context)
-	CreateUploadSession(c *gin.Context)
-	GetUploadConfig(c *gin.Context)
-	GetUploadProgress(c *gin.Context)
-	GetUploadOperationStatus(c *gin.Context)
-	StreamUploadOperationStatus(c *gin.Context)
-	GetAssetTypes(c *gin.Context)
-	GetAssetThumbnail(c *gin.Context)
-
-	// New filtering and search operations
-	QueryAssets(c *gin.Context)         // POST /assets/list - Unified asset listing, filtering, and search
-	QueryAssetTimeline(c *gin.Context)  // POST /assets/timeline - Monthly timeline buckets and offsets
-	SearchAssets(c *gin.Context)        // POST /assets/search - Sectioned search with top results and fallback results
-	SearchAssetsByImage(c *gin.Context) // POST /assets/search/by-image - Visual search from an uploaded image
-	GetFilterOptions(c *gin.Context)    // GET /assets/filter-options - Get available filter options
-	GetFeaturedAssets(c *gin.Context)   // GET /assets/featured - Curated featured photos for home/gallery
-	GetPhotoMapPoints(c *gin.Context)   // GET /assets/map-points - Lightweight photo map points with GPS
-
-	// Rating management operations
-	GetAssetsByRating(c *gin.Context) // GET /assets/rating/:rating - Get assets by rating
-	GetLikedAssets(c *gin.Context)    // GET /assets/liked - Get liked assets
-
-	// Tag management operations
-	GetTagSummaries(c *gin.Context) // GET   /assets/tag-summaries - Browsable tag vocabulary with counts/covers
-
-	// Folder collection view (derived from storage_path, no folders table)
-	GetFolders(c *gin.Context)       // GET /assets/folders - List immediate child folders under a parent path
-	GetFolderSummary(c *gin.Context) // GET /assets/folders/summary - Aggregate stats for one folder path
-}
-
 // AuthControllerInterface defines the interface for authentication controllers
 // AuthGuardsInterface supplies the authentication guards every route runs.
 type AuthGuardsInterface interface {
@@ -182,7 +142,6 @@ type CloudControllerInterface interface {
 }
 
 func NewRouter(
-	assetController AssetControllerInterface,
 	authController AuthGuardsInterface,
 	queueController QueueControllerInterface,
 	agentController AgentControllerInterface,
@@ -294,49 +253,6 @@ func NewRouter(
 			repositories.GET("/:id/cloud", cloudController.GetRepositoryCloudStatus)
 			repositories.POST("/:id/cloud/sources", cloudController.BindRepositoryCloudSource)
 			repositories.POST("/:id/cloud/import", cloudController.StartRepositoryImport)
-		}
-
-		// Asset routes (new unified API) - with optional authentication
-		assets := v1.Group("/assets")
-		assets.Use(appInitializedMiddleware, authController.OptionalAuthMiddleware())
-		{
-			assets.POST("", assetController.UploadAsset)
-			assets.GET("/types", assetController.GetAssetTypes)
-			assets.GET("/filter-options", assetController.GetFilterOptions)
-			assets.GET("/featured", assetController.GetFeaturedAssets)
-			assets.GET("/map-points", assetController.GetPhotoMapPoints)
-			assets.POST("/list", assetController.QueryAssets)
-			assets.POST("/timeline", assetController.QueryAssetTimeline)
-			assets.POST("/search", assetController.SearchAssets)
-			assets.POST("/search/by-image", assetController.SearchAssetsByImage)
-			assets.POST("/precheck", assetController.PrecheckUpload)
-			assets.POST("/batch", assetController.BatchUploadAssets)
-			assets.POST("/batch/sessions", assetController.CreateUploadSession)
-			assets.GET("/batch/config", assetController.GetUploadConfig)
-			assets.GET("/batch/progress", assetController.GetUploadProgress)
-			assets.GET("/batch/operations", assetController.GetUploadOperationStatus)
-			assets.GET("/batch/operations/stream", assetController.StreamUploadOperationStatus)
-			assets.POST("/download", assetController.DownloadAssets)
-			assets.GET("/:id/original", assetController.GetOriginalFile)
-			assets.HEAD("/:id/original", assetController.GetOriginalFile)
-			assets.GET("/:id/export", assetController.ExportAsset)
-			assets.GET("/:id/video/web", assetController.GetWebVideo)
-			assets.HEAD("/:id/video/web", assetController.GetWebVideo)
-			assets.GET("/:id/audio/web", assetController.GetWebAudio)
-			assets.HEAD("/:id/audio/web", assetController.GetWebAudio)
-			assets.GET("/:id/thumbnail", assetController.GetAssetThumbnail)
-			assets.HEAD("/:id/thumbnail", assetController.GetAssetThumbnail)
-
-			// Rating management routes
-			assets.GET("/rating/:rating", assetController.GetAssetsByRating)
-			assets.GET("/liked", assetController.GetLikedAssets)
-
-			// Tag management routes
-			assets.GET("/tag-summaries", assetController.GetTagSummaries)
-
-			// Folder collection view routes (derived from storage_path)
-			assets.GET("/folders", assetController.GetFolders)
-			assets.GET("/folders/summary", assetController.GetFolderSummary)
 		}
 
 		// Album routes - with authentication required

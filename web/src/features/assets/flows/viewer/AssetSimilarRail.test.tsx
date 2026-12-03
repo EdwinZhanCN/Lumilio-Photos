@@ -80,6 +80,9 @@ const searchResponse: SearchAssetsResponse = {
   ],
   results_total_visible: 2,
   top_items: [],
+  top_results_meta: { enabled: true, degraded: false, source_types: ["embedding"] },
+  limit: 20,
+  offset: 0,
 };
 
 function serve(onSearch: () => void) {

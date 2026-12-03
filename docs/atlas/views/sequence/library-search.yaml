@@ -12,8 +12,8 @@ nodes:
     label: Assets search (Web)
     anchor: ts:useAssetsSearch
   - id: handler
-    label: AssetHandler
-    anchor: go:handler.AssetHandler.SearchAssets
+    label: Search operation
+    anchor: go:server/internal/api/assetbrowse.registerSearch
   - id: assets
     label: assets.Service
     anchor: go:server/internal/assets.Service
