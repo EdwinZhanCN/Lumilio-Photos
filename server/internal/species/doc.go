@@ -3,8 +3,9 @@
 //
 // [ApplyPredictionsTx] replaces an Asset's predictions inside a caller-owned
 // catalog transaction; the commit coordinator calls it when a species
-// classification result is applied. [Service] (built by [New]) reads and
-// edits predictions through catalog queries.
+// classification result is applied. The package has no reader: the Asset
+// detail query in [server/internal/assets] loads an Asset's predictions as
+// [SpeciesPredictionMeta] values, and the package exports no catalog row.
 //
 // Predictions exist only for an Asset in a bio album. [ApplyPredictionsTx]
 // re-checks membership inside its transaction and writes nothing for an Asset
