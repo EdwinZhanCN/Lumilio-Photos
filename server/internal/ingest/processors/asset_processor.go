@@ -9,10 +9,10 @@ import (
 	"github.com/google/uuid"
 
 	"server/config"
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/foundation/logging"
 	"server/internal/foundation/settings"
+	"server/internal/media/assetmeta"
 	"server/internal/media/imagesource"
 	"server/internal/storage"
 	"server/internal/storage/locations"
@@ -103,7 +103,7 @@ func NewAssetProcessor(
 }
 
 // AssetMediaType returns the typed media category for an asset.
-func (ap *AssetProcessor) AssetMediaType(ctx context.Context, assetID uuid.UUID) (dbtypes.AssetType, error) {
+func (ap *AssetProcessor) AssetMediaType(ctx context.Context, assetID uuid.UUID) (assetmeta.AssetType, error) {
 	if ap == nil || ap.reader == nil {
 		return "", errors.New("asset processor reader is not configured")
 	}
@@ -111,7 +111,7 @@ func (ap *AssetProcessor) AssetMediaType(ctx context.Context, assetID uuid.UUID)
 	if err != nil {
 		return "", err
 	}
-	return dbtypes.AssetType(asset.Type), nil
+	return assetmeta.AssetType(asset.Type), nil
 }
 
 func (ap *AssetProcessor) repoAudit(repoPath string) logging.RepositoryAuditLogger {

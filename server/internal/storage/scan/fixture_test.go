@@ -22,6 +22,7 @@ import (
 	"server/internal/storage/pathsemantics"
 	"server/internal/storage/repocfg"
 	"server/internal/storage/rootcfg"
+	"server/internal/storage/storagestate"
 )
 
 // recordingWriter measures every catalog write transaction the scanner opens,
@@ -194,7 +195,7 @@ func newFixture(tb testing.TB, settle time.Duration) *fixture {
 	now := dbtypes.NewTimestamp(time.Now().UTC())
 	if _, err := database.Queries.UpsertStorageLocation(ctx, repo.UpsertStorageLocationParams{
 		StorageLocationID: location, Name: "scan root", Path: rootPath,
-		Kind: dbtypes.StorageLocationKindExternal, Status: dbtypes.StorageLocationStatusActive,
+		Kind: storagestate.StorageLocationKindExternal, Status: storagestate.StorageLocationStatusActive,
 		CreatedAt: now, UpdatedAt: now,
 	}); err != nil {
 		tb.Fatal(err)
@@ -282,9 +283,9 @@ func (f *fixture) addRepository(name string) repo.Repository {
 	now := dbtypes.NewTimestamp(time.Now().UTC())
 	repository, err := f.database.Queries.CreateRepository(f.ctx, repo.CreateRepositoryParams{
 		RepoID: repositoryID, Name: name, Path: repositoryPath,
-		Config: *repositoryConfig, Role: dbtypes.RepoRoleRegular,
-		Reachability: dbtypes.RepositoryReachabilityActive,
-		Activity:     dbtypes.RepositoryActivityIdle, DefaultOwnerID: &f.owner,
+		Config: *repositoryConfig, Role: storagestate.RepoRoleRegular,
+		Reachability: storagestate.RepositoryReachabilityActive,
+		Activity:     storagestate.RepositoryActivityIdle, DefaultOwnerID: &f.owner,
 		CreatedAt: now, UpdatedAt: now, StorageLocationID: f.location,
 		PathCase: rule.Case, PathNormalization: rule.Normalization,
 	})

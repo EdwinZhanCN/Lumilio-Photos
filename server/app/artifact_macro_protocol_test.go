@@ -13,7 +13,6 @@ import (
 	"github.com/riverqueue/river/rivertype"
 
 	"server/internal/catalog/catalogtx"
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/ingest/commit"
 	"server/internal/ingest/queue"
@@ -21,6 +20,7 @@ import (
 	"server/internal/storage/artifact"
 	"server/internal/storage/layout"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 	"server/internal/work/execution"
 	"server/internal/work/jobs"
 	"server/internal/work/qos"
@@ -158,8 +158,8 @@ func newMacroArtifactStore(t *testing.T, repositoryID uuid.UUID) (*artifact.Stor
 	}
 	repository := repo.Repository{
 		RepoID: repositoryID, Path: root,
-		Reachability: dbtypes.RepositoryReachabilityActive,
-		Activity:     dbtypes.RepositoryActivityIdle,
+		Reachability: storagestate.RepositoryReachabilityActive,
+		Activity:     storagestate.RepositoryActivityIdle,
 		Config:       *configuration,
 	}
 	files, err := storage.NewRepositoryFSFactory(nil, nil).OpenContext(context.Background(), repository)

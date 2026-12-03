@@ -13,6 +13,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/event"
+	"server/internal/media/assetmeta"
 	"server/internal/people"
 	"server/internal/places"
 	"server/internal/search/indexing"
@@ -43,8 +44,8 @@ type AssetMetadataApplied struct {
 	AssetID, SourceFence uuid.UUID
 	PipelineVersion      string
 	DesiredVersion       uint64
-	Metadata             dbtypes.SpecificMetadata
-	Common               dbtypes.CommonMetadata
+	Metadata             assetmeta.SpecificMetadata
+	Common               assetmeta.CommonMetadata
 	ExifRaw              dbtypes.JSON
 	ComponentRelation    string
 }
@@ -98,7 +99,7 @@ type EnrichmentAesthetic struct {
 }
 
 type EnrichmentSpecies struct {
-	Predictions []dbtypes.SpeciesPredictionMeta
+	Predictions []species.SpeciesPredictionMeta
 }
 
 // EnrichmentFace carries the recognition response and the crops the worker

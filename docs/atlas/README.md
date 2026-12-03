@@ -61,8 +61,10 @@ every group, the paths it `match`es, and the groups it may use. Every Go
 package and Web module belongs to exactly one group. The `group-dependencies`
 rule compares the declaration with the real import graph **in both
 directions** — an undeclared import fails, and so does a declaration nothing
-needs — and the declared graph must be acyclic. Reviewed package-level
-exceptions carry a written reason. The other architecture rules live beside it
+needs — and the declared graph must be acyclic. There are no per-package
+exceptions: the one kind of import that may cross the graph undeclared is an
+import of a leaf by a package a `leaf_imports` rule scopes (the sqlc package
+naming a type a capability owns). The other architecture rules live beside it
 under `rules:` (see [Rules](#rules)).
 
 ### What it does not guarantee
@@ -79,7 +81,7 @@ and telemetry own it.
 
 ```
 docs/atlas/
-  atlas.yaml              groups, uses, exceptions          (authored)
+  atlas.yaml              groups, uses, rules               (authored)
   views/
     architecture/*.yaml   system-level views                (authored)
     sequence/*.yaml       request and job sequences         (authored)
@@ -110,10 +112,8 @@ package scan
 The package joins its group through a `match` path in `atlas.yaml`, never a
 directive in the file. A Server group that owns one directory matches it with
 a glob (`server/internal/ingest/**`), so a new package there joins without an
-`atlas.yaml` edit. The catalog lists its packages because
-`server/internal/catalog/dbtypes` belongs to foundation until the
-server-structure plan splits it; domain and services list theirs until the
-capability moves give them directories. Desktop groups list explicit package
+`atlas.yaml` edit. The domain group lists its packages (`event`, `lifecycle`,
+`llm`), which have no shared directory. Desktop groups list explicit package
 paths.
 
 Write what the package **owns**, its **invariants**, and the **entry points**
@@ -166,7 +166,8 @@ owners) are package directories, `dir/**` globs, or single files.
 
 | Kind | Checks |
 | --- | --- |
-| `group_uses: true` | Every import between groups follows `groups[].uses` and the reviewed `exceptions` (rule `group-dependencies`). |
+| `group_uses: true` | Every import between groups follows `groups[].uses` (rule `group-dependencies`), except an import a `leaf_imports` rule accepts. |
+| `leaf_imports: {from, base}` | Every module a package in `from` imports is a leaf: everything it reaches through imports is in its own group or a `base` group, so it can never reach the importer back. Such an import needs no `uses` declaration; the group map draws it orange and dashed. Key `pkg imports X`; the message names the import chain that leaves the leaf's group. |
 | `calls: {targets, only, forbid}` | Who may refer to a function or method: calls, method values, and generic instantiations, through interfaces whose implementations include a target. A reference outside `only`, or inside `forbid`, is a finding; give either or both (`forbid` then carves files out of `only`). Key `caller -> target`. |
 | `constructs: {types, only}` | Who may build a value of a type with a composite literal or `new`. Key `func constructs T`. |
 | `forbid_types: {in, except, types, expressions}` | No field, parameter, result, variable, or function literal in scope, and not in `except`, holds one of the types (directly, behind pointers, or in slices, maps, and channels). Key `name holds T`. With `expressions: true`, no expression in scope has the type either, so a value reached through a field or method (`db.SQL.Stats()`) counts too; key `function uses T`, once per enclosing function. |
@@ -174,7 +175,7 @@ owners) are package directories, `dir/**` globs, or single files.
 | `static_sql: true` | Every SQL statement handed to an executor (`sql.executors`) is a constant or a sqlc query, so the table rules see it. A function that picks a statement at run time is a finding, and its SQL constants are still attributed to it. Key `func executes non-constant SQL`. |
 | `tables: {table: {read, write, insert, update, delete}}` | Who may read or write a table. Statements come from sqlc query files (`sql.queries`, attributed to the callers of the generated method), constants passed to executors, and migration triggers (owner `trigger:<name>`); `write` covers the operations not listed on their own. Key `owner op table`. |
 | `tx_purity: {tx_types, begin, forbid_packages, forbid_calls, forbid_count_queries, allow}` | Nothing slow runs inside a transaction. Roots are every function or literal with a `tx_types` parameter and the statements between a `begin` call and its `Commit` (a non-deferred `Rollback` ends that path). The scope is everything statically reachable from the roots; calls through interfaces declared in the module resolve to their module implementations, while library interfaces such as `io.Writer` are judged at the implementation the walk reaches, never by their package. Key `func calls callee`. |
-| `budgets: {default, measure, in, except}` | No package in scope exceeds its ceiling: the recorded one in `atlas.lock.json` `ceilings`, else the default. `measure` is `lines` (production lines, the default; a file marked `// Code generated … DO NOT EDIT.`, such as sqlc output, is not counted) or `sql` (hand-written SQL call sites: calls to a `sql.executors` method outside the sqlc package, constant or not). Ceilings only fall: `task atlas:lock` lowers one to the package's measure and drops it once the package is at or under the default. `task atlas:baseline -- <id>` records a new rule's ceilings once. |
+| `budgets: {default, measure, in, except, types, except_types}` | No package in scope exceeds its ceiling: the recorded one in `atlas.lock.json` `ceilings`, else the default. `measure` is `lines` (production lines, the default; a file marked `// Code generated … DO NOT EDIT.`, such as sqlc output, is not counted), `sql` (hand-written SQL call sites: calls to a `sql.executors` method outside the sqlc package, constant or not), or `exported-types` (exported declarations whose types name one of `types`, given as `pkg.T` or `pkg.*`, and none of `except_types`: package functions, variables, and constants, methods of exported types, exported struct fields, exported interface methods and embeddings, and other exported type declarations, each counted once; the type is found through pointers, containers, signatures, and type arguments, never inside another named type, and the finding lists the declarations). Ceilings only fall: `task atlas:lock` lowers one to the package's measure and drops it once the package is at or under the default. `task atlas:baseline -- <id>` records a new rule's ceilings once. |
 | `literals: {in, except, equal, prefix, contains}` | No production file in scope, and not in `except`, holds a string literal that equals an `equal` value, starts with a `prefix`, or contains a `contains` fragment. Struct tags are not checked. Key `owner spells "value"`; the owner is the function, or the package-level const, var, or type, that holds the literal. |
 | `bounded_waits: {waits, sql_writes, unbounded, inherit, in, except}` | Every context that reaches a wait can end. The rule follows each wait's context argument (the first `context.Context` parameter of a `waits` target, or of a sqlc query that writes when `sql_writes` is set) back to where it was made: through `inherit` calls such as `context.WithValue`, local variables, and the parameters of module functions to every static or interface call site. A context made by an `unbounded` call (`context.Background`) is a finding at the function in scope that made it, so a helper that forwards its caller's context is never blamed. A function value, closure parameter, or field counts as bounded. Key `origin -> wait`. |
 

@@ -14,6 +14,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 )
 
 func TestHostActionIsDurableIdempotentAndNativeApproved(t *testing.T) {
@@ -481,14 +482,14 @@ func TestHostActionOpenAndLocateRequireRiskDecisionBeforeCatalogMutation(t *test
 	}
 	openSource, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "host-risk-open-source", Actor: "test", Name: "Open Source", DirectoryName: "open-source",
-		Role: dbtypes.RepoRoleRegular, StorageLocationID: defaultStorageLocation.StorageLocationID.String(),
+		Role: storagestate.RepoRoleRegular, StorageLocationID: defaultStorageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	relocateSource, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "host-risk-relocate-source", Actor: "test", Name: "Relocate Source", DirectoryName: "relocate-source",
-		Role: dbtypes.RepoRoleRegular, StorageLocationID: defaultStorageLocation.StorageLocationID.String(),
+		Role: storagestate.RepoRoleRegular, StorageLocationID: defaultStorageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -660,7 +661,7 @@ func TestHostActionAddSeparateCarriesActorHostAndIndependentIdentityAudit(t *tes
 	}
 	original, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "copy-audit-original", Actor: "test", Name: "Original", DirectoryName: "original",
-		Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)

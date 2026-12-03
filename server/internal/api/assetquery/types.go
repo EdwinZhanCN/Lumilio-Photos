@@ -8,6 +8,8 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/media/assetmeta"
+	"server/internal/species"
 
 	"github.com/danielgtaylor/huma/v2"
 )
@@ -36,9 +38,9 @@ type AssetDTO struct {
 	// present, missing while any is missing, trashed when all are in the
 	// repository trash.
 	LifecycleState     string                          `json:"lifecycle_state" enum:"active,missing,trashed"`
-	Metadata           dbtypes.SpecificMetadata        `json:"specific_metadata"`
+	Metadata           assetmeta.SpecificMetadata      `json:"specific_metadata"`
 	Status             AssetStatusDTO                  `json:"status"`
-	SpeciesPredictions []dbtypes.SpeciesPredictionMeta `json:"species_predictions,omitempty"`
+	SpeciesPredictions []species.SpeciesPredictionMeta `json:"species_predictions,omitempty"`
 	// Stack fields (populated when stack mode is enabled)
 	Stack *StackPreviewDTO `json:"stack,omitempty"`
 }
@@ -57,9 +59,9 @@ func SpecificMetadataSchema(r huma.Registry) *huma.Schema {
 	return &huma.Schema{
 		Type: huma.TypeObject,
 		OneOf: []*huma.Schema{
-			r.Schema(reflect.TypeFor[dbtypes.PhotoSpecificMetadata](), true, ""),
-			r.Schema(reflect.TypeFor[dbtypes.VideoSpecificMetadata](), true, ""),
-			r.Schema(reflect.TypeFor[dbtypes.AudioSpecificMetadata](), true, ""),
+			r.Schema(reflect.TypeFor[assetmeta.PhotoSpecificMetadata](), true, ""),
+			r.Schema(reflect.TypeFor[assetmeta.VideoSpecificMetadata](), true, ""),
+			r.Schema(reflect.TypeFor[assetmeta.AudioSpecificMetadata](), true, ""),
 		},
 	}
 }

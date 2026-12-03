@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"server/config"
 	"server/internal/catalog"
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/foundation/testutil"
+	"server/internal/media/assetmeta"
 )
 
 func musicTestCatalog(t *testing.T) (*catalog.DB, *musicService, uuid.UUID) {
@@ -42,7 +42,7 @@ func seedMusicTrack(t *testing.T, catalog *catalog.DB, service *musicService, re
 	_, err := testutil.InsertAssetOccurrence(ctx, catalog.SQL, testutil.AssetOccurrenceParams{AssetID: id, RepositoryID: repositoryID, OwnerID: 1, AssetType: "AUDIO", Filename: id.String() + ".mp3", MIMEType: "audio/mpeg", FileSize: 100})
 	require.NoError(t, err)
 	require.NoError(t, service.write(ctx, func(tx *sql.Tx, q *repo.Queries) error {
-		return SyncTrackFromAssetTx(ctx, tx, q, id, dbtypes.SpecificMetadata(metadata))
+		return SyncTrackFromAssetTx(ctx, tx, q, id, assetmeta.SpecificMetadata(metadata))
 	}))
 	return id
 }

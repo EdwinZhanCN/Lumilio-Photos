@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/media/assetmeta"
 	"server/internal/work/pipeline"
 	"server/internal/work/qos"
 )
@@ -68,7 +69,7 @@ func ApplyAssetActivationTx(ctx context.Context, tx *sql.Tx, queries *repo.Queri
 	}
 
 	stages := []pipeline.Stage{pipeline.StageAnalyze, pipeline.StageDerivatives, pipeline.StageEnrich}
-	if dbtypes.AssetType(asset.Type) == dbtypes.AssetTypeVideo || dbtypes.AssetType(asset.Type) == dbtypes.AssetTypeAudio {
+	if assetmeta.AssetType(asset.Type) == assetmeta.AssetTypeVideo || assetmeta.AssetType(asset.Type) == assetmeta.AssetTypeAudio {
 		stages = append(stages, pipeline.StageTranscode)
 	}
 	missing := make([]pipeline.Stage, 0, len(stages))

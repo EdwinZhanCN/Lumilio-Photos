@@ -18,15 +18,15 @@ flowchart LR
     end
     subgraph n_g_Depends_on["Depends on"]
         n_out_catalog[/"Catalog"/]
-        n_out_foundation[/"Foundation"/]
+        n_out_media[/"Media utilities"/]
     end
     n_in_assets -.-> n_g_Music
     n_in_http -.-> n_g_Music
     n_in_runtime -.-> n_g_Music
     n_g_Music -.-> n_out_catalog
-    n_g_Music -.-> n_out_foundation
+    n_g_Music -.-> n_out_media
     classDef external stroke-dasharray:4 3
-    class n_in_assets,n_in_http,n_in_runtime,n_out_catalog,n_out_foundation external
+    class n_in_assets,n_in_http,n_in_runtime,n_out_catalog,n_out_media external
 ```
 
 ## Elements
@@ -38,4 +38,4 @@ flowchart LR
 | Server runtime |  | `group:runtime` |
 | music | Package music is the Music capability: a first-class owner-scoped projection over Assets. | `mod:server/internal/music` [`server/internal/music/doc.go`](../../../../server/internal/music/doc.go) |
 | Catalog |  | `group:catalog` |
-| Foundation |  | `group:foundation` |
+| Media utilities |  | `group:media` |

@@ -10,11 +10,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/layout"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 )
@@ -44,7 +44,7 @@ func TestOpenPrivateOpensFromTheNamedRepository(t *testing.T) {
 	if err := config.SaveConfigToFile(root); err != nil {
 		t.Fatal(err)
 	}
-	repository := repo.Repository{RepoID: repositoryID, Path: root, Reachability: dbtypes.RepositoryReachabilityActive, Config: *config}
+	repository := repo.Repository{RepoID: repositoryID, Path: root, Reachability: storagestate.RepositoryReachabilityActive, Config: *config}
 	resolver := NewResolver(repositoryReader{repository: repository}, storage.NewRepositoryFSFactory(nil, nil))
 
 	privatePath, err := layout.Artifact(layout.ArtifactID{SourceFence: "fence", Stage: "derivatives", PipelineVersion: "v1", Name: "medium.jpg"})

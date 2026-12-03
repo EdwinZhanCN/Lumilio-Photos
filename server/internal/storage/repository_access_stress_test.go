@@ -24,7 +24,6 @@ import (
 	"server/config"
 	"server/internal/catalog"
 	"server/internal/catalog/catalogtx"
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/ingest/upload"
 	"server/internal/media/imaging"
@@ -32,6 +31,7 @@ import (
 	"server/internal/storage"
 	"server/internal/storage/access"
 	"server/internal/storage/scan"
+	"server/internal/storage/storagestate"
 	"server/internal/storage/testfixture"
 )
 
@@ -235,7 +235,7 @@ func newAccessStress(t *testing.T) *accessStress {
 	if _, err := manager.AddStorageLocation(ctx, location.Path, "Stress", storage.LifecycleRequest{RequestID: "stress-add", Actor: "test"}); err != nil {
 		t.Fatal(err)
 	}
-	opened, err := manager.OpenRepository(ctx, tree.Path, &owner.UserID, dbtypes.RepoRoleRegular,
+	opened, err := manager.OpenRepository(ctx, tree.Path, &owner.UserID, storagestate.RepoRoleRegular,
 		storage.LifecycleRequest{RequestID: "stress-open", Actor: "test"})
 	if err != nil {
 		t.Fatal(err)

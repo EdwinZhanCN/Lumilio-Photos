@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/storage/hostfs"
+	"server/internal/storage/storagestate"
 
 	"go.uber.org/zap"
 )
@@ -166,7 +166,7 @@ func TestRuntimeStorageOwnershipKeepsUnavailableRepositoryRegistered(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	if primary.Reachability != dbtypes.RepositoryReachabilityOffline {
+	if primary.Reachability != storagestate.RepositoryReachabilityOffline {
 		t.Fatalf("unclaimed Repository reachability = %q", primary.Reachability)
 	}
 	if files, err := second.files.OpenContext(context.Background(), primary); err == nil {

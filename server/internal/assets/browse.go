@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"strings"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/media/assetmeta"
 
 	"github.com/google/uuid"
 )
@@ -39,7 +39,7 @@ type BrowseMediaItem struct {
 	HasEdited      bool
 	HasLiveMotion  bool
 	StackID        uuid.UUID
-	StackKind      dbtypes.StackKind
+	StackKind      assetmeta.StackKind
 }
 
 // BrowseStackMember references one stack member at media-item granularity.
@@ -53,7 +53,7 @@ type BrowseStackMember struct {
 // matched the current query (equal to Members for plain listing).
 type BrowseStack struct {
 	StackID        uuid.UUID
-	Kind           dbtypes.StackKind
+	Kind           assetmeta.StackKind
 	Cover          BrowseMediaItem
 	Members        []BrowseStackMember
 	MatchedMembers []BrowseStackMember
@@ -640,7 +640,7 @@ func (s *assetService) collapseRefsToBrowseItems(ctx context.Context, refs []med
 		entries = append(entries, orderedEntry{ref: ref, stackID: stackID})
 	}
 
-	kindByStack := make(map[uuid.UUID]dbtypes.StackKind, len(stackOrder))
+	kindByStack := make(map[uuid.UUID]assetmeta.StackKind, len(stackOrder))
 	coverItemByStack := make(map[uuid.UUID]uuid.UUID, len(stackOrder))
 	if len(stackOrder) > 0 {
 		rows, err := s.readQueries.GetStackKindsByIDs(ctx, stackOrder)
@@ -648,7 +648,7 @@ func (s *assetService) collapseRefsToBrowseItems(ctx context.Context, refs []med
 			return nil, fmt.Errorf("get browse stack kinds: %w", err)
 		}
 		for _, row := range rows {
-			kindByStack[row.StackID] = dbtypes.StackKind(row.StackKind)
+			kindByStack[row.StackID] = assetmeta.StackKind(row.StackKind)
 			if row.CoverMediaItemID.Valid {
 				coverItemByStack[row.StackID] = row.CoverMediaItemID.UUID
 			}
@@ -835,7 +835,7 @@ func browseMediaItemFromUnifiedRow(row repo.GetMediaItemsUnifiedRow) BrowseMedia
 		StackID:        row.StackID,
 	}
 	if row.StackKind != nil {
-		media.StackKind = dbtypes.StackKind(*row.StackKind)
+		media.StackKind = assetmeta.StackKind(*row.StackKind)
 	}
 	return media
 }
@@ -857,7 +857,7 @@ func browseMediaItemFromFacts(ref mediaRef, facts map[uuid.UUID]repo.GetMediaIte
 		media.HasLiveMotion = fact.HasLiveMotion != 0
 		media.StackID = fact.StackID
 		if fact.StackKind != nil {
-			media.StackKind = dbtypes.StackKind(*fact.StackKind)
+			media.StackKind = assetmeta.StackKind(*fact.StackKind)
 		}
 	}
 	return media
@@ -924,12 +924,12 @@ func browseItemsFromCollapsedRows(rows []repo.GetCollapsedBrowseItemsUnifiedRow)
 	return items, nil
 }
 
-func stackKindFromAny(value any) dbtypes.StackKind {
+func stackKindFromAny(value any) assetmeta.StackKind {
 	switch v := value.(type) {
 	case string:
-		return dbtypes.StackKind(v)
+		return assetmeta.StackKind(v)
 	case []byte:
-		return dbtypes.StackKind(string(v))
+		return assetmeta.StackKind(string(v))
 	default:
 		return ""
 	}

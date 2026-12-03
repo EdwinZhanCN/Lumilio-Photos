@@ -14,6 +14,7 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/media/assetmeta"
 	"server/internal/media/exif"
 	"server/internal/media/file"
 
@@ -25,8 +26,8 @@ import (
 // compute boundary.
 type MetadataResult struct {
 	AssetID, SourceContentID uuid.UUID
-	Metadata                 dbtypes.SpecificMetadata
-	Common                   dbtypes.CommonMetadata
+	Metadata                 assetmeta.SpecificMetadata
+	Common                   assetmeta.CommonMetadata
 	ExifRaw                  dbtypes.JSON
 	ComponentRelation        string
 }
@@ -49,7 +50,7 @@ func (ap *AssetProcessor) ComputeMetadataTask(ctx context.Context, args Metadata
 	}
 	defer source.Close()
 	asset := source.asset
-	assetType := dbtypes.AssetType(asset.Type)
+	assetType := assetmeta.AssetType(asset.Type)
 	original, err := source.files.OpenMedia(source.path)
 	if err != nil {
 		return MetadataResult{}, err
@@ -57,15 +58,15 @@ func (ap *AssetProcessor) ComputeMetadataTask(ctx context.Context, args Metadata
 	defer original.Close()
 
 	switch assetType {
-	case dbtypes.AssetTypePhoto:
+	case assetmeta.AssetTypePhoto:
 		return ap.extractPhotoMetadata(ctx, asset, source.content.FileSize, original)
-	case dbtypes.AssetTypeVideo:
+	case assetmeta.AssetTypeVideo:
 		info, err := ap.getVideoInfo(source.localPath)
 		if err != nil {
 			return MetadataResult{}, err
 		}
 		return ap.extractVideoMetadata(ctx, asset, source.content.FileSize, original, info)
-	case dbtypes.AssetTypeAudio:
+	case assetmeta.AssetTypeAudio:
 		info, err := ap.getAudioInfo(source.localPath)
 		if err != nil {
 			return MetadataResult{}, err
@@ -85,7 +86,7 @@ func (ap *AssetProcessor) extractPhotoMetadata(ctx context.Context, asset *repo.
 
 	req := &exif.StreamingExtractRequest{
 		Reader:    reader,
-		AssetType: dbtypes.AssetTypePhoto,
+		AssetType: assetmeta.AssetTypePhoto,
 		Filename:  asset.OriginalFilename,
 		Size:      fileSize,
 	}
@@ -101,13 +102,13 @@ func (ap *AssetProcessor) extractPhotoMetadata(ctx context.Context, asset *repo.
 	}
 
 	// Update photo metadata
-	meta, ok := res.Metadata.(*dbtypes.PhotoSpecificMetadata)
+	meta, ok := res.Metadata.(*assetmeta.PhotoSpecificMetadata)
 	if !ok {
 		return MetadataResult{}, fmt.Errorf("unexpected metadata type for photo: %T", res.Metadata)
 	}
 	meta.IsRAW = file.IsRAWFile(asset.OriginalFilename)
 
-	sm, err := dbtypes.MarshalMeta(meta)
+	sm, err := assetmeta.MarshalMeta(meta)
 	if err != nil {
 		return MetadataResult{}, fmt.Errorf("marshal photo metadata: %w", err)
 	}

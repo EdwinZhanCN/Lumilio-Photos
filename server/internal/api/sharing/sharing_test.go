@@ -26,6 +26,7 @@ import (
 	"server/internal/storage/layout"
 	"server/internal/storage/locations"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
@@ -165,7 +166,7 @@ func newFixture(t *testing.T) *fixture {
 	config := repocfg.NewRepositoryConfig("share test")
 	config.ID = repositoryID.String()
 	require.NoError(t, config.SaveConfigToFile(root))
-	repository := repo.Repository{RepoID: repositoryID, Path: root, Reachability: dbtypes.RepositoryReachabilityActive, Config: *config}
+	repository := repo.Repository{RepoID: repositoryID, Path: root, Reachability: storagestate.RepositoryReachabilityActive, Config: *config}
 
 	f := &fixture{original: bytes.Repeat([]byte("F"), 4096), thumb: []byte("thumbnail-bytes")}
 	f.audio = repo.Asset{AssetID: uuid.New(), ContentID: uuid.New(), Type: "AUDIO", OriginalFilename: "track.flac", MimeType: "audio/flac"}

@@ -13,11 +13,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/zeebo/blake3"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/assetsidecar"
 	"server/internal/storage/layout"
+	"server/internal/storage/storagestate"
 	"server/internal/storage/testfixture"
 )
 
@@ -26,7 +26,7 @@ func openRepository(t *testing.T, fixture testfixture.Repository) *storage.Repos
 	t.Helper()
 	repository := repo.Repository{
 		RepoID: uuid.MustParse(fixture.Config.ID), Path: fixture.Path, Config: fixture.Config,
-		Reachability: dbtypes.RepositoryReachabilityActive, Activity: dbtypes.RepositoryActivityIdle,
+		Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle,
 	}
 	files, err := storage.NewRepositoryFSFactory(nil, nil).OpenContext(context.Background(), repository)
 	if err != nil {

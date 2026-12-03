@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/layout"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -35,7 +35,7 @@ func (s *Service) PrepareRepositories(ctx context.Context) error {
 	}
 	var failures []error
 	for _, repository := range repositories {
-		if repository.Reachability != dbtypes.RepositoryReachabilityActive {
+		if repository.Reachability != storagestate.RepositoryReachabilityActive {
 			continue
 		}
 		result, err := s.PrepareRepository(ctx, repository)

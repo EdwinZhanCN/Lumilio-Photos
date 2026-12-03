@@ -18,6 +18,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/foundation/sysproc"
+	"server/internal/media/assetmeta"
 	"server/internal/media/exif"
 	fileutil "server/internal/media/file"
 	"server/internal/storage"
@@ -51,7 +52,7 @@ func (ap *AssetProcessor) extractVideoMetadata(ctx context.Context, asset *repo.
 
 	req := &exif.StreamingExtractRequest{
 		Reader:    reader,
-		AssetType: dbtypes.AssetTypeVideo,
+		AssetType: assetmeta.AssetTypeVideo,
 		Filename:  asset.OriginalFilename,
 		Size:      fileSize,
 	}
@@ -64,7 +65,7 @@ func (ap *AssetProcessor) extractVideoMetadata(ctx context.Context, asset *repo.
 		return MetadataResult{}, fmt.Errorf("extract metadata: %w", result.Error)
 	}
 
-	meta, ok := result.Metadata.(*dbtypes.VideoSpecificMetadata)
+	meta, ok := result.Metadata.(*assetmeta.VideoSpecificMetadata)
 	if !ok {
 		return MetadataResult{}, fmt.Errorf("unexpected metadata type for video: %T", result.Metadata)
 	}
@@ -87,7 +88,7 @@ func (ap *AssetProcessor) extractVideoMetadata(ctx context.Context, asset *repo.
 		duration := videoInfo.Duration
 		common.Duration = &duration
 	}
-	sm, err := dbtypes.MarshalMeta(meta)
+	sm, err := assetmeta.MarshalMeta(meta)
 	if err != nil {
 		return MetadataResult{}, fmt.Errorf("marshal metadata: %w", err)
 	}

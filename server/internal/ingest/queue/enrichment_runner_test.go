@@ -11,12 +11,13 @@ import (
 	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
 	"github.com/google/uuid"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/foundation/settings"
+	"server/internal/media/assetmeta"
 	"server/internal/media/imagesource"
 	"server/internal/storage"
 	"server/internal/storage/artifact"
+	"server/internal/storage/storagestate"
 	"server/internal/storage/testfixture"
 	"server/internal/work/jobs"
 	"server/internal/work/pipeline"
@@ -104,8 +105,8 @@ func newTestEnrichmentFixture(t *testing.T, inBioAlbum bool, bioClipEnabled bool
 		RepoID:       repoID,
 		Path:         fixture.Path,
 		Config:       fixture.Config,
-		Reachability: dbtypes.RepositoryReachabilityActive,
-		Activity:     dbtypes.RepositoryActivityIdle,
+		Reachability: storagestate.RepositoryReachabilityActive,
+		Activity:     storagestate.RepositoryActivityIdle,
 	}
 	files := storage.NewRepositoryFSFactory(nil, nil)
 	repofs, err := files.OpenContext(ctx, repository)
@@ -143,7 +144,7 @@ func newTestEnrichmentFixture(t *testing.T, inBioAlbum bool, bioClipEnabled bool
 		asset: repo.Asset{
 			AssetID:        assetID,
 			ContentID:      contentID,
-			Type:           string(dbtypes.AssetTypePhoto),
+			Type:           string(assetmeta.AssetTypePhoto),
 			LifecycleState: "active",
 		},
 		repository: repository,

@@ -4,7 +4,7 @@
 
 _architecture · source: `derived: atlas.yaml group catalog + imports`_
 
-The embedded SQLite catalog and its QueueDB sibling: the single-writer runtime, named transactions, sqlc queries, the Vec1 vector index, SQLite file URIs, migrations, verified backups, and the driver conformance tests. The catalog is product truth.
+The embedded SQLite catalog and its QueueDB sibling: the single-writer runtime, named transactions, sqlc queries and their column codecs, the Vec1 vector index, SQLite file URIs, migrations, verified backups, and the driver conformance tests. The catalog is product truth.
 
 ```mermaid
 flowchart LR
@@ -33,6 +33,7 @@ flowchart LR
         n_server_internal_catalog_backup["catalog/backup"]
         n_server_internal_catalog_catalogtx["catalog/catalogtx"]
         n_server_internal_catalog_conformance["catalog/conformance"]
+        n_server_internal_catalog_dbtypes["catalog/dbtypes"]
         n_server_internal_catalog_repo["catalog/repo"]
         n_server_internal_catalog_sqliteuri["catalog/sqliteuri"]
         n_server_internal_catalog_vec1ext["catalog/vec1ext"]
@@ -71,6 +72,7 @@ flowchart LR
     n_server_internal_catalog_conformance --> n_server_internal_catalog_sqliteuri
     n_server_internal_catalog_conformance --> n_server_internal_catalog_vec1ext
     n_server_internal_catalog_repo --> n_server_internal_catalog_catalogtx
+    n_server_internal_catalog_repo --> n_server_internal_catalog_dbtypes
     n_server_internal_catalog_vectorindex --> n_server_internal_catalog_catalogtx
     n_g_Catalog -.-> n_out_foundation
     n_g_Catalog -.-> n_out_media
@@ -105,6 +107,7 @@ flowchart LR
 | catalog/backup | Package backup creates, validates, retains, and restores consistent SQLite catalog snapshots. | `mod:server/internal/catalog/backup` [`server/internal/catalog/backup/doc.go`](../../../../server/internal/catalog/backup/doc.go) |
 | catalog/catalogtx | Package catalogtx is the closed application transaction capability for the catalog. | `mod:server/internal/catalog/catalogtx` [`server/internal/catalog/catalogtx/doc.go`](../../../../server/internal/catalog/catalogtx/doc.go) |
 | catalog/conformance | Package conformance contains the isolated SQLite compatibility proof used before the production database runtime is migrated. | `mod:server/internal/catalog/conformance` [`server/internal/catalog/conformance/doc.go`](../../../../server/internal/catalog/conformance/doc.go) |
+| catalog/dbtypes | Package dbtypes holds the catalog's column codecs: how a Go value is stored in a SQLite column and read back. | `mod:server/internal/catalog/dbtypes` [`server/internal/catalog/dbtypes/doc.go`](../../../../server/internal/catalog/dbtypes/doc.go) |
 | catalog/repo | Package repo is the sqlc-generated query layer over the catalog baseline (server/migrations/000001_storage_baseline.up.sql), plus a few hand-written helpers for query plans and model extensions. | `mod:server/internal/catalog/repo` [`server/internal/catalog/repo/doc.go`](../../../../server/internal/catalog/repo/doc.go) |
 | catalog/sqliteuri | Package sqliteuri builds cross-platform SQLite file URIs. | `mod:server/internal/catalog/sqliteuri` [`server/internal/catalog/sqliteuri/doc.go`](../../../../server/internal/catalog/sqliteuri/doc.go) |
 | catalog/vec1ext | Package vec1ext statically registers the vendored SQLite Vec1 extension. | `mod:server/internal/catalog/vec1ext` [`server/internal/catalog/vec1ext/doc.go`](../../../../server/internal/catalog/vec1ext/doc.go) |

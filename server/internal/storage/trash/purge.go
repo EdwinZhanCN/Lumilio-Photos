@@ -17,6 +17,7 @@ import (
 	"server/internal/lifecycle"
 	"server/internal/storage"
 	"server/internal/storage/layout"
+	"server/internal/storage/storagestate"
 )
 
 // purgeBatch bounds one purge transaction, like every other lifecycle write.
@@ -54,7 +55,7 @@ func (s *Service) Expire(ctx context.Context, retention time.Duration) (PurgeRes
 	}
 	var failures []error
 	for _, repository := range listed {
-		if repository.Reachability != dbtypes.RepositoryReachabilityActive {
+		if repository.Reachability != storagestate.RepositoryReachabilityActive {
 			continue
 		}
 		if err := s.withRepositories(ctx, []uuid.UUID{repository.RepoID}, func(repositories) error { return nil }); err != nil {

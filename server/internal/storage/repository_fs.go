@@ -15,11 +15,11 @@ import (
 	"sync"
 	"time"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	hashutil "server/internal/media/hash"
 	"server/internal/storage/access"
 	"server/internal/storage/layout"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 )
@@ -175,9 +175,9 @@ func (f *RepositoryFSFactory) OpenContext(ctx context.Context, repository repo.R
 // same busy answer as the in-memory one; the other states are unavailable.
 func reachabilityAdmitsHandle(repository repo.Repository) error {
 	switch repository.Reachability {
-	case dbtypes.RepositoryReachabilityActive:
+	case storagestate.RepositoryReachabilityActive:
 		return nil
-	case dbtypes.RepositoryReachabilityMaintenance:
+	case storagestate.RepositoryReachabilityMaintenance:
 		return fmt.Errorf("%w: repository is under maintenance", ErrRepositoryBusy)
 	default:
 		return fmt.Errorf("%w: reachability=%s", ErrRepositoryUnavailable, repository.Reachability)

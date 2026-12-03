@@ -10,9 +10,9 @@ import (
 
 	"server/config"
 	"server/internal/catalog"
-	"server/internal/catalog/dbtypes"
 	"server/internal/storage"
 	"server/internal/storage/access"
+	"server/internal/storage/storagestate"
 	"server/internal/storage/testfixture"
 
 	"go.uber.org/zap"
@@ -63,7 +63,7 @@ func newConsentHarness(t *testing.T) *consentHarness {
 		t.Fatal(err)
 	}
 	if _, err := manager.CreateRepository(ctx, storage.CreateRepositorySpec{
-		RequestID: "consent-primary", Actor: "server:test", Name: "Primary", Role: dbtypes.RepoRolePrimary,
+		RequestID: "consent-primary", Actor: "server:test", Name: "Primary", Role: storagestate.RepoRolePrimary,
 		StorageLocationID: defaultLocation.StorageLocationID.String(),
 	}); err != nil {
 		t.Fatal(err)
@@ -112,7 +112,7 @@ func (h *consentHarness) assess(t *testing.T, directory string) *storage.CreateT
 func (h *consentHarness) spec(requestID, directory string) storage.CreateRepositorySpec {
 	return storage.CreateRepositorySpec{
 		RequestID: requestID, Actor: "web:user:1", Name: "Archive " + directory, DirectoryName: directory,
-		Role: dbtypes.RepoRoleRegular, StorageLocationID: h.external.id,
+		Role: storagestate.RepoRoleRegular, StorageLocationID: h.external.id,
 	}
 }
 
@@ -142,7 +142,7 @@ func TestAssessCreateTargetReviewsTheActualTargetWithInjectedFacts(t *testing.T)
 	if !assessment.Assessment.Capabilities.ReviewCreate || assessment.Problem() != "" || assessment.Token == "" {
 		t.Fatalf("assessment = %+v", assessment)
 	}
-	if assessment.StorageLocationID.String() != h.external.id || assessment.StorageLocationKind != dbtypes.StorageLocationKindExternal || assessment.DirectoryName != "archive" {
+	if assessment.StorageLocationID.String() != h.external.id || assessment.StorageLocationKind != storagestate.StorageLocationKindExternal || assessment.DirectoryName != "archive" {
 		t.Fatalf("target identity = %+v", assessment)
 	}
 	if again := h.assess(t, "archive"); again.Token != assessment.Token {
@@ -188,7 +188,7 @@ func TestAssessCreateTargetReviewsTheActualTargetWithInjectedFacts(t *testing.T)
 			t.Fatalf("default Location reported the non-default risk: %+v", defaults.Risks)
 		}
 	}
-	if defaults.StorageLocationKind != dbtypes.StorageLocationKindDefault {
+	if defaults.StorageLocationKind != storagestate.StorageLocationKindDefault {
 		t.Fatalf("default review kind = %q", defaults.StorageLocationKind)
 	}
 }
@@ -334,7 +334,7 @@ func TestSetupPrimaryIntentReviewsTheDefaultPrimaryTarget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if assessment.DirectoryName != "primary" || assessment.StorageLocationKind != dbtypes.StorageLocationKindDefault || assessment.Intent != storage.IntentSetupPrimary {
+	if assessment.DirectoryName != "primary" || assessment.StorageLocationKind != storagestate.StorageLocationKindDefault || assessment.Intent != storage.IntentSetupPrimary {
 		t.Fatalf("setup review = %+v", assessment)
 	}
 	// The primary already exists in this harness, so the review reports it.

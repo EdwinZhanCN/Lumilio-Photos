@@ -11,16 +11,17 @@ import (
 	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
 	"github.com/google/uuid"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/foundation/settings"
 	"server/internal/ingest/commit"
 	"server/internal/ingest/processors"
 	"server/internal/lumen"
+	"server/internal/media/assetmeta"
 	"server/internal/media/imagesource"
 	"server/internal/media/phash"
 	"server/internal/people"
 	"server/internal/search/indexing"
+	"server/internal/species"
 	"server/internal/storage"
 	"server/internal/work/jobs"
 )
@@ -135,7 +136,7 @@ func (r *EnrichmentRunner) Run(ctx context.Context, args jobs.EnrichAssetArgs) (
 	if err != nil {
 		return output, err
 	}
-	if dbtypes.AssetType(asset.Type) == dbtypes.AssetTypePhoto {
+	if assetmeta.AssetType(asset.Type) == assetmeta.AssetTypePhoto {
 		loader := r.ImageLoader
 		if loader == nil {
 			loader = NewDBMLImageLoader(r.Reader, r.Files)
@@ -161,16 +162,16 @@ func (r *EnrichmentRunner) Run(ctx context.Context, args jobs.EnrichAssetArgs) (
 		}
 		inBioAlbum := bioMembership != 0
 		if inBioAlbum && cfg.BioCLIPEnabled {
-			var species []dbtypes.SpeciesPredictionMeta
+			var predictions []species.SpeciesPredictionMeta
 			speciesErr := r.executeStep(ctx, EnrichmentStepBioCLIP, func(stepCtx context.Context) error {
 				var stepErr error
-				species, stepErr = r.runBioClip(stepCtx, loader, args)
+				predictions, stepErr = r.runBioClip(stepCtx, loader, args)
 				return stepErr
 			})
 			if speciesErr != nil {
 				return output, speciesErr
 			}
-			output.Species = &SpeciesResult{Predictions: species}
+			output.Species = &SpeciesResult{Predictions: predictions}
 		} else if !inBioAlbum {
 			// BioCLIP is scoped to bio albums; clear stale predictions when a
 			// photo outside every bio album is enriched.
@@ -215,7 +216,7 @@ func (r *EnrichmentRunner) Run(ctx context.Context, args jobs.EnrichAssetArgs) (
 			output.AITags = &TagsResult{Tags: tags}
 		}
 	}
-	if dbtypes.AssetType(asset.Type) == dbtypes.AssetTypeVideo && cfg.SemanticEnabled && cfg.VideoSemanticEnabled && r.VideoFrames != nil {
+	if assetmeta.AssetType(asset.Type) == assetmeta.AssetTypeVideo && cfg.SemanticEnabled && cfg.VideoSemanticEnabled && r.VideoFrames != nil {
 		var frames processors.VideoFramesResult
 		err := r.executeStep(ctx, EnrichmentStepVideoFrames, func(stepCtx context.Context) error {
 			var stepErr error
@@ -251,7 +252,7 @@ func (r *EnrichmentRunner) mlConfig(ctx context.Context) (settings.ML, error) {
 }
 
 func (r *EnrichmentRunner) runPHash(ctx context.Context, asset repo.Asset) (*EmbeddingResult, error) {
-	if dbtypes.AssetType(asset.Type) != dbtypes.AssetTypePhoto {
+	if assetmeta.AssetType(asset.Type) != assetmeta.AssetTypePhoto {
 		return nil, nil
 	}
 	thumbnail, err := r.Reader.GetThumbnailByAssetAndSize(ctx, repo.GetThumbnailByAssetAndSizeParams{AssetID: asset.AssetID, Size: "small"})
@@ -338,7 +339,7 @@ func (r *EnrichmentRunner) runSemantic(ctx context.Context, loader MLImageLoader
 	return result, nil
 }
 
-func (r *EnrichmentRunner) runBioClip(ctx context.Context, loader MLImageLoader, args jobs.EnrichAssetArgs) ([]dbtypes.SpeciesPredictionMeta, error) {
+func (r *EnrichmentRunner) runBioClip(ctx context.Context, loader MLImageLoader, args jobs.EnrichAssetArgs) ([]species.SpeciesPredictionMeta, error) {
 	if r.Lumen == nil {
 		return nil, ErrEnrichmentNotReady
 	}
@@ -468,10 +469,10 @@ func enrichmentDependencyError(err error) error {
 	return err
 }
 
-func labelsToSpeciesPredictions(labels []homenative.Label) []dbtypes.SpeciesPredictionMeta {
-	predictions := make([]dbtypes.SpeciesPredictionMeta, 0, len(labels))
+func labelsToSpeciesPredictions(labels []homenative.Label) []species.SpeciesPredictionMeta {
+	predictions := make([]species.SpeciesPredictionMeta, 0, len(labels))
 	for _, label := range labels {
-		predictions = append(predictions, dbtypes.SpeciesPredictionMeta{Label: label.Label, Score: label.Score})
+		predictions = append(predictions, species.SpeciesPredictionMeta{Label: label.Label, Score: label.Score})
 	}
 	return predictions
 }

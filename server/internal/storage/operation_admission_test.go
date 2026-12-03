@@ -4,14 +4,14 @@ import (
 	"reflect"
 	"testing"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/storagestate"
 )
 
 func TestOpenOriginalAdmissionIgnoresPauseAndWritePolicy(t *testing.T) {
 	paused := repo.Repository{
-		Reachability: dbtypes.RepositoryReachabilityActive,
-		Activity:     dbtypes.RepositoryActivityPaused,
+		Reachability: storagestate.RepositoryReachabilityActive,
+		Activity:     storagestate.RepositoryActivityPaused,
 		PauseReason:  "manual",
 	}
 	got := OpenOriginalAdmission(paused)
@@ -27,8 +27,8 @@ func TestOpenOriginalAdmissionIgnoresPauseAndWritePolicy(t *testing.T) {
 	}
 
 	scanning := repo.Repository{
-		Reachability: dbtypes.RepositoryReachabilityActive,
-		Activity:     dbtypes.RepositoryActivityScanning,
+		Reachability: storagestate.RepositoryReachabilityActive,
+		Activity:     storagestate.RepositoryActivityScanning,
 	}
 	got = OpenOriginalAdmission(scanning)
 	if !got.Allowed {
@@ -38,14 +38,14 @@ func TestOpenOriginalAdmissionIgnoresPauseAndWritePolicy(t *testing.T) {
 
 func TestOpenOriginalAdmissionUsesOwnReachability(t *testing.T) {
 	cases := []struct {
-		reachability dbtypes.RepositoryReachability
+		reachability storagestate.RepositoryReachability
 		want         []string
 	}{
-		{dbtypes.RepositoryReachabilityActive, nil},
-		{dbtypes.RepositoryReachabilityOffline, []string{AdmissionOffline}},
-		{dbtypes.RepositoryReachabilityIdentityError, []string{AdmissionIdentityError}},
-		{dbtypes.RepositoryReachabilityRecoveryRequired, []string{AdmissionRecoveryRequired}},
-		{dbtypes.RepositoryReachabilityMaintenance, []string{AdmissionBusy}},
+		{storagestate.RepositoryReachabilityActive, nil},
+		{storagestate.RepositoryReachabilityOffline, []string{AdmissionOffline}},
+		{storagestate.RepositoryReachabilityIdentityError, []string{AdmissionIdentityError}},
+		{storagestate.RepositoryReachabilityRecoveryRequired, []string{AdmissionRecoveryRequired}},
+		{storagestate.RepositoryReachabilityMaintenance, []string{AdmissionBusy}},
 	}
 	for _, test := range cases {
 		got := OpenOriginalAdmission(repo.Repository{Reachability: test.reachability})
@@ -63,8 +63,8 @@ func TestOpenOriginalAdmissionUsesOwnReachability(t *testing.T) {
 
 func TestUploadAdmissionKeepsPauseAndSpaceDistinctFromVerification(t *testing.T) {
 	scanning := repo.Repository{
-		Reachability: dbtypes.RepositoryReachabilityActive,
-		Activity:     dbtypes.RepositoryActivityScanning,
+		Reachability: storagestate.RepositoryReachabilityActive,
+		Activity:     storagestate.RepositoryActivityScanning,
 	}
 	got := UploadAdmission(scanning, WriteFacts{})
 	if !got.Allowed {
@@ -72,8 +72,8 @@ func TestUploadAdmissionKeepsPauseAndSpaceDistinctFromVerification(t *testing.T)
 	}
 
 	manual := repo.Repository{
-		Reachability: dbtypes.RepositoryReachabilityActive,
-		Activity:     dbtypes.RepositoryActivityPaused,
+		Reachability: storagestate.RepositoryReachabilityActive,
+		Activity:     storagestate.RepositoryActivityPaused,
 		PauseReason:  "manual",
 	}
 	got = UploadAdmission(manual, WriteFacts{})
@@ -88,7 +88,7 @@ func TestUploadAdmissionKeepsPauseAndSpaceDistinctFromVerification(t *testing.T)
 		t.Fatalf("low_space pause upload = %+v", got)
 	}
 
-	offline := repo.Repository{Reachability: dbtypes.RepositoryReachabilityOffline}
+	offline := repo.Repository{Reachability: storagestate.RepositoryReachabilityOffline}
 	got = UploadAdmission(offline, WriteFacts{Known: true, Writable: false, SpaceKnown: true, LowSpace: true})
 	if got.Allowed || !reflect.DeepEqual(got.Reasons, []string{AdmissionOffline, AdmissionReadOnly, AdmissionLowSpace}) {
 		t.Fatalf("offline unwritable low-space upload = %+v", got)
@@ -97,8 +97,8 @@ func TestUploadAdmissionKeepsPauseAndSpaceDistinctFromVerification(t *testing.T)
 
 func TestUploadAdmissionUnknownWriteFactsDoNotInventReadOnly(t *testing.T) {
 	active := repo.Repository{
-		Reachability: dbtypes.RepositoryReachabilityActive,
-		Activity:     dbtypes.RepositoryActivityIdle,
+		Reachability: storagestate.RepositoryReachabilityActive,
+		Activity:     storagestate.RepositoryActivityIdle,
 	}
 	got := UploadAdmission(active, WriteFacts{})
 	if !got.Allowed || len(got.Reasons) != 0 {

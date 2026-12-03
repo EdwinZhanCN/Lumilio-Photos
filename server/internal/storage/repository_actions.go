@@ -7,8 +7,8 @@ import (
 	"sort"
 	"strings"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/storagestate"
 )
 
 // RepositoryAction is one command an administrator may run against a
@@ -92,9 +92,9 @@ const (
 // RepositoryActionFacts are the catalog facts the action policy reads. They
 // are projections already in the storage view; the policy performs no I/O.
 type RepositoryActionFacts struct {
-	Role         dbtypes.RepoRole
-	Reachability dbtypes.RepositoryReachability
-	Activity     dbtypes.RepositoryActivity
+	Role         storagestate.RepoRole
+	Reachability storagestate.RepositoryReachability
+	Activity     storagestate.RepositoryActivity
 	// PendingOperation is true while a journaled lifecycle operation that
 	// targets this Repository is running.
 	PendingOperation bool
@@ -145,7 +145,7 @@ func (p RepositoryActionPolicy) Verdict(action RepositoryAction) RepositoryActio
 // under their barriers, so a menu built from the same verdicts never offers
 // a command the Server would refuse on the same facts.
 func DeriveRepositoryActions(facts RepositoryActionFacts) RepositoryActionPolicy {
-	primary := normalizeRepoRole(facts.Role) == dbtypes.RepoRolePrimary
+	primary := normalizeRepoRole(facts.Role) == storagestate.RepoRolePrimary
 	verdicts := make([]RepositoryActionVerdict, 0, len(RepositoryActions))
 	for _, action := range RepositoryActions {
 		verdict := RepositoryActionVerdict{Action: action}
@@ -157,15 +157,15 @@ func DeriveRepositoryActions(facts RepositoryActionFacts) RepositoryActionPolicy
 			block(BlockerPrimaryProtected, AlternativeDefaultConfiguration)
 		}
 		switch facts.Reachability {
-		case dbtypes.RepositoryReachabilityRecoveryRequired:
+		case storagestate.RepositoryReachabilityRecoveryRequired:
 			block(BlockerRecoveryRequired, AlternativeRecoverOperation)
-		case dbtypes.RepositoryReachabilityMaintenance:
+		case storagestate.RepositoryReachabilityMaintenance:
 			block(BlockerMaintenance, AlternativeWaitForIdle)
-		case dbtypes.RepositoryReachabilityOffline:
+		case storagestate.RepositoryReachabilityOffline:
 			if action == ActionVerify || action == ActionRename {
 				block(BlockerRepositoryOffline)
 			}
-		case dbtypes.RepositoryReachabilityIdentityError:
+		case storagestate.RepositoryReachabilityIdentityError:
 			if action == ActionVerify || action == ActionRename {
 				block(BlockerIdentityProblem)
 			}
@@ -182,7 +182,7 @@ func DeriveRepositoryActions(facts RepositoryActionFacts) RepositoryActionPolicy
 		}
 		// Detach and reconnect need an idle Repository unless the original is
 		// positively unavailable, where stale activity cannot be finished.
-		if (action == ActionDetach || action == ActionReconnect) && facts.Activity != dbtypes.RepositoryActivityIdle &&
+		if (action == ActionDetach || action == ActionReconnect) && facts.Activity != storagestate.RepositoryActivityIdle &&
 			!repositoryReachabilityAllowsStaleActivityDetach(facts.Reachability) {
 			block(BlockerRepositoryBusy, AlternativeWaitForIdle)
 		}

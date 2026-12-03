@@ -250,7 +250,7 @@ sql:
 
                   # JSON TEXT and JSON-backed collections.
                   - column: "assets.specific_metadata"
-                    go_type: { import: "server/internal/catalog/dbtypes", type: "SpecificMetadata" }
+                    go_type: { import: "server/internal/media/assetmeta", type: "SpecificMetadata" }
                   - column: "repositories.config"
                     go_type: { import: "server/internal/storage/repocfg", type: "RepositoryConfig" }
                   # The repository's measured volume name rule, typed so no
@@ -320,15 +320,15 @@ sql:
 
                   # Preserve existing domain and API-width types.
                   - column: "repositories.reachability"
-                    go_type: { import: "server/internal/catalog/dbtypes", type: "RepositoryReachability" }
+                    go_type: { import: "server/internal/storage/storagestate", type: "RepositoryReachability" }
                   - column: "repositories.activity"
-                    go_type: { import: "server/internal/catalog/dbtypes", type: "RepositoryActivity" }
+                    go_type: { import: "server/internal/storage/storagestate", type: "RepositoryActivity" }
                   - column: "repositories.role"
-                    go_type: { import: "server/internal/catalog/dbtypes", type: "RepoRole" }
+                    go_type: { import: "server/internal/storage/storagestate", type: "RepoRole" }
                   - column: "storage_locations.kind"
-                    go_type: { import: "server/internal/catalog/dbtypes", type: "StorageLocationKind" }
+                    go_type: { import: "server/internal/storage/storagestate", type: "StorageLocationKind" }
                   - column: "storage_locations.status"
-                    go_type: { import: "server/internal/catalog/dbtypes", type: "StorageLocationStatus" }
+                    go_type: { import: "server/internal/storage/storagestate", type: "StorageLocationStatus" }
                   - column: "*.user_id"
                     go_type: "int32"
                   - column: "*.owner_id"

@@ -21,6 +21,7 @@ import (
 	"server/internal/ingest/cloud/icloud"
 	"server/internal/ingest/sourcing"
 	"server/internal/storage"
+	"server/internal/storage/storagestate"
 )
 
 const (
@@ -202,7 +203,7 @@ func (s *cloudSyncService) RecoverInterruptedRuns(ctx context.Context) error {
 		return err
 	}
 	_, err := s.queries.ResetRepositoriesByActivity(ctx, repo.ResetRepositoriesByActivityParams{
-		Activity:  dbtypes.RepositoryActivityImporting,
+		Activity:  storagestate.RepositoryActivityImporting,
 		UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 	})
 	return err
@@ -565,7 +566,7 @@ func (s *cloudSyncService) StartRepositoryImport(ctx context.Context, input Star
 	s.mu.Unlock()
 
 	if _, err := s.queries.BeginRepositoryActivity(ctx, repo.BeginRepositoryActivityParams{
-		RepoID: input.RepositoryID, Activity: dbtypes.RepositoryActivityImporting,
+		RepoID: input.RepositoryID, Activity: storagestate.RepositoryActivityImporting,
 		UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 	}); err != nil {
 		s.finishActiveImport(runID)
@@ -577,7 +578,7 @@ func (s *cloudSyncService) StartRepositoryImport(ctx context.Context, input Star
 			cleanup, cancel := catalogtx.CleanupContext(ctx)
 			defer cancel()
 			_, _ = s.queries.FinishRepositoryActivity(cleanup, repo.FinishRepositoryActivityParams{
-				RepoID: input.RepositoryID, Activity: dbtypes.RepositoryActivityImporting,
+				RepoID: input.RepositoryID, Activity: storagestate.RepositoryActivityImporting,
 				UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 			})
 		}
@@ -771,7 +772,7 @@ func (s *cloudSyncService) runImport(ctx context.Context, run repo.CloudImportRu
 		cleanup, cancel := bookkeeping()
 		defer cancel()
 		if _, err := s.queries.FinishRepositoryActivity(cleanup, repo.FinishRepositoryActivityParams{
-			RepoID: repositoryID, Activity: dbtypes.RepositoryActivityImporting,
+			RepoID: repositoryID, Activity: storagestate.RepositoryActivityImporting,
 			UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 		}); err != nil {
 			s.logger.Error("failed to clear repository importing activity", zap.String("repository_id", repositoryID.String()), zap.Error(err))

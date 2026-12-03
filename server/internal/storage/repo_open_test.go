@@ -13,6 +13,7 @@ import (
 	"server/internal/storage/hostfs"
 	"server/internal/storage/layout"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 )
 
 func TestOpenRepositoryRejectsUnavailableCloudPlaceholderBeforeCatalogMutation(t *testing.T) {
@@ -26,7 +27,7 @@ func TestOpenRepositoryRejectsUnavailableCloudPlaceholderBeforeCatalogMutation(t
 	}
 	created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "create-placeholder", Actor: "test", Name: "Placeholder Archive",
-		DirectoryName: "placeholder-archive", Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		DirectoryName: "placeholder-archive", Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -38,7 +39,7 @@ func TestOpenRepositoryRejectsUnavailableCloudPlaceholderBeforeCatalogMutation(t
 	if err := os.WriteFile(filepath.Join(repositoryPath, ".family.jpg.icloud"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := manager.OpenRepository(ctx, repositoryPath, nil, dbtypes.RepoRoleRegular,
+	if _, err := manager.OpenRepository(ctx, repositoryPath, nil, storagestate.RepoRoleRegular,
 		LifecycleRequest{RequestID: "open-placeholder", Actor: "test"}); !errors.Is(err, hostfs.ErrUnavailableCloudPlaceholder) {
 		t.Fatalf("open placeholder Repository error = %v, want hostfs.ErrUnavailableCloudPlaceholder", err)
 	}
@@ -58,7 +59,7 @@ func TestOpenRepositoryPreservesStagingUnderAReceiptAndSchedulesInitialScan(t *t
 	}
 	created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "create-reopen-source", Actor: "test", Name: "Reopened Archive",
-		DirectoryName: "reopened", Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		DirectoryName: "reopened", Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -79,7 +80,7 @@ func TestOpenRepositoryPreservesStagingUnderAReceiptAndSchedulesInitialScan(t *t
 		enqueueContext, cancel := context.WithTimeout(context.Background(), 250*time.Millisecond)
 		defer cancel()
 		_, releaseWork, err := manager.BeginRepositoryWork(
-			enqueueContext, repositoryID, dbtypes.RepositoryActivityScanning,
+			enqueueContext, repositoryID, storagestate.RepositoryActivityScanning,
 		)
 		if err != nil {
 			return err
@@ -91,11 +92,11 @@ func TestOpenRepositoryPreservesStagingUnderAReceiptAndSchedulesInitialScan(t *t
 		return nil
 	})
 	request := LifecycleRequest{RequestID: "open-repository-1", Actor: "test:user:1"}
-	opened, err := manager.OpenRepository(ctx, created.Repository.Path, nil, dbtypes.RepoRoleRegular, request)
+	opened, err := manager.OpenRepository(ctx, created.Repository.Path, nil, storagestate.RepoRoleRegular, request)
 	if err != nil {
 		t.Fatal(err)
 	}
-	replayed, err := manager.OpenRepository(ctx, created.Repository.Path, nil, dbtypes.RepoRoleRegular, request)
+	replayed, err := manager.OpenRepository(ctx, created.Repository.Path, nil, storagestate.RepoRoleRegular, request)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +151,7 @@ func TestRenameRepositoryChangesOnlyDisplayName(t *testing.T) {
 	}
 	created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "rename-only", Actor: "test", Name: "Before", DirectoryName: "stable-folder",
-		Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(), StorageStrategy: "cas", DuplicateHandling: "rename",
+		Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(), StorageStrategy: "cas", DuplicateHandling: "rename",
 	})
 	if err != nil {
 		t.Fatal(err)

@@ -31,7 +31,7 @@ func (a *Atlas) deriveViews(edges []groupEdge) {
 			Derived:   true,
 			Source:    "derived: docs/atlas/atlas.yaml + " + side.ID + " imports",
 		}
-		view.Summary = fmt.Sprintf("Every %s group and the dependencies between them, derived from source. Arrows point from importer to imported and a label counts package-level imports. Edges implied by a longer path are hidden; red edges are undeclared in atlas.yaml and orange dashed edges are reviewed exceptions.", side.Title)
+		view.Summary = fmt.Sprintf("Every %s group and the dependencies between them, derived from source. Arrows point from importer to imported and a label counts package-level imports. Edges implied by a longer path are hidden; red edges are undeclared in atlas.yaml and orange dashed edges are imports of leaf packages that a leaf_imports rule accepts.", side.Title)
 		inView := map[string]bool{}
 		groups := a.groupsOnSide(side.ID)
 		sort.SliceStable(groups, func(i, j int) bool { return layers[groups[i].ID] < layers[groups[j].ID] })
@@ -61,8 +61,8 @@ func (a *Atlas) deriveViews(edges []groupEdge) {
 			status := "declared"
 			style := ""
 			switch {
-			case !edge.Declared && edge.Excepted == edge.Count:
-				status, style = "reviewed exception", "exception"
+			case !edge.Declared && edge.Leaf == edge.Count:
+				status, style = "leaf imports", "leaf"
 			case !edge.Declared:
 				status, style = "UNDECLARED", "violation"
 			}
@@ -94,7 +94,7 @@ func (a *Atlas) deriveViews(edges []groupEdge) {
 // impliedEdges returns the edges a transitive reduction removes: u -> v is
 // implied when v is reachable from u through some other neighbour.
 func impliedEdges(edges []groupEdge) map[string]bool {
-	// Only declared edges form the acyclic architecture; exceptions and
+	// Only declared edges form the acyclic architecture; leaf imports and
 	// violations may close cycles, so they never imply anything.
 	next := map[string][]string{}
 	for _, edge := range edges {
@@ -293,11 +293,11 @@ func (a *Atlas) flowMermaid(view *View) string {
 		builder.WriteString("    end\n")
 	}
 	violations := []int{}
-	exceptions := []int{}
+	leaves := []int{}
 	for index, edge := range view.Edges {
 		arrow := "-->"
 		switch edge.Style {
-		case "dashed", "async", "exception":
+		case "dashed", "async", "leaf":
 			arrow = "-.->"
 		case "thick":
 			arrow = "==>"
@@ -305,8 +305,8 @@ func (a *Atlas) flowMermaid(view *View) string {
 		if edge.Style == "violation" {
 			violations = append(violations, index)
 		}
-		if edge.Style == "exception" {
-			exceptions = append(exceptions, index)
+		if edge.Style == "leaf" {
+			leaves = append(leaves, index)
 		}
 		if edge.Label != "" {
 			fmt.Fprintf(&builder, "    %s %s|\"%s\"| %s\n", edgeEnd(edge.From), arrow, mermaidText(edge.Label), edgeEnd(edge.To))
@@ -317,7 +317,7 @@ func (a *Atlas) flowMermaid(view *View) string {
 	for _, index := range violations {
 		fmt.Fprintf(&builder, "    linkStyle %d stroke:#d1242f,stroke-width:2px\n", index)
 	}
-	for _, index := range exceptions {
+	for _, index := range leaves {
 		fmt.Fprintf(&builder, "    linkStyle %d stroke:#d9480f,stroke-width:1.5px\n", index)
 	}
 	builder.WriteString("    classDef external stroke-dasharray:4 3\n")

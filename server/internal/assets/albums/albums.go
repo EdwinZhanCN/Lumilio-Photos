@@ -13,6 +13,7 @@ import (
 	"server/internal/catalog/repo"
 	"server/internal/foundation/settings"
 	"server/internal/lumen"
+	"server/internal/media/assetmeta"
 	"server/internal/search/indexing"
 	"server/internal/species"
 	"server/internal/work/pipeline"
@@ -392,7 +393,7 @@ func (s *service) enqueueAddedAsset(ctx context.Context, album Album, assetID uu
 		log.Printf("Failed to read asset %s added to album %d: %v", assetID, album.ID, err)
 		return
 	}
-	if asset.Type != string(dbtypes.AssetTypePhoto) {
+	if asset.Type != string(assetmeta.AssetTypePhoto) {
 		return
 	}
 	available, err := s.bioClipAvailable(ctx)

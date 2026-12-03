@@ -8,6 +8,7 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/species"
 
 	"github.com/google/uuid"
 )
@@ -19,7 +20,7 @@ type AssetDetail struct {
 	Asset              repo.Asset
 	FileSize           int64
 	ContentHash        string
-	SpeciesPredictions []dbtypes.SpeciesPredictionMeta
+	SpeciesPredictions []species.SpeciesPredictionMeta
 	Thumbnails         []AssetThumbnail
 	Tags               []AssetTag
 	Albums             []AssetAlbumRef
@@ -167,7 +168,7 @@ func assetDetailFromRow(r repo.GetAssetWithRelationsRow) AssetDetail {
 		ContentHash: r.ContentHash,
 	}
 
-	var predictions []dbtypes.SpeciesPredictionMeta
+	var predictions []species.SpeciesPredictionMeta
 	if unmarshalJSONColumn(r.SpeciesPredictions, &predictions) {
 		detail.SpeciesPredictions = predictions
 	}

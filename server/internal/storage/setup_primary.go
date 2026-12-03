@@ -12,12 +12,12 @@ import (
 	"strings"
 	"time"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage/hostfs"
 	"server/internal/storage/layout"
 	"server/internal/storage/marker"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -73,7 +73,7 @@ type SetupPrimaryExisting struct {
 	Name           string
 	MarkerVersion  string
 	CreatedAt      time.Time
-	RegisteredRole dbtypes.RepoRole
+	RegisteredRole storagestate.RepoRole
 	RegisteredPath string
 }
 
@@ -117,11 +117,11 @@ var (
 // It performs no mutation: the marker, the layout, and the private tree are
 // read through the installed observer and plain reads.
 func (rm *DefaultRepositoryManager) AssessSetupPrimaryTarget(ctx context.Context) (*SetupPrimaryAssessment, error) {
-	location, err := rm.resolveStorageLocationForCreate(ctx, "", dbtypes.RepoRolePrimary)
+	location, err := rm.resolveStorageLocationForCreate(ctx, "", storagestate.RepoRolePrimary)
 	if err != nil {
 		return nil, err
 	}
-	repoPath, err := resolveRepositoryCreatePath(location.Path, "primary", dbtypes.RepoRolePrimary)
+	repoPath, err := resolveRepositoryCreatePath(location.Path, "primary", storagestate.RepoRolePrimary)
 	if err != nil {
 		return nil, err
 	}
@@ -270,11 +270,11 @@ type adoptPrimaryOperationResult struct {
 // directories only, and the registration is journaled so a crash at any
 // point rolls back to the tree the user had.
 func (rm *DefaultRepositoryManager) AdoptPrimaryRepository(ctx context.Context, spec AdoptPrimarySpec) (*AdoptPrimaryResult, error) {
-	location, err := rm.resolveStorageLocationForCreate(ctx, "", dbtypes.RepoRolePrimary)
+	location, err := rm.resolveStorageLocationForCreate(ctx, "", storagestate.RepoRolePrimary)
 	if err != nil {
 		return nil, err
 	}
-	repoPath, err := resolveRepositoryCreatePath(location.Path, "primary", dbtypes.RepoRolePrimary)
+	repoPath, err := resolveRepositoryCreatePath(location.Path, "primary", storagestate.RepoRolePrimary)
 	if err != nil {
 		return nil, err
 	}
@@ -413,7 +413,7 @@ func (rm *DefaultRepositoryManager) AdoptPrimaryRepository(ctx context.Context, 
 	if err := rm.updateLifecycleOperationPhase(ctx, operation.OperationID, lifecyclePhaseFilesystemApplied, rollbackData); err != nil {
 		return nil, rollback(fmt.Errorf("persist adoption filesystem phase: %w", err))
 	}
-	adopted, err := rm.addRepository(ctx, repoPath, spec.OwnerID, dbtypes.RepoRolePrimary, location.StorageLocationID)
+	adopted, err := rm.addRepository(ctx, repoPath, spec.OwnerID, storagestate.RepoRolePrimary, location.StorageLocationID)
 	if err != nil {
 		return nil, rollback(err)
 	}

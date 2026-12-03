@@ -19,6 +19,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/storage/hostfs"
 	"server/internal/storage/pathsemantics"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 )
@@ -618,7 +619,7 @@ func (rm *DefaultRepositoryManager) ExecuteHostAction(ctx context.Context, actio
 		}
 		var repositoryID string
 		if callErr == nil {
-			repository, addErr := rm.OpenRepository(ctx, cleanPath, ownerID, dbtypes.RepoRoleRegular,
+			repository, addErr := rm.OpenRepository(ctx, cleanPath, ownerID, storagestate.RepoRoleRegular,
 				LifecycleRequest{RequestID: "host-action-open:" + action.ActionID, Actor: action.Actor, ActorUserID: action.ActorUserID, HostInstanceID: hostInstanceID, ConfirmationType: hostActionConfirmationType(confirmedRisk, "native_directory_selection"), RiskConfirmation: confirmedRisk})
 			callErr = addErr
 			if repository != nil {
@@ -741,7 +742,7 @@ func (rm *DefaultRepositoryManager) ResolveHostAction(ctx context.Context, actio
 			}
 			var repositoryName string
 			if callErr == nil {
-				repository, copyErr := rm.RegisterRepositoryCopy(ctx, action.selectedPath, ownerID, dbtypes.RepoRoleRegular,
+				repository, copyErr := rm.RegisterRepositoryCopy(ctx, action.selectedPath, ownerID, storagestate.RepoRoleRegular,
 					LifecycleRequest{RequestID: "host-action-resolve:" + actionID, Actor: action.Actor,
 						ActorUserID: action.ActorUserID, HostInstanceID: action.HostInstanceID,
 						ConfirmationType: "independent_identity", RiskConfirmation: true})

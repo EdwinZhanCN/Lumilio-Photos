@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage/layout"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 )
@@ -342,7 +342,7 @@ func TestOpenRepositoryPreservesPrivateStateByClass(t *testing.T) {
 	}
 	created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "create-leftover", Actor: "test", Name: "Leftover", DirectoryName: "leftover",
-		Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -356,7 +356,7 @@ func TestOpenRepositoryPreservesPrivateStateByClass(t *testing.T) {
 	before := hashTree(t, repositoryPath)
 
 	request := LifecycleRequest{RequestID: "open-leftover", Actor: "web:user:7"}
-	opened, err := manager.OpenRepository(ctx, repositoryPath, nil, dbtypes.RepoRoleRegular, request)
+	opened, err := manager.OpenRepository(ctx, repositoryPath, nil, storagestate.RepoRoleRegular, request)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -378,7 +378,7 @@ func TestOpenRepositoryPreservesPrivateStateByClass(t *testing.T) {
 		t.Fatalf("work/uploads still holds %d entries after open", len(entries))
 	}
 	// Replaying the same request neither remints a receipt nor repeats a move.
-	replayed, err := manager.OpenRepository(ctx, repositoryPath, nil, dbtypes.RepoRoleRegular, request)
+	replayed, err := manager.OpenRepository(ctx, repositoryPath, nil, storagestate.RepoRoleRegular, request)
 	if err != nil || replayed.RepoID != opened.RepoID {
 		t.Fatalf("replay = %v, err=%v", replayed, err)
 	}
@@ -500,7 +500,7 @@ func TestLifecycleRecoveryRollsBackAnOpenInterruptedAfterItsFilesystemPhase(t *t
 	}
 	created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "create-interrupted", Actor: "test", Name: "Interrupted", DirectoryName: "interrupted",
-		Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -525,7 +525,7 @@ func TestLifecycleRecoveryRollsBackAnOpenInterruptedAfterItsFilesystemPhase(t *t
 	}
 	operation, _, err := manager.beginLifecycleOperation(ctx, lifecycleBeginInput{
 		RequestID: "open-crash", Kind: lifecycleKindOpenRepository,
-		Payload: openRepositoryOperationPayload{Path: repositoryPath, StorageLocationID: storageLocation.StorageLocationID.String(), Role: dbtypes.RepoRoleRegular},
+		Payload: openRepositoryOperationPayload{Path: repositoryPath, StorageLocationID: storageLocation.StorageLocationID.String(), Role: storagestate.RepoRoleRegular},
 		Actor:   "test", TargetType: "repository", TargetID: &config.ID,
 		RollbackData: registerRepositoryCopyRollbackData{Preservation: plan},
 	})

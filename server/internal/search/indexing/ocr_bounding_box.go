@@ -1,4 +1,4 @@
-package dbtypes
+package indexing
 
 import (
 	"encoding/json"
@@ -96,23 +96,4 @@ func (bb *BoundingBox) SerializeToJSON() ([]byte, error) {
 // DeserializeFromJSON 从 JSON 字符串反序列化
 func (bb *BoundingBox) DeserializeFromJSON(data []byte) error {
 	return json.Unmarshal(data, &bb.Points)
-}
-
-// OCRTextItemMeta 表示单个 OCR 文字项的元数据
-type OCRTextItemMeta struct {
-	Text        string       `json:"text"`
-	Confidence  float32      `json:"confidence"`
-	BoundingBox *BoundingBox `json:"bounding_box"`
-	TextLength  int          `json:"text_length"`
-	Area        float64      `json:"area"`
-	Position    *Position    `json:"position,omitempty"` // 额外的位置信息
-}
-
-// Position 表示文字在图片中的位置信息
-type Position struct {
-	Page         int `json:"page"`          // 页码（适用于多页文档）
-	Paragraph    int `json:"paragraph"`     // 段落编号
-	Line         int `json:"line"`          // 行号
-	Word         int `json:"word"`          // 词号
-	ReadingOrder int `json:"reading_order"` // 阅读顺序
 }

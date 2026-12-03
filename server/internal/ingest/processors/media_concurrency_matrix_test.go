@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"server/internal/catalog/dbtypes"
+	"server/internal/media/assetmeta"
 	"server/internal/media/exif"
 	"server/internal/media/imaging"
 	"server/internal/media/phash"
@@ -37,7 +37,7 @@ func TestLocalMediaConcurrencyMatrix(t *testing.T) {
 					FastMode: false, IncludeRaw: true,
 				})
 				result, err := extractor.ExtractFromStream(ctx, &exif.StreamingExtractRequest{
-					Reader: bytes.NewReader(source), AssetType: dbtypes.AssetTypePhoto,
+					Reader: bytes.NewReader(source), AssetType: assetmeta.AssetTypePhoto,
 					Filename: "matrix.jpg", Size: int64(len(source)),
 				})
 				if err != nil {

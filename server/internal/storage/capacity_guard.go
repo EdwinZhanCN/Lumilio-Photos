@@ -10,6 +10,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage/hostfs"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 )
@@ -95,7 +96,7 @@ func capacityDecision(repositoryID, path string, info hostfs.PathInfo, expectedB
 }
 
 func (rm *DefaultRepositoryManager) pauseRepositoryForLowSpace(ctx context.Context, repository repo.Repository) error {
-	if repository.Activity == dbtypes.RepositoryActivityPaused && repository.PauseReason != "low_space" {
+	if repository.Activity == storagestate.RepositoryActivityPaused && repository.PauseReason != "low_space" {
 		return nil
 	}
 	_, err := rm.queries.PauseRepositoryForLowSpace(ctx, repo.PauseRepositoryForLowSpaceParams{
@@ -114,12 +115,12 @@ func (rm *DefaultRepositoryManager) ReconcileRepositoryCapacity(ctx context.Cont
 		return err
 	}
 	for _, repository := range repositories {
-		if repository.Reachability != dbtypes.RepositoryReachabilityActive {
+		if repository.Reachability != storagestate.RepositoryReachabilityActive {
 			continue
 		}
 		info := hostfs.InspectPath(repository.Path)
 		decision := capacityDecision(repository.RepoID.String(), repository.Path, info, 0)
-		if repository.Activity == dbtypes.RepositoryActivityPaused {
+		if repository.Activity == storagestate.RepositoryActivityPaused {
 			if _, err := rm.resumeRepositoryAfterCapacityRecovery(ctx, repository, info); err != nil {
 				return fmt.Errorf("resume repository %s after capacity recovery: %w", repository.RepoID, err)
 			}
@@ -137,7 +138,7 @@ func (rm *DefaultRepositoryManager) ReconcileRepositoryCapacity(ctx context.Cont
 
 func (rm *DefaultRepositoryManager) resumeRepositoryAfterCapacityRecovery(ctx context.Context, repository repo.Repository, info hostfs.PathInfo) (bool, error) {
 	decision := capacityDecision(repository.RepoID.String(), repository.Path, info, 0)
-	if repository.Activity != dbtypes.RepositoryActivityPaused || repository.PauseReason != "low_space" ||
+	if repository.Activity != storagestate.RepositoryActivityPaused || repository.PauseReason != "low_space" ||
 		!decision.CapacityKnown || !decision.Writable || !decision.Allowed {
 		return false, nil
 	}

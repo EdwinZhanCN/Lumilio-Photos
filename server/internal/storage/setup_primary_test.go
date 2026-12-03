@@ -9,10 +9,10 @@ import (
 	"time"
 
 	"server/internal/catalog"
-	"server/internal/catalog/dbtypes"
 	"server/internal/storage/layout"
 	"server/internal/storage/repocfg"
 	"server/internal/storage/rootcfg"
+	"server/internal/storage/storagestate"
 )
 
 // leftoverPrimaryForTest registers a default Storage Location whose fixed
@@ -29,7 +29,7 @@ func leftoverPrimaryForTest(t *testing.T, catalog *catalog.DB, manager *DefaultR
 	}
 	created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "create-lost-primary", Actor: "test", Name: "Lost Primary", DirectoryName: "primary",
-		Role: dbtypes.RepoRolePrimary, StorageLocationID: storageLocation.StorageLocationID.String(),
+		Role: storagestate.RepoRolePrimary, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -122,7 +122,7 @@ func TestAdoptPrimaryRepositoryKeepsIdentityAndPreservesPrivateState(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	if adopted.Replayed || adopted.Repository.RepoID.String() != repositoryID || adopted.Repository.Role != dbtypes.RepoRolePrimary ||
+	if adopted.Replayed || adopted.Repository.RepoID.String() != repositoryID || adopted.Repository.Role != storagestate.RepoRolePrimary ||
 		adopted.Repository.Path != repositoryPath || adopted.Repository.DefaultOwnerID != nil ||
 		adopted.ReceiptID == "" || adopted.Receipt == nil || adopted.Receipt.Event != RecoveryEventAdopt {
 		t.Fatalf("adopted = %+v receipt=%+v", adopted.Repository, adopted.Receipt)
@@ -211,7 +211,7 @@ func TestAdoptPrimaryRepairsAMissingLayoutButNotAnObstructedOne(t *testing.T) {
 				t.Fatalf("repair changed %s", name)
 			}
 		}
-		if recorded, err := manager.GetRepository(repositoryID); err != nil || recorded.Role != dbtypes.RepoRolePrimary {
+		if recorded, err := manager.GetRepository(repositoryID); err != nil || recorded.Role != storagestate.RepoRolePrimary {
 			t.Fatalf("repaired primary = %+v err=%v", recorded, err)
 		}
 	})
@@ -410,7 +410,7 @@ func TestFreshDefaultDuringSetupReplacesAnUnusedRegistration(t *testing.T) {
 		t.Fatal(err)
 	}
 	canonicalNew, _ := CanonicalizeRepositoryPath(newPath)
-	if fresh.StorageLocationID == oldLocation.StorageLocationID || fresh.Kind != dbtypes.StorageLocationKindDefault || fresh.Path != canonicalNew {
+	if fresh.StorageLocationID == oldLocation.StorageLocationID || fresh.Kind != storagestate.StorageLocationKindDefault || fresh.Path != canonicalNew {
 		t.Fatalf("fresh default = %+v (old %s)", fresh, oldLocation.StorageLocationID)
 	}
 	if marker, err := rootcfg.Load(newPath); err != nil || marker.ID != fresh.StorageLocationID.String() {
@@ -457,7 +457,7 @@ func TestFreshDefaultDuringSetupReplacesAnUnusedRegistration(t *testing.T) {
 	// Once the primary exists, a different path must prove the moved identity.
 	if _, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "fresh-primary", Actor: "test", Name: "Primary", DirectoryName: "primary",
-		Role: dbtypes.RepoRolePrimary, StorageLocationID: marked.StorageLocationID.String(),
+		Role: storagestate.RepoRolePrimary, StorageLocationID: marked.StorageLocationID.String(),
 	}); err != nil {
 		t.Fatal(err)
 	}

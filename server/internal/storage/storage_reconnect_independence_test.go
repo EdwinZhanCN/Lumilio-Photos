@@ -16,6 +16,7 @@ import (
 	"server/internal/catalog"
 	"server/internal/catalog/dbtypes"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 )
 
 func sha256FileHex(path string) (string, error) {
@@ -74,7 +75,7 @@ func TestReconnectRepositorySucceedsWhenOriginalPathIsMissing(t *testing.T) {
 	}
 	created, err := createAcknowledgedForTest(t, manager, CreateRepositorySpec{
 		RequestID: "reconnect-missing-old", Actor: "test", Name: "Reconnect",
-		DirectoryName: "reconnect", Role: dbtypes.RepoRoleRegular, StorageLocationID: firstRoot.StorageLocationID.String(),
+		DirectoryName: "reconnect", Role: storagestate.RepoRoleRegular, StorageLocationID: firstRoot.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -160,7 +161,7 @@ func TestReconnectRepositoryClearsStaleActivityWhenOriginalPathIsMissing(t *test
 	}
 	created, err := createAcknowledgedForTest(t, manager, CreateRepositorySpec{
 		RequestID: "reconnect-stale-activity", Actor: "test", Name: "Stale Activity",
-		DirectoryName: "stale-activity", Role: dbtypes.RepoRoleRegular, StorageLocationID: firstRoot.StorageLocationID.String(),
+		DirectoryName: "stale-activity", Role: storagestate.RepoRoleRegular, StorageLocationID: firstRoot.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -195,7 +196,7 @@ func TestReconnectRepositoryClearsStaleActivityWhenOriginalPathIsMissing(t *test
 	if err != nil {
 		t.Fatal(err)
 	}
-	if relocated.Activity != dbtypes.RepositoryActivityIdle {
+	if relocated.Activity != storagestate.RepositoryActivityIdle {
 		t.Fatalf("relocated activity = %q, want idle", relocated.Activity)
 	}
 }
@@ -223,7 +224,7 @@ func TestReconnectRepositoryRescansAndForgetsVolumeFileIdentity(t *testing.T) {
 	}
 	created, err := createAcknowledgedForTest(t, manager, CreateRepositorySpec{
 		RequestID: "reconnect-fence", Actor: "test", Name: "Fence",
-		DirectoryName: "fence", Role: dbtypes.RepoRoleRegular, StorageLocationID: firstRoot.StorageLocationID.String(),
+		DirectoryName: "fence", Role: storagestate.RepoRoleRegular, StorageLocationID: firstRoot.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -286,7 +287,7 @@ func TestRegisterRepositoryCopyLeavesSourceRepositoryUntouched(t *testing.T) {
 	}
 	original, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "copy-source-untouched", Actor: "test", Name: "Source",
-		DirectoryName: "source", Role: dbtypes.RepoRoleRegular, StorageLocationID: defaultStorageLocation.StorageLocationID.String(),
+		DirectoryName: "source", Role: storagestate.RepoRoleRegular, StorageLocationID: defaultStorageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -320,7 +321,7 @@ func TestRegisterRepositoryCopyLeavesSourceRepositoryUntouched(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	registered, err := manager.RegisterRepositoryCopy(ctx, copyPath, nil, dbtypes.RepoRoleRegular, LifecycleRequest{
+	registered, err := manager.RegisterRepositoryCopy(ctx, copyPath, nil, storagestate.RepoRoleRegular, LifecycleRequest{
 		RequestID: "copy-source-untouched-tx", Actor: "test", ConfirmationType: "add_separate",
 	})
 	if err != nil {
@@ -372,10 +373,10 @@ func TestReconcileAllUnreachablePrimaryKeepsPrimaryRole(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if reconciled.Role != dbtypes.RepoRolePrimary {
+	if reconciled.Role != storagestate.RepoRolePrimary {
 		t.Fatalf("primary role = %q, want primary", reconciled.Role)
 	}
-	if reconciled.Reachability != dbtypes.RepositoryReachabilityOffline {
+	if reconciled.Reachability != storagestate.RepositoryReachabilityOffline {
 		t.Fatalf("primary reachability = %q, want offline", reconciled.Reachability)
 	}
 	status, err := manager.StorageRuntimeStatus(ctx)

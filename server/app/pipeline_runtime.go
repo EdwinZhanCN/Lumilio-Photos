@@ -17,12 +17,12 @@ import (
 	"github.com/riverqueue/river"
 	"go.uber.org/zap"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/event"
 	"server/internal/ingest/commit"
 	"server/internal/ingest/processors"
 	"server/internal/ingest/queue"
 	"server/internal/ingest/sourcing"
+	"server/internal/media/assetmeta"
 	"server/internal/places"
 	"server/internal/search/bleveocr"
 	"server/internal/search/indexing"
@@ -314,10 +314,10 @@ func (runtime *pipelineRuntime) derivatives(ctx context.Context, qos qos.Class, 
 	// Codec stage: photos use ImageCodec; video extraction and audio waveform use VideoCodec.
 	computeStep := execution.StepDerivativesComputeThumb
 	mType := execution.MediaPhoto
-	if work.MediaType() == dbtypes.AssetTypeVideo {
+	if work.MediaType() == assetmeta.AssetTypeVideo {
 		computeStep = execution.StepDerivativesComputeVideoFrame
 		mType = execution.MediaVideo
-	} else if work.MediaType() == dbtypes.AssetTypeAudio {
+	} else if work.MediaType() == assetmeta.AssetTypeAudio {
 		computeStep = execution.StepDerivativesComputeVideoFrame
 		mType = execution.MediaAudio
 	}
@@ -371,7 +371,7 @@ func (runtime *pipelineRuntime) transcode(ctx context.Context, qos qos.Class, ar
 	}
 	mediaType, _ := runtime.processor.AssetMediaType(ctx, args.AssetID)
 	mType := execution.MediaVideo
-	if mediaType == dbtypes.AssetTypeAudio {
+	if mediaType == assetmeta.AssetTypeAudio {
 		mType = execution.MediaAudio
 	}
 

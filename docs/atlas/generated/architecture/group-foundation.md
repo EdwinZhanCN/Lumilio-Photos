@@ -4,7 +4,7 @@
 
 _architecture · source: `derived: atlas.yaml group foundation + imports`_
 
-Dependency-free primitives every layer may use: the strict TOML configuration loader, runtime-mutable settings types, logging, version, catalog value types, secret sealing, memory and process helpers, and the owner-only filesystem policy. Nothing here knows about Assets, repositories, or HTTP.
+Dependency-free primitives every layer may use: the strict TOML configuration loader, runtime-mutable settings types, logging, version, secret sealing, memory and process helpers, and the owner-only filesystem policy. Nothing here knows about Assets, repositories, or HTTP.
 
 ```mermaid
 flowchart LR
@@ -15,25 +15,20 @@ flowchart LR
         n_in_catalog[/"Catalog"/]
         n_in_desktop_runtime[/"Desktop runtime"/]
         n_in_domain[/"Domain semantics"/]
-        n_in_duplicates[/"Duplicates"/]
         n_in_http[/"HTTP API"/]
         n_in_ingest[/"Ingest and execution"/]
         n_in_lumen[/"Lumen ML client"/]
         n_in_media[/"Media utilities"/]
-        n_in_music[/"Music"/]
-        n_in_people[/"People"/]
         n_in_places[/"Places"/]
         n_in_runtime[/"Server runtime"/]
         n_in_search[/"Search"/]
         n_in_sharing[/"Sharing"/]
-        n_in_species[/"Species"/]
         n_in_stacks[/"Stacks"/]
         n_in_storage[/"Storage"/]
         n_in_system[/"Instance settings and setup"/]
     end
     subgraph n_g_Foundation["Foundation"]
         n_server_config["config"]
-        n_server_internal_catalog_dbtypes["catalog/dbtypes"]
         n_server_internal_foundation_fsprivacy["foundation/fsprivacy"]
         n_server_internal_foundation_logging["foundation/logging"]
         n_server_internal_foundation_memory["foundation/memory"]
@@ -49,25 +44,21 @@ flowchart LR
     n_in_catalog -.-> n_g_Foundation
     n_in_desktop_runtime -.-> n_g_Foundation
     n_in_domain -.-> n_g_Foundation
-    n_in_duplicates -.-> n_g_Foundation
     n_in_http -.-> n_g_Foundation
     n_in_ingest -.-> n_g_Foundation
     n_in_lumen -.-> n_g_Foundation
     n_in_media -.-> n_g_Foundation
-    n_in_music -.-> n_g_Foundation
-    n_in_people -.-> n_g_Foundation
     n_in_places -.-> n_g_Foundation
     n_in_runtime -.-> n_g_Foundation
     n_in_search -.-> n_g_Foundation
     n_in_sharing -.-> n_g_Foundation
-    n_in_species -.-> n_g_Foundation
     n_in_stacks -.-> n_g_Foundation
     n_in_storage -.-> n_g_Foundation
     n_in_system -.-> n_g_Foundation
     n_server_internal_foundation_logging --> n_server_internal_foundation_fsprivacy
     n_server_internal_foundation_secretbox --> n_server_internal_foundation_fsprivacy
     classDef external stroke-dasharray:4 3
-    class n_in_agent,n_in_assets,n_in_auth,n_in_catalog,n_in_desktop_runtime,n_in_domain,n_in_duplicates,n_in_http,n_in_ingest,n_in_lumen,n_in_media,n_in_music,n_in_people,n_in_places,n_in_runtime,n_in_search,n_in_sharing,n_in_species,n_in_stacks,n_in_storage,n_in_system external
+    class n_in_agent,n_in_assets,n_in_auth,n_in_catalog,n_in_desktop_runtime,n_in_domain,n_in_http,n_in_ingest,n_in_lumen,n_in_media,n_in_places,n_in_runtime,n_in_search,n_in_sharing,n_in_stacks,n_in_storage,n_in_system external
 ```
 
 ## Elements
@@ -80,23 +71,18 @@ flowchart LR
 | Catalog |  | `group:catalog` |
 | Desktop runtime |  | `group:desktop-runtime` |
 | Domain semantics |  | `group:domain` |
-| Duplicates |  | `group:duplicates` |
 | HTTP API |  | `group:http` |
 | Ingest and execution |  | `group:ingest` |
 | Lumen ML client |  | `group:lumen` |
 | Media utilities |  | `group:media` |
-| Music |  | `group:music` |
-| People |  | `group:people` |
 | Places |  | `group:places` |
 | Server runtime |  | `group:runtime` |
 | Search |  | `group:search` |
 | Sharing |  | `group:sharing` |
-| Species |  | `group:species` |
 | Stacks |  | `group:stacks` |
 | Storage |  | `group:storage` |
 | Instance settings and setup |  | `group:system` |
 | config | Package config is the strict runtime-immutable configuration boundary. | `mod:server/config` [`server/config/doc.go`](../../../../server/config/doc.go) |
-| catalog/dbtypes | Package dbtypes holds the value types the catalog persists in JSON and text columns: [AssetType], per-type metadata ([PhotoSpecificMetadata], [VideoSpecificMetadata], [AudioSpecificMetadata]), ML result payloads (faces, OCR, classification), [StackKind], vectors, and nullable collection types. | `mod:server/internal/catalog/dbtypes` [`server/internal/catalog/dbtypes/doc.go`](../../../../server/internal/catalog/dbtypes/doc.go) |
 | foundation/fsprivacy | Package fsprivacy applies owner-only filesystem access policies using the native mechanism of the host operating system. | `mod:server/internal/foundation/fsprivacy` [`server/internal/foundation/fsprivacy/doc.go`](../../../../server/internal/foundation/fsprivacy/doc.go) |
 | foundation/logging | Package logging builds the process logger. | `mod:server/internal/foundation/logging` [`server/internal/foundation/logging/doc.go`](../../../../server/internal/foundation/logging/doc.go) |
 | foundation/memory | Package memory adapts upload behaviour to host memory. | `mod:server/internal/foundation/memory` [`server/internal/foundation/memory/doc.go`](../../../../server/internal/foundation/memory/doc.go) |

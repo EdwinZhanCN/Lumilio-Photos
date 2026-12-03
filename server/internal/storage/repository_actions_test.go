@@ -15,6 +15,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 )
 
 func allowedSet(policy RepositoryActionPolicy) map[RepositoryAction]bool {
@@ -34,17 +35,17 @@ func TestDeriveRepositoryActionsIsRoleAware(t *testing.T) {
 		facts   RepositoryActionFacts
 		allowed []RepositoryAction
 	}{
-		{"regular active idle", RepositoryActionFacts{Role: dbtypes.RepoRoleRegular, Reachability: dbtypes.RepositoryReachabilityActive, Activity: dbtypes.RepositoryActivityIdle}, []RepositoryAction{ActionVerify, ActionRename, ActionDetach}},
-		{"regular scanning", RepositoryActionFacts{Role: dbtypes.RepoRoleRegular, Reachability: dbtypes.RepositoryReachabilityActive, Activity: dbtypes.RepositoryActivityScanning}, []RepositoryAction{ActionVerify, ActionRename}},
-		{"regular offline", RepositoryActionFacts{Role: dbtypes.RepoRoleRegular, Reachability: dbtypes.RepositoryReachabilityOffline, Activity: dbtypes.RepositoryActivityIdle}, []RepositoryAction{ActionDetach, ActionReconnect}},
-		{"regular offline with stale activity", RepositoryActionFacts{Role: dbtypes.RepoRoleRegular, Reachability: dbtypes.RepositoryReachabilityOffline, Activity: dbtypes.RepositoryActivityImporting}, []RepositoryAction{ActionDetach, ActionReconnect}},
-		{"regular identity error", RepositoryActionFacts{Role: dbtypes.RepoRoleRegular, Reachability: dbtypes.RepositoryReachabilityIdentityError, Activity: dbtypes.RepositoryActivityIdle}, []RepositoryAction{ActionDetach, ActionReconnect}},
-		{"regular recovery required", RepositoryActionFacts{Role: dbtypes.RepoRoleRegular, Reachability: dbtypes.RepositoryReachabilityRecoveryRequired, Activity: dbtypes.RepositoryActivityIdle}, nil},
-		{"regular maintenance", RepositoryActionFacts{Role: dbtypes.RepoRoleRegular, Reachability: dbtypes.RepositoryReachabilityMaintenance, Activity: dbtypes.RepositoryActivityIdle}, nil},
-		{"regular pending operation", RepositoryActionFacts{Role: dbtypes.RepoRoleRegular, Reachability: dbtypes.RepositoryReachabilityActive, Activity: dbtypes.RepositoryActivityIdle, PendingOperation: true}, []RepositoryAction{ActionVerify}},
-		{"primary active idle", RepositoryActionFacts{Role: dbtypes.RepoRolePrimary, Reachability: dbtypes.RepositoryReachabilityActive, Activity: dbtypes.RepositoryActivityIdle}, []RepositoryAction{ActionVerify}},
-		{"primary offline", RepositoryActionFacts{Role: dbtypes.RepoRolePrimary, Reachability: dbtypes.RepositoryReachabilityOffline, Activity: dbtypes.RepositoryActivityIdle}, nil},
-		{"primary identity error", RepositoryActionFacts{Role: dbtypes.RepoRolePrimary, Reachability: dbtypes.RepositoryReachabilityIdentityError, Activity: dbtypes.RepositoryActivityIdle}, nil},
+		{"regular active idle", RepositoryActionFacts{Role: storagestate.RepoRoleRegular, Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle}, []RepositoryAction{ActionVerify, ActionRename, ActionDetach}},
+		{"regular scanning", RepositoryActionFacts{Role: storagestate.RepoRoleRegular, Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityScanning}, []RepositoryAction{ActionVerify, ActionRename}},
+		{"regular offline", RepositoryActionFacts{Role: storagestate.RepoRoleRegular, Reachability: storagestate.RepositoryReachabilityOffline, Activity: storagestate.RepositoryActivityIdle}, []RepositoryAction{ActionDetach, ActionReconnect}},
+		{"regular offline with stale activity", RepositoryActionFacts{Role: storagestate.RepoRoleRegular, Reachability: storagestate.RepositoryReachabilityOffline, Activity: storagestate.RepositoryActivityImporting}, []RepositoryAction{ActionDetach, ActionReconnect}},
+		{"regular identity error", RepositoryActionFacts{Role: storagestate.RepoRoleRegular, Reachability: storagestate.RepositoryReachabilityIdentityError, Activity: storagestate.RepositoryActivityIdle}, []RepositoryAction{ActionDetach, ActionReconnect}},
+		{"regular recovery required", RepositoryActionFacts{Role: storagestate.RepoRoleRegular, Reachability: storagestate.RepositoryReachabilityRecoveryRequired, Activity: storagestate.RepositoryActivityIdle}, nil},
+		{"regular maintenance", RepositoryActionFacts{Role: storagestate.RepoRoleRegular, Reachability: storagestate.RepositoryReachabilityMaintenance, Activity: storagestate.RepositoryActivityIdle}, nil},
+		{"regular pending operation", RepositoryActionFacts{Role: storagestate.RepoRoleRegular, Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle, PendingOperation: true}, []RepositoryAction{ActionVerify}},
+		{"primary active idle", RepositoryActionFacts{Role: storagestate.RepoRolePrimary, Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle}, []RepositoryAction{ActionVerify}},
+		{"primary offline", RepositoryActionFacts{Role: storagestate.RepoRolePrimary, Reachability: storagestate.RepositoryReachabilityOffline, Activity: storagestate.RepositoryActivityIdle}, nil},
+		{"primary identity error", RepositoryActionFacts{Role: storagestate.RepoRolePrimary, Reachability: storagestate.RepositoryReachabilityIdentityError, Activity: storagestate.RepositoryActivityIdle}, nil},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -61,7 +62,7 @@ func TestDeriveRepositoryActionsIsRoleAware(t *testing.T) {
 					t.Fatalf("%s withheld without a blocker", verdict.Action)
 				}
 			}
-			if tc.facts.Role == dbtypes.RepoRolePrimary {
+			if tc.facts.Role == storagestate.RepoRolePrimary {
 				for _, action := range []RepositoryAction{ActionRename, ActionDetach, ActionReconnect} {
 					verdict := policy.Verdict(action)
 					if verdict.Blockers[0] != BlockerPrimaryProtected || len(verdict.Alternatives) == 0 || verdict.Alternatives[0] != AlternativeDefaultConfiguration {
@@ -102,7 +103,7 @@ func (f *actionFixture) regular(name string) repo.Repository {
 	f.seq++
 	created, err := f.manager.CreateRepository(f.ctx, CreateRepositorySpec{
 		RequestID: fmt.Sprintf("action-%s-%d", name, f.seq), Actor: "test", Name: name,
-		DirectoryName: fmt.Sprintf("%s-%d", name, f.seq), Role: dbtypes.RepoRoleRegular,
+		DirectoryName: fmt.Sprintf("%s-%d", name, f.seq), Role: storagestate.RepoRoleRegular,
 		StorageLocationID: f.primary.StorageLocationID.String(),
 	})
 	if err != nil {
@@ -111,7 +112,7 @@ func (f *actionFixture) regular(name string) repo.Repository {
 	return *created.Repository
 }
 
-func (f *actionFixture) setFacts(id uuid.UUID, reachability dbtypes.RepositoryReachability, activity dbtypes.RepositoryActivity) {
+func (f *actionFixture) setFacts(id uuid.UUID, reachability storagestate.RepositoryReachability, activity storagestate.RepositoryActivity) {
 	f.t.Helper()
 	now := dbtypes.NewTimestamp(time.Now().UTC())
 	if _, err := f.manager.queries.UpdateRepositoryReachability(f.ctx, repo.UpdateRepositoryReachabilityParams{RepoID: id, Reachability: reachability, UpdatedAt: now}); err != nil {
@@ -155,11 +156,11 @@ func (f *actionFixture) row(id uuid.UUID) repo.Repository {
 // never refuses on policy grounds when the policy allows it.
 func TestCommandsAgreeWithTheActionPolicy(t *testing.T) {
 	f := newActionFixture(t)
-	reachabilities := []dbtypes.RepositoryReachability{
-		dbtypes.RepositoryReachabilityActive, dbtypes.RepositoryReachabilityOffline, dbtypes.RepositoryReachabilityIdentityError,
-		dbtypes.RepositoryReachabilityRecoveryRequired, dbtypes.RepositoryReachabilityMaintenance,
+	reachabilities := []storagestate.RepositoryReachability{
+		storagestate.RepositoryReachabilityActive, storagestate.RepositoryReachabilityOffline, storagestate.RepositoryReachabilityIdentityError,
+		storagestate.RepositoryReachabilityRecoveryRequired, storagestate.RepositoryReachabilityMaintenance,
 	}
-	activities := []dbtypes.RepositoryActivity{dbtypes.RepositoryActivityIdle, dbtypes.RepositoryActivityScanning}
+	activities := []storagestate.RepositoryActivity{storagestate.RepositoryActivityIdle, storagestate.RepositoryActivityScanning}
 	type command struct {
 		action RepositoryAction
 		run    func(repo.Repository) error
@@ -179,7 +180,7 @@ func TestCommandsAgreeWithTheActionPolicy(t *testing.T) {
 			return err
 		}},
 	}
-	for _, role := range []dbtypes.RepoRole{dbtypes.RepoRoleRegular, dbtypes.RepoRolePrimary} {
+	for _, role := range []storagestate.RepoRole{storagestate.RepoRoleRegular, storagestate.RepoRolePrimary} {
 		for _, reachability := range reachabilities {
 			for _, activity := range activities {
 				for _, pending := range []bool{false, true} {
@@ -187,7 +188,7 @@ func TestCommandsAgreeWithTheActionPolicy(t *testing.T) {
 						name := fmt.Sprintf("%s/%s/%s/pending=%t/%s", role, reachability, activity, pending, cmd.action)
 						t.Run(name, func(t *testing.T) {
 							var subject repo.Repository
-							if role == dbtypes.RepoRolePrimary {
+							if role == storagestate.RepoRolePrimary {
 								subject = f.primary
 							} else {
 								subject = f.regular("agree")
@@ -201,8 +202,8 @@ func TestCommandsAgreeWithTheActionPolicy(t *testing.T) {
 								if endPlanted != nil {
 									endPlanted()
 								}
-								if role == dbtypes.RepoRolePrimary {
-									f.setFacts(subject.RepoID, dbtypes.RepositoryReachabilityActive, dbtypes.RepositoryActivityIdle)
+								if role == storagestate.RepoRolePrimary {
+									f.setFacts(subject.RepoID, storagestate.RepositoryReachabilityActive, storagestate.RepositoryActivityIdle)
 								}
 							})
 							policy := DeriveRepositoryActions(RepositoryActionFacts{Role: role, Reachability: reachability, Activity: activity, PendingOperation: pending})
@@ -230,7 +231,7 @@ func TestCommandsAgreeWithTheActionPolicy(t *testing.T) {
 							if unavailable.Action != cmd.action || fmt.Sprint(unavailable.Blockers) != fmt.Sprint(verdict.Blockers) {
 								t.Fatalf("command refusal = %+v, policy verdict = %+v", unavailable, verdict)
 							}
-							if role == dbtypes.RepoRolePrimary {
+							if role == storagestate.RepoRolePrimary {
 								switch cmd.action {
 								case ActionDetach:
 									if !errors.Is(err, ErrPrimaryRepositoryNotRemovable) {

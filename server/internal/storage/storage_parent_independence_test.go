@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 )
 
 // F09: the enqueue admission gate is the child's own reachability and activity,
@@ -25,19 +25,19 @@ func TestBeginRepositoryWorkIgnoresParentStorageLocationFailure(t *testing.T) {
 			failParentStorageLocationForTest(t, manager, rootPath, repository, failure)
 
 			started, release, err := manager.BeginRepositoryWork(
-				ctx, repository.RepoID.String(), dbtypes.RepositoryActivityScanning,
+				ctx, repository.RepoID.String(), storagestate.RepositoryActivityScanning,
 			)
 			if err != nil {
 				t.Fatalf("repository work denied by parent %s: %v", failure, err)
 			}
-			if started.RepoID != repository.RepoID || started.Activity != dbtypes.RepositoryActivityScanning {
+			if started.RepoID != repository.RepoID || started.Activity != storagestate.RepositoryActivityScanning {
 				t.Fatalf("started repository work = %+v", started)
 			}
 			if err := release(); err != nil {
 				t.Fatal(err)
 			}
 			idle, err := manager.queries.GetRepository(ctx, repository.RepoID)
-			if err != nil || idle.Activity != dbtypes.RepositoryActivityIdle {
+			if err != nil || idle.Activity != storagestate.RepositoryActivityIdle {
 				t.Fatalf("repository activity after release = %+v, error = %v", idle, err)
 			}
 		})

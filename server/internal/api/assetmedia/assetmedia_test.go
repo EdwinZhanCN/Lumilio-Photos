@@ -16,13 +16,13 @@ import (
 	"server/internal/api/httpx"
 	"server/internal/assets"
 	"server/internal/auth"
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/artifact"
 	"server/internal/storage/layout"
 	"server/internal/storage/locations"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 	"server/internal/work/pipeline"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -125,7 +125,7 @@ func newFixture(t *testing.T) fixture {
 	config := repocfg.NewRepositoryConfig("media test")
 	config.ID = repositoryID.String()
 	require.NoError(t, config.SaveConfigToFile(dir))
-	repository := repo.Repository{RepoID: repositoryID, Path: dir, Reachability: dbtypes.RepositoryReachabilityActive, Config: *config}
+	repository := repo.Repository{RepoID: repositoryID, Path: dir, Reachability: storagestate.RepositoryReachabilityActive, Config: *config}
 	return fixture{dir: dir, files: &repositoryFiles{factory: storage.NewRepositoryFSFactory(nil, nil), repository: repository, paths: map[uuid.UUID]layout.Path{}}}
 }
 

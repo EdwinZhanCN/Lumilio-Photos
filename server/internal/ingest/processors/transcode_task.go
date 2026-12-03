@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"server/internal/catalog/dbtypes"
+	"server/internal/media/assetmeta"
 )
 
 // PreparedTranscode carries immutable source identity and temporary encoder
@@ -19,7 +19,7 @@ import (
 type PreparedTranscode struct {
 	assetID         uuid.UUID
 	sourceContentID uuid.UUID
-	assetType       dbtypes.AssetType
+	assetType       assetmeta.AssetType
 	videoInfo       *VideoInfo
 	audioInfo       *AudioInfo
 	pipelineVersion string
@@ -51,14 +51,14 @@ func (ap *AssetProcessor) LoadTranscodeTask(ctx context.Context, args TranscodeA
 	defer source.Close()
 	work := &PreparedTranscode{
 		assetID: source.asset.AssetID, sourceContentID: source.asset.ContentID,
-		assetType: dbtypes.AssetType(source.asset.Type), pipelineVersion: args.PipelineVersion,
+		assetType: assetmeta.AssetType(source.asset.Type), pipelineVersion: args.PipelineVersion,
 	}
 	switch work.assetType {
-	case dbtypes.AssetTypeVideo:
+	case assetmeta.AssetTypeVideo:
 		work.videoInfo, err = ap.getVideoInfo(source.localPath)
-	case dbtypes.AssetTypeAudio:
+	case assetmeta.AssetTypeAudio:
 		work.audioInfo, err = ap.getAudioInfo(source.localPath)
-	case dbtypes.AssetTypePhoto:
+	case assetmeta.AssetTypePhoto:
 		return work, nil
 	default:
 		err = fmt.Errorf("%w for transcode: %s", pipeline.ErrUnsupportedMedia, work.assetType)
@@ -72,7 +72,7 @@ func (ap *AssetProcessor) LoadTranscodeTask(ctx context.Context, args TranscodeA
 // ComputeTranscodeTask performs only codec work. It never publishes an
 // artifact, so the VideoCodec slot is released before repository writes.
 func (ap *AssetProcessor) ComputeTranscodeTask(ctx context.Context, work *PreparedTranscode) error {
-	if work == nil || work.assetType == dbtypes.AssetTypePhoto {
+	if work == nil || work.assetType == assetmeta.AssetTypePhoto {
 		return nil
 	}
 	source, err := ap.resolveCurrentAssetSource(ctx, work.assetID, work.sourceContentID)
@@ -84,7 +84,7 @@ func (ap *AssetProcessor) ComputeTranscodeTask(ctx context.Context, work *Prepar
 	}
 	defer source.Close()
 	switch work.assetType {
-	case dbtypes.AssetTypeAudio:
+	case assetmeta.AssetTypeAudio:
 		if strings.EqualFold(work.audioInfo.Format, "mp3") && work.audioInfo.Bitrate >= 128000 && work.audioInfo.Bitrate <= 320000 {
 			work.copySource = true
 			return nil
@@ -92,7 +92,7 @@ func (ap *AssetProcessor) ComputeTranscodeTask(ctx context.Context, work *Prepar
 		path, err := ap.transcodeAudioToMP3(ctx, source.localPath, work.audioInfo)
 		work.outputPath = path
 		return err
-	case dbtypes.AssetTypeVideo:
+	case assetmeta.AssetTypeVideo:
 		info := work.videoInfo
 		longSide := info.Width
 		if info.Height > longSide {
@@ -122,7 +122,7 @@ func (ap *AssetProcessor) ComputeTranscodeTask(ctx context.Context, work *Prepar
 // PublishTranscodeTask performs the source/output read and immutable artifact
 // write while the runtime holds DiskIO and no codec reservation.
 func (ap *AssetProcessor) PublishTranscodeTask(ctx context.Context, work *PreparedTranscode) error {
-	if work == nil || work.assetType == dbtypes.AssetTypePhoto {
+	if work == nil || work.assetType == assetmeta.AssetTypePhoto {
 		return nil
 	}
 	source, err := ap.resolveCurrentAssetSource(ctx, work.assetID, work.sourceContentID)
@@ -134,7 +134,7 @@ func (ap *AssetProcessor) PublishTranscodeTask(ctx context.Context, work *Prepar
 	}
 	defer source.Close()
 	if work.copySource {
-		if work.assetType == dbtypes.AssetTypeAudio {
+		if work.assetType == assetmeta.AssetTypeAudio {
 			return copyAudioForWeb(ctx, source.files, source.path, source.asset, work.pipelineVersion, "web")
 		}
 		return copyVideoAsWebVersion(ctx, source.files, source.path, source.asset, work.pipelineVersion, "web")
@@ -142,7 +142,7 @@ func (ap *AssetProcessor) PublishTranscodeTask(ctx context.Context, work *Prepar
 	if work.outputPath == "" {
 		return errors.New("transcode compute produced no output")
 	}
-	if work.assetType == dbtypes.AssetTypeAudio {
+	if work.assetType == assetmeta.AssetTypeAudio {
 		return ap.saveTranscodedAudio(ctx, source.files, source.asset, work.outputPath, work.pipelineVersion, "web")
 	}
 	return ap.saveTranscodedVideo(ctx, source.files, source.asset, work.outputPath, work.pipelineVersion, "web")

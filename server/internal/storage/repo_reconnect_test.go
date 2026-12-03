@@ -14,6 +14,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage/hostfs"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 )
@@ -69,7 +70,7 @@ func regularUnder(t *testing.T, manager *DefaultRepositoryManager, storageLocati
 	t.Helper()
 	created, err := createAcknowledgedForTest(t, manager, CreateRepositorySpec{
 		RequestID: "reconnect-" + directory + "-" + uuid.NewString(), Actor: "test", Name: directory,
-		DirectoryName: directory, Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		DirectoryName: directory, Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -109,7 +110,7 @@ func TestReconnectRefusesAnInaccessibleOriginal(t *testing.T) {
 	manager.SetObservationBackend(&denyingObserver{denied: []string{repository.Path}})
 	t.Cleanup(func() { manager.SetObservationBackend(OSStorageObserver{}) })
 
-	for _, projected := range []dbtypes.RepositoryReachability{dbtypes.RepositoryReachabilityActive, dbtypes.RepositoryReachabilityOffline} {
+	for _, projected := range []storagestate.RepositoryReachability{storagestate.RepositoryReachabilityActive, storagestate.RepositoryReachabilityOffline} {
 		now := dbtypes.NewTimestamp(time.Now().UTC())
 		if _, err := manager.queries.UpdateRepositoryReachability(ctx, repo.UpdateRepositoryReachabilityParams{RepoID: repository.RepoID, Reachability: projected, UpdatedAt: now}); err != nil {
 			t.Fatal(err)
@@ -259,7 +260,7 @@ func TestReconnectRepositoryIsJournaledReplayedAndRecovered(t *testing.T) {
 	}
 	if _, err := manager.queries.UpdateRepositoryPath(ctx, repo.UpdateRepositoryPathParams{
 		RepoID: repository.RepoID, Path: finalPath, StorageLocationID: diskB.StorageLocationID,
-		Reachability: dbtypes.RepositoryReachabilityActive, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
+		Reachability: storagestate.RepositoryReachabilityActive, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -287,7 +288,7 @@ func TestReconcileKeepsReachabilityWhenTheRegisteredPathCannotBeRead(t *testing.
 		t.Fatal(err)
 	}
 	row, err := manager.GetRepository(repository.RepoID.String())
-	if err != nil || row.Reachability != dbtypes.RepositoryReachabilityActive {
+	if err != nil || row.Reachability != storagestate.RepositoryReachabilityActive {
 		t.Fatalf("denied path changed reachability: %#v err=%v", row, err)
 	}
 	policy, err := manager.RepositoryActionPolicyFor(ctx, *row)
@@ -303,7 +304,7 @@ func TestReconcileKeepsReachabilityWhenTheRegisteredPathCannotBeRead(t *testing.
 		t.Fatal(err)
 	}
 	row, err = manager.GetRepository(repository.RepoID.String())
-	if err != nil || row.Reachability != dbtypes.RepositoryReachabilityOffline {
+	if err != nil || row.Reachability != storagestate.RepositoryReachabilityOffline {
 		t.Fatalf("absent path reachability = %#v err=%v", row, err)
 	}
 	// An offline row whose path becomes unreadable stays offline, never
@@ -314,7 +315,7 @@ func TestReconcileKeepsReachabilityWhenTheRegisteredPathCannotBeRead(t *testing.
 		t.Fatal(err)
 	}
 	row, err = manager.GetRepository(repository.RepoID.String())
-	if err != nil || row.Reachability != dbtypes.RepositoryReachabilityOffline {
+	if err != nil || row.Reachability != storagestate.RepositoryReachabilityOffline {
 		t.Fatalf("denied offline row reachability = %#v err=%v", row, err)
 	}
 }
@@ -329,19 +330,19 @@ func TestDeriveStorageLocationActionsIsKindAware(t *testing.T) {
 		reconnect []RepositoryActionBlocker
 		detach    []RepositoryActionBlocker
 	}{
-		{"default location", StorageLocationActionFacts{Kind: dbtypes.StorageLocationKindDefault, Status: dbtypes.StorageLocationStatusActive, Original: OriginalAbsent},
+		{"default location", StorageLocationActionFacts{Kind: storagestate.StorageLocationKindDefault, Status: storagestate.StorageLocationStatusActive, Original: OriginalAbsent},
 			[]RepositoryActionBlocker{BlockerDefaultProtected}, []RepositoryActionBlocker{BlockerDefaultProtected}},
-		{"external online with children", StorageLocationActionFacts{Kind: dbtypes.StorageLocationKindExternal, Status: dbtypes.StorageLocationStatusActive, RepositoryCount: 2, Original: OriginalOnline},
+		{"external online with children", StorageLocationActionFacts{Kind: storagestate.StorageLocationKindExternal, Status: storagestate.StorageLocationStatusActive, RepositoryCount: 2, Original: OriginalOnline},
 			[]RepositoryActionBlocker{BlockerOriginalAvailable}, []RepositoryActionBlocker{BlockerRegisteredRepositories}},
-		{"external absent with children", StorageLocationActionFacts{Kind: dbtypes.StorageLocationKindExternal, Status: dbtypes.StorageLocationStatusActive, RepositoryCount: 2, Original: OriginalAbsent},
+		{"external absent with children", StorageLocationActionFacts{Kind: storagestate.StorageLocationKindExternal, Status: storagestate.StorageLocationStatusActive, RepositoryCount: 2, Original: OriginalAbsent},
 			nil, []RepositoryActionBlocker{BlockerRegisteredRepositories}},
-		{"external identity differs, empty", StorageLocationActionFacts{Kind: dbtypes.StorageLocationKindExternal, Status: dbtypes.StorageLocationStatusActive, Original: OriginalIdentityDiffers},
+		{"external identity differs, empty", StorageLocationActionFacts{Kind: storagestate.StorageLocationKindExternal, Status: storagestate.StorageLocationStatusActive, Original: OriginalIdentityDiffers},
 			nil, nil},
-		{"external inaccessible", StorageLocationActionFacts{Kind: dbtypes.StorageLocationKindExternal, Status: dbtypes.StorageLocationStatusActive, Original: OriginalInaccessible},
+		{"external inaccessible", StorageLocationActionFacts{Kind: storagestate.StorageLocationKindExternal, Status: storagestate.StorageLocationStatusActive, Original: OriginalInaccessible},
 			[]RepositoryActionBlocker{BlockerOriginalInaccessible}, nil},
-		{"external in maintenance", StorageLocationActionFacts{Kind: dbtypes.StorageLocationKindExternal, Status: dbtypes.StorageLocationStatusMaintenance, Original: OriginalAbsent},
+		{"external in maintenance", StorageLocationActionFacts{Kind: storagestate.StorageLocationKindExternal, Status: storagestate.StorageLocationStatusMaintenance, Original: OriginalAbsent},
 			[]RepositoryActionBlocker{BlockerMaintenance}, []RepositoryActionBlocker{BlockerMaintenance}},
-		{"external with a running operation", StorageLocationActionFacts{Kind: dbtypes.StorageLocationKindExternal, Status: dbtypes.StorageLocationStatusActive, PendingOperation: true, Original: OriginalAbsent},
+		{"external with a running operation", StorageLocationActionFacts{Kind: storagestate.StorageLocationKindExternal, Status: storagestate.StorageLocationStatusActive, PendingOperation: true, Original: OriginalAbsent},
 			[]RepositoryActionBlocker{BlockerPendingOperation}, []RepositoryActionBlocker{BlockerPendingOperation}},
 	}
 	for _, tc := range cases {

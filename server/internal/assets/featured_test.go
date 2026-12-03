@@ -7,6 +7,7 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/media/assetmeta"
 
 	"github.com/google/uuid"
 )
@@ -170,8 +171,8 @@ type testPhotoAssetInput struct {
 
 func testPhotoAsset(in testPhotoAssetInput) repo.Asset {
 	id := uuid.NewSHA1(uuid.NameSpaceOID, []byte(in.Name))
-	photoMeta := dbtypes.PhotoSpecificMetadata{CameraModel: in.Camera}
-	meta, _ := dbtypes.MarshalMeta(photoMeta)
+	photoMeta := assetmeta.PhotoSpecificMetadata{CameraModel: in.Camera}
+	meta, _ := assetmeta.MarshalMeta(photoMeta)
 
 	rating := int64(in.Rating)
 	width := int64(in.Width)
@@ -179,7 +180,7 @@ func testPhotoAsset(in testPhotoAssetInput) repo.Asset {
 
 	return repo.Asset{
 		AssetID:          id,
-		Type:             string(dbtypes.AssetTypePhoto),
+		Type:             string(assetmeta.AssetTypePhoto),
 		Width:            &width,
 		Height:           &height,
 		Rating:           &rating,

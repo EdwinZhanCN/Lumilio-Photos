@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"server/internal/api/assetquery"
-	"server/internal/catalog/dbtypes"
+	"server/internal/media/assetmeta"
 
 	"github.com/danielgtaylor/huma/v2"
 )
@@ -116,7 +116,7 @@ type AssetExifResponseDTO struct {
 
 // UpdateAssetRequestDTO replaces an Asset's specific metadata.
 type UpdateAssetRequestDTO struct {
-	Metadata dbtypes.SpecificMetadata `json:"specific_metadata" required:"false"`
+	Metadata assetmeta.SpecificMetadata `json:"specific_metadata" required:"false"`
 }
 
 // TransformSchema documents specific_metadata as the photo, video, or audio

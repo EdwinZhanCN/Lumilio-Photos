@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/storage/repocfg"
 	"server/internal/storage/rootcfg"
+	"server/internal/storage/storagestate"
 )
 
 func TestRemoveExternalStorageLocationPreservesEveryDiskFile(t *testing.T) {
@@ -82,7 +82,7 @@ func TestStorageLocationRemovalBlocksDefaultAndRegisteredRepositories(t *testing
 	}
 	created, err := createAcknowledgedForTest(t, manager, CreateRepositorySpec{
 		RequestID: "storageLocation-removal-child", Actor: "test", Name: "Archive",
-		DirectoryName: "archive", Role: dbtypes.RepoRoleRegular, StorageLocationID: external.StorageLocationID.String(),
+		DirectoryName: "archive", Role: storagestate.RepoRoleRegular, StorageLocationID: external.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -123,7 +123,7 @@ func TestReconnectRepositoryRefusesWhileOriginalIdentityIsOnline(t *testing.T) {
 	copyRoot, _ := makeExternal("copy-storageLocation")
 	created, err := createAcknowledgedForTest(t, manager, CreateRepositorySpec{
 		RequestID: "original-online", Actor: "test", Name: "Original",
-		DirectoryName: "original", Role: dbtypes.RepoRoleRegular, StorageLocationID: originalStorageLocationID,
+		DirectoryName: "original", Role: storagestate.RepoRoleRegular, StorageLocationID: originalStorageLocationID,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -178,7 +178,7 @@ func TestReconnectRepositorySucceedsAcrossRegisteredStorageLocations(t *testing.
 	}
 	created, err := createAcknowledgedForTest(t, manager, CreateRepositorySpec{
 		RequestID: "cross-storageLocation-source", Actor: "test", Name: "Cross Root",
-		DirectoryName: "cross-storageLocation", Role: dbtypes.RepoRoleRegular, StorageLocationID: firstRoot.StorageLocationID.String(),
+		DirectoryName: "cross-storageLocation", Role: storagestate.RepoRoleRegular, StorageLocationID: firstRoot.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)

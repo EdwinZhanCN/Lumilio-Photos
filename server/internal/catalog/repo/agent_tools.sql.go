@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"server/internal/catalog/dbtypes"
+	"server/internal/media/assetmeta"
 )
 
 const agentAssetAestheticScores = `-- name: AgentAssetAestheticScores :many
@@ -118,9 +119,9 @@ type AgentInspectAssetsParams struct {
 }
 
 type AgentInspectAssetsRow struct {
-	AssetID          uuid.UUID                `db:"asset_id" json:"asset_id"`
-	Type             string                   `db:"type" json:"type"`
-	SpecificMetadata dbtypes.SpecificMetadata `db:"specific_metadata" json:"specific_metadata"`
+	AssetID          uuid.UUID                  `db:"asset_id" json:"asset_id"`
+	Type             string                     `db:"type" json:"type"`
+	SpecificMetadata assetmeta.SpecificMetadata `db:"specific_metadata" json:"specific_metadata"`
 }
 
 // inspect observer: per-asset EXIF facets for small refs.

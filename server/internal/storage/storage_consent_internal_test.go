@@ -3,8 +3,8 @@ package storage
 import (
 	"testing"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/storage/marker"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 )
@@ -12,7 +12,7 @@ import (
 func consentFixture() *CreateTargetAssessment {
 	a := &CreateTargetAssessment{
 		Intent: IntentCreateRepository, StorageLocationID: uuid.MustParse("6b767057-d6f1-465c-b816-d1229f622a20"),
-		StorageLocationKind: dbtypes.StorageLocationKindExternal, DirectoryName: "archive", Path: "/Volumes/Backup/archive",
+		StorageLocationKind: storagestate.StorageLocationKindExternal, DirectoryName: "archive", Path: "/Volumes/Backup/archive",
 		Risks: []StorageRisk{RiskRemovable, RiskNonDefault},
 	}
 	a.Assessment.Classification = StorageClassification{Support: StorageSupported, Risks: a.Risks}

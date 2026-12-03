@@ -24,6 +24,7 @@ import (
 	"server/internal/storage/access"
 	"server/internal/storage/layout"
 	"server/internal/storage/scan"
+	"server/internal/storage/storagestate"
 	"server/internal/storage/testfixture"
 	"server/internal/storage/trash"
 )
@@ -96,7 +97,7 @@ func (f *fixture) openLeftover(seed func(repository testfixture.Repository)) (*r
 	if _, err := f.manager.AddStorageLocation(f.ctx, location.Path, "Fixture", storage.LifecycleRequest{RequestID: "add-" + uuid.NewString(), Actor: "test"}); err != nil {
 		f.t.Fatal(err)
 	}
-	opened, err := f.manager.OpenRepository(f.ctx, primary.Path, &f.owner, dbtypes.RepoRoleRegular,
+	opened, err := f.manager.OpenRepository(f.ctx, primary.Path, &f.owner, storagestate.RepoRoleRegular,
 		storage.LifecycleRequest{RequestID: "open-" + uuid.NewString(), Actor: "web:user:1"})
 	if err != nil {
 		f.t.Fatal(err)
@@ -426,7 +427,7 @@ func TestRecoveryRefusesAnUnreachableRepository(t *testing.T) {
 	opened, _ := f.openLeftover(nil)
 	now := dbtypes.NewTimestamp(time.Now().UTC())
 	if _, err := f.database.Queries.UpdateRepositoryReachability(f.ctx, repo.UpdateRepositoryReachabilityParams{
-		RepoID: opened.RepoID, Reachability: dbtypes.RepositoryReachabilityOffline, UpdatedAt: now,
+		RepoID: opened.RepoID, Reachability: storagestate.RepositoryReachabilityOffline, UpdatedAt: now,
 	}); err != nil {
 		t.Fatal(err)
 	}

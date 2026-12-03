@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/media/assetmeta"
 )
 
 const (
@@ -187,7 +187,7 @@ func SelectFeaturedPhotos(candidates []repo.Asset, options FeaturedSelectionOpti
 
 func computeFeatureWeight(
 	asset repo.Asset,
-	meta dbtypes.PhotoSpecificMetadata,
+	meta assetmeta.PhotoSpecificMetadata,
 	now time.Time,
 ) float64 {
 	const minWeight = 0.05
@@ -285,7 +285,7 @@ func buildDayBucket(asset repo.Asset) string {
 	return t.Format("2006-01-02")
 }
 
-func buildCameraBucket(meta dbtypes.PhotoSpecificMetadata) string {
+func buildCameraBucket(meta assetmeta.PhotoSpecificMetadata) string {
 	camera := strings.TrimSpace(meta.CameraModel)
 	if camera == "" {
 		return ""
@@ -308,17 +308,17 @@ func buildAspectBucket(asset repo.Asset) string {
 	}
 }
 
-func decodePhotoMetadata(asset repo.Asset) (dbtypes.PhotoSpecificMetadata, bool) {
-	if strings.ToUpper(asset.Type) != string(dbtypes.AssetTypePhoto) {
-		return dbtypes.PhotoSpecificMetadata{}, false
+func decodePhotoMetadata(asset repo.Asset) (assetmeta.PhotoSpecificMetadata, bool) {
+	if strings.ToUpper(asset.Type) != string(assetmeta.AssetTypePhoto) {
+		return assetmeta.PhotoSpecificMetadata{}, false
 	}
 	if len(asset.SpecificMetadata) == 0 {
-		return dbtypes.PhotoSpecificMetadata{}, false
+		return assetmeta.PhotoSpecificMetadata{}, false
 	}
 
 	meta, err := asset.SpecificMetadata.UnmarshalPhoto()
 	if err != nil {
-		return dbtypes.PhotoSpecificMetadata{}, false
+		return assetmeta.PhotoSpecificMetadata{}, false
 	}
 	return meta, true
 }

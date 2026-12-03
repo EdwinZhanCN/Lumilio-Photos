@@ -6,9 +6,9 @@ import (
 	"testing"
 
 	"server/internal/api/problem"
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -29,7 +29,7 @@ func TestSetupPrimaryRepositoryCreatesThePrimaryUntilSetupIsComplete(t *testing.
 		jsonBody(`{"name":"Primary","assessment_token":"v1.setup","acknowledged_risks":["removable_storage"]}`))
 	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 	require.Equal(t, "setup-1", recorder.Header().Get("Idempotency-Key"))
-	require.Equal(t, dbtypes.RepoRolePrimary, manager.createdSpec.Role)
+	require.Equal(t, storagestate.RepoRolePrimary, manager.createdSpec.Role)
 	require.Equal(t, "web:user:99", manager.createdSpec.Actor)
 	require.Equal(t, "v1.setup", manager.createdSpec.AssessmentToken)
 	require.Equal(t, hostOwnerID, *manager.createdSpec.OwnerID)
@@ -58,7 +58,7 @@ func TestSetupPrimaryRepositoryCreatesThePrimaryUntilSetupIsComplete(t *testing.
 func TestAdoptPrimaryRepositoryBindsTheReviewAndMapsRefusals(t *testing.T) {
 	hostOwner := int32(1)
 	repositoryID := uuid.New()
-	adopted := &repo.Repository{RepoID: repositoryID, Name: "Old Primary", Path: "/Volumes/Photos/primary", Role: dbtypes.RepoRolePrimary, DefaultOwnerID: &hostOwner}
+	adopted := &repo.Repository{RepoID: repositoryID, Name: "Old Primary", Path: "/Volumes/Photos/primary", Role: storagestate.RepoRolePrimary, DefaultOwnerID: &hostOwner}
 	receipt := &storage.RecoveryReceipt{
 		ReceiptID: uuid.NewString(), Event: storage.RecoveryEventAdopt,
 		Trash: storage.RecoverySummary{Files: 2, Bytes: 10}, AssetSidecars: storage.RecoverySummary{Files: 5, Bytes: 900},

@@ -15,6 +15,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/foundation/sysproc"
+	"server/internal/media/assetmeta"
 	"server/internal/media/exif"
 	fileutil "server/internal/media/file"
 	"server/internal/storage"
@@ -47,7 +48,7 @@ func (ap *AssetProcessor) extractAudioMetadata(ctx context.Context, asset *repo.
 
 	req := &exif.StreamingExtractRequest{
 		Reader:    reader,
-		AssetType: dbtypes.AssetTypeAudio,
+		AssetType: assetmeta.AssetTypeAudio,
 		Filename:  asset.OriginalFilename,
 		Size:      fileSize,
 	}
@@ -60,7 +61,7 @@ func (ap *AssetProcessor) extractAudioMetadata(ctx context.Context, asset *repo.
 		return MetadataResult{}, fmt.Errorf("extract metadata: %w", result.Error)
 	}
 
-	meta, ok := result.Metadata.(*dbtypes.AudioSpecificMetadata)
+	meta, ok := result.Metadata.(*assetmeta.AudioSpecificMetadata)
 	if !ok {
 		return MetadataResult{}, fmt.Errorf("unexpected metadata type for audio: %T", result.Metadata)
 	}
@@ -83,7 +84,7 @@ func (ap *AssetProcessor) extractAudioMetadata(ctx context.Context, asset *repo.
 		common.Duration = &duration
 	}
 
-	sm, err := dbtypes.MarshalMeta(meta)
+	sm, err := assetmeta.MarshalMeta(meta)
 	if err != nil {
 		return MetadataResult{}, fmt.Errorf("marshal metadata: %w", err)
 	}

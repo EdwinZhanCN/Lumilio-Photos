@@ -14,9 +14,9 @@ import (
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/auth"
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
+	"server/internal/storage/storagestate"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/humatest"
@@ -125,7 +125,7 @@ func (s *managerStub) CreateRepository(_ context.Context, spec storage.CreateRep
 	}
 	return &storage.CreateRepositoryResult{Repository: &repo.Repository{
 		RepoID: uuid.MustParse("7e32cc57-bfe0-42b2-943b-d43e0510e0bd"), Name: spec.Name, Role: spec.Role,
-		Reachability: dbtypes.RepositoryReachabilityActive, Activity: dbtypes.RepositoryActivityIdle, DefaultOwnerID: spec.OwnerID,
+		Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle, DefaultOwnerID: spec.OwnerID,
 	}}, nil
 }
 
@@ -139,7 +139,7 @@ func (s *managerStub) AssessCreateTarget(_ context.Context, request storage.Asse
 	}
 	return &storage.CreateTargetAssessment{
 		Intent: request.Intent, DirectoryName: request.DirectoryName, Path: "/Volumes/Backup/" + request.DirectoryName,
-		StorageLocationID: uuid.MustParse("6b767057-d6f1-465c-b816-d1229f622a20"), StorageLocationKind: dbtypes.StorageLocationKindExternal,
+		StorageLocationID: uuid.MustParse("6b767057-d6f1-465c-b816-d1229f622a20"), StorageLocationKind: storagestate.StorageLocationKindExternal,
 		Risks: []storage.StorageRisk{storage.RiskRemovable, storage.RiskNonDefault}, Token: "v1.review",
 	}, nil
 }
@@ -223,7 +223,7 @@ func (s *managerStub) OpenDefaultRepositoryCandidate(_ context.Context, director
 	if s.openErr != nil {
 		return nil, s.openErr
 	}
-	return &repo.Repository{RepoID: uuid.New(), Name: directoryName, Role: dbtypes.RepoRoleRegular}, nil
+	return &repo.Repository{RepoID: uuid.New(), Name: directoryName, Role: storagestate.RepoRoleRegular}, nil
 }
 
 func (s *managerStub) CreateHostAction(_ context.Context, input storage.CreateHostActionInput) (storage.HostAction, error) {

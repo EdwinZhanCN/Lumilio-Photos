@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 
 	"github.com/google/uuid"
@@ -12,7 +11,7 @@ import (
 
 // Service defines species prediction related operations interface
 type Service interface {
-	SaveSpeciesPredictions(ctx context.Context, assetID uuid.UUID, predictions []dbtypes.SpeciesPredictionMeta) error
+	SaveSpeciesPredictions(ctx context.Context, assetID uuid.UUID, predictions []SpeciesPredictionMeta) error
 	GetSpeciesPredictionsByAsset(ctx context.Context, assetID uuid.UUID) ([]repo.SpeciesPrediction, error)
 	GetTopSpeciesForAsset(ctx context.Context, assetID uuid.UUID, minScore float32, limit int) ([]repo.SpeciesPrediction, error)
 	SearchAssetsBySpecies(ctx context.Context, query string, limit, offset int) ([]repo.Asset, error)
@@ -26,7 +25,7 @@ type Service interface {
 // a caller-owned catalog transaction. Predictions exist only for an asset in a
 // bio album: membership is re-checked inside the transaction, so an asset that
 // left its last bio album after enrichment read it keeps no predictions.
-func ApplyPredictionsTx(ctx context.Context, queries *repo.Queries, assetID uuid.UUID, predictions []dbtypes.SpeciesPredictionMeta) error {
+func ApplyPredictionsTx(ctx context.Context, queries *repo.Queries, assetID uuid.UUID, predictions []SpeciesPredictionMeta) error {
 	if queries == nil || assetID == uuid.Nil {
 		return fmt.Errorf("species prediction commit is incomplete")
 	}
@@ -63,7 +62,7 @@ func New(queries *repo.Queries) Service {
 }
 
 // SaveSpeciesPredictions saves species predictions to database
-func (s *speciesService) SaveSpeciesPredictions(ctx context.Context, assetID uuid.UUID, predictions []dbtypes.SpeciesPredictionMeta) error {
+func (s *speciesService) SaveSpeciesPredictions(ctx context.Context, assetID uuid.UUID, predictions []SpeciesPredictionMeta) error {
 	return ApplyPredictionsTx(ctx, s.queries, assetID, predictions)
 }
 

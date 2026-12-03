@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"os"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/media/assetmeta"
 	"server/internal/media/imagesource"
 	"server/internal/storage"
 	"server/internal/storage/artifact"
@@ -70,7 +70,7 @@ func (l *DBMLImageLoader) LoadMLImage(ctx context.Context, assetID uuid.UUID, pu
 	if err != nil {
 		return nil, err
 	}
-	if dbtypes.AssetType(asset.Type) != dbtypes.AssetTypePhoto {
+	if assetmeta.AssetType(asset.Type) != assetmeta.AssetTypePhoto {
 		return nil, fmt.Errorf("asset %s is not a photo: %s", asset.AssetID.String(), asset.Type)
 	}
 	thumbnailSize := mlThumbnailSize(purpose)

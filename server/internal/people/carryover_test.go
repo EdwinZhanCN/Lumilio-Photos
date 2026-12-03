@@ -15,14 +15,14 @@ import (
 )
 
 func TestFaceBoxIoU(t *testing.T) {
-	box := dbtypes.FaceBoundingBox{X1: 0, Y1: 0, X2: 10, Y2: 10}
+	box := FaceBoundingBox{X1: 0, Y1: 0, X2: 10, Y2: 10}
 	for name, tc := range map[string]struct {
-		other dbtypes.FaceBoundingBox
+		other FaceBoundingBox
 		want  float64
 	}{
 		"identical": {box, 1},
-		"disjoint":  {dbtypes.FaceBoundingBox{X1: 20, Y1: 20, X2: 30, Y2: 30}, 0},
-		"half":      {dbtypes.FaceBoundingBox{X1: 5, Y1: 0, X2: 15, Y2: 10}, 50.0 / 150.0},
+		"disjoint":  {FaceBoundingBox{X1: 20, Y1: 20, X2: 30, Y2: 30}, 0},
+		"half":      {FaceBoundingBox{X1: 5, Y1: 0, X2: 15, Y2: 10}, 50.0 / 150.0},
 	} {
 		if got := faceBoxIoU(box, tc.other); math.Abs(got-tc.want) > 1e-9 {
 			t.Errorf("%s: IoU = %v, want %v", name, got, tc.want)
@@ -30,7 +30,7 @@ func TestFaceBoxIoU(t *testing.T) {
 	}
 }
 
-func createFaceItem(t *testing.T, ctx context.Context, queries *repo.Queries, assetID, repositoryID uuid.UUID, box dbtypes.FaceBoundingBox) repo.FaceItem {
+func createFaceItem(t *testing.T, ctx context.Context, queries *repo.Queries, assetID, repositoryID uuid.UUID, box FaceBoundingBox) repo.FaceItem {
 	t.Helper()
 	encoded, err := json.Marshal(box)
 	if err != nil {
@@ -73,8 +73,8 @@ func TestManualFaceAssignmentsCarryOverToRedetectedFaces(t *testing.T) {
 	if _, err := queries.CreateFaceResult(ctx, repo.CreateFaceResultParams{AssetID: assetID, ModelID: "fixture", TotalFaces: 2}); err != nil {
 		t.Fatal(err)
 	}
-	left := createFaceItem(t, ctx, queries, assetID, repositoryID, dbtypes.FaceBoundingBox{X1: 0, Y1: 0, X2: 100, Y2: 100})
-	right := createFaceItem(t, ctx, queries, assetID, repositoryID, dbtypes.FaceBoundingBox{X1: 300, Y1: 0, X2: 400, Y2: 100})
+	left := createFaceItem(t, ctx, queries, assetID, repositoryID, FaceBoundingBox{X1: 0, Y1: 0, X2: 100, Y2: 100})
+	right := createFaceItem(t, ctx, queries, assetID, repositoryID, FaceBoundingBox{X1: 300, Y1: 0, X2: 400, Y2: 100})
 	owner := int32(1)
 	people := make([]int32, 0, 2)
 	for _, face := range []repo.FaceItem{left, right} {
@@ -99,8 +99,8 @@ func TestManualFaceAssignmentsCarryOverToRedetectedFaces(t *testing.T) {
 	if err := queries.DeleteFaceItemsByAsset(ctx, assetID); err != nil {
 		t.Fatal(err)
 	}
-	newLeft := createFaceItem(t, ctx, queries, assetID, repositoryID, dbtypes.FaceBoundingBox{X1: 5, Y1: 5, X2: 105, Y2: 105})
-	newRight := createFaceItem(t, ctx, queries, assetID, repositoryID, dbtypes.FaceBoundingBox{X1: 360, Y1: 0, X2: 460, Y2: 100})
+	newLeft := createFaceItem(t, ctx, queries, assetID, repositoryID, FaceBoundingBox{X1: 5, Y1: 5, X2: 105, Y2: 105})
+	newRight := createFaceItem(t, ctx, queries, assetID, repositoryID, FaceBoundingBox{X1: 360, Y1: 0, X2: 460, Y2: 100})
 	touched, err := reapplyManualFaceAssignments(ctx, queries, assignments, []repo.FaceItem{newLeft, newRight})
 	if err != nil {
 		t.Fatal(err)

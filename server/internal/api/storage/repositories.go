@@ -9,9 +9,9 @@ import (
 
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
+	"server/internal/storage/storagestate"
 
 	"github.com/danielgtaylor/huma/v2"
 )
@@ -86,7 +86,7 @@ func registerRepositories(api huma.API, deps Deps) {
 			return nil, httpx.Fail(ctx, problem.About(http.StatusBadRequest, err))
 		}
 		role := repositoryRole(request.Role)
-		if role == dbtypes.RepoRolePrimary {
+		if role == storagestate.RepoRolePrimary {
 			return nil, httpx.Fail(ctx, problem.About(http.StatusBadRequest, errors.New("primary repository must be created through setup")))
 		}
 		if err := storage.ValidateRepositoryDirectoryName(request.DirectoryName); err != nil {
@@ -252,12 +252,12 @@ func hostOwner(ctx context.Context, deps Deps) (*int32, error) {
 // storageStrategies are the layouts a new Repository may use.
 var storageStrategies = []string{"date", "flat", "cas"}
 
-func repositoryRole(raw string) dbtypes.RepoRole {
+func repositoryRole(raw string) storagestate.RepoRole {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case string(dbtypes.RepoRolePrimary):
-		return dbtypes.RepoRolePrimary
+	case string(storagestate.RepoRolePrimary):
+		return storagestate.RepoRolePrimary
 	default:
-		return dbtypes.RepoRoleRegular
+		return storagestate.RepoRoleRegular
 	}
 }
 
@@ -277,7 +277,7 @@ func toRepositoryDTO(repository *repo.Repository) RepositoryDTO {
 		Name:              repository.Name,
 		Path:              repository.Path,
 		Role:              string(repository.Role),
-		IsPrimary:         repository.Role == dbtypes.RepoRolePrimary,
+		IsPrimary:         repository.Role == storagestate.RepoRolePrimary,
 		StorageLocationID: repository.StorageLocationID.String(),
 		Reachability:      string(repository.Reachability),
 		Activity:          string(repository.Activity),

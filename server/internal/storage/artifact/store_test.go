@@ -11,11 +11,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/layout"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 )
 
 func TestPublishRequiresContext(t *testing.T) {
@@ -121,7 +121,7 @@ func newTestStore(t *testing.T) (*Store, *storage.RepositoryFS, string) {
 	if err := config.SaveConfigToFile(repositoryRoot); err != nil {
 		t.Fatal(err)
 	}
-	repository := repo.Repository{RepoID: repositoryID, Path: repositoryRoot, Reachability: dbtypes.RepositoryReachabilityActive, Activity: dbtypes.RepositoryActivityIdle, Config: *config}
+	repository := repo.Repository{RepoID: repositoryID, Path: repositoryRoot, Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle, Config: *config}
 	files, err := storage.NewRepositoryFSFactory(nil, nil).OpenContext(context.Background(), repository)
 	if err != nil {
 		t.Fatal(err)

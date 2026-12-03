@@ -18,6 +18,7 @@ import (
 	"server/internal/auth"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/media/assetmeta"
 	"server/internal/search/indexing"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -501,7 +502,7 @@ func TestRatingAndLikedClampTheirPage(t *testing.T) {
 func testBrowseStackItem(
 	t *testing.T,
 	stackID uuid.UUID,
-	kind dbtypes.StackKind,
+	kind assetmeta.StackKind,
 	cover assets.BrowseMediaItem,
 	members []assets.BrowseStackMember,
 	matched []assets.BrowseStackMember,
@@ -551,7 +552,7 @@ func TestQueryAssetsStackModeCollapsed_ReturnsStackRows(t *testing.T) {
 		queryBrowseFn: func(_ context.Context, params assets.QueryAssetsParams) (assets.BrowseQueryResult, error) {
 			require.Equal(t, assets.StackModeCollapsed, params.StackMode)
 			return assets.BrowseQueryResult{
-				Items:           []assets.BrowseItem{testBrowseStackItem(t, stackID, dbtypes.StackKindBurst, cover, members, matched)},
+				Items:           []assets.BrowseItem{testBrowseStackItem(t, stackID, assetmeta.StackKindBurst, cover, members, matched)},
 				TotalVisible:    1,
 				TotalMediaItems: 2,
 				TotalFiles:      3,
@@ -601,7 +602,7 @@ func TestQueryAssetsStackModeExpanded_ReturnsMediaItemRows(t *testing.T) {
 	// An expanded row keeps its stack pointer but carries no member count, so
 	// the gallery renders no stack overlay badge for it.
 	second.StackID = stackID
-	second.StackKind = dbtypes.StackKindBurst
+	second.StackKind = assetmeta.StackKindBurst
 
 	service := stubAssetService{
 		queryBrowseFn: func(_ context.Context, params assets.QueryAssetsParams) (assets.BrowseQueryResult, error) {

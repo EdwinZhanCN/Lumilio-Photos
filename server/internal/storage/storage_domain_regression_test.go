@@ -13,6 +13,7 @@ import (
 	"server/internal/catalog/repo"
 	"server/internal/storage/layout"
 	"server/internal/storage/rootcfg"
+	"server/internal/storage/storagestate"
 )
 
 // F09: a Storage Location is an authorization scope, not an I/O health gate.
@@ -45,7 +46,7 @@ func TestStorageDomainHealthyChildSurvivesParentFailure(t *testing.T) {
 					t.Fatal(loadErr)
 				}
 				_, err = manager.queries.UpdateStorageLocationFromDisk(ctx, repo.UpdateStorageLocationFromDiskParams{
-					StorageLocationID: storageLocation.StorageLocationID, Name: storageLocation.Name, Status: dbtypes.StorageLocationStatus(failure),
+					StorageLocationID: storageLocation.StorageLocationID, Name: storageLocation.Name, Status: storagestate.StorageLocationStatus(failure),
 					UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 				})
 			}
@@ -93,7 +94,7 @@ func TestStorageDomainLockConflictIsIsolatedToRepository(t *testing.T) {
 	}
 	created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "unrelated-repository", Actor: "test", Name: "Unrelated",
-		DirectoryName: "unrelated", Role: dbtypes.RepoRoleRegular, StorageLocationID: primary.StorageLocationID.String(),
+		DirectoryName: "unrelated", Role: storagestate.RepoRoleRegular, StorageLocationID: primary.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -159,7 +160,7 @@ func TestStorageDomainDockerShapedSiblingIndependence(t *testing.T) {
 	}
 	sibling, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "docker-sibling", Actor: "test", Name: "Sibling",
-		DirectoryName: "sibling", Role: dbtypes.RepoRoleRegular,
+		DirectoryName: "sibling", Role: storagestate.RepoRoleRegular,
 		StorageLocationID: defaultStorageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
@@ -211,7 +212,7 @@ func TestStorageDomainDockerShapedSiblingIndependence(t *testing.T) {
 			}
 			isolatedSibling, err := isolated.CreateRepository(ctx, CreateRepositorySpec{
 				RequestID: "docker-sibling-" + failure, Actor: "test", Name: "Sibling",
-				DirectoryName: "sibling", Role: dbtypes.RepoRoleRegular,
+				DirectoryName: "sibling", Role: storagestate.RepoRoleRegular,
 				StorageLocationID: isolatedDefault.StorageLocationID.String(),
 			})
 			if err != nil {
@@ -290,7 +291,7 @@ func TestStorageDomainDesktopShapedVolumeLossMarksEveryChildUnavailable(t *testi
 	}
 	sibling, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "desktop-sibling", Actor: "test", Name: "Desktop Sibling",
-		DirectoryName: "sibling", Role: dbtypes.RepoRoleRegular,
+		DirectoryName: "sibling", Role: storagestate.RepoRoleRegular,
 		StorageLocationID: defaultStorageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
@@ -333,7 +334,7 @@ func TestStorageDomainDesktopShapedVolumeLossMarksEveryChildUnavailable(t *testi
 		if err != nil {
 			t.Fatalf("load repository %s: %v", repositoryID, err)
 		}
-		if record.Reachability != dbtypes.RepositoryReachabilityOffline {
+		if record.Reachability != storagestate.RepositoryReachabilityOffline {
 			t.Fatalf("repository %s reachability = %q, want offline after volume loss",
 				repositoryID, record.Reachability)
 		}
@@ -346,7 +347,7 @@ func TestStorageDomainDesktopShapedVolumeLossMarksEveryChildUnavailable(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	if storageLocation.Status != dbtypes.StorageLocationStatusOffline {
+	if storageLocation.Status != storagestate.StorageLocationStatusOffline {
 		t.Fatalf("storage location status = %q, want offline total loss", storageLocation.Status)
 	}
 	runtimeStatus, err := manager.StorageRuntimeStatus(ctx)
@@ -371,10 +372,10 @@ func TestStorageDomainDesktopShapedVolumeLossMarksEveryChildUnavailable(t *testi
 
 // F03: create/open validates live Storage Location identity, not cached status.
 func TestCreateOpenIgnoresCachedStorageLocationStatus(t *testing.T) {
-	for _, cachedStatus := range []dbtypes.StorageLocationStatus{
-		dbtypes.StorageLocationStatusOffline,
-		dbtypes.StorageLocationStatusError,
-		dbtypes.StorageLocationStatusMaintenance,
+	for _, cachedStatus := range []storagestate.StorageLocationStatus{
+		storagestate.StorageLocationStatusOffline,
+		storagestate.StorageLocationStatusError,
+		storagestate.StorageLocationStatusMaintenance,
 	} {
 		t.Run(string(cachedStatus), func(t *testing.T) {
 			_, manager := newCatalogRepositoryManager(t)
@@ -394,7 +395,7 @@ func TestCreateOpenIgnoresCachedStorageLocationStatus(t *testing.T) {
 			}
 			if _, err = manager.CreateRepository(ctx, CreateRepositorySpec{
 				RequestID: "cached-status-" + string(cachedStatus), Actor: "test", Name: "Child",
-				DirectoryName: "child-" + string(cachedStatus), Role: dbtypes.RepoRoleRegular,
+				DirectoryName: "child-" + string(cachedStatus), Role: storagestate.RepoRoleRegular,
 				StorageLocationID: defaultStorageLocation.StorageLocationID.String(),
 			}); err != nil {
 				t.Fatalf("create rejected by cached status %s: %v", cachedStatus, err)
@@ -424,7 +425,7 @@ func TestCreateOpenRejectsMissingStorageLocationMarkerNotCachedStatus(t *testing
 		t.Fatal(err)
 	}
 	_, err = manager.queries.UpdateStorageLocationFromDisk(ctx, repo.UpdateStorageLocationFromDiskParams{
-		StorageLocationID: defaultStorageLocation.StorageLocationID, Name: defaultStorageLocation.Name, Status: dbtypes.StorageLocationStatusActive,
+		StorageLocationID: defaultStorageLocation.StorageLocationID, Name: defaultStorageLocation.Name, Status: storagestate.StorageLocationStatusActive,
 		UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 	})
 	if err != nil {
@@ -432,7 +433,7 @@ func TestCreateOpenRejectsMissingStorageLocationMarkerNotCachedStatus(t *testing
 	}
 	_, err = manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "missing-marker", Actor: "test", Name: "Blocked",
-		DirectoryName: "blocked", Role: dbtypes.RepoRoleRegular, StorageLocationID: defaultStorageLocation.StorageLocationID.String(),
+		DirectoryName: "blocked", Role: storagestate.RepoRoleRegular, StorageLocationID: defaultStorageLocation.StorageLocationID.String(),
 	})
 	if !errors.Is(err, ErrStorageLocationInvalid) {
 		t.Fatalf("create error = %v, want ErrStorageLocationInvalid", err)
@@ -455,7 +456,7 @@ func TestRenameRepositoryDoesNotRequireStorageLocationReadLease(t *testing.T) {
 	}
 	sibling, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "rename-sibling", Actor: "test", Name: "Sibling",
-		DirectoryName: "sibling", Role: dbtypes.RepoRoleRegular, StorageLocationID: defaultStorageLocation.StorageLocationID.String(),
+		DirectoryName: "sibling", Role: storagestate.RepoRoleRegular, StorageLocationID: defaultStorageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)

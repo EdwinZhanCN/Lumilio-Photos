@@ -8,8 +8,8 @@ import (
 
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
-	"server/internal/catalog/dbtypes"
 	"server/internal/storage"
+	"server/internal/storage/storagestate"
 
 	"github.com/danielgtaylor/huma/v2"
 )
@@ -71,7 +71,7 @@ func registerSetup(api huma.API, deps Deps) {
 			ActorUserID:       adminID(ctx),
 			HostInstanceID:    hostInstanceID(),
 			Name:              input.Body.Name,
-			Role:              dbtypes.RepoRolePrimary,
+			Role:              storagestate.RepoRolePrimary,
 			OwnerID:           ownerID,
 			StorageStrategy:   input.Body.StorageStrategy,
 			AssessmentToken:   input.Body.AssessmentToken,

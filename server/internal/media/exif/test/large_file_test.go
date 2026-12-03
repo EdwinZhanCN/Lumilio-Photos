@@ -8,7 +8,7 @@ import (
 	"image/color"
 	"image/jpeg"
 	"os"
-	"server/internal/catalog/dbtypes"
+	"server/internal/media/assetmeta"
 	"server/internal/media/exif"
 	"testing"
 	"time"
@@ -106,7 +106,7 @@ func TestStreamingExtraction(t *testing.T) {
 
 		req := &exif.StreamingExtractRequest{
 			Reader:    reader,
-			AssetType: dbtypes.AssetTypePhoto,
+			AssetType: assetmeta.AssetTypePhoto,
 			Filename:  "test_large_photo.jpg",
 			Size:      int64(len(mockData)),
 		}
@@ -132,7 +132,7 @@ func TestStreamingExtraction(t *testing.T) {
 
 		req := &exif.StreamingExtractRequest{
 			Reader:    reader,
-			AssetType: dbtypes.AssetTypeVideo,
+			AssetType: assetmeta.AssetTypeVideo,
 			Filename:  "test_oversize.mp4",
 			Size:      int64(len(mockData)),
 		}
@@ -196,7 +196,7 @@ func TestConcurrentLargeFileProcessing(t *testing.T) {
 
 			requests = append(requests, &exif.StreamingExtractRequest{
 				Reader:    reader,
-				AssetType: dbtypes.AssetTypePhoto,
+				AssetType: assetmeta.AssetTypePhoto,
 				Filename:  fmt.Sprintf("test_large_%d.jpg", i),
 				Size:      int64(len(mockData)),
 			})
@@ -237,7 +237,7 @@ func BenchmarkLargeFileExtraction(b *testing.B) {
 		reader := bytes.NewReader(testData)
 		req := &exif.StreamingExtractRequest{
 			Reader:    reader,
-			AssetType: dbtypes.AssetTypeVideo,
+			AssetType: assetmeta.AssetTypeVideo,
 			Filename:  "benchmark_video.mp4",
 			Size:      int64(len(testData)),
 		}
@@ -258,7 +258,7 @@ func TestErrorHandling(t *testing.T) {
 	t.Run("Invalid reader", func(t *testing.T) {
 		req := &exif.StreamingExtractRequest{
 			Reader:    nil,
-			AssetType: dbtypes.AssetTypeVideo,
+			AssetType: assetmeta.AssetTypeVideo,
 			Filename:  "test.mp4",
 			Size:      1024,
 		}
@@ -272,7 +272,7 @@ func TestErrorHandling(t *testing.T) {
 		reader := bytes.NewReader([]byte{})
 		req := &exif.StreamingExtractRequest{
 			Reader:    reader,
-			AssetType: dbtypes.AssetType("invalid"),
+			AssetType: assetmeta.AssetType("invalid"),
 			Filename:  "test.mp4",
 			Size:      1024,
 		}
@@ -290,7 +290,7 @@ func TestErrorHandling(t *testing.T) {
 		reader := bytes.NewReader(make([]byte, 10*1024*1024))
 		req := &exif.StreamingExtractRequest{
 			Reader:    reader,
-			AssetType: dbtypes.AssetTypeVideo,
+			AssetType: assetmeta.AssetTypeVideo,
 			Filename:  "test.mp4",
 			Size:      10 * 1024 * 1024,
 		}
@@ -322,12 +322,12 @@ func TestRealWorldScenarios(t *testing.T) {
 
 	testFiles := []struct {
 		path      string
-		assetType dbtypes.AssetType
+		assetType assetmeta.AssetType
 		desc      string
 	}{
 		// These paths would need to be adjusted for actual test environment
-		// {"/path/to/large/video.mp4", dbtypes.AssetTypeVideo, "Large video file"},
-		// {"/path/to/large/photo.jpg", dbtypes.AssetTypePhoto, "Large photo file"},
+		// {"/path/to/large/video.mp4", assetmeta.AssetTypeVideo, "Large video file"},
+		// {"/path/to/large/photo.jpg", assetmeta.AssetTypePhoto, "Large photo file"},
 	}
 
 	for _, tf := range testFiles {

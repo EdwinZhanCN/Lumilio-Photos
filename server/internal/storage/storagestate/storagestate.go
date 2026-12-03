@@ -1,4 +1,4 @@
-package dbtypes
+package storagestate
 
 type RepositoryReachability string
 

@@ -16,6 +16,7 @@ import (
 	"server/internal/storage/layout"
 	"server/internal/storage/repocfg"
 	"server/internal/storage/rootcfg"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 )
@@ -65,7 +66,7 @@ func failParentStorageLocationForTest(
 			t.Fatal(loadErr)
 		}
 		_, err = manager.queries.UpdateStorageLocationFromDisk(ctx, repo.UpdateStorageLocationFromDiskParams{
-			StorageLocationID: storageLocation.StorageLocationID, Name: storageLocation.Name, Status: dbtypes.StorageLocationStatus(failure),
+			StorageLocationID: storageLocation.StorageLocationID, Name: storageLocation.Name, Status: storagestate.StorageLocationStatus(failure),
 			UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 		})
 	}
@@ -92,7 +93,7 @@ func TestChildWritePathsIgnoreParentStorageLocationFailure(t *testing.T) {
 			// role-aware policy (P3), independently of its parent's health.
 			child, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 				RequestID: "parent-independent-child-" + failure, Actor: "test", Name: "Child",
-				DirectoryName: "child", Role: dbtypes.RepoRoleRegular, StorageLocationID: primary.StorageLocationID.String(),
+				DirectoryName: "child", Role: storagestate.RepoRoleRegular, StorageLocationID: primary.StorageLocationID.String(),
 			})
 			if err != nil {
 				t.Fatal(err)
@@ -176,7 +177,7 @@ func TestSidecarWriteHonorsRepositoryMaintenanceNotParentStatus(t *testing.T) {
 	}
 	now := dbtypes.NewTimestamp(time.Now().UTC())
 	if _, err := manager.queries.UpdateStorageLocationFromDisk(ctx, repo.UpdateStorageLocationFromDiskParams{
-		StorageLocationID: storageLocation.StorageLocationID, Name: storageLocation.Name, Status: dbtypes.StorageLocationStatusMaintenance, UpdatedAt: now,
+		StorageLocationID: storageLocation.StorageLocationID, Name: storageLocation.Name, Status: storagestate.StorageLocationStatusMaintenance, UpdatedAt: now,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -195,7 +196,7 @@ func TestSidecarWriteHonorsRepositoryMaintenanceNotParentStatus(t *testing.T) {
 	}
 
 	if _, err := manager.queries.UpdateStorageLocationFromDisk(ctx, repo.UpdateStorageLocationFromDiskParams{
-		StorageLocationID: storageLocation.StorageLocationID, Name: storageLocation.Name, Status: dbtypes.StorageLocationStatusActive, UpdatedAt: now,
+		StorageLocationID: storageLocation.StorageLocationID, Name: storageLocation.Name, Status: storagestate.StorageLocationStatusActive, UpdatedAt: now,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -241,7 +242,7 @@ func TestSidecarWriteFailsFastUnderTheMaintenanceBarrier(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if current.Activity != dbtypes.RepositoryActivityIdle {
+	if current.Activity != storagestate.RepositoryActivityIdle {
 		t.Fatalf("repository activity = %q after cancelled sidecar wait, want idle", current.Activity)
 	}
 }
@@ -277,7 +278,7 @@ func TestKnownSizePreflightPausesRepositoryBeforeWriting(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if updated.Activity != dbtypes.RepositoryActivityPaused {
+	if updated.Activity != storagestate.RepositoryActivityPaused {
 		t.Fatalf("repository activity = %q, want paused", updated.Activity)
 	}
 	if updated.PauseReason != "low_space" {
@@ -312,12 +313,12 @@ func TestCapacityRecoveryResumesOnlyLowSpacePause(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if recovered.Activity != dbtypes.RepositoryActivityIdle || recovered.PauseReason != "" {
+	if recovered.Activity != storagestate.RepositoryActivityIdle || recovered.PauseReason != "" {
 		t.Fatalf("capacity recovery state = activity %q reason %q", recovered.Activity, recovered.PauseReason)
 	}
 
 	if _, err := manager.queries.UpdateRepositoryActivity(ctx, repo.UpdateRepositoryActivityParams{
-		RepoID: repository.RepoID, Activity: dbtypes.RepositoryActivityPaused, UpdatedAt: now,
+		RepoID: repository.RepoID, Activity: storagestate.RepositoryActivityPaused, UpdatedAt: now,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -334,7 +335,7 @@ func TestCapacityRecoveryResumesOnlyLowSpacePause(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if manual.Activity != dbtypes.RepositoryActivityPaused || manual.PauseReason != "manual" {
+	if manual.Activity != storagestate.RepositoryActivityPaused || manual.PauseReason != "manual" {
 		t.Fatalf("manual pause was incorrectly resumed: activity %q reason %q", manual.Activity, manual.PauseReason)
 	}
 }

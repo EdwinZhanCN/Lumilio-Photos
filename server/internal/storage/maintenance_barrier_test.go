@@ -10,6 +10,7 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/storagestate"
 )
 
 func TestCommittedMaintenanceBarrierBlocksNewRepositoryActivity(t *testing.T) {
@@ -31,11 +32,11 @@ func TestCommittedMaintenanceBarrierBlocksNewRepositoryActivity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if visible.Reachability != dbtypes.RepositoryReachabilityMaintenance || visible.Activity != dbtypes.RepositoryActivityPaused {
+	if visible.Reachability != storagestate.RepositoryReachabilityMaintenance || visible.Activity != storagestate.RepositoryActivityPaused {
 		t.Fatalf("maintenance not externally visible: %+v", visible)
 	}
 	if _, err := manager.queries.BeginRepositoryActivity(ctx, repo.BeginRepositoryActivityParams{
-		RepoID: repository.RepoID, Activity: dbtypes.RepositoryActivityImporting, UpdatedAt: now,
+		RepoID: repository.RepoID, Activity: storagestate.RepositoryActivityImporting, UpdatedAt: now,
 	}); !errors.Is(err, sql.ErrNoRows) {
 		t.Fatalf("new import crossed maintenance barrier: %v", err)
 	}
@@ -51,17 +52,17 @@ func TestRepositoryWorkGateSerializesReprocessAndRemoval(t *testing.T) {
 	}
 	created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "work-gate-create", Actor: "test", Name: "Work Gate", DirectoryName: "work-gate",
-		Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, release, err := manager.BeginRepositoryWork(ctx, created.Repository.RepoID.String(), dbtypes.RepositoryActivityProcessing)
+	_, release, err := manager.BeginRepositoryWork(ctx, created.Repository.RepoID.String(), storagestate.RepositoryActivityProcessing)
 	if err != nil {
 		t.Fatal(err)
 	}
 	visible, err := manager.queries.GetRepository(ctx, created.Repository.RepoID)
-	if err != nil || visible.Activity != dbtypes.RepositoryActivityProcessing {
+	if err != nil || visible.Activity != storagestate.RepositoryActivityProcessing {
 		t.Fatalf("persistent work gate = %+v, error = %v", visible, err)
 	}
 	if _, err := manager.RemoveRepository(ctx, created.Repository.RepoID.String()); !errors.Is(err, ErrRepositoryBusy) {
@@ -69,7 +70,7 @@ func TestRepositoryWorkGateSerializesReprocessAndRemoval(t *testing.T) {
 	}
 	blockedCtx, cancel := context.WithTimeout(ctx, 20*time.Millisecond)
 	defer cancel()
-	if _, _, err := manager.BeginRepositoryWork(blockedCtx, created.Repository.RepoID.String(), dbtypes.RepositoryActivityProcessing); !errors.Is(err, ErrRepositoryBusy) {
+	if _, _, err := manager.BeginRepositoryWork(blockedCtx, created.Repository.RepoID.String(), storagestate.RepositoryActivityProcessing); !errors.Is(err, ErrRepositoryBusy) {
 		t.Fatalf("concurrent enqueue gate = %v, want ErrRepositoryBusy", err)
 	}
 	if err := release(); err != nil {
@@ -81,7 +82,7 @@ func TestRepositoryWorkGateSerializesReprocessAndRemoval(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := manager.BeginRepositoryWork(ctx, created.Repository.RepoID.String(), dbtypes.RepositoryActivityProcessing); !errors.Is(err, ErrRepositoryBusy) {
+	if _, _, err := manager.BeginRepositoryWork(ctx, created.Repository.RepoID.String(), storagestate.RepositoryActivityProcessing); !errors.Is(err, ErrRepositoryBusy) {
 		t.Fatalf("enqueue during maintenance = %v, want ErrRepositoryBusy", err)
 	}
 }
@@ -96,7 +97,7 @@ func TestRepositoryEnqueueGateDoesNotWaitForOpenMediaLease(t *testing.T) {
 	}
 	created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "enqueue-gate-create", Actor: "test", Name: "Enqueue Gate", DirectoryName: "enqueue-gate",
-		Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -112,7 +113,7 @@ func TestRepositoryEnqueueGateDoesNotWaitForOpenMediaLease(t *testing.T) {
 	// still fenced by the durable repository activity transition below.
 	enqueueCtx, cancelEnqueue := context.WithTimeout(ctx, 100*time.Millisecond)
 	defer cancelEnqueue()
-	_, release, err := manager.BeginRepositoryWork(enqueueCtx, created.Repository.RepoID.String(), dbtypes.RepositoryActivityProcessing)
+	_, release, err := manager.BeginRepositoryWork(enqueueCtx, created.Repository.RepoID.String(), storagestate.RepositoryActivityProcessing)
 	if err != nil {
 		t.Fatalf("enqueue gate waited for an open media lease: %v", err)
 	}
@@ -130,12 +131,12 @@ func TestRepositoryEnqueueGateDoesNotWaitForOpenMediaLease(t *testing.T) {
 	}
 	defer releaseStorageLocationMutation()
 	started, releaseDuringRootMutation, err := manager.BeginRepositoryWork(
-		ctx, created.Repository.RepoID.String(), dbtypes.RepositoryActivityProcessing,
+		ctx, created.Repository.RepoID.String(), storagestate.RepositoryActivityProcessing,
 	)
 	if err != nil {
 		t.Fatalf("enqueue denied by Storage Location mutation lease: %v", err)
 	}
-	if started.Activity != dbtypes.RepositoryActivityProcessing {
+	if started.Activity != storagestate.RepositoryActivityProcessing {
 		t.Fatalf("enqueue during storageLocation mutation = %+v", started)
 	}
 	if err := releaseDuringRootMutation(); err != nil {

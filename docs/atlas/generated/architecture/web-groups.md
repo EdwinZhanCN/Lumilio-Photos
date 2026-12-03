@@ -4,7 +4,7 @@
 
 _architecture · source: `derived: docs/atlas/atlas.yaml + web imports`_
 
-Every Web group and the dependencies between them, derived from source. Arrows point from importer to imported and a label counts package-level imports. Edges implied by a longer path are hidden; red edges are undeclared in atlas.yaml and orange dashed edges are reviewed exceptions.
+Every Web group and the dependencies between them, derived from source. Arrows point from importer to imported and a label counts package-level imports. Edges implied by a longer path are hidden; red edges are undeclared in atlas.yaml and orange dashed edges are imports of leaf packages that a leaf_imports rule accepts.
 
 ```mermaid
 flowchart TB

@@ -13,7 +13,6 @@ import (
 	"server/config"
 	"server/internal/catalog"
 	"server/internal/catalog/catalogtx"
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/foundation/testutil"
 )
@@ -58,7 +57,7 @@ func seedSpeciesTestPhotoInBioAlbum(t *testing.T, database *catalog.DB, reposito
 	return assetID, album.AlbumID
 }
 
-func applySpeciesPredictions(t *testing.T, database *catalog.DB, assetID uuid.UUID, predictions []dbtypes.SpeciesPredictionMeta) {
+func applySpeciesPredictions(t *testing.T, database *catalog.DB, assetID uuid.UUID, predictions []SpeciesPredictionMeta) {
 	t.Helper()
 	ctx := context.Background()
 	require.NoError(t, database.Writer.Transact(ctx, catalogtx.OperationBackgroundCommitBatch, nil, func(tx *sql.Tx) error {
@@ -73,7 +72,7 @@ func TestApplyPredictionsTxWritesNothingForAssetThatLeftItsLastBioAlbumBeforeCom
 	ctx := context.Background()
 	database, repositoryID := openSpeciesTestCatalog(t)
 	assetID, albumID := seedSpeciesTestPhotoInBioAlbum(t, database, repositoryID)
-	predictions := []dbtypes.SpeciesPredictionMeta{{Label: "Animalia/Chordata/Aves", Score: 0.91}}
+	predictions := []SpeciesPredictionMeta{{Label: "Animalia/Chordata/Aves", Score: 0.91}}
 
 	// The enrichment read sees the photo in a bio album.
 	member, err := database.ReaderQueries.IsAssetInBioAlbum(ctx, assetID)
@@ -95,7 +94,7 @@ func TestApplyPredictionsTxWritesPredictionsForAssetStillInABioAlbum(t *testing.
 	database, repositoryID := openSpeciesTestCatalog(t)
 	assetID, _ := seedSpeciesTestPhotoInBioAlbum(t, database, repositoryID)
 
-	applySpeciesPredictions(t, database, assetID, []dbtypes.SpeciesPredictionMeta{{Label: "Plantae/Tracheophyta", Score: 0.8}})
+	applySpeciesPredictions(t, database, assetID, []SpeciesPredictionMeta{{Label: "Plantae/Tracheophyta", Score: 0.8}})
 
 	rows, err := database.Queries.GetSpeciesPredictionsByAsset(ctx, assetID)
 	require.NoError(t, err)

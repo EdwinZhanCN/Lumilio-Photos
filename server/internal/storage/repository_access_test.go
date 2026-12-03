@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/storage/access"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 )
@@ -46,7 +46,7 @@ func TestHandleOpenFailsFastUnderTheMaintenanceBarrier(t *testing.T) {
 // open answers busy, not offline.
 func TestHandleOpenOnACatalogMaintenanceRowIsBusy(t *testing.T) {
 	repository := createRepositoryFSTestRoot(t)
-	repository.Reachability = dbtypes.RepositoryReachabilityMaintenance
+	repository.Reachability = storagestate.RepositoryReachabilityMaintenance
 	_, err := NewRepositoryFSFactory(access.NewRepositoryAccessCoordinator(), nil).OpenContext(context.Background(), repository)
 	if !errors.Is(err, ErrRepositoryBusy) || errors.Is(err, ErrRepositoryOffline) {
 		t.Fatalf("open of a maintenance row = %v, want ErrRepositoryBusy only", err)

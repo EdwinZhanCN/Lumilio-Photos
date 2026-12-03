@@ -22,6 +22,7 @@ import (
 	"server/internal/storage/pathsemantics"
 	"server/internal/storage/repocfg"
 	"server/internal/storage/rootcfg"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 )
@@ -33,7 +34,7 @@ func TestRepositoryFSOpenFailsClosedOnStatusAndIdentity(t *testing.T) {
 	factory := NewRepositoryFSFactory(nil, nil)
 
 	offline := repository
-	offline.Reachability = dbtypes.RepositoryReachabilityOffline
+	offline.Reachability = storagestate.RepositoryReachabilityOffline
 	if _, err := factory.OpenContext(context.Background(), offline); !errors.Is(err, ErrRepositoryUnavailable) {
 		t.Fatalf("offline error = %v", err)
 	}
@@ -277,7 +278,7 @@ func TestRepositoryFSRefreshesCatalogPathAfterLifecycleMutation(t *testing.T) {
 	}
 	if _, err := catalog.Queries.UpsertStorageLocation(ctx, repo.UpsertStorageLocationParams{
 		StorageLocationID: storageLocationID, Name: "test root", Path: filepath.Dir(stale.Path),
-		Kind: dbtypes.StorageLocationKindExternal, Status: dbtypes.StorageLocationStatusActive,
+		Kind: storagestate.StorageLocationKindExternal, Status: storagestate.StorageLocationStatusActive,
 		CreatedAt: now, UpdatedAt: now,
 	}); err != nil {
 		t.Fatal(err)
@@ -288,8 +289,8 @@ func TestRepositoryFSRefreshesCatalogPathAfterLifecycleMutation(t *testing.T) {
 	}
 	stale, err = catalog.Queries.CreateRepository(ctx, repo.CreateRepositoryParams{
 		RepoID: stale.RepoID, Name: "relocated", Path: stale.Path, Config: stale.Config,
-		Role: dbtypes.RepoRoleRegular, Reachability: dbtypes.RepositoryReachabilityActive,
-		Activity: dbtypes.RepositoryActivityIdle, CreatedAt: now, UpdatedAt: now, StorageLocationID: storageLocationID,
+		Role: storagestate.RepoRoleRegular, Reachability: storagestate.RepositoryReachabilityActive,
+		Activity: storagestate.RepositoryActivityIdle, CreatedAt: now, UpdatedAt: now, StorageLocationID: storageLocationID,
 		PathCase: rule.Case, PathNormalization: rule.Normalization,
 	})
 	if err != nil {
@@ -305,7 +306,7 @@ func TestRepositoryFSRefreshesCatalogPathAfterLifecycleMutation(t *testing.T) {
 	release := enterMaintenanceForTest(t, coordinator, stale.RepoID)
 	if _, err := catalog.Queries.UpdateRepositoryPath(ctx, repo.UpdateRepositoryPathParams{
 		RepoID: stale.RepoID, Path: newPath, StorageLocationID: storageLocationID,
-		Reachability: dbtypes.RepositoryReachabilityActive, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
+		Reachability: storagestate.RepositoryReachabilityActive, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 	}); err != nil {
 		release()
 		t.Fatal(err)
@@ -371,8 +372,8 @@ func createRepositoryFSTestRoot(t *testing.T) repo.Repository {
 	return repo.Repository{
 		RepoID:       repositoryID,
 		Path:         repositoryPath,
-		Reachability: dbtypes.RepositoryReachabilityActive,
-		Activity:     dbtypes.RepositoryActivityIdle,
+		Reachability: storagestate.RepositoryReachabilityActive,
+		Activity:     storagestate.RepositoryActivityIdle,
 		Config:       *config,
 	}
 }

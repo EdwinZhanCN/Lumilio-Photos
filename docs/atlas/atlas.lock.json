@@ -37,11 +37,11 @@
       "go:commit.Coordinator.ApplyAssetDerivatives": "10a52b2c3476d308",
       "go:commit.Coordinator.ApplyAssetMetadata": "f1a8def9fcbb366a",
       "go:commit.Coordinator.ApplyEnrichment": "d76978d324912a12",
-      "go:processors.AssetProcessor.ComputeMetadataTask": "d3e609333ec21eb2",
-      "go:processors.AssetProcessor.ComputeThumbnailCodec": "7f1c37ec68764c79",
-      "go:processors.AssetProcessor.LoadTranscodeTask": "a832f04cda110002",
-      "go:processors.AssetProcessor.PublishThumbnailTask": "bd22c154f5211b7d",
-      "go:processors.AssetProcessor.PublishTranscodeTask": "08e04c5ce833e8c2",
+      "go:processors.AssetProcessor.ComputeMetadataTask": "a825c357ae35e00c",
+      "go:processors.AssetProcessor.ComputeThumbnailCodec": "914d570563ccc96d",
+      "go:processors.AssetProcessor.LoadTranscodeTask": "eb5014407ff79975",
+      "go:processors.AssetProcessor.PublishThumbnailTask": "f916b10b14672297",
+      "go:processors.AssetProcessor.PublishTranscodeTask": "fc3d21a6d92c049e",
       "go:processors.AssetProcessor.resolveCurrentAssetSource": "084b647c801a9d92",
       "go:processors.AssetProcessor.saveThumbnail": "df0081724b3fd48d",
       "go:processors.copyAudioForWeb": "8544eadc5886cd84",
@@ -50,9 +50,9 @@
       "go:queue.EnrichmentRunner": "8d313852edc3ca47",
       "go:queue.NewDBMLImageLoader": "d6d1d2105da7a23b",
       "go:server/app.pipelineRuntime.analyze": "4d9d8ddb6b0ee596",
-      "go:server/app.pipelineRuntime.derivatives": "3a939024c897e800",
+      "go:server/app.pipelineRuntime.derivatives": "4135388be854ad22",
       "go:server/app.pipelineRuntime.enrich": "5f178616cf01ea84",
-      "go:server/app.pipelineRuntime.transcode": "ddde075de23b1374",
+      "go:server/app.pipelineRuntime.transcode": "5acb44f010a25a09",
       "go:server/app.runAssetEnrichment": "32d56296789d9c70",
       "go:server/internal/lumen.Service": "0233558eb3eee7d9",
       "go:server/internal/people.PublishFaceCrops": "d7782a05874d2d35",
@@ -109,7 +109,7 @@
       "go:repo.Queries": "b5241d595e0f537e",
       "go:repo.Queries.GetMediaItemRefsUnified": "76745874ebf9ece1",
       "go:server/internal/api/assetbrowse.registerSearch": "2afd98af26a5ea98",
-      "go:server/internal/assets.Service": "f119a020655a6262",
+      "go:server/internal/assets.Service": "d69e359895f55a28",
       "go:server/internal/assets.Service.SearchBrowseItems": "191c2596bd033455",
       "go:server/internal/assets.assetService.browseItemsForMediaRefs": "5d1fdbc893335a72",
       "go:server/internal/assets.assetService.resolveSemanticQueryEmbedding": "71efd43c2a02ac26",
@@ -142,7 +142,7 @@
       "go:server/app.pipelineRuntime.scanRepository": "1a4357a7c336e765",
       "go:server/app.runRepositoryScanBatch": "c762dc4f3a5365d7",
       "go:server/internal/api/storage.registerVerifications": "6290433206cdb604",
-      "go:server/internal/assets.ApplyAssetActivationTx": "10d3c590d9a5d898",
+      "go:server/internal/assets.ApplyAssetActivationTx": "e9b0bf53f45f750c",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa",
       "ts:features/repositories#useRepositoryScan": "7ebf4a730b1c989d"
     },
@@ -196,7 +196,7 @@
       "go:scan.Scanner.BindKnownContent": "ea199d4ca46b485f",
       "go:server/app.pipelineRuntime.ingest": "ebf00f020cab8964",
       "go:server/internal/api/uploads.streamOperations": "6868c501634f7d19",
-      "go:server/internal/assets.ApplyAssetActivationTx": "10d3c590d9a5d898",
+      "go:server/internal/assets.ApplyAssetActivationTx": "e9b0bf53f45f750c",
       "go:server/internal/ingest/upload.Service": "b2aa8c322428df4b",
       "go:server/internal/ingest/upload.Service.Batch": "7d912c20042cb5e0",
       "go:server/internal/ingest/upload.Service.EnqueueStagingCommit": "a04d7818aff66cdc",
@@ -216,8 +216,10 @@
     "asset-purge": [],
     "asset-sidecar-io": [],
     "bounded-waits": [],
+    "capability-rows": [],
     "catalog-engine-drivers": [],
     "catalog-handle-imports": [],
+    "catalog-repo-leaves": [],
     "catalog-sql-handles": [],
     "catalog-sql-sites": [],
     "catalog-transactions": [],
@@ -258,6 +260,27 @@
     "tx-purity": []
   },
   "ceilings": {
+    "capability-rows": {
+      "server/internal/agent/core": 17,
+      "server/internal/agent/pins": 4,
+      "server/internal/assets": 22,
+      "server/internal/assets/albums": 1,
+      "server/internal/assets/stats": 5,
+      "server/internal/auth": 2,
+      "server/internal/duplicates": 4,
+      "server/internal/people": 9,
+      "server/internal/search": 3,
+      "server/internal/search/indexing": 2,
+      "server/internal/sharing": 10,
+      "server/internal/species": 6,
+      "server/internal/stacks": 1,
+      "server/internal/storage": 65,
+      "server/internal/storage/artifact": 1,
+      "server/internal/storage/locations": 4,
+      "server/internal/storage/recovery": 1,
+      "server/internal/storage/scan": 7,
+      "server/internal/system": 1
+    },
     "catalog-sql-sites": {
       "server/internal/agent/core": 9,
       "server/internal/assets": 1,
@@ -280,7 +303,7 @@
       "server/internal/work/processing": 18
     },
     "package-size": {
-      "server/internal/storage": 13000
+      "server/internal/storage": 12992
     }
   }
 }

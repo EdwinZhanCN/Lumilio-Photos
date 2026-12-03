@@ -16,11 +16,11 @@ import (
 
 	"server/internal/api/httpx"
 	"server/internal/auth"
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/ingest/upload"
 	"server/internal/media/hash"
 	"server/internal/storage"
+	"server/internal/storage/storagestate"
 	"server/internal/storage/testfixture"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -78,7 +78,7 @@ func catalogTables(t *testing.T) *sql.DB {
 	return database
 }
 
-func insertRepository(t *testing.T, database *sql.DB, reachability dbtypes.RepositoryReachability, activity dbtypes.RepositoryActivity, pauseReason string) string {
+func insertRepository(t *testing.T, database *sql.DB, reachability storagestate.RepositoryReachability, activity storagestate.RepositoryActivity, pauseReason string) string {
 	t.Helper()
 	id := uuid.NewString()
 	_, err := database.Exec(
@@ -96,7 +96,7 @@ func queriesOnly(database *sql.DB) *upload.Service {
 
 func TestPrecheckMatchesFullAndQuickFingerprints(t *testing.T) {
 	database := catalogTables(t)
-	rid := insertRepository(t, database, dbtypes.RepositoryReachabilityActive, dbtypes.RepositoryActivityIdle, "")
+	rid := insertRepository(t, database, storagestate.RepositoryReachabilityActive, storagestate.RepositoryActivityIdle, "")
 	aid := uuid.NewString()
 	_, err := database.Exec(`INSERT INTO assets VALUES (?, 'test.jpg', 'content')`, aid)
 	require.NoError(t, err)
@@ -159,23 +159,23 @@ func TestUploadAdmissionFollowsTheRepositoryState(t *testing.T) {
 		})
 	}
 
-	paused := insertRepository(t, database, dbtypes.RepositoryReachabilityActive, dbtypes.RepositoryActivityPaused, "manual")
+	paused := insertRepository(t, database, storagestate.RepositoryReachabilityActive, storagestate.RepositoryActivityPaused, "manual")
 	_, err := queriesOnly(database).ResolveRepository(t.Context(), paused)
 	require.ErrorIs(t, err, storage.ErrRepositoryUploadPaused)
 	require.Equal(t, http.StatusConflict, precheck(paused).Code)
 
-	scanning := insertRepository(t, database, dbtypes.RepositoryReachabilityActive, dbtypes.RepositoryActivityScanning, "")
+	scanning := insertRepository(t, database, storagestate.RepositoryReachabilityActive, storagestate.RepositoryActivityScanning, "")
 	response := precheck(scanning)
 	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
 
-	offline := insertRepository(t, database, dbtypes.RepositoryReachabilityOffline, dbtypes.RepositoryActivityIdle, "")
+	offline := insertRepository(t, database, storagestate.RepositoryReachabilityOffline, storagestate.RepositoryActivityIdle, "")
 	_, err = queriesOnly(database).ResolveRepository(t.Context(), offline)
 	require.ErrorIs(t, err, storage.ErrRepositoryOffline)
 	require.Equal(t, http.StatusConflict, precheck(offline).Code)
 
 	require.True(t, storage.OpenOriginalAdmission(repo.Repository{
-		Reachability: dbtypes.RepositoryReachabilityActive,
-		Activity:     dbtypes.RepositoryActivityPaused,
+		Reachability: storagestate.RepositoryReachabilityActive,
+		Activity:     storagestate.RepositoryActivityPaused,
 		PauseReason:  "manual",
 	}).Allowed, "a manual pause still admits opening an original")
 }

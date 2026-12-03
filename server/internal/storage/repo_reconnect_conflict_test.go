@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"server/internal/catalog/dbtypes"
+	"server/internal/storage/storagestate"
 )
 
 // A reconnect whose destination path another repository row already claims
@@ -27,7 +27,7 @@ func TestReconnectOntoAClaimedPathFailsAndKeepsTheRow(t *testing.T) {
 		t.Helper()
 		created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 			RequestID: requestID, Actor: "test", Name: directory, DirectoryName: directory,
-			Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+			Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 		})
 		if err != nil {
 			t.Fatal(err)

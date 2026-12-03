@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/storagestate"
 )
 
 // handleOpenWait bounds how long a handle open may take while the path under
@@ -48,7 +48,7 @@ func TestHandleOpenDoesNotWaitForALifecycleOperationWaitingForTheWriter(t *testi
 	}
 	created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "phase0-writer-create", Actor: "test", Name: "Writer", DirectoryName: "writer",
-		Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)

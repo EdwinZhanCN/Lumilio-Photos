@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"server/internal/catalog/dbtypes"
+	"server/internal/media/assetmeta"
 )
 
 const countAlbumsByUserScoped = `-- name: CountAlbumsByUserScoped :one
@@ -136,31 +137,31 @@ ORDER BY aa.position ASC, aa.added_time ASC
 `
 
 type GetAlbumAssetsRow struct {
-	AssetID              uuid.UUID                `db:"asset_id" json:"asset_id"`
-	OwnerID              *int32                   `db:"owner_id" json:"owner_id"`
-	ContentID            uuid.UUID                `db:"content_id" json:"content_id"`
-	Type                 string                   `db:"type" json:"type"`
-	OriginalFilename     string                   `db:"original_filename" json:"original_filename"`
-	MimeType             string                   `db:"mime_type" json:"mime_type"`
-	Width                *int64                   `db:"width" json:"width"`
-	Height               *int64                   `db:"height" json:"height"`
-	Duration             *float64                 `db:"duration" json:"duration"`
-	UploadTime           dbtypes.Timestamp        `db:"upload_time" json:"upload_time"`
-	TakenTime            dbtypes.Timestamp        `db:"taken_time" json:"taken_time"`
-	CaptureOffsetMinutes *int64                   `db:"capture_offset_minutes" json:"capture_offset_minutes"`
-	LifecycleState       string                   `db:"lifecycle_state" json:"lifecycle_state"`
-	SpecificMetadata     dbtypes.SpecificMetadata `db:"specific_metadata" json:"specific_metadata"`
-	Rating               *int64                   `db:"rating" json:"rating"`
-	Liked                bool                     `db:"liked" json:"liked"`
-	Status               dbtypes.JSON             `db:"status" json:"status"`
-	UpdatedAt            dbtypes.Timestamp        `db:"updated_at" json:"updated_at"`
-	GpsLatitude          *float64                 `db:"gps_latitude" json:"gps_latitude"`
-	GpsLongitude         *float64                 `db:"gps_longitude" json:"gps_longitude"`
-	GpsGeohash5          *string                  `db:"gps_geohash_5" json:"gps_geohash_5"`
-	GpsGeohash7          *string                  `db:"gps_geohash_7" json:"gps_geohash_7"`
-	ExifRaw              dbtypes.JSON             `db:"exif_raw" json:"exif_raw"`
-	Position             int64                    `db:"position" json:"position"`
-	AddedTime            dbtypes.Timestamp        `db:"added_time" json:"added_time"`
+	AssetID              uuid.UUID                  `db:"asset_id" json:"asset_id"`
+	OwnerID              *int32                     `db:"owner_id" json:"owner_id"`
+	ContentID            uuid.UUID                  `db:"content_id" json:"content_id"`
+	Type                 string                     `db:"type" json:"type"`
+	OriginalFilename     string                     `db:"original_filename" json:"original_filename"`
+	MimeType             string                     `db:"mime_type" json:"mime_type"`
+	Width                *int64                     `db:"width" json:"width"`
+	Height               *int64                     `db:"height" json:"height"`
+	Duration             *float64                   `db:"duration" json:"duration"`
+	UploadTime           dbtypes.Timestamp          `db:"upload_time" json:"upload_time"`
+	TakenTime            dbtypes.Timestamp          `db:"taken_time" json:"taken_time"`
+	CaptureOffsetMinutes *int64                     `db:"capture_offset_minutes" json:"capture_offset_minutes"`
+	LifecycleState       string                     `db:"lifecycle_state" json:"lifecycle_state"`
+	SpecificMetadata     assetmeta.SpecificMetadata `db:"specific_metadata" json:"specific_metadata"`
+	Rating               *int64                     `db:"rating" json:"rating"`
+	Liked                bool                       `db:"liked" json:"liked"`
+	Status               dbtypes.JSON               `db:"status" json:"status"`
+	UpdatedAt            dbtypes.Timestamp          `db:"updated_at" json:"updated_at"`
+	GpsLatitude          *float64                   `db:"gps_latitude" json:"gps_latitude"`
+	GpsLongitude         *float64                   `db:"gps_longitude" json:"gps_longitude"`
+	GpsGeohash5          *string                    `db:"gps_geohash_5" json:"gps_geohash_5"`
+	GpsGeohash7          *string                    `db:"gps_geohash_7" json:"gps_geohash_7"`
+	ExifRaw              dbtypes.JSON               `db:"exif_raw" json:"exif_raw"`
+	Position             int64                      `db:"position" json:"position"`
+	AddedTime            dbtypes.Timestamp          `db:"added_time" json:"added_time"`
 }
 
 func (q *Queries) GetAlbumAssets(ctx context.Context, albumID int32) ([]GetAlbumAssetsRow, error) {
@@ -233,31 +234,31 @@ type GetAlbumAssetsScopedParams struct {
 }
 
 type GetAlbumAssetsScopedRow struct {
-	AssetID              uuid.UUID                `db:"asset_id" json:"asset_id"`
-	OwnerID              *int32                   `db:"owner_id" json:"owner_id"`
-	ContentID            uuid.UUID                `db:"content_id" json:"content_id"`
-	Type                 string                   `db:"type" json:"type"`
-	OriginalFilename     string                   `db:"original_filename" json:"original_filename"`
-	MimeType             string                   `db:"mime_type" json:"mime_type"`
-	Width                *int64                   `db:"width" json:"width"`
-	Height               *int64                   `db:"height" json:"height"`
-	Duration             *float64                 `db:"duration" json:"duration"`
-	UploadTime           dbtypes.Timestamp        `db:"upload_time" json:"upload_time"`
-	TakenTime            dbtypes.Timestamp        `db:"taken_time" json:"taken_time"`
-	CaptureOffsetMinutes *int64                   `db:"capture_offset_minutes" json:"capture_offset_minutes"`
-	LifecycleState       string                   `db:"lifecycle_state" json:"lifecycle_state"`
-	SpecificMetadata     dbtypes.SpecificMetadata `db:"specific_metadata" json:"specific_metadata"`
-	Rating               *int64                   `db:"rating" json:"rating"`
-	Liked                bool                     `db:"liked" json:"liked"`
-	Status               dbtypes.JSON             `db:"status" json:"status"`
-	UpdatedAt            dbtypes.Timestamp        `db:"updated_at" json:"updated_at"`
-	GpsLatitude          *float64                 `db:"gps_latitude" json:"gps_latitude"`
-	GpsLongitude         *float64                 `db:"gps_longitude" json:"gps_longitude"`
-	GpsGeohash5          *string                  `db:"gps_geohash_5" json:"gps_geohash_5"`
-	GpsGeohash7          *string                  `db:"gps_geohash_7" json:"gps_geohash_7"`
-	ExifRaw              dbtypes.JSON             `db:"exif_raw" json:"exif_raw"`
-	Position             int64                    `db:"position" json:"position"`
-	AddedTime            dbtypes.Timestamp        `db:"added_time" json:"added_time"`
+	AssetID              uuid.UUID                  `db:"asset_id" json:"asset_id"`
+	OwnerID              *int32                     `db:"owner_id" json:"owner_id"`
+	ContentID            uuid.UUID                  `db:"content_id" json:"content_id"`
+	Type                 string                     `db:"type" json:"type"`
+	OriginalFilename     string                     `db:"original_filename" json:"original_filename"`
+	MimeType             string                     `db:"mime_type" json:"mime_type"`
+	Width                *int64                     `db:"width" json:"width"`
+	Height               *int64                     `db:"height" json:"height"`
+	Duration             *float64                   `db:"duration" json:"duration"`
+	UploadTime           dbtypes.Timestamp          `db:"upload_time" json:"upload_time"`
+	TakenTime            dbtypes.Timestamp          `db:"taken_time" json:"taken_time"`
+	CaptureOffsetMinutes *int64                     `db:"capture_offset_minutes" json:"capture_offset_minutes"`
+	LifecycleState       string                     `db:"lifecycle_state" json:"lifecycle_state"`
+	SpecificMetadata     assetmeta.SpecificMetadata `db:"specific_metadata" json:"specific_metadata"`
+	Rating               *int64                     `db:"rating" json:"rating"`
+	Liked                bool                       `db:"liked" json:"liked"`
+	Status               dbtypes.JSON               `db:"status" json:"status"`
+	UpdatedAt            dbtypes.Timestamp          `db:"updated_at" json:"updated_at"`
+	GpsLatitude          *float64                   `db:"gps_latitude" json:"gps_latitude"`
+	GpsLongitude         *float64                   `db:"gps_longitude" json:"gps_longitude"`
+	GpsGeohash5          *string                    `db:"gps_geohash_5" json:"gps_geohash_5"`
+	GpsGeohash7          *string                    `db:"gps_geohash_7" json:"gps_geohash_7"`
+	ExifRaw              dbtypes.JSON               `db:"exif_raw" json:"exif_raw"`
+	Position             int64                      `db:"position" json:"position"`
+	AddedTime            dbtypes.Timestamp          `db:"added_time" json:"added_time"`
 }
 
 func (q *Queries) GetAlbumAssetsScoped(ctx context.Context, arg GetAlbumAssetsScopedParams) ([]GetAlbumAssetsScopedRow, error) {

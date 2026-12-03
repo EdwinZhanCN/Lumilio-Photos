@@ -14,10 +14,10 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage/hostfs"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 )
@@ -51,7 +51,7 @@ type CreateRepositorySpec struct {
 	HostInstanceID    string
 	Name              string
 	DirectoryName     string
-	Role              dbtypes.RepoRole
+	Role              storagestate.RepoRole
 	Root              string
 	StorageLocationID string
 	OwnerID           *int32
@@ -116,7 +116,7 @@ func (rm *DefaultRepositoryManager) CreateRepository(ctx context.Context, spec C
 	}
 
 	role := normalizeRepoRole(spec.Role)
-	if role != dbtypes.RepoRolePrimary {
+	if role != storagestate.RepoRolePrimary {
 		if err := ValidateRepositoryDirectoryName(spec.DirectoryName); err != nil {
 			return nil, err
 		}
@@ -208,10 +208,10 @@ func (rm *DefaultRepositoryManager) CreateRepository(ctx context.Context, spec C
 	if err != nil {
 		return failPrepared(err)
 	}
-	if role == dbtypes.RepoRolePrimary && primaryExists {
+	if role == storagestate.RepoRolePrimary && primaryExists {
 		return failPrepared(ErrPrimaryRepositoryExists)
 	}
-	if role != dbtypes.RepoRolePrimary && !primaryExists {
+	if role != storagestate.RepoRolePrimary && !primaryExists {
 		return failPrepared(ErrPrimaryRepositoryRequired)
 	}
 
@@ -341,23 +341,6 @@ func (rm *DefaultRepositoryManager) admitAssessedTarget(ctx context.Context, adm
 	return target.Risks, nil
 }
 
-func uniqueStrings(values []string) []string {
-	seen := make(map[string]struct{}, len(values))
-	result := make([]string, 0, len(values))
-	for _, value := range values {
-		value = strings.TrimSpace(value)
-		if value == "" {
-			continue
-		}
-		if _, ok := seen[value]; ok {
-			continue
-		}
-		seen[value] = struct{}{}
-		result = append(result, value)
-	}
-	return result
-}
-
 // EnsurePrimaryRepository idempotently ensures a primary repository exists at
 // <root>/primary, returning the existing one if already present.
 func (rm *DefaultRepositoryManager) EnsurePrimaryRepository(ctx context.Context, root string, ownerID *int32) (*repo.Repository, error) {
@@ -369,7 +352,7 @@ func (rm *DefaultRepositoryManager) EnsurePrimaryRepository(ctx context.Context,
 		Actor:         "server:bootstrap",
 		Name:          "Primary Storage",
 		DirectoryName: "primary",
-		Role:          dbtypes.RepoRolePrimary,
+		Role:          storagestate.RepoRolePrimary,
 		Root:          root,
 		OwnerID:       ownerID,
 	})
@@ -392,7 +375,7 @@ func (rm *DefaultRepositoryManager) primaryRepositoryExists(ctx context.Context)
 // <storage location>/primary; a regular repository uses the explicit stable
 // storage-folder segment independently of its mutable display name. The result
 // is a direct child of the Storage Location.
-func resolveRepositoryCreatePath(root, directoryName string, role dbtypes.RepoRole) (string, error) {
+func resolveRepositoryCreatePath(root, directoryName string, role storagestate.RepoRole) (string, error) {
 	trimmed := strings.TrimSpace(root)
 	if trimmed == "" {
 		return "", errors.New("storage location is not configured")
@@ -403,7 +386,7 @@ func resolveRepositoryCreatePath(root, directoryName string, role dbtypes.RepoRo
 	}
 
 	folderName := directoryName
-	if role == dbtypes.RepoRolePrimary {
+	if role == storagestate.RepoRolePrimary {
 		folderName = "primary"
 	} else if err := ValidateRepositoryDirectoryName(directoryName); err != nil {
 		return "", err

@@ -14,6 +14,7 @@ import (
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/media/assetmeta"
 	"server/internal/media/phash"
 	"server/internal/storage/trash"
 
@@ -1165,7 +1166,7 @@ func sqliteOptionalTime(value any) *time.Time {
 // descriptionFromMetadata extracts the top-level "description" field from any
 // SpecificMetadata payload (Photo / Video / Audio). It is safe on nil or
 // malformed JSON and returns "" in that case.
-func descriptionFromMetadata(meta dbtypes.SpecificMetadata) string {
+func descriptionFromMetadata(meta assetmeta.SpecificMetadata) string {
 	if len(meta) == 0 {
 		return ""
 	}

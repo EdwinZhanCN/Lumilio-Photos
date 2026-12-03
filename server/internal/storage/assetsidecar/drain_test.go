@@ -20,6 +20,7 @@ import (
 	"server/internal/storage/layout"
 	"server/internal/storage/pathsemantics"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 	"server/internal/storage/testfixture"
 )
 
@@ -73,7 +74,7 @@ func (f *drainFixture) addRepository(name string) repo.Repository {
 	now := dbtypes.NewTimestamp(time.Now().UTC())
 	repository, err := f.catalog.DB.Queries.CreateRepository(context.Background(), repo.CreateRepositoryParams{
 		RepoID: id, Name: name, Path: path, Config: *config,
-		Role: dbtypes.RepoRoleRegular, Reachability: dbtypes.RepositoryReachabilityActive, Activity: dbtypes.RepositoryActivityIdle,
+		Role: storagestate.RepoRoleRegular, Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle,
 		CreatedAt: now, UpdatedAt: now, StorageLocationID: f.first.StorageLocationID, DefaultOwnerID: &f.catalog.OwnerID,
 		PathCase: rule.Case, PathNormalization: rule.Normalization,
 	})

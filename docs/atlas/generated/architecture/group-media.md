@@ -4,7 +4,7 @@
 
 _architecture · source: `derived: atlas.yaml group media + imports`_
 
-Stateless file and media mechanics: content hashing, EXIF extraction, libvips imaging, LibRaw decoding, perceptual hashes, and geohash. Pure functions over bytes and paths; no catalog access.
+Stateless file and media mechanics: content hashing, EXIF extraction, libvips imaging, LibRaw decoding, perceptual hashes, and geohash, plus the Asset vocabulary (type, per-type metadata, stack kind) that extraction produces and every layer above shares. Pure functions over bytes and paths; no catalog access.
 
 ```mermaid
 flowchart LR
@@ -16,10 +16,13 @@ flowchart LR
         n_in_http[/"HTTP API"/]
         n_in_ingest[/"Ingest and execution"/]
         n_in_lumen[/"Lumen ML client"/]
+        n_in_music[/"Music"/]
         n_in_runtime[/"Server runtime"/]
+        n_in_stacks[/"Stacks"/]
         n_in_storage[/"Storage"/]
     end
     subgraph n_g_Media_utilities["Media utilities"]
+        n_server_internal_media_assetmeta["media/assetmeta"]
         n_server_internal_media_exif["media/exif"]
         n_server_internal_media_file["media/file"]
         n_server_internal_media_geohash["media/geohash"]
@@ -39,14 +42,18 @@ flowchart LR
     n_in_http -.-> n_g_Media_utilities
     n_in_ingest -.-> n_g_Media_utilities
     n_in_lumen -.-> n_g_Media_utilities
+    n_in_music -.-> n_g_Media_utilities
     n_in_runtime -.-> n_g_Media_utilities
+    n_in_stacks -.-> n_g_Media_utilities
     n_in_storage -.-> n_g_Media_utilities
+    n_server_internal_media_exif --> n_server_internal_media_assetmeta
+    n_server_internal_media_file --> n_server_internal_media_assetmeta
     n_server_internal_media_imagesource --> n_server_internal_media_raw
     n_server_internal_media_raw --> n_server_internal_media_file
     n_server_internal_media_raw --> n_server_internal_media_imaging
     n_g_Media_utilities -.-> n_out_foundation
     classDef external stroke-dasharray:4 3
-    class n_in_agent,n_in_assets,n_in_catalog,n_in_duplicates,n_in_http,n_in_ingest,n_in_lumen,n_in_runtime,n_in_storage,n_out_foundation external
+    class n_in_agent,n_in_assets,n_in_catalog,n_in_duplicates,n_in_http,n_in_ingest,n_in_lumen,n_in_music,n_in_runtime,n_in_stacks,n_in_storage,n_out_foundation external
 ```
 
 ## Elements
@@ -60,8 +67,11 @@ flowchart LR
 | HTTP API |  | `group:http` |
 | Ingest and execution |  | `group:ingest` |
 | Lumen ML client |  | `group:lumen` |
+| Music |  | `group:music` |
 | Server runtime |  | `group:runtime` |
+| Stacks |  | `group:stacks` |
 | Storage |  | `group:storage` |
+| media/assetmeta | Package assetmeta is the vocabulary of an Asset's media: its [AssetType] (photo, video, audio) and the per-type metadata extraction produces ([PhotoSpecificMetadata], [VideoSpecificMetadata], [AudioSpecificMetadata]) plus the [CommonMetadata] that lands in indexed columns. | `mod:server/internal/media/assetmeta` [`server/internal/media/assetmeta/doc.go`](../../../../server/internal/media/assetmeta/doc.go) |
 | media/exif | Package exif extracts photo, video, and audio metadata by streaming file bytes through an external exiftool process. | `mod:server/internal/media/exif` [`server/internal/media/exif/doc.go`](../../../../server/internal/media/exif/doc.go) |
 | media/file | Package file classifies media files: it maps filenames and MIME types to a catalog Asset type ([DetermineAssetType], [DetermineAssetTypeWithFilename]), owns the supported-extension registry ([IsSupported], [GetSupportedExtensions]), and validates uploads ([ValidateFile]). | `mod:server/internal/media/file` [`server/internal/media/file/doc.go`](../../../../server/internal/media/file/doc.go) |
 | media/geohash | Package geohash encodes coordinates as geohash strings with [Encode]. | `mod:server/internal/media/geohash` [`server/internal/media/geohash/doc.go`](../../../../server/internal/media/geohash/doc.go) |

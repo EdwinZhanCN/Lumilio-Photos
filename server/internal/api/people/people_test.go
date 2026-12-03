@@ -14,6 +14,7 @@ import (
 	"server/internal/auth"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/media/assetmeta"
 	"server/internal/people"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -224,7 +225,7 @@ func browseAsset(t *testing.T, raw, filename string) assets.BrowseMediaItem {
 	t.Helper()
 	id := uuid.MustParse(raw)
 	asset := repo.Asset{
-		AssetID: id, Type: string(dbtypes.AssetTypePhoto), OriginalFilename: filename,
+		AssetID: id, Type: string(assetmeta.AssetTypePhoto), OriginalFilename: filename,
 		MimeType: "image/jpeg", UploadTime: dbtypes.NewTimestamp(time.Unix(1700000000, 0)),
 	}
 	return assets.BrowseMediaItem{MediaItemID: id, MediaKind: "photo", PrimaryAsset: asset, ComponentCount: 1, HasJPEG: true}
@@ -246,7 +247,7 @@ func TestListPersonAssetsInjectsThePerson(t *testing.T) {
 		{MediaItemID: cover.MediaItemID, PrimaryAssetID: cover.PrimaryAsset.AssetID},
 		{MediaItemID: member.MediaItemID, PrimaryAssetID: member.PrimaryAsset.AssetID},
 	}
-	cover.StackID, cover.StackKind = stackID, dbtypes.StackKindBurst
+	cover.StackID, cover.StackKind = stackID, assetmeta.StackKindBurst
 
 	api := newTestAPI(t, Deps{
 		People: personScope(t),
@@ -259,7 +260,7 @@ func TestListPersonAssetsInjectsThePerson(t *testing.T) {
 			return assets.BrowseQueryResult{
 				Items: []assets.BrowseItem{{
 					Type: assets.BrowseItemTypeStack, ID: "stack:" + stackID.String(),
-					Stack: &assets.BrowseStack{StackID: stackID, Kind: dbtypes.StackKindBurst, Cover: cover, Members: members, MatchedMembers: members[1:]},
+					Stack: &assets.BrowseStack{StackID: stackID, Kind: assetmeta.StackKindBurst, Cover: cover, Members: members, MatchedMembers: members[1:]},
 				}},
 				TotalVisible: 1, TotalMediaItems: 2, TotalFiles: 2, StackMode: assets.StackModeCollapsed,
 			}, nil

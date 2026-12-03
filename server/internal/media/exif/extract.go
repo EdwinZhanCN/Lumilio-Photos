@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
-	"server/internal/catalog/dbtypes"
 	"server/internal/foundation/sysproc"
+	"server/internal/media/assetmeta"
 	"sync"
 	"time"
 )
@@ -51,16 +51,16 @@ func NewExtractor(config *Config) *Extractor {
 // MetadataResult holds the result of metadata extraction
 type MetadataResult struct {
 	Metadata interface{}
-	Common   dbtypes.CommonMetadata
+	Common   assetmeta.CommonMetadata
 	Error    error
-	Type     dbtypes.AssetType
+	Type     assetmeta.AssetType
 	Raw      json.RawMessage
 }
 
 // StreamingExtractRequest represents a request for streaming metadata extraction
 type StreamingExtractRequest struct {
 	Reader    io.Reader
-	AssetType dbtypes.AssetType
+	AssetType assetmeta.AssetType
 	Filename  string
 	Size      int64
 }
@@ -170,18 +170,18 @@ func (e *Extractor) validateRequest(req *StreamingExtractRequest) error {
 }
 
 // extractMetadataFromStream extracts metadata directly from stream without buffering entire file
-func (e *Extractor) extractMetadataFromStream(ctx context.Context, reader io.Reader, assetType dbtypes.AssetType) (interface{}, dbtypes.CommonMetadata, json.RawMessage, error) {
+func (e *Extractor) extractMetadataFromStream(ctx context.Context, reader io.Reader, assetType assetmeta.AssetType) (interface{}, assetmeta.CommonMetadata, json.RawMessage, error) {
 	var tags []string
 
 	switch assetType {
-	case dbtypes.AssetTypePhoto:
+	case assetmeta.AssetTypePhoto:
 		tags = e.tagConfig.PhotoTags
-	case dbtypes.AssetTypeVideo:
+	case assetmeta.AssetTypeVideo:
 		tags = e.tagConfig.VideoTags
-	case dbtypes.AssetTypeAudio:
+	case assetmeta.AssetTypeAudio:
 		tags = e.tagConfig.AudioTags
 	default:
-		return nil, dbtypes.CommonMetadata{}, nil, fmt.Errorf("unsupported asset type: %s", assetType)
+		return nil, assetmeta.CommonMetadata{}, nil, fmt.Errorf("unsupported asset type: %s", assetType)
 	}
 
 	if e.config.IncludeRaw {
@@ -190,7 +190,7 @@ func (e *Extractor) extractMetadataFromStream(ctx context.Context, reader io.Rea
 
 	rawData, rawJSON, err := e.runExifToolFromStream(ctx, reader, tags)
 	if err != nil {
-		return nil, dbtypes.CommonMetadata{}, nil, err
+		return nil, assetmeta.CommonMetadata{}, nil, err
 	}
 	common := parseCommonMetadata(rawData, rawJSON, assetType)
 
@@ -202,13 +202,13 @@ func (e *Extractor) extractMetadataFromStream(ctx context.Context, reader io.Rea
 }
 
 // parseMetadata parses raw metadata based on asset type
-func (e *Extractor) parseMetadata(rawData map[string]string, rawJSON json.RawMessage, assetType dbtypes.AssetType) interface{} {
+func (e *Extractor) parseMetadata(rawData map[string]string, rawJSON json.RawMessage, assetType assetmeta.AssetType) interface{} {
 	switch assetType {
-	case dbtypes.AssetTypePhoto:
+	case assetmeta.AssetTypePhoto:
 		return parsePhotoMetadata(rawData)
-	case dbtypes.AssetTypeVideo:
+	case assetmeta.AssetTypeVideo:
 		return parseVideoMetadata(rawData)
-	case dbtypes.AssetTypeAudio:
+	case assetmeta.AssetTypeAudio:
 		return parseAudioMetadataWithRaw(rawData, rawJSON)
 	default:
 		return nil
