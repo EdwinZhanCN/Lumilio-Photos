@@ -1,7 +1,7 @@
 # Server structure: capability packages and Atlas as the only architecture gate
 
 Status: active, created 2026-10-19; B1 done 2026-11-14 (#275), B2 done 2026-11-14 (#276); Phase B resumed after
-the storage plans: B3 done 2026-11-29 (#298), B4 done 2026-11-30 (#300), B5 done 2026-11-30 (#301), B6 done 2026-11-30 (#302), B7 done 2026-11-30 (#303), B8 done 2026-11-30 (#305; `internal/service` deleted); section-B8 full run done 2026-12-01 (#309, on OrbStack); B9 done 2026-12-01 (#310; schema names without package prefix, `tools/openapi`); next B10. Owner decisions
+the storage plans: B3 done 2026-11-29 (#298), B4 done 2026-11-30 (#300), B5 done 2026-11-30 (#301), B6 done 2026-11-30 (#302), B7 done 2026-11-30 (#303), B8 done 2026-11-30 (#305; `internal/service` deleted); section-B8 full run done 2026-12-01 (#309, on OrbStack); B9 done 2026-12-01 (#310; schema names without package prefix, `tools/openapi`); B10 done 2026-12-03 (#PR; `api/httpx`, Huma pilot of 15 operations); next B11a. Owner decisions
 (2026-10-19): the cleanest structure wins over a move-only refactor, so code,
 Go type names, and OpenAPI schema names may change; Atlas replaces
 `server/tools/architecturecheck`; Huma replaces swag, so the HTTP contract is
@@ -384,6 +384,60 @@ Recipe for each transport session (B10–B11g):
 4. Run `task dto`. Put the `tools/openapi diff --base origin/dev` output in
    the PR body, list every contract change with its reason, and run the
    capability's E2E slice.
+
+What B10 settled for every B11 session (`api/system`, `api/places`, and
+`api/species` are the worked examples):
+
+- **Operation.** `httpx.Register(api, httpx.Operation{…}, handler)` with
+  the route's full path in `{param}` form, the swag `@Summary`,
+  `@Description`, `@Tags`, and `@Success` description, `Problems` from the
+  `@Failure` lines (status and description), and `Guards` copied in the
+  exact order the gin route ran them (group `Use` first, then the route's
+  own middleware). `Auth` in the guards documents `BearerAuth`. Add every
+  migrated route with its guards to `internal/api/operations_test.go`.
+- **Errors.** Return `httpx.Fail(ctx, problem.…)` for a chosen Problem; a
+  plain error is the about:blank 500 with the cause on the request log, as
+  `api.Internal(err)` was. The busy mapping and Retry-After are applied for
+  both. Huma's own validation failures are the about:blank 400.
+- **Principal.** `httpx.Principal`, `httpx.RequirePrincipal`, and
+  `httpx.OwnerScope` replace `currentUserFromContext`, `requireCurrentUser`,
+  and `ownerScopeID`; the auth middleware puts the user in the request
+  context.
+- **Types.** Move request and response types from `api/dto` into the
+  transport package (`types.go`), keeping their names. A type still named by
+  a swag annotation of an unmigrated handler stays in `api/dto`; the spec
+  merge accepts a schema both generators emit when it is the same Go type,
+  and Huma's rendering wins. Gin `binding` rules do not run under Huma:
+  translate each into a schema constraint (`required` on a string →
+  `minLength:"1"`, `min`/`max` → `minimum`/`maximum`, `oneof` → `enum`).
+  Every swag `enums` tag already carries a matching Huma `enum` tag (B11h
+  drops `enums`). A request field without `omitempty` is required under
+  Huma: add `required:"false"` where the handler accepts its absence. Query
+  and path parameters are input-struct fields with `query`/`path`,
+  `default`, `minimum`, and `maximum` tags mirroring the old parse helpers.
+- **Dependencies.** `Register(api huma.API, deps)` keeps its dependencies in
+  closures and touches none of them until a request arrives (the spec
+  export registers with zero deps). Add the package to
+  `api.RegisterOperations` and its deps to `api.Operations`, delete the
+  migrated controller interface methods and gin routes, and rewire
+  `server/app`.
+- **Tests.** Handler tests use `humatest.New(t, httpx.Config())` plus the
+  package's `Register`; principals go in through a Huma middleware calling
+  `httpx.WithPrincipal`.
+- **Contract diff.** `tools/openapi diff` groups changes: required flags,
+  closed objects, formats, documentation, and "other". Explain the groups in
+  the PR body and every "other" line individually. Expected "other" lines
+  are schema constraints the handler already enforced, `security` on routes
+  behind `Auth`, and the removal of the empty `requestBody` swag documented
+  for a GET. Required flags that now match what the Server always sends can
+  break Web test fixtures that build partial objects; complete the
+  fixtures.
+- **Deferred to their first consumer.** Session-cookie helpers (B11a) and a
+  shared pagination input (the first session that has two operations with
+  the same paging bounds) were not built in B10, which had no consumer.
+- **Atlas.** `huma-imports` and `gin-imports` confine the libraries; the
+  `gin-imports` exception list (`api/handler`, `api/assettimeline`) only
+  shrinks.
 
 ## Validation boundaries
 

@@ -9,7 +9,6 @@ import (
 	"server/internal/assets"
 	"server/internal/auth"
 	"server/internal/catalog/repo"
-	"server/internal/places"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -34,17 +33,6 @@ func applyAssetOwnershipScope(c *gin.Context, params assets.QueryAssetsParams) a
 }
 
 func applyMapPointOwnershipScope(c *gin.Context, params assets.QueryPhotoMapPointsParams) assets.QueryPhotoMapPointsParams {
-	user, ok := currentUserFromContext(c)
-	if !ok || auth.IsAdminRole(user.Role) {
-		return params
-	}
-
-	ownerID := int32(user.UserID)
-	params.OwnerID = &ownerID
-	return params
-}
-
-func applyLocationClusterOwnershipScope(c *gin.Context, params places.ListLocationClustersParams) places.ListLocationClustersParams {
 	user, ok := currentUserFromContext(c)
 	if !ok || auth.IsAdminRole(user.Role) {
 		return params

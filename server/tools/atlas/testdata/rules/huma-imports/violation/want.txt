@@ -1,0 +1,1 @@
+fx/capability imports fx/huma/adapter

@@ -1,0 +1,11 @@
+goModules:
+  - { dir: fx, path: fx, side: server }
+groups:
+  - { id: all, title: All, side: server, summary: Every fixture package., match: ['fx/**'] }
+rules:
+  - id: huma-imports
+    why: only the transport and the runtime register HTTP operations
+    forbid_imports:
+      from: [fx/**]
+      except: [fx/huma/**, fx/api/**, fx/app]
+      imports: [fx/huma, fx/huma/**]

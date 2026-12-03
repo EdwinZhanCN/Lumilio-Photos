@@ -20,7 +20,7 @@ type MusicTrackDTO struct {
 	Rating                  *int64             `json:"rating,omitempty"`
 	TrackID                 string             `json:"track_id" format:"uuid"`
 	OwnerID                 int32              `json:"owner_id"`
-	Designation             string             `json:"designation" enums:"music,other"`
+	Designation             string             `json:"designation" enums:"music,other" enum:"music,other"`
 	AlbumID                 *string            `json:"album_id,omitempty" format:"uuid"`
 	Title                   string             `json:"title"`
 	AlbumTitle              string             `json:"album_title"`
@@ -28,7 +28,7 @@ type MusicTrackDTO struct {
 	AlbumArtistName         string             `json:"album_artist_name"`
 	Genre                   string             `json:"genre"`
 	ReleaseDate             *string            `json:"release_date,omitempty"`
-	ReleasePrecision        string             `json:"release_precision" enums:"unknown,year,month,day"`
+	ReleasePrecision        string             `json:"release_precision" enums:"unknown,year,month,day" enum:"unknown,year,month,day"`
 	Edition                 string             `json:"edition"`
 	ReleaseIdentifier       string             `json:"release_identifier"`
 	DiscNumber              *int64             `json:"disc_number,omitempty"`
@@ -42,7 +42,7 @@ type MusicTrackDTO struct {
 	MimeType                string             `json:"mime_type"`
 	Duration                *float64           `json:"duration,omitempty"`
 	TakenAt                 *time.Time         `json:"taken_at,omitempty"`
-	LifecycleState          string             `json:"lifecycle_state" enums:"active,missing,trashed"`
+	LifecycleState          string             `json:"lifecycle_state" enums:"active,missing,trashed" enum:"active,missing,trashed"`
 	Liked                   bool               `json:"liked"`
 	Artists                 []MusicCreditDTO   `json:"artists,omitempty"`
 	Overrides               []MusicOverrideDTO `json:"overrides,omitempty"`
@@ -77,7 +77,7 @@ type MusicTrackPatchRequestDTO struct {
 }
 
 type MusicDesignationRequestDTO struct {
-	Designation string `json:"designation" enums:"music,other" binding:"required,oneof=music other"`
+	Designation string `json:"designation" enums:"music,other" enum:"music,other" binding:"required,oneof=music other"`
 	Revision    int64  `json:"revision"`
 }
 
@@ -87,7 +87,7 @@ type MusicAlbumDTO struct {
 	OwnerID           int32            `json:"owner_id"`
 	Title             string           `json:"title"`
 	ReleaseDate       *string          `json:"release_date,omitempty"`
-	ReleasePrecision  string           `json:"release_precision" enums:"unknown,year,month,day"`
+	ReleasePrecision  string           `json:"release_precision" enums:"unknown,year,month,day" enum:"unknown,year,month,day"`
 	Edition           string           `json:"edition"`
 	ReleaseIdentifier string           `json:"release_identifier"`
 	CoverAssetID      *string          `json:"cover_asset_id,omitempty" format:"uuid"`

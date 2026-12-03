@@ -17,8 +17,18 @@ const outsideId = "cccccccc-cccc-cccc-cccc-cccccccccccc";
 const capabilities: CapabilitiesResponse = {
   ml: {
     discovery_state: "healthy",
+    discovered_node_count: 1,
+    active_node_count: 1,
+    connecting_node_count: 0,
+    unavailable_node_count: 0,
+    pending_node_count: 0,
+    incompatible_node_count: 0,
     tasks: {
       semantic_image_embed: { enabled: true, available: true },
+      semantic_text_embed: { enabled: true, available: true },
+      bioclip_classify: { enabled: false, available: false },
+      ocr: { enabled: false, available: false },
+      face_recognition: { enabled: false, available: false },
     },
   },
   llm: { availability: "disabled", agent_enabled: false, configured: false },

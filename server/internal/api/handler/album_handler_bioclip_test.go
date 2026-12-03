@@ -22,6 +22,7 @@ import (
 	"server/internal/foundation/settings"
 	"server/internal/foundation/testutil"
 	"server/internal/lumen"
+	"server/internal/system"
 )
 
 type albumBioClipTestFixture struct {
@@ -257,3 +258,19 @@ func TestAlbumHandler_DeleteBioAlbumCleansOrphanedSpecies(t *testing.T) {
 	require.Equal(t, 1, f.speciesCount(t, sharedPhoto))
 	require.Equal(t, 1, f.speciesCount(t, unrelatedPhoto))
 }
+
+type stubSettingsService struct {
+	system.SettingsService
+	getEffectiveMLFn func(ctx context.Context) (settings.ML, error)
+}
+
+func (s stubSettingsService) GetEffectiveMLConfig(ctx context.Context) (settings.ML, error) {
+	return s.getEffectiveMLFn(ctx)
+}
+
+type stubLumenService struct {
+	lumen.Service
+	isTaskAvailFn func(string) bool
+}
+
+func (s stubLumenService) IsTaskAvailable(taskName string) bool { return s.isTaskAvailFn(taskName) }

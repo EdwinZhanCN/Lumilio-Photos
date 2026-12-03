@@ -33,6 +33,9 @@ const settingsResponse = {
     bioclip_enabled: false,
     ocr_enabled: false,
     face_enabled: false,
+    video_max_frames: 8,
+    video_long_threshold_seconds: 600,
+    video_scene_threshold: 0.3,
   },
   backup: { enabled: false, interval_hours: 24, keep_last: 14 },
   geocoding: {

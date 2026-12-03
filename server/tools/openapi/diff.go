@@ -55,8 +55,105 @@ func (r contractReport) write(out io.Writer) {
 		return
 	}
 	fmt.Fprintf(out, "  %d contract changes:\n", len(r.changes))
+	grouped := make(map[changeKind][]string)
 	for _, change := range r.changes {
-		fmt.Fprintf(out, "    %s\n", change)
+		kind := kindOf(change)
+		grouped[kind] = append(grouped[kind], change)
+	}
+	for _, kind := range changeKinds {
+		if len(grouped[kind]) == 0 {
+			continue
+		}
+		fmt.Fprintf(out, "  %s (%d):\n", kind, len(grouped[kind]))
+		for _, change := range grouped[kind] {
+			fmt.Fprintf(out, "    %s\n", change)
+		}
+	}
+}
+
+// changeKind groups the changes a PR body explains together.
+type changeKind string
+
+const (
+	changeRequired      changeKind = "required flags"
+	changeClosed        changeKind = "closed objects (additionalProperties)"
+	changeFormat        changeKind = "formats of fields whose type is unchanged"
+	changeDocumentation changeKind = "documentation (description, summary, examples)"
+	changeOther         changeKind = "other changes"
+)
+
+var changeKinds = []changeKind{changeOther, changeRequired, changeClosed, changeFormat, changeDocumentation}
+
+func kindOf(change string) changeKind {
+	pointer := strings.Fields(change)[1]
+	pointer = strings.TrimSuffix(pointer, ":")
+	segments := strings.Split(pointer, "/")
+	last := segments[len(segments)-1]
+	if len(segments) > 1 && isIndex(last) {
+		last = segments[len(segments)-2]
+	}
+	switch last {
+	case "required":
+		return changeRequired
+	case "additionalProperties":
+		return changeClosed
+	case "format":
+		return changeFormat
+	case "description", "summary", "example", "examples":
+		return changeDocumentation
+	default:
+		return changeOther
+	}
+}
+
+func isIndex(segment string) bool {
+	if segment == "" {
+		return false
+	}
+	for _, r := range segment {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+// canonicalForms rewrites the spellings that mean the same contract to one
+// form on both sides: swag writes `uniqueItems: false`, an `explode` that a
+// scalar parameter ignores, and a request body as `oneOf` an untyped object
+// and its schema; the order of a `required` list carries no meaning.
+func canonicalForms(value any) any {
+	switch typed := value.(type) {
+	case map[string]any:
+		for key, child := range typed {
+			typed[key] = canonicalForms(child)
+		}
+		if unique, ok := typed["uniqueItems"].(bool); ok && !unique {
+			delete(typed, "uniqueItems")
+		}
+		if _, isParameter := typed["in"].(string); isParameter {
+			if schema, ok := typed["schema"].(map[string]any); ok && schema["type"] != "array" && schema["type"] != "object" {
+				delete(typed, "explode")
+			}
+		}
+		if required, ok := typed["required"].([]any); ok {
+			sort.Slice(required, func(i, j int) bool { return fmt.Sprint(required[i]) < fmt.Sprint(required[j]) })
+		}
+		if oneOf, ok := typed["oneOf"].([]any); ok && len(typed) == 1 && len(oneOf) == 2 {
+			if object, ok := oneOf[0].(map[string]any); ok && len(object) == 1 && object["type"] == "object" {
+				if schema, ok := oneOf[1].(map[string]any); ok && schema["$ref"] != nil {
+					return map[string]any{"$ref": schema["$ref"]}
+				}
+			}
+		}
+		return typed
+	case []any:
+		for index, child := range typed {
+			typed[index] = canonicalForms(child)
+		}
+		return typed
+	default:
+		return value
 	}
 }
 
@@ -73,6 +170,7 @@ func diffContracts(baseData, headData []byte) (contractReport, error) {
 	var report contractReport
 	base, report.renamed = canonicalSchemaNames(base)
 	head, _ = canonicalSchemaNames(head)
+	base, head = canonicalForms(base), canonicalForms(head)
 	compareValues("", base, head, &report.changes)
 	sort.Strings(report.changes)
 	return report, nil

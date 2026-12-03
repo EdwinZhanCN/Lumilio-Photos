@@ -75,7 +75,7 @@
       "go:queue.assetMacroWorker.work": "ee151db46e97780a",
       "go:queue.continuationExecutor.JobSetStateIfRunningMany": "e4c9974c9dcaf914",
       "go:server/app.pipelineRuntime.analyze": "4d9d8ddb6b0ee596",
-      "go:server/app.run": "785c100328f5081b",
+      "go:server/app.run": "33c5d2edffc315c7",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa"
     },
     "bootstrap": {
@@ -158,7 +158,7 @@
       "ts:useLoginFlow": "237aa3a36d631275"
     },
     "system-context": {
-      "go:api.NewRouter": "37820c882a6249fa",
+      "go:api.NewRouter": "49759493b284d8a4",
       "go:api.RegisterSPA": "acbd734046d4f776",
       "go:bleveocr.Index": "86f49a74107230c4",
       "go:bleveocr.Writer": "f69667b775cd3fdb",
@@ -224,7 +224,9 @@
     "desktop-marker-parsing": [],
     "execution-governor": [],
     "execution-resources": [],
+    "gin-imports": [],
     "group-dependencies": [],
+    "huma-imports": [],
     "package-size": [],
     "private-path-construction": [],
     "private-path-spelling": [],
@@ -279,7 +281,7 @@
       "server/internal/work/processing": 13
     },
     "package-size": {
-      "server/internal/api/handler": 17768,
+      "server/internal/api/handler": 17072,
       "server/internal/storage": 14228
     }
   }

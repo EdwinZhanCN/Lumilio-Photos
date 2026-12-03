@@ -56,7 +56,7 @@ func NewAgentHandler(agentService core.AgentService, refStore ref.Store, librari
 type AgentChatRequest struct {
 	ThreadID string               `json:"thread_id,omitempty"`
 	Query    string               `json:"query" binding:"required"`
-	Mode     string               `json:"mode" binding:"required,oneof=free review organize analyze curate" enums:"free,review,organize,analyze,curate"`
+	Mode     string               `json:"mode" binding:"required,oneof=free review organize analyze curate" enums:"free,review,organize,analyze,curate" enum:"free,review,organize,analyze,curate"`
 	Context  []inject.ContextItem `json:"context,omitempty"`
 	Mentions []inject.MentionItem `json:"mentions,omitempty"`
 }
@@ -69,7 +69,7 @@ type AgentCancelRequest struct {
 type AgentCancelResponse struct {
 	ThreadID string `json:"thread_id"`
 	RunID    string `json:"run_id"`
-	Status   string `json:"status" enums:"cancel_requested,cancelled,completed,failed"`
+	Status   string `json:"status" enums:"cancel_requested,cancelled,completed,failed" enum:"cancel_requested,cancelled,completed,failed"`
 }
 
 // AgentEffectStatusResponse lets the UI reconcile a confirmation after an SSE
@@ -77,7 +77,7 @@ type AgentCancelResponse struct {
 // window and is scoped to the authenticated user and exact thread.
 type AgentEffectStatusResponse struct {
 	EffectID string              `json:"effect_id"`
-	Status   string              `json:"status" enums:"pending,committed,rejected,cancelled,failed"`
+	Status   string              `json:"status" enums:"pending,committed,rejected,cancelled,failed" enum:"pending,committed,rejected,cancelled,failed"`
 	Receipt  *core.EffectReceipt `json:"receipt,omitempty"`
 }
 

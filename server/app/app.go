@@ -20,10 +20,10 @@ import (
 	"server/internal/agent/ref"
 	"server/internal/agent/tools"
 	"server/internal/api"
-	"server/internal/api/dto"
 	"server/internal/api/handler"
 	"server/internal/api/httporigin"
 	"server/internal/api/servertransport"
+	systemapi "server/internal/api/system"
 	"server/internal/assets"
 	"server/internal/auth"
 	"server/internal/catalog"
@@ -852,19 +852,16 @@ func run(
 	assetController.SetLocationResolver(assetLocationResolver)
 	assetController.StartCleanupTasks(ctx)
 	authController := handler.NewAuthHandler(authService, authRateLimiter, appConfig.Auth.RefreshTokenTTL, originPolicy)
-	setupController := handler.NewSetupHandler(system.NewSetupService(bootstrapService, repoManager, appConfig.StorageConfig.Path), controls.RepositoryManagerReady != nil)
 	albumController := handler.NewAlbumHandler(&albumService, queries, database.Writer, settingsService, lumenService)
 	musicController := handler.NewMusicHandler(musicService)
 	peopleController := handler.NewPeopleHandler(assetService, faceService, authService, repoManager, repositoryFiles)
-	locationController := handler.NewLocationHandler(locationService)
-	speciesController := handler.NewSpeciesHandler(speciesReferenceService)
 	userController := handler.NewUserHandler(userService, securityLogger)
 	queueController := handler.NewQueueHandler(queueDatabase.Reader, database.Reader)
 	queueController.SetRetryWriter(database.Writer)
 	statsController := handler.NewStatsHandler(queries)
 	agentController := handler.NewAgentHandler(agentService, refStore, authorizedLibraries, agentPins, assetService)
-	capabilitiesController := handler.NewCapabilitiesHandler(settingsService, lumenService)
-	settingsController := handler.NewSettingsHandler(settingsService, backupService, dto.NewRuntimeInfoDTO(appConfig))
+	settingsController := handler.NewSettingsHandler(backupService)
+	runtimeInfo := systemapi.NewRuntimeInfo(appConfig)
 	classifierController := handler.NewClassifierHandler(classifierService)
 	// Initialize Cloud Sync service and handler
 	cloudSyncService := cloud.NewCloudSyncService(queries, sourceMaterializer, stagingManager, repoManager, appConfig.Auth.SecretKeyFile, appConfig.StorageConfig.CloudDir(), appLogger.Named("cloud_sync"))
@@ -895,15 +892,11 @@ func run(
 	router := api.NewRouter(
 		assetController,
 		authController,
-		setupController,
 		albumController,
 		peopleController,
-		locationController,
-		speciesController,
 		queueController,
 		statsController,
 		agentController,
-		capabilitiesController,
 		settingsController,
 		classifierController,
 		userController,
@@ -918,6 +911,17 @@ func run(
 		handler.RequireAppInitialized(bootstrapService),
 		originPolicy,
 		appLogger.Named("http"),
+		api.Operations{
+			System: systemapi.Deps{
+				Settings:    settingsService,
+				Setup:       system.NewSetupService(bootstrapService, repoManager, appConfig.StorageConfig.Path),
+				Lumen:       lumenService,
+				NativeHost:  controls.RepositoryManagerReady != nil,
+				RuntimeInfo: runtimeInfo,
+			},
+			Places:  locationService,
+			Species: speciesReferenceService,
+		},
 		musicController,
 	)
 
@@ -937,9 +941,9 @@ func run(
 	if err != nil {
 		return fmt.Errorf("start server transport: %w", err)
 	}
-	settingsController.SetCertificateInfoProvider(func() dto.CertificateRuntimeInfo {
+	runtimeInfo.SetCertificateProvider(func() systemapi.CertificateRuntimeInfo {
 		status := transport.CertificateStatus()
-		return dto.CertificateRuntimeInfo{
+		return systemapi.CertificateRuntimeInfo{
 			Hostname:      status.Hostname,
 			Status:        status.Status,
 			ExpiresAt:     status.ExpiresAt,

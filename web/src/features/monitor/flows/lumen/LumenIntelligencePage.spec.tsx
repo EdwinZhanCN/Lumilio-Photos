@@ -29,10 +29,19 @@ function stats(indexed: number, total: number): Stats {
   };
 }
 
-const runtime = (nodes: Runtime["nodes"]): Runtime => ({
+const runtime = (nodes: Omit<Runtime["nodes"][number], "endpoint" | "sources">[]): Runtime => ({
   captured_at: "2026-11-30T12:00:00Z",
   discovery_state: "healthy",
-  nodes,
+  backends: [],
+  counts: {
+    discovered: nodes.length,
+    active: nodes.length,
+    connecting: 0,
+    unavailable: 0,
+    pending: 0,
+    incompatible: 0,
+  },
+  nodes: nodes.map((node) => ({ endpoint: `${node.id}:5866`, sources: ["mdns"], ...node })),
 });
 
 function serve(indexing: Stats, lumen: Runtime) {

@@ -1,0 +1,11 @@
+goModules:
+  - { dir: fx, path: fx, side: server }
+groups:
+  - { id: all, title: All, side: server, summary: Every fixture package., match: ['fx/**'] }
+rules:
+  - id: gin-imports
+    why: only the transport root, its shared layer, and the runtime know the HTTP engine
+    forbid_imports:
+      from: [fx/**]
+      except: [fx/gin/**, fx/api, fx/api/httpx, fx/app]
+      imports: [fx/gin, fx/gin/**]

@@ -42,7 +42,7 @@ func ToBackupListDTO(entries []system.BackupEntry) BackupListDTO {
 type RestoreOperationDTO struct {
 	ID           string             `json:"id" example:"d62cbbf3-f564-458b-86ca-0f6d10fcd8d4"`
 	BackupName   string             `json:"backup_name" example:"20260711T020000.000000Z-library.sqlite3"`
-	Status       string             `json:"status" enums:"staged,restart_requested,installing,verifying,completed,rolling_back,rolled_back,failed"`
+	Status       string             `json:"status" enums:"staged,restart_requested,installing,verifying,completed,rolling_back,rolled_back,failed" enum:"staged,restart_requested,installing,verifying,completed,rolling_back,rolled_back,failed"`
 	Problem      *problem.Reference `json:"problem,omitempty"`
 	RestorePoint string             `json:"restore_point,omitempty"`
 	RequestedAt  time.Time          `json:"requested_at"`

@@ -9,6 +9,7 @@ import (
 	"server/internal/api"
 	"server/internal/api/dto"
 	"server/internal/api/httporigin"
+	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/auth"
 
@@ -414,4 +415,5 @@ func (h *AuthHandler) setUserContext(c *gin.Context, user *auth.UserResponse) {
 	c.Set("username", user.Username)
 	c.Set("user_role", user.Role)
 	c.Set("user_permissions", user.Permissions)
+	c.Request = c.Request.WithContext(httpx.WithPrincipal(c.Request.Context(), user))
 }

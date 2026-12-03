@@ -81,7 +81,9 @@ export function stateLabel(t: TFunction, state?: string): string {
  * compatibility verdict worth showing, and an unreachable or incompatible node
  * must never present its advertised tasks as available.
  */
-export function nodeVerdict(node: LumenNodeRuntime): NodeVerdict {
+export function nodeVerdict(
+  node: Pick<LumenNodeRuntime, "transport" | "compatibility">,
+): NodeVerdict {
   if (node.transport === "unavailable") return "unavailable";
   if (node.transport !== "ready") return "connecting";
   if (node.compatibility === "incompatible") return "incompatible";

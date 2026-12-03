@@ -30,12 +30,6 @@ docs:
   - web/ARCHITECTURE.md
   - .agents/skills/*/SKILL.md
 
-# Real routes deliberately left out of OpenAPI (inline infrastructure probes).
-undocumentedRoutes:
-  - /api/v1/health
-  - /api/v1/health/live
-  - /api/v1/health/ready
-
 # Developer tooling and generated code are not part of the product map.
 exclude:
   - server/tools/**
@@ -734,6 +728,27 @@ rules:
       imports: [gopkg.in/yaml.v2, gopkg.in/yaml.v3, github.com/goccy/go-yaml]
 
   # ------------------------------------------------------ size
+  # ------------------------------------------------------ HTTP transport
+  # Huma (server-structure plan, B10): operations are registered only by the
+  # transport; the HTTP engine (gin and Huma's gin adapter) is known only to
+  # the api root package, api/httpx, and server/app, so moving to Huma's
+  # standard-library adapter changes those three places.
+  - id: huma-imports
+    why: only the transport registers HTTP operations; capabilities stay unaware of HTTP
+    forbid_imports:
+      from: [server/**, desktop/**]
+      except: [server/internal/api/**, server/app]
+      imports: [github.com/danielgtaylor/huma/v2, github.com/danielgtaylor/huma/v2/**]
+
+  - id: gin-imports
+    why: transport packages import Huma only, so the HTTP engine can change in three places
+    forbid_imports:
+      from: [server/**, desktop/**]
+      # The gin handlers and the asset timeline parser leave with their
+      # B11 sessions; this list only shrinks.
+      except: [server/internal/api, server/internal/api/httpx, server/app, server/internal/api/handler, server/internal/api/assettimeline]
+      imports: [github.com/gin-gonic/gin, github.com/gin-gonic/gin/**, github.com/danielgtaylor/huma/v2/adapters/**]
+
   - id: package-size
     why: a package stays small enough to read and review whole; packages over the default only shrink
     budgets: { default: 5000 }

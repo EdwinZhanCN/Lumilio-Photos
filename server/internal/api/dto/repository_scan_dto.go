@@ -50,13 +50,13 @@ type StorageAssessmentRequestDTO struct {
 // vocabulary does.
 type StorageAssessmentDTO struct {
 	Token               string `json:"token" example:"v1.0123456789abcdef"`
-	Intent              string `json:"intent" enums:"create_repository,setup_primary,open_repository" example:"create_repository"`
+	Intent              string `json:"intent" enums:"create_repository,setup_primary,open_repository" enum:"create_repository,setup_primary,open_repository" example:"create_repository"`
 	StorageLocationID   string `json:"storage_location_id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	StorageLocationKind string `json:"storage_location_kind" enums:"default,external" example:"external"`
+	StorageLocationKind string `json:"storage_location_kind" enums:"default,external" enum:"default,external" example:"external"`
 	DirectoryName       string `json:"directory_name" example:"family-photos"`
 	// Support is supported, unsupported, or unknown; Problem names the typed
 	// refusal when Support is not supported or the target needs materialization.
-	Support string `json:"support" enums:"supported,unsupported,unknown" example:"supported"`
+	Support string `json:"support" enums:"supported,unsupported,unknown" enum:"supported,unsupported,unknown" example:"supported"`
 	Problem string `json:"problem,omitempty" example:"storage/unsupported-filesystem"`
 	// Risks are the acknowledgements the create command will require.
 	Risks []string `json:"risks" example:"removable_storage,non_default_location"`
@@ -66,7 +66,7 @@ type StorageAssessmentDTO struct {
 	// ExistingRepositoryID is the identity of a valid .lumiliorepo already at the target, if any.
 	ExistingRepositoryID string `json:"existing_repository_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
 	// MarkerState is the typed reading of the target's Repository marker.
-	MarkerState string `json:"marker_state" enums:"valid,absent,permission_denied,unknown,corrupt,unsupported_version" example:"absent"`
+	MarkerState string `json:"marker_state" enums:"valid,absent,permission_denied,unknown,corrupt,unsupported_version" enum:"valid,absent,permission_denied,unknown,corrupt,unsupported_version" example:"absent"`
 }
 
 type RepositoryDTO struct {
@@ -97,8 +97,8 @@ type RenameRepositoryRequestDTO struct {
 type LifecycleReceiptDTO struct {
 	OperationID string `json:"operation_id" example:"550e8400-e29b-41d4-a716-446655440000"`
 	RequestID   string `json:"request_id" example:"3f0c2d2e-8d6d-4e4e-9b3a-8d2c7b1d9f10"`
-	Kind        string `json:"kind" example:"rename_repository" enums:"rename_repository,detach_repository"`
-	Status      string `json:"status" example:"completed" enums:"completed"`
+	Kind        string `json:"kind" example:"rename_repository" enums:"rename_repository,detach_repository" enum:"rename_repository,detach_repository"`
+	Status      string `json:"status" example:"completed" enums:"completed" enum:"completed"`
 	Replayed    bool   `json:"replayed" example:"false"`
 }
 
@@ -117,7 +117,7 @@ type DetachRepositoryResponseDTO struct {
 
 // RepositoryActionBlockDTO explains one withheld row action with stable codes.
 type RepositoryActionBlockDTO struct {
-	Action       string   `json:"action" example:"rename" enums:"verify,rename,detach,reconnect"`
+	Action       string   `json:"action" example:"rename" enums:"verify,rename,detach,reconnect" enum:"verify,rename,detach,reconnect"`
 	Blockers     []string `json:"blockers" example:"primary_protected"`
 	Alternatives []string `json:"alternatives,omitempty" example:"default_configuration"`
 }
@@ -203,8 +203,8 @@ type StorageDiagnosticDTO struct {
 	TargetType                 string     `json:"target_type"`
 	TargetID                   string     `json:"target_id"`
 	ParentTargetID             string     `json:"parent_target_id,omitempty"`
-	Kind                       string     `json:"kind,omitempty" example:"default" enums:"default,external"`
-	Role                       string     `json:"role,omitempty" example:"primary" enums:"primary,regular"`
+	Kind                       string     `json:"kind,omitempty" example:"default" enums:"default,external" enum:"default,external"`
+	Role                       string     `json:"role,omitempty" example:"primary" enums:"primary,regular" enum:"primary,regular"`
 	Name                       string     `json:"name"`
 	Path                       string     `json:"path"`
 	CanonicalPath              string     `json:"canonical_path"`
@@ -289,7 +289,7 @@ type RepositoryScanQueuedDTO struct {
 	OperationID  string `json:"operation_id" example:"550e8400-e29b-41d4-a716-446655440000"`
 	RepositoryID string `json:"repository_id" example:"550e8400-e29b-41d4-a716-446655440000"`
 	// Mode is the scan trigger: manual, periodic, watcher, startup, or settle.
-	Mode      string `json:"mode" example:"manual" enums:"manual,periodic,watcher,startup,settle"`
+	Mode      string `json:"mode" example:"manual" enums:"manual,periodic,watcher,startup,settle" enum:"manual,periodic,watcher,startup,settle"`
 	Status    string `json:"status" example:"queued"`
 	Inserted  bool   `json:"inserted" example:"true"`
 	Coalesced bool   `json:"coalesced" example:"false"`
@@ -303,11 +303,11 @@ type RepositoryScanRunDTO struct {
 	OperationID  string `json:"operation_id" example:"550e8400-e29b-41d4-a716-446655440000"`
 	RepositoryID string `json:"repository_id" example:"550e8400-e29b-41d4-a716-446655440000"`
 	// Mode is the scan trigger: manual, periodic, watcher, startup, or settle.
-	Mode        string  `json:"mode" example:"manual" enums:"manual,periodic,watcher,startup,settle"`
+	Mode        string  `json:"mode" example:"manual" enums:"manual,periodic,watcher,startup,settle" enum:"manual,periodic,watcher,startup,settle"`
 	RequestedBy *string `json:"requested_by,omitempty" example:"edwin"`
 	// ScopePath is the scanned subtree; empty means the whole repository.
 	ScopePath             string             `json:"scope_path" example:""`
-	Status                string             `json:"status" example:"completed" enums:"queued,walking,sweeping,completed,offline,failed,cancelled"`
+	Status                string             `json:"status" example:"completed" enums:"queued,walking,sweeping,completed,offline,failed,cancelled" enum:"queued,walking,sweeping,completed,offline,failed,cancelled"`
 	CreatedAt             time.Time          `json:"created_at"`
 	StartedAt             *time.Time         `json:"started_at,omitempty"`
 	FinishedAt            *time.Time         `json:"finished_at,omitempty"`

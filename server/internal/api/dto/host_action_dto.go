@@ -36,7 +36,7 @@ type ResolveHostActionRequestDTO struct {
 // native task, with the same action, blocker, and alternative vocabulary as
 // the storage/action-unavailable Problem of the HTTP command.
 type HostActionRefusalDTO struct {
-	Action       string   `json:"action" example:"reconnect" enums:"verify,rename,detach,reconnect"`
+	Action       string   `json:"action" example:"reconnect" enums:"verify,rename,detach,reconnect" enum:"verify,rename,detach,reconnect"`
 	Blockers     []string `json:"blockers,omitempty" example:"primary_protected"`
 	Alternatives []string `json:"alternatives,omitempty" example:"default_configuration"`
 }
@@ -45,7 +45,7 @@ type HostActionRefusalDTO struct {
 // with its legal resolutions, or a `storage_risk` review whose risk_warnings
 // are the stable risk codes of the shared storage assessment.
 type HostActionConflictDTO struct {
-	Type               string   `json:"type" example:"repository_identity" enums:"repository_identity,storage_location_identity,storage_risk"`
+	Type               string   `json:"type" example:"repository_identity" enums:"repository_identity,storage_location_identity,storage_risk" enum:"repository_identity,storage_location_identity,storage_risk"`
 	RepositoryID       string   `json:"repository_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
 	StorageLocationID  string   `json:"storage_location_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
 	AllowedResolutions []string `json:"allowed_resolutions,omitempty" example:"add_separate"`
@@ -72,7 +72,7 @@ type HostActionDTO struct {
 	StorageLocationID string               `json:"storage_location_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
 	RepositoryID      string               `json:"repository_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
 	ExpectedVersion   uint64               `json:"expected_version,omitempty"`
-	Status            string               `json:"status" example:"pending" enums:"pending,running,needs_decision,succeeded,failed,cancelled,expired"`
+	Status            string               `json:"status" example:"pending" enums:"pending,running,needs_decision,succeeded,failed,cancelled,expired" enum:"pending,running,needs_decision,succeeded,failed,cancelled,expired"`
 	Result            *HostActionResultDTO `json:"result,omitempty"`
 	// Problem names why a failed or expired task ended: the typed storage
 	// Problem of the refusal when the cause has one, else the generic
