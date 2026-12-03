@@ -11,6 +11,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
+	"server/internal/storage/hostfs"
 
 	"github.com/google/uuid"
 )
@@ -275,7 +276,7 @@ func (c *repositoryControl) requireHostOwnerID(ctx context.Context) (*int32, err
 }
 
 func storageLocationInfo(storageLocation repo.StorageLocation, impact storage.StorageLocationRemovalImpact) StorageLocationInfo {
-	pathInfo := storage.InspectStoragePath(storageLocation.Path)
+	pathInfo := hostfs.InspectPath(storageLocation.Path)
 	return StorageLocationInfo{
 		ID: storageLocation.StorageLocationID.String(), Name: storageLocation.Name, Path: storageLocation.Path, Kind: string(storageLocation.Kind), Status: string(storageLocation.Status),
 		RepositoryCount: impact.RepositoryCount, ActiveOperationCount: impact.ActiveOperationCount,

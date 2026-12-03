@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"server/internal/storage/hostfs"
 	"server/internal/storage/layout"
 )
 
@@ -123,5 +124,5 @@ func (dm *defaultDirectoryManager) checkDirectoryPermissions(path string) error 
 		return fmt.Errorf("cannot close directory: %w", err)
 	}
 
-	return requireDirectoryWritable(path)
+	return hostfs.RequireWritable(path)
 }

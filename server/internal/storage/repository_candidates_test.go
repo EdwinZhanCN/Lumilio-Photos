@@ -6,12 +6,12 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strings"
 	"testing"
 	"time"
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/hostfs"
 	"server/internal/storage/repocfg"
 )
 
@@ -323,22 +323,8 @@ func TestRepositoryCandidateWithPlaceholdersIsRefusedBeforeAnyConsent(t *testing
 		{RequestID: "placeholder-unreviewed", Actor: "web:admin"},
 		{RequestID: "placeholder-acknowledged", Actor: "web:admin", AssessmentToken: review.Token, AcknowledgedRisks: RiskCodes(review.Risks)},
 	} {
-		if _, err := manager.OpenDefaultRepositoryCandidate(ctx, "placeholder", nil, request); !errors.Is(err, ErrUnavailableCloudPlaceholder) {
-			t.Fatalf("%s: placeholder open error = %v, want ErrUnavailableCloudPlaceholder", request.RequestID, err)
+		if _, err := manager.OpenDefaultRepositoryCandidate(ctx, "placeholder", nil, request); !errors.Is(err, hostfs.ErrUnavailableCloudPlaceholder) {
+			t.Fatalf("%s: placeholder open error = %v, want hostfs.ErrUnavailableCloudPlaceholder", request.RequestID, err)
 		}
-	}
-}
-
-func TestMountInfoContainsPathDecodesEscapedNames(t *testing.T) {
-	if runtime.GOOS != "linux" {
-		t.Skip("Linux mount-info paths are only meaningful on Linux")
-	}
-	mountInfo := "36 25 0:32 / /data/archive\\040disk rw,relatime - ext4 /dev/sda rw\n"
-	matched, err := mountInfoContainsPath(strings.NewReader(mountInfo), "/data/archive disk")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !matched {
-		t.Fatal("escaped Linux mount point was not matched")
 	}
 }

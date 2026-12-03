@@ -13,6 +13,7 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/hostfs"
 
 	"github.com/google/uuid"
 )
@@ -485,8 +486,8 @@ func TestReconnectFollowsATreeMovedWhileItsRuntimeLockIsHeld(t *testing.T) {
 		t.Fatalf("ownership keys after reconnect: old=%t new=%t", oldHeld, newHeld)
 	}
 	// Another process cannot take the reconnected tree.
-	if _, err := (OSRepositoryLockProvider{}).Acquire(cancelledContext(), filepath.Join(reconnected.Path, ".lumiliorepo.lock"), true); !errors.Is(err, ErrRepositoryLockUnavailable) {
-		t.Fatalf("second holder on the reconnected tree = %v, want ErrRepositoryLockUnavailable", err)
+	if _, err := (OSRepositoryLockProvider{}).Acquire(cancelledContext(), filepath.Join(reconnected.Path, ".lumiliorepo.lock"), true); !errors.Is(err, hostfs.ErrLockUnavailable) {
+		t.Fatalf("second holder on the reconnected tree = %v, want hostfs.ErrLockUnavailable", err)
 	}
 
 	// The same for a whole Location: root and child locks move together.

@@ -1,6 +1,6 @@
 //go:build linux
 
-package storage
+package hostfs
 
 import (
 	"errors"
@@ -18,7 +18,7 @@ import (
 // different mount (the parent of a Docker child mount, for example) would
 // misattribute free space to the wrong storage.
 func TestLinuxMountPathResolvesToTheSampledFilesystem(t *testing.T) {
-	info := InspectStoragePath(t.TempDir())
+	info := InspectPath(t.TempDir())
 	if info.MountPath == "" {
 		t.Fatalf("mount path was not sampled: %#v", info)
 	}
@@ -29,11 +29,11 @@ func TestLinuxMountPathResolvesToTheSampledFilesystem(t *testing.T) {
 	if err != nil || !stat.IsDir() {
 		t.Fatalf("mount path %q is not an existing directory: %v", info.MountPath, err)
 	}
-	_, _, filesystem, err := inspectVolume(info.MountPath)
+	_, _, filesystem, err := StatVolume(info.MountPath)
 	if err != nil {
 		t.Fatalf("mount path %q could not be sampled: %v", info.MountPath, err)
 	}
-	if key := capacityGroupKeyForPath(info.MountPath, filesystem); key != info.CapacityGroupKey {
+	if key := CapacityGroupKeyForPath(info.MountPath, filesystem); key != info.CapacityGroupKey {
 		t.Fatalf("mount path %q resolves to %q, want the sampled key %q", info.MountPath, key, info.CapacityGroupKey)
 	}
 }
@@ -55,7 +55,7 @@ func TestLinuxStatfsFilesystemIDRejectsZeroIdentity(t *testing.T) {
 }
 
 func TestLinuxCapacityGroupKeyUsesStatfsIdentity(t *testing.T) {
-	info := InspectStoragePath(t.TempDir())
+	info := InspectPath(t.TempDir())
 	if !info.CapacityKnown {
 		t.Fatalf("temporary directory capacity was not sampled: %#v", info)
 	}
@@ -67,11 +67,11 @@ func TestLinuxCapacityGroupKeyUsesStatfsIdentity(t *testing.T) {
 	}
 }
 
-// TestInspectStoragePathProvesSharedCapacityGroupAcrossBindMount is the native
+// TestInspectPathProvesSharedCapacityGroupAcrossBindMount is the native
 // bind-mount proof: paths on one superblock must share a statfs-derived group
 // key and project as one capacity pool even when Linux reports distinct mount
 // IDs for each bind target.
-func TestInspectStoragePathProvesSharedCapacityGroupAcrossBindMount(t *testing.T) {
+func TestInspectPathProvesSharedCapacityGroupAcrossBindMount(t *testing.T) {
 	root := t.TempDir()
 	source := filepath.Join(root, "source")
 	mountPoint := filepath.Join(root, "bind-mount")
@@ -97,8 +97,8 @@ func TestInspectStoragePathProvesSharedCapacityGroupAcrossBindMount(t *testing.T
 		}
 	})
 
-	sourceInfo := InspectStoragePath(source)
-	mountInfo := InspectStoragePath(mountPoint)
+	sourceInfo := InspectPath(source)
+	mountInfo := InspectPath(mountPoint)
 	if !sourceInfo.CapacityKnown || !mountInfo.CapacityKnown {
 		t.Fatalf("bind-mounted paths did not sample capacity: %#v %#v", sourceInfo, mountInfo)
 	}
@@ -115,7 +115,7 @@ func TestInspectStoragePathProvesSharedCapacityGroupAcrossBindMount(t *testing.T
 		t.Fatalf("bind mount reported different capacity groups: source %q mount %q",
 			sourceInfo.CapacityGroupKey, mountInfo.CapacityGroupKey)
 	}
-	for _, info := range []StoragePathInfo{sourceInfo, mountInfo} {
+	for _, info := range []PathInfo{sourceInfo, mountInfo} {
 		if info.CapacityGroupKey == info.MountID {
 			t.Fatalf("capacity group key reused MountID %q", info.MountID)
 		}
@@ -134,7 +134,7 @@ func TestInspectStoragePathProvesSharedCapacityGroupAcrossBindMount(t *testing.T
 			sourceInfo.MountID)
 	}
 
-	groups := GroupCapacityByBackingStorage([]StoragePathInfo{sourceInfo, mountInfo})
+	groups := GroupCapacityByBackingStorage([]PathInfo{sourceInfo, mountInfo})
 	if len(groups) != 1 {
 		t.Fatalf("bind-mounted paths projected into %d groups: %#v", len(groups), groups)
 	}

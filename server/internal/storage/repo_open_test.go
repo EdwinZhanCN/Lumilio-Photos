@@ -10,6 +10,7 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/hostfs"
 	"server/internal/storage/layout"
 	"server/internal/storage/repocfg"
 )
@@ -38,8 +39,8 @@ func TestOpenRepositoryRejectsUnavailableCloudPlaceholderBeforeCatalogMutation(t
 		t.Fatal(err)
 	}
 	if _, err := manager.OpenRepository(ctx, repositoryPath, nil, dbtypes.RepoRoleRegular,
-		LifecycleRequest{RequestID: "open-placeholder", Actor: "test"}); !errors.Is(err, ErrUnavailableCloudPlaceholder) {
-		t.Fatalf("open placeholder Repository error = %v, want ErrUnavailableCloudPlaceholder", err)
+		LifecycleRequest{RequestID: "open-placeholder", Actor: "test"}); !errors.Is(err, hostfs.ErrUnavailableCloudPlaceholder) {
+		t.Fatalf("open placeholder Repository error = %v, want hostfs.ErrUnavailableCloudPlaceholder", err)
 	}
 	if _, err := manager.GetRepository(created.Repository.RepoID.String()); err == nil {
 		t.Fatal("placeholder Repository was registered")

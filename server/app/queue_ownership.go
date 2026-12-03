@@ -10,7 +10,7 @@ import (
 
 	"server/internal/catalog"
 	"server/internal/ingest/queue"
-	"server/internal/storage"
+	"server/internal/storage/hostfs"
 )
 
 // queueOwnershipWait bounds the wait for the QueueDB ownership lock. A
@@ -28,11 +28,11 @@ func claimQueueOwnership(ctx context.Context, queueDatabase *catalog.QueueDB, lo
 	claimCtx, cancel := context.WithTimeout(ctx, queueOwnershipWait)
 	defer cancel()
 	lockPath := queueDatabase.Path + ".lock"
-	release, err = storage.OSRepositoryLockProvider{}.Acquire(claimCtx, lockPath, true)
+	release, err = hostfs.AcquireLock(claimCtx, lockPath, true)
 	switch {
 	case err == nil:
 		return release, true, nil
-	case errors.Is(err, storage.ErrRepositoryLockUnsupported):
+	case errors.Is(err, hostfs.ErrLockUnsupported):
 		logger.Warn("SQLite queue ownership cannot be proved on this filesystem; jobs a forced stop left running wait for River's rescue",
 			zap.String("lock_path", lockPath), zap.Error(err))
 		return func() {}, false, nil

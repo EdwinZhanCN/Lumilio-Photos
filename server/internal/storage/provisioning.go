@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"server/config"
+	"server/internal/foundation/fsprivacy"
 )
 
 // EnsureRootLayout creates the explicitly separate private cloud/backup
@@ -40,7 +41,7 @@ func EnsureRootLayout(cfg config.StorageConfig) error {
 		}
 		// MkdirAll's mode is advisory on Windows and subject to umask on Unix, so
 		// the policy is applied explicitly rather than trusted from creation.
-		if err := applyDirectoryMode(d.path, d.mode); err != nil {
+		if err := fsprivacy.ApplyDirectoryMode(d.path, d.mode); err != nil {
 			return fmt.Errorf("protect storage layout dir %s: %w", d.path, err)
 		}
 	}

@@ -14,6 +14,8 @@ import (
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/foundation/fsprivacy"
+	"server/internal/storage/hostfs"
 	"server/internal/storage/marker"
 	"server/internal/storage/repocfg"
 	"server/internal/storage/rootcfg"
@@ -87,7 +89,7 @@ func (rm *DefaultRepositoryManager) EnsureDefaultStorageLocation(ctx context.Con
 		}
 	} else if err := os.MkdirAll(cleanPath, 0o755); err != nil {
 		return nil, fmt.Errorf("create default storage location: %w", err)
-	} else if err := applyDirectoryMode(cleanPath, 0o755); err != nil {
+	} else if err := fsprivacy.ApplyDirectoryMode(cleanPath, 0o755); err != nil {
 		return nil, fmt.Errorf("protect default storage location: %w", err)
 	}
 	if err := rm.claimRuntimeStoragePath(ctx, "storage_location", cleanPath); err != nil {
@@ -860,14 +862,14 @@ func (rm *DefaultRepositoryManager) reconnectStorageLocation(ctx context.Context
 	storageLocation, err := queries.UpsertStorageLocation(ctx, repo.UpsertStorageLocationParams{
 		StorageLocationID: storageLocationID, Name: config.Name, Path: cleanPath,
 		Kind: registered.Kind, Status: dbtypes.StorageLocationStatusActive,
-		MountFingerprint: InspectStoragePath(cleanPath).MountFingerprint,
+		MountFingerprint: hostfs.InspectPath(cleanPath).MountFingerprint,
 		CreatedAt:        registered.CreatedAt, UpdatedAt: now,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("relocate Storage Location row: %w", err)
 	}
 	storageLocation, err = queries.UpdateStorageLocationMountFingerprint(ctx, repo.UpdateStorageLocationMountFingerprintParams{
-		StorageLocationID: storageLocationID, MountFingerprint: InspectStoragePath(cleanPath).MountFingerprint, UpdatedAt: now,
+		StorageLocationID: storageLocationID, MountFingerprint: hostfs.InspectPath(cleanPath).MountFingerprint, UpdatedAt: now,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("record relocated Storage Location mount fingerprint: %w", err)
@@ -959,7 +961,7 @@ func (rm *DefaultRepositoryManager) registerStorageLocation(
 		Path:              path,
 		Kind:              kind,
 		Status:            dbtypes.StorageLocationStatusActive,
-		MountFingerprint:  InspectStoragePath(path).MountFingerprint,
+		MountFingerprint:  hostfs.InspectPath(path).MountFingerprint,
 		CreatedAt:         dbtypes.NewTimestamp(createdAt),
 		UpdatedAt:         dbtypes.NewTimestamp(now),
 	})

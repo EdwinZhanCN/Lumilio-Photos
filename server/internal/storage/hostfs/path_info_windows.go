@@ -1,6 +1,6 @@
 //go:build windows
 
-package storage
+package hostfs
 
 import (
 	"fmt"
@@ -9,7 +9,9 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-func inspectVolume(path string) (uint64, uint64, string, error) {
+// StatVolume returns the total and available bytes and the filesystem type of
+// the volume that contains path.
+func StatVolume(path string) (uint64, uint64, string, error) {
 	directory, err := windows.UTF16PtrFromString(path)
 	if err != nil {
 		return 0, 0, "", err
@@ -33,10 +35,11 @@ func inspectVolume(path string) (uint64, uint64, string, error) {
 	return total, available, windows.UTF16ToString(filesystemBuffer), nil
 }
 
-func inspectPathPlatform(path string) pathPlatformInfo {
+// InspectPlatform returns the mount and identity facts of path.
+func InspectPlatform(path string) PlatformInfo {
 	// MountFingerprint inputs stay unchanged: the drive letter is the existing
 	// change-detection fact, and the capacity group key is a separate proof.
-	result := pathPlatformInfo{Device: filepath.VolumeName(path), MountSource: filepath.VolumeName(path)}
+	result := PlatformInfo{Device: filepath.VolumeName(path), MountSource: filepath.VolumeName(path)}
 	// GetVolumePathName resolves the volume that contains path to its mount
 	// point: `C:\` for a drive letter, or the folder when a volume is mounted
 	// into an NTFS directory.
@@ -54,12 +57,12 @@ func inspectPathPlatform(path string) pathPlatformInfo {
 	return result
 }
 
-// capacityGroupKeyForPath proves shared backing capacity from the containing
+// CapacityGroupKeyForPath proves shared backing capacity from the containing
 // volume's GUID path and serial number. GetVolumePathName resolves a volume
 // mounted into an NTFS folder to that folder's mount point, so C:\Data and D:\
 // produce the same key when C:\Data is D:'s mount point. Remote, unknown, and
 // unresolvable volumes stay empty (unknown).
-func capacityGroupKeyForPath(path string, filesystem string) string {
+func CapacityGroupKeyForPath(path string, filesystem string) string {
 	root, err := windowsVolumeRootPointer(path)
 	if err != nil {
 		return ""
@@ -114,7 +117,9 @@ func windowsVolumeSerialNumber(root *uint16) (uint32, error) {
 	return serial, nil
 }
 
-func platformPlaceholderUnavailable(path string) (bool, error) {
+// PlaceholderUnavailable reports whether path is a cloud placeholder whose
+// contents are not on this host.
+func PlaceholderUnavailable(path string) (bool, error) {
 	value, err := windows.UTF16PtrFromString(path)
 	if err != nil {
 		return false, err

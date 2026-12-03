@@ -6,23 +6,25 @@ import (
 	"io/fs"
 	"os"
 
-	"github.com/google/uuid"
+	"server/internal/storage/hostfs"
 	"server/internal/storage/repocfg"
 	"server/internal/storage/rootcfg"
+
+	"github.com/google/uuid"
 )
 
 // RepositoryLockProvider owns local lock acquisition and diagnostic inspection.
 // Install alternatives before starting a manager, never while it is serving.
 type RepositoryLockProvider interface {
 	Acquire(context.Context, string, bool) (func(), error)
-	Inspect(string, string) (RepositoryLockInfo, error)
+	Inspect(string, string) (hostfs.LockInfo, error)
 }
 type OSRepositoryLockProvider struct{}
 
 func (OSRepositoryLockProvider) Acquire(ctx context.Context, lockPath string, exclusive bool) (func(), error) {
-	return acquireLocalPathLock(ctx, lockPath, exclusive)
+	return hostfs.AcquireLock(ctx, lockPath, exclusive)
 }
-func (OSRepositoryLockProvider) Inspect(path, targetType string) (RepositoryLockInfo, error) {
+func (OSRepositoryLockProvider) Inspect(path, targetType string) (hostfs.LockInfo, error) {
 	return inspectLocalRepositoryLock(path, targetType)
 }
 
@@ -66,7 +68,7 @@ func (LocalRepositoryIdentityDetector) VerifyMarker(data []byte, expected uuid.U
 	return nil
 }
 func (LocalRepositoryIdentityDetector) FileIdentity(file *os.File, info fs.FileInfo) (*string, *string, *int64) {
-	return platformFileIdentity(file, info)
+	return hostfs.FileIdentity(file, info)
 }
 
 // SetObservationBackend installs read-only facts for validation/assessment.

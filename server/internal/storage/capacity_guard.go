@@ -9,6 +9,7 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/hostfs"
 
 	"github.com/google/uuid"
 )
@@ -56,7 +57,7 @@ func (rm *DefaultRepositoryManager) CheckRepositoryWriteCapacity(ctx context.Con
 	if err != nil {
 		return CapacityDecision{}, err
 	}
-	info := InspectStoragePath(repository.Path)
+	info := hostfs.InspectPath(repository.Path)
 	decision := capacityDecision(repository.RepoID.String(), repository.Path, info, expectedBytes)
 	if !decision.Writable {
 		return decision, ErrRepositoryReadOnly
@@ -69,7 +70,7 @@ func (rm *DefaultRepositoryManager) CheckRepositoryWriteCapacity(ctx context.Con
 	return decision, nil
 }
 
-func capacityDecision(repositoryID, path string, info StoragePathInfo, expectedBytes uint64) CapacityDecision {
+func capacityDecision(repositoryID, path string, info hostfs.PathInfo, expectedBytes uint64) CapacityDecision {
 	decision := CapacityDecision{
 		Allowed: true, CapacityKnown: info.CapacityKnown, Writable: info.Writable,
 		ExpectedBytes: expectedBytes, AvailableBytes: info.AvailableBytes, TotalBytes: info.TotalBytes,
@@ -116,7 +117,7 @@ func (rm *DefaultRepositoryManager) ReconcileRepositoryCapacity(ctx context.Cont
 		if repository.Reachability != dbtypes.RepositoryReachabilityActive {
 			continue
 		}
-		info := InspectStoragePath(repository.Path)
+		info := hostfs.InspectPath(repository.Path)
 		decision := capacityDecision(repository.RepoID.String(), repository.Path, info, 0)
 		if repository.Activity == dbtypes.RepositoryActivityPaused {
 			if _, err := rm.resumeRepositoryAfterCapacityRecovery(ctx, repository, info); err != nil {
@@ -134,7 +135,7 @@ func (rm *DefaultRepositoryManager) ReconcileRepositoryCapacity(ctx context.Cont
 	return nil
 }
 
-func (rm *DefaultRepositoryManager) resumeRepositoryAfterCapacityRecovery(ctx context.Context, repository repo.Repository, info StoragePathInfo) (bool, error) {
+func (rm *DefaultRepositoryManager) resumeRepositoryAfterCapacityRecovery(ctx context.Context, repository repo.Repository, info hostfs.PathInfo) (bool, error) {
 	decision := capacityDecision(repository.RepoID.String(), repository.Path, info, 0)
 	if repository.Activity != dbtypes.RepositoryActivityPaused || repository.PauseReason != "low_space" ||
 		!decision.CapacityKnown || !decision.Writable || !decision.Allowed {

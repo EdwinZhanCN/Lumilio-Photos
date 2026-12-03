@@ -23,8 +23,8 @@ Last aligned with the codebase: 2026-11-30.
   ends; batch requests abort at once.
 
 - **Linux bind-mount capacity grouping is unexecuted without mount privileges.**
-  Owner: `server/internal/storage/storage_path_info_linux_test.go`
-  `TestInspectStoragePathProvesSharedCapacityGroupAcrossBindMount`. The test
+  Owner: `server/internal/storage/hostfs/path_info_linux_test.go`
+  `TestInspectPathProvesSharedCapacityGroupAcrossBindMount`. The test
   creates a real `MS_BIND` mount and asserts one statfs-derived capacity group;
   it skips without `CAP_SYS_ADMIN`. Darwin/Windows CI never compile it, and
   Docker Desktop virtiofs/osxfs bind topologies are not this fixture.

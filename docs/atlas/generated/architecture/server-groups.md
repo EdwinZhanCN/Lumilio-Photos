@@ -140,7 +140,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `http` → `sharing`: 2 package import(s), declared
 - `http` → `species`: 2 package import(s), declared
 - `http` → `stacks`: 1 package import(s), declared
-- `http` → `storage`: 24 package import(s), declared
+- `http` → `storage`: 25 package import(s), declared
 - `http` → `system`: 2 package import(s), declared
 - `http` → `work`: 2 package import(s), declared
 - `ingest` → `assets`: 1 package import(s), declared
@@ -186,7 +186,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `runtime` → `sharing`: 1 package import(s), declared
 - `runtime` → `species`: 1 package import(s), declared
 - `runtime` → `stacks`: 1 package import(s), declared
-- `runtime` → `storage`: 12 package import(s), declared
+- `runtime` → `storage`: 13 package import(s), declared
 - `runtime` → `system`: 1 package import(s), declared
 - `runtime` → `work`: 5 package import(s), declared
 - `search` → `catalog`: 8 package import(s), declared

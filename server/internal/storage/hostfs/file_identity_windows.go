@@ -1,6 +1,6 @@
 //go:build windows
 
-package storage
+package hostfs
 
 import (
 	"fmt"
@@ -9,7 +9,9 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-func platformFileIdentity(opened *os.File, _ os.FileInfo) (*string, *string, *int64) {
+// FileIdentity returns the native identity kind, value, and change time of an
+// opened file, or nils when the platform cannot prove one.
+func FileIdentity(opened *os.File, _ os.FileInfo) (*string, *string, *int64) {
 	var info windows.ByHandleFileInformation
 	if err := windows.GetFileInformationByHandle(windows.Handle(opened.Fd()), &info); err != nil {
 		return nil, nil, nil

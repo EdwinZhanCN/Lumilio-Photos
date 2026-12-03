@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"server/internal/catalog/repo"
+	"server/internal/storage/hostfs"
 	"server/internal/storage/layout"
 	"server/internal/storage/repocfg"
 
@@ -535,5 +536,5 @@ func syncRootDirectory(root *os.Root, directory string) error {
 		return err
 	}
 	defer opened.Close()
-	return syncRepositoryDirectory(opened)
+	return hostfs.SyncDirectory(opened)
 }

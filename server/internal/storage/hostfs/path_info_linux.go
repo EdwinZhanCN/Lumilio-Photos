@@ -1,6 +1,6 @@
 //go:build linux
 
-package storage
+package hostfs
 
 import (
 	"bufio"
@@ -11,7 +11,9 @@ import (
 	"syscall"
 )
 
-func inspectVolume(path string) (uint64, uint64, string, error) {
+// StatVolume returns the total and available bytes and the filesystem type of
+// the volume that contains path.
+func StatVolume(path string) (uint64, uint64, string, error) {
 	var stat syscall.Statfs_t
 	if err := syscall.Statfs(path, &stat); err != nil {
 		return 0, 0, "", err
@@ -30,11 +32,11 @@ func linuxFilesystemForPath(path string) (string, error) {
 	return filesystemFromMountInfo(file, path)
 }
 
-// capacityGroupKeyForPath proves shared backing capacity from statfs. The
+// CapacityGroupKeyForPath proves shared backing capacity from statfs. The
 // filesystem ID identifies the mounted superblock, so bind mounts and repeated
 // mounts of one filesystem agree while the Linux mount ID, which is
 // namespace-local and changes across container recreation, is never used.
-func capacityGroupKeyForPath(path string, filesystem string) string {
+func CapacityGroupKeyForPath(path string, filesystem string) string {
 	var stat syscall.Statfs_t
 	if err := syscall.Statfs(path, &stat); err != nil {
 		return ""
@@ -51,8 +53,9 @@ func linuxStatfsFilesystemID(fsid [2]int32) string {
 	return fmt.Sprintf("%08x%08x", uint32(fsid[0]), uint32(fsid[1]))
 }
 
-func inspectPathPlatform(path string) pathPlatformInfo {
-	result := pathPlatformInfo{EffectiveUID: fmt.Sprint(os.Geteuid()), EffectiveGID: fmt.Sprint(os.Getegid())}
+// InspectPlatform returns the mount and identity facts of path.
+func InspectPlatform(path string) PlatformInfo {
+	result := PlatformInfo{EffectiveUID: fmt.Sprint(os.Geteuid()), EffectiveGID: fmt.Sprint(os.Getegid())}
 	var stat syscall.Stat_t
 	if err := syscall.Stat(path, &stat); err == nil {
 		result.Device = fmt.Sprintf("%d", stat.Dev)
@@ -99,4 +102,6 @@ func inspectPathPlatform(path string) pathPlatformInfo {
 	return result
 }
 
-func platformPlaceholderUnavailable(string) (bool, error) { return false, nil }
+// PlaceholderUnavailable reports whether path is a cloud placeholder whose
+// contents are not on this host.
+func PlaceholderUnavailable(string) (bool, error) { return false, nil }

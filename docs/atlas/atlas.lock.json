@@ -280,7 +280,7 @@
       "server/internal/work/processing": 18
     },
     "package-size": {
-      "server/internal/storage": 14228
+      "server/internal/storage": 13000
     }
   }
 }

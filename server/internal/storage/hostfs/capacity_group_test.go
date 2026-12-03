@@ -1,4 +1,4 @@
-package storage
+package hostfs
 
 import (
 	"reflect"
@@ -24,7 +24,7 @@ func sumGroupAvailableBytes(groups []CapacityGroup) uint64 {
 }
 
 func TestGroupCapacityByBackingStorageCountsSharedPoolOnce(t *testing.T) {
-	groups := GroupCapacityByBackingStorage([]StoragePathInfo{
+	groups := GroupCapacityByBackingStorage([]PathInfo{
 		{CanonicalPath: "/srv/repository-a", CapacityKnown: true, TotalBytes: 1000, AvailableBytes: 400, CapacityGroupKey: testSharedCapacityGroupKey},
 		{CanonicalPath: "/srv/repository-b", CapacityKnown: true, TotalBytes: 1000, AvailableBytes: 400, CapacityGroupKey: testSharedCapacityGroupKey},
 	})
@@ -50,7 +50,7 @@ func TestGroupCapacityByBackingStorageCountsSharedPoolOnce(t *testing.T) {
 }
 
 func TestGroupCapacityByBackingStorageSeparatesDistinctPools(t *testing.T) {
-	groups := GroupCapacityByBackingStorage([]StoragePathInfo{
+	groups := GroupCapacityByBackingStorage([]PathInfo{
 		{CapacityKnown: true, TotalBytes: 1000, AvailableBytes: 400, CapacityGroupKey: testSharedCapacityGroupKey},
 		{CapacityKnown: true, TotalBytes: 2000, AvailableBytes: 600, CapacityGroupKey: testOtherCapacityGroupKey},
 	})
@@ -66,7 +66,7 @@ func TestGroupCapacityByBackingStorageSeparatesDistinctPools(t *testing.T) {
 }
 
 func TestGroupCapacityByBackingStorageKeepsUnknownGroupingExplicit(t *testing.T) {
-	groups := GroupCapacityByBackingStorage([]StoragePathInfo{
+	groups := GroupCapacityByBackingStorage([]PathInfo{
 		{CanonicalPath: "/srv/repository-a", CapacityKnown: true, TotalBytes: 1000, AvailableBytes: 400},
 		{CanonicalPath: "/srv/repository-b", CapacityKnown: true, TotalBytes: 2000, AvailableBytes: 600},
 	})
@@ -95,25 +95,25 @@ func TestGroupCapacityByBackingStorageKeepsUnknownGroupingExplicit(t *testing.T)
 func TestGroupCapacityByBackingStorageKeepsProvenGroupWithoutFigure(t *testing.T) {
 	for _, testCase := range []struct {
 		name  string
-		infos []StoragePathInfo
+		infos []PathInfo
 	}{
 		{
 			name: "known then unknown",
-			infos: []StoragePathInfo{
+			infos: []PathInfo{
 				{CapacityKnown: true, TotalBytes: 1000, AvailableBytes: 400, CapacityGroupKey: testSharedCapacityGroupKey},
 				{CapacityKnown: false, CapacityGroupKey: testSharedCapacityGroupKey},
 			},
 		},
 		{
 			name: "unknown then known",
-			infos: []StoragePathInfo{
+			infos: []PathInfo{
 				{CapacityKnown: false, CapacityGroupKey: testSharedCapacityGroupKey},
 				{CapacityKnown: true, TotalBytes: 1000, AvailableBytes: 400, CapacityGroupKey: testSharedCapacityGroupKey},
 			},
 		},
 		{
 			name: "all unknown",
-			infos: []StoragePathInfo{
+			infos: []PathInfo{
 				{CapacityKnown: false, CapacityGroupKey: testSharedCapacityGroupKey},
 				{CapacityKnown: false, CapacityGroupKey: testSharedCapacityGroupKey},
 			},
@@ -146,13 +146,13 @@ func TestGroupCapacityByBackingStorageReturnsRawAvailableBytes(t *testing.T) {
 	// projection has no catalog-size input, so the raw sampled value must come
 	// back unchanged and media bytes must never be subtracted again.
 	const rawAvailable = uint64(123_456_789)
-	info := StoragePathInfo{
+	info := PathInfo{
 		CapacityKnown:    true,
 		TotalBytes:       500_000_000_000,
 		AvailableBytes:   rawAvailable,
 		CapacityGroupKey: testSharedCapacityGroupKey,
 	}
-	groups := GroupCapacityByBackingStorage([]StoragePathInfo{info, info})
+	groups := GroupCapacityByBackingStorage([]PathInfo{info, info})
 	if len(groups) != 1 {
 		t.Fatalf("group count = %d, want 1: %#v", len(groups), groups)
 	}
@@ -162,7 +162,7 @@ func TestGroupCapacityByBackingStorageReturnsRawAvailableBytes(t *testing.T) {
 }
 
 func TestGroupCapacityByBackingStorageNeverOverstatesPool(t *testing.T) {
-	groups := GroupCapacityByBackingStorage([]StoragePathInfo{
+	groups := GroupCapacityByBackingStorage([]PathInfo{
 		{CapacityKnown: true, TotalBytes: 1000, AvailableBytes: 400, CapacityGroupKey: testSharedCapacityGroupKey},
 		{CapacityKnown: true, TotalBytes: 1000, AvailableBytes: 380, CapacityGroupKey: testSharedCapacityGroupKey},
 	})
@@ -178,7 +178,7 @@ func TestGroupCapacityByBackingStorageNeverOverstatesPool(t *testing.T) {
 }
 
 func TestGroupCapacityByBackingStoragePreservesFirstSeenOrder(t *testing.T) {
-	groups := GroupCapacityByBackingStorage([]StoragePathInfo{
+	groups := GroupCapacityByBackingStorage([]PathInfo{
 		{CapacityKnown: true, TotalBytes: 1, AvailableBytes: 1, CapacityGroupKey: "b"},
 		{CapacityKnown: true, TotalBytes: 1, AvailableBytes: 1, CapacityGroupKey: "a"},
 		{CapacityKnown: true, TotalBytes: 1, AvailableBytes: 1, CapacityGroupKey: "b"},
@@ -204,7 +204,7 @@ func TestGroupCapacityByBackingStorageHandlesNoInput(t *testing.T) {
 	if groups := GroupCapacityByBackingStorage(nil); len(groups) != 0 {
 		t.Fatalf("nil input produced %#v", groups)
 	}
-	if groups := GroupCapacityByBackingStorage([]StoragePathInfo{}); len(groups) != 0 {
+	if groups := GroupCapacityByBackingStorage([]PathInfo{}); len(groups) != 0 {
 		t.Fatalf("empty input produced %#v", groups)
 	}
 }

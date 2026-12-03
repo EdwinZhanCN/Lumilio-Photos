@@ -1,6 +1,6 @@
 //go:build darwin
 
-package storage
+package hostfs
 
 import (
 	"fmt"
@@ -8,7 +8,9 @@ import (
 	"syscall"
 )
 
-func inspectVolume(path string) (uint64, uint64, string, error) {
+// StatVolume returns the total and available bytes and the filesystem type of
+// the volume that contains path.
+func StatVolume(path string) (uint64, uint64, string, error) {
 	var stat syscall.Statfs_t
 	if err := syscall.Statfs(path, &stat); err != nil {
 		return 0, 0, "", err
@@ -17,8 +19,9 @@ func inspectVolume(path string) (uint64, uint64, string, error) {
 	return stat.Blocks * blockSize, stat.Bavail * blockSize, int8CString(stat.Fstypename[:]), nil
 }
 
-func inspectPathPlatform(path string) pathPlatformInfo {
-	result := pathPlatformInfo{EffectiveUID: fmt.Sprint(os.Geteuid()), EffectiveGID: fmt.Sprint(os.Getegid())}
+// InspectPlatform returns the mount and identity facts of path.
+func InspectPlatform(path string) PlatformInfo {
+	result := PlatformInfo{EffectiveUID: fmt.Sprint(os.Geteuid()), EffectiveGID: fmt.Sprint(os.Getegid())}
 	var stat syscall.Stat_t
 	if err := syscall.Stat(path, &stat); err == nil {
 		result.Device = fmt.Sprintf("%d", stat.Dev)
@@ -34,11 +37,11 @@ func inspectPathPlatform(path string) pathPlatformInfo {
 	return result
 }
 
-// capacityGroupKeyForPath proves shared backing capacity from statfs. The
+// CapacityGroupKeyForPath proves shared backing capacity from statfs. The
 // filesystem ID is per mounted volume; the macOS mount point name is never
 // used because the same volume can be reached through firmlinks and several
 // mount points.
-func capacityGroupKeyForPath(path string, filesystem string) string {
+func CapacityGroupKeyForPath(path string, filesystem string) string {
 	var stat syscall.Statfs_t
 	if err := syscall.Statfs(path, &stat); err != nil {
 		return ""
@@ -55,7 +58,9 @@ func darwinStatfsFilesystemID(fsid [2]int32) string {
 	return fmt.Sprintf("%08x%08x", uint32(fsid[0]), uint32(fsid[1]))
 }
 
-func platformPlaceholderUnavailable(path string) (bool, error) {
+// PlaceholderUnavailable reports whether path is a cloud placeholder whose
+// contents are not on this host.
+func PlaceholderUnavailable(path string) (bool, error) {
 	var stat syscall.Stat_t
 	if err := syscall.Lstat(path, &stat); err != nil {
 		return false, err

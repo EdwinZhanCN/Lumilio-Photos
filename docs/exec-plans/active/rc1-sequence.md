@@ -38,7 +38,7 @@ on vfat, exFAT and ext4 (OrbStack's kernel has no ext4 `casefold`, so that
 image is left to CI's `server-volumes-linux` job), all 9 Docker E2E slices,
 and Desktop tests. Its failures and their origin: `server/config` read a file
 B5 (#301) moved; 13 E2E tests and `task atlas:check` were stale against the
-light-table rebuild (#304, #307). B9 done 2026-12-01 (#310). B10 done 2026-12-03 (#312). B11a done 2026-12-03 (#314). B11b done 2026-12-03 (#315). B11c done 2026-12-03 (#316). B11d done 2026-12-03 (#318). B11e done 2026-12-03 (#319). B11f done 2026-12-03 (#320). B11g done 2026-12-03 (#322). B11h done 2026-12-03 (#323). Next step: **B12**.
+light-table rebuild (#304, #307). B9 done 2026-12-01 (#310). B10 done 2026-12-03 (#312). B11a done 2026-12-03 (#314). B11b done 2026-12-03 (#315). B11c done 2026-12-03 (#316). B11d done 2026-12-03 (#318). B11e done 2026-12-03 (#319). B11f done 2026-12-03 (#320). B11g done 2026-12-03 (#322). B11h done 2026-12-03 (#323). B12 done 2026-12-03 (#324). Next step: **B13**.
 Update the row of each step in the PR that lands it.
 
 Goal: every open plan lands on `dev` in the order below, then the
@@ -142,8 +142,8 @@ the plan it names.
 | B9 | **Done 2026-12-01 (#310).** OpenAPI schema names; `tools/openapi` | [server-structure.md](server-structure.md) | B8 | The contract settles before rc.1 freezes it |
 | B10 | **Done 2026-12-03 (#312).** Huma foundation; pilot of 15 operations (the 11 planned, with the three health probes and Lumen diagnostics counted separately) | [server-structure.md](server-structure.md) | B9 | |
 | B11a–g | One transport package per capability, one PR each. **B11a done 2026-12-03 (#314)** (`api/auth`, 28 operations); **B11b done 2026-12-03 (#315)** (`api/music`, `api/sharing`, 40 operations); **B11c done 2026-12-03 (#316)** (`api/people`, `api/stacks`, `api/duplicates`, `api/search`, 28 operations); **B11d done 2026-12-03 (#318)** (`api/assets` JSON, 42 operations); **B11e done 2026-12-03 (#319)** (`api/assetbrowse`, `api/assetmedia`, `api/uploads`, 31 operations); **B11f done 2026-12-03 (#320)** (`api/storage`, backup into `api/system`, 38 operations); **B11g done 2026-12-03 (#322)** (`api/cloud`, `api/events`, `api/agent`, queue into `api/system`, 50 operations; `api/handler` and `api/dto` deleted) | [server-structure.md](server-structure.md) | B10 | B11e and B11f carry RA2's busy mapping and RA4's upload streaming into Huma |
-| B11h | swag deleted; boundary rule 2 for all of `api/` | [server-structure.md](server-structure.md) | B11g || **Done 2026-12-03 (#323)**: swag deleted; Huma serves `/api/openapi.json` and `/api/docs`; Atlas rule `transport-sql` |
-| B12 | Storage root split, cut chosen from `split-report` on the post-plan code | [server-structure.md](server-structure.md) | B11h | `storage/layout` is already the cleanest leaf |
+| B11h | **Done 2026-12-03 (#323).** swag deleted; boundary rule 2 for all of `api/` (Huma serves `/api/openapi.json` and `/api/docs`; Atlas rule `transport-sql`) | [server-structure.md](server-structure.md) | B11g | |
+| B12 | **Done 2026-12-03 (#324)**: host filesystem facts split into `storage/hostfs`. Storage root split, cut chosen from `split-report` on the post-plan code | [server-structure.md](server-structure.md) | B11h | `storage/layout` is already the cleanest leaf |
 | B13 | Generated rows leave capability APIs, one PR per capability; the first PR splits `dbtypes`; `storage` goes after B12 | [server-structure.md](server-structure.md) | B12 | |
 | B14 | Size ceilings; decisions extracted; server-structure and atlas-rules completed | [server-structure.md](server-structure.md) | B13 | |
 | S13 | Promote: blocker gate, smoke checklist, #210 body, CI green on the final head; **Edwin merges** | [release-hardening.md](release-hardening.md), [rc-release.md](rc-release.md) Phase 2 | B14 | Everything above is on `dev` |

@@ -16,6 +16,7 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/hostfs"
 	"server/internal/storage/repocfg"
 
 	"github.com/google/uuid"
@@ -243,7 +244,7 @@ func (rm *DefaultRepositoryManager) CreateRepository(ctx context.Context, spec C
 			return failPrepared(fmt.Errorf("%w: inspect existing target: %v", ErrRepositoryStorageNotWritable, inspectErr))
 		}
 		if existingEmpty {
-			mounted, mountErr := isLinuxMountPoint(repoPath)
+			mounted, mountErr := hostfs.IsLinuxMountPoint(repoPath)
 			if mountErr != nil {
 				return failPrepared(fmt.Errorf("%w: %v", ErrRepositoryExistingTargetNotMountPoint, mountErr))
 			}

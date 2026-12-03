@@ -1,6 +1,6 @@
 //go:build !darwin && !linux && !windows
 
-package storage
+package hostfs
 
 import (
 	"context"
@@ -9,7 +9,7 @@ import (
 )
 
 func platformAcquireFileLock(context.Context, *os.File, bool) error {
-	return fmt.Errorf("%w: platform has no supported implementation", ErrRepositoryLockUnsupported)
+	return fmt.Errorf("%w: platform has no supported implementation", ErrLockUnsupported)
 }
 
 func platformReleaseFileLock(*os.File) error { return nil }

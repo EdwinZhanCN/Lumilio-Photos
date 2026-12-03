@@ -12,6 +12,7 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/hostfs"
 	"server/internal/storage/layout"
 	"server/internal/storage/repocfg"
 	"server/internal/storage/rootcfg"
@@ -20,7 +21,7 @@ import (
 )
 
 func TestCapacityDecisionUsesActualTargetVolumeAndSafetyMargin(t *testing.T) {
-	info := StoragePathInfo{Writable: true, CapacityKnown: true, TotalBytes: 100 << 30, AvailableBytes: 20 << 30}
+	info := hostfs.PathInfo{Writable: true, CapacityKnown: true, TotalBytes: 100 << 30, AvailableBytes: 20 << 30}
 	decision := capacityDecision("repo", "/target", info, 16<<30)
 	if decision.SafetyMargin != 5<<30 {
 		t.Fatalf("safety margin = %d, want 5 GiB", decision.SafetyMargin)
@@ -246,11 +247,11 @@ func TestSidecarWriteFailsFastUnderTheMaintenanceBarrier(t *testing.T) {
 }
 
 func TestCapacityDecisionRejectsReadOnlyAndAllowsUnknownCapacity(t *testing.T) {
-	readOnly := capacityDecision("repo", "/target", StoragePathInfo{Writable: false}, 1)
+	readOnly := capacityDecision("repo", "/target", hostfs.PathInfo{Writable: false}, 1)
 	if readOnly.Allowed {
 		t.Fatal("read-only target was allowed")
 	}
-	unknown := capacityDecision("repo", "/target", StoragePathInfo{Writable: true}, 1<<40)
+	unknown := capacityDecision("repo", "/target", hostfs.PathInfo{Writable: true}, 1<<40)
 	if !unknown.Allowed || unknown.CapacityKnown {
 		t.Fatalf("unknown-capacity decision = %+v", unknown)
 	}
@@ -302,7 +303,7 @@ func TestCapacityRecoveryResumesOnlyLowSpacePause(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := manager.resumeRepositoryAfterCapacityRecovery(ctx, paused, StoragePathInfo{
+	if _, err := manager.resumeRepositoryAfterCapacityRecovery(ctx, paused, hostfs.PathInfo{
 		Writable: true, CapacityKnown: true, TotalBytes: 10 << 30, AvailableBytes: 10 << 30,
 	}); err != nil {
 		t.Fatal(err)
@@ -324,7 +325,7 @@ func TestCapacityRecoveryResumesOnlyLowSpacePause(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if resumed, err := manager.resumeRepositoryAfterCapacityRecovery(ctx, manualBefore, StoragePathInfo{
+	if resumed, err := manager.resumeRepositoryAfterCapacityRecovery(ctx, manualBefore, hostfs.PathInfo{
 		Writable: true, CapacityKnown: true, TotalBytes: 10 << 30, AvailableBytes: 10 << 30,
 	}); err != nil || resumed {
 		t.Fatalf("manual pause resume result = %v, error = %v", resumed, err)

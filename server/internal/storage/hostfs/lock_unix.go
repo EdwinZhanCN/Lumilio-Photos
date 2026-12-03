@@ -1,6 +1,6 @@
 //go:build darwin || linux
 
-package storage
+package hostfs
 
 import (
 	"context"
@@ -25,11 +25,11 @@ func platformAcquireFileLock(ctx context.Context, file *os.File, exclusive bool)
 			return nil
 		}
 		if !errors.Is(err, unix.EWOULDBLOCK) && !errors.Is(err, unix.EAGAIN) {
-			return fmt.Errorf("%w: acquire advisory file lock: %v", ErrRepositoryLockUnsupported, err)
+			return fmt.Errorf("%w: acquire advisory file lock: %v", ErrLockUnsupported, err)
 		}
 		select {
 		case <-ctx.Done():
-			return fmt.Errorf("%w: %v", ErrRepositoryLockUnavailable, ctx.Err())
+			return fmt.Errorf("%w: %v", ErrLockUnavailable, ctx.Err())
 		case <-ticker.C:
 		}
 	}

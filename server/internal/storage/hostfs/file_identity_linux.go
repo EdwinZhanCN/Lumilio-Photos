@@ -1,6 +1,6 @@
 //go:build linux
 
-package storage
+package hostfs
 
 import (
 	"fmt"
@@ -8,7 +8,9 @@ import (
 	"syscall"
 )
 
-func platformFileIdentity(_ *os.File, info os.FileInfo) (*string, *string, *int64) {
+// FileIdentity returns the native identity kind, value, and change time of an
+// opened file, or nils when the platform cannot prove one.
+func FileIdentity(_ *os.File, info os.FileInfo) (*string, *string, *int64) {
 	stat, ok := info.Sys().(*syscall.Stat_t)
 	if !ok {
 		return nil, nil, nil
