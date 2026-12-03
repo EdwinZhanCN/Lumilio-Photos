@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
+	"server/internal/assets"
 	"server/internal/catalog/dbtypes"
-	"server/internal/catalog/repo"
 
 	"github.com/stretchr/testify/require"
 )
@@ -26,7 +26,7 @@ func TestToAssetStatusDTOReadsTheCatalogState(t *testing.T) {
 
 // The status reaches the browser as an object, not as base64 bytes.
 func TestAssetDTOStatusIsAnObjectOnTheWire(t *testing.T) {
-	encoded, err := json.Marshal(ToAssetDTO(repo.Asset{Status: dbtypes.JSON(`{"state":"failed"}`)}))
+	encoded, err := json.Marshal(ToAssetDTO(assets.Asset{Status: dbtypes.JSON(`{"state":"failed"}`)}))
 	require.NoError(t, err)
 
 	var wire struct {

@@ -5,11 +5,11 @@ import (
 	"errors"
 	"net/http"
 
-	"server/internal/agent/core"
 	"server/internal/agent/ref"
 	"server/internal/api/assetquery"
 	"server/internal/api/httpx"
 	musicapi "server/internal/api/music"
+	"server/internal/assets"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
@@ -171,9 +171,9 @@ func resolveRef(ctx context.Context, deps Deps, refID, threadID string) (*ref.Re
 // snapshotAssets reads page's Assets the user may see, in page order: the
 // library read has no order guarantee.
 func snapshotAssets(ctx context.Context, deps Deps, userID int32, page []uuid.UUID) ([]assetquery.AssetDTO, error) {
-	assets := make([]assetquery.AssetDTO, 0, len(page))
+	dtos := make([]assetquery.AssetDTO, 0, len(page))
 	if len(page) == 0 {
-		return assets, nil
+		return dtos, nil
 	}
 	rows, err := deps.Libraries.ForUser(userID).Assets(ctx, page)
 	if err != nil {
@@ -181,59 +181,14 @@ func snapshotAssets(ctx context.Context, deps Deps, userID int32, page []uuid.UU
 	}
 	byID := make(map[uuid.UUID]assetquery.AssetDTO, len(rows))
 	for _, row := range rows {
-		byID[row.AssetID] = toAssetDTO(row)
+		// The Agent's Asset has the asset wall's fields, so it converts to
+		// assets.Asset and renders exactly as the wall does.
+		byID[row.AssetID] = assetquery.ToAssetDTO(assets.Asset(row))
 	}
 	for _, id := range page {
 		if row, found := byID[id]; found {
-			assets = append(assets, row)
+			dtos = append(dtos, row)
 		}
 	}
-	return assets, nil
-}
-
-// toAssetDTO maps a ref or pin page's Asset to the wire shape the asset
-// wall uses, field for field as [assetquery.ToAssetDTO] maps an Asset row.
-func toAssetDTO(a core.Asset) assetquery.AssetDTO {
-	var width *int32
-	if a.Width != nil {
-		value := int32(*a.Width)
-		width = &value
-	}
-	var height *int32
-	if a.Height != nil {
-		value := int32(*a.Height)
-		height = &value
-	}
-	var captureOffsetMinutes *int16
-	if a.CaptureOffsetMinutes != nil {
-		value := int16(*a.CaptureOffsetMinutes)
-		captureOffsetMinutes = &value
-	}
-	var rating *int32
-	if a.Rating != nil {
-		value := int32(*a.Rating)
-		rating = &value
-	}
-	liked := a.Liked
-	return assetquery.AssetDTO{
-		AssetID:              a.AssetID.String(),
-		OwnerID:              a.OwnerID,
-		ContentID:            a.ContentID.String(),
-		Type:                 a.Type,
-		OriginalFilename:     a.OriginalFilename,
-		MimeType:             a.MimeType,
-		Width:                width,
-		Height:               height,
-		Duration:             a.Duration,
-		UploadTime:           a.UploadTime,
-		TakenTime:            a.TakenTime,
-		CaptureOffsetMinutes: captureOffsetMinutes,
-		GPSLatitude:          a.GPSLatitude,
-		GPSLongitude:         a.GPSLongitude,
-		Rating:               rating,
-		Liked:                &liked,
-		LifecycleState:       a.LifecycleState,
-		Metadata:             a.SpecificMetadata,
-		Status:               assetquery.ToAssetStatusDTO(a.Status),
-	}
+	return dtos, nil
 }

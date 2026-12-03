@@ -81,12 +81,12 @@ func (f *fakeShares) Create(_ context.Context, params sharing.ShareLinkCreatePar
 
 type fakeAssets struct {
 	assets.Service
-	assets     map[uuid.UUID]repo.Asset
-	thumbnails map[uuid.UUID]repo.Thumbnail
+	assets     map[uuid.UUID]assets.Asset
+	thumbnails map[uuid.UUID]assets.ThumbnailFile
 	browse     func(params assets.QueryAssetsParams) (assets.BrowseQueryResult, error)
 }
 
-func (f *fakeAssets) GetAssetAny(_ context.Context, id uuid.UUID) (*repo.Asset, error) {
+func (f *fakeAssets) GetAssetAny(_ context.Context, id uuid.UUID) (*assets.Asset, error) {
 	asset, ok := f.assets[id]
 	if !ok {
 		return nil, errors.New("no asset")
@@ -94,12 +94,12 @@ func (f *fakeAssets) GetAssetAny(_ context.Context, id uuid.UUID) (*repo.Asset, 
 	return &asset, nil
 }
 
-func (f *fakeAssets) GetThumbnailByAssetIDAndSize(_ context.Context, assetID uuid.UUID, size string) (*repo.Thumbnail, error) {
+func (f *fakeAssets) GetThumbnailByAssetIDAndSize(_ context.Context, assetID uuid.UUID, size string) (assets.ThumbnailFile, error) {
 	thumbnail, ok := f.thumbnails[assetID]
 	if !ok || size != "medium" {
-		return nil, errors.New("no thumbnail")
+		return assets.ThumbnailFile{}, errors.New("no thumbnail")
 	}
-	return &thumbnail, nil
+	return thumbnail, nil
 }
 
 func (f *fakeAssets) QueryBrowseItems(_ context.Context, params assets.QueryAssetsParams) (assets.BrowseQueryResult, error) {
@@ -150,10 +150,10 @@ type fixture struct {
 	api    humatest.TestAPI
 	shares *fakeShares
 	assets *fakeAssets
-	audio  repo.Asset
-	photo  repo.Asset
+	audio  assets.Asset
+	photo  assets.Asset
 	// outside is an asset the share does not hold.
-	outside  repo.Asset
+	outside  assets.Asset
 	original []byte
 	thumb    []byte
 }
@@ -168,9 +168,9 @@ func newFixture(t *testing.T) *fixture {
 	repository := repo.Repository{RepoID: repositoryID, Path: root, Reachability: storagestate.RepositoryReachabilityActive, Config: *config}
 
 	f := &fixture{original: bytes.Repeat([]byte("F"), 4096), thumb: []byte("thumbnail-bytes")}
-	f.audio = repo.Asset{AssetID: uuid.New(), ContentID: uuid.New(), Type: "AUDIO", OriginalFilename: "track.flac", MimeType: "audio/flac"}
-	f.photo = repo.Asset{AssetID: uuid.New(), ContentID: uuid.New(), Type: "PHOTO", OriginalFilename: "photo.jpg", MimeType: "image/jpeg"}
-	f.outside = repo.Asset{AssetID: uuid.New(), Type: "PHOTO", OriginalFilename: "secret.jpg"}
+	f.audio = assets.Asset{AssetID: uuid.New(), ContentID: uuid.New(), Type: "AUDIO", OriginalFilename: "track.flac", MimeType: "audio/flac"}
+	f.photo = assets.Asset{AssetID: uuid.New(), ContentID: uuid.New(), Type: "PHOTO", OriginalFilename: "photo.jpg", MimeType: "image/jpeg"}
+	f.outside = assets.Asset{AssetID: uuid.New(), Type: "PHOTO", OriginalFilename: "secret.jpg"}
 	require.NoError(t, os.WriteFile(filepath.Join(root, "track.flac"), f.original, 0o644))
 	require.NoError(t, os.WriteFile(filepath.Join(root, "photo.jpg"), []byte("photo"), 0o644))
 	audioPath, err := layout.ParseMedia("track.flac")
@@ -178,8 +178,9 @@ func newFixture(t *testing.T) *fixture {
 	photoPath, err := layout.ParseMedia("photo.jpg")
 	require.NoError(t, err)
 
-	thumbnail := repo.Thumbnail{AssetID: f.photo.AssetID, Size: "medium", ArtifactFence: f.photo.ContentID.String(), ArtifactVersion: "v1", ArtifactName: "medium.jpg", RepositoryID: repositoryID}
-	thumbnailPath, err := artifact.ThumbnailIdentity(thumbnail).Path()
+	thumbnail := assets.ThumbnailFile{AssetID: f.photo.AssetID, Size: "medium", RepositoryID: repositoryID,
+		Artifact: artifact.Identity{SourceFence: f.photo.ContentID.String(), Stage: artifact.StageDerivatives, PipelineVersion: "v1", Name: "medium.jpg"}}
+	thumbnailPath, err := thumbnail.Artifact.Path()
 	require.NoError(t, err)
 	onDisk := filepath.Join(root, filepath.FromSlash(thumbnailPath.String()))
 	require.NoError(t, os.MkdirAll(filepath.Dir(onDisk), 0o755))
@@ -191,8 +192,8 @@ func newFixture(t *testing.T) *fixture {
 		ExpiresAt: time.Date(2027, 1, 2, 3, 4, 5, 0, time.UTC),
 	}}
 	f.assets = &fakeAssets{
-		assets:     map[uuid.UUID]repo.Asset{f.audio.AssetID: f.audio, f.photo.AssetID: f.photo, f.outside.AssetID: f.outside},
-		thumbnails: map[uuid.UUID]repo.Thumbnail{f.photo.AssetID: thumbnail, f.audio.AssetID: {RepositoryID: uuid.New(), ArtifactFence: "x", ArtifactVersion: "v1", ArtifactName: "a.jpg"}},
+		assets:     map[uuid.UUID]assets.Asset{f.audio.AssetID: f.audio, f.photo.AssetID: f.photo, f.outside.AssetID: f.outside},
+		thumbnails: map[uuid.UUID]assets.ThumbnailFile{f.photo.AssetID: thumbnail, f.audio.AssetID: {RepositoryID: uuid.New(), Artifact: artifact.Identity{SourceFence: "x", Stage: artifact.StageDerivatives, PipelineVersion: "v1", Name: "a.jpg"}}},
 	}
 	files := &fakeFiles{factory: storage.NewRepositoryFSFactory(nil, nil), repository: repository, paths: map[uuid.UUID]layout.Path{
 		f.audio.AssetID: audioPath, f.photo.AssetID: photoPath,
@@ -333,7 +334,7 @@ func TestPublicAssetListPagesTheShare(t *testing.T) {
 	f.assets.browse = func(params assets.QueryAssetsParams) (assets.BrowseQueryResult, error) {
 		got = params
 		return assets.BrowseQueryResult{TotalVisible: 1, Items: []assets.BrowseItem{
-			{MediaItem: &assets.BrowseMediaItem{PrimaryAsset: repo.Asset{AssetID: f.photo.AssetID, Type: "PHOTO", Width: &width}}},
+			{MediaItem: &assets.BrowseMediaItem{PrimaryAsset: assets.Asset{AssetID: f.photo.AssetID, Type: "PHOTO", Width: &width}}},
 			{Stack: &assets.BrowseStack{}},
 		}}, nil
 	}

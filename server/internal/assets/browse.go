@@ -32,7 +32,7 @@ const (
 type BrowseMediaItem struct {
 	MediaItemID    uuid.UUID
 	MediaKind      string
-	PrimaryAsset   repo.Asset
+	PrimaryAsset   Asset
 	ComponentCount int
 	HasRAW         bool
 	HasJPEG        bool
@@ -826,7 +826,7 @@ func browseMediaItemFromUnifiedRow(row repo.GetMediaItemsUnifiedRow) BrowseMedia
 	media := BrowseMediaItem{
 		MediaItemID:    row.MediaItemID,
 		MediaKind:      row.MediaKind,
-		PrimaryAsset:   row.Asset,
+		PrimaryAsset:   toAsset(row.Asset),
 		ComponentCount: int(row.ComponentCount),
 		HasRAW:         row.HasRaw != 0,
 		HasJPEG:        row.HasJpeg != 0,
@@ -845,7 +845,7 @@ func browseMediaItemFromUnifiedRow(row repo.GetMediaItemsUnifiedRow) BrowseMedia
 func browseMediaItemFromFacts(ref mediaRef, facts map[uuid.UUID]repo.GetMediaItemBrowseFactsByIDsRow, primary repo.Asset) BrowseMediaItem {
 	media := BrowseMediaItem{
 		MediaItemID:    ref.MediaItemID,
-		PrimaryAsset:   primary,
+		PrimaryAsset:   toAsset(primary),
 		ComponentCount: 1,
 	}
 	if fact, ok := facts[ref.MediaItemID]; ok {
@@ -880,7 +880,7 @@ func browseItemsFromCollapsedRows(rows []repo.GetCollapsedBrowseItemsUnifiedRow)
 		cover := BrowseMediaItem{
 			MediaItemID:    row.CoverMediaItemID,
 			MediaKind:      row.CoverMediaKind,
-			PrimaryAsset:   row.Asset,
+			PrimaryAsset:   toAsset(row.Asset),
 			ComponentCount: int(row.CoverComponentCount),
 			HasRAW:         row.CoverHasRaw != 0,
 			HasJPEG:        row.CoverHasJpeg != 0,

@@ -76,7 +76,7 @@
       "go:queue.assetMacroWorker.work": "ee151db46e97780a",
       "go:queue.continuationExecutor.JobSetStateIfRunningMany": "e4c9974c9dcaf914",
       "go:server/app.pipelineRuntime.analyze": "4d9d8ddb6b0ee596",
-      "go:server/app.run": "6f1573706d837ab0",
+      "go:server/app.run": "0ffcd225e426fcb9",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa"
     },
     "bootstrap": {
@@ -109,7 +109,7 @@
       "go:repo.Queries": "b5241d595e0f537e",
       "go:repo.Queries.GetMediaItemRefsUnified": "76745874ebf9ece1",
       "go:server/internal/api/assetbrowse.registerSearch": "2afd98af26a5ea98",
-      "go:server/internal/assets.Service": "d69e359895f55a28",
+      "go:server/internal/assets.Service": "1ac7ef1da2aa7101",
       "go:server/internal/assets.Service.SearchBrowseItems": "191c2596bd033455",
       "go:server/internal/assets.assetService.browseItemsForMediaRefs": "5d1fdbc893335a72",
       "go:server/internal/assets.assetService.resolveSemanticQueryEmbedding": "71efd43c2a02ac26",
@@ -261,9 +261,6 @@
   },
   "ceilings": {
     "capability-rows": {
-      "server/internal/assets": 22,
-      "server/internal/assets/albums": 1,
-      "server/internal/assets/stats": 5,
       "server/internal/auth": 2,
       "server/internal/duplicates": 4,
       "server/internal/people": 9,

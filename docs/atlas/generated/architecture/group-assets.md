@@ -35,6 +35,7 @@ flowchart LR
     n_in_ingest -.-> n_g_Assets
     n_in_runtime -.-> n_g_Assets
     n_in_sharing -.-> n_g_Assets
+    n_server_internal_assets_albums --> n_server_internal_assets
     n_g_Assets -.-> n_out_catalog
     n_g_Assets -.-> n_out_domain
     n_g_Assets -.-> n_out_foundation

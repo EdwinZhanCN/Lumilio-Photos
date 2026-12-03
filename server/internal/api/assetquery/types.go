@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"time"
 
+	"server/internal/assets"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/media/assetmeta"
@@ -101,16 +102,12 @@ type AssetGroupDTO struct {
 	Assets []AssetDTO `json:"assets"`
 }
 
-// ToAssetDTO converts a repo.Asset to AssetDTO
-func ToAssetDTO(a repo.Asset) AssetDTO {
-	id := a.AssetID.String()
-	var uploadTime time.Time
-	if a.UploadTime.Valid {
-		uploadTime = a.UploadTime.Time
-	}
+// ToAssetDTO maps an Asset to its wire shape. The file size and hash are
+// left out: only the detail view sets them.
+func ToAssetDTO(a assets.Asset) AssetDTO {
 	var takenTime *time.Time
-	if a.TakenTime.Valid {
-		t := a.TakenTime.Time
+	if a.TakenTime != nil {
+		t := *a.TakenTime
 		takenTime = &t
 	}
 	var width *int32
@@ -135,7 +132,7 @@ func ToAssetDTO(a repo.Asset) AssetDTO {
 	}
 	liked := a.Liked
 	return AssetDTO{
-		AssetID:              id,
+		AssetID:              a.AssetID.String(),
 		OwnerID:              a.OwnerID,
 		ContentID:            a.ContentID.String(),
 		Type:                 a.Type,
@@ -144,17 +141,51 @@ func ToAssetDTO(a repo.Asset) AssetDTO {
 		Width:                width,
 		Height:               height,
 		Duration:             a.Duration,
-		UploadTime:           uploadTime,
+		UploadTime:           a.UploadTime,
 		TakenTime:            takenTime,
 		CaptureOffsetMinutes: captureOffsetMinutes,
-		GPSLatitude:          a.GpsLatitude,
-		GPSLongitude:         a.GpsLongitude,
+		GPSLatitude:          a.GPSLatitude,
+		GPSLongitude:         a.GPSLongitude,
 		Rating:               rating,
 		Liked:                &liked,
 		LifecycleState:       a.LifecycleState,
 		Metadata:             a.SpecificMetadata,
 		Status:               ToAssetStatusDTO(a.Status),
 	}
+}
+
+// RowToAssetDTO maps a catalog Asset row that a capability without an Asset
+// type of its own still answers
+// ([server/internal/duplicates.Service.MemberAssets]) through [ToAssetDTO].
+// It goes once that capability speaks its own types (B13i).
+func RowToAssetDTO(row repo.Asset) AssetDTO {
+	asset := assets.Asset{
+		AssetID:              row.AssetID,
+		OwnerID:              row.OwnerID,
+		ContentID:            row.ContentID,
+		Type:                 row.Type,
+		OriginalFilename:     row.OriginalFilename,
+		MimeType:             row.MimeType,
+		Width:                row.Width,
+		Height:               row.Height,
+		Duration:             row.Duration,
+		CaptureOffsetMinutes: row.CaptureOffsetMinutes,
+		GPSLatitude:          row.GpsLatitude,
+		GPSLongitude:         row.GpsLongitude,
+		Rating:               row.Rating,
+		Liked:                row.Liked,
+		LifecycleState:       row.LifecycleState,
+		SpecificMetadata:     row.SpecificMetadata,
+		Status:               row.Status,
+	}
+	if row.UploadTime.Valid {
+		asset.UploadTime = row.UploadTime.Time
+	}
+	if row.TakenTime.Valid {
+		taken := row.TakenTime.Time
+		asset.TakenTime = &taken
+	}
+	return ToAssetDTO(asset)
 }
 
 func unmarshalJSONColumn(value any, target any) bool {

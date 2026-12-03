@@ -109,7 +109,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `assets` → `music`: 1 package import(s), declared
 - `assets` → `search`: 4 package import(s), declared
 - `assets` → `species`: 2 package import(s), declared
-- `assets` → `storage`: 3 package import(s), declared
+- `assets` → `storage`: 4 package import(s), declared
 - `assets` → `work`: 3 package import(s), declared
 - `auth` → `catalog`: 3 package import(s), declared
 - `auth` → `foundation`: 2 package import(s), declared
@@ -125,7 +125,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `http` → `agent`: 4 package import(s), declared
 - `http` → `assets`: 10 package import(s), declared
 - `http` → `auth`: 11 package import(s), declared
-- `http` → `catalog`: 8 package import(s), declared
+- `http` → `catalog`: 6 package import(s), declared
 - `http` → `domain`: 1 package import(s), declared
 - `http` → `duplicates`: 2 package import(s), declared
 - `http` → `foundation`: 7 package import(s), declared
@@ -139,7 +139,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `http` → `sharing`: 2 package import(s), declared
 - `http` → `species`: 3 package import(s), declared
 - `http` → `stacks`: 1 package import(s), declared
-- `http` → `storage`: 26 package import(s), declared
+- `http` → `storage`: 24 package import(s), declared
 - `http` → `system`: 2 package import(s), declared
 - `http` → `work`: 2 package import(s), declared
 - `ingest` → `assets`: 1 package import(s), declared

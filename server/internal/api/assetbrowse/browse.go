@@ -13,7 +13,6 @@ import (
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/assets"
-	"server/internal/catalog/repo"
 	"server/internal/media/assetmeta"
 	"server/internal/search/indexing"
 
@@ -73,7 +72,7 @@ func (f RepositoryFilter) id() *string {
 	return &id
 }
 
-func assetDTOs(rows []repo.Asset) []assetquery.AssetDTO {
+func assetDTOs(rows []assets.Asset) []assetquery.AssetDTO {
 	dtos := make([]assetquery.AssetDTO, len(rows))
 	for i, row := range rows {
 		dtos[i] = assetquery.ToAssetDTO(row)

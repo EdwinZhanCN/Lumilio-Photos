@@ -50,17 +50,12 @@ var (
 
 // Service defines the interface for asset-related operations
 type Service interface {
-	GetAsset(ctx context.Context, id uuid.UUID) (*repo.Asset, error)
-	GetAssetAny(ctx context.Context, id uuid.UUID) (*repo.Asset, error)
+	GetAsset(ctx context.Context, id uuid.UUID) (*Asset, error)
+	GetAssetAny(ctx context.Context, id uuid.UUID) (*Asset, error)
 	// GetAssetDetail reads an Asset with its relations in any lifecycle
 	// state; the caller decides access.
 	GetAssetDetail(ctx context.Context, id uuid.UUID) (AssetDetail, error)
 	GetAssetExifRaw(ctx context.Context, id uuid.UUID) (json.RawMessage, error)
-	GetAssetsByType(ctx context.Context, assetType string, limit, offset int) ([]repo.Asset, error)
-	GetAssetsByOwner(ctx context.Context, ownerID int, limit, offset int) ([]repo.Asset, error)
-	GetAssetsByOwnerSorted(ctx context.Context, ownerID int, sortOrder string, limit, offset int) ([]repo.Asset, error)
-	GetAssetsByTypesSorted(ctx context.Context, assetTypes []string, sortOrder string, limit, offset int) ([]repo.Asset, error)
-	GetAssetsByOwnerAndTypes(ctx context.Context, ownerID int, assetTypes []string, sortOrder string, limit, offset int) ([]repo.Asset, error)
 	// DeleteAssets moves the Assets' files into their repository trash;
 	// RestoreAssets moves them back. Both refuse the whole request, moving
 	// nothing, when a repository is offline or a file changed.
@@ -90,8 +85,8 @@ type Service interface {
 	UpdateAssetLike(ctx context.Context, id uuid.UUID, liked bool) error
 	UpdateAssetRatingAndLike(ctx context.Context, id uuid.UUID, rating int, liked bool) error
 	UpdateAssetDescription(ctx context.Context, id uuid.UUID, description string) error
-	GetAssetsByRating(ctx context.Context, rating int, ownerID *int32, limit, offset int) ([]repo.Asset, error)
-	GetLikedAssets(ctx context.Context, ownerID *int32, limit, offset int) ([]repo.Asset, error)
+	GetAssetsByRating(ctx context.Context, rating int, ownerID *int32, limit, offset int) ([]Asset, error)
+	GetLikedAssets(ctx context.Context, ownerID *int32, limit, offset int) ([]Asset, error)
 
 	AddAssetToAlbum(ctx context.Context, assetID uuid.UUID, albumID int) error
 	RemoveAssetFromAlbum(ctx context.Context, assetID uuid.UUID, albumID int) error
@@ -100,18 +95,16 @@ type Service interface {
 	RemoveTagFromAsset(ctx context.Context, assetID uuid.UUID, tagID int) error
 	// AddManualTagToAsset resolves (creating if needed) a tag by name and links
 	// it to the asset with the "manual" source. Returns the resolved tag.
-	AddManualTagToAsset(ctx context.Context, assetID uuid.UUID, tagName string) (*repo.Tag, error)
+	AddManualTagToAsset(ctx context.Context, assetID uuid.UUID, tagName string) (Tag, error)
 	// GetAssetTags returns all tags linked to an asset (any source) as the raw
 	// JSON aggregate (tag_id, tag_name, category, confidence, source).
 	GetAssetTags(ctx context.Context, assetID uuid.UUID) (json.RawMessage, error)
 	// SearchTags returns tag definitions for autocomplete; empty query lists all.
-	SearchTags(ctx context.Context, query string, limit int) ([]repo.Tag, error)
+	SearchTags(ctx context.Context, query string, limit int) ([]Tag, error)
 
-	DetectDuplicates(ctx context.Context, hash string) ([]repo.Asset, error)
-	CreateAssetRecord(ctx context.Context, params repo.CreateAssetParams) (*repo.Asset, error)
-
-	GetOrCreateTagByName(ctx context.Context, name, category string, isAIGenerated bool) (*repo.Tag, error)
-	GetThumbnailByAssetIDAndSize(ctx context.Context, assetID uuid.UUID, size string) (*repo.Thumbnail, error)
+	// GetThumbnailByAssetIDAndSize locates an Asset's stored thumbnail of
+	// one size.
+	GetThumbnailByAssetIDAndSize(ctx context.Context, assetID uuid.UUID, size string) (ThumbnailFile, error)
 
 	SaveNewAsset(ctx context.Context, fileReader io.Reader, filename string, hash string) (string, error)
 	GetDistinctCameraModels(ctx context.Context) ([]string, error)
@@ -122,7 +115,7 @@ type Service interface {
 	UpdateAssetDimensions(ctx context.Context, id uuid.UUID, width, height int32) error
 
 	// Unified query API
-	QueryAssets(ctx context.Context, params QueryAssetsParams) ([]repo.Asset, int64, error)
+	QueryAssets(ctx context.Context, params QueryAssetsParams) ([]Asset, int64, error)
 	QueryBrowseItems(ctx context.Context, params QueryAssetsParams) (BrowseQueryResult, error)
 	QueryTimelineBuckets(ctx context.Context, params QueryAssetsParams) (TimelineResult, error)
 	QueryMediaItems(ctx context.Context, params QueryAssetsParams) ([]BrowseMediaItem, int64, error)
@@ -281,9 +274,9 @@ type SearchDebugItem struct {
 }
 
 type SearchAssetsResult struct {
-	TopResults     []repo.Asset
+	TopResults     []Asset
 	TopResultsMeta SearchTopResultsMeta
-	Results        []repo.Asset
+	Results        []Asset
 	ResultsTotal   int64
 }
 
@@ -386,39 +379,24 @@ func New(
 // Asset CRUD Operations
 // ================================
 
-// CreateAssetRecord creates a new asset record in the database
-func (s *assetService) CreateAssetRecord(ctx context.Context, params repo.CreateAssetParams) (*repo.Asset, error) {
-	// Note: taken_time will be set to NULL initially and updated later when EXIF is processed
-	// This is because we need to extract the time from the actual file content, not just the parameters
-	if params.AssetID == uuid.Nil {
-		params.AssetID = uuid.New()
-	}
-	asset, err := s.queries.CreateAsset(ctx, params)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create asset: %w", err)
-	}
-
-	return &asset, nil
-}
-
 // GetAsset retrieves an asset by its ID
-func (s *assetService) GetAsset(ctx context.Context, id uuid.UUID) (*repo.Asset, error) {
+func (s *assetService) GetAsset(ctx context.Context, id uuid.UUID) (*Asset, error) {
 	dbAsset, err := s.readQueries.GetAssetByID(ctx, id)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get asset: %w", err)
 	}
 
-	return &dbAsset, nil
+	return toAssetPointer(dbAsset), nil
 }
 
 // GetAssetAny retrieves an asset by ID regardless of Trash state.
-func (s *assetService) GetAssetAny(ctx context.Context, id uuid.UUID) (*repo.Asset, error) {
+func (s *assetService) GetAssetAny(ctx context.Context, id uuid.UUID) (*Asset, error) {
 	dbAsset, err := s.readQueries.GetAssetByIDAny(ctx, id)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get asset: %w", err)
 	}
 
-	return &dbAsset, nil
+	return toAssetPointer(dbAsset), nil
 }
 
 func (s *assetService) GetAssetExifRaw(ctx context.Context, id uuid.UUID) (json.RawMessage, error) {
@@ -428,70 +406,6 @@ func (s *assetService) GetAssetExifRaw(ctx context.Context, id uuid.UUID) (json.
 	}
 
 	return json.RawMessage(exifRaw), nil
-}
-
-// GetAssetsByType retrieves assets by type with pagination
-func (s *assetService) GetAssetsByType(ctx context.Context, assetType string, limit, offset int) ([]repo.Asset, error) {
-	params := repo.GetAssetsByTypeParams{
-		Type:   assetType,
-		Limit:  int64(limit),
-		Offset: int64(offset),
-	}
-
-	return s.readQueries.GetAssetsByType(ctx, params)
-}
-
-// GetAssetsByOwner retrieves assets by owner with pagination
-func (s *assetService) GetAssetsByOwner(ctx context.Context, ownerID int, limit, offset int) ([]repo.Asset, error) {
-	params := repo.GetAssetsByOwnerParams{
-		OwnerID: int32PtrFromIntPtr(&ownerID),
-		Limit:   int64(limit),
-		Offset:  int64(offset),
-	}
-
-	return s.readQueries.GetAssetsByOwner(ctx, params)
-}
-
-// GetAssetsByOwnerSorted retrieves assets by owner sorted by taken_time
-func (s *assetService) GetAssetsByOwnerSorted(ctx context.Context, ownerID int, sortOrder string, limit, offset int) ([]repo.Asset, error) {
-	params := repo.GetAssetsByOwnerSortedParams{
-		OwnerID:   int32PtrFromIntPtr(&ownerID),
-		SortOrder: sortOrder,
-		Limit:     int64(limit),
-		Offset:    int64(offset),
-	}
-
-	return s.readQueries.GetAssetsByOwnerSorted(ctx, params)
-}
-
-// GetAssetsByTypesSorted retrieves assets by multiple types sorted by taken_time
-func (s *assetService) GetAssetsByTypesSorted(ctx context.Context, assetTypes []string, sortOrder string, limit, offset int) ([]repo.Asset, error) {
-	params := repo.GetAssetsByTypesSortedParams{
-		Types:     dbtypes.StringsJSONParam(assetTypes),
-		SortOrder: sortOrder,
-		Limit:     int64(limit),
-		Offset:    int64(offset),
-	}
-
-	return s.readQueries.GetAssetsByTypesSorted(ctx, params)
-}
-
-// GetAssetsByOwnerAndTypes retrieves assets by owner and multiple types sorted by taken_time
-func (s *assetService) GetAssetsByOwnerAndTypes(ctx context.Context, ownerID int, assetTypes []string, sortOrder string, limit, offset int) ([]repo.Asset, error) {
-	params := repo.GetAssetsByOwnerAndTypesSortedParams{
-		OwnerID:   int32PtrFromIntPtr(&ownerID),
-		Types:     dbtypes.StringsJSONParam(assetTypes),
-		SortOrder: sortOrder,
-		Limit:     int64(limit),
-		Offset:    int64(offset),
-	}
-
-	return s.readQueries.GetAssetsByOwnerAndTypesSorted(ctx, params)
-}
-
-// DetectDuplicates finds assets with the same hash
-func (s *assetService) DetectDuplicates(ctx context.Context, hash string) ([]repo.Asset, error) {
-	return s.readQueries.GetAssetsByContentHash(ctx, hash)
 }
 
 // UpdateAssetMetadata replaces type-specific metadata from the public API. The
@@ -803,22 +717,22 @@ func (s *assetService) RemoveTagFromAsset(ctx context.Context, assetID uuid.UUID
 
 // AddManualTagToAsset resolves a tag by name (creating it if absent) and links
 // it to the asset with the manual source and full confidence.
-func (s *assetService) AddManualTagToAsset(ctx context.Context, assetID uuid.UUID, tagName string) (*repo.Tag, error) {
+func (s *assetService) AddManualTagToAsset(ctx context.Context, assetID uuid.UUID, tagName string) (Tag, error) {
 	name := strings.TrimSpace(tagName)
 	if name == "" {
-		return nil, fmt.Errorf("tag name must not be empty")
+		return Tag{}, fmt.Errorf("tag name must not be empty")
 	}
 
-	tag, err := s.GetOrCreateTagByName(ctx, name, "", false)
+	tag, err := s.getOrCreateTagByName(ctx, name, "", false)
 	if err != nil {
-		return nil, err
+		return Tag{}, err
 	}
 
 	if err := s.AddTagToAsset(ctx, assetID, int(tag.TagID), 1.0, indexing.AssetTagSourceUser); err != nil {
-		return nil, err
+		return Tag{}, err
 	}
 
-	return tag, nil
+	return toTag(tag), nil
 }
 
 // GetAssetTags returns the raw JSON tag aggregate for an asset.
@@ -847,7 +761,7 @@ func (s *assetService) GetAssetTags(ctx context.Context, assetID uuid.UUID) (jso
 }
 
 // SearchTags returns tag definitions matching query (empty lists all), capped at limit.
-func (s *assetService) SearchTags(ctx context.Context, query string, limit int) ([]repo.Tag, error) {
+func (s *assetService) SearchTags(ctx context.Context, query string, limit int) ([]Tag, error) {
 	if limit <= 0 || limit > 100 {
 		limit = 20
 	}
@@ -857,10 +771,14 @@ func (s *assetService) SearchTags(ctx context.Context, query string, limit int) 
 		q = &trimmed
 	}
 
-	return s.readQueries.SearchTagsByName(ctx, repo.SearchTagsByNameParams{
+	rows, err := s.readQueries.SearchTagsByName(ctx, repo.SearchTagsByNameParams{
 		Limit: int64(limit),
 		Query: q,
 	})
+	if err != nil {
+		return nil, err
+	}
+	return toTags(rows), nil
 }
 
 // SaveNewAsset is deprecated - assets are now saved through repository staging system
@@ -874,7 +792,7 @@ func (s *assetService) SaveNewAsset(ctx context.Context, fileReader io.Reader, f
 // ================================
 
 // GetThumbnailByAssetIDAndSize retrieves a thumbnail by asset ID and size
-func (s *assetService) GetThumbnailByAssetIDAndSize(ctx context.Context, assetID uuid.UUID, size string) (*repo.Thumbnail, error) {
+func (s *assetService) GetThumbnailByAssetIDAndSize(ctx context.Context, assetID uuid.UUID, size string) (ThumbnailFile, error) {
 	params := repo.GetThumbnailByAssetAndSizeParams{
 		AssetID: assetID,
 		Size:    size,
@@ -882,20 +800,20 @@ func (s *assetService) GetThumbnailByAssetIDAndSize(ctx context.Context, assetID
 
 	dbThumbnail, err := s.readQueries.GetThumbnailByAssetAndSize(ctx, params)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get thumbnail: %w", err)
+		return ThumbnailFile{}, fmt.Errorf("failed to get thumbnail: %w", err)
 	}
 
-	return &dbThumbnail, nil
+	return toThumbnailFile(dbThumbnail), nil
 }
 
 // ================================
 // Helper functions
 // ================================
 
-func (s *assetService) GetOrCreateTagByName(ctx context.Context, name, category string, isAIGenerated bool) (*repo.Tag, error) {
+func (s *assetService) getOrCreateTagByName(ctx context.Context, name, category string, isAIGenerated bool) (repo.Tag, error) {
 	tag, err := s.readQueries.GetTagByName(ctx, name)
 	if err == nil {
-		return &tag, nil
+		return tag, nil
 	}
 
 	// Tag doesn't exist, create it
@@ -910,24 +828,15 @@ func (s *assetService) GetOrCreateTagByName(ctx context.Context, name, category 
 
 	dbTag, err := s.queries.CreateTag(ctx, params)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create tag: %w", err)
+		return repo.Tag{}, fmt.Errorf("failed to create tag: %w", err)
 	}
 
-	return &dbTag, nil
+	return dbTag, nil
 }
 
 // ================================
 // Utility Functions
 // ================================
-
-// Helper functions for type conversions
-func int32PtrFromIntPtr(i *int) *int32 {
-	if i == nil {
-		return nil
-	}
-	i32 := int32(*i)
-	return &i32
-}
 
 func (s *assetService) GetDistinctCameraModels(ctx context.Context) ([]string, error) {
 	rows, err := s.readQueries.GetDistinctCameraModels(ctx)
@@ -1002,7 +911,7 @@ func (s *assetService) UpdateAssetDescription(ctx context.Context, id uuid.UUID,
 	return s.queries.MutateAssetDescription(ctx, params)
 }
 
-func (s *assetService) GetAssetsByRating(ctx context.Context, rating int, ownerID *int32, limit, offset int) ([]repo.Asset, error) {
+func (s *assetService) GetAssetsByRating(ctx context.Context, rating int, ownerID *int32, limit, offset int) ([]Asset, error) {
 	ratingValue := int64(rating)
 	params := repo.GetAssetsByRatingParams{
 		Rating:  &ratingValue,
@@ -1011,17 +920,25 @@ func (s *assetService) GetAssetsByRating(ctx context.Context, rating int, ownerI
 		Offset:  int64(offset),
 	}
 
-	return s.readQueries.GetAssetsByRating(ctx, params)
+	rows, err := s.readQueries.GetAssetsByRating(ctx, params)
+	if err != nil {
+		return nil, err
+	}
+	return toAssets(rows), nil
 }
 
-func (s *assetService) GetLikedAssets(ctx context.Context, ownerID *int32, limit, offset int) ([]repo.Asset, error) {
+func (s *assetService) GetLikedAssets(ctx context.Context, ownerID *int32, limit, offset int) ([]Asset, error) {
 	params := repo.GetLikedAssetsParams{
 		OwnerID: ownerID,
 		Limit:   int64(limit),
 		Offset:  int64(offset),
 	}
 
-	return s.readQueries.GetLikedAssets(ctx, params)
+	rows, err := s.readQueries.GetLikedAssets(ctx, params)
+	if err != nil {
+		return nil, err
+	}
+	return toAssets(rows), nil
 }
 
 func (s *assetService) UpdateAssetDuration(ctx context.Context, id uuid.UUID, duration float64) error {
@@ -1137,9 +1054,9 @@ func (s *assetService) SearchAssets(ctx context.Context, params SearchAssetsPara
 	}
 
 	result := SearchAssetsResult{
-		TopResults:     []repo.Asset{},
+		TopResults:     []Asset{},
 		TopResultsMeta: SearchTopResultsMeta{Enabled: false, SourceTypes: []string{}},
-		Results:        []repo.Asset{},
+		Results:        []Asset{},
 	}
 
 	query := strings.TrimSpace(params.Query)
@@ -1157,7 +1074,7 @@ func (s *assetService) SearchAssets(ctx context.Context, params SearchAssetsPara
 				if err != nil {
 					return SearchAssetsResult{}, err
 				}
-				result.TopResults = topResults
+				result.TopResults = toAssets(topResults)
 			}
 
 			if params.EnhancementMode != SearchEnhancementModeOnly {
@@ -1165,7 +1082,7 @@ func (s *assetService) SearchAssets(ctx context.Context, params SearchAssetsPara
 				if err != nil {
 					return SearchAssetsResult{}, err
 				}
-				result.Results = page
+				result.Results = toAssets(page)
 				result.ResultsTotal = int64(len(ids))
 			}
 			return result, nil
@@ -1192,7 +1109,7 @@ func (s *assetService) SearchAssets(ctx context.Context, params SearchAssetsPara
 		if err != nil {
 			return SearchAssetsResult{}, err
 		}
-		result.Results = filenameResults
+		result.Results = toAssets(filenameResults)
 		result.ResultsTotal = total
 	}
 
@@ -1209,7 +1126,12 @@ func (s *assetService) SearchAssets(ctx context.Context, params SearchAssetsPara
 }
 
 // QueryAssets is the unified method for listing, filtering, and searching assets.
-func (s *assetService) QueryAssets(ctx context.Context, params QueryAssetsParams) ([]repo.Asset, int64, error) {
+func (s *assetService) QueryAssets(ctx context.Context, params QueryAssetsParams) ([]Asset, int64, error) {
+	rows, total, err := s.queryAssets(ctx, params)
+	return toAssets(rows), total, err
+}
+
+func (s *assetService) queryAssets(ctx context.Context, params QueryAssetsParams) ([]repo.Asset, int64, error) {
 	var err error
 	params, err = s.applyEventScope(ctx, params)
 	if err != nil {

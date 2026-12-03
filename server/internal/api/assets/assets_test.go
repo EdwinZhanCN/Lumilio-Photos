@@ -15,7 +15,6 @@ import (
 	"server/internal/assets/albums"
 	"server/internal/assets/stats"
 	"server/internal/auth"
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/trash"
@@ -53,15 +52,15 @@ func (f *fakeAssets) AcceptTrashRetention(_ context.Context, request trash.Reque
 	return trash.AcceptRetentionResult{Entries: int64(len(request.AssetIDs))}, nil
 }
 
-func (f *fakeAssets) GetAsset(_ context.Context, id uuid.UUID) (*repo.Asset, error) {
+func (f *fakeAssets) GetAsset(_ context.Context, id uuid.UUID) (*assets.Asset, error) {
 	owner, ok := f.owners[id]
 	if !ok {
 		return nil, sql.ErrNoRows
 	}
-	return &repo.Asset{AssetID: id, OwnerID: owner, Type: "PHOTO", LifecycleState: f.state}, nil
+	return &assets.Asset{AssetID: id, OwnerID: owner, Type: "PHOTO", LifecycleState: f.state}, nil
 }
 
-func (f *fakeAssets) GetAssetAny(ctx context.Context, id uuid.UUID) (*repo.Asset, error) {
+func (f *fakeAssets) GetAssetAny(ctx context.Context, id uuid.UUID) (*assets.Asset, error) {
 	return f.GetAsset(ctx, id)
 }
 
@@ -364,30 +363,30 @@ func TestAlbumRequestsAreChecked(t *testing.T) {
 	require.Equal(t, http.StatusOK, api.Post("/api/v1/albums/1/bioclip/rebuild", signedIn).Code)
 }
 
-type stubStatsQueries struct {
-	stats.Queries
-	repositoryID any
-	heatmap      repo.GetDailyActivityHeatmapParams
+type stubStats struct {
+	stats.Reader
+	repositoryID uuid.NullUUID
+	start, end   time.Time
 }
 
-func (s *stubStatsQueries) GetFocalLengthDistribution(_ context.Context, repositoryID any) ([]repo.GetFocalLengthDistributionRow, error) {
+func (s *stubStats) FocalLengths(_ context.Context, repositoryID uuid.NullUUID) ([]stats.FocalLengthCount, error) {
 	s.repositoryID = repositoryID
-	return []repo.GetFocalLengthDistributionRow{{FocalLength: float64(50), Count: 4}}, nil
+	return []stats.FocalLengthCount{{FocalLength: 50, Count: 4}}, nil
 }
 
-func (s *stubStatsQueries) GetDailyActivityHeatmap(_ context.Context, arg repo.GetDailyActivityHeatmapParams) ([]repo.GetDailyActivityHeatmapRow, error) {
-	s.heatmap = arg
+func (s *stubStats) DailyActivity(_ context.Context, repositoryID uuid.NullUUID, start, end time.Time) ([]stats.DayActivity, error) {
+	s.repositoryID, s.start, s.end = repositoryID, start, end
 	return nil, nil
 }
 
-func (s *stubStatsQueries) GetAvailableYears(_ context.Context, repositoryID any) ([]int64, error) {
+func (s *stubStats) AvailableYears(_ context.Context, repositoryID uuid.NullUUID) ([]int, error) {
 	s.repositoryID = repositoryID
-	return []int64{2025, 2024}, nil
+	return []int{2025, 2024}, nil
 }
 
 func TestStatsScopeAndRanges(t *testing.T) {
-	queries := &stubStatsQueries{}
-	api := newTestAPI(t, Deps{Stats: stats.New(queries)})
+	queries := &stubStats{}
+	api := newTestAPI(t, Deps{Stats: queries})
 
 	repositoryID := "550e8400-e29b-41d4-a716-446655440000"
 	response := api.Get("/api/v1/stats/focal-length?repository_id=" + repositoryID)
@@ -401,9 +400,8 @@ func TestStatsScopeAndRanges(t *testing.T) {
 	require.Equal(t, uuid.NullUUID{}, queries.repositoryID)
 
 	require.Equal(t, http.StatusOK, api.Get("/api/v1/stats/daily-activity?year=2024").Code)
-	start, end := queries.heatmap.StartTime.Time.In(time.Local), queries.heatmap.EndTime.Time.In(time.Local)
-	require.Equal(t, time.Date(2024, time.January, 1, 0, 0, 0, 0, time.Local), start)
-	require.Equal(t, dbtypes.NewTimestamp(time.Date(2025, time.January, 1, 0, 0, 0, 0, time.Local).Add(-time.Nanosecond)).Time.In(time.Local), end)
+	require.Equal(t, time.Date(2024, time.January, 1, 0, 0, 0, 0, time.Local), queries.start)
+	require.Equal(t, time.Date(2025, time.January, 1, 0, 0, 0, 0, time.Local).Add(-time.Nanosecond), queries.end)
 
 	for _, query := range []string{
 		"repository_id=bad-id",
@@ -455,7 +453,7 @@ type detailAssets struct {
 func (d detailAssets) GetAssetDetail(_ context.Context, id uuid.UUID) (assets.AssetDetail, error) {
 	source := "manual"
 	return assets.AssetDetail{
-		Asset:       repo.Asset{AssetID: id, Type: "PHOTO", LifecycleState: "trashed"},
+		Asset:       assets.Asset{AssetID: id, Type: "PHOTO", LifecycleState: "trashed"},
 		FileSize:    42,
 		ContentHash: "abc",
 		Thumbnails:  []assets.AssetThumbnail{{ThumbnailID: 1, Size: "small", MimeType: "image/webp"}},
@@ -464,9 +462,9 @@ func (d detailAssets) GetAssetDetail(_ context.Context, id uuid.UUID) (assets.As
 	}, nil
 }
 
-func (d *detailAssets) SearchTags(_ context.Context, _ string, limit int) ([]repo.Tag, error) {
+func (d *detailAssets) SearchTags(_ context.Context, _ string, limit int) ([]assets.Tag, error) {
 	d.limit = limit
-	return []repo.Tag{{TagID: 1, TagName: "cat"}}, nil
+	return []assets.Tag{{TagID: 1, TagName: "cat"}}, nil
 }
 
 // The detail carries the content's size and hash and the relations the

@@ -11,26 +11,31 @@ import (
 	"github.com/google/uuid"
 )
 
-// Queries are the catalog reads behind the photo statistics.
-type Queries interface {
-	GetFocalLengthDistribution(ctx context.Context, repositoryID interface{}) ([]repo.GetFocalLengthDistributionRow, error)
-	GetCameraLensStats(ctx context.Context, arg repo.GetCameraLensStatsParams) ([]repo.GetCameraLensStatsRow, error)
-	GetTimeDistributionHourly(ctx context.Context, repositoryID interface{}) ([]repo.GetTimeDistributionHourlyRow, error)
-	GetTimeDistributionMonthly(ctx context.Context, repositoryID interface{}) ([]repo.GetTimeDistributionMonthlyRow, error)
-	GetDailyActivityHeatmap(ctx context.Context, arg repo.GetDailyActivityHeatmapParams) ([]repo.GetDailyActivityHeatmapRow, error)
-	GetAvailableYears(ctx context.Context, repositoryID interface{}) ([]int64, error)
-}
-
 // Reader reads the photo statistics of the library, or of one repository
 // when a repository ID is valid: focal lengths, camera and lens
 // combinations, capture times, daily activity, and the years with photos.
-type Reader struct {
-	queries Queries
+type Reader interface {
+	FocalLengths(ctx context.Context, repositoryID uuid.NullUUID) ([]FocalLengthCount, error)
+	// CameraLenses returns the limit most used camera and lens combinations.
+	CameraLenses(ctx context.Context, repositoryID uuid.NullUUID, limit int64) ([]CameraLensCount, error)
+	// Hourly counts photos by hour of the day.
+	Hourly(ctx context.Context, repositoryID uuid.NullUUID) ([]TimeBucket, error)
+	// Monthly counts photos by month; a month the catalog cannot read is
+	// skipped.
+	Monthly(ctx context.Context, repositoryID uuid.NullUUID) ([]TimeBucket, error)
+	// DailyActivity counts photos per day between start and end.
+	DailyActivity(ctx context.Context, repositoryID uuid.NullUUID, start, end time.Time) ([]DayActivity, error)
+	// AvailableYears lists the years that have photos.
+	AvailableYears(ctx context.Context, repositoryID uuid.NullUUID) ([]int, error)
+}
+
+type reader struct {
+	queries *repo.Queries
 }
 
 // New builds the statistics reader over queries.
-func New(queries Queries) *Reader {
-	return &Reader{queries: queries}
+func New(queries *repo.Queries) Reader {
+	return &reader{queries: queries}
 }
 
 // FocalLengthCount is how many photos were taken at one focal length.
@@ -60,7 +65,7 @@ type DayActivity struct {
 	Count int64
 }
 
-func (s *Reader) FocalLengths(ctx context.Context, repositoryID uuid.NullUUID) ([]FocalLengthCount, error) {
+func (s *reader) FocalLengths(ctx context.Context, repositoryID uuid.NullUUID) ([]FocalLengthCount, error) {
 	rows, err := s.queries.GetFocalLengthDistribution(ctx, repositoryID)
 	if err != nil {
 		return nil, err
@@ -72,8 +77,7 @@ func (s *Reader) FocalLengths(ctx context.Context, repositoryID uuid.NullUUID) (
 	return counts, nil
 }
 
-// CameraLenses returns the limit most used camera and lens combinations.
-func (s *Reader) CameraLenses(ctx context.Context, repositoryID uuid.NullUUID, limit int64) ([]CameraLensCount, error) {
+func (s *reader) CameraLenses(ctx context.Context, repositoryID uuid.NullUUID, limit int64) ([]CameraLensCount, error) {
 	rows, err := s.queries.GetCameraLensStats(ctx, repo.GetCameraLensStatsParams{RepositoryID: repositoryID, Limit: limit})
 	if err != nil {
 		return nil, err
@@ -87,8 +91,7 @@ func (s *Reader) CameraLenses(ctx context.Context, repositoryID uuid.NullUUID, l
 	return counts, nil
 }
 
-// Hourly counts photos by hour of the day.
-func (s *Reader) Hourly(ctx context.Context, repositoryID uuid.NullUUID) ([]TimeBucket, error) {
+func (s *reader) Hourly(ctx context.Context, repositoryID uuid.NullUUID) ([]TimeBucket, error) {
 	rows, err := s.queries.GetTimeDistributionHourly(ctx, repositoryID)
 	if err != nil {
 		return nil, err
@@ -100,9 +103,7 @@ func (s *Reader) Hourly(ctx context.Context, repositoryID uuid.NullUUID) ([]Time
 	return buckets, nil
 }
 
-// Monthly counts photos by month; a month the catalog cannot read is
-// skipped.
-func (s *Reader) Monthly(ctx context.Context, repositoryID uuid.NullUUID) ([]TimeBucket, error) {
+func (s *reader) Monthly(ctx context.Context, repositoryID uuid.NullUUID) ([]TimeBucket, error) {
 	rows, err := s.queries.GetTimeDistributionMonthly(ctx, repositoryID)
 	if err != nil {
 		return nil, err
@@ -122,8 +123,7 @@ func (s *Reader) Monthly(ctx context.Context, repositoryID uuid.NullUUID) ([]Tim
 	return buckets, nil
 }
 
-// DailyActivity counts photos per day between start and end.
-func (s *Reader) DailyActivity(ctx context.Context, repositoryID uuid.NullUUID, start, end time.Time) ([]DayActivity, error) {
+func (s *reader) DailyActivity(ctx context.Context, repositoryID uuid.NullUUID, start, end time.Time) ([]DayActivity, error) {
 	rows, err := s.queries.GetDailyActivityHeatmap(ctx, repo.GetDailyActivityHeatmapParams{
 		RepositoryID: repositoryID,
 		StartTime:    dbtypes.NewTimestamp(start),
@@ -141,8 +141,7 @@ func (s *Reader) DailyActivity(ctx context.Context, repositoryID uuid.NullUUID, 
 	return days, nil
 }
 
-// AvailableYears lists the years that have photos.
-func (s *Reader) AvailableYears(ctx context.Context, repositoryID uuid.NullUUID) ([]int, error) {
+func (s *reader) AvailableYears(ctx context.Context, repositoryID uuid.NullUUID) ([]int, error) {
 	rows, err := s.queries.GetAvailableYears(ctx, repositoryID)
 	if err != nil {
 		return nil, err

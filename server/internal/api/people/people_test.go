@@ -224,9 +224,9 @@ func TestFaceCropWithoutSessionOrTokenIsUnauthorized(t *testing.T) {
 func browseAsset(t *testing.T, raw, filename string) assets.BrowseMediaItem {
 	t.Helper()
 	id := uuid.MustParse(raw)
-	asset := repo.Asset{
+	asset := assets.Asset{
 		AssetID: id, Type: string(assetmeta.AssetTypePhoto), OriginalFilename: filename,
-		MimeType: "image/jpeg", UploadTime: dbtypes.NewTimestamp(time.Unix(1700000000, 0)),
+		MimeType: "image/jpeg", UploadTime: dbtypes.NewTimestamp(time.Unix(1700000000, 0)).Time,
 	}
 	return assets.BrowseMediaItem{MediaItemID: id, MediaKind: "photo", PrimaryAsset: asset, ComponentCount: 1, HasJPEG: true}
 }
