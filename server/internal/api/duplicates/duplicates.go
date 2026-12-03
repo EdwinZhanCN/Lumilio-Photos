@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strings"
 
-	"server/internal/api/dto"
+	"server/internal/api/assetquery"
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/duplicates"
@@ -75,7 +75,7 @@ type MergeOutput struct {
 
 // DismissOutput reports that the group was dismissed.
 type DismissOutput struct {
-	Body dto.MessageResponseDTO
+	Body assetquery.MessageResponseDTO
 }
 
 // Register adds the duplicate review operations to api. The service is used
@@ -305,7 +305,7 @@ func Register(api huma.API, service duplicates.Service) {
 			}
 			return nil, err
 		}
-		return &DismissOutput{Body: dto.MessageResponseDTO{Message: "Duplicate group dismissed"}}, nil
+		return &DismissOutput{Body: assetquery.MessageResponseDTO{Message: "Duplicate group dismissed"}}, nil
 	})
 }
 
@@ -373,7 +373,7 @@ func trashFailure(err error) problem.Failure {
 // out. Evidence edges are included on request (the list omits them).
 // Recoverable bytes are the total size minus the largest member, as in the
 // summary: keep one, recover the rest.
-func toGroupDTOs(details []duplicates.DuplicateGroupDetail, assets map[uuid.UUID]dto.AssetDTO, includeEdges bool) []DuplicateGroupDTO {
+func toGroupDTOs(details []duplicates.DuplicateGroupDetail, assets map[uuid.UUID]assetquery.AssetDTO, includeEdges bool) []DuplicateGroupDTO {
 	groups := make([]DuplicateGroupDTO, 0, len(details))
 	for _, detail := range details {
 		group := detail.Group
@@ -444,11 +444,11 @@ func toGroupDTOs(details []duplicates.DuplicateGroupDetail, assets map[uuid.UUID
 
 // memberAssets loads the Assets the groups list through
 // [duplicates.Service.MemberAssets].
-func memberAssets(ctx context.Context, service duplicates.Service, details []duplicates.DuplicateGroupDetail) map[uuid.UUID]dto.AssetDTO {
+func memberAssets(ctx context.Context, service duplicates.Service, details []duplicates.DuplicateGroupDetail) map[uuid.UUID]assetquery.AssetDTO {
 	loaded := service.MemberAssets(ctx, details)
-	assets := make(map[uuid.UUID]dto.AssetDTO, len(loaded))
+	assets := make(map[uuid.UUID]assetquery.AssetDTO, len(loaded))
 	for id, asset := range loaded {
-		assets[id] = dto.ToAssetDTO(asset)
+		assets[id] = assetquery.ToAssetDTO(asset)
 	}
 	return assets
 }

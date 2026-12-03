@@ -2,18 +2,13 @@ package music
 
 import (
 	"time"
-
-	"server/internal/api/dto"
 )
 
-// Track, credit, and override responses stay in api/dto while the Agent's
-// music ref (a gin handler until B11g) also names them.
-
 type MusicTrackPageDTO struct {
-	Items  []dto.MusicTrackDTO `json:"items"`
-	Total  int64               `json:"total"`
-	Offset int                 `json:"offset"`
-	Limit  int                 `json:"limit"`
+	Items  []MusicTrackDTO `json:"items"`
+	Total  int64           `json:"total"`
+	Offset int             `json:"offset"`
+	Limit  int             `json:"limit"`
 }
 
 type MusicTrackPatchRequestDTO struct {
@@ -43,19 +38,19 @@ type MusicDesignationRequestDTO struct {
 }
 
 type MusicAlbumDTO struct {
-	Favorite          bool                 `json:"favorite"`
-	AlbumID           string               `json:"album_id" format:"uuid"`
-	OwnerID           int32                `json:"owner_id"`
-	Title             string               `json:"title"`
-	ReleaseDate       *string              `json:"release_date,omitempty"`
-	ReleasePrecision  string               `json:"release_precision" enum:"unknown,year,month,day"`
-	Edition           string               `json:"edition"`
-	ReleaseIdentifier string               `json:"release_identifier"`
-	CoverAssetID      *string              `json:"cover_asset_id,omitempty" format:"uuid"`
-	Revision          int64                `json:"revision"`
-	TrackCount        int64                `json:"track_count"`
-	Artists           []dto.MusicCreditDTO `json:"artists,omitempty"`
-	Tracks            []dto.MusicTrackDTO  `json:"tracks,omitempty"`
+	Favorite          bool             `json:"favorite"`
+	AlbumID           string           `json:"album_id" format:"uuid"`
+	OwnerID           int32            `json:"owner_id"`
+	Title             string           `json:"title"`
+	ReleaseDate       *string          `json:"release_date,omitempty"`
+	ReleasePrecision  string           `json:"release_precision" enum:"unknown,year,month,day"`
+	Edition           string           `json:"edition"`
+	ReleaseIdentifier string           `json:"release_identifier"`
+	CoverAssetID      *string          `json:"cover_asset_id,omitempty" format:"uuid"`
+	Revision          int64            `json:"revision"`
+	TrackCount        int64            `json:"track_count"`
+	Artists           []MusicCreditDTO `json:"artists,omitempty"`
+	Tracks            []MusicTrackDTO  `json:"tracks,omitempty"`
 }
 
 type MusicAlbumPageDTO struct {
@@ -142,14 +137,14 @@ type MusicPlaylistPatchRequestDTO struct {
 }
 
 type MusicPlaylistEntryDTO struct {
-	EntryID        string             `json:"entry_id" format:"uuid"`
-	PlaylistID     string             `json:"playlist_id" format:"uuid"`
-	TrackID        *string            `json:"track_id,omitempty" format:"uuid"`
-	SavedTitle     string             `json:"saved_title"`
-	Position       int64              `json:"position"`
-	IdempotencyKey *string            `json:"idempotency_key,omitempty"`
-	Available      bool               `json:"available"`
-	Track          *dto.MusicTrackDTO `json:"track,omitempty"`
+	EntryID        string         `json:"entry_id" format:"uuid"`
+	PlaylistID     string         `json:"playlist_id" format:"uuid"`
+	TrackID        *string        `json:"track_id,omitempty" format:"uuid"`
+	SavedTitle     string         `json:"saved_title"`
+	Position       int64          `json:"position"`
+	IdempotencyKey *string        `json:"idempotency_key,omitempty"`
+	Available      bool           `json:"available"`
+	Track          *MusicTrackDTO `json:"track,omitempty"`
 }
 
 type MusicPlaylistEntriesResponseDTO struct {
@@ -224,4 +219,50 @@ type MusicPlaybackPageDTO struct {
 type MusicLyricsDTO struct {
 	Content  string `json:"content" maxLength:"65536" required:"false"`
 	Revision int64  `json:"revision" minimum:"0" required:"false"`
+}
+
+// MusicCreditDTO is an ordered artist credit attached to a track or album.
+type MusicCreditDTO struct {
+	ArtistID    string `json:"artist_id" format:"uuid"`
+	DisplayName string `json:"display_name"`
+	Position    int64  `json:"position"`
+	Role        string `json:"role"`
+}
+
+type MusicOverrideDTO struct {
+	Field   string  `json:"field"`
+	Value   *string `json:"value,omitempty"`
+	Present bool    `json:"present"`
+}
+
+type MusicTrackDTO struct {
+	Rating                  *int64             `json:"rating,omitempty"`
+	TrackID                 string             `json:"track_id" format:"uuid"`
+	OwnerID                 int32              `json:"owner_id"`
+	Designation             string             `json:"designation" enum:"music,other"`
+	AlbumID                 *string            `json:"album_id,omitempty" format:"uuid"`
+	Title                   string             `json:"title"`
+	AlbumTitle              string             `json:"album_title"`
+	ArtistName              string             `json:"artist_name"`
+	AlbumArtistName         string             `json:"album_artist_name"`
+	Genre                   string             `json:"genre"`
+	ReleaseDate             *string            `json:"release_date,omitempty"`
+	ReleasePrecision        string             `json:"release_precision" enum:"unknown,year,month,day"`
+	Edition                 string             `json:"edition"`
+	ReleaseIdentifier       string             `json:"release_identifier"`
+	DiscNumber              *int64             `json:"disc_number,omitempty"`
+	DiscTotal               *int64             `json:"disc_total,omitempty"`
+	TrackNumber             *int64             `json:"track_number,omitempty"`
+	TrackTotal              *int64             `json:"track_total,omitempty"`
+	Compilation             bool               `json:"compilation"`
+	ExtractedSourceRevision int64              `json:"extracted_source_revision"`
+	Revision                int64              `json:"revision"`
+	OriginalFilename        string             `json:"original_filename"`
+	MimeType                string             `json:"mime_type"`
+	Duration                *float64           `json:"duration,omitempty"`
+	TakenAt                 *time.Time         `json:"taken_at,omitempty"`
+	LifecycleState          string             `json:"lifecycle_state" enum:"active,missing,trashed"`
+	Liked                   bool               `json:"liked"`
+	Artists                 []MusicCreditDTO   `json:"artists,omitempty"`
+	Overrides               []MusicOverrideDTO `json:"overrides,omitempty"`
 }

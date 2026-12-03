@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strings"
 
-	"server/internal/api/dto"
+	"server/internal/api/assetquery"
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/assets"
@@ -117,7 +117,7 @@ func registerLifecycle(api huma.API, deps Deps) {
 		case assets.Missing:
 			descriptor = problem.AssetMissing
 		default:
-			return &MessageOutput{Body: dto.MessageResponseDTO{Message: "available"}}, nil
+			return &MessageOutput{Body: assetquery.MessageResponseDTO{Message: "available"}}, nil
 		}
 		return nil, httpx.Fail(ctx, problem.New(descriptor, errors.New("asset unavailable")))
 	})
@@ -337,7 +337,7 @@ func registerLifecycle(api huma.API, deps Deps) {
 		if _, err := deps.Assets.DeleteAssets(ctx, trashRequest(ctx, input.Key, id)); err != nil {
 			return nil, trashFailure(ctx, err)
 		}
-		return &MessageOutput{Body: dto.MessageResponseDTO{Message: "Asset deleted successfully"}}, nil
+		return &MessageOutput{Body: assetquery.MessageResponseDTO{Message: "Asset deleted successfully"}}, nil
 	})
 
 	httpx.Register(api, httpx.Operation{

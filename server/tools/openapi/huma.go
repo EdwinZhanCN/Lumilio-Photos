@@ -64,7 +64,9 @@ func mergeHumaOperations(root *yaml.Node) (int, error) {
 		return 0, fmt.Errorf("a Huma operation still references the %s schema; declare its Problems through httpx", humaErrorSchema)
 	}
 
+	// With every operation on Huma, swag documents no path and no schema.
 	paths := mappingValue(root, "paths")
+	paths.Style = 0
 	for index := 0; index+1 < len(humaPaths.Content); index += 2 {
 		route, humaItem := humaPaths.Content[index].Value, humaPaths.Content[index+1]
 		swagItem := mappingValueOrNil(paths, route)
@@ -81,7 +83,12 @@ func mergeHumaOperations(root *yaml.Node) (int, error) {
 		}
 	}
 
-	schemas := mappingValue(mappingValue(root, "components"), "schemas")
+	components := mappingValue(root, "components")
+	schemas := mappingValueOrNil(components, "schemas")
+	if schemas == nil {
+		schemas = &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
+		insertSorted(components, "schemas", schemas)
+	}
 	swagNames := make(map[string]string, len(schemas.Content)/2)
 	for index := 0; index+1 < len(schemas.Content); index += 2 {
 		swagNames[bareSchemaName(schemas.Content[index].Value)] = schemas.Content[index].Value

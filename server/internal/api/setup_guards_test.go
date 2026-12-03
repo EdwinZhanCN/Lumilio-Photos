@@ -1,4 +1,4 @@
-package handler
+package api
 
 import (
 	"context"
@@ -7,7 +7,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"server/internal/api"
 	"server/internal/api/problem"
 
 	"github.com/gin-gonic/gin"
@@ -30,7 +29,7 @@ func TestRequireAppInitializedReturnsTypedProblem(t *testing.T) {
 	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/v1/probe", nil))
 
 	require.Equal(t, http.StatusConflict, recorder.Code)
-	require.Equal(t, api.ProblemMediaType, recorder.Header().Get("Content-Type"))
+	require.Equal(t, ProblemMediaType, recorder.Header().Get("Content-Type"))
 	var body problem.Details
 	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &body))
 	require.Equal(t, problem.AppNotInitialized.Type, body.Type)

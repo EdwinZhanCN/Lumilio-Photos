@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"server/internal/api/dto"
+	"server/internal/api/assetquery"
 	"server/internal/api/httpx"
 	"server/internal/assets"
 	"server/internal/auth"
@@ -278,7 +278,7 @@ func TestListPersonAssetsInjectsThePerson(t *testing.T) {
 		"stack_mode": "COLLAPSED",
 	})
 	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
-	var body dto.QueryAssetsResponseDTO
+	var body assetquery.QueryAssetsResponseDTO
 	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &body))
 	require.Len(t, body.Items, 1)
 	require.Equal(t, "stack", body.Items[0].Type)

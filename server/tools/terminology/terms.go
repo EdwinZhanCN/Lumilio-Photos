@@ -56,7 +56,7 @@ func checkUserFacingTerminology(root string) error {
 		"README.md", "README.en.md",
 		"web/src", "desktop/internal/locales", "desktop/internal/panel", "desktop/internal/host",
 		"site/docs/en", "site/docs/zh-cn",
-		"server/internal/api/dto", "server/internal/api/handler", "server/docs",
+		"server/internal/api", "server/docs",
 	}
 	violations, err := scanTextPaths(root, paths, func(relative, line string) bool {
 		return userFacingTerminologyViolation(relative, line)

@@ -1,6 +1,7 @@
 {
   "views": {
     "agent-effect": {
+      "go:agent.registerRuns": "8476cfbff2aba671",
       "go:core.AgentService": "d81467cd101b6f0e",
       "go:core.AgentService.AskAgent": "ed008ed2f3235b5b",
       "go:core.AgentService.ResumeAgent": "26e7cea545317f92",
@@ -10,7 +11,7 @@
       "go:core.EffectRuntime.Reject": "d18f3d585e3a81ea",
       "go:core.SideChannelEvent": "e88de19b6495dc46",
       "go:core.ToolDependencies.CreateRef": "8c942f89fca056a3",
-      "go:handler.AgentHandler": "8bec36b4e56efde0",
+      "go:server/internal/api/agent.Register": "97e5a1ecfd276867",
       "go:tools.RefToolOutput": "19870da638030d1b",
       "go:tools.RegisterAddToAlbum": "59c7977675f25bec",
       "go:tools.RegisterAll": "7771df343edb5bc2",
@@ -75,7 +76,7 @@
       "go:queue.assetMacroWorker.work": "ee151db46e97780a",
       "go:queue.continuationExecutor.JobSetStateIfRunningMany": "e4c9974c9dcaf914",
       "go:server/app.pipelineRuntime.analyze": "4d9d8ddb6b0ee596",
-      "go:server/app.run": "3d444df444ed347d",
+      "go:server/app.run": "faf08c06c3ce37b7",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa"
     },
     "bootstrap": {
@@ -107,7 +108,7 @@
     "library-search": {
       "go:repo.Queries": "b5241d595e0f537e",
       "go:repo.Queries.GetMediaItemRefsUnified": "76745874ebf9ece1",
-      "go:server/internal/api/assetbrowse.registerSearch": "5112c77ac2933ca8",
+      "go:server/internal/api/assetbrowse.registerSearch": "2afd98af26a5ea98",
       "go:server/internal/assets.Service": "f119a020655a6262",
       "go:server/internal/assets.Service.SearchBrowseItems": "191c2596bd033455",
       "go:server/internal/assets.assetService.browseItemsForMediaRefs": "5d1fdbc893335a72",
@@ -156,7 +157,7 @@
       "ts:useLoginFlow": "237aa3a36d631275"
     },
     "system-context": {
-      "go:api.NewRouter": "b1893a97f12c3419",
+      "go:api.NewRouter": "fa385b647864a045",
       "go:api.RegisterSPA": "acbd734046d4f776",
       "go:bleveocr.Index": "86f49a74107230c4",
       "go:bleveocr.Writer": "f69667b775cd3fdb",
@@ -259,10 +260,9 @@
     "catalog-sql-sites": {
       "server/app": 3,
       "server/internal/agent/core": 9,
-      "server/internal/api/handler": 16,
       "server/internal/assets": 1,
       "server/internal/duplicates": 3,
-      "server/internal/event": 60,
+      "server/internal/event": 73,
       "server/internal/ingest/commit": 30,
       "server/internal/ingest/queue": 10,
       "server/internal/lifecycle": 9,
@@ -277,7 +277,7 @@
       "server/internal/storage/trash": 1,
       "server/internal/work/jobs": 1,
       "server/internal/work/pipeline": 15,
-      "server/internal/work/processing": 13
+      "server/internal/work/processing": 16
     },
     "package-size": {
       "server/internal/storage": 14228

@@ -20,11 +20,12 @@ import (
 	"server/internal/agent/ref"
 	"server/internal/agent/tools"
 	"server/internal/api"
+	agentapi "server/internal/api/agent"
 	"server/internal/api/assetbrowse"
 	"server/internal/api/assetmedia"
 	assetsapi "server/internal/api/assets"
 	authapi "server/internal/api/auth"
-	"server/internal/api/handler"
+	eventsapi "server/internal/api/events"
 	"server/internal/api/httporigin"
 	peopleapi "server/internal/api/people"
 	searchapi "server/internal/api/search"
@@ -75,6 +76,7 @@ import (
 	"server/internal/storage/trash"
 	"server/internal/system"
 	"server/internal/work/execution"
+	"server/internal/work/processing"
 
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
@@ -862,19 +864,14 @@ func run(
 	uploadService := upload.NewService(queries, database.ReaderQueries, database.Writer, repoManager, stagingManager, repositoryFiles)
 	uploadService.StartCleanupTasks(ctx)
 	authGuards := api.NewAuthGuards(authService)
-	queueController := handler.NewQueueHandler(queueDatabase.Reader, database.Reader)
-	queueController.SetRetryWriter(database.Writer)
-	agentController := handler.NewAgentHandler(agentService, refStore, authorizedLibraries, agentPins, assetService)
 	runtimeInfo := systemapi.NewRuntimeInfo(appConfig)
-	// Initialize Cloud Sync service and handler
+	// Initialize the Cloud Sync service
 	cloudSyncService := cloud.NewCloudSyncService(queries, sourceMaterializer, stagingManager, repoManager, appConfig.Auth.SecretKeyFile, appConfig.StorageConfig.CloudDir(), appLogger.Named("cloud_sync"))
 	// Reconcile import runs left "running"/"queued" by a previous crash/restart
 	// so repositories are not stuck with an import that never finishes.
 	if err := cloudSyncService.RecoverInterruptedRuns(ctx); err != nil {
 		appLogger.Warn("failed to recover interrupted cloud import runs", zap.Error(err))
 	}
-	cloudController := handler.NewCloudHandler(cloudSyncService)
-	eventController := handler.NewEventHandler(eventService, database.Writer, database.Reader, shareLinkService)
 
 	// Initialize Swagger docs
 	docs.SwaggerInfo.Title = "Lumilio-Photos API"
@@ -883,15 +880,11 @@ func run(
 	docs.SwaggerInfo.Host = ""
 	docs.SwaggerInfo.BasePath = "/api/v1"
 
-	// Set up the router: the remaining gin handlers and the Huma operations
+	// Set up the router: the Huma operations behind their guards
 	router := api.NewRouter(
 		authGuards,
-		queueController,
-		agentController,
-		eventController,
-		cloudController,
-		handler.RequireLLMAgentEnabled(settingsService),
-		handler.RequireAppInitialized(bootstrapService),
+		api.RequireLLMAgentEnabled(settingsService),
+		api.RequireAppInitialized(bootstrapService),
 		originPolicy,
 		appLogger.Named("http"),
 		api.Operations{
@@ -910,6 +903,10 @@ func run(
 				NativeHost:  controls.RepositoryManagerReady != nil,
 				RuntimeInfo: runtimeInfo,
 				Backups:     backupService,
+				// Processing reads the Catalog and the QueueDB through their
+				// query-only readers; only retry writes, through the Catalog.
+				Processing:      processing.NewReader(database.Reader, queueDatabase.Reader),
+				ProcessingRetry: processing.NewRetrier(database.Writer),
 			},
 			Storage: storageapi.Deps{
 				Repositories: repoManager,
@@ -957,6 +954,19 @@ func run(
 				Locations:          assetLocationResolver,
 				Sidecars:           repoManager,
 				TrashRetentionDays: appConfig.RepositoryTrash.RetentionDays,
+			},
+			Cloud: cloudSyncService,
+			Events: eventsapi.Deps{
+				Events:    eventService,
+				Relations: event.NewRelationService(database.Reader),
+				Shares:    shareLinkService,
+			},
+			Agent: agentapi.Deps{
+				Agent:     agentService,
+				Refs:      refStore,
+				Libraries: authorizedLibraries,
+				Pins:      agentPins,
+				Assets:    assetService,
 			},
 		},
 	)

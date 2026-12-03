@@ -16,17 +16,17 @@ import (
 
 // ContextItem is one user-attached context chip from the frontend.
 type ContextItem struct {
-	Type     string   `json:"type"`
-	AssetIDs []string `json:"asset_ids"`
-	Label    string   `json:"label"`
+	Type     string   `json:"type" required:"false"`
+	AssetIDs []string `json:"asset_ids" required:"false"`
+	Label    string   `json:"label" required:"false"`
 }
 
 // MentionItem is a structured mention binding; the server does not parse
 // mention markers from the query text.
 type MentionItem struct {
-	Type  string `json:"type"`
-	ID    string `json:"id"`
-	Label string `json:"label"`
+	Type  string `json:"type" required:"false"`
+	ID    string `json:"id" required:"false"`
+	Label string `json:"label" required:"false"`
 }
 
 // DroppedMention records a mention the server rejected (missing or unauthorized).

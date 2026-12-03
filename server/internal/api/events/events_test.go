@@ -1,32 +1,42 @@
 //go:build sqlite_fts5
 
-package handler
+package events
 
 import (
 	"context"
 	"database/sql"
 	"encoding/json"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"server/config"
-	"server/internal/api/dto"
+	"server/internal/api/httpx"
 	"server/internal/auth"
 	"server/internal/catalog"
 	"server/internal/event"
 	"server/internal/foundation/testutil"
 
-	"github.com/gin-gonic/gin"
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 )
 
-func TestEventHandlerListEventsProjectsToRepository(t *testing.T) {
-	gin.SetMode(gin.TestMode)
+// newAPI registers the Event operations under humatest, signed in as the
+// owner.
+func newAPI(t *testing.T, deps Deps) humatest.TestAPI {
+	t.Helper()
+	_, api := humatest.New(t, httpx.Config())
+	api.UseMiddleware(func(ctx huma.Context, next func(huma.Context)) {
+		next(huma.WithContext(ctx, httpx.WithPrincipal(ctx.Context(), &auth.UserResponse{UserID: 1, Username: "owner", Role: "user"})))
+	})
+	Register(api, deps)
+	return api
+}
+
+func TestListEventsProjectsToRepository(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
 	require.NoError(t, os.Chmod(dir, 0o700))
@@ -98,20 +108,11 @@ SET generated_cover_media_item_id = CASE event_id
 END;`)
 	require.NoError(t, err)
 
-	handler := NewEventHandler(event.NewService(database.Writer, database.Reader), database.Writer, database.Reader, nil)
-	recorder := httptest.NewRecorder()
-	requestContext, _ := gin.CreateTestContext(recorder)
-	requestContext.Set("current_user", &auth.UserResponse{UserID: 1, Username: "owner"})
-	requestContext.Request = httptest.NewRequest(
-		http.MethodGet,
-		"/api/v1/events?repository_id=00000000-0000-0000-0000-000000000002",
-		nil,
-	)
-
-	handler.ListEvents(requestContext)
+	api := newAPI(t, Deps{Events: event.NewService(database.Writer, database.Reader)})
+	recorder := api.Get("/api/v1/events?repository_id=00000000-0000-0000-0000-000000000002")
 
 	require.Equal(t, http.StatusOK, recorder.Code)
-	var response dto.EventListPageDTO
+	var response EventListPageDTO
 	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &response))
 	require.Len(t, response.Events, 1)
 	require.Equal(t, "00000000-0000-0000-0000-000000000031", response.Events[0].EventID)
@@ -120,15 +121,7 @@ END;`)
 	require.Equal(t, "00000000-0000-0000-0000-000000000021", *response.Events[0].CoverMediaItemID)
 	require.Equal(t, "00000000-0000-0000-0000-000000000011", *response.Events[0].CoverAssetID)
 
-	allRecorder := httptest.NewRecorder()
-	allContext, _ := gin.CreateTestContext(allRecorder)
-	allContext.Set("current_user", &auth.UserResponse{UserID: 1, Username: "owner"})
-	allContext.Request = httptest.NewRequest(
-		http.MethodGet,
-		"/api/v1/events?repository_id=00000000-0000-0000-0000-000000000003&include_hidden=true",
-		nil,
-	)
-	handler.ListEvents(allContext)
+	allRecorder := api.Get("/api/v1/events?repository_id=00000000-0000-0000-0000-000000000003&include_hidden=true")
 	require.Equal(t, http.StatusOK, allRecorder.Code)
 	require.NoError(t, json.Unmarshal(allRecorder.Body.Bytes(), &response))
 	require.Len(t, response.Events, 2)
@@ -151,13 +144,9 @@ UPDATE media_items SET media_kind='audio' WHERE media_item_id IN (
 		{"audio Repository", "?repository_id=00000000-0000-0000-0000-000000000003&include_hidden=true", 0},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			recorder := httptest.NewRecorder()
-			requestContext, _ := gin.CreateTestContext(recorder)
-			requestContext.Set("current_user", &auth.UserResponse{UserID: 1, Username: "owner"})
-			requestContext.Request = httptest.NewRequest(http.MethodGet, "/api/v1/events"+test.query, nil)
-			handler.ListEvents(requestContext)
+			recorder := api.Get("/api/v1/events" + test.query)
 			require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
-			var result dto.EventListPageDTO
+			var result EventListPageDTO
 			require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &result))
 			require.Len(t, result.Events, test.count)
 			if test.count > 0 {
@@ -168,19 +157,8 @@ UPDATE media_items SET media_kind='audio' WHERE media_item_id IN (
 	}
 }
 
-func TestEventHandlerListEventsRejectsInvalidRepository(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	recorder := httptest.NewRecorder()
-	requestContext, _ := gin.CreateTestContext(recorder)
-	requestContext.Set("current_user", &auth.UserResponse{UserID: 1, Username: "owner"})
-	requestContext.Request = httptest.NewRequest(
-		http.MethodGet,
-		"/api/v1/events?repository_id=not-a-uuid",
-		nil,
-	)
-
-	(&EventHandler{}).ListEvents(requestContext)
-
+func TestListEventsRejectsInvalidRepository(t *testing.T) {
+	recorder := newAPI(t, Deps{}).Get("/api/v1/events?repository_id=not-a-uuid")
 	require.Equal(t, http.StatusBadRequest, recorder.Code)
 }
 
@@ -188,8 +166,7 @@ func TestEventHandlerListEventsRejectsInvalidRepository(t *testing.T) {
 // override, hidden) and republishes it. A rename committed while that
 // projection is in flight, for example while late EXIF keeps invalidating an
 // import, must fence the stale snapshot out instead of being silently reverted.
-func TestEventHandlerPatchFencesInFlightProjection(t *testing.T) {
-	gin.SetMode(gin.TestMode)
+func TestPatchFencesInFlightProjection(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
 	require.NoError(t, os.Chmod(dir, 0o700))
@@ -252,15 +229,7 @@ VALUES(?,?,'original',0,1)`, assetID, mediaItemID)
 	prepared, err := eventService.PrepareAtRevision(ctx, 1, revision)
 	require.NoError(t, err)
 
-	handler := NewEventHandler(eventService, database.Writer, database.Reader, nil)
-	recorder := httptest.NewRecorder()
-	requestContext, _ := gin.CreateTestContext(recorder)
-	requestContext.Set("current_user", &auth.UserResponse{UserID: 1, Username: "owner"})
-	requestContext.Params = gin.Params{{Key: "id", Value: eventID}}
-	requestContext.Request = httptest.NewRequest(http.MethodPatch, "/api/v1/events/"+eventID,
-		strings.NewReader(`{"title_override":"Renamed"}`))
-	requestContext.Request.Header.Set("Content-Type", "application/json")
-	handler.PatchEvent(requestContext)
+	recorder := newAPI(t, Deps{Events: eventService}).Patch("/api/v1/events/"+eventID, map[string]any{"title_override": "Renamed"})
 	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 
 	// The in-flight projection now tries to publish its pre-rename snapshot.
@@ -285,4 +254,25 @@ VALUES(?,?,'original',0,1)`, assetID, mediaItemID)
 	require.NoError(t, database.SQL.QueryRowContext(ctx,
 		`SELECT title_override FROM events WHERE event_id=? AND status='active'`, eventID).Scan(&title))
 	require.Equal(t, "Renamed", title.String)
+}
+
+// Requests the transport refuses before it reads anything: an unsupported
+// Person relation or ID, and another owner's rebuild for a non-administrator.
+func TestEventRequestsRefusedBeforeTheCatalog(t *testing.T) {
+	api := newAPI(t, Deps{})
+	for name, testCase := range map[string]struct {
+		response int
+		status   int
+	}{
+		"unsupported relation": {api.Get("/api/v1/people/1/relations?relation=appears_in").Code, http.StatusBadRequest},
+		"missing relation":     {api.Get("/api/v1/people/1/relations").Code, http.StatusBadRequest},
+		"zero Person ID":       {api.Get("/api/v1/people/0/events").Code, http.StatusBadRequest},
+		"non-numeric Person":   {api.Get("/api/v1/people/abc/events").Code, http.StatusBadRequest},
+		"another owner":        {api.Post("/api/v1/events/rebuild", map[string]any{"owner_id": 2}).Code, http.StatusForbidden},
+		"another owner pause":  {api.Patch("/api/v1/events/rebuild/state", map[string]any{"paused": true, "owner_id": 2}).Code, http.StatusForbidden},
+		"limit above 100":      {api.Get("/api/v1/events?limit=101").Code, http.StatusBadRequest},
+		"invalid cursor":       {api.Get("/api/v1/events?cursor=bogus").Code, http.StatusBadRequest},
+	} {
+		require.Equal(t, testCase.status, testCase.response, name)
+	}
 }

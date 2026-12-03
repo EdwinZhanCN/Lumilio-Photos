@@ -5,9 +5,10 @@ import {
 } from "./cloudCredentialForm";
 
 const fields = [
-  { name: "endpoint", type: "text", required: true },
+  { name: "endpoint", label: "Endpoint", type: "text", required: true },
   {
     name: "region",
+    label: "Region",
     type: "select",
     required: true,
     options: [{ value: "auto", label: "Automatic" }],

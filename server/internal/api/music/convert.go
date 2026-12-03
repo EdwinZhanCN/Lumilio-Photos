@@ -1,16 +1,15 @@
 package music
 
 import (
-	"server/internal/api/dto"
 	"server/internal/music"
 )
 
-func toCreditDTO(credit music.Credit) dto.MusicCreditDTO {
-	return dto.MusicCreditDTO{ArtistID: credit.ArtistID.String(), DisplayName: credit.DisplayName, Position: credit.Position, Role: credit.Role}
+func toCreditDTO(credit music.Credit) MusicCreditDTO {
+	return MusicCreditDTO{ArtistID: credit.ArtistID.String(), DisplayName: credit.DisplayName, Position: credit.Position, Role: credit.Role}
 }
 
-func toTrackDTO(track music.Track) dto.MusicTrackDTO {
-	result := dto.MusicTrackDTO{
+func toTrackDTO(track music.Track) MusicTrackDTO {
+	result := MusicTrackDTO{
 		TrackID: track.TrackID.String(), OwnerID: track.OwnerID, Designation: track.Designation,
 		Title: track.Title, AlbumTitle: track.AlbumTitle, ArtistName: track.ArtistName,
 		AlbumArtistName: track.AlbumArtistName, Genre: track.Genre, ReleaseDate: track.ReleaseDate,
@@ -25,15 +24,15 @@ func toTrackDTO(track music.Track) dto.MusicTrackDTO {
 		result.AlbumID = &value
 	}
 	if len(track.Artists) > 0 {
-		result.Artists = make([]dto.MusicCreditDTO, 0, len(track.Artists))
+		result.Artists = make([]MusicCreditDTO, 0, len(track.Artists))
 		for _, credit := range track.Artists {
 			result.Artists = append(result.Artists, toCreditDTO(credit))
 		}
 	}
 	if len(track.Overrides) > 0 {
-		result.Overrides = make([]dto.MusicOverrideDTO, 0, len(track.Overrides))
+		result.Overrides = make([]MusicOverrideDTO, 0, len(track.Overrides))
 		for _, override := range track.Overrides {
-			result.Overrides = append(result.Overrides, dto.MusicOverrideDTO{Field: override.Field, Value: override.Value, Present: override.Present})
+			result.Overrides = append(result.Overrides, MusicOverrideDTO{Field: override.Field, Value: override.Value, Present: override.Present})
 		}
 	}
 	return result

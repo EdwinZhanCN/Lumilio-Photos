@@ -11,7 +11,7 @@ sequenceDiagram
     autonumber
     actor n_user as User
     participant n_web as Lumilio chat (Web)
-    participant n_handler as AgentHandler
+    participant n_handler as Agent operations (api/agent)
     participant n_service as AgentService
     participant n_llm as LLM provider (via the agent runtime)
     participant n_tools as Tools (producers, effects)
@@ -47,7 +47,7 @@ sequenceDiagram
 | --- | --- |
 | User | `ext:User` |
 | Lumilio chat (Web) | `ts:streamAgent` [`web/src/features/lumilio/api/agentStream.ts`](../../../../web/src/features/lumilio/api/agentStream.ts) |
-| AgentHandler | `go:handler.AgentHandler` [`server/internal/api/handler/agent_handler.go`](../../../../server/internal/api/handler/agent_handler.go) |
+| Agent operations (api/agent) | `go:server/internal/api/agent.Register` [`server/internal/api/agent/agent.go`](../../../../server/internal/api/agent/agent.go) |
 | AgentService | `go:core.AgentService` [`server/internal/agent/core/agent_service.go`](../../../../server/internal/agent/core/agent_service.go) |
 | LLM provider (via the agent runtime) | `ext:LLM provider` |
 | Tools (producers, effects) | `go:tools.RegisterAll` [`server/internal/agent/tools/common.go`](../../../../server/internal/agent/tools/common.go) |

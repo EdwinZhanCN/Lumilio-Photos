@@ -127,3 +127,52 @@ func TestJSONStreamFlushesTheAnswerBeforeItActs(t *testing.T) {
 		t.Fatalf("202 = %+v", accepted)
 	}
 }
+
+type humaContext = huma.Context
+
+// rawContext reaches a request and writer the way Huma's test adapter does.
+type rawContext struct {
+	humaContext
+	r *http.Request
+	w http.ResponseWriter
+}
+
+func (c rawContext) Context() context.Context { return c.r.Context() }
+
+func (c rawContext) Unwrap() (*http.Request, http.ResponseWriter) { return c.r, c.w }
+
+// An event stream writes each event as one flushed frame with its options'
+// headers, and a writer that cannot flush runs Unsupported before the 500.
+func TestEventStreamOptionsAddHeadersAndReleaseUnsupportedStreams(t *testing.T) {
+	options := EventStreamOptions{Header: http.Header{"X-Accel-Buffering": {"no"}}}
+	_, api := humatest.New(t, Config())
+	Register(api, Operation{
+		Method: http.MethodGet, Path: "/events", Stream: []string{"text/event-stream"},
+	}, func(context.Context, *struct{}) (*huma.StreamResponse, error) {
+		return options.Stream(func(_ *http.Request, send func(string, any) bool) {
+			send("first", map[string]int{"n": 1})
+			send("done", struct{}{})
+		}), nil
+	})
+	response := api.Get("/events")
+	if response.Code != http.StatusOK || response.Header().Get("Content-Type") != "text/event-stream" ||
+		response.Header().Get("Cache-Control") != "no-cache" || response.Header().Get("X-Accel-Buffering") != "no" {
+		t.Fatalf("stream = %d %v", response.Code, response.Header())
+	}
+	if body := response.Body.String(); body != "event: first\ndata: {\"n\":1}\n\nevent: done\ndata: {}\n\n" {
+		t.Fatalf("body = %q", body)
+	}
+
+	released := false
+	options.Unsupported = func(*http.Request) { released = true }
+	recorder := httptest.NewRecorder()
+	unflushable := struct{ http.ResponseWriter }{recorder}
+	stream := options.Stream(func(*http.Request, func(string, any) bool) {
+		t.Error("an unsupported stream ran")
+	})
+	stream.Body(rawContext{r: httptest.NewRequest(http.MethodGet, "/events", nil), w: unflushable})
+	if !released || recorder.Code != http.StatusInternalServerError ||
+		recorder.Header().Get("Content-Type") != problem.MediaType {
+		t.Fatalf("unsupported = released %v, %d %v", released, recorder.Code, recorder.Header())
+	}
+}

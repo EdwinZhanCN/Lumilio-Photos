@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"server/internal/api/dto"
 	"server/internal/assets"
 	"server/internal/catalog/dbtypes"
 )
@@ -64,7 +63,7 @@ func assetQueryDateLocation(viewerTimeZone string) *time.Location {
 // blocks: unknown enum values are rejected, empty kinds arrays normalize to
 // unset, and unstacked+kinds is contradictory (mirrors the service check so
 // the request fails fast with a 400).
-func browseFilterFromDTO(filter dto.AssetFilterDTO) (assets.MediaComposition, assets.StackMembership, []string, error) {
+func browseFilterFromDTO(filter AssetFilterDTO) (assets.MediaComposition, assets.StackMembership, []string, error) {
 	var composition assets.MediaComposition
 	if filter.MediaItem != nil && filter.MediaItem.Composition != nil {
 		switch assets.MediaComposition(*filter.MediaItem.Composition) {
@@ -105,7 +104,7 @@ func browseFilterFromDTO(filter dto.AssetFilterDTO) (assets.MediaComposition, as
 	return composition, membership, kinds, nil
 }
 
-func Build(query, searchType, sortBy, viewerTimeZone, stackMode string, filter dto.AssetFilterDTO, pagination dto.PaginationDTO) (assets.QueryAssetsParams, error) {
+func Build(query, searchType, sortBy, viewerTimeZone, stackMode string, filter AssetFilterDTO, pagination PaginationDTO) (assets.QueryAssetsParams, error) {
 	mediaComposition, stackMembership, stackKinds, err := browseFilterFromDTO(filter)
 	if err != nil {
 		return assets.QueryAssetsParams{}, err

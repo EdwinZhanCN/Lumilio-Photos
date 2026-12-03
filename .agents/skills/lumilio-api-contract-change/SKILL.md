@@ -12,14 +12,15 @@ OpenAPI is the source of truth for HTTP contracts. The generated artifacts —
 `server/docs` (OpenAPI), `web/src/lib/http-commons/schema.d.ts` (frontend
 types), and `site/docs/public/redoc-static.html` — are never hand-edited.
 `task verify:generated` regenerates them in CI and fails on drift. Contracts:
-the `server/internal/api/problem` and `server/internal/api/dto` package docs,
+the `server/internal/api/problem` and `server/internal/api/httpx` package docs,
 and “Server contract” in [web/ARCHITECTURE.md](../../../web/ARCHITECTURE.md).
 
 ## Procedure
 
-1. Change the backend first: DTO in `server/internal/api/dto`, handler
-   annotation (`@Success ... {data=dto.X}`), and behavior together. Do not
-   add frontend work against a stale type.
+1. Change the backend first: the request and response types in the owning
+   transport package under `server/internal/api` (Huma reads their struct
+   tags), the operation's registration, and behavior together. Do not add
+   frontend work against a stale type.
 2. SQL schema or queries changed? `task server:sqlc` (generated repo layer
    lives under `server/internal/catalog/repo`). Until the `v26.1.0-rc.1` tag the
    catalog baseline `server/migrations/000001_storage_baseline.up.sql` is
@@ -29,7 +30,7 @@ and “Server contract” in [web/ARCHITECTURE.md](../../../web/ARCHITECTURE.md)
 3. From the repository root: `task dto`. It runs `server:openapi` (swag v2,
    then `tools/openapi normalize`), `web:openapi-types`, and
    `site:openapi-docs`. A schema is named after its Go type without the
-   package (`dto.AssetDTO` is `AssetDTO`), so moving a type is not an API
+   package (`assetquery.AssetDTO` is `AssetDTO`), so moving a type is not an API
    change; two types of one name fail the export, rename one in Go.
    `go -C server run ./tools/openapi diff --base origin/dev` lists every
    contract change against the base field by field (exit 1 when there is
@@ -54,8 +55,7 @@ Config profile or schema comments? `task config:examples`, never hand-edit
 An `as` cast on an API response is a red flag, never a fix. When a response
 type looks wrong:
 
-1. Check the handler's `@Success` annotation — does the referenced DTO declare
-   the fields?
+1. Check the operation's response type — does it declare the fields?
 2. If the DTO is correct but `schema.d.ts` is stale or untyped, the generated
    contract is broken: fix backend DTO/annotation/codegen and rerun `task dto`.
 3. Only then read the now-typed field.

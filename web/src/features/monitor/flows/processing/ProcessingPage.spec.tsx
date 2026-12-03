@@ -45,19 +45,37 @@ function stage(
 
 const healthy = {
   generated_at: "2026-09-22T20:26:00Z",
-  overview: { media_in_progress: 0, running: 0, failed_media: 0, catalog_pending: 0 },
+  overview: {
+    media_total: 0,
+    media_in_progress: 0,
+    running: 0,
+    failed_media: 0,
+    catalog_pending: 0,
+  },
   stages: [stage("metadata", "media"), stage("events", "catalog")],
 } satisfies Summary;
 
 const busy = {
   ...healthy,
-  overview: { media_in_progress: 12, running: 2, failed_media: 0, catalog_pending: 0 },
+  overview: {
+    media_total: 12,
+    media_in_progress: 12,
+    running: 2,
+    failed_media: 0,
+    catalog_pending: 0,
+  },
   stages: [stage("metadata", "media", { queued: 10, running: 2 }), stage("events", "catalog")],
 } satisfies Summary;
 
 const failing = {
   ...healthy,
-  overview: { media_in_progress: 12, running: 0, failed_media: 1, catalog_pending: 0 },
+  overview: {
+    media_total: 12,
+    media_in_progress: 12,
+    running: 0,
+    failed_media: 1,
+    catalog_pending: 0,
+  },
   stages: [
     stage("metadata", "media", { queued: 12, failed: 1 }),
     stage("thumbnails", "media", { retrying: 2 }),

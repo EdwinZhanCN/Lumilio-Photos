@@ -534,7 +534,7 @@ rules:
         read:
           - server/internal/ingest/queue
           - server/internal/work/jobs
-          - server/internal/api/handler/queue_handler.go
+          - server/internal/work/processing
           - server/app/sqlite_diagnostics.go
         write: [server/internal/ingest/queue]
 
@@ -746,9 +746,9 @@ rules:
     why: transport packages import Huma only, so the HTTP engine can change in three places
     forbid_imports:
       from: [server/**, desktop/**]
-      # The gin handlers and the asset timeline parser leave with their
-      # B11 sessions; this list only shrinks.
-      except: [server/internal/api, server/internal/api/httpx, server/app, server/internal/api/handler]
+      # The router, its gin guards, and the Huma adapter; this list only
+      # shrinks.
+      except: [server/internal/api, server/internal/api/httpx, server/app]
       imports: [github.com/gin-gonic/gin, github.com/gin-gonic/gin/**, github.com/danielgtaylor/huma/v2/adapters/**]
 
   - id: package-size
@@ -805,7 +805,7 @@ invariants:
         - go:server/app.TestLifecycleRegressionRepositoryRemovalPurgesMissingOnlyAssets
     - title: Owner scope is explicit.
       enforced_by:
-        - go:server/internal/api/handler.TestApplyAssetOwnershipScope_AdminEventQueryUsesCurrentOwner
+        - go:server/internal/api/assetquery.TestScopeToOwner_AdminEventQueryUsesCurrentOwner
         - go:server/internal/api/storage.TestCreateRepositoryUsesHostOwnerNotActingAdmin
         - go:server/internal/agent/core.TestAuthorizedLibraryReadOCRDocumentsIsOwnerScopedAndOrdered
     - title: Events contain photos and videos only.

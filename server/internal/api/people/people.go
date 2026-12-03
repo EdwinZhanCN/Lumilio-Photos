@@ -11,7 +11,6 @@ import (
 	"strings"
 
 	"server/internal/api/assetquery"
-	"server/internal/api/dto"
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/assets"
@@ -99,12 +98,12 @@ type UpdatePersonInput struct {
 // ListPersonAssetsInput is an asset-wall query scoped to a person.
 type ListPersonAssetsInput struct {
 	ID   int32 `path:"id" doc:"Person ID"`
-	Body dto.AssetQueryRequestDTO
+	Body assetquery.AssetQueryRequestDTO
 }
 
 // ListPersonAssetsOutput is one page of a person's Assets.
 type ListPersonAssetsOutput struct {
-	Body dto.QueryAssetsResponseDTO
+	Body assetquery.QueryAssetsResponseDTO
 }
 
 // MediaToken admits an image request without a session, such as an <img>

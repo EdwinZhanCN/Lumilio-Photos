@@ -1,4 +1,4 @@
-package dto
+package events
 
 import "server/internal/event"
 
@@ -41,12 +41,14 @@ type EventAssetsPageDTO struct {
 	NextCursor     string          `json:"next_cursor,omitempty"`
 }
 
+// EventPatchRequestDTO changes an Event's presentation state; every field
+// may be absent. Setting and clearing one override together is a 400.
 type EventPatchRequestDTO struct {
-	TitleOverride      *string `json:"title_override"`
-	ClearTitleOverride bool    `json:"clear_title_override"`
-	CoverMediaItemID   *string `json:"cover_media_item_id"`
-	ClearCoverOverride bool    `json:"clear_cover_override"`
-	IsHidden           *bool   `json:"is_hidden"`
+	TitleOverride      *string `json:"title_override" required:"false"`
+	ClearTitleOverride bool    `json:"clear_title_override" required:"false"`
+	CoverMediaItemID   *string `json:"cover_media_item_id" required:"false"`
+	ClearCoverOverride bool    `json:"clear_cover_override" required:"false"`
+	IsHidden           *bool   `json:"is_hidden" required:"false"`
 }
 
 type EventMutationResponseDTO struct {
@@ -54,8 +56,10 @@ type EventMutationResponseDTO struct {
 	PendingRebuild bool            `json:"pending_rebuild"`
 }
 
+// EventRebuildRequestDTO selects whose Events to rebuild: the caller's
+// own when owner_id is absent; another owner's only for an administrator.
 type EventRebuildRequestDTO struct {
-	OwnerID *int32 `json:"owner_id"`
+	OwnerID *int32 `json:"owner_id" required:"false"`
 }
 
 type EventRebuildAcceptedDTO struct {
@@ -80,13 +84,15 @@ type EventRebuildStatusDTO struct {
 	LastErrorCode     string `json:"last_error_code,omitempty"`
 }
 
+// EventRebuildStateRequestDTO pauses or resumes automatic rebuilds; an
+// absent paused resumes them.
 type EventRebuildStateRequestDTO struct {
-	Paused  bool   `json:"paused"`
-	OwnerID *int32 `json:"owner_id"`
+	Paused  bool   `json:"paused" required:"false"`
+	OwnerID *int32 `json:"owner_id" required:"false"`
 }
 
 type EventShareRequestDTO struct {
-	Title            string  `json:"title" binding:"required"`
+	Title            string  `json:"title" minLength:"1"`
 	Description      *string `json:"description,omitempty"`
 	ExpiresInDays    int     `json:"expires_in_days,omitempty"`
 	AllowDownload    bool    `json:"allow_download,omitempty"`
@@ -100,14 +106,14 @@ type EventRelationsResponseDTO struct {
 }
 
 type EventMergeRequestDTO struct {
-	EventIDs        []string `json:"event_ids" binding:"required,min=2"`
-	SurvivorEventID string   `json:"survivor_event_id" binding:"required"`
+	EventIDs        []string `json:"event_ids" minItems:"2"`
+	SurvivorEventID string   `json:"survivor_event_id" minLength:"1"`
 }
 
 type EventSplitRequestDTO struct {
-	BeforeMediaItemID string `json:"before_media_item_id" binding:"required"`
+	BeforeMediaItemID string `json:"before_media_item_id" minLength:"1"`
 }
 
 type EventAddMembersRequestDTO struct {
-	AssetIDs []string `json:"asset_ids" binding:"required,min=1"`
+	AssetIDs []string `json:"asset_ids" minItems:"1"`
 }

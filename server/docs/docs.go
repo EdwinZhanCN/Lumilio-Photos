@@ -209,21 +209,26 @@ const docTemplate = `{
                 "type": "object"
             },
             "AgentCancelRequest": {
+                "additionalProperties": false,
                 "properties": {
                     "run_id": {
+                        "format": "uuid",
+                        "minLength": 1,
                         "type": "string"
                     },
                     "thread_id": {
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
                 "required": [
-                    "run_id",
-                    "thread_id"
+                    "thread_id",
+                    "run_id"
                 ],
                 "type": "object"
             },
             "AgentCancelResponse": {
+                "additionalProperties": false,
                 "properties": {
                     "run_id": {
                         "type": "string"
@@ -241,23 +246,27 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "required": [
+                    "thread_id",
+                    "run_id",
+                    "status"
+                ],
                 "type": "object"
             },
             "AgentChatRequest": {
+                "additionalProperties": false,
                 "properties": {
                     "context": {
                         "items": {
                             "$ref": "#/components/schemas/ContextItem"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "mentions": {
                         "items": {
                             "$ref": "#/components/schemas/MentionItem"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "mode": {
                         "enum": [
@@ -270,6 +279,7 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "query": {
+                        "minLength": 1,
                         "type": "string"
                     },
                     "thread_id": {
@@ -277,23 +287,31 @@ const docTemplate = `{
                     }
                 },
                 "required": [
-                    "mode",
-                    "query"
+                    "query",
+                    "mode"
                 ],
                 "type": "object"
             },
             "AgentDateRangeDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "from": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "to": {
+                        "format": "date-time",
                         "type": "string"
                     }
                 },
+                "required": [
+                    "from",
+                    "to"
+                ],
                 "type": "object"
             },
             "AgentEffectStatusResponse": {
+                "additionalProperties": false,
                 "properties": {
                     "effect_id": {
                         "type": "string"
@@ -312,50 +330,80 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "required": [
+                    "effect_id",
+                    "status"
+                ],
                 "type": "object"
             },
             "AgentFacetBucket": {
+                "additionalProperties": false,
                 "properties": {
                     "bucket": {
-                        "example": "2025-04",
+                        "examples": [
+                            "2025-04"
+                        ],
                         "type": "string"
                     },
                     "count": {
-                        "example": 12,
+                        "examples": [
+                            12
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "bucket",
+                    "count"
+                ],
                 "type": "object"
             },
             "AgentMusicRefDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "total": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "tracks": {
                         "items": {
                             "$ref": "#/components/schemas/MusicTrackDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "truncated": {
                         "type": "boolean"
                     }
                 },
+                "required": [
+                    "tracks",
+                    "total",
+                    "truncated"
+                ],
                 "type": "object"
             },
             "AgentNameCountDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "count": {
-                        "example": 42,
+                        "examples": [
+                            42
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "name": {
-                        "example": "Kyoto",
+                        "examples": [
+                            "Kyoto"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "name",
+                    "count"
+                ],
                 "type": "object"
             },
             "AgentOperationFailedProblem": {
@@ -407,12 +455,17 @@ const docTemplate = `{
                 "type": "object"
             },
             "AgentPinDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "count": {
-                        "example": 24,
+                        "examples": [
+                            24
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "created_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "facets": {
@@ -430,6 +483,7 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "last_successful_refresh_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "layout": {
@@ -440,66 +494,102 @@ const docTemplate = `{
                             "frozen",
                             "live"
                         ],
-                        "example": "frozen",
+                        "examples": [
+                            "frozen"
+                        ],
                         "type": "string"
                     },
                     "pin_id": {
-                        "example": "7d4df41e-9aa2-4d44-9a3d-111111111111",
+                        "examples": [
+                            "7d4df41e-9aa2-4d44-9a3d-111111111111"
+                        ],
                         "type": "string"
                     },
                     "summary": {
                         "type": "string"
                     },
                     "title": {
-                        "example": "Kyoto 2025",
+                        "examples": [
+                            "Kyoto 2025"
+                        ],
                         "type": "string"
                     },
                     "truncated": {
                         "type": "boolean"
                     },
                     "widget": {
-                        "example": "cover_card",
+                        "examples": [
+                            "cover_card"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "pin_id",
+                    "title",
+                    "widget",
+                    "mode",
+                    "count",
+                    "layout",
+                    "created_at"
+                ],
                 "type": "object"
             },
             "AgentPinLayoutDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "h": {
-                        "example": 4,
+                        "examples": [
+                            4
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "w": {
-                        "example": 4,
+                        "examples": [
+                            4
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "x": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "y": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
                 "type": "object"
             },
             "AgentPinLayoutItemDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "h": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "pin_id": {
+                        "minLength": 1,
                         "type": "string"
                     },
                     "w": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "x": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "y": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
@@ -509,89 +599,139 @@ const docTemplate = `{
                 "type": "object"
             },
             "AgentQualityStatsDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "p25": {
-                        "example": 5.1,
+                        "examples": [
+                            5.1
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "p50": {
-                        "example": 5.7,
+                        "examples": [
+                            5.7
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "p75": {
-                        "example": 6.3,
+                        "examples": [
+                            6.3
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "p90": {
-                        "example": 7,
+                        "examples": [
+                            7
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "scored": {
-                        "example": 318,
+                        "examples": [
+                            318
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "unscored": {
-                        "example": 2,
+                        "examples": [
+                            2
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "scored",
+                    "unscored",
+                    "p25",
+                    "p50",
+                    "p75",
+                    "p90"
+                ],
                 "type": "object"
             },
             "AgentRefAssetsDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "assets": {
                         "items": {
                             "$ref": "#/components/schemas/AssetDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "pagination": {
                         "$ref": "#/components/schemas/PaginationDTO"
                     },
                     "total": {
-                        "example": 97,
+                        "examples": [
+                            97
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "assets",
+                    "total",
+                    "pagination"
+                ],
                 "type": "object"
             },
             "AgentRefDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "count": {
-                        "example": 97,
+                        "examples": [
+                            97
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "created_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "facets": {
                         "$ref": "#/components/schemas/AgentRefFacetsDTO"
                     },
                     "op": {
-                        "example": "combine",
+                        "examples": [
+                            "combine"
+                        ],
                         "type": "string"
                     },
                     "ref_id": {
-                        "example": "r3_kyoto",
+                        "examples": [
+                            "r3_kyoto"
+                        ],
                         "type": "string"
                     },
                     "truncated": {
                         "type": "boolean"
                     }
                 },
+                "required": [
+                    "ref_id",
+                    "count",
+                    "created_at"
+                ],
                 "type": "object"
             },
             "AgentRefFacetsDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "cameras": {
                         "items": {
                             "$ref": "#/components/schemas/AgentNameCountDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "date_range": {
@@ -601,15 +741,13 @@ const docTemplate = `{
                         "items": {
                             "$ref": "#/components/schemas/AgentNameCountDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "histogram": {
                         "items": {
                             "$ref": "#/components/schemas/AgentFacetBucket"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "histogram_granularity": {
                         "enum": [
@@ -618,17 +756,19 @@ const docTemplate = `{
                             "month",
                             "year"
                         ],
-                        "example": "day",
+                        "examples": [
+                            "day"
+                        ],
                         "type": "string"
                     },
                     "lenses": {
                         "items": {
                             "$ref": "#/components/schemas/AgentNameCountDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "liked_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "quality": {
@@ -636,47 +776,51 @@ const docTemplate = `{
                     },
                     "rating_dist": {
                         "items": {
+                            "format": "int64",
                             "type": "integer"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "top_people": {
                         "items": {
                             "$ref": "#/components/schemas/AgentNameCountDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "top_places": {
                         "items": {
                             "$ref": "#/components/schemas/AgentNameCountDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "types": {
                         "additionalProperties": {
+                            "format": "int64",
                             "type": "integer"
                         },
                         "type": "object"
                     }
                 },
+                "required": [
+                    "count"
+                ],
                 "type": "object"
             },
             "AgentResumeRequest": {
+                "additionalProperties": false,
                 "properties": {
                     "targets": {
                         "additionalProperties": {},
                         "type": "object"
                     },
                     "thread_id": {
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
                 "required": [
-                    "targets",
-                    "thread_id"
+                    "thread_id",
+                    "targets"
                 ],
                 "type": "object"
             },
@@ -3228,8 +3372,11 @@ const docTemplate = `{
                 "type": "object"
             },
             "BindRepositoryCloudSourceRequest": {
+                "additionalProperties": false,
                 "properties": {
                     "credential_id": {
+                        "format": "uuid",
+                        "minLength": 1,
                         "type": "string"
                     },
                     "remote_scope": {
@@ -3628,17 +3775,19 @@ const docTemplate = `{
                 "type": "object"
             },
             "CloudAuthChallengeDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "description": {
-                        "example": "cloudProvider.icloud.challenge.sms.description",
+                        "examples": [
+                            "cloudProvider.icloud.challenge.sms.description"
+                        ],
                         "type": "string"
                     },
                     "fields": {
                         "items": {
                             "$ref": "#/components/schemas/CloudProviderFieldDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "params": {
                         "additionalProperties": {
@@ -3647,43 +3796,68 @@ const docTemplate = `{
                         "type": "object"
                     },
                     "title": {
-                        "example": "cloudProvider.icloud.challenge.sms.title",
+                        "examples": [
+                            "cloudProvider.icloud.challenge.sms.title"
+                        ],
                         "type": "string"
                     },
                     "type": {
-                        "example": "verification_code",
+                        "examples": [
+                            "verification_code"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "type",
+                    "title",
+                    "description",
+                    "fields"
+                ],
                 "type": "object"
             },
             "CloudCredentialDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "created_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "display_name": {
-                        "example": "Personal cloud account",
+                        "examples": [
+                            "Personal cloud account"
+                        ],
                         "type": "string"
                     },
                     "id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "masked_identity": {
-                        "example": "u***r@example.com",
+                        "examples": [
+                            "u***r@example.com"
+                        ],
                         "type": "string"
                     },
                     "owner_id": {
-                        "example": 123,
+                        "examples": [
+                            123
+                        ],
+                        "format": "int32",
                         "type": "integer"
                     },
                     "provider": {
-                        "example": "icloud",
+                        "examples": [
+                            "icloud"
+                        ],
                         "type": "string"
                     },
                     "provider_title": {
-                        "example": "cloudProvider.icloud.title",
+                        "examples": [
+                            "cloudProvider.icloud.title"
+                        ],
                         "type": "string"
                     },
                     "public_config": {
@@ -3693,13 +3867,27 @@ const docTemplate = `{
                         "type": "object"
                     },
                     "status": {
-                        "example": "connected",
+                        "examples": [
+                            "connected"
+                        ],
                         "type": "string"
                     },
                     "updated_at": {
+                        "format": "date-time",
                         "type": "string"
                     }
                 },
+                "required": [
+                    "id",
+                    "owner_id",
+                    "provider",
+                    "provider_title",
+                    "display_name",
+                    "masked_identity",
+                    "status",
+                    "created_at",
+                    "updated_at"
+                ],
                 "type": "object"
             },
             "CloudImportFailedProblem": {
@@ -3751,144 +3939,224 @@ const docTemplate = `{
                 "type": "object"
             },
             "CloudImportRunDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "created_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "credential_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "downloaded_count": {
-                        "example": 80,
+                        "examples": [
+                            80
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "failed_count": {
-                        "example": 5,
+                        "examples": [
+                            5
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "finished_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "imported_count": {
-                        "example": 75,
+                        "examples": [
+                            75
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "owner_id": {
-                        "example": 123,
+                        "examples": [
+                            123
+                        ],
+                        "format": "int32",
                         "type": "integer"
                     },
                     "problem": {
                         "$ref": "#/components/schemas/ProblemReference"
                     },
                     "provider": {
-                        "example": "icloud",
+                        "examples": [
+                            "icloud"
+                        ],
                         "type": "string"
                     },
                     "repository_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "skipped_count": {
-                        "example": 40,
+                        "examples": [
+                            40
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "started_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "status": {
-                        "example": "running",
+                        "examples": [
+                            "running"
+                        ],
                         "type": "string"
                     },
                     "total_seen": {
-                        "example": 120,
+                        "examples": [
+                            120
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "updated_at": {
+                        "format": "date-time",
                         "type": "string"
                     }
                 },
+                "required": [
+                    "id",
+                    "owner_id",
+                    "repository_id",
+                    "credential_id",
+                    "provider",
+                    "status",
+                    "total_seen",
+                    "downloaded_count",
+                    "imported_count",
+                    "skipped_count",
+                    "failed_count",
+                    "created_at",
+                    "updated_at"
+                ],
                 "type": "object"
             },
             "CloudProviderDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "challenge_fields": {
                         "items": {
                             "$ref": "#/components/schemas/CloudProviderFieldDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "description": {
-                        "example": "cloudProvider.icloud.description",
+                        "examples": [
+                            "cloudProvider.icloud.description"
+                        ],
                         "type": "string"
                     },
                     "form_fields": {
                         "items": {
                             "$ref": "#/components/schemas/CloudProviderFieldDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "id": {
-                        "example": "icloud",
+                        "examples": [
+                            "icloud"
+                        ],
                         "type": "string"
                     },
                     "security_note": {
                         "type": "string"
                     },
                     "status": {
-                        "example": "enabled",
+                        "examples": [
+                            "enabled"
+                        ],
                         "type": "string"
                     },
                     "title": {
-                        "example": "cloudProvider.icloud.title",
+                        "examples": [
+                            "cloudProvider.icloud.title"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "id",
+                    "title",
+                    "description",
+                    "status",
+                    "form_fields"
+                ],
                 "type": "object"
             },
             "CloudProviderFieldDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "autocomplete": {
-                        "example": "username",
+                        "examples": [
+                            "username"
+                        ],
                         "type": "string"
                     },
                     "help_text": {
                         "type": "string"
                     },
                     "label": {
-                        "example": "cloudProvider.icloud.field.username",
+                        "examples": [
+                            "cloudProvider.icloud.field.username"
+                        ],
                         "type": "string"
                     },
                     "name": {
-                        "example": "username",
+                        "examples": [
+                            "username"
+                        ],
                         "type": "string"
                     },
                     "options": {
                         "items": {
                             "$ref": "#/components/schemas/Option"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "placeholder": {
-                        "example": "you@example.com",
+                        "examples": [
+                            "you@example.com"
+                        ],
                         "type": "string"
                     },
                     "required": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "type": {
-                        "example": "email",
+                        "examples": [
+                            "email"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "name",
+                    "label",
+                    "type",
+                    "required"
+                ],
                 "type": "object"
             },
             "CompleteRequiredPasswordChangeRequestDTO": {
@@ -3910,13 +4178,13 @@ const docTemplate = `{
                 "type": "object"
             },
             "ContextItem": {
+                "additionalProperties": false,
                 "properties": {
                     "asset_ids": {
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "label": {
                         "type": "string"
@@ -3928,6 +4196,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "CreateAgentPinRequest": {
+                "additionalProperties": false,
                 "properties": {
                     "layout": {
                         "$ref": "#/components/schemas/AgentPinLayoutDTO"
@@ -3940,16 +4209,20 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "ref_id": {
+                        "minLength": 1,
                         "type": "string"
                     },
                     "thread_id": {
+                        "minLength": 1,
                         "type": "string"
                     },
                     "title": {
                         "type": "string"
                     },
                     "widget": {
-                        "example": "cover_card",
+                        "examples": [
+                            "cover_card"
+                        ],
                         "type": "string"
                     }
                 },
@@ -3989,9 +4262,12 @@ const docTemplate = `{
                 "type": "object"
             },
             "CreateCloudCredentialRequest": {
+                "additionalProperties": false,
                 "properties": {
                     "display_name": {
-                        "example": "Personal cloud account",
+                        "examples": [
+                            "Personal cloud account"
+                        ],
                         "type": "string"
                     },
                     "inputs": {
@@ -4001,20 +4277,26 @@ const docTemplate = `{
                         "type": "object"
                     },
                     "provider": {
-                        "example": "icloud",
+                        "examples": [
+                            "icloud"
+                        ],
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
                 "required": [
-                    "inputs",
-                    "provider"
+                    "provider",
+                    "inputs"
                 ],
                 "type": "object"
             },
             "CreateCloudCredentialResponse": {
+                "additionalProperties": false,
                 "properties": {
                     "auth_status": {
-                        "example": "connected",
+                        "examples": [
+                            "connected"
+                        ],
                         "type": "string"
                     },
                     "challenge": {
@@ -4024,6 +4306,10 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/CloudCredentialDTO"
                     }
                 },
+                "required": [
+                    "credential",
+                    "auth_status"
+                ],
                 "type": "object"
             },
             "CreateHostActionRequestDTO": {
@@ -4390,36 +4676,53 @@ const docTemplate = `{
                 "type": "object"
             },
             "DeliveryStatsDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "available": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "cancelled": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "completed": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "discarded": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "queues": {
                         "items": {
                             "$ref": "#/components/schemas/QueueSummaryDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "retryable": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "running": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "scheduled": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "available",
+                    "scheduled",
+                    "running",
+                    "retryable",
+                    "completed",
+                    "cancelled",
+                    "discarded",
+                    "queues"
+                ],
                 "type": "object"
             },
             "DetachRepositoryResponseDTO": {
@@ -4803,14 +5106,17 @@ const docTemplate = `{
                 "type": "object"
             },
             "EffectReceipt": {
+                "additionalProperties": false,
                 "properties": {
                     "album_id": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "already_committed": {
                         "type": "boolean"
                     },
                     "count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "effect_id": {
@@ -4829,6 +5135,13 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "required": [
+                    "effect_id",
+                    "tool_name",
+                    "status",
+                    "count",
+                    "message"
+                ],
                 "type": "object"
             },
             "EnableTOTPRequestDTO": {
@@ -4850,14 +5163,14 @@ const docTemplate = `{
                 "type": "object"
             },
             "EventAddMembersRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "asset_ids": {
                         "items": {
                             "type": "string"
                         },
                         "minItems": 1,
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
                 "required": [
@@ -4866,6 +5179,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "EventAssetDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "asset_id": {
                         "type": "string"
@@ -4874,35 +5188,48 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "position": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "position",
+                    "media_item_id",
+                    "asset_id"
+                ],
                 "type": "object"
             },
             "EventAssetsPageDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "assets": {
                         "items": {
                             "$ref": "#/components/schemas/EventAssetDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "next_cursor": {
                         "type": "string"
                     },
                     "omitted_members": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "assets",
+                    "omitted_members"
+                ],
                 "type": "object"
             },
             "EventDetailDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "algorithm_version": {
                         "type": "string"
                     },
                     "canonical_media_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "cover_asset_id": {
@@ -4912,31 +5239,38 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "displayable_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "end_at": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "event_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "is_hidden": {
                         "type": "boolean"
                     },
                     "media_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "pending_rebuild": {
                         "type": "boolean"
                     },
                     "projected_media_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "redirected_from": {
                         "type": "string"
                     },
                     "start_at": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "timezone": {
@@ -4946,34 +5280,50 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "required": [
+                    "algorithm_version",
+                    "pending_rebuild",
+                    "event_id",
+                    "start_at",
+                    "end_at",
+                    "is_hidden",
+                    "media_count",
+                    "displayable_count",
+                    "canonical_media_count",
+                    "projected_media_count"
+                ],
                 "type": "object"
             },
             "EventListPageDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "events": {
                         "items": {
                             "$ref": "#/components/schemas/EventSummaryDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "next_cursor": {
                         "type": "string"
                     }
                 },
+                "required": [
+                    "events"
+                ],
                 "type": "object"
             },
             "EventMergeRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "event_ids": {
                         "items": {
                             "type": "string"
                         },
                         "minItems": 2,
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "survivor_event_id": {
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
@@ -4984,6 +5334,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "EventMutationResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "event": {
                         "$ref": "#/components/schemas/EventSummaryDTO"
@@ -4992,9 +5343,14 @@ const docTemplate = `{
                         "type": "boolean"
                     }
                 },
+                "required": [
+                    "event",
+                    "pending_rebuild"
+                ],
                 "type": "object"
             },
             "EventPatchRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "clear_cover_override": {
                         "type": "boolean"
@@ -5003,43 +5359,70 @@ const docTemplate = `{
                         "type": "boolean"
                     },
                     "cover_media_item_id": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "is_hidden": {
-                        "type": "boolean"
+                        "type": [
+                            "boolean",
+                            "null"
+                        ]
                     },
                     "title_override": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "type": "object"
             },
             "EventRebuildAcceptedDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "owner_id": {
+                        "format": "int32",
                         "type": "integer"
                     },
                     "requested_revision": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "run_id": {
                         "type": "string"
                     }
                 },
+                "required": [
+                    "run_id",
+                    "owner_id",
+                    "requested_revision"
+                ],
                 "type": "object"
             },
             "EventRebuildRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "owner_id": {
-                        "type": "integer"
+                        "format": "int32",
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
                     }
                 },
                 "type": "object"
             },
             "EventRebuildStateRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "owner_id": {
-                        "type": "integer"
+                        "format": "int32",
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
                     },
                     "paused": {
                         "type": "boolean"
@@ -5048,6 +5431,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "EventRebuildStatusDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "algorithm_version": {
                         "type": "string"
@@ -5071,27 +5455,42 @@ const docTemplate = `{
                         "type": "boolean"
                     },
                     "pending_ranges": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "published_revision": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "queued_run_id": {
                         "type": "string"
                     },
                     "revision": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "running_run_id": {
                         "type": "string"
                     },
                     "source_revision": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "initialized",
+                    "algorithm_version",
+                    "paused",
+                    "revision",
+                    "source_revision",
+                    "published_revision",
+                    "pending_ranges",
+                    "pending"
+                ],
                 "type": "object"
             },
             "EventRelationsResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "complete": {
                         "type": "boolean"
@@ -5100,16 +5499,21 @@ const docTemplate = `{
                         "items": {
                             "$ref": "#/components/schemas/ResourceRelation"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "source_version": {
                         "type": "string"
                     }
                 },
+                "required": [
+                    "relations",
+                    "complete",
+                    "source_version"
+                ],
                 "type": "object"
             },
             "EventShareRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "allow_download": {
                         "type": "boolean"
@@ -5118,12 +5522,14 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "expires_in_days": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "include_originals": {
                         "type": "boolean"
                     },
                     "title": {
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
@@ -5133,8 +5539,10 @@ const docTemplate = `{
                 "type": "object"
             },
             "EventSplitRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "before_media_item_id": {
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
@@ -5144,8 +5552,10 @@ const docTemplate = `{
                 "type": "object"
             },
             "EventSummaryDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "canonical_media_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "cover_asset_id": {
@@ -5155,28 +5565,35 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "displayable_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "end_at": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "event_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "is_hidden": {
                         "type": "boolean"
                     },
                     "media_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "projected_media_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "redirected_from": {
                         "type": "string"
                     },
                     "start_at": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "timezone": {
@@ -5186,6 +5603,16 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "required": [
+                    "event_id",
+                    "start_at",
+                    "end_at",
+                    "is_hidden",
+                    "media_count",
+                    "displayable_count",
+                    "canonical_media_count",
+                    "projected_media_count"
+                ],
                 "type": "object"
             },
             "FaceClusterRebuildResponseDTO": {
@@ -5560,17 +5987,6 @@ const docTemplate = `{
                 ],
                 "type": "object"
             },
-            "Group": {
-                "enum": [
-                    "media",
-                    "catalog"
-                ],
-                "type": "string",
-                "x-enum-varnames": [
-                    "GroupMedia",
-                    "GroupCatalog"
-                ]
-            },
             "HealthResponse": {
                 "additionalProperties": false,
                 "properties": {
@@ -5859,11 +6275,13 @@ const docTemplate = `{
                 "type": "object"
             },
             "Item": {
+                "additionalProperties": false,
                 "properties": {
                     "asset_id": {
                         "type": "string"
                     },
                     "attempts": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "label": {
@@ -5881,24 +6299,33 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "updated_at": {
+                        "format": "date-time",
                         "type": "string"
                     }
                 },
+                "required": [
+                    "subject_id",
+                    "label",
+                    "updated_at"
+                ],
                 "type": "object"
             },
             "ItemsPage": {
+                "additionalProperties": false,
                 "properties": {
                     "items": {
                         "items": {
                             "$ref": "#/components/schemas/Item"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "next_cursor": {
                         "type": "string"
                     }
                 },
+                "required": [
+                    "items"
+                ],
                 "type": "object"
             },
             "LLMCapabilitiesDTO": {
@@ -6157,27 +6584,33 @@ const docTemplate = `{
                 "type": "object"
             },
             "ListCloudCredentialsResponse": {
+                "additionalProperties": false,
                 "properties": {
                     "credentials": {
                         "items": {
                             "$ref": "#/components/schemas/CloudCredentialDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "credentials"
+                ],
                 "type": "object"
             },
             "ListCloudProvidersResponse": {
+                "additionalProperties": false,
                 "properties": {
                     "providers": {
                         "items": {
                             "$ref": "#/components/schemas/CloudProviderDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "providers"
+                ],
                 "type": "object"
             },
             "ListDuplicateGroupsResponseDTO": {
@@ -7235,29 +7668,6 @@ const docTemplate = `{
                 ],
                 "type": "object"
             },
-            "MediaComposition": {
-                "enum": [
-                    "contains_raw",
-                    "jpeg_raw",
-                    "raw_unpaired",
-                    "no_raw",
-                    "live_photo",
-                    "contains_raw",
-                    "jpeg_raw",
-                    "raw_unpaired",
-                    "no_raw",
-                    "live_photo"
-                ],
-                "example": "jpeg_raw",
-                "type": "string",
-                "x-enum-varnames": [
-                    "MediaCompositionContainsRAW",
-                    "MediaCompositionJPEGRAW",
-                    "MediaCompositionRAWUnpaired",
-                    "MediaCompositionNoRAW",
-                    "MediaCompositionLivePhoto"
-                ]
-            },
             "MediaCompositionDTO": {
                 "additionalProperties": false,
                 "properties": {
@@ -7513,6 +7923,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "MentionItem": {
+                "additionalProperties": false,
                 "properties": {
                     "id": {
                         "type": "string"
@@ -8716,16 +9127,25 @@ const docTemplate = `{
                 "type": "object"
             },
             "Option": {
+                "additionalProperties": false,
                 "properties": {
                     "label": {
-                        "example": "Global",
+                        "examples": [
+                            "Global"
+                        ],
                         "type": "string"
                     },
                     "value": {
-                        "example": "com",
+                        "examples": [
+                            "com"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "value",
+                    "label"
+                ],
                 "type": "object"
             },
             "OptionsResponseDTO": {
@@ -8751,26 +9171,40 @@ const docTemplate = `{
                 "type": "object"
             },
             "Overview": {
+                "additionalProperties": false,
                 "properties": {
                     "catalog_pending": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "failed_media": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "last_activity_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "media_in_progress": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "media_total": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "running": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "media_total",
+                    "media_in_progress",
+                    "running",
+                    "failed_media",
+                    "catalog_pending"
+                ],
                 "type": "object"
             },
             "PaginationDTO": {
@@ -9890,20 +10324,26 @@ const docTemplate = `{
                 "type": "object"
             },
             "QueueErrorSampleDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "attempt": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "attempted_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "created_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "finalized_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "job_id": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "kind": {
@@ -9913,57 +10353,86 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "max_attempts": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "scheduled_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "state": {
                         "type": "string"
                     }
                 },
+                "required": [
+                    "job_id",
+                    "kind",
+                    "state",
+                    "attempt",
+                    "max_attempts",
+                    "last_error",
+                    "created_at",
+                    "scheduled_at"
+                ],
                 "type": "object"
             },
             "QueueSummaryDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "attention_jobs": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "average_latency_ms": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "average_runtime_ms": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "error_samples": {
                         "items": {
                             "$ref": "#/components/schemas/QueueErrorSampleDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "latest_activity_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "name": {
                         "type": "string"
                     },
                     "oldest_remaining_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "processed_jobs": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "remaining_jobs": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "running_jobs": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "total_jobs": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "name",
+                    "total_jobs",
+                    "processed_jobs",
+                    "remaining_jobs",
+                    "running_jobs",
+                    "attention_jobs"
+                ],
                 "type": "object"
             },
             "RateLimitedProblemResponse": {
@@ -10181,6 +10650,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "ReconnectCloudCredentialRequest": {
+                "additionalProperties": false,
                 "properties": {
                     "inputs": {
                         "additionalProperties": {
@@ -10539,6 +11009,7 @@ const docTemplate = `{
                 ]
             },
             "RepositoryCloudSourceDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "credential": {
                         "$ref": "#/components/schemas/CloudCredentialDTO"
@@ -10553,6 +11024,7 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/CloudImportRunDTO"
                     },
                     "owner_id": {
+                        "format": "int32",
                         "type": "integer"
                     },
                     "provider": {
@@ -10565,15 +11037,24 @@ const docTemplate = `{
                         "type": "object"
                     }
                 },
+                "required": [
+                    "provider",
+                    "owner_id",
+                    "enabled",
+                    "credential"
+                ],
                 "type": "object"
             },
             "RepositoryCloudStatusDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "credential": {
                         "$ref": "#/components/schemas/CloudCredentialDTO"
                     },
                     "enabled": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "last_import_run_id": {
@@ -10583,21 +11064,29 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/CloudImportRunDTO"
                     },
                     "owner_id": {
-                        "example": 123,
+                        "examples": [
+                            123
+                        ],
+                        "format": "int32",
                         "type": "integer"
                     },
                     "provider": {
-                        "example": "icloud",
+                        "examples": [
+                            "icloud"
+                        ],
                         "type": "string"
                     },
                     "sources": {
                         "items": {
                             "$ref": "#/components/schemas/RepositoryCloudSourceDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "sources",
+                    "enabled"
+                ],
                 "type": "object"
             },
             "RepositoryCommandProblemResponse": {
@@ -11803,6 +12292,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "ResourceRef": {
+                "additionalProperties": false,
                 "properties": {
                     "id": {
                         "type": "string"
@@ -11811,11 +12301,17 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "required": [
+                    "kind",
+                    "id"
+                ],
                 "type": "object"
             },
             "ResourceRelation": {
+                "additionalProperties": false,
                 "properties": {
                     "confidence": {
+                        "format": "float",
                         "type": "number"
                     },
                     "facts": {
@@ -11835,6 +12331,13 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/ResourceRef"
                     }
                 },
+                "required": [
+                    "from",
+                    "relation",
+                    "to",
+                    "origin",
+                    "facts"
+                ],
                 "type": "object"
             },
             "RestoreOperationDTO": {
@@ -11894,17 +12397,24 @@ const docTemplate = `{
                 "type": "object"
             },
             "RetryResult": {
+                "additionalProperties": false,
                 "properties": {
                     "accepted": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "receipt_id": {
                         "type": "string"
                     },
                     "remaining": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "accepted",
+                    "remaining"
+                ],
                 "type": "object"
             },
             "RuntimeInfoDTO": {
@@ -13076,20 +13586,6 @@ const docTemplate = `{
                 ],
                 "type": "object"
             },
-            "StackMembership": {
-                "enum": [
-                    "stacked",
-                    "unstacked",
-                    "stacked",
-                    "unstacked"
-                ],
-                "example": "stacked",
-                "type": "string",
-                "x-enum-varnames": [
-                    "StackMembershipStacked",
-                    "StackMembershipUnstacked"
-                ]
-            },
             "StackPreviewDTO": {
                 "additionalProperties": false,
                 "properties": {
@@ -13125,115 +13621,127 @@ const docTemplate = `{
                 },
                 "type": "object"
             },
-            "StageID": {
-                "enum": [
-                    "import",
-                    "scan",
-                    "metadata",
-                    "thumbnails",
-                    "video",
-                    "analysis",
-                    "events",
-                    "places",
-                    "text_search",
-                    "backup"
-                ],
-                "type": "string",
-                "x-enum-varnames": [
-                    "StageImport",
-                    "StageScan",
-                    "StageMetadata",
-                    "StageThumbnails",
-                    "StageVideo",
-                    "StageAnalysis",
-                    "StageEvents",
-                    "StagePlaces",
-                    "StageTextSearch",
-                    "StageBackup"
-                ]
-            },
             "StageSummary": {
+                "additionalProperties": false,
                 "properties": {
                     "done": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "failed": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "group": {
-                        "$ref": "#/components/schemas/Group"
+                        "enum": [
+                            "media",
+                            "catalog"
+                        ],
+                        "type": "string"
                     },
                     "id": {
-                        "$ref": "#/components/schemas/StageID"
+                        "enum": [
+                            "import",
+                            "scan",
+                            "metadata",
+                            "thumbnails",
+                            "video",
+                            "analysis",
+                            "events",
+                            "places",
+                            "text_search",
+                            "backup"
+                        ],
+                        "type": "string"
                     },
                     "last_activity_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "oldest_queued_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "queued": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "remaining": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "retryable": {
                         "type": "boolean"
                     },
                     "retrying": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "running": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "sources": {
                         "additionalProperties": {
+                            "format": "int64",
                             "type": "integer"
                         },
                         "type": "object"
                     },
                     "status": {
-                        "$ref": "#/components/schemas/Status"
+                        "enum": [
+                            "attention",
+                            "working",
+                            "retrying",
+                            "waiting",
+                            "idle"
+                        ],
+                        "type": "string"
                     },
                     "unit": {
-                        "$ref": "#/components/schemas/Unit"
+                        "enum": [
+                            "files",
+                            "repositories",
+                            "updates",
+                            "runs"
+                        ],
+                        "type": "string"
                     }
                 },
+                "required": [
+                    "id",
+                    "group",
+                    "unit",
+                    "status",
+                    "remaining",
+                    "queued",
+                    "running",
+                    "retrying",
+                    "failed",
+                    "retryable"
+                ],
                 "type": "object"
             },
             "StartCloudImportResponse": {
+                "additionalProperties": false,
                 "properties": {
                     "run": {
                         "$ref": "#/components/schemas/CloudImportRunDTO"
                     }
                 },
+                "required": [
+                    "run"
+                ],
                 "type": "object"
             },
             "StartRepositoryCloudImportRequest": {
+                "additionalProperties": false,
                 "properties": {
                     "credential_id": {
                         "type": "string"
                     }
                 },
                 "type": "object"
-            },
-            "Status": {
-                "enum": [
-                    "attention",
-                    "working",
-                    "retrying",
-                    "waiting",
-                    "idle"
-                ],
-                "type": "string",
-                "x-enum-varnames": [
-                    "StatusAttention",
-                    "StatusWorking",
-                    "StatusRetrying",
-                    "StatusWaiting",
-                    "StatusIdle"
-                ]
             },
             "StorageActionUnavailableProblem": {
                 "additionalProperties": false,
@@ -15753,8 +16261,10 @@ const docTemplate = `{
                 "type": "object"
             },
             "Summary": {
+                "additionalProperties": false,
                 "properties": {
                     "generated_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "overview": {
@@ -15764,10 +16274,14 @@ const docTemplate = `{
                         "items": {
                             "$ref": "#/components/schemas/StageSummary"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "generated_at",
+                    "overview",
+                    "stages"
+                ],
                 "type": "object"
             },
             "SystemSettingsDTO": {
@@ -15988,6 +16502,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "ToolInfoResponse": {
+                "additionalProperties": false,
                 "properties": {
                     "desc": {
                         "type": "string"
@@ -16000,31 +16515,20 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "required": [
+                    "name",
+                    "desc"
+                ],
                 "type": "object"
             },
-            "Unit": {
-                "enum": [
-                    "files",
-                    "repositories",
-                    "updates",
-                    "runs"
-                ],
-                "type": "string",
-                "x-enum-varnames": [
-                    "UnitFiles",
-                    "UnitRepositories",
-                    "UnitUpdates",
-                    "UnitRuns"
-                ]
-            },
             "UpdateAgentPinLayoutRequest": {
+                "additionalProperties": false,
                 "properties": {
                     "layouts": {
                         "items": {
                             "$ref": "#/components/schemas/AgentPinLayoutItemDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
                 "required": [
@@ -16033,13 +16537,18 @@ const docTemplate = `{
                 "type": "object"
             },
             "UpdateAgentPinRequest": {
+                "additionalProperties": false,
                 "properties": {
                     "title": {
-                        "example": "Kyoto 2025",
+                        "examples": [
+                            "Kyoto 2025"
+                        ],
                         "type": "string"
                     },
                     "widget": {
-                        "example": "number_card",
+                        "examples": [
+                            "number_card"
+                        ],
                         "type": "string"
                     }
                 },
@@ -16819,6 +17328,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "VerifyCloudAuthChallengeRequest": {
+                "additionalProperties": false,
                 "properties": {
                     "inputs": {
                         "additionalProperties": {
@@ -16833,15 +17343,22 @@ const docTemplate = `{
                 "type": "object"
             },
             "VerifyCloudAuthChallengeResponse": {
+                "additionalProperties": false,
                 "properties": {
                     "auth_status": {
-                        "example": "connected",
+                        "examples": [
+                            "connected"
+                        ],
                         "type": "string"
                     },
                     "credential": {
                         "$ref": "#/components/schemas/CloudCredentialDTO"
                     }
                 },
+                "required": [
+                    "credential",
+                    "auth_status"
+                ],
                 "type": "object"
             },
             "VerifyMFARequestDTO": {
@@ -16987,6 +17504,11 @@ const docTemplate = `{
                         "description": "OK"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Get processing stages",
                 "tags": [
                     "Queue"
@@ -16998,10 +17520,14 @@ const docTemplate = `{
                 "description": "Disposable River delivery totals and per-queue summaries with recent error samples. Delivery records are not file progress.",
                 "parameters": [
                     {
-                        "description": "Recent error samples per queue (default: 5, max: 20)",
+                        "description": "Recent error samples per queue; a negative value is 5 and one above 20 is 20",
+                        "explode": false,
                         "in": "query",
                         "name": "error_limit",
                         "schema": {
+                            "default": 5,
+                            "description": "Recent error samples per queue; a negative value is 5 and one above 20 is 20",
+                            "format": "int64",
                             "type": "integer"
                         }
                     }
@@ -17018,6 +17544,11 @@ const docTemplate = `{
                         "description": "OK"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Get processing delivery diagnostics",
                 "tags": [
                     "Queue"
@@ -17029,32 +17560,23 @@ const docTemplate = `{
                 "description": "One bounded page of a stage's failed (newest first) or queued (oldest first) subjects. Failures carry reason codes, never raw errors.",
                 "parameters": [
                     {
-                        "description": "Stage ID",
+                        "description": "Stage ID: import, scan, metadata, thumbnails, video, analysis, events, places, text_search, or backup; any other is not found",
                         "in": "path",
                         "name": "stage",
                         "required": true,
                         "schema": {
-                            "enum": [
-                                "import",
-                                "scan",
-                                "metadata",
-                                "thumbnails",
-                                "video",
-                                "analysis",
-                                "events",
-                                "places",
-                                "text_search",
-                                "backup"
-                            ],
+                            "description": "Stage ID: import, scan, metadata, thumbnails, video, analysis, events, places, text_search, or backup; any other is not found",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Item state",
+                        "explode": false,
                         "in": "query",
                         "name": "state",
                         "required": true,
                         "schema": {
+                            "description": "Item state",
                             "enum": [
                                 "failed",
                                 "queued"
@@ -17063,18 +17585,24 @@ const docTemplate = `{
                         }
                     },
                     {
-                        "description": "Page size (max 50)",
+                        "description": "Page size; a value outside 1–50 is 50",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
+                            "default": 50,
+                            "description": "Page size; a value outside 1–50 is 50",
+                            "format": "int64",
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Cursor from the previous page",
+                        "explode": false,
                         "in": "query",
                         "name": "cursor",
                         "schema": {
+                            "description": "Cursor from the previous page",
                             "type": "string"
                         }
                     }
@@ -17091,6 +17619,11 @@ const docTemplate = `{
                         "description": "OK"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "List a processing stage's items",
                 "tags": [
                     "Queue"
@@ -17102,20 +17635,12 @@ const docTemplate = `{
                 "description": "Re-requests at most 500 failed subjects of a stage through the Catalog. Import, Scan, and Backup are not retryable here.",
                 "parameters": [
                     {
-                        "description": "Stage ID",
+                        "description": "Stage ID: metadata, thumbnails, video, analysis, events, places, or text_search; import, scan, and backup are not retryable, and any other is not found",
                         "in": "path",
                         "name": "stage",
                         "required": true,
                         "schema": {
-                            "enum": [
-                                "metadata",
-                                "thumbnails",
-                                "video",
-                                "analysis",
-                                "events",
-                                "places",
-                                "text_search"
-                            ],
+                            "description": "Stage ID: metadata, thumbnails, video, analysis, events, places, or text_search; import, scan, and backup are not retryable, and any other is not found",
                             "type": "string"
                         }
                     }
@@ -17132,6 +17657,11 @@ const docTemplate = `{
                         "description": "OK"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Retry a processing stage's failures",
                 "tags": [
                     "Queue"
@@ -17145,20 +17675,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/AgentChatRequest",
-                                        "description": "Chat request",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/AgentChatRequest"
                             }
                         }
                     },
-                    "description": "Chat request",
                     "required": true
                 },
                 "responses": {
@@ -17166,6 +17686,8 @@ const docTemplate = `{
                         "content": {
                             "text/event-stream": {
                                 "schema": {
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
                                     "type": "string"
                                 }
                             }
@@ -17203,6 +17725,11 @@ const docTemplate = `{
                         "description": "Internal server error"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Chat with Agent",
                 "tags": [
                     "agent"
@@ -17211,24 +17738,15 @@ const docTemplate = `{
         },
         "/api/v1/agent/chat/cancel": {
             "post": {
+                "description": "Terminate exactly one run of the signed-in user. Missing, stale, and cross-user runs are all not found.",
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/AgentCancelRequest",
-                                        "description": "Cancel request",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/AgentCancelRequest"
                             }
                         }
                     },
-                    "description": "Cancel request",
                     "required": true
                 },
                 "responses": {
@@ -17273,6 +17791,11 @@ const docTemplate = `{
                         "description": "Not Found"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Cancel Agent Chat",
                 "tags": [
                     "agent"
@@ -17286,20 +17809,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/AgentResumeRequest",
-                                        "description": "Resume request",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/AgentResumeRequest"
                             }
                         }
                     },
-                    "description": "Resume request",
                     "required": true
                 },
                 "responses": {
@@ -17307,6 +17820,8 @@ const docTemplate = `{
                         "content": {
                             "text/event-stream": {
                                 "schema": {
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
                                     "type": "string"
                                 }
                             }
@@ -17354,6 +17869,11 @@ const docTemplate = `{
                         "description": "Internal server error"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Resume Agent Chat",
                 "tags": [
                     "agent"
@@ -17362,6 +17882,7 @@ const docTemplate = `{
         },
         "/api/v1/agent/effects/{id}": {
             "get": {
+                "description": "Reconcile one confirmation-gated mutation after a stream failure. Missing, expired, and cross-scope effects are all not found.",
                 "parameters": [
                     {
                         "description": "Effect ID",
@@ -17369,15 +17890,18 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Effect ID",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Thread that owns the effect",
+                        "explode": false,
                         "in": "query",
                         "name": "thread_id",
                         "required": true,
                         "schema": {
+                            "description": "Thread that owns the effect",
                             "type": "string"
                         }
                     }
@@ -17424,6 +17948,11 @@ const docTemplate = `{
                         "description": "Not Found"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Get Agent Effect Status",
                 "tags": [
                     "agent"
@@ -17458,6 +17987,11 @@ const docTemplate = `{
                         "description": "Unauthorized"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "List Agent Pins",
                 "tags": [
                     "agent"
@@ -17469,20 +18003,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/CreateAgentPinRequest",
-                                        "description": "Pin request",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/CreateAgentPinRequest"
                             }
                         }
                     },
-                    "description": "Pin request",
                     "required": true
                 },
                 "responses": {
@@ -17527,6 +18051,11 @@ const docTemplate = `{
                         "description": "Ref not found"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Pin an Agent Ref",
                 "tags": [
                     "agent"
@@ -17535,25 +18064,15 @@ const docTemplate = `{
         },
         "/api/v1/agent/pins/layout": {
             "patch": {
-                "description": "Persist the board grid placement for one or more pins.",
+                "description": "Persist the board grid placement for one or more pins. An entry whose pin_id is not a UUID is skipped.",
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/UpdateAgentPinLayoutRequest",
-                                        "description": "Layout updates",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/UpdateAgentPinLayoutRequest"
                             }
                         }
                     },
-                    "description": "Layout updates",
                     "required": true
                 },
                 "responses": {
@@ -17588,6 +18107,11 @@ const docTemplate = `{
                         "description": "Unauthorized"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Update Agent Pin Layout",
                 "tags": [
                     "agent"
@@ -17604,6 +18128,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Pin ID",
                             "type": "string"
                         }
                     }
@@ -17640,6 +18165,11 @@ const docTemplate = `{
                         "description": "Pin not found"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Delete Agent Pin",
                 "tags": [
                     "agent"
@@ -17654,6 +18184,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Pin ID",
                             "type": "string"
                         }
                     }
@@ -17690,6 +18221,11 @@ const docTemplate = `{
                         "description": "Pin not found"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Get Agent Pin Metadata",
                 "tags": [
                     "agent"
@@ -17704,6 +18240,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Pin ID",
                             "type": "string"
                         }
                     }
@@ -17712,20 +18249,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/UpdateAgentPinRequest",
-                                        "description": "Pin update",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/UpdateAgentPinRequest"
                             }
                         }
                     },
-                    "description": "Pin update",
                     "required": true
                 },
                 "responses": {
@@ -17770,6 +18297,11 @@ const docTemplate = `{
                         "description": "Pin not found"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Update Agent Pin",
                 "tags": [
                     "agent"
@@ -17786,22 +18318,31 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Pin ID",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Page size (default 50, max 200)",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
+                            "default": 50,
+                            "description": "Page size (default 50, max 200)",
+                            "format": "int64",
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Page offset (default 0)",
+                        "explode": false,
                         "in": "query",
                         "name": "offset",
                         "schema": {
+                            "default": 0,
+                            "description": "Page offset (default 0)",
+                            "format": "int64",
                             "type": "integer"
                         }
                     }
@@ -17838,6 +18379,11 @@ const docTemplate = `{
                         "description": "Pin not found"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Get Agent Pin Assets",
                 "tags": [
                     "agent"
@@ -17846,7 +18392,7 @@ const docTemplate = `{
         },
         "/api/v1/agent/pins/{id}/assets/list": {
             "post": {
-                "description": "Query a pinned widget with the same list/filter/sort semantics as the assets gallery. Snapshot-order hydration remains available through GET /agent/pins/{id}/assets.",
+                "description": "Query a pinned widget with the same list/filter/sort semantics as the assets gallery. Snapshot-order hydration remains available through GET /agent/pins/{id}/assets. A limit outside 1–100 is 20 and a negative offset 0.",
                 "parameters": [
                     {
                         "description": "Pin ID",
@@ -17854,6 +18400,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Pin ID",
                             "type": "string"
                         }
                     }
@@ -17862,20 +18409,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/AssetQueryRequestDTO",
-                                        "description": "Query parameters",
-                                        "summary": "data"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/AssetQueryRequestDTO"
                             }
                         }
                     },
-                    "description": "Query parameters",
                     "required": true
                 },
                 "responses": {
@@ -17940,6 +18477,11 @@ const docTemplate = `{
                         "description": "Image Semantic Analysis unavailable"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Query Agent Pin Assets",
                 "tags": [
                     "agent"
@@ -17948,7 +18490,7 @@ const docTemplate = `{
         },
         "/api/v1/agent/pins/{id}/assets/search": {
             "post": {
-                "description": "Search a pinned widget with optional top results enhancement and filename fallback, constrained to the pin's asset set.",
+                "description": "Search a pinned widget with optional top results enhancement and filename fallback, constrained to the pin's asset set. A limit outside 1–100 is 20 and a negative offset 0.",
                 "parameters": [
                     {
                         "description": "Pin ID",
@@ -17956,6 +18498,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Pin ID",
                             "type": "string"
                         }
                     }
@@ -17964,20 +18507,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/SearchAssetsRequestDTO",
-                                        "description": "Search parameters",
-                                        "summary": "data"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/SearchAssetsRequestDTO"
                             }
                         }
                     },
-                    "description": "Search parameters",
                     "required": true
                 },
                 "responses": {
@@ -18032,6 +18565,11 @@ const docTemplate = `{
                         "description": "Internal server error"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Search Agent Pin Assets",
                 "tags": [
                     "agent"
@@ -18048,15 +18586,17 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Ref ID",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Thread (conversation) the ref belongs to",
+                        "explode": false,
                         "in": "query",
                         "name": "thread_id",
-                        "required": true,
                         "schema": {
+                            "description": "Thread (conversation) the ref belongs to",
                             "type": "string"
                         }
                     }
@@ -18093,6 +18633,11 @@ const docTemplate = `{
                         "description": "Ref not found"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Get Agent Ref Metadata",
                 "tags": [
                     "agent"
@@ -18109,31 +18654,41 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Ref ID",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Thread (conversation) the ref belongs to",
+                        "explode": false,
                         "in": "query",
                         "name": "thread_id",
-                        "required": true,
                         "schema": {
+                            "description": "Thread (conversation) the ref belongs to",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Page size (default 50, max 200)",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
+                            "default": 50,
+                            "description": "Page size (default 50, max 200)",
+                            "format": "int64",
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Page offset (default 0)",
+                        "explode": false,
                         "in": "query",
                         "name": "offset",
                         "schema": {
+                            "default": 0,
+                            "description": "Page offset (default 0)",
+                            "format": "int64",
                             "type": "integer"
                         }
                     }
@@ -18170,6 +18725,11 @@ const docTemplate = `{
                         "description": "Ref not found"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Get Agent Ref Assets",
                 "tags": [
                     "agent"
@@ -18185,15 +18745,17 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Ref ID",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Thread ID",
+                        "explode": false,
                         "in": "query",
                         "name": "thread_id",
-                        "required": true,
                         "schema": {
+                            "description": "Thread ID",
                             "type": "string"
                         }
                     }
@@ -18220,6 +18782,11 @@ const docTemplate = `{
                         "description": "Not Found"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Hydrate music selection",
                 "tags": [
                     "agent"
@@ -18231,16 +18798,12 @@ const docTemplate = `{
                 "description": "Get the agent tools visible in the given quick-action mode. An empty or unknown mode returns the full toolset.",
                 "parameters": [
                     {
-                        "description": "Quick-action mode",
+                        "description": "Quick-action mode: review, organize, analyze, or curate; an empty or unknown mode returns the full toolset",
+                        "explode": false,
                         "in": "query",
                         "name": "mode",
                         "schema": {
-                            "enum": [
-                                "review",
-                                "organize",
-                                "analyze",
-                                "curate"
-                            ],
+                            "description": "Quick-action mode: review, organize, analyze, or curate; an empty or unknown mode returns the full toolset",
                             "type": "string"
                         }
                     }
@@ -18260,6 +18823,11 @@ const docTemplate = `{
                         "description": "OK"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Get Available Tools",
                 "tags": [
                     "agent"
@@ -26193,20 +26761,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/CreateCloudCredentialRequest",
-                                        "description": "Cloud credential",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/CreateCloudCredentialRequest"
                             }
                         }
                     },
-                    "description": "Cloud credential",
                     "required": true
                 },
                 "responses": {
@@ -26282,6 +26840,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Credential UUID",
                             "type": "string"
                         }
                     }
@@ -26359,6 +26918,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Credential UUID",
                             "type": "string"
                         }
                     }
@@ -26367,20 +26927,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/VerifyCloudAuthChallengeRequest",
-                                        "description": "Challenge inputs",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/VerifyCloudAuthChallengeRequest"
                             }
                         }
                     },
-                    "description": "Challenge inputs",
                     "required": true
                 },
                 "responses": {
@@ -26456,6 +27006,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Credential UUID",
                             "type": "string"
                         }
                     }
@@ -26533,6 +27084,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Credential UUID",
                             "type": "string"
                         }
                     }
@@ -26541,20 +27093,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/ReconnectCloudCredentialRequest",
-                                        "description": "Reconnect inputs",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/ReconnectCloudCredentialRequest"
                             }
                         }
                     },
-                    "description": "Reconnect inputs",
                     "required": true
                 },
                 "responses": {
@@ -26630,6 +27172,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Import run UUID",
                             "type": "string"
                         }
                     }
@@ -26706,6 +27249,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Import run UUID",
                             "type": "string"
                         }
                     }
@@ -26742,6 +27286,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Import run UUID",
                             "type": "string"
                         }
                     }
@@ -27276,34 +27821,46 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Optional repository UUID filter",
+                        "explode": false,
                         "in": "query",
                         "name": "repository_id",
                         "schema": {
+                            "description": "Optional repository UUID filter",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Include Events hidden from the default grid",
+                        "explode": false,
                         "in": "query",
                         "name": "include_hidden",
                         "schema": {
                             "default": false,
+                            "description": "Include Events hidden from the default grid",
                             "type": "boolean"
                         }
                     },
                     {
                         "description": "Page size",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
+                            "default": 50,
+                            "description": "Page size",
+                            "format": "int64",
+                            "maximum": 100,
+                            "minimum": 1,
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Opaque cursor",
+                        "explode": false,
                         "in": "query",
                         "name": "cursor",
                         "schema": {
+                            "description": "Opaque cursor",
                             "type": "string"
                         }
                     }
@@ -27320,6 +27877,11 @@ const docTemplate = `{
                         "description": "OK"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "List Events",
                 "tags": [
                     "events"
@@ -27332,20 +27894,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/EventMergeRequestDTO",
-                                        "description": "Merge request",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/EventMergeRequestDTO"
                             }
                         }
                     },
-                    "description": "Merge request",
                     "required": true
                 },
                 "responses": {
@@ -27360,6 +27912,11 @@ const docTemplate = `{
                         "description": "OK"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Merge Events",
                 "tags": [
                     "events"
@@ -27372,20 +27929,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/EventRebuildRequestDTO",
-                                        "description": "Rebuild options",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/EventRebuildRequestDTO"
                             }
                         }
                     },
-                    "description": "Rebuild options",
                     "required": true
                 },
                 "responses": {
@@ -27400,6 +27947,11 @@ const docTemplate = `{
                         "description": "Accepted"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Rebuild Events",
                 "tags": [
                     "events"
@@ -27412,20 +27964,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/EventRebuildStateRequestDTO",
-                                        "description": "Rebuild state",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/EventRebuildStateRequestDTO"
                             }
                         }
                     },
-                    "description": "Rebuild state",
                     "required": true
                 },
                 "responses": {
@@ -27440,6 +27982,11 @@ const docTemplate = `{
                         "description": "OK"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Set Event rebuild state",
                 "tags": [
                     "events"
@@ -27460,6 +28007,11 @@ const docTemplate = `{
                         "description": "OK"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Get Event rebuild status",
                 "tags": [
                     "events"
@@ -27475,14 +28027,17 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Event UUID",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Optional repository Browse Scope",
+                        "explode": false,
                         "in": "query",
                         "name": "repository_id",
                         "schema": {
+                            "description": "Optional repository Browse Scope",
                             "type": "string"
                         }
                     }
@@ -27499,6 +28054,11 @@ const docTemplate = `{
                         "description": "OK"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Get Event",
                 "tags": [
                     "events"
@@ -27512,6 +28072,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Event UUID",
                             "type": "string"
                         }
                     }
@@ -27520,20 +28081,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/EventPatchRequestDTO",
-                                        "description": "Event changes",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/EventPatchRequestDTO"
                             }
                         }
                     },
-                    "description": "Event changes",
                     "required": true
                 },
                 "responses": {
@@ -27548,6 +28099,11 @@ const docTemplate = `{
                         "description": "OK"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Update Event",
                 "tags": [
                     "events"
@@ -27563,22 +28119,31 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Event UUID",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Optional repository Browse Scope",
+                        "explode": false,
                         "in": "query",
                         "name": "repository_id",
                         "schema": {
+                            "description": "Optional repository Browse Scope",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Page size",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
+                            "default": 100,
+                            "description": "Page size",
+                            "format": "int64",
+                            "maximum": 500,
+                            "minimum": 1,
                             "type": "integer"
                         }
                     }
@@ -27595,6 +28160,11 @@ const docTemplate = `{
                         "description": "OK"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Get Event assets",
                 "tags": [
                     "events"
@@ -27610,6 +28180,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Event UUID",
                             "type": "string"
                         }
                     }
@@ -27618,20 +28189,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/EventAddMembersRequestDTO",
-                                        "description": "Assets to add",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/EventAddMembersRequestDTO"
                             }
                         }
                     },
-                    "description": "Assets to add",
                     "required": true
                 },
                 "responses": {
@@ -27646,6 +28207,11 @@ const docTemplate = `{
                         "description": "OK"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Add Event members",
                 "tags": [
                     "events"
@@ -27661,6 +28227,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Event UUID",
                             "type": "string"
                         }
                     },
@@ -27670,6 +28237,7 @@ const docTemplate = `{
                         "name": "mediaItemId",
                         "required": true,
                         "schema": {
+                            "description": "Media item UUID",
                             "type": "string"
                         }
                     }
@@ -27686,6 +28254,11 @@ const docTemplate = `{
                         "description": "OK"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Remove Event member",
                 "tags": [
                     "events"
@@ -27701,6 +28274,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Event UUID",
                             "type": "string"
                         }
                     }
@@ -27717,6 +28291,11 @@ const docTemplate = `{
                         "description": "OK"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Get Event relations",
                 "tags": [
                     "events"
@@ -27732,6 +28311,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Event UUID",
                             "type": "string"
                         }
                     }
@@ -27740,20 +28320,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/EventShareRequestDTO",
-                                        "description": "Share options",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/EventShareRequestDTO"
                             }
                         }
                     },
-                    "description": "Share options",
                     "required": true
                 },
                 "responses": {
@@ -27768,6 +28338,11 @@ const docTemplate = `{
                         "description": "OK"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Share Event",
                 "tags": [
                     "events"
@@ -27783,6 +28358,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Event UUID",
                             "type": "string"
                         }
                     }
@@ -27791,20 +28367,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/EventSplitRequestDTO",
-                                        "description": "Split request",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/EventSplitRequestDTO"
                             }
                         }
                     },
-                    "description": "Split request",
                     "required": true
                 },
                 "responses": {
@@ -27819,6 +28385,11 @@ const docTemplate = `{
                         "description": "OK"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Split Event",
                 "tags": [
                     "events"
@@ -30044,6 +30615,9 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Person ID",
+                            "format": "int32",
+                            "minimum": 1,
                             "type": "integer"
                         }
                     }
@@ -30060,6 +30634,11 @@ const docTemplate = `{
                         "description": "OK"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Get a Person's Events",
                 "tags": [
                     "people"
@@ -30623,15 +31202,20 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Person ID",
+                            "format": "int32",
+                            "minimum": 1,
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Relation type",
+                        "explode": false,
                         "in": "query",
                         "name": "relation",
                         "required": true,
                         "schema": {
+                            "description": "Relation type",
                             "enum": [
                                 "co_occurs_with"
                             ],
@@ -30651,6 +31235,11 @@ const docTemplate = `{
                         "description": "OK"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Get Person relations",
                 "tags": [
                     "people"
@@ -31170,6 +31759,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Repository UUID",
                             "type": "string"
                         }
                     }
@@ -31237,6 +31827,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Repository UUID",
                             "type": "string"
                         }
                     }
@@ -31245,20 +31836,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/StartRepositoryCloudImportRequest",
-                                        "description": "Cloud source selection",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/StartRepositoryCloudImportRequest"
                             }
                         }
-                    },
-                    "description": "Cloud source selection"
+                    }
                 },
                 "responses": {
                     "200": {
@@ -31333,6 +31914,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Repository UUID",
                             "type": "string"
                         }
                     }
@@ -31341,20 +31923,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/BindRepositoryCloudSourceRequest",
-                                        "description": "Cloud source",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/BindRepositoryCloudSourceRequest"
                             }
                         }
                     },
-                    "description": "Cloud source",
                     "required": true
                 },
                 "responses": {

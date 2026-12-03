@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"regexp"
 
-	"server/internal/api/dto"
+	"server/internal/api/assetquery"
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/assets/albums"
@@ -301,7 +301,7 @@ func registerAlbums(api huma.API, deps Deps) {
 		items := make([]AlbumAssetDTO, 0, len(members))
 		for _, member := range members {
 			position := member.Position
-			items = append(items, AlbumAssetDTO{AssetDTO: dto.ToAssetDTO(member.Asset), Position: &position, AddedTime: member.AddedTime})
+			items = append(items, AlbumAssetDTO{AssetDTO: assetquery.ToAssetDTO(member.Asset), Position: &position, AddedTime: member.AddedTime})
 		}
 		return &AlbumAssetsOutput{Body: AlbumAssetsResponseDTO{AlbumID: int64(input.ID), Assets: items, Count: len(items)}}, nil
 	})

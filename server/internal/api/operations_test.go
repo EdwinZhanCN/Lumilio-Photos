@@ -20,12 +20,26 @@ func TestOperationsKeepTheirGuards(t *testing.T) {
 		A  = httpx.Auth
 		AD = httpx.Admin
 		TO = httpx.TrustedOrigin
+		AA = httpx.AgentAvailable
 	)
 	settings := []httpx.Guard{A, AD, I}
 	// The storage group authenticates, then its administrator subgroup
 	// checks the role, then each route but the two create commands (which
 	// first-run setup uses) checks the setup gate.
 	storage := []httpx.Guard{A, AD, I}
+	// Credentials and runs are owner-scoped in the service; the Repository
+	// cloud operations are on the administrator-only repositories group.
+	cloud := []httpx.Guard{A, I}
+	repositories := []httpx.Guard{A, AD, I}
+	events := []httpx.Guard{A, I}
+	// The people group's gate and optional authentication run before the
+	// route's own authentication.
+	person := []httpx.Guard{I, OA, A}
+	admin := []httpx.Guard{A, AD, I}
+	// The Agent's control plane stays usable without a provider; only the
+	// runs pass the provider gate.
+	agent := []httpx.Guard{I, A}
+	agentRuntime := []httpx.Guard{I, A, AA}
 	want := map[string][]httpx.Guard{
 		"GET /api/v1/health":                        nil,
 		"GET /api/v1/health/live":                   nil,
@@ -255,6 +269,57 @@ func TestOperationsKeepTheirGuards(t *testing.T) {
 		"GET /api/v1/storage/diagnostics":                                            storage,
 		"GET /api/v1/storage/support-bundle":                                         storage,
 		"GET /api/v1/storage/audit":                                                  storage,
+
+		"GET /api/v1/repositories/{id}/cloud":                repositories,
+		"POST /api/v1/repositories/{id}/cloud/sources":       repositories,
+		"POST /api/v1/repositories/{id}/cloud/import":        repositories,
+		"GET /api/v1/cloud/providers":                        cloud,
+		"GET /api/v1/cloud/credentials":                      cloud,
+		"POST /api/v1/cloud/credentials":                     cloud,
+		"POST /api/v1/cloud/credentials/{id}/auth-challenge": cloud,
+		"POST /api/v1/cloud/credentials/{id}/disconnect":     cloud,
+		"POST /api/v1/cloud/credentials/{id}/reconnect":      cloud,
+		"DELETE /api/v1/cloud/credentials/{id}":              cloud,
+		"GET /api/v1/cloud/import-runs/{id}":                 cloud,
+		"POST /api/v1/cloud/import-runs/{id}/cancel":         cloud,
+		"POST /api/v1/cloud/import-runs/{id}/resume":         cloud,
+		"POST /api/v1/cloud/sync":                            cloud,
+		"GET /api/v1/people/{id}/events":                     person,
+		"GET /api/v1/people/{id}/relations":                  person,
+		"GET /api/v1/events":                                 events,
+		"GET /api/v1/events/rebuild/status":                  events,
+		"POST /api/v1/events/rebuild":                        events,
+		"PATCH /api/v1/events/rebuild/state":                 events,
+		"POST /api/v1/events/merge":                          events,
+		"GET /api/v1/events/{id}":                            events,
+		"GET /api/v1/events/{id}/assets":                     events,
+		"GET /api/v1/events/{id}/relations":                  events,
+		"PATCH /api/v1/events/{id}":                          events,
+		"POST /api/v1/events/{id}/share":                     events,
+		"POST /api/v1/events/{id}/split":                     events,
+		"POST /api/v1/events/{id}/members":                   events,
+		"DELETE /api/v1/events/{id}/members/{mediaItemId}":   events,
+		"GET /api/v1/admin/processing":                       admin,
+		"GET /api/v1/admin/processing/diagnostics":           admin,
+		"GET /api/v1/admin/processing/stages/{stage}/items":  admin,
+		"POST /api/v1/admin/processing/stages/{stage}/retry": admin,
+		"POST /api/v1/agent/chat":                            agentRuntime,
+		"POST /api/v1/agent/chat/resume":                     agentRuntime,
+		"POST /api/v1/agent/chat/cancel":                     agent,
+		"GET /api/v1/agent/effects/{id}":                     agent,
+		"GET /api/v1/agent/tools":                            agent,
+		"GET /api/v1/agent/refs/{id}":                        agent,
+		"GET /api/v1/agent/refs/{id}/assets":                 agent,
+		"GET /api/v1/agent/refs/{id}/music":                  agent,
+		"POST /api/v1/agent/pins":                            agent,
+		"GET /api/v1/agent/pins":                             agent,
+		"GET /api/v1/agent/pins/{id}":                        agent,
+		"GET /api/v1/agent/pins/{id}/assets":                 agent,
+		"POST /api/v1/agent/pins/{id}/assets/list":           agent,
+		"POST /api/v1/agent/pins/{id}/assets/search":         agent,
+		"PATCH /api/v1/agent/pins/layout":                    agent,
+		"PATCH /api/v1/agent/pins/{id}":                      agent,
+		"DELETE /api/v1/agent/pins/{id}":                     agent,
 	}
 	spec := httpx.NewSpecAPI()
 	RegisterOperations(spec, Operations{})

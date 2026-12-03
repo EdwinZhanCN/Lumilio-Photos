@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"server/internal/api/dto"
+	"server/internal/api/assetquery"
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/assets"
@@ -90,7 +90,7 @@ type UpdateAssetInput struct {
 
 // MessageOutput reports what an operation did.
 type MessageOutput struct {
-	Body dto.MessageResponseDTO
+	Body assetquery.MessageResponseDTO
 }
 
 // SuccessOutput reports that an operation succeeded.
@@ -298,7 +298,7 @@ func registerAssets(api huma.API, deps Deps) {
 			log.Printf("Failed to update asset metadata: %v", err)
 			return nil, err
 		}
-		return &MessageOutput{Body: dto.MessageResponseDTO{Message: "Asset updated successfully"}}, nil
+		return &MessageOutput{Body: assetquery.MessageResponseDTO{Message: "Asset updated successfully"}}, nil
 	})
 
 	registerSidecar(api, deps)
@@ -339,7 +339,7 @@ func registerAssets(api huma.API, deps Deps) {
 			log.Printf("Failed to add asset to album: %v", err)
 			return nil, err
 		}
-		return &MessageOutput{Body: dto.MessageResponseDTO{Message: "Asset added to album successfully"}}, nil
+		return &MessageOutput{Body: assetquery.MessageResponseDTO{Message: "Asset added to album successfully"}}, nil
 	})
 
 	httpx.Register(api, httpx.Operation{
@@ -590,7 +590,7 @@ func registerMetadata(api huma.API, deps Deps) {
 			log.Printf("Failed to update asset rating: %v", err)
 			return nil, err
 		}
-		return &MessageOutput{Body: dto.MessageResponseDTO{Message: "Rating updated successfully"}}, nil
+		return &MessageOutput{Body: assetquery.MessageResponseDTO{Message: "Rating updated successfully"}}, nil
 	})
 
 	httpx.Register(api, httpx.Operation{
@@ -611,7 +611,7 @@ func registerMetadata(api huma.API, deps Deps) {
 			log.Printf("Failed to update asset like status: %v", err)
 			return nil, err
 		}
-		return &MessageOutput{Body: dto.MessageResponseDTO{Message: "Like status updated successfully"}}, nil
+		return &MessageOutput{Body: assetquery.MessageResponseDTO{Message: "Like status updated successfully"}}, nil
 	})
 
 	httpx.Register(api, httpx.Operation{
@@ -632,7 +632,7 @@ func registerMetadata(api huma.API, deps Deps) {
 			log.Printf("Failed to update asset rating and like status: %v", err)
 			return nil, err
 		}
-		return &MessageOutput{Body: dto.MessageResponseDTO{Message: "Rating and like status updated successfully"}}, nil
+		return &MessageOutput{Body: assetquery.MessageResponseDTO{Message: "Rating and like status updated successfully"}}, nil
 	})
 
 	httpx.Register(api, httpx.Operation{
@@ -653,7 +653,7 @@ func registerMetadata(api huma.API, deps Deps) {
 			log.Printf("Failed to update asset description: %v", err)
 			return nil, err
 		}
-		return &MessageOutput{Body: dto.MessageResponseDTO{Message: "Description updated successfully"}}, nil
+		return &MessageOutput{Body: assetquery.MessageResponseDTO{Message: "Description updated successfully"}}, nil
 	})
 }
 
@@ -770,12 +770,12 @@ func registerTags(api huma.API, deps Deps) {
 			log.Printf("Failed to remove tag from asset: %v", err)
 			return nil, err
 		}
-		return &MessageOutput{Body: dto.MessageResponseDTO{Message: "Tag removed successfully"}}, nil
+		return &MessageOutput{Body: assetquery.MessageResponseDTO{Message: "Tag removed successfully"}}, nil
 	})
 }
 
 func toAssetDetailDTO(detail assets.AssetDetail, include *GetAssetInput) AssetDetailDTO {
-	base := dto.ToAssetDTO(detail.Asset)
+	base := assetquery.ToAssetDTO(detail.Asset)
 	fileSize := detail.FileSize
 	hash := detail.ContentHash
 	base.FileSize = &fileSize

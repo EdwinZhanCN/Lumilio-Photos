@@ -114,6 +114,8 @@ describe("PinCard", () => {
     widget: "spark_card",
     count: 14,
     mode: "live",
+    created_at: "2026-11-01T00:00:00Z",
+    layout: {},
   } satisfies Pin;
 
   it("opens the pin in the library from its body and states that it is live", async () => {

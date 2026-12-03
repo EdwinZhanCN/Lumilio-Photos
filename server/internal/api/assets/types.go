@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"server/internal/api/dto"
+	"server/internal/api/assetquery"
 	"server/internal/catalog/dbtypes"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -13,7 +13,7 @@ import (
 // AssetDetailDTO is the response of GET /assets/{id}: the Asset and the
 // relations its include_* flags asked for.
 type AssetDetailDTO struct {
-	dto.AssetDTO
+	assetquery.AssetDTO
 	Thumbnails []AssetThumbnailDTO `json:"thumbnails,omitempty"`
 	Tags       []AssetTagDTO       `json:"tags,omitempty"`
 	Albums     []AssetAlbumRefDTO  `json:"albums,omitempty"`
@@ -122,7 +122,7 @@ type UpdateAssetRequestDTO struct {
 // TransformSchema documents specific_metadata as the photo, video, or audio
 // metadata object it holds.
 func (UpdateAssetRequestDTO) TransformSchema(r huma.Registry, s *huma.Schema) *huma.Schema {
-	s.Properties["specific_metadata"] = dto.SpecificMetadataSchema(r)
+	s.Properties["specific_metadata"] = assetquery.SpecificMetadataSchema(r)
 	return s
 }
 
@@ -188,7 +188,7 @@ type ReprocessAssetResponseDTO struct {
 // metadata object it holds; the transform of the embedded AssetDTO does not
 // reach an embedding type.
 func (AssetDetailDTO) TransformSchema(r huma.Registry, s *huma.Schema) *huma.Schema {
-	s.Properties["specific_metadata"] = dto.SpecificMetadataSchema(r)
+	s.Properties["specific_metadata"] = assetquery.SpecificMetadataSchema(r)
 	return s
 }
 
@@ -299,14 +299,14 @@ type ListAlbumsResponseDTO struct {
 
 // AlbumAssetDTO is an Asset of an album, with its place in it.
 type AlbumAssetDTO struct {
-	dto.AssetDTO
+	assetquery.AssetDTO
 	Position  *int32     `json:"position,omitempty"`
 	AddedTime *time.Time `json:"added_time,omitempty"`
 }
 
 // TransformSchema documents specific_metadata as AssetDTO does.
 func (AlbumAssetDTO) TransformSchema(r huma.Registry, s *huma.Schema) *huma.Schema {
-	s.Properties["specific_metadata"] = dto.SpecificMetadataSchema(r)
+	s.Properties["specific_metadata"] = assetquery.SpecificMetadataSchema(r)
 	return s
 }
 

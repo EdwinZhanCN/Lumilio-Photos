@@ -4,7 +4,6 @@ import (
 	"errors"
 	"strings"
 
-	"server/internal/api/dto"
 	"server/internal/assets"
 	"server/internal/auth"
 
@@ -13,7 +12,7 @@ import (
 
 // NormalizePagination answers an out-of-range page with the first 20 items:
 // a limit outside 1–100 becomes 20 and a negative offset 0.
-func NormalizePagination(pagination *dto.PaginationDTO) {
+func NormalizePagination(pagination *PaginationDTO) {
 	if pagination.Limit <= 0 || pagination.Limit > 100 {
 		pagination.Limit = 20
 	}
@@ -70,11 +69,11 @@ func ScopeToOwner(params assets.QueryAssetsParams, user *auth.UserResponse) asse
 }
 
 // BrowseResponse is a browse page as the asset wall renders it.
-func BrowseResponse(result assets.BrowseQueryResult, limit, offset int) dto.QueryAssetsResponseDTO {
+func BrowseResponse(result assets.BrowseQueryResult, limit, offset int) QueryAssetsResponseDTO {
 	totalVisible := int(result.TotalVisible)
 	totalMediaItems := int(result.TotalMediaItems)
 	totalFiles := int(result.TotalFiles)
-	return dto.QueryAssetsResponseDTO{
+	return QueryAssetsResponseDTO{
 		Items:           BrowseItems(result.Items),
 		TotalVisible:    &totalVisible,
 		TotalMediaItems: &totalMediaItems,
@@ -87,23 +86,23 @@ func BrowseResponse(result assets.BrowseQueryResult, limit, offset int) dto.Quer
 
 // BrowseItems converts browse rows: a collapsed stack with its cover and
 // members, or one media item. A row with neither is dropped.
-func BrowseItems(items []assets.BrowseItem) []dto.BrowseItemDTO {
-	dtos := make([]dto.BrowseItemDTO, 0, len(items))
+func BrowseItems(items []assets.BrowseItem) []BrowseItemDTO {
+	dtos := make([]BrowseItemDTO, 0, len(items))
 	for _, item := range items {
 		if item.Type == assets.BrowseItemTypeStack && item.Stack != nil {
 			cover := browseMediaItem(item.Stack.Cover)
 			stackSize := len(item.Stack.Members)
-			cover.Stack = &dto.StackPreviewDTO{
+			cover.Stack = &StackPreviewDTO{
 				StackID:    item.Stack.StackID.String(),
 				StackKind:  string(item.Stack.Kind),
 				StackCover: true,
 				StackSize:  &stackSize,
 			}
-			dtos = append(dtos, dto.BrowseItemDTO{
+			dtos = append(dtos, BrowseItemDTO{
 				Type:     assets.BrowseItemTypeStack,
 				ID:       item.ID,
 				BestTsMs: item.BestTsMs,
-				Stack: &dto.BrowseStackDTO{
+				Stack: &BrowseStackDTO{
 					StackID:        item.Stack.StackID.String(),
 					StackKind:      string(item.Stack.Kind),
 					Cover:          cover,
@@ -118,7 +117,7 @@ func BrowseItems(items []assets.BrowseItem) []dto.BrowseItemDTO {
 			continue
 		}
 		media := browseMediaItem(*item.MediaItem)
-		dtos = append(dtos, dto.BrowseItemDTO{
+		dtos = append(dtos, BrowseItemDTO{
 			Type:      assets.BrowseItemTypeMediaItem,
 			ID:        item.ID,
 			MediaItem: &media,
@@ -128,12 +127,12 @@ func BrowseItems(items []assets.BrowseItem) []dto.BrowseItemDTO {
 	return dtos
 }
 
-func browseMediaItem(media assets.BrowseMediaItem) dto.BrowseMediaItemDTO {
-	item := dto.BrowseMediaItemDTO{
+func browseMediaItem(media assets.BrowseMediaItem) BrowseMediaItemDTO {
+	item := BrowseMediaItemDTO{
 		MediaItemID:  media.MediaItemID.String(),
 		MediaKind:    media.MediaKind,
-		PrimaryAsset: dto.ToAssetDTO(media.PrimaryAsset),
-		Composition: dto.MediaCompositionDTO{
+		PrimaryAsset: ToAssetDTO(media.PrimaryAsset),
+		Composition: MediaCompositionDTO{
 			ComponentCount: media.ComponentCount,
 			HasRAW:         media.HasRAW,
 			HasJPEG:        media.HasJPEG,
@@ -142,7 +141,7 @@ func browseMediaItem(media assets.BrowseMediaItem) dto.BrowseMediaItemDTO {
 		},
 	}
 	if media.StackID != uuid.Nil {
-		item.Stack = &dto.StackPreviewDTO{
+		item.Stack = &StackPreviewDTO{
 			StackID:   media.StackID.String(),
 			StackKind: string(media.StackKind),
 		}
@@ -150,10 +149,10 @@ func browseMediaItem(media assets.BrowseMediaItem) dto.BrowseMediaItemDTO {
 	return item
 }
 
-func browseStackMembers(members []assets.BrowseStackMember) []dto.BrowseStackMemberDTO {
-	items := make([]dto.BrowseStackMemberDTO, 0, len(members))
+func browseStackMembers(members []assets.BrowseStackMember) []BrowseStackMemberDTO {
+	items := make([]BrowseStackMemberDTO, 0, len(members))
 	for _, member := range members {
-		items = append(items, dto.BrowseStackMemberDTO{
+		items = append(items, BrowseStackMemberDTO{
 			MediaItemID:    member.MediaItemID.String(),
 			PrimaryAssetID: member.PrimaryAssetID.String(),
 		})

@@ -3,16 +3,16 @@ package duplicates
 import (
 	"time"
 
-	"server/internal/api/dto"
+	"server/internal/api/assetquery"
 )
 
 // DuplicateAssetDTO describes a single member of a duplicate group.
 // The embedded asset gives the UI everything it needs to render the thumbnail
 // while role/file_size drive the merge picker UX.
 type DuplicateAssetDTO struct {
-	Asset    dto.AssetDTO `json:"asset"`
-	Role     string       `json:"role" example:"keeper" enum:"keeper,duplicate,candidate"`
-	FileSize int64        `json:"file_size" example:"6291456"`
+	Asset    assetquery.AssetDTO `json:"asset"`
+	Role     string              `json:"role" example:"keeper" enum:"keeper,duplicate,candidate"`
+	FileSize int64               `json:"file_size" example:"6291456"`
 }
 
 // DuplicateEdgeDTO is the per-pair evidence behind a duplicate group, used by

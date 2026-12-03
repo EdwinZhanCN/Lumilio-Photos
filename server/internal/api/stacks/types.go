@@ -1,7 +1,7 @@
 package stacks
 
-// StackPreviewDTO, the stack summary on a browse item, stays in api/dto
-// while the asset list (a gin handler until B11e) also returns it.
+// StackPreviewDTO, the stack summary on a browse item, is in api/assetquery
+// with the asset DTOs that carry it.
 
 // StackDTO represents a stack of related assets.
 type StackDTO struct {

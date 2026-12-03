@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"server/internal/api/assetquery"
 	assetsapi "server/internal/api/assets"
-	"server/internal/api/dto"
 	"server/internal/api/problem"
 	storageapi "server/internal/api/storage"
 
@@ -86,7 +86,7 @@ func TestAssetLifecycleAPI(t *testing.T) {
 	s.scan(s.primary, 2*time.Minute)
 	assertProblem("/api/v1/assets/"+id+"/availability", problem.AssetMissing)
 	assertProblem("/api/v1/assets/"+id+"/original", problem.AssetMissing)
-	var missing dto.QueryAssetsResponseDTO
+	var missing assetquery.QueryAssetsResponseDTO
 	s.mustJSON(http.MethodPost, "/api/v1/assets/list", map[string]any{"filter": map[string]any{"lifecycle_state": "missing", "repository_id": s.primary.ID}, "pagination": map[string]any{"limit": 20, "offset": 0}}, &missing)
 	require.Len(t, missing.Items, 1)
 	require.Equal(t, id, missing.Items[0].MediaItem.PrimaryAsset.AssetID)

@@ -57,17 +57,42 @@ func JSONStream(status int, value any, after func()) *huma.StreamResponse {
 // with the about:blank 500 instead.
 //
 // The operation documents the stream as [Operation.Stream] of
-// "text/event-stream".
+// "text/event-stream". [EventStreamOptions] adds response headers or acts
+// on a writer that cannot flush.
 func EventStream(run func(r *http.Request, send func(event string, value any) bool)) *huma.StreamResponse {
+	return EventStreamOptions{}.Stream(run)
+}
+
+// EventStreamOptions are the optional parts of an [EventStream].
+type EventStreamOptions struct {
+	// Header holds response headers beyond the event stream's own, such as
+	// the X-Accel-Buffering that keeps a reverse proxy from buffering it.
+	Header http.Header
+	// Unsupported runs, with the request, before a writer that cannot
+	// flush is answered with the 500: an operation that already started
+	// work for the stream releases it here.
+	Unsupported func(r *http.Request)
+}
+
+// Stream is the [EventStream] of run with these options.
+func (o EventStreamOptions) Stream(run func(r *http.Request, send func(event string, value any) bool)) *huma.StreamResponse {
 	return Stream(func(w http.ResponseWriter, r *http.Request) {
 		flusher, ok := w.(http.Flusher)
 		if !ok {
+			if o.Unsupported != nil {
+				o.Unsupported(r)
+			}
 			writeProblem(w, r, problem.About(http.StatusInternalServerError, errors.New("streaming unsupported")))
 			return
 		}
 		w.Header().Set("Content-Type", "text/event-stream")
 		w.Header().Set("Cache-Control", "no-cache")
 		w.Header().Set("Connection", "keep-alive")
+		for name, values := range o.Header {
+			for _, value := range values {
+				w.Header().Add(name, value)
+			}
+		}
 		run(r, func(event string, value any) bool {
 			data, err := json.Marshal(value)
 			if err != nil {
