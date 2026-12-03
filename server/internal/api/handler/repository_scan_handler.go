@@ -17,6 +17,7 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/dto"
+	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
@@ -1016,7 +1017,7 @@ func (h *RepositoryScanHandler) PostLocationDetachImpact(c *gin.Context) {
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "Storage Location UUID"
-// @Success 200 {object} api.SuccessResponse
+// @Success 200 {object} httpx.SuccessResponse
 // @Router /api/v1/storage/locations/{id}/detach [post]
 func (h *RepositoryScanHandler) DetachLocation(c *gin.Context) {
 	h.deleteStorageLocation(c)
@@ -1042,7 +1043,7 @@ func (h *RepositoryScanHandler) deleteStorageLocation(c *gin.Context) {
 		api.WriteProblem(c, api.Internal(err))
 		return
 	}
-	api.JSONOK(c, api.SuccessResponse{Message: "Storage Location registration removed; files were preserved"})
+	api.JSONOK(c, httpx.SuccessResponse{Message: "Storage Location registration removed; files were preserved"})
 }
 
 // PostRepositoryDetachImpact previews catalog data removed by repository detach.

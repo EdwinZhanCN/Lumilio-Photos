@@ -41,11 +41,6 @@ type RepositoryCandidateProblemResponse = problem.Details
 type RepositoryCreateProblemResponse = problem.Details
 type ProblemReference = problem.Reference
 
-// SuccessResponse represents a simple success response for endpoints that only return a message.
-type SuccessResponse struct {
-	Message string `json:"message" example:"Operation completed successfully"`
-}
-
 // JSONOK sends a successful JSON response without an API envelope.
 func JSONOK(c *gin.Context, data any) {
 	c.JSON(http.StatusOK, data)

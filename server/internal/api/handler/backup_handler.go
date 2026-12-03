@@ -8,6 +8,7 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/dto"
+	"server/internal/api/httpx"
 	"server/internal/system"
 
 	"github.com/gin-gonic/gin"
@@ -43,7 +44,7 @@ func (h *SettingsHandler) ListBackups(c *gin.Context) {
 // @Tags settings
 // @Produce json
 // @Security BearerAuth
-// @Success 202 {object} api.SuccessResponse "Backup enqueued"
+// @Success 202 {object} httpx.SuccessResponse "Backup enqueued"
 // @Failure 401 {object} api.ProblemResponse "Unauthorized"
 // @Failure 500 {object} api.ProblemResponse "Internal server error"
 // @Router /api/v1/settings/backups [post]
@@ -52,7 +53,7 @@ func (h *SettingsHandler) CreateBackup(c *gin.Context) {
 		api.WriteProblem(c, api.Internal(err))
 		return
 	}
-	c.JSON(http.StatusAccepted, api.SuccessResponse{Message: "backup enqueued"})
+	c.JSON(http.StatusAccepted, httpx.SuccessResponse{Message: "backup enqueued"})
 }
 
 // DownloadBackup streams a SQLite snapshot file to the client.
@@ -84,7 +85,7 @@ func (h *SettingsHandler) DownloadBackup(c *gin.Context) {
 // @Produce json
 // @Security BearerAuth
 // @Param name path string true "Backup file name"
-// @Success 200 {object} api.SuccessResponse "Backup deleted"
+// @Success 200 {object} httpx.SuccessResponse "Backup deleted"
 // @Failure 400 {object} api.ProblemResponse "Invalid backup name"
 // @Failure 401 {object} api.ProblemResponse "Unauthorized"
 // @Failure 500 {object} api.ProblemResponse "Internal server error"
@@ -99,7 +100,7 @@ func (h *SettingsHandler) DeleteBackup(c *gin.Context) {
 		api.WriteProblem(c, api.Internal(err))
 		return
 	}
-	api.JSONOK(c, api.SuccessResponse{Message: "backup deleted"})
+	api.JSONOK(c, httpx.SuccessResponse{Message: "backup deleted"})
 }
 
 // RestoreBackup accepts a restore operation and flushes its durable receipt

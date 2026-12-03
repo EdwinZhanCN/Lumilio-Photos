@@ -50,7 +50,7 @@ flowchart TB
     n_music -->|"2"| n_catalog
     n_people -->|"2"| n_storage
     n_places -->|"1"| n_system
-    n_runtime -->|"5"| n_http
+    n_runtime -->|"6"| n_http
     n_search -->|"1"| n_lumen
     n_search -->|"1"| n_system
     n_sharing -->|"1"| n_agent
@@ -124,7 +124,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `duplicates` → `storage`: 1 package import(s), declared
 - `http` → `agent`: 5 package import(s), declared
 - `http` → `assets`: 2 package import(s), declared
-- `http` → `auth`: 3 package import(s), declared
+- `http` → `auth`: 4 package import(s), declared
 - `http` → `catalog`: 3 package import(s), declared
 - `http` → `domain`: 2 package import(s), declared
 - `http` → `duplicates`: 1 package import(s), declared
@@ -174,7 +174,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `runtime` → `domain`: 1 package import(s), declared
 - `runtime` → `duplicates`: 1 package import(s), declared
 - `runtime` → `foundation`: 6 package import(s), declared
-- `runtime` → `http`: 5 package import(s), declared
+- `runtime` → `http`: 6 package import(s), declared
 - `runtime` → `ingest`: 5 package import(s), declared
 - `runtime` → `lumen`: 1 package import(s), declared
 - `runtime` → `media`: 1 package import(s), declared

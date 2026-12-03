@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"server/internal/api/httporigin"
+	"server/internal/api/httpx"
 
 	"github.com/gin-gonic/gin"
 )
@@ -34,8 +35,11 @@ func originPolicyMiddleware(policy *httporigin.Policy) gin.HandlerFunc {
 	}
 }
 
+// SetRequestOriginContext records the resolved origin on the gin context and
+// in the request context, where Huma operations read it.
 func SetRequestOriginContext(c *gin.Context, resolved httporigin.RequestContext) {
 	c.Set(requestOriginContextKey, resolved)
+	c.Request = c.Request.WithContext(httpx.WithRequestOrigin(c.Request.Context(), resolved))
 }
 
 func RequestOriginContext(c *gin.Context) (httporigin.RequestContext, bool) {

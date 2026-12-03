@@ -12,7 +12,7 @@ sequenceDiagram
     actor n_user as User
     participant n_flow as Sign-in flow (Web)
     participant n_provider as AuthProvider
-    participant n_handler as AuthHandler
+    participant n_handler as Auth operations (api/auth)
     participant n_limiter as Rate limiter
     participant n_service as auth.Service
     participant n_catalog as users / refresh_tokens
@@ -33,7 +33,7 @@ sequenceDiagram
     n_service->>n_catalog: store refresh session, update last login
     n_handler-->>n_flow: access token + CSRF in JSON, refresh token as HttpOnly cookie
     n_flow->>n_provider: store verified user and access token
-    Note over n_provider,n_handler: Later requests send the access token as a Bearer header#59; AuthMiddleware authenticates each one. On expiry the client rotates the cookie under a cross-tab Web Lock.
+    Note over n_provider,n_handler: Later requests send the access token as a Bearer header#59; the Auth guard authenticates each one. On expiry the client rotates the cookie under a cross-tab Web Lock.
     n_provider->>n_handler: POST /auth/refresh (cookie + CSRF)
 ```
 
@@ -44,8 +44,8 @@ sequenceDiagram
 | User | `ext:User` |
 | Sign-in flow (Web) | `ts:useLoginFlow` [`web/src/features/auth/flows/sign-in/useLoginFlow.ts`](../../../../web/src/features/auth/flows/sign-in/useLoginFlow.ts) |
 | AuthProvider | `ts:AuthProvider` [`web/src/features/auth/state/AuthProvider.tsx`](../../../../web/src/features/auth/state/AuthProvider.tsx) |
-| AuthHandler | `go:handler.AuthHandler` [`server/internal/api/handler/auth_handler.go`](../../../../server/internal/api/handler/auth_handler.go) |
-| Rate limiter | `go:ratelimit.Limiter` [`server/internal/api/ratelimit/limiter.go`](../../../../server/internal/api/ratelimit/limiter.go) |
+| Auth operations (api/auth) | `mod:server/internal/api/auth` [`server/internal/api/auth/doc.go`](../../../../server/internal/api/auth/doc.go) |
+| Rate limiter | `go:server/internal/api/auth.RateLimiter` [`server/internal/api/auth/ratelimit.go`](../../../../server/internal/api/auth/ratelimit.go) |
 | auth.Service | `go:server/internal/auth.Service` [`server/internal/auth/service.go`](../../../../server/internal/auth/service.go) |
 | users / refresh_tokens | `sql:refresh_tokens` [`server/migrations/000001_storage_baseline.up.sql`](../../../../server/migrations/000001_storage_baseline.up.sql) |
 
@@ -55,7 +55,7 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | 1 | user → flow | username, then password (or passkey) |  |
 | 2 | flow → handler | POST /auth/login | `api:POST /api/v1/auth/login` [`server/docs/swagger.yaml`](../../../../server/docs/swagger.yaml) |
-| 3 | handler → limiter | per-network and per-username fixed windows | `go:handler.AuthHandler.Login` [`server/internal/api/handler/auth_handler.go`](../../../../server/internal/api/handler/auth_handler.go) |
+| 3 | handler → limiter | per-network and per-username fixed windows |  |
 | 4 | handler → service | Login(username, password) | `go:server/internal/auth.Service.Login` [`server/internal/auth/service.go`](../../../../server/internal/auth/service.go) |
 | 5 | service → catalog | user lookup, bcrypt compare, MFA status |  |
 | 6 | service → handler | _alt TOTP enabled_ — one-use MFA challenge token (no session yet) |  |
@@ -65,7 +65,7 @@ sequenceDiagram
 | 10 | handler → service | _alt TOTP enabled_ — VerifyLoginMFA | `go:server/internal/auth.Service.VerifyLoginMFA` [`server/internal/auth/mfa.go`](../../../../server/internal/auth/mfa.go) |
 | 11 | handler → flow | _else password change required_ — password-change challenge; session issued after POST /auth/password-change/complete | `api:POST /api/v1/auth/password-change/complete` [`server/docs/swagger.yaml`](../../../../server/docs/swagger.yaml) |
 | 12 | service → catalog | store refresh session, update last login |  |
-| 13 | handler → flow | access token + CSRF in JSON, refresh token as HttpOnly cookie | `go:handler.AuthHandler.installBrowserSession` [`server/internal/api/handler/auth_session.go`](../../../../server/internal/api/handler/auth_session.go) |
+| 13 | handler → flow | access token + CSRF in JSON, refresh token as HttpOnly cookie | `go:server/internal/api/auth.sessions.install` [`server/internal/api/auth/session.go`](../../../../server/internal/api/auth/session.go) |
 | 14 | flow → provider | store verified user and access token |  |
 | 15 | provider → handler | POST /auth/refresh (cookie + CSRF) | `ts:refreshBrowserSession` [`web/src/lib/http-commons/client.ts`](../../../../web/src/lib/http-commons/client.ts) |
 

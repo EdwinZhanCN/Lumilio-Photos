@@ -20,6 +20,7 @@ import (
 	"server/internal/agent/ref"
 	"server/internal/agent/tools"
 	"server/internal/api"
+	authapi "server/internal/api/auth"
 	"server/internal/api/handler"
 	"server/internal/api/httporigin"
 	"server/internal/api/servertransport"
@@ -552,7 +553,7 @@ func run(
 	if err != nil {
 		return fmt.Errorf("initialize auth service: %w", err)
 	}
-	authRateLimiter, err := handler.NewAuthRateLimiter(appConfig.Auth.RateLimit, securityLogger)
+	authRateLimiter, err := authapi.NewRateLimiter(appConfig.Auth.RateLimit, securityLogger)
 	if err != nil {
 		return fmt.Errorf("initialize auth rate limiter: %w", err)
 	}
@@ -851,11 +852,10 @@ func run(
 	assetController.SetTrashRetentionDays(appConfig.RepositoryTrash.RetentionDays)
 	assetController.SetLocationResolver(assetLocationResolver)
 	assetController.StartCleanupTasks(ctx)
-	authController := handler.NewAuthHandler(authService, authRateLimiter, appConfig.Auth.RefreshTokenTTL, originPolicy)
+	authGuards := api.NewAuthGuards(authService)
 	albumController := handler.NewAlbumHandler(&albumService, queries, database.Writer, settingsService, lumenService)
 	musicController := handler.NewMusicHandler(musicService)
 	peopleController := handler.NewPeopleHandler(assetService, faceService, authService, repoManager, repositoryFiles)
-	userController := handler.NewUserHandler(userService, securityLogger)
 	queueController := handler.NewQueueHandler(queueDatabase.Reader, database.Reader)
 	queueController.SetRetryWriter(database.Writer)
 	statsController := handler.NewStatsHandler(queries)
@@ -891,7 +891,7 @@ func run(
 	// Set up router with new asset, album, auth, stats and agent endpoints
 	router := api.NewRouter(
 		assetController,
-		authController,
+		authGuards,
 		albumController,
 		peopleController,
 		queueController,
@@ -899,7 +899,6 @@ func run(
 		agentController,
 		settingsController,
 		classifierController,
-		userController,
 		storageController,
 		repositoryScanController,
 		hostActionController,
@@ -912,6 +911,14 @@ func run(
 		originPolicy,
 		appLogger.Named("http"),
 		api.Operations{
+			Auth: authapi.Deps{
+				Service:         authService,
+				Users:           userService,
+				RateLimiter:     authRateLimiter,
+				RefreshTokenTTL: appConfig.Auth.RefreshTokenTTL,
+				OriginPolicy:    originPolicy,
+				SecurityLog:     securityLogger,
+			},
 			System: systemapi.Deps{
 				Settings:    settingsService,
 				Setup:       system.NewSetupService(bootstrapService, repoManager, appConfig.StorageConfig.Path),

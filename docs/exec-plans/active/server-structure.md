@@ -1,7 +1,7 @@
 # Server structure: capability packages and Atlas as the only architecture gate
 
 Status: active, created 2026-10-19; B1 done 2026-11-14 (#275), B2 done 2026-11-14 (#276); Phase B resumed after
-the storage plans: B3 done 2026-11-29 (#298), B4 done 2026-11-30 (#300), B5 done 2026-11-30 (#301), B6 done 2026-11-30 (#302), B7 done 2026-11-30 (#303), B8 done 2026-11-30 (#305; `internal/service` deleted); section-B8 full run done 2026-12-01 (#309, on OrbStack); B9 done 2026-12-01 (#310; schema names without package prefix, `tools/openapi`); B10 done 2026-12-03 (#312; `api/httpx`, Huma pilot of 15 operations); next B11a. Owner decisions
+the storage plans: B3 done 2026-11-29 (#298), B4 done 2026-11-30 (#300), B5 done 2026-11-30 (#301), B6 done 2026-11-30 (#302), B7 done 2026-11-30 (#303), B8 done 2026-11-30 (#305; `internal/service` deleted); section-B8 full run done 2026-12-01 (#309, on OrbStack); B9 done 2026-12-01 (#310; schema names without package prefix, `tools/openapi`); B10 done 2026-12-03 (#312; `api/httpx`, Huma pilot of 15 operations); B11a done 2026-12-03 (#314; `api/auth`, 28 operations); next B11b. Owner decisions
 (2026-10-19): the cleanest structure wins over a move-only refactor, so code,
 Go type names, and OpenAPI schema names may change; Atlas replaces
 `server/tools/architecturecheck`; Huma replaces swag, so the HTTP contract is
@@ -410,8 +410,8 @@ What B10 settled for every B11 session (`api/system`, `api/places`, and
   and Huma's rendering wins. Gin `binding` rules do not run under Huma:
   translate each into a schema constraint (`required` on a string →
   `minLength:"1"`, `min`/`max` → `minimum`/`maximum`, `oneof` → `enum`).
-  Every swag `enums` tag already carries a matching Huma `enum` tag (B11h
-  drops `enums`). A request field without `omitempty` is required under
+  Every swag `enums` tag already carries a matching Huma `enum` tag; drop
+  `enums` from a type once only Huma renders it (B11h drops the rest). A request field without `omitempty` is required under
   Huma: add `required:"false"` where the handler accepts its absence. Query
   and path parameters are input-struct fields with `query`/`path`,
   `default`, `minimum`, and `maximum` tags mirroring the old parse helpers.
@@ -432,9 +432,22 @@ What B10 settled for every B11 session (`api/system`, `api/places`, and
   for a GET. Required flags that now match what the Server always sends can
   break Web test fixtures that build partial objects; complete the
   fixtures.
-- **Deferred to their first consumer.** Session-cookie helpers (B11a) and a
-  shared pagination input (the first session that has two operations with
-  the same paging bounds) were not built in B10, which had no consumer.
+- **Deferred to their first consumer.** A shared pagination input (the
+  first session that has two operations with the same paging bounds) was not
+  built in B10, which had no consumer.
+- **What B11a added for later sessions.** The guards' gin middleware lives
+  in the `api` root (`AuthGuards`; `CurrentUserKey` and `UserIDKey` stay for
+  the gin handlers until B11h). `httpx.SuccessResponse` replaces
+  `api.SuccessResponse`, so both generators emit one Go type.
+  `httpx.FailWith` answers a Problem with extra headers (a cleared cookie),
+  and a rate-limited Problem carries its Retry-After.
+  `httpx.RequestOrigin` gives an operation the resolved request origin.
+  Cookies and headers are embedded input structs (`cookie:`, `header:`);
+  a response sets cookies through a `SetCookie []http.Cookie` field tagged
+  `header:"Set-Cookie"`. The session-cookie helpers and the auth rate
+  limiter live in `api/auth`, their only consumer. Huma parses the body
+  before the operation runs, so a malformed body is a 400 that no longer
+  spends a rate-limit attempt.
 - **Atlas.** `huma-imports` and `gin-imports` confine the libraries; the
   `gin-imports` exception list (`api/handler`, `api/assettimeline`) only
   shrinks.

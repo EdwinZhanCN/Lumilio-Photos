@@ -14,6 +14,7 @@ flowchart LR
     subgraph n_g_HTTP_API["HTTP API"]
         n_server_internal_api["api"]
         n_server_internal_api_assettimeline["api/assettimeline"]
+        n_server_internal_api_auth["api/auth"]
         n_server_internal_api_dto["api/dto"]
         n_server_internal_api_handler["api/handler"]
         n_server_internal_api_httporigin["api/httporigin"]
@@ -48,14 +49,16 @@ flowchart LR
         n_out_work[/"Work contracts"/]
     end
     n_in_runtime -.-> n_g_HTTP_API
-    n_server_internal_api --> n_server_internal_api_httporigin
+    n_server_internal_api --> n_server_internal_api_auth
     n_server_internal_api --> n_server_internal_api_places
     n_server_internal_api --> n_server_internal_api_species
     n_server_internal_api --> n_server_internal_api_system
     n_server_internal_api_assettimeline --> n_server_internal_api
+    n_server_internal_api_auth --> n_server_internal_api_httpx
+    n_server_internal_api_auth --> n_server_internal_api_ratelimit
     n_server_internal_api_dto --> n_server_internal_api_problem
     n_server_internal_api_handler --> n_server_internal_api_assettimeline
-    n_server_internal_api_handler --> n_server_internal_api_ratelimit
+    n_server_internal_api_httpx --> n_server_internal_api_httporigin
     n_server_internal_api_httpx --> n_server_internal_api_problem
     n_server_internal_api_places --> n_server_internal_api_httpx
     n_server_internal_api_species --> n_server_internal_api_httpx
@@ -92,8 +95,9 @@ flowchart LR
 | Server runtime |  | `group:runtime` |
 | api | Package api is the HTTP transport root. | `mod:server/internal/api` [`server/internal/api/doc.go`](../../../../server/internal/api/doc.go) |
 | api/assettimeline | Package assettimeline serves the monthly browse timeline. | `mod:server/internal/api/assettimeline` [`server/internal/api/assettimeline/doc.go`](../../../../server/internal/api/assettimeline/doc.go) |
+| api/auth | Package auth is the HTTP transport of accounts: registration, password and passkey sign-in, MFA challenges, browser sessions, account security (TOTP, recovery codes, passkeys), and user administration, registered on Huma through server/internal/api/httpx and calling server/internal/auth.Service and server/internal/auth.UserService. | `mod:server/internal/api/auth` [`server/internal/api/auth/doc.go`](../../../../server/internal/api/auth/doc.go) |
 | api/dto | Package dto defines the HTTP request and response shapes. | `mod:server/internal/api/dto` [`server/internal/api/dto/doc.go`](../../../../server/internal/api/dto/doc.go) |
-| api/handler | Package handler implements the gin HTTP controllers that server/internal/api.NewRouter still mounts: one handler type per domain ([AssetHandler], [AuthHandler], [AlbumHandler], [StorageHandler], [AgentHandler], [MusicHandler], [CloudHandler], and others). | `mod:server/internal/api/handler` [`server/internal/api/handler/doc.go`](../../../../server/internal/api/handler/doc.go) |
+| api/handler | Package handler implements the gin HTTP controllers that server/internal/api.NewRouter still mounts: one handler type per domain ([AssetHandler], [AlbumHandler], [StorageHandler], [AgentHandler], [MusicHandler], [CloudHandler], and others). | `mod:server/internal/api/handler` [`server/internal/api/handler/doc.go`](../../../../server/internal/api/handler/doc.go) |
 | api/httporigin | Package httporigin derives the request-facing browser origin, so operators never configure one canonical public URL. | `mod:server/internal/api/httporigin` [`server/internal/api/httporigin/doc.go`](../../../../server/internal/api/httporigin/doc.go) |
 | api/httpx | Package httpx is the shared Huma layer of the HTTP transport. | `mod:server/internal/api/httpx` [`server/internal/api/httpx/doc.go`](../../../../server/internal/api/httpx/doc.go) |
 | api/places | Package places is the HTTP transport of server/internal/places: the photo location clusters, the named places grouped from them, and the rebuild request ([Register]). | `mod:server/internal/api/places` [`server/internal/api/places/doc.go`](../../../../server/internal/api/places/doc.go) |

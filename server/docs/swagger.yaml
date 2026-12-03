@@ -1,5 +1,62 @@
 components:
     schemas:
+        AdminUpdateUserRequestDTO:
+            additionalProperties: false
+            properties:
+                avatar_asset_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                display_name:
+                    examples:
+                        - Alex Chen
+                    type: string
+                is_active:
+                    examples:
+                        - true
+                    type: boolean
+                role:
+                    enum:
+                        - admin
+                        - user
+                    examples:
+                        - admin
+                    type: string
+                username:
+                    examples:
+                        - alex
+                    type: string
+            type: object
+        AuthResponseDTO:
+            additionalProperties: false
+            properties:
+                bootstrap_admin:
+                    type: boolean
+                csrfToken:
+                    type: string
+                expiresAt:
+                    format: date-time
+                    type: string
+                mfa_methods:
+                    items:
+                        type: string
+                    type: array
+                mfa_token:
+                    type: string
+                password_change_token:
+                    type: string
+                requires_mfa:
+                    type: boolean
+                requires_password_change:
+                    type: boolean
+                token:
+                    type: string
+                user:
+                    $ref: '#/components/schemas/UserDTO'
+            required:
+                - requires_mfa
+                - requires_password_change
+            type: object
         BackupSettingsDTO:
             additionalProperties: false
             properties:
@@ -20,6 +77,41 @@ components:
                 - interval_hours
                 - keep_last
             type: object
+        BrowserCapabilitiesDTO:
+            additionalProperties: false
+            properties:
+                current_origin:
+                    examples:
+                        - http://192.168.1.20:6680
+                    type: string
+                insecure_transport:
+                    examples:
+                        - true
+                    type: boolean
+                passkey_available:
+                    examples:
+                        - false
+                    type: boolean
+                passkey_unavailable_reason:
+                    enum:
+                        - disabled
+                        - secure_origin_required
+                        - domain_required
+                        - invalid_request_origin
+                    type: string
+            required:
+                - current_origin
+                - passkey_available
+                - insecure_transport
+            type: object
+        CSRFTokenDTO:
+            additionalProperties: false
+            properties:
+                csrfToken:
+                    type: string
+            required:
+                - csrfToken
+            type: object
         CapabilitiesResponseDTO:
             additionalProperties: false
             properties:
@@ -30,6 +122,54 @@ components:
             required:
                 - ml
                 - llm
+            type: object
+        ChangePasswordRequestDTO:
+            additionalProperties: false
+            properties:
+                current_password:
+                    minLength: 1
+                    type: string
+                new_password:
+                    minLength: 6
+                    type: string
+            required:
+                - current_password
+                - new_password
+            type: object
+        CompleteRequiredPasswordChangeRequestDTO:
+            additionalProperties: false
+            properties:
+                new_password:
+                    minLength: 1
+                    type: string
+                password_change_token:
+                    minLength: 1
+                    type: string
+            required:
+                - password_change_token
+                - new_password
+            type: object
+        DisableTOTPRequestDTO:
+            additionalProperties: false
+            properties:
+                security_token:
+                    minLength: 1
+                    type: string
+            required:
+                - security_token
+            type: object
+        EnableTOTPRequestDTO:
+            additionalProperties: false
+            properties:
+                code:
+                    minLength: 1
+                    type: string
+                setup_token:
+                    minLength: 1
+                    type: string
+            required:
+                - setup_token
+                - code
             type: object
         GeocodingSettingsDTO:
             additionalProperties: false
@@ -148,6 +288,28 @@ components:
                 - api_key_configured
                 - supported_providers
             type: object
+        ListUsersResponseDTO:
+            additionalProperties: false
+            properties:
+                limit:
+                    format: int64
+                    type: integer
+                offset:
+                    format: int64
+                    type: integer
+                total:
+                    format: int64
+                    type: integer
+                users:
+                    items:
+                        $ref: '#/components/schemas/ManagedUserDTO'
+                    type: array
+            required:
+                - users
+                - total
+                - limit
+                - offset
+            type: object
         LocationClusterDTO:
             additionalProperties: false
             properties:
@@ -248,6 +410,43 @@ components:
                 - clusters
                 - limit
                 - offset
+            type: object
+        LoginOptionsRequestDTO:
+            additionalProperties: false
+            properties:
+                username:
+                    minLength: 1
+                    type: string
+            required:
+                - username
+            type: object
+        LoginOptionsResponseDTO:
+            additionalProperties: false
+            properties:
+                passkey:
+                    examples:
+                        - false
+                    type: boolean
+                password:
+                    examples:
+                        - true
+                    type: boolean
+            required:
+                - password
+                - passkey
+            type: object
+        LoginRequestDTO:
+            additionalProperties: false
+            properties:
+                password:
+                    minLength: 1
+                    type: string
+                username:
+                    minLength: 1
+                    type: string
+            required:
+                - username
+                - password
             type: object
         LumenBackendStatusDTO:
             additionalProperties: false
@@ -416,6 +615,31 @@ components:
                 - backends
                 - nodes
             type: object
+        MFAStatusDTO:
+            additionalProperties: false
+            properties:
+                available_methods:
+                    items:
+                        type: string
+                    type: array
+                passkey_count:
+                    format: int64
+                    type: integer
+                recovery_codes_generated_at:
+                    format: date-time
+                    type: string
+                recovery_codes_remaining:
+                    format: int64
+                    type: integer
+                session:
+                    $ref: '#/components/schemas/AuthResponseDTO'
+                totp_enabled:
+                    type: boolean
+            required:
+                - totp_enabled
+                - passkey_count
+                - recovery_codes_remaining
+            type: object
         MLCapabilitiesDTO:
             additionalProperties: false
             properties:
@@ -538,6 +762,173 @@ components:
                 - bioclip_classify
                 - ocr
                 - face_recognition
+            type: object
+        ManagedUserDTO:
+            additionalProperties: false
+            properties:
+                album_count:
+                    format: int64
+                    type: integer
+                asset_count:
+                    format: int64
+                    type: integer
+                avatar_asset_id:
+                    type: string
+                created_at:
+                    format: date-time
+                    type: string
+                display_name:
+                    type: string
+                is_active:
+                    type: boolean
+                last_login:
+                    format: date-time
+                    type: string
+                permissions:
+                    items:
+                        type: string
+                    type: array
+                role:
+                    type: string
+                updated_at:
+                    format: date-time
+                    type: string
+                user_id:
+                    format: int64
+                    type: integer
+                username:
+                    type: string
+            required:
+                - asset_count
+                - album_count
+                - user_id
+                - username
+                - display_name
+                - created_at
+                - updated_at
+                - is_active
+                - role
+                - permissions
+            type: object
+        MediaTokenDTO:
+            additionalProperties: false
+            properties:
+                expires_at:
+                    format: date-time
+                    type: string
+                token:
+                    type: string
+            required:
+                - token
+                - expires_at
+            type: object
+        PasskeyCredentialSummaryDTO:
+            additionalProperties: false
+            properties:
+                created_at:
+                    format: date-time
+                    type: string
+                label:
+                    type: string
+                last_used_at:
+                    format: date-time
+                    type: string
+                passkey_id:
+                    format: int64
+                    type: integer
+                transports:
+                    items:
+                        type: string
+                    type: array
+            required:
+                - passkey_id
+                - label
+                - created_at
+            type: object
+        PasskeyDeleteRequestDTO:
+            additionalProperties: false
+            properties:
+                security_token:
+                    minLength: 1
+                    type: string
+            required:
+                - security_token
+            type: object
+        PasskeyEnrollmentResponseDTO:
+            additionalProperties: false
+            properties:
+                credential:
+                    $ref: '#/components/schemas/PasskeyCredentialSummaryDTO'
+                session:
+                    $ref: '#/components/schemas/AuthResponseDTO'
+            required:
+                - credential
+            type: object
+        PasskeyEnrollmentVerifyRequestDTO:
+            additionalProperties: false
+            properties:
+                challenge_token:
+                    minLength: 1
+                    type: string
+                credential: {}
+                security_token:
+                    minLength: 1
+                    type: string
+            required:
+                - challenge_token
+                - credential
+                - security_token
+            type: object
+        PasskeyListResponseDTO:
+            additionalProperties: false
+            properties:
+                credentials:
+                    items:
+                        $ref: '#/components/schemas/PasskeyCredentialSummaryDTO'
+                    type: array
+                total:
+                    format: int64
+                    type: integer
+            required:
+                - credentials
+                - total
+            type: object
+        PasskeyMutationResponseDTO:
+            additionalProperties: false
+            properties:
+                session:
+                    $ref: '#/components/schemas/AuthResponseDTO'
+                status:
+                    $ref: '#/components/schemas/MFAStatusDTO'
+            required:
+                - status
+            type: object
+        PasskeyOptionsRequestDTO:
+            additionalProperties: false
+            properties:
+                username:
+                    type: string
+            type: object
+        PasskeyOptionsResponseDTO:
+            additionalProperties: false
+            properties:
+                challenge_token:
+                    type: string
+                options: {}
+            required:
+                - options
+                - challenge_token
+            type: object
+        PasskeyVerifyRequestDTO:
+            additionalProperties: false
+            properties:
+                challenge_token:
+                    minLength: 1
+                    type: string
+                credential: {}
+            required:
+                - challenge_token
+                - credential
             type: object
         PlaceListResponseDTO:
             additionalProperties: false
@@ -664,6 +1055,48 @@ components:
                 - message
                 - receipt_id
             type: object
+        RecoveryCodesResponseDTO:
+            additionalProperties: false
+            properties:
+                generated_at:
+                    format: date-time
+                    type: string
+                recovery_codes:
+                    items:
+                        type: string
+                    type: array
+                session:
+                    $ref: '#/components/schemas/AuthResponseDTO'
+                status:
+                    $ref: '#/components/schemas/MFAStatusDTO'
+            required:
+                - recovery_codes
+                - generated_at
+                - status
+            type: object
+        RegenerateRecoveryCodesRequestDTO:
+            additionalProperties: false
+            properties:
+                security_token:
+                    minLength: 1
+                    type: string
+            required:
+                - security_token
+            type: object
+        RegistrationStartRequestDTO:
+            additionalProperties: false
+            properties:
+                password:
+                    minLength: 6
+                    type: string
+                username:
+                    maxLength: 50
+                    minLength: 3
+                    type: string
+            required:
+                - username
+                - password
+            type: object
         RepositoryDefaultsDTO:
             additionalProperties: false
             properties:
@@ -683,6 +1116,20 @@ components:
                 - storage_location
                 - strategy
                 - duplicate_handling
+            type: object
+        ResetAccessResponseDTO:
+            additionalProperties: false
+            properties:
+                cleared_passkeys:
+                    type: boolean
+                cleared_totp:
+                    type: boolean
+                temporary_password:
+                    type: string
+            required:
+                - temporary_password
+                - cleared_passkeys
+                - cleared_totp
             type: object
         RuntimeInfoDTO:
             additionalProperties: false
@@ -749,6 +1196,42 @@ components:
                 - hardware_accel
                 - repository_scan_interval_seconds
                 - lumen_discovery_enabled
+            type: object
+        SecurityVerificationRequestDTO:
+            additionalProperties: false
+            properties:
+                code:
+                    type: string
+                current_password:
+                    minLength: 1
+                    type: string
+                method:
+                    enum:
+                        - totp
+                        - recovery_code
+                    type: string
+                purpose:
+                    enum:
+                        - totp_setup
+                        - totp_disable
+                        - recovery_regenerate
+                        - passkey_mutation
+                    type: string
+            required:
+                - current_password
+                - purpose
+            type: object
+        SecurityVerificationResponseDTO:
+            additionalProperties: false
+            properties:
+                expires_at:
+                    format: date-time
+                    type: string
+                security_token:
+                    type: string
+            required:
+                - security_token
+                - expires_at
             type: object
         SetupDefaultStorageDTO:
             additionalProperties: false
@@ -989,6 +1472,39 @@ components:
                 - geocoding
                 - updated_at
             type: object
+        TOTPSetupRequestDTO:
+            additionalProperties: false
+            properties:
+                security_token:
+                    minLength: 1
+                    type: string
+            required:
+                - security_token
+            type: object
+        TOTPSetupResponseDTO:
+            additionalProperties: false
+            properties:
+                account_name:
+                    type: string
+                expires_at:
+                    format: date-time
+                    type: string
+                issuer:
+                    type: string
+                otpauth_uri:
+                    type: string
+                secret:
+                    type: string
+                setup_token:
+                    type: string
+            required:
+                - setup_token
+                - secret
+                - issuer
+                - account_name
+                - otpauth_uri
+                - expires_at
+            type: object
         UpdateBackupSettingsDTO:
             additionalProperties: false
             properties:
@@ -1063,6 +1579,18 @@ components:
                 video_semantic_enabled:
                     type: boolean
             type: object
+        UpdateOwnProfileRequestDTO:
+            additionalProperties: false
+            properties:
+                avatar_asset_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                display_name:
+                    examples:
+                        - Alex Chen
+                    type: string
+            type: object
         UpdateSystemSettingsDTO:
             additionalProperties: false
             properties:
@@ -1074,6 +1602,45 @@ components:
                     $ref: '#/components/schemas/UpdateLLMSettingsDTO'
                 ml:
                     $ref: '#/components/schemas/UpdateMLSettingsDTO'
+            type: object
+        UserDTO:
+            additionalProperties: false
+            properties:
+                avatar_asset_id:
+                    type: string
+                created_at:
+                    format: date-time
+                    type: string
+                display_name:
+                    type: string
+                is_active:
+                    type: boolean
+                last_login:
+                    format: date-time
+                    type: string
+                permissions:
+                    items:
+                        type: string
+                    type: array
+                role:
+                    type: string
+                updated_at:
+                    format: date-time
+                    type: string
+                user_id:
+                    format: int64
+                    type: integer
+                username:
+                    type: string
+            required:
+                - user_id
+                - username
+                - display_name
+                - created_at
+                - updated_at
+                - is_active
+                - role
+                - permissions
             type: object
         ValidateLLMSettingsRequestDTO:
             additionalProperties: false
@@ -1107,6 +1674,25 @@ components:
                     type: boolean
             required:
                 - valid
+            type: object
+        VerifyMFARequestDTO:
+            additionalProperties: false
+            properties:
+                code:
+                    minLength: 1
+                    type: string
+                method:
+                    enum:
+                        - totp
+                        - recovery_code
+                    type: string
+                mfa_token:
+                    minLength: 1
+                    type: string
+            required:
+                - mfa_token
+                - code
+                - method
             type: object
         ProblemResponse:
             discriminator:
@@ -1304,12 +1890,6 @@ components:
                 - $ref: '#/components/schemas/StorageObservationUnknownProblem'
                 - $ref: '#/components/schemas/StoragePermissionDeniedProblem'
                 - $ref: '#/components/schemas/StorageMaterializationRequiredProblem'
-        SuccessResponse:
-            properties:
-                message:
-                    example: Operation completed successfully
-                    type: string
-            type: object
         EffectReceipt:
             properties:
                 album_id:
@@ -1485,27 +2065,6 @@ components:
             properties:
                 position:
                     type: integer
-            type: object
-        AdminUpdateUserRequestDTO:
-            properties:
-                avatar_asset_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                display_name:
-                    example: Alex Chen
-                    type: string
-                is_active:
-                    example: true
-                    type: boolean
-                role:
-                    enum:
-                        - admin
-                        - user
-                    example: admin
-                    type: string
-                username:
-                    example: alex
-                    type: string
             type: object
         AdmissionDecisionDTO:
             properties:
@@ -2583,32 +3142,6 @@ components:
                     type: array
                     uniqueItems: false
             type: object
-        AuthResponseDTO:
-            properties:
-                bootstrap_admin:
-                    type: boolean
-                csrfToken:
-                    type: string
-                expiresAt:
-                    type: string
-                mfa_methods:
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-                mfa_token:
-                    type: string
-                password_change_token:
-                    type: string
-                requires_mfa:
-                    type: boolean
-                requires_password_change:
-                    type: boolean
-                token:
-                    type: string
-                user:
-                    $ref: '#/components/schemas/UserDTO'
-            type: object
         AutoDetectStacksResponseDTO:
             properties:
                 repository_id:
@@ -2753,41 +3286,6 @@ components:
                 primary_asset_id:
                     example: 550e8400-e29b-41d4-a716-446655440001
                     type: string
-            type: object
-        BrowserCapabilitiesDTO:
-            properties:
-                current_origin:
-                    example: http://192.168.1.20:6680
-                    type: string
-                insecure_transport:
-                    example: true
-                    type: boolean
-                passkey_available:
-                    example: false
-                    type: boolean
-                passkey_unavailable_reason:
-                    enum:
-                        - disabled
-                        - secure_origin_required
-                        - domain_required
-                        - invalid_request_origin
-                    type: string
-            type: object
-        CSRFTokenDTO:
-            properties:
-                csrfToken:
-                    type: string
-            type: object
-        ChangePasswordRequestDTO:
-            properties:
-                current_password:
-                    type: string
-                new_password:
-                    minLength: 6
-                    type: string
-            required:
-                - current_password
-                - new_password
             type: object
         ClassifierPreviewMatchDTO:
             properties:
@@ -2979,16 +3477,6 @@ components:
                 type:
                     example: email
                     type: string
-            type: object
-        CompleteRequiredPasswordChangeRequestDTO:
-            properties:
-                new_password:
-                    type: string
-                password_change_token:
-                    type: string
-            required:
-                - new_password
-                - password_change_token
             type: object
         CreateAgentPinRequest:
             properties:
@@ -3316,13 +3804,6 @@ components:
                     example: 2
                     type: integer
             type: object
-        DisableTOTPRequestDTO:
-            properties:
-                security_token:
-                    type: string
-            required:
-                - security_token
-            type: object
         DownloadAssetsRequestDTO:
             properties:
                 asset_ids:
@@ -3452,16 +3933,6 @@ components:
                 recoverable_bytes:
                     example: 68157440
                     type: integer
-            type: object
-        EnableTOTPRequestDTO:
-            properties:
-                code:
-                    type: string
-                setup_token:
-                    type: string
-            required:
-                - code
-                - setup_token
             type: object
         EventAddMembersRequestDTO:
             properties:
@@ -4097,20 +4568,6 @@ components:
                     type: array
                     uniqueItems: false
             type: object
-        ListUsersResponseDTO:
-            properties:
-                limit:
-                    type: integer
-                offset:
-                    type: integer
-                total:
-                    type: integer
-                users:
-                    items:
-                        $ref: '#/components/schemas/ManagedUserDTO'
-                    type: array
-                    uniqueItems: false
-            type: object
         LocationBBoxDTO:
             properties:
                 east:
@@ -4125,32 +4582,6 @@ components:
                 west:
                     example: -122.5
                     type: number
-            type: object
-        LoginOptionsRequestDTO:
-            properties:
-                username:
-                    type: string
-            required:
-                - username
-            type: object
-        LoginOptionsResponseDTO:
-            properties:
-                passkey:
-                    example: false
-                    type: boolean
-                password:
-                    example: true
-                    type: boolean
-            type: object
-        LoginRequestDTO:
-            properties:
-                password:
-                    type: string
-                username:
-                    type: string
-            required:
-                - password
-                - username
             type: object
         LumilioSidecarSourceDTO:
             properties:
@@ -4198,54 +4629,6 @@ components:
                 version:
                     example: 1
                     type: integer
-            type: object
-        MFAStatusDTO:
-            properties:
-                available_methods:
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-                passkey_count:
-                    type: integer
-                recovery_codes_generated_at:
-                    type: string
-                recovery_codes_remaining:
-                    type: integer
-                session:
-                    $ref: '#/components/schemas/AuthResponseDTO'
-                totp_enabled:
-                    type: boolean
-            type: object
-        ManagedUserDTO:
-            properties:
-                album_count:
-                    type: integer
-                asset_count:
-                    type: integer
-                avatar_asset_id:
-                    type: string
-                created_at:
-                    type: string
-                display_name:
-                    type: string
-                is_active:
-                    type: boolean
-                last_login:
-                    type: string
-                permissions:
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-                role:
-                    type: string
-                updated_at:
-                    type: string
-                user_id:
-                    type: integer
-                username:
-                    type: string
             type: object
         MediaComposition:
             enum:
@@ -4331,13 +4714,6 @@ components:
             properties:
                 composition:
                     $ref: '#/components/schemas/MediaComposition'
-            type: object
-        MediaTokenDTO:
-            properties:
-                expires_at:
-                    type: string
-                token:
-                    type: string
             type: object
         MergeDuplicateGroupRequestDTO:
             properties:
@@ -5030,85 +5406,6 @@ components:
                     minimum: 0
                     type: integer
             type: object
-        PasskeyCredentialSummaryDTO:
-            properties:
-                created_at:
-                    type: string
-                label:
-                    type: string
-                last_used_at:
-                    type: string
-                passkey_id:
-                    type: integer
-                transports:
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-            type: object
-        PasskeyDeleteRequestDTO:
-            properties:
-                security_token:
-                    type: string
-            required:
-                - security_token
-            type: object
-        PasskeyEnrollmentResponseDTO:
-            properties:
-                credential:
-                    $ref: '#/components/schemas/PasskeyCredentialSummaryDTO'
-                session:
-                    $ref: '#/components/schemas/AuthResponseDTO'
-            type: object
-        PasskeyEnrollmentVerifyRequestDTO:
-            properties:
-                challenge_token:
-                    type: string
-                credential: {}
-                security_token:
-                    type: string
-            required:
-                - challenge_token
-                - credential
-                - security_token
-            type: object
-        PasskeyListResponseDTO:
-            properties:
-                credentials:
-                    items:
-                        $ref: '#/components/schemas/PasskeyCredentialSummaryDTO'
-                    type: array
-                    uniqueItems: false
-                total:
-                    type: integer
-            type: object
-        PasskeyMutationResponseDTO:
-            properties:
-                session:
-                    $ref: '#/components/schemas/AuthResponseDTO'
-                status:
-                    $ref: '#/components/schemas/MFAStatusDTO'
-            type: object
-        PasskeyOptionsRequestDTO:
-            properties:
-                username:
-                    type: string
-            type: object
-        PasskeyOptionsResponseDTO:
-            properties:
-                challenge_token:
-                    type: string
-                options: {}
-            type: object
-        PasskeyVerifyRequestDTO:
-            properties:
-                challenge_token:
-                    type: string
-                credential: {}
-            required:
-                - challenge_token
-                - credential
-            type: object
         PersonCorrectionResponseDTO:
             properties:
                 person:
@@ -5382,40 +5679,6 @@ components:
                     additionalProperties:
                         type: string
                     type: object
-            type: object
-        RecoveryCodesResponseDTO:
-            properties:
-                generated_at:
-                    type: string
-                recovery_codes:
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-                session:
-                    $ref: '#/components/schemas/AuthResponseDTO'
-                status:
-                    $ref: '#/components/schemas/MFAStatusDTO'
-            type: object
-        RegenerateRecoveryCodesRequestDTO:
-            properties:
-                security_token:
-                    type: string
-            required:
-                - security_token
-            type: object
-        RegistrationStartRequestDTO:
-            properties:
-                password:
-                    minLength: 6
-                    type: string
-                username:
-                    maxLength: 50
-                    minLength: 3
-                    type: string
-            required:
-                - password
-                - username
             type: object
         RemoveRepositoryRequestDTO:
             properties:
@@ -5901,15 +6164,6 @@ components:
                     example: queued
                     type: string
             type: object
-        ResetAccessResponseDTO:
-            properties:
-                cleared_passkeys:
-                    type: boolean
-                cleared_totp:
-                    type: boolean
-                temporary_password:
-                    type: string
-            type: object
         ResolveHostActionRequestDTO:
             properties:
                 acknowledged_risks:
@@ -6114,35 +6368,6 @@ components:
                         $ref: '#/components/schemas/SearchSourceMetaDTO'
                     type: array
                     uniqueItems: false
-            type: object
-        SecurityVerificationRequestDTO:
-            properties:
-                code:
-                    type: string
-                current_password:
-                    type: string
-                method:
-                    enum:
-                        - totp
-                        - recovery_code
-                    type: string
-                purpose:
-                    enum:
-                        - totp_setup
-                        - totp_disable
-                        - recovery_regenerate
-                        - passkey_mutation
-                    type: string
-            required:
-                - current_password
-                - purpose
-            type: object
-        SecurityVerificationResponseDTO:
-            properties:
-                expires_at:
-                    type: string
-                security_token:
-                    type: string
             type: object
         SessionProgressDTO:
             properties:
@@ -7162,28 +7387,6 @@ components:
                     example: 0.002
                     type: number
             type: object
-        TOTPSetupRequestDTO:
-            properties:
-                security_token:
-                    type: string
-            required:
-                - security_token
-            type: object
-        TOTPSetupResponseDTO:
-            properties:
-                account_name:
-                    type: string
-                expires_at:
-                    type: string
-                issuer:
-                    type: string
-                otpauth_uri:
-                    type: string
-                secret:
-                    type: string
-                setup_token:
-                    type: string
-            type: object
         TagDTO:
             properties:
                 category:
@@ -7289,15 +7492,6 @@ components:
                 liked:
                     example: true
                     type: boolean
-            type: object
-        UpdateOwnProfileRequestDTO:
-            properties:
-                avatar_asset_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                display_name:
-                    example: Alex Chen
-                    type: string
             type: object
         UpdatePersonRequestDTO:
             properties:
@@ -7495,32 +7689,6 @@ components:
                 total_chunks:
                     type: integer
             type: object
-        UserDTO:
-            properties:
-                avatar_asset_id:
-                    type: string
-                created_at:
-                    type: string
-                display_name:
-                    type: string
-                is_active:
-                    type: boolean
-                last_login:
-                    type: string
-                permissions:
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-                role:
-                    type: string
-                updated_at:
-                    type: string
-                user_id:
-                    type: integer
-                username:
-                    type: string
-            type: object
         VerifyCloudAuthChallengeRequest:
             properties:
                 inputs:
@@ -7537,22 +7705,6 @@ components:
                     type: string
                 credential:
                     $ref: '#/components/schemas/CloudCredentialDTO'
-            type: object
-        VerifyMFARequestDTO:
-            properties:
-                code:
-                    type: string
-                method:
-                    enum:
-                        - totp
-                        - recovery_code
-                    type: string
-                mfa_token:
-                    type: string
-            required:
-                - code
-                - method
-                - mfa_token
             type: object
         ResourceRef:
             properties:
@@ -7815,6 +7967,16 @@ components:
                     type: object
                 name:
                     type: string
+            type: object
+        SuccessResponse:
+            additionalProperties: false
+            properties:
+                message:
+                    examples:
+                        - Operation completed successfully
+                    type: string
+            required:
+                - message
             type: object
         ContextItem:
             properties:
@@ -13881,6 +14043,13 @@ paths:
     /api/v1/auth/csrf:
         get:
             description: Return a CSRF token bound to the current HttpOnly refresh cookie
+            parameters:
+                - description: HttpOnly refresh credential of the current browser session
+                  in: cookie
+                  name: lumilio_refresh
+                  schema:
+                    description: HttpOnly refresh credential of the current browser session
+                    type: string
             responses:
                 "200":
                     content:
@@ -13900,16 +14069,18 @@ paths:
     /api/v1/auth/login:
         post:
             description: Authenticate user with username and password. Returns an MFA challenge instead of session tokens when TOTP is enabled.
+            parameters:
+                - description: HttpOnly refresh credential of the current browser session
+                  in: cookie
+                  name: lumilio_refresh
+                  schema:
+                    description: HttpOnly refresh credential of the current browser session
+                    type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/LoginRequestDTO'
-                                  description: Login credentials
-                                  summary: request
-                description: Login credentials
+                            $ref: '#/components/schemas/LoginRequestDTO'
                 required: true
             responses:
                 "200":
@@ -13918,6 +14089,11 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/AuthResponseDTO'
                     description: Login successful
+                    headers:
+                        Set-Cookie:
+                            schema:
+                                description: HttpOnly refresh cookie of the issued session
+                                type: string
                 "400":
                     content:
                         application/problem+json:
@@ -13952,12 +14128,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/LoginOptionsRequestDTO'
-                                  description: Username to probe
-                                  summary: request
-                description: Username to probe
+                            $ref: '#/components/schemas/LoginOptionsRequestDTO'
                 required: true
             responses:
                 "200":
@@ -13990,6 +14161,19 @@ paths:
     /api/v1/auth/logout:
         post:
             description: Revoke and clear the current HttpOnly refresh-cookie session
+            parameters:
+                - description: HttpOnly refresh credential of the current browser session
+                  in: cookie
+                  name: lumilio_refresh
+                  schema:
+                    description: HttpOnly refresh credential of the current browser session
+                    type: string
+                - description: CSRF proof bound to the refresh cookie
+                  in: header
+                  name: X-CSRF-Token
+                  schema:
+                    description: CSRF proof bound to the refresh cookie
+                    type: string
             responses:
                 "200":
                     content:
@@ -13997,6 +14181,11 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/SuccessResponse'
                     description: Logout successful
+                    headers:
+                        Set-Cookie:
+                            schema:
+                                description: Expired refresh cookie
+                                type: string
                 "403":
                     content:
                         application/problem+json:
@@ -14015,11 +14204,6 @@ paths:
     /api/v1/auth/me:
         get:
             description: Get information about the currently authenticated user
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
             responses:
                 "200":
                     content:
@@ -14047,11 +14231,6 @@ paths:
     /api/v1/auth/media-token:
         get:
             description: Generate a short-lived media token for image/video/audio URL authorization in browser media elements.
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
             responses:
                 "200":
                     content:
@@ -14079,11 +14258,6 @@ paths:
     /api/v1/auth/mfa:
         get:
             description: Get the authenticated user's MFA status, including TOTP enablement and remaining recovery codes.
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
             responses:
                 "200":
                     content:
@@ -14111,11 +14285,6 @@ paths:
     /api/v1/auth/mfa/passkeys:
         get:
             description: List the authenticated user's enrolled passkeys.
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
             responses:
                 "200":
                     content:
@@ -14140,65 +14309,9 @@ paths:
             summary: List passkeys
             tags:
                 - auth
-    /api/v1/auth/mfa/passkeys/{id}:
-        delete:
-            description: Delete one enrolled passkey for the authenticated user.
-            parameters:
-                - description: Passkey ID
-                  in: path
-                  name: id
-                  required: true
-                  schema:
-                    type: integer
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/PasskeyDeleteRequestDTO'
-                                  description: Recent security verification token
-                                  summary: request
-                description: Recent security verification token
-                required: true
-            responses:
-                "200":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/PasskeyMutationResponseDTO'
-                    description: Passkey deleted successfully
-                "401":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Unauthorized
-                "404":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Passkey not found
-                "500":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Internal server error
-            security:
-                - BearerAuth: []
-            summary: Delete passkey
-            tags:
-                - auth
     /api/v1/auth/mfa/passkeys/options:
         post:
             description: Create WebAuthn registration options to add a new passkey to the authenticated account.
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
             responses:
                 "200":
                     content:
@@ -14206,6 +14319,12 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/PasskeyOptionsResponseDTO'
                     description: Passkey enrollment options created successfully
+                "400":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: TOTP is not enabled, or passkeys are unavailable for this browser origin
                 "401":
                     content:
                         application/problem+json:
@@ -14226,16 +14345,18 @@ paths:
     /api/v1/auth/mfa/passkeys/verify:
         post:
             description: Verify a passkey enrollment response and attach the new passkey to the authenticated account.
+            parameters:
+                - description: HttpOnly refresh credential of the current browser session
+                  in: cookie
+                  name: lumilio_refresh
+                  schema:
+                    description: HttpOnly refresh credential of the current browser session
+                    type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/PasskeyEnrollmentVerifyRequestDTO'
-                                  description: Passkey enrollment verification payload
-                                  summary: request
-                description: Passkey enrollment verification payload
+                            $ref: '#/components/schemas/PasskeyEnrollmentVerifyRequestDTO'
                 required: true
             responses:
                 "200":
@@ -14244,6 +14365,11 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/PasskeyEnrollmentResponseDTO'
                     description: Passkey enrolled successfully
+                    headers:
+                        Set-Cookie:
+                            schema:
+                                description: HttpOnly refresh cookie of the reissued session
+                                type: string
                 "400":
                     content:
                         application/problem+json:
@@ -14267,19 +14393,80 @@ paths:
             summary: Verify passkey enrollment
             tags:
                 - auth
-    /api/v1/auth/mfa/recovery-codes/regenerate:
-        post:
-            description: Generate a fresh set of recovery codes for the authenticated user.
+    /api/v1/auth/mfa/passkeys/{id}:
+        delete:
+            description: Delete one enrolled passkey for the authenticated user.
+            parameters:
+                - description: Passkey ID
+                  in: path
+                  name: id
+                  required: true
+                  schema:
+                    description: Passkey ID
+                    format: int64
+                    type: integer
+                - description: HttpOnly refresh credential of the current browser session
+                  in: cookie
+                  name: lumilio_refresh
+                  schema:
+                    description: HttpOnly refresh credential of the current browser session
+                    type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/RegenerateRecoveryCodesRequestDTO'
-                                  description: Recovery code regeneration payload
-                                  summary: request
-                description: Recovery code regeneration payload
+                            $ref: '#/components/schemas/PasskeyDeleteRequestDTO'
+                required: true
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PasskeyMutationResponseDTO'
+                    description: Passkey deleted successfully
+                    headers:
+                        Set-Cookie:
+                            schema:
+                                description: HttpOnly refresh cookie of the reissued session
+                                type: string
+                "401":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Unauthorized
+                "404":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Passkey not found
+                "500":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Internal server error
+            security:
+                - BearerAuth: []
+            summary: Delete passkey
+            tags:
+                - auth
+    /api/v1/auth/mfa/recovery-codes/regenerate:
+        post:
+            description: Generate a fresh set of recovery codes for the authenticated user.
+            parameters:
+                - description: HttpOnly refresh credential of the current browser session
+                  in: cookie
+                  name: lumilio_refresh
+                  schema:
+                    description: HttpOnly refresh credential of the current browser session
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RegenerateRecoveryCodesRequestDTO'
                 required: true
             responses:
                 "200":
@@ -14288,6 +14475,11 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/RecoveryCodesResponseDTO'
                     description: Recovery codes regenerated successfully
+                    headers:
+                        Set-Cookie:
+                            schema:
+                                description: HttpOnly refresh cookie of the reissued session
+                                type: string
                 "400":
                     content:
                         application/problem+json:
@@ -14314,16 +14506,18 @@ paths:
     /api/v1/auth/mfa/totp/disable:
         post:
             description: Disable TOTP MFA and invalidate recovery codes for the authenticated user.
+            parameters:
+                - description: HttpOnly refresh credential of the current browser session
+                  in: cookie
+                  name: lumilio_refresh
+                  schema:
+                    description: HttpOnly refresh credential of the current browser session
+                    type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/DisableTOTPRequestDTO'
-                                  description: Disable TOTP payload
-                                  summary: request
-                description: Disable TOTP payload
+                            $ref: '#/components/schemas/DisableTOTPRequestDTO'
                 required: true
             responses:
                 "200":
@@ -14332,6 +14526,11 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/MFAStatusDTO'
                     description: TOTP disabled successfully
+                    headers:
+                        Set-Cookie:
+                            schema:
+                                description: HttpOnly refresh cookie of the reissued session
+                                type: string
                 "400":
                     content:
                         application/problem+json:
@@ -14358,16 +14557,18 @@ paths:
     /api/v1/auth/mfa/totp/enable:
         post:
             description: Verify a TOTP setup code and enable TOTP MFA for the authenticated user.
+            parameters:
+                - description: HttpOnly refresh credential of the current browser session
+                  in: cookie
+                  name: lumilio_refresh
+                  schema:
+                    description: HttpOnly refresh credential of the current browser session
+                    type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/EnableTOTPRequestDTO'
-                                  description: TOTP enable payload
-                                  summary: request
-                description: TOTP enable payload
+                            $ref: '#/components/schemas/EnableTOTPRequestDTO'
                 required: true
             responses:
                 "200":
@@ -14376,6 +14577,11 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/RecoveryCodesResponseDTO'
                     description: TOTP enabled successfully
+                    headers:
+                        Set-Cookie:
+                            schema:
+                                description: HttpOnly refresh cookie of the reissued session
+                                type: string
                 "400":
                     content:
                         application/problem+json:
@@ -14406,12 +14612,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/TOTPSetupRequestDTO'
-                                  description: Security verification payload
-                                  summary: request
-                description: Security verification payload
+                            $ref: '#/components/schemas/TOTPSetupRequestDTO'
                 required: true
             responses:
                 "200":
@@ -14440,16 +14641,18 @@ paths:
     /api/v1/auth/mfa/verify:
         post:
             description: Verify a pending MFA login challenge with a TOTP code or recovery code.
+            parameters:
+                - description: HttpOnly refresh credential of the current browser session
+                  in: cookie
+                  name: lumilio_refresh
+                  schema:
+                    description: HttpOnly refresh credential of the current browser session
+                    type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/VerifyMFARequestDTO'
-                                  description: MFA verification payload
-                                  summary: request
-                description: MFA verification payload
+                            $ref: '#/components/schemas/VerifyMFARequestDTO'
                 required: true
             responses:
                 "200":
@@ -14458,6 +14661,11 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/AuthResponseDTO'
                     description: MFA verification successful
+                    headers:
+                        Set-Cookie:
+                            schema:
+                                description: HttpOnly refresh cookie of the issued session
+                                type: string
                 "400":
                     content:
                         application/problem+json:
@@ -14492,12 +14700,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/PasskeyOptionsRequestDTO'
-                                  description: Username for passkey login
-                                  summary: request
-                description: Username for passkey login
+                            $ref: '#/components/schemas/PasskeyOptionsRequestDTO'
                 required: true
             responses:
                 "200":
@@ -14536,16 +14739,18 @@ paths:
     /api/v1/auth/passkeys/login/verify:
         post:
             description: Verify a passkey login assertion and issue session tokens.
+            parameters:
+                - description: HttpOnly refresh credential of the current browser session
+                  in: cookie
+                  name: lumilio_refresh
+                  schema:
+                    description: HttpOnly refresh credential of the current browser session
+                    type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/PasskeyVerifyRequestDTO'
-                                  description: Passkey login verification payload
-                                  summary: request
-                description: Passkey login verification payload
+                            $ref: '#/components/schemas/PasskeyVerifyRequestDTO'
                 required: true
             responses:
                 "200":
@@ -14554,6 +14759,11 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/AuthResponseDTO'
                     description: Passkey login verified successfully
+                    headers:
+                        Set-Cookie:
+                            schema:
+                                description: HttpOnly refresh cookie of the issued session
+                                type: string
                 "400":
                     content:
                         application/problem+json:
@@ -14584,16 +14794,18 @@ paths:
     /api/v1/auth/password-change/complete:
         post:
             description: Replace a temporary reset password using the short-lived token returned by login.
+            parameters:
+                - description: HttpOnly refresh credential of the current browser session
+                  in: cookie
+                  name: lumilio_refresh
+                  schema:
+                    description: HttpOnly refresh credential of the current browser session
+                    type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/CompleteRequiredPasswordChangeRequestDTO'
-                                  description: Password change payload
-                                  summary: request
-                description: Password change payload
+                            $ref: '#/components/schemas/CompleteRequiredPasswordChangeRequestDTO'
                 required: true
             responses:
                 "200":
@@ -14602,6 +14814,11 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/AuthResponseDTO'
                     description: Password changed and session issued
+                    headers:
+                        Set-Cookie:
+                            schema:
+                                description: HttpOnly refresh cookie of the issued session
+                                type: string
                 "400":
                     content:
                         application/problem+json:
@@ -14626,6 +14843,19 @@ paths:
     /api/v1/auth/refresh:
         post:
             description: Rotate the HttpOnly refresh cookie and issue a new access token. Requires X-CSRF-Token bound to the current cookie session.
+            parameters:
+                - description: HttpOnly refresh credential of the current browser session
+                  in: cookie
+                  name: lumilio_refresh
+                  schema:
+                    description: HttpOnly refresh credential of the current browser session
+                    type: string
+                - description: CSRF proof bound to the refresh cookie
+                  in: header
+                  name: X-CSRF-Token
+                  schema:
+                    description: CSRF proof bound to the refresh cookie
+                    type: string
             responses:
                 "200":
                     content:
@@ -14633,6 +14863,11 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/AuthResponseDTO'
                     description: Token refreshed successfully
+                    headers:
+                        Set-Cookie:
+                            schema:
+                                description: HttpOnly refresh cookie of the issued session
+                                type: string
                 "401":
                     content:
                         application/problem+json:
@@ -14663,16 +14898,18 @@ paths:
     /api/v1/auth/register/start:
         post:
             description: Create a new account from a username and password and issue session tokens. MFA (TOTP/passkey) is optional and added afterwards.
+            parameters:
+                - description: HttpOnly refresh credential of the current browser session
+                  in: cookie
+                  name: lumilio_refresh
+                  schema:
+                    description: HttpOnly refresh credential of the current browser session
+                    type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/RegistrationStartRequestDTO'
-                                  description: Registration data
-                                  summary: request
-                description: Registration data
+                            $ref: '#/components/schemas/RegistrationStartRequestDTO'
                 required: true
             responses:
                 "200":
@@ -14681,6 +14918,11 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/AuthResponseDTO'
                     description: Account created successfully
+                    headers:
+                        Set-Cookie:
+                            schema:
+                                description: HttpOnly refresh cookie of the issued session
+                                type: string
                 "400":
                     content:
                         application/problem+json:
@@ -14709,12 +14951,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/SecurityVerificationRequestDTO'
-                                  description: Security verification payload
-                                  summary: request
-                description: Security verification payload
+                            $ref: '#/components/schemas/SecurityVerificationRequestDTO'
                 required: true
             responses:
                 "200":
@@ -19918,22 +20155,23 @@ paths:
             description: List users with ownership statistics for administrator management views.
             parameters:
                 - description: Maximum number of results
+                  explode: false
                   in: query
                   name: limit
                   schema:
                     default: 20
+                    description: Maximum number of results
+                    format: int64
                     type: integer
                 - description: Number of results to skip
+                  explode: false
                   in: query
                   name: offset
                   schema:
                     default: 0
+                    description: Number of results to skip
+                    format: int64
                     type: integer
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
             responses:
                 "200":
                     content:
@@ -19964,6 +20202,84 @@ paths:
             summary: List users
             tags:
                 - users
+    /api/v1/users/me/password:
+        patch:
+            description: Verify the current password, set a new password, and revoke all refresh tokens for the current user.
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ChangePasswordRequestDTO'
+                required: true
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/SuccessResponse'
+                    description: Password updated successfully
+                "400":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Invalid request data
+                "401":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Current password is incorrect
+                "500":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Internal server error
+            security:
+                - BearerAuth: []
+            summary: Change my password
+            tags:
+                - users
+    /api/v1/users/me/profile:
+        patch:
+            description: Update the current user's profile fields such as display name and avatar photo.
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateOwnProfileRequestDTO'
+                required: true
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UserDTO'
+                    description: Profile updated successfully
+                "400":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Invalid request data
+                "401":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Unauthorized
+                "500":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Internal server error
+            security:
+                - BearerAuth: []
+            summary: Update my profile
+            tags:
+                - users
     /api/v1/users/{id}:
         patch:
             description: Update user identity, role, status, and avatar fields as an administrator.
@@ -19973,17 +20289,14 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: User ID
+                    format: int64
                     type: integer
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/AdminUpdateUserRequestDTO'
-                                  description: User update payload
-                                  summary: request
-                description: User update payload
+                            $ref: '#/components/schemas/AdminUpdateUserRequestDTO'
                 required: true
             responses:
                 "200":
@@ -20042,12 +20355,9 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: User ID
+                    format: int64
                     type: integer
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
             responses:
                 "200":
                     content:
@@ -20088,94 +20398,6 @@ paths:
             security:
                 - BearerAuth: []
             summary: Reset user access
-            tags:
-                - users
-    /api/v1/users/me/password:
-        patch:
-            description: Verify the current password, set a new password, and revoke all refresh tokens for the current user.
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/ChangePasswordRequestDTO'
-                                  description: Password change payload
-                                  summary: request
-                description: Password change payload
-                required: true
-            responses:
-                "200":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/SuccessResponse'
-                    description: Password updated successfully
-                "400":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Invalid request data
-                "401":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Current password is incorrect
-                "500":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Internal server error
-            security:
-                - BearerAuth: []
-            summary: Change my password
-            tags:
-                - users
-    /api/v1/users/me/profile:
-        patch:
-            description: Update the current user's profile fields such as display name and avatar photo.
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/UpdateOwnProfileRequestDTO'
-                                  description: Profile update payload
-                                  summary: request
-                description: Profile update payload
-                required: true
-            responses:
-                "200":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/UserDTO'
-                    description: Profile updated successfully
-                "400":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Invalid request data
-                "401":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Unauthorized
-                "500":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Internal server error
-            security:
-                - BearerAuth: []
-            summary: Update my profile
             tags:
                 - users
 servers:

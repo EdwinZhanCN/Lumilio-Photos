@@ -49,7 +49,18 @@ describe("RequiredPasswordChangeFlow", () => {
     const authResponse = {
       token: "access-token",
       csrfToken: "csrf-token",
-      user: { user_id: 1, username: "admin" },
+      requires_mfa: false,
+      requires_password_change: false,
+      user: {
+        user_id: 1,
+        username: "admin",
+        display_name: "admin",
+        role: "admin",
+        is_active: true,
+        permissions: [],
+        created_at: "2026-01-01T00:00:00Z",
+        updated_at: "2026-01-01T00:00:00Z",
+      },
     } satisfies AuthResponse;
 
     let receivedBody: unknown;

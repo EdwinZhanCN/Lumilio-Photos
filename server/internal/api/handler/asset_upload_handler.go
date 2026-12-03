@@ -288,7 +288,7 @@ func (h *AssetHandler) BatchUploadAssets(c *gin.Context) {
 
 	// Get user ID from JWT claims
 	var userID string
-	if id, exists := c.Get("user_id"); exists {
+	if id, exists := c.Get(api.UserIDKey); exists {
 		userID = fmt.Sprintf("%d", id)
 	} else {
 		// Fallback to anonymous user if not authenticated
@@ -684,7 +684,7 @@ func (h *AssetHandler) CreateUploadSession(c *gin.Context) {
 		return
 	}
 	userID := "anonymous"
-	if id, ok := c.Get("user_id"); ok {
+	if id, ok := c.Get(api.UserIDKey); ok {
 		userID = fmt.Sprintf("%d", id)
 	}
 	session := h.sessionManager.CreateSession(ctx, req.SessionID, filepath.Base(req.Filename), req.TotalSize, req.TotalChunks, req.ContentType, repository.RepoID.String(), userID)
@@ -719,7 +719,7 @@ func (h *AssetHandler) GetUploadProgress(c *gin.Context) {
 	sessionIDsParam := c.Query("session_ids")
 	var targetSessions []*upload.UploadSession
 	callerID := "anonymous"
-	if id, exists := c.Get("user_id"); exists {
+	if id, exists := c.Get(api.UserIDKey); exists {
 		callerID = fmt.Sprintf("%d", id)
 	}
 

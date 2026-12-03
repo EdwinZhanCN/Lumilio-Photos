@@ -1,4 +1,4 @@
-package dto
+package auth
 
 import (
 	"time"
@@ -8,13 +8,13 @@ import (
 
 // LoginRequestDTO represents the request structure for user login
 type LoginRequestDTO struct {
-	Username string `json:"username" binding:"required"`
-	Password string `json:"password" binding:"required"`
+	Username string `json:"username" minLength:"1"`
+	Password string `json:"password" minLength:"1"`
 }
 
 // LoginOptionsRequestDTO is the identifier-first probe before password/passkey UI.
 type LoginOptionsRequestDTO struct {
-	Username string `json:"username" binding:"required"`
+	Username string `json:"username" minLength:"1"`
 }
 
 // LoginOptionsResponseDTO reports which login methods the client should offer.
@@ -28,7 +28,7 @@ type LoginOptionsResponseDTO struct {
 type BrowserCapabilitiesDTO struct {
 	CurrentOrigin            string `json:"current_origin" example:"http://192.168.1.20:6680"`
 	PasskeyAvailable         bool   `json:"passkey_available" example:"false"`
-	PasskeyUnavailableReason string `json:"passkey_unavailable_reason,omitempty" enums:"disabled,secure_origin_required,domain_required,invalid_request_origin" enum:"disabled,secure_origin_required,domain_required,invalid_request_origin"`
+	PasskeyUnavailableReason string `json:"passkey_unavailable_reason,omitempty" enum:"disabled,secure_origin_required,domain_required,invalid_request_origin"`
 	InsecureTransport        bool   `json:"insecure_transport" example:"true"`
 }
 
@@ -40,8 +40,8 @@ func ToLoginOptionsResponseDTO(options auth.LoginOptions) LoginOptionsResponseDT
 }
 
 type CompleteRequiredPasswordChangeRequestDTO struct {
-	PasswordChangeToken string `json:"password_change_token" binding:"required"`
-	NewPassword         string `json:"new_password" binding:"required"`
+	PasswordChangeToken string `json:"password_change_token" minLength:"1"`
+	NewPassword         string `json:"new_password" minLength:"1"`
 }
 
 // UserDTO represents user information

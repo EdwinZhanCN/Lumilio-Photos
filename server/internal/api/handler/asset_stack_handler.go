@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"server/internal/api"
 	"server/internal/api/dto"
+	"server/internal/api/httpx"
 	"server/internal/stacks"
 
 	"github.com/gin-gonic/gin"
@@ -184,7 +185,7 @@ func (h *AssetHandler) CreateManualStack(c *gin.Context) {
 // @Tags assets
 // @Produce json
 // @Param id path string true "Asset ID"
-// @Success 200 {object} api.SuccessResponse
+// @Success 200 {object} httpx.SuccessResponse
 // @Router /api/v1/assets/{id}/stack [delete]
 // @Security BearerAuth
 func (h *AssetHandler) UnstackAsset(c *gin.Context) {
@@ -204,7 +205,7 @@ func (h *AssetHandler) UnstackAsset(c *gin.Context) {
 		return
 	}
 
-	api.JSONOK(c, api.SuccessResponse{Message: "Asset removed from stack"})
+	api.JSONOK(c, httpx.SuccessResponse{Message: "Asset removed from stack"})
 }
 
 // AutoDetectStacks merges structural media components and detects burst stacks for a repository.

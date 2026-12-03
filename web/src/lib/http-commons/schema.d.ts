@@ -6402,7 +6402,10 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
             requestBody?: never;
             responses: {
@@ -6452,9 +6455,11 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
-            /** @description Login credentials */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["LoginRequestDTO"];
@@ -6464,6 +6469,7 @@ export interface paths {
                 /** @description Login successful */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -6534,7 +6540,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Username to probe */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["LoginOptionsRequestDTO"];
@@ -6601,15 +6606,22 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description CSRF proof bound to the refresh cookie */
+                    "X-CSRF-Token"?: string;
+                };
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
             requestBody?: never;
             responses: {
                 /** @description Logout successful */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -6660,11 +6672,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description User information retrieved successfully */
                 200: {
@@ -6721,11 +6729,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Media token issued successfully */
                 200: {
@@ -6782,11 +6786,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description MFA status retrieved successfully */
                 200: {
@@ -6843,11 +6843,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Passkeys retrieved successfully */
                 200: {
@@ -6886,80 +6882,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/auth/mfa/passkeys/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Delete passkey
-         * @description Delete one enrolled passkey for the authenticated user.
-         */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Passkey ID */
-                    id: number;
-                };
-                cookie?: never;
-            };
-            /** @description Recent security verification token */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["PasskeyDeleteRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description Passkey deleted successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["PasskeyMutationResponseDTO"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Passkey not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/auth/mfa/passkeys/options": {
         parameters: {
             query?: never;
@@ -6980,11 +6902,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Passkey enrollment options created successfully */
                 200: {
@@ -6993,6 +6911,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["PasskeyOptionsResponseDTO"];
+                    };
+                };
+                /** @description TOTP is not enabled, or passkeys are unavailable for this browser origin */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
                     };
                 };
                 /** @description Unauthorized */
@@ -7039,9 +6966,11 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
-            /** @description Passkey enrollment verification payload */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["PasskeyEnrollmentVerifyRequestDTO"];
@@ -7051,6 +6980,7 @@ export interface paths {
                 /** @description Passkey enrolled successfully */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -7092,6 +7022,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/mfa/passkeys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete passkey
+         * @description Delete one enrolled passkey for the authenticated user.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Passkey ID */
+                    id: number;
+                };
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PasskeyDeleteRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Passkey deleted successfully */
+                200: {
+                    headers: {
+                        "Set-Cookie"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PasskeyMutationResponseDTO"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Passkey not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/mfa/recovery-codes/regenerate": {
         parameters: {
             query?: never;
@@ -7110,9 +7117,11 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
-            /** @description Recovery code regeneration payload */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["RegenerateRecoveryCodesRequestDTO"];
@@ -7122,6 +7131,7 @@ export interface paths {
                 /** @description Recovery codes regenerated successfully */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -7181,9 +7191,11 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
-            /** @description Disable TOTP payload */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["DisableTOTPRequestDTO"];
@@ -7193,6 +7205,7 @@ export interface paths {
                 /** @description TOTP disabled successfully */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -7252,9 +7265,11 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
-            /** @description TOTP enable payload */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["EnableTOTPRequestDTO"];
@@ -7264,6 +7279,7 @@ export interface paths {
                 /** @description TOTP enabled successfully */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -7325,7 +7341,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Security verification payload */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["TOTPSetupRequestDTO"];
@@ -7385,9 +7400,11 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
-            /** @description MFA verification payload */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["VerifyMFARequestDTO"];
@@ -7397,6 +7414,7 @@ export interface paths {
                 /** @description MFA verification successful */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -7467,7 +7485,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Username for passkey login */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["PasskeyOptionsRequestDTO"];
@@ -7545,9 +7562,11 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
-            /** @description Passkey login verification payload */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["PasskeyVerifyRequestDTO"];
@@ -7557,6 +7576,7 @@ export interface paths {
                 /** @description Passkey login verified successfully */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -7625,9 +7645,11 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
-            /** @description Password change payload */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["CompleteRequiredPasswordChangeRequestDTO"];
@@ -7637,6 +7659,7 @@ export interface paths {
                 /** @description Password changed and session issued */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -7694,15 +7717,22 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description CSRF proof bound to the refresh cookie */
+                    "X-CSRF-Token"?: string;
+                };
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
             requestBody?: never;
             responses: {
                 /** @description Token refreshed successfully */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -7771,9 +7801,11 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path?: never;
-                cookie?: never;
+                cookie?: {
+                    /** @description HttpOnly refresh credential of the current browser session */
+                    lumilio_refresh?: string;
+                };
             };
-            /** @description Registration data */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["RegistrationStartRequestDTO"];
@@ -7783,6 +7815,7 @@ export interface paths {
                 /** @description Account created successfully */
                 200: {
                     headers: {
+                        "Set-Cookie"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -7844,7 +7877,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Security verification payload */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["SecurityVerificationRequestDTO"];
@@ -16062,11 +16094,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Users retrieved successfully */
                 200: {
@@ -16114,6 +16142,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change my password
+         * @description Verify the current password, set a new password, and revoke all refresh tokens for the current user.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChangePasswordRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Password updated successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SuccessResponse"];
+                    };
+                };
+                /** @description Invalid request data */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Current password is incorrect */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/users/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update my profile
+         * @description Update the current user's profile fields such as display name and avatar photo.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateOwnProfileRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Profile updated successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserDTO"];
+                    };
+                };
+                /** @description Invalid request data */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/v1/users/{id}": {
         parameters: {
             query?: never;
@@ -16141,7 +16309,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description User update payload */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["AdminUpdateUserRequestDTO"];
@@ -16238,11 +16405,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description User access reset successfully */
                 200: {
@@ -16306,152 +16469,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/users/me/password": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Change my password
-         * @description Verify the current password, set a new password, and revoke all refresh tokens for the current user.
-         */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Password change payload */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["ChangePasswordRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description Password updated successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["SuccessResponse"];
-                    };
-                };
-                /** @description Invalid request data */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Current password is incorrect */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        trace?: never;
-    };
-    "/api/v1/users/me/profile": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Update my profile
-         * @description Update the current user's profile fields such as display name and avatar photo.
-         */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Profile update payload */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["UpdateOwnProfileRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description Profile updated successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["UserDTO"];
-                    };
-                };
-                /** @description Invalid request data */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AdminUpdateUserRequestDTO: {
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            avatar_asset_id?: string;
+            /** @example Alex Chen */
+            display_name?: string;
+            /** @example true */
+            is_active?: boolean;
+            /**
+             * @example admin
+             * @enum {string}
+             */
+            role?: "admin" | "user";
+            /** @example alex */
+            username?: string;
+        };
+        AuthResponseDTO: {
+            bootstrap_admin?: boolean;
+            csrfToken?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            mfa_methods?: string[];
+            mfa_token?: string;
+            password_change_token?: string;
+            requires_mfa: boolean;
+            requires_password_change: boolean;
+            token?: string;
+            user?: components["schemas"]["UserDTO"];
+        };
         BackupSettingsDTO: {
             enabled: boolean;
             /**
@@ -16465,9 +16514,37 @@ export interface components {
              */
             keep_last: number;
         };
+        BrowserCapabilitiesDTO: {
+            /** @example http://192.168.1.20:6680 */
+            current_origin: string;
+            /** @example true */
+            insecure_transport: boolean;
+            /** @example false */
+            passkey_available: boolean;
+            /** @enum {string} */
+            passkey_unavailable_reason?: "disabled" | "secure_origin_required" | "domain_required" | "invalid_request_origin";
+        };
+        CSRFTokenDTO: {
+            csrfToken: string;
+        };
         CapabilitiesResponseDTO: {
             llm: components["schemas"]["LLMCapabilitiesDTO"];
             ml: components["schemas"]["MLCapabilitiesDTO"];
+        };
+        ChangePasswordRequestDTO: {
+            current_password: string;
+            new_password: string;
+        };
+        CompleteRequiredPasswordChangeRequestDTO: {
+            new_password: string;
+            password_change_token: string;
+        };
+        DisableTOTPRequestDTO: {
+            security_token: string;
+        };
+        EnableTOTPRequestDTO: {
+            code: string;
+            setup_token: string;
         };
         GeocodingSettingsDTO: {
             /** @example en */
@@ -16517,6 +16594,15 @@ export interface components {
             /** @example openai */
             provider: string;
             supported_providers: components["schemas"]["LLMProviderDescriptorDTO"][];
+        };
+        ListUsersResponseDTO: {
+            /** Format: int64 */
+            limit: number;
+            /** Format: int64 */
+            offset: number;
+            /** Format: int64 */
+            total: number;
+            users: components["schemas"]["ManagedUserDTO"][];
         };
         LocationClusterDTO: {
             /**
@@ -16581,6 +16667,19 @@ export interface components {
              */
             total?: number;
         };
+        LoginOptionsRequestDTO: {
+            username: string;
+        };
+        LoginOptionsResponseDTO: {
+            /** @example false */
+            passkey: boolean;
+            /** @example true */
+            password: boolean;
+        };
+        LoginRequestDTO: {
+            password: string;
+            username: string;
+        };
         LumenBackendStatusDTO: {
             /** Format: int64 */
             consecutive_failures: number;
@@ -16644,6 +16743,17 @@ export interface components {
             /** @enum {string} */
             discovery_state: "disabled" | "starting" | "healthy" | "degraded";
             nodes: components["schemas"]["LumenNodeRuntimeDTO"][];
+        };
+        MFAStatusDTO: {
+            available_methods?: string[];
+            /** Format: int64 */
+            passkey_count: number;
+            /** Format: date-time */
+            recovery_codes_generated_at?: string;
+            /** Format: int64 */
+            recovery_codes_remaining: number;
+            session?: components["schemas"]["AuthResponseDTO"];
+            totp_enabled: boolean;
         };
         MLCapabilitiesDTO: {
             /**
@@ -16716,6 +16826,73 @@ export interface components {
             semantic_image_embed: components["schemas"]["MLTaskCapabilityDTO"];
             semantic_text_embed: components["schemas"]["MLTaskCapabilityDTO"];
         };
+        ManagedUserDTO: {
+            /** Format: int64 */
+            album_count: number;
+            /** Format: int64 */
+            asset_count: number;
+            avatar_asset_id?: string;
+            /** Format: date-time */
+            created_at: string;
+            display_name: string;
+            is_active: boolean;
+            /** Format: date-time */
+            last_login?: string;
+            permissions: string[];
+            role: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int64 */
+            user_id: number;
+            username: string;
+        };
+        MediaTokenDTO: {
+            /** Format: date-time */
+            expires_at: string;
+            token: string;
+        };
+        PasskeyCredentialSummaryDTO: {
+            /** Format: date-time */
+            created_at: string;
+            label: string;
+            /** Format: date-time */
+            last_used_at?: string;
+            /** Format: int64 */
+            passkey_id: number;
+            transports?: string[];
+        };
+        PasskeyDeleteRequestDTO: {
+            security_token: string;
+        };
+        PasskeyEnrollmentResponseDTO: {
+            credential: components["schemas"]["PasskeyCredentialSummaryDTO"];
+            session?: components["schemas"]["AuthResponseDTO"];
+        };
+        PasskeyEnrollmentVerifyRequestDTO: {
+            challenge_token: string;
+            credential: unknown;
+            security_token: string;
+        };
+        PasskeyListResponseDTO: {
+            credentials: components["schemas"]["PasskeyCredentialSummaryDTO"][];
+            /** Format: int64 */
+            total: number;
+        };
+        PasskeyMutationResponseDTO: {
+            session?: components["schemas"]["AuthResponseDTO"];
+            status: components["schemas"]["MFAStatusDTO"];
+        };
+        PasskeyOptionsRequestDTO: {
+            username?: string;
+        };
+        PasskeyOptionsResponseDTO: {
+            challenge_token: string;
+            options: unknown;
+        };
+        PasskeyVerifyRequestDTO: {
+            challenge_token: string;
+            credential: unknown;
+        };
         PlaceListResponseDTO: {
             /** @example true */
             geocoding_enabled: boolean;
@@ -16786,6 +16963,20 @@ export interface components {
             /** @example queued */
             status: string;
         };
+        RecoveryCodesResponseDTO: {
+            /** Format: date-time */
+            generated_at: string;
+            recovery_codes: string[];
+            session?: components["schemas"]["AuthResponseDTO"];
+            status: components["schemas"]["MFAStatusDTO"];
+        };
+        RegenerateRecoveryCodesRequestDTO: {
+            security_token: string;
+        };
+        RegistrationStartRequestDTO: {
+            password: string;
+            username: string;
+        };
         RepositoryDefaultsDTO: {
             /** @example rename */
             duplicate_handling: string;
@@ -16793,6 +16984,11 @@ export interface components {
             storage_location: string;
             /** @example date */
             strategy: string;
+        };
+        ResetAccessResponseDTO: {
+            cleared_passkeys: boolean;
+            cleared_totp: boolean;
+            temporary_password: string;
         };
         RuntimeInfoDTO: {
             /** Format: date-time */
@@ -16824,6 +17020,19 @@ export interface components {
             storage_location: string;
             /** @example off */
             tls_mode: string;
+        };
+        SecurityVerificationRequestDTO: {
+            code?: string;
+            current_password: string;
+            /** @enum {string} */
+            method?: "totp" | "recovery_code";
+            /** @enum {string} */
+            purpose: "totp_setup" | "totp_disable" | "recovery_regenerate" | "passkey_mutation";
+        };
+        SecurityVerificationResponseDTO: {
+            /** Format: date-time */
+            expires_at: string;
+            security_token: string;
         };
         SetupDefaultStorageDTO: {
             /** @example parse storage location marker: yaml: line 1 */
@@ -16930,6 +17139,18 @@ export interface components {
             /** Format: int32 */
             updated_by?: number;
         };
+        TOTPSetupRequestDTO: {
+            security_token: string;
+        };
+        TOTPSetupResponseDTO: {
+            account_name: string;
+            /** Format: date-time */
+            expires_at: string;
+            issuer: string;
+            otpauth_uri: string;
+            secret: string;
+            setup_token: string;
+        };
         UpdateBackupSettingsDTO: {
             enabled?: boolean;
             /** Format: int32 */
@@ -16964,11 +17185,33 @@ export interface components {
             video_scene_threshold?: number;
             video_semantic_enabled?: boolean;
         };
+        UpdateOwnProfileRequestDTO: {
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            avatar_asset_id?: string;
+            /** @example Alex Chen */
+            display_name?: string;
+        };
         UpdateSystemSettingsDTO: {
             backup?: components["schemas"]["UpdateBackupSettingsDTO"];
             geocoding?: components["schemas"]["UpdateGeocodingSettingsDTO"];
             llm?: components["schemas"]["UpdateLLMSettingsDTO"];
             ml?: components["schemas"]["UpdateMLSettingsDTO"];
+        };
+        UserDTO: {
+            avatar_asset_id?: string;
+            /** Format: date-time */
+            created_at: string;
+            display_name: string;
+            is_active: boolean;
+            /** Format: date-time */
+            last_login?: string;
+            permissions: string[];
+            role: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int64 */
+            user_id: number;
+            username: string;
         };
         ValidateLLMSettingsRequestDTO: {
             api_key?: string;
@@ -16982,6 +17225,12 @@ export interface components {
         };
         ValidateLLMSettingsResponseDTO: {
             valid: boolean;
+        };
+        VerifyMFARequestDTO: {
+            code: string;
+            /** @enum {string} */
+            method: "totp" | "recovery_code";
+            mfa_token: string;
         };
         ProblemResponse: components["schemas"]["AboutBlankProblem"] | components["schemas"]["AgentOperationFailedProblem"] | components["schemas"]["AssetMissingProblem"] | components["schemas"]["AssetOfflineProblem"] | components["schemas"]["AssetTrashedProblem"] | components["schemas"]["AuthAuthenticationRequiredProblem"] | components["schemas"]["AuthInvalidCredentialsProblem"] | components["schemas"]["AuthMfaInvalidProblem"] | components["schemas"]["AuthPasskeyUnavailableProblem"] | components["schemas"]["AuthPermissionDeniedProblem"] | components["schemas"]["AuthRateLimitedProblem"] | components["schemas"]["AuthSessionExpiredProblem"] | components["schemas"]["AuthUntrustedOriginProblem"] | components["schemas"]["BackupRestoreFailedProblem"] | components["schemas"]["BootstrapAppNotInitializedProblem"] | components["schemas"]["CloudImportFailedProblem"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblem"] | components["schemas"]["MediaImageEmbeddingMissingProblem"] | components["schemas"]["MediaInvalidRequestProblem"] | components["schemas"]["RepositoryBusyProblem"] | components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["RepositoryScanFailedProblem"] | components["schemas"]["RepositoryScanIncompleteProblem"] | components["schemas"]["RepositoryUnavailableProblem"] | components["schemas"]["ServiceUnavailableProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageHostActionExpiredProblem"] | components["schemas"]["StorageHostActionFailedProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageLayoutObstructedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageNameCollisionProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageRecoveryRequiredProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["UploadProcessingFailedProblem"];
         RepositoryCandidateProblemResponse: components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["StorageNameCollisionProblem"];
@@ -17001,10 +17250,6 @@ export interface components {
             type: "https://lumilio.org/problems/repository/conflict";
         };
         RepositoryCreateProblemResponse: components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"];
-        SuccessResponse: {
-            /** @example Operation completed successfully */
-            message?: string;
-        };
         EffectReceipt: {
             album_id?: number;
             already_committed?: boolean;
@@ -17098,21 +17343,6 @@ export interface components {
         };
         AddAssetToAlbumRequestDTO: {
             position?: number;
-        };
-        AdminUpdateUserRequestDTO: {
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            avatar_asset_id?: string;
-            /** @example Alex Chen */
-            display_name?: string;
-            /** @example true */
-            is_active?: boolean;
-            /**
-             * @example admin
-             * @enum {string}
-             */
-            role?: "admin" | "user";
-            /** @example alex */
-            username?: string;
         };
         AdmissionDecisionDTO: {
             /** @example true */
@@ -17705,18 +17935,6 @@ export interface components {
         AssetTypesResponseDTO: {
             types?: components["schemas"]["AssetType"][];
         };
-        AuthResponseDTO: {
-            bootstrap_admin?: boolean;
-            csrfToken?: string;
-            expiresAt?: string;
-            mfa_methods?: string[];
-            mfa_token?: string;
-            password_change_token?: string;
-            requires_mfa?: boolean;
-            requires_password_change?: boolean;
-            token?: string;
-            user?: components["schemas"]["UserDTO"];
-        };
         AutoDetectStacksResponseDTO: {
             repository_id?: string;
             stacks_created?: number;
@@ -17798,23 +18016,6 @@ export interface components {
             media_item_id?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440001 */
             primary_asset_id?: string;
-        };
-        BrowserCapabilitiesDTO: {
-            /** @example http://192.168.1.20:6680 */
-            current_origin?: string;
-            /** @example true */
-            insecure_transport?: boolean;
-            /** @example false */
-            passkey_available?: boolean;
-            /** @enum {string} */
-            passkey_unavailable_reason?: "disabled" | "secure_origin_required" | "domain_required" | "invalid_request_origin";
-        };
-        CSRFTokenDTO: {
-            csrfToken?: string;
-        };
-        ChangePasswordRequestDTO: {
-            current_password: string;
-            new_password: string;
         };
         ClassifierPreviewMatchDTO: {
             asset_id?: string;
@@ -17920,10 +18121,6 @@ export interface components {
             required?: boolean;
             /** @example email */
             type?: string;
-        };
-        CompleteRequiredPasswordChangeRequestDTO: {
-            new_password: string;
-            password_change_token: string;
         };
         CreateAgentPinRequest: {
             layout?: components["schemas"]["AgentPinLayoutDTO"];
@@ -18115,9 +18312,6 @@ export interface components {
             /** @example 2 */
             phash_groups?: number;
         };
-        DisableTOTPRequestDTO: {
-            security_token: string;
-        };
         DownloadAssetsRequestDTO: {
             /**
              * @example [
@@ -18201,10 +18395,6 @@ export interface components {
             recoverable_assets?: number;
             /** @example 68157440 */
             recoverable_bytes?: number;
-        };
-        EnableTOTPRequestDTO: {
-            code: string;
-            setup_token: string;
         };
         EventAddMembersRequestDTO: {
             asset_ids: string[];
@@ -18548,12 +18738,6 @@ export interface components {
         ListShareLinksResponseDTO: {
             items?: components["schemas"]["ShareLinkDTO"][];
         };
-        ListUsersResponseDTO: {
-            limit?: number;
-            offset?: number;
-            total?: number;
-            users?: components["schemas"]["ManagedUserDTO"][];
-        };
         LocationBBoxDTO: {
             /** @example -122.3 */
             east?: number;
@@ -18563,19 +18747,6 @@ export interface components {
             south?: number;
             /** @example -122.5 */
             west?: number;
-        };
-        LoginOptionsRequestDTO: {
-            username: string;
-        };
-        LoginOptionsResponseDTO: {
-            /** @example false */
-            passkey?: boolean;
-            /** @example true */
-            password?: boolean;
-        };
-        LoginRequestDTO: {
-            password: string;
-            username: string;
         };
         LumilioSidecarSourceDTO: {
             /** @example 1048576 */
@@ -18604,28 +18775,6 @@ export interface components {
             updated_at?: string;
             /** @example 1 */
             version?: number;
-        };
-        MFAStatusDTO: {
-            available_methods?: string[];
-            passkey_count?: number;
-            recovery_codes_generated_at?: string;
-            recovery_codes_remaining?: number;
-            session?: components["schemas"]["AuthResponseDTO"];
-            totp_enabled?: boolean;
-        };
-        ManagedUserDTO: {
-            album_count?: number;
-            asset_count?: number;
-            avatar_asset_id?: string;
-            created_at?: string;
-            display_name?: string;
-            is_active?: boolean;
-            last_login?: string;
-            permissions?: string[];
-            role?: string;
-            updated_at?: string;
-            user_id?: number;
-            username?: string;
         };
         /**
          * @example jpeg_raw
@@ -18663,10 +18812,6 @@ export interface components {
         };
         MediaItemFilterDTO: {
             composition?: components["schemas"]["MediaComposition"];
-        };
-        MediaTokenDTO: {
-            expires_at?: string;
-            token?: string;
         };
         MergeDuplicateGroupRequestDTO: {
             /**
@@ -19018,44 +19163,6 @@ export interface components {
             /** @example 0 */
             offset?: number;
         };
-        PasskeyCredentialSummaryDTO: {
-            created_at?: string;
-            label?: string;
-            last_used_at?: string;
-            passkey_id?: number;
-            transports?: string[];
-        };
-        PasskeyDeleteRequestDTO: {
-            security_token: string;
-        };
-        PasskeyEnrollmentResponseDTO: {
-            credential?: components["schemas"]["PasskeyCredentialSummaryDTO"];
-            session?: components["schemas"]["AuthResponseDTO"];
-        };
-        PasskeyEnrollmentVerifyRequestDTO: {
-            challenge_token: string;
-            credential: unknown;
-            security_token: string;
-        };
-        PasskeyListResponseDTO: {
-            credentials?: components["schemas"]["PasskeyCredentialSummaryDTO"][];
-            total?: number;
-        };
-        PasskeyMutationResponseDTO: {
-            session?: components["schemas"]["AuthResponseDTO"];
-            status?: components["schemas"]["MFAStatusDTO"];
-        };
-        PasskeyOptionsRequestDTO: {
-            username?: string;
-        };
-        PasskeyOptionsResponseDTO: {
-            challenge_token?: string;
-            options?: unknown;
-        };
-        PasskeyVerifyRequestDTO: {
-            challenge_token: string;
-            credential: unknown;
-        };
         PersonCorrectionResponseDTO: {
             person?: components["schemas"]["PersonDetailDTO"];
         };
@@ -19212,19 +19319,6 @@ export interface components {
             inputs?: {
                 [key: string]: string;
             };
-        };
-        RecoveryCodesResponseDTO: {
-            generated_at?: string;
-            recovery_codes?: string[];
-            session?: components["schemas"]["AuthResponseDTO"];
-            status?: components["schemas"]["MFAStatusDTO"];
-        };
-        RegenerateRecoveryCodesRequestDTO: {
-            security_token: string;
-        };
-        RegistrationStartRequestDTO: {
-            password: string;
-            username: string;
         };
         RemoveRepositoryRequestDTO: {
             /**
@@ -19524,11 +19618,6 @@ export interface components {
             /** @example queued */
             status?: string;
         };
-        ResetAccessResponseDTO: {
-            cleared_passkeys?: boolean;
-            cleared_totp?: boolean;
-            temporary_password?: string;
-        };
         ResolveHostActionRequestDTO: {
             /**
              * @example [
@@ -19645,18 +19734,6 @@ export interface components {
              */
             source_types?: string[];
             sources?: components["schemas"]["SearchSourceMetaDTO"][];
-        };
-        SecurityVerificationRequestDTO: {
-            code?: string;
-            current_password: string;
-            /** @enum {string} */
-            method?: "totp" | "recovery_code";
-            /** @enum {string} */
-            purpose: "totp_setup" | "totp_disable" | "recovery_regenerate" | "passkey_mutation";
-        };
-        SecurityVerificationResponseDTO: {
-            expires_at?: string;
-            security_token?: string;
         };
         SessionProgressDTO: {
             bytes_done?: number;
@@ -20295,17 +20372,6 @@ export interface components {
             /** @example 0.002 */
             width?: number;
         };
-        TOTPSetupRequestDTO: {
-            security_token: string;
-        };
-        TOTPSetupResponseDTO: {
-            account_name?: string;
-            expires_at?: string;
-            issuer?: string;
-            otpauth_uri?: string;
-            secret?: string;
-            setup_token?: string;
-        };
         TagDTO: {
             category?: string;
             tag_id?: number;
@@ -20359,12 +20425,6 @@ export interface components {
         UpdateLikeRequestDTO: {
             /** @example true */
             liked?: boolean;
-        };
-        UpdateOwnProfileRequestDTO: {
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            avatar_asset_id?: string;
-            /** @example Alex Chen */
-            display_name?: string;
         };
         UpdatePersonRequestDTO: {
             name: string;
@@ -20472,18 +20532,6 @@ export interface components {
             status?: string;
             total_chunks?: number;
         };
-        UserDTO: {
-            avatar_asset_id?: string;
-            created_at?: string;
-            display_name?: string;
-            is_active?: boolean;
-            last_login?: string;
-            permissions?: string[];
-            role?: string;
-            updated_at?: string;
-            user_id?: number;
-            username?: string;
-        };
         VerifyCloudAuthChallengeRequest: {
             inputs: {
                 [key: string]: string;
@@ -20493,12 +20541,6 @@ export interface components {
             /** @example connected */
             auth_status?: string;
             credential?: components["schemas"]["CloudCredentialDTO"];
-        };
-        VerifyMFARequestDTO: {
-            code: string;
-            /** @enum {string} */
-            method: "totp" | "recovery_code";
-            mfa_token: string;
         };
         ResourceRef: {
             id?: string;
@@ -20621,6 +20663,10 @@ export interface components {
                 [key: string]: unknown;
             };
             name?: string;
+        };
+        SuccessResponse: {
+            /** @example Operation completed successfully */
+            message: string;
         };
         ContextItem: {
             asset_ids?: string[];
