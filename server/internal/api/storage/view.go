@@ -13,6 +13,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
+	"server/internal/storage/hostfs"
 
 	"github.com/danielgtaylor/huma/v2"
 )
@@ -211,17 +212,17 @@ func targetRole(role dbtypes.RepoRole) string {
 // capacityGroups samples every Repository path once and returns the
 // capacity pools, each Repository's pool id, and the sampled per-Repository
 // storage facts the admin read model needs to name the backing storage.
-func capacityGroups(repositories []*repo.Repository) ([]StorageCapacityGroupDTO, map[int]string, map[int]storage.StoragePathInfo) {
-	infos := make([]storage.StoragePathInfo, len(repositories))
-	repoStorage := make(map[int]storage.StoragePathInfo, len(repositories))
+func capacityGroups(repositories []*repo.Repository) ([]StorageCapacityGroupDTO, map[int]string, map[int]hostfs.PathInfo) {
+	infos := make([]hostfs.PathInfo, len(repositories))
+	repoStorage := make(map[int]hostfs.PathInfo, len(repositories))
 	for index, repository := range repositories {
 		if repository == nil {
 			continue
 		}
-		infos[index] = storage.InspectStoragePathReadOnly(repository.Path)
+		infos[index] = hostfs.InspectPathReadOnly(repository.Path)
 		repoStorage[index] = infos[index]
 	}
-	grouped := storage.GroupCapacityByBackingStorage(infos)
+	grouped := hostfs.GroupCapacityByBackingStorage(infos)
 	groups := make([]StorageCapacityGroupDTO, 0, len(grouped))
 	repoGroupIDs := make(map[int]string, len(repositories))
 	for groupIndex, group := range grouped {

@@ -13,6 +13,7 @@ import (
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/storage"
+	"server/internal/storage/hostfs"
 
 	"github.com/danielgtaylor/huma/v2"
 )
@@ -105,7 +106,7 @@ func storageDiagnostics(ctx context.Context, deps Deps, redact bool) ([]StorageD
 	}
 	items := make([]StorageDiagnosticDTO, 0, len(storageLocations)+len(repositories))
 	for _, storageLocation := range storageLocations {
-		info := storage.InspectStoragePath(storageLocation.Path)
+		info := hostfs.InspectPath(storageLocation.Path)
 		item := storageDiagnosticDTO("storage_location", storageLocation.StorageLocationID.String(), "", storageLocation.Name, storageLocation.Path, string(storageLocation.Status), storageLocation.StorageLocationID.String(), info, redact)
 		item.Kind = string(storageLocation.Kind)
 		item.RegisteredMountFingerprint = storageLocation.MountFingerprint
@@ -113,7 +114,7 @@ func storageDiagnostics(ctx context.Context, deps Deps, redact bool) ([]StorageD
 		items = append(items, item)
 	}
 	for _, repository := range repositories {
-		info := storage.InspectStoragePath(repository.Path)
+		info := hostfs.InspectPath(repository.Path)
 		item := storageDiagnosticDTO("repository", repository.RepoID.String(), repository.StorageLocationID.String(), repository.Name, repository.Path, string(repository.Reachability), repository.RepoID.String(), info, redact)
 		item.Role = string(repository.Role)
 		items = append(items, item)
@@ -121,7 +122,7 @@ func storageDiagnostics(ctx context.Context, deps Deps, redact bool) ([]StorageD
 	return items, nil
 }
 
-func storageDiagnosticDTO(targetType, targetID, parentTargetID, name, path, reachability, markerUUID string, info storage.StoragePathInfo, redact bool) StorageDiagnosticDTO {
+func storageDiagnosticDTO(targetType, targetID, parentTargetID, name, path, reachability, markerUUID string, info hostfs.PathInfo, redact bool) StorageDiagnosticDTO {
 	lockInfo, _ := storage.InspectRepositoryLock(path, targetType)
 	var lastCoordination *time.Time
 	if !lockInfo.AcquiredAt.IsZero() {

@@ -11,6 +11,7 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/hostfs"
 	"server/internal/storage/repocfg"
 
 	"github.com/google/uuid"
@@ -26,8 +27,8 @@ func (l *rejectingLocks) Acquire(_ context.Context, p string, _ bool) (func(), e
 	l.path = p
 	return nil, l.err
 }
-func (l *rejectingLocks) Inspect(string, string) (RepositoryLockInfo, error) {
-	return RepositoryLockInfo{}, l.err
+func (l *rejectingLocks) Inspect(string, string) (hostfs.LockInfo, error) {
+	return hostfs.LockInfo{}, l.err
 }
 func TestRuntimeOwnershipUsesInstalledLockProvider(t *testing.T) {
 	rejection := errors.New("alternative ownership refused")

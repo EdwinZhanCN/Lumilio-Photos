@@ -31,6 +31,11 @@
 //     file just before media I/O.
 //   - [server/internal/storage/repocfg] and [server/internal/storage/rootcfg]:
 //     the .lumiliorepo and .lumilioroot files.
+//   - [server/internal/storage/hostfs]: host filesystem facts and all of the
+//     platform code — path, volume, mount, and capacity-group sampling,
+//     placeholder and writability preflight, native file identity, directory
+//     durability, and the OS advisory lock. This package keeps no
+//     platform-specific file of its own.
 //   - Repository ownership is deliberately not per-repository. The first
 //     account is the Host Owner and is every repository's fallback owner for
 //     filesystem discovery; explicit upload owners and stable cloud binding
@@ -103,7 +108,11 @@
 // [ObserveStorageTarget] and [AssessStorageTarget]. [ClassifyStorage] and
 // [DeriveStorageCapabilities] are pure; mutation capabilities remain conditional
 // until explicit ownership/write preflight. Child observations never depend on
-// parent marker health. [RepositoryLockProvider] and
+// parent marker health; [OSStorageObserver] reads them from
+// [server/internal/storage/hostfs]. [RepositoryLockProvider] and
 // [RepositoryIdentityDetector] keep local ownership and identity replaceable;
-// alternatives are installed before serving, preserving rooted I/O.
+// their local implementations name the lock file and delegate to
+// [server/internal/storage/hostfs.AcquireLock] and
+// [server/internal/storage/hostfs.FileIdentity]. Alternatives are installed
+// before serving, preserving rooted I/O.
 package storage

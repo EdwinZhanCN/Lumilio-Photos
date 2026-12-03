@@ -63,8 +63,8 @@ func TestStorageRiskCodesAreSpelledOnlyByTheClassifier(t *testing.T) {
 		{"server/internal/api/storage/types.go", "	AcknowledgedRisks []string `json:\"acknowledged_risks,omitempty\" example:\"removable_storage\"`", false},
 		{"server/internal/api/storage/repositories.go", `	risks := []string{"removable_storage"}`, true},
 		{"server/internal/storage/repository_candidates.go", `	warnings = append(warnings, "removable_storage")`, true},
-		{"server/internal/storage/storage_path_info.go", `	info.RiskWarnings = append(info.RiskWarnings, "network_filesystem")`, true},
-		{"server/internal/storage/storage_path_info.go", `	// network_filesystem used to be derived here; see "removable_storage"`, false},
+		{"server/internal/storage/hostfs/path_info.go", `	info.RiskWarnings = append(info.RiskWarnings, "network_filesystem")`, true},
+		{"server/internal/storage/hostfs/path_info.go", `	// network_filesystem used to be derived here; see "removable_storage"`, false},
 		{"server/internal/storage/x_test.go", `	risks := []string{"removable_storage"}`, false},
 	}
 	for _, tc := range classifier {

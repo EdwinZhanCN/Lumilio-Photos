@@ -17,6 +17,7 @@ import (
 
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
+	"server/internal/storage/hostfs"
 	"server/internal/storage/pathsemantics"
 
 	"github.com/google/uuid"
@@ -414,7 +415,7 @@ func (rm *DefaultRepositoryManager) reviewHostActionTarget(ctx context.Context, 
 	review := hostActionReview{Assessment: AssessStorageTarget(ctx, rm.observerOrDefault(), selectedPath, nonDefault, expectedRepositoryID)}
 	review.Risks = append(review.Risks, review.Assessment.Classification.Risks...)
 	if previousFingerprint != "" && review.Problem() == "" {
-		if current := InspectStoragePathReadOnly(selectedPath).MountFingerprint; current != "" && current != previousFingerprint {
+		if current := hostfs.InspectPathReadOnly(selectedPath).MountFingerprint; current != "" && current != previousFingerprint {
 			review.Risks = append(review.Risks, RiskMountChanged)
 		}
 	}

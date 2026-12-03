@@ -1,6 +1,6 @@
 //go:build darwin
 
-package storage
+package hostfs
 
 import (
 	"os"
@@ -15,7 +15,7 @@ import (
 // filesystem identity the capacity was sampled from. A label pointing at a
 // different volume would misattribute free space to the wrong storage.
 func TestDarwinMountPathResolvesToTheSampledFilesystem(t *testing.T) {
-	info := InspectStoragePath(t.TempDir())
+	info := InspectPath(t.TempDir())
 	if info.MountPath == "" {
 		t.Fatalf("mount path was not sampled: %#v", info)
 	}
@@ -28,11 +28,11 @@ func TestDarwinMountPathResolvesToTheSampledFilesystem(t *testing.T) {
 	}
 	// firmlinks mean the mount path is not always a string prefix of the
 	// canonical path, so prove the identity through statfs instead.
-	_, _, filesystem, err := inspectVolume(info.MountPath)
+	_, _, filesystem, err := StatVolume(info.MountPath)
 	if err != nil {
 		t.Fatalf("mount path %q could not be sampled: %v", info.MountPath, err)
 	}
-	if key := capacityGroupKeyForPath(info.MountPath, filesystem); key != info.CapacityGroupKey {
+	if key := CapacityGroupKeyForPath(info.MountPath, filesystem); key != info.CapacityGroupKey {
 		t.Fatalf("mount path %q resolves to %q, want the sampled key %q", info.MountPath, key, info.CapacityGroupKey)
 	}
 }
@@ -54,7 +54,7 @@ func TestDarwinStatfsFilesystemIDRejectsZeroIdentity(t *testing.T) {
 }
 
 func TestDarwinCapacityGroupKeyUsesStatfsIdentity(t *testing.T) {
-	info := InspectStoragePath(t.TempDir())
+	info := InspectPath(t.TempDir())
 	if !info.CapacityKnown {
 		t.Fatalf("temporary directory capacity was not sampled: %#v", info)
 	}

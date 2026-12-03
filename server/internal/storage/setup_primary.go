@@ -14,6 +14,7 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/hostfs"
 	"server/internal/storage/layout"
 	"server/internal/storage/marker"
 	"server/internal/storage/repocfg"
@@ -364,7 +365,7 @@ func (rm *DefaultRepositoryManager) AdoptPrimaryRepository(ctx context.Context, 
 	if err := rm.claimRuntimeStoragePath(ctx, "repository", repoPath); err != nil {
 		return failPrepared(fmt.Errorf("%w: %v", ErrRepositoryOwnershipUnavailable, err))
 	}
-	if err := requireMaterializableRepository(repoPath); err != nil {
+	if err := hostfs.RequireMaterializable(repoPath); err != nil {
 		return failPrepared(err)
 	}
 	if err := layoutRepairObstruction(rm.dirManager, repoPath); err != nil {

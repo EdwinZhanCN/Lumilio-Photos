@@ -1,13 +1,14 @@
 //go:build !windows
 
-package storage
+package hostfs
 
 import (
 	"fmt"
 	"os"
 )
 
-func syncRepositoryDirectory(directory *os.File) error {
+// SyncDirectory makes the directory entries of directory durable.
+func SyncDirectory(directory *os.File) error {
 	if err := directory.Sync(); err != nil {
 		return fmt.Errorf("sync directory: %w", err)
 	}

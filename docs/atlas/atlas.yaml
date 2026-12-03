@@ -676,6 +676,8 @@ rules:
         - (*server/internal/storage/access.MaintenanceBarrier).DrainContext
         # Runtime ownership: the OS lock on a Repository or Storage Location tree.
         - (server/internal/storage.RepositoryLockProvider).Acquire
+        # The OS lock itself, which the QueueDB ownership claim also takes.
+        - server/internal/storage/hostfs.AcquireLock
         # Execution governor admission.
         - (*server/internal/work/execution.Governor).Acquire
         # SQLite's writer, and the commit coordinator that applies through

@@ -8,6 +8,7 @@ import (
 
 	"server/internal/api/problem"
 	"server/internal/storage"
+	"server/internal/storage/hostfs"
 	"server/internal/storage/pathsemantics"
 	"server/internal/storage/recovery"
 )
@@ -30,7 +31,7 @@ func assessmentRefusal(err error) (problem.Failure, bool) {
 		return problem.New(problem.StorageNotMountedVolume, err), true
 	case errors.Is(err, storage.ErrStoragePermissionDenied):
 		return problem.New(problem.StoragePermissionDenied, err), true
-	case errors.Is(err, storage.ErrStorageMaterializationRequired), errors.Is(err, storage.ErrUnavailableCloudPlaceholder):
+	case errors.Is(err, storage.ErrStorageMaterializationRequired), errors.Is(err, hostfs.ErrUnavailableCloudPlaceholder):
 		// The bounded review and the command's deep preflight name the same
 		// refusal: files that must be downloaded before Lumilio uses the tree.
 		return problem.New(problem.StorageMaterializationRequired, err), true

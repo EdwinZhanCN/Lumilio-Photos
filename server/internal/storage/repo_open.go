@@ -9,6 +9,7 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/hostfs"
 	"server/internal/storage/repocfg"
 
 	"github.com/google/uuid"
@@ -46,7 +47,7 @@ func (rm *DefaultRepositoryManager) OpenRepository(
 	if !validation.Valid {
 		return nil, fmt.Errorf("invalid repository at %s: %v", cleanPath, validation.Errors)
 	}
-	if err := requireMaterializableRepository(cleanPath); err != nil {
+	if err := hostfs.RequireMaterializable(cleanPath); err != nil {
 		return nil, err
 	}
 	config, err := repocfg.LoadConfigFromFile(cleanPath)

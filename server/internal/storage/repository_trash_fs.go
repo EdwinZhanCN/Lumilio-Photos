@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"server/internal/storage/hostfs"
 	"server/internal/storage/layout"
 )
 
@@ -105,7 +106,7 @@ func syncParentDirectory(root *os.Root, repositoryPath layout.Path) error {
 		return err
 	}
 	defer opened.Close()
-	return syncRepositoryDirectory(opened)
+	return hostfs.SyncDirectory(opened)
 }
 
 // DropDuplicateLink removes drop only when it names the same file as keep. A

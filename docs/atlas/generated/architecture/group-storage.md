@@ -24,6 +24,7 @@ flowchart LR
         n_server_internal_storage_access["storage/access"]
         n_server_internal_storage_artifact["storage/artifact"]
         n_server_internal_storage_assetsidecar["storage/assetsidecar"]
+        n_server_internal_storage_hostfs["storage/hostfs"]
         n_server_internal_storage_layout["storage/layout"]
         n_server_internal_storage_locations["storage/locations"]
         n_server_internal_storage_marker["storage/marker"]
@@ -51,11 +52,13 @@ flowchart LR
     n_in_search -.-> n_g_Storage
     n_in_system -.-> n_g_Storage
     n_server_internal_storage --> n_server_internal_storage_access
+    n_server_internal_storage --> n_server_internal_storage_hostfs
     n_server_internal_storage --> n_server_internal_storage_pathsemantics
     n_server_internal_storage --> n_server_internal_storage_repocfg
     n_server_internal_storage --> n_server_internal_storage_rootcfg
     n_server_internal_storage_artifact --> n_server_internal_storage
     n_server_internal_storage_assetsidecar --> n_server_internal_storage
+    n_server_internal_storage_hostfs --> n_server_internal_storage_layout
     n_server_internal_storage_locations --> n_server_internal_storage
     n_server_internal_storage_marker --> n_server_internal_storage_layout
     n_server_internal_storage_pathsemantics --> n_server_internal_storage_layout
@@ -90,6 +93,7 @@ flowchart LR
 | storage/access | Package access is the in-process access state of every Repository and Storage Location: who may open a handle, and which lifecycle operations exclude one another. | `mod:server/internal/storage/access` [`server/internal/storage/access/doc.go`](../../../../server/internal/storage/access/doc.go) |
 | storage/artifact | Package artifact owns the one immutable publication contract for derived pipeline files inside a registered repository. | `mod:server/internal/storage/artifact` [`server/internal/storage/artifact/doc.go`](../../../../server/internal/storage/artifact/doc.go) |
 | storage/assetsidecar | Package assetsidecar owns the portable asset sidecar: the format-1 JSON file at .lumilio/user/assets/<entry path>.json that carries one media entry's rating, liked flag, and user tags inside its Repository, so a catalog that creates the entry's Asset again can restore them. | `mod:server/internal/storage/assetsidecar` [`server/internal/storage/assetsidecar/doc.go`](../../../../server/internal/storage/assetsidecar/doc.go) |
+| storage/hostfs | Package hostfs samples the host filesystem under Lumilio's storage paths and holds the platform code for it. | `mod:server/internal/storage/hostfs` [`server/internal/storage/hostfs/doc.go`](../../../../server/internal/storage/hostfs/doc.go) |
 | storage/layout | Package layout is the one declaration of a Repository's tree: it builds, classifies, initializes, and validates every path under .lumilio/, and it owns the repository-relative [Path] type that the Repository filesystem accepts. | `mod:server/internal/storage/layout` [`server/internal/storage/layout/doc.go`](../../../../server/internal/storage/layout/doc.go) |
 | storage/locations | Package locations resolves logical Assets to a present physical file immediately before media I/O. It holds the RepositoryFS lifecycle lease for the lifetime of the returned capability and falls through unavailable copies without changing catalog state. | `mod:server/internal/storage/locations` [`server/internal/storage/locations/doc.go`](../../../../server/internal/storage/locations/doc.go) |
 | storage/marker | Package marker owns typed portable-marker readings and guarded atomic replacement. | `mod:server/internal/storage/marker` [`server/internal/storage/marker/doc.go`](../../../../server/internal/storage/marker/doc.go) |

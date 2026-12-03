@@ -15,6 +15,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage/access"
+	"server/internal/storage/hostfs"
 	"server/internal/storage/layout"
 	"server/internal/storage/repocfg"
 
@@ -67,7 +68,7 @@ func initializeDefaultStorageForTest(t *testing.T, manager *DefaultRepositoryMan
 	if err != nil {
 		t.Fatal(err)
 	}
-	if storageLocation.MountFingerprint == "" || storageLocation.MountFingerprint != InspectStoragePath(rootPath).MountFingerprint {
+	if storageLocation.MountFingerprint == "" || storageLocation.MountFingerprint != hostfs.InspectPath(rootPath).MountFingerprint {
 		t.Fatalf("registered mount fingerprint = %q", storageLocation.MountFingerprint)
 	}
 	if _, err := manager.CreateRepository(ctx, CreateRepositorySpec{
@@ -339,7 +340,7 @@ func TestLifecycleRecoveryClaimsEveryJournalOnlyTargetBeforeMutation(t *testing.
 			err := manager.claimLifecycleRecoveryTargets(recoveryCtx, repo.LifecycleOperation{
 				OperationID: uuid.NewString(), Kind: test.kind, Payload: payload,
 			})
-			if !errors.Is(err, ErrRepositoryLockUnavailable) {
+			if !errors.Is(err, hostfs.ErrLockUnavailable) {
 				t.Fatalf("recovery lock error = %v", err)
 			}
 		})

@@ -20,6 +20,7 @@ import (
 	"server/internal/foundation/logging"
 	"server/internal/lifecycle"
 	"server/internal/storage/access"
+	"server/internal/storage/hostfs"
 	"server/internal/storage/layout"
 	"server/internal/storage/marker"
 	"server/internal/storage/pathsemantics"
@@ -601,7 +602,7 @@ func (rm *DefaultRepositoryManager) checkDirectoryPermissions(path string) error
 		return fmt.Errorf("cannot close directory: %w", err)
 	}
 
-	return requireDirectoryWritable(path)
+	return hostfs.RequireWritable(path)
 }
 
 func (rm *DefaultRepositoryManager) initializeRepository(

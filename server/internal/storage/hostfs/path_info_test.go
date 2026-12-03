@@ -1,4 +1,4 @@
-package storage
+package hostfs
 
 import (
 	"os"
@@ -8,8 +8,8 @@ import (
 	"testing"
 )
 
-func TestInspectStoragePathReportsPerPathCapacityAndWritability(t *testing.T) {
-	info := InspectStoragePath(t.TempDir())
+func TestInspectPathReportsPerPathCapacityAndWritability(t *testing.T) {
+	info := InspectPath(t.TempDir())
 	if !info.Writable {
 		t.Fatal("temporary directory should be writable")
 	}
@@ -52,11 +52,11 @@ func TestFilesystemFromMountInfoPrefersDockerChildMount(t *testing.T) {
 	}
 }
 
-// TestInspectStoragePathProvesSharedCapacityGroupAtCanonicalPath is the native
+// TestInspectPathProvesSharedCapacityGroupAtCanonicalPath is the native
 // temporary-directory proof: a real filesystem must yield a non-empty key that
 // is stable across samples, shared by sibling repositories, and independent of
 // the mount observation identity.
-func TestInspectStoragePathProvesSharedCapacityGroupAtCanonicalPath(t *testing.T) {
+func TestInspectPathProvesSharedCapacityGroupAtCanonicalPath(t *testing.T) {
 	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
 		t.Skip("capacity group keys are proven from statfs on Linux and Darwin only")
 	}
@@ -68,8 +68,8 @@ func TestInspectStoragePathProvesSharedCapacityGroupAtCanonicalPath(t *testing.T
 			t.Fatal(err)
 		}
 	}
-	firstInfo := InspectStoragePath(first)
-	secondInfo := InspectStoragePath(second)
+	firstInfo := InspectPath(first)
+	secondInfo := InspectPath(second)
 	if !firstInfo.CapacityKnown || !secondInfo.CapacityKnown {
 		t.Fatalf("temporary directory capacity was not sampled: %#v %#v", firstInfo, secondInfo)
 	}
@@ -96,7 +96,7 @@ func TestInspectStoragePathProvesSharedCapacityGroupAtCanonicalPath(t *testing.T
 		t.Fatalf("sibling repositories on one filesystem reported different groups: %q vs %q",
 			firstInfo.CapacityGroupKey, secondInfo.CapacityGroupKey)
 	}
-	if repeated := InspectStoragePath(first); repeated.CapacityGroupKey != firstInfo.CapacityGroupKey {
+	if repeated := InspectPath(first); repeated.CapacityGroupKey != firstInfo.CapacityGroupKey {
 		t.Fatalf("capacity group key changed between identical samples: %q vs %q",
 			firstInfo.CapacityGroupKey, repeated.CapacityGroupKey)
 	}
@@ -110,7 +110,7 @@ func TestInspectStoragePathProvesSharedCapacityGroupAtCanonicalPath(t *testing.T
 	if strings.Contains(firstInfo.CapacityGroupKey, firstInfo.CanonicalPath) {
 		t.Fatalf("capacity group key %q embeds the canonical path", firstInfo.CapacityGroupKey)
 	}
-	groups := GroupCapacityByBackingStorage([]StoragePathInfo{firstInfo, secondInfo})
+	groups := GroupCapacityByBackingStorage([]PathInfo{firstInfo, secondInfo})
 	if len(groups) != 1 {
 		t.Fatalf("shared filesystem projected into %d groups: %#v", len(groups), groups)
 	}
@@ -123,10 +123,10 @@ func TestInspectStoragePathProvesSharedCapacityGroupAtCanonicalPath(t *testing.T
 	}
 }
 
-// TestInspectStoragePathSamplesCanonicalPathForGrouping proves the key is
+// TestInspectPathSamplesCanonicalPathForGrouping proves the key is
 // sampled at the filesystem that actually backs the requested path rather than
 // at a symlink that merely names it.
-func TestInspectStoragePathSamplesCanonicalPathForGrouping(t *testing.T) {
+func TestInspectPathSamplesCanonicalPathForGrouping(t *testing.T) {
 	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
 		t.Skip("capacity group keys are proven from statfs on Linux and Darwin only")
 	}
@@ -139,8 +139,8 @@ func TestInspectStoragePathSamplesCanonicalPathForGrouping(t *testing.T) {
 	if err := os.Symlink(target, link); err != nil {
 		t.Skipf("symlinks are unavailable: %v", err)
 	}
-	targetInfo := InspectStoragePath(target)
-	linkInfo := InspectStoragePath(link)
+	targetInfo := InspectPath(target)
+	linkInfo := InspectPath(link)
 	if !targetInfo.CapacityKnown || !linkInfo.CapacityKnown {
 		t.Fatalf("capacity was not sampled through the symlink: %#v %#v", targetInfo, linkInfo)
 	}

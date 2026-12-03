@@ -1,4 +1,4 @@
-package storage
+package hostfs
 
 import (
 	"fmt"
@@ -6,7 +6,7 @@ import (
 )
 
 // This file owns the shared-backing-capacity grouping contract. Sampling is
-// platform-specific (capacityGroupKeyForPath in storage_path_info_*.go); the
+// platform-specific (CapacityGroupKeyForPath in path_info_*.go); the
 // decisions that must agree on every platform live here so they can be tested
 // deterministically without depending on the host filesystem.
 
@@ -62,7 +62,7 @@ type CapacityGroup struct {
 	MemberIndices []int
 }
 
-// GroupCapacityByBackingStorage projects sampled StoragePathInfo values into
+// GroupCapacityByBackingStorage projects sampled PathInfo values into
 // one entry per proven backing capacity pool, preserving first-seen input
 // order.
 //
@@ -72,7 +72,7 @@ type CapacityGroup struct {
 // GroupingKnown == false: unknown grouping stays explicit and never becomes an
 // invented total. The projection has no media-size input and performs no
 // subtraction.
-func GroupCapacityByBackingStorage(infos []StoragePathInfo) []CapacityGroup {
+func GroupCapacityByBackingStorage(infos []PathInfo) []CapacityGroup {
 	groups := make([]CapacityGroup, 0, len(infos))
 	positionByKey := make(map[string]int, len(infos))
 	for index, info := range infos {
@@ -95,7 +95,7 @@ func GroupCapacityByBackingStorage(infos []StoragePathInfo) []CapacityGroup {
 	return groups
 }
 
-func ungroupedCapacityGroup(index int, info StoragePathInfo) CapacityGroup {
+func ungroupedCapacityGroup(index int, info PathInfo) CapacityGroup {
 	group := CapacityGroup{MemberIndices: []int{index}}
 	if !info.CapacityKnown {
 		return group
@@ -106,7 +106,7 @@ func ungroupedCapacityGroup(index int, info StoragePathInfo) CapacityGroup {
 	return group
 }
 
-func mergeCapacityGroupMember(group *CapacityGroup, index int, info StoragePathInfo) {
+func mergeCapacityGroupMember(group *CapacityGroup, index int, info PathInfo) {
 	group.MemberIndices = append(group.MemberIndices, index)
 	if !info.CapacityKnown {
 		// One unproven member makes the whole pool figure unproven: a group

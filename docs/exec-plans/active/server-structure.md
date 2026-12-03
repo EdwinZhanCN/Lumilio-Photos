@@ -1,7 +1,7 @@
 # Server structure: capability packages and Atlas as the only architecture gate
 
 Status: active, created 2026-10-19; B1 done 2026-11-14 (#275), B2 done 2026-11-14 (#276); Phase B resumed after
-the storage plans: B3 done 2026-11-29 (#298), B4 done 2026-11-30 (#300), B5 done 2026-11-30 (#301), B6 done 2026-11-30 (#302), B7 done 2026-11-30 (#303), B8 done 2026-11-30 (#305; `internal/service` deleted); section-B8 full run done 2026-12-01 (#309, on OrbStack); B9 done 2026-12-01 (#310; schema names without package prefix, `tools/openapi`); B10 done 2026-12-03 (#312; `api/httpx`, Huma pilot of 15 operations); B11a done 2026-12-03 (#314; `api/auth`, 28 operations); B11b done 2026-12-03 (#315; `api/music`, `api/sharing`, 40 operations, `httpx.Stream`, `api/assetfiles`); B11c done 2026-12-03 (#316; `api/people`, `api/stacks`, `api/duplicates`, `api/search`, 28 operations, `api/assetquery`); B11d done 2026-12-03 (#318; `api/assets` JSON, 42 operations, `assets/albums`, `assets/stats`); B11e done 2026-12-03 (#319; `api/assetbrowse`, `api/assetmedia`, `api/uploads`, 31 operations, `ingest/upload.Service`, `httpx.RequestBody`, `httpx.EventStream`); B11f done 2026-12-03 (#320; `api/storage`, backups in `api/system`, 38 operations, `httpx.JSONStream`, `recovery.Service.Counts`); B11g done (#322; `api/cloud`, `api/events`, `api/agent`, queue in `api/system`, 50 operations, `api/dto` and `api/handler` deleted, `httpx.EventStreamOptions`); B11h done (#323; swag deleted, Huma serves `/api/openapi.json` and `/api/docs`, Atlas `transport-sql`); next B12. Owner decisions
+the storage plans: B3 done 2026-11-29 (#298), B4 done 2026-11-30 (#300), B5 done 2026-11-30 (#301), B6 done 2026-11-30 (#302), B7 done 2026-11-30 (#303), B8 done 2026-11-30 (#305; `internal/service` deleted); section-B8 full run done 2026-12-01 (#309, on OrbStack); B9 done 2026-12-01 (#310; schema names without package prefix, `tools/openapi`); B10 done 2026-12-03 (#312; `api/httpx`, Huma pilot of 15 operations); B11a done 2026-12-03 (#314; `api/auth`, 28 operations); B11b done 2026-12-03 (#315; `api/music`, `api/sharing`, 40 operations, `httpx.Stream`, `api/assetfiles`); B11c done 2026-12-03 (#316; `api/people`, `api/stacks`, `api/duplicates`, `api/search`, 28 operations, `api/assetquery`); B11d done 2026-12-03 (#318; `api/assets` JSON, 42 operations, `assets/albums`, `assets/stats`); B11e done 2026-12-03 (#319; `api/assetbrowse`, `api/assetmedia`, `api/uploads`, 31 operations, `ingest/upload.Service`, `httpx.RequestBody`, `httpx.EventStream`); B11f done 2026-12-03 (#320; `api/storage`, backups in `api/system`, 38 operations, `httpx.JSONStream`, `recovery.Service.Counts`); B11g done (#322; `api/cloud`, `api/events`, `api/agent`, queue in `api/system`, 50 operations, `api/dto` and `api/handler` deleted, `httpx.EventStreamOptions`); B11h done (#323; swag deleted, Huma serves `/api/openapi.json` and `/api/docs`, Atlas `transport-sql`); B12 done (#PRNUM; host filesystem facts and all storage platform code → `storage/hostfs`); next B13. Owner decisions
 (2026-10-19): the cleanest structure wins over a move-only refactor, so code,
 Go type names, and OpenAPI schema names may change; Atlas replaces
 `server/tools/architecturecheck`; Huma replaces swag, so the HTTP contract is
@@ -193,7 +193,7 @@ server/
    ├─ auth/        ← service/auth_* user_* totp credential_policy user_roles
    ├─ system/      settings, setup, bootstrap, backup orchestration
    ├─ lumen/       ← service/lumen_service (ML client)
-   ├─ storage/     unchanged until B12 (+ artifact/ moves in)
+   ├─ storage/     root + hostfs/ (B12: host filesystem facts, all platform code); artifact/ moved in at B1
    ├─ event/ lifecycle/ agent/ llm/   unchanged
    │
    ├─ ingest/      queue processors commit sourcing upload cloud
@@ -321,17 +321,41 @@ A type-resolved file analysis (`go/packages` + `go/types`; it becomes
 - Outside importers to update: `server/app`, `api/dto`, `api/handler`,
   `commit`, `queue`.
 
-## Measured shape of the storage root (2026-10-19, input to B12)
+## Measured shape of the storage root (2026-10-19, input to B12; re-measured 2026-12-03)
 
-One type, `DefaultRepositoryManager`, spans most of the 49 files (161 file
-edges). The operation journal (`lifecycle_operation`, `lifecycle_audit`,
-`operation_admission`) is its centre: the rest of the package uses 43 of its
-unexported symbols, and it calls back into the manager. The host filesystem
-facts (`storage_path_info_*`, `file_identity_*`, `capacity_*`, `dirmode`,
-`repository_os_lock*`, `staging_durability_*`) are the cleanest leaf: they
-reach back for three unexported helpers (`decodeMountInfoPath`, `queries`,
-`uniqueStrings`) and four exported names. B12 re-runs the report on the
-post-plan code before choosing the cut.
+2026-10-19: one type, `DefaultRepositoryManager`, spans most of the 49 files
+(161 file edges). The operation journal (`lifecycle_operation`,
+`lifecycle_audit`, `operation_admission`) is its centre: the rest of the
+package uses 43 of its unexported symbols, and it calls back into the
+manager. The host filesystem facts (`storage_path_info_*`, `file_identity_*`,
+`capacity_*`, `dirmode`, `repository_os_lock*`, `staging_durability_*`) are
+the cleanest leaf: they reach back for three unexported helpers
+(`decodeMountInfoPath`, `queries`, `uniqueStrings`) and four exported names.
+
+2026-12-03 (`atlas split-report internal/storage`, darwin build, before B12):
+44 files, 13,866 lines, 197 file-to-file edges, one 33-file cycle; 21 files
+depend on `repo_manager.go` and 75 edges name `DefaultRepositoryManager`
+symbols. A host-filesystem cluster (`storage_path_info*`, `capacity_group`,
+`file_identity_*`, `dirmode`, `repository_os_lock*`,
+`staging_durability_*`; 826 lines on darwin) is reached for 11 unexported
+symbols and reaches back only for `cloudSyncProvider`, `decodeMountInfoPath`,
+and the two methods of `OSRepositoryLockProvider`; `capacity_guard.go` is a
+`DefaultRepositoryManager` method set, not a fact, and stays. The journal
+cluster (1,416 lines) would export 47 unexported symbols and import 16 back,
+including manager methods (`claimRuntimeStoragePath`, `finishVolumeRekey`,
+`recoverAdoptPrimaryOperation`), so it is not a leaf.
+
+B12 cut the host filesystem facts into `storage/hostfs`, taking the two
+back-references with them (`CloudSyncProvider`, and the mount-table reader
+as `IsLinuxMountPoint`); the lock-file naming and `OSRepositoryLockProvider`
+stay in storage; `dirmode.go`, a one-line wrapper, became direct calls to
+`fsprivacy.ApplyDirectoryMode`. After B12: storage root 37 files, 13,000
+lines (package-size ceiling 14,228 → 13,000), 171 edges, a 26-file cycle,
+and no platform-specific production file; `hostfs` 19 files, 1,355 lines
+across all platforms (10 files, 970 lines, 9 edges on darwin), importing
+only `storage/layout`. The journal and the `DefaultRepositoryManager` centre
+are unchanged; splitting them is a design change (journal recovery calls
+back into every lifecycle command), not a move.
 
 ## Execution phases
 

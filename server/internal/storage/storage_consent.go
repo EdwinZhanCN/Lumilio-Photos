@@ -14,6 +14,7 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/hostfs"
 	"server/internal/storage/marker"
 
 	"github.com/google/uuid"
@@ -181,7 +182,7 @@ func (rm *DefaultRepositoryManager) assessResolvedCreateTarget(ctx context.Conte
 	// now backs it, the review carries the same risk the native reconnect
 	// task reports, and the token binds to it.
 	if intent == IntentOpenRepository && location != nil && location.MountFingerprint != "" && result.Problem() == "" {
-		if current := InspectStoragePathReadOnly(repoPath).MountFingerprint; current != "" && current != location.MountFingerprint {
+		if current := hostfs.InspectPathReadOnly(repoPath).MountFingerprint; current != "" && current != location.MountFingerprint {
 			result.Risks = append(result.Risks, RiskMountChanged)
 		}
 	}

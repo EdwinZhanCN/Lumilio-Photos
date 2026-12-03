@@ -32,7 +32,7 @@ never deletes user media.
 Capacity is grouped by a proven backing-storage key sampled at the Repository
 path, not by Location ID, mount spelling, or matching byte counts. Unknown
 grouping stays ungrouped. Linux bind-mount grouping is locked by
-`TestInspectStoragePathProvesSharedCapacityGroupAcrossBindMount`, which
+`TestInspectPathProvesSharedCapacityGroupAcrossBindMount`, which
 self-skips without `CAP_SYS_ADMIN`. Docker Desktop virtiofs/osxfs topologies
 remain unexecuted native debt.
 

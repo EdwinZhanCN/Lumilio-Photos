@@ -10,6 +10,7 @@ import (
 	"runtime"
 	"strings"
 
+	"server/internal/storage/hostfs"
 	"server/internal/storage/layout"
 	"server/internal/storage/marker"
 	"server/internal/storage/repocfg"
@@ -87,15 +88,15 @@ func (OSStorageObserver) Stat(p string) (fs.FileInfo, error)      { return os.St
 func (OSStorageObserver) ReadDir(p string) ([]fs.DirEntry, error) { return os.ReadDir(p) }
 func (OSStorageObserver) EvalSymlinks(p string) (string, error)   { return filepath.EvalSymlinks(p) }
 func (OSStorageObserver) Placeholder(p string) (bool, error) {
-	return platformPlaceholderUnavailable(p)
+	return hostfs.PlaceholderUnavailable(p)
 }
 func (OSStorageObserver) StatFS(p string) (VolumeFacts, error) {
-	total, available, filesystem, err := inspectVolume(p)
-	return VolumeFacts{Filesystem: filesystem, TotalBytes: total, AvailableBytes: available, CapacityGroupKey: capacityGroupKeyForPath(p, filesystem)}, err
+	total, available, filesystem, err := hostfs.StatVolume(p)
+	return VolumeFacts{Filesystem: filesystem, TotalBytes: total, AvailableBytes: available, CapacityGroupKey: hostfs.CapacityGroupKeyForPath(p, filesystem)}, err
 }
 func (OSStorageObserver) MountInfo(p string) (MountFacts, error) {
-	info := inspectPathPlatform(p)
-	facts := MountFacts{Platform: runtime.GOOS, MountID: info.MountID, MountSource: info.MountSource, MountPath: info.MountPath, Device: info.Device, Inode: info.Inode, Remote: info.Remote, Removable: info.Removable, CloudProvider: cloudSyncProvider(p)}
+	info := hostfs.InspectPlatform(p)
+	facts := MountFacts{Platform: runtime.GOOS, MountID: info.MountID, MountSource: info.MountSource, MountPath: info.MountPath, Device: info.Device, Inode: info.Inode, Remote: info.Remote, Removable: info.Removable, CloudProvider: hostfs.CloudSyncProvider(p)}
 	clean := strings.ToLower(strings.ReplaceAll(p, `\`, "/"))
 	facts.Removable = facts.Removable || strings.HasPrefix(clean, "/media/") || strings.HasPrefix(clean, "/run/media/") || strings.HasPrefix(clean, "/volumes/")
 	if info.ObservationErr != nil {

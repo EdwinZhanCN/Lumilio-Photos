@@ -1,4 +1,4 @@
-package storage
+package hostfs
 
 import (
 	"bufio"
@@ -14,12 +14,14 @@ import (
 	"server/internal/storage/layout"
 )
 
+// ErrUnavailableCloudPlaceholder reports a file whose contents a cloud sync
+// provider has not materialized on this host.
 var ErrUnavailableCloudPlaceholder = errors.New("repository contains an unavailable cloud placeholder")
 
-// StoragePathInfo describes the filesystem that actually backs one Storage
+// PathInfo describes the filesystem that actually backs one Storage
 // Location. Capacity is inspected per path so Docker child mounts are never
 // presented as though they shared the parent filesystem's free space.
-type StoragePathInfo struct {
+type PathInfo struct {
 	Writable       bool
 	CapacityKnown  bool
 	TotalBytes     uint64
@@ -66,19 +68,21 @@ type StoragePathInfo struct {
 	CloudSyncProvider string
 }
 
-func InspectStoragePath(path string) StoragePathInfo {
-	return inspectStoragePath(path, true)
+// InspectPath samples the filesystem that backs path, probing writability and
+// case sensitivity with temporary files.
+func InspectPath(path string) PathInfo {
+	return inspectPath(path, true)
 }
 
-// InspectStoragePathReadOnly returns mount identity and classification without
+// InspectPathReadOnly returns mount identity and classification without
 // creating permission/case probe files. Observation change feeds use it so
 // taking a cursor never generates its own filesystem event.
-func InspectStoragePathReadOnly(path string) StoragePathInfo {
-	return inspectStoragePath(path, false)
+func InspectPathReadOnly(path string) PathInfo {
+	return inspectPath(path, false)
 }
 
-func inspectStoragePath(path string, probeMutability bool) StoragePathInfo {
-	info := StoragePathInfo{}
+func inspectPath(path string, probeMutability bool) PathInfo {
+	info := PathInfo{}
 	if probeMutability {
 		info.Writable = directoryWritable(path)
 	}
@@ -90,7 +94,7 @@ func inspectStoragePath(path string, probeMutability bool) StoragePathInfo {
 	if info.CanonicalPath != "" {
 		samplePath = info.CanonicalPath
 	}
-	total, available, filesystem, err := inspectVolume(samplePath)
+	total, available, filesystem, err := StatVolume(samplePath)
 	if err != nil {
 		return info
 	}
@@ -98,7 +102,7 @@ func inspectStoragePath(path string, probeMutability bool) StoragePathInfo {
 	info.TotalBytes = total
 	info.AvailableBytes = available
 	info.Filesystem = filesystem
-	platform := inspectPathPlatform(samplePath)
+	platform := InspectPlatform(samplePath)
 	info.MountID = platform.MountID
 	info.MountSource = platform.MountSource
 	info.MountPath = platform.MountPath
@@ -110,10 +114,10 @@ func inspectStoragePath(path string, probeMutability bool) StoragePathInfo {
 		info.CaseBehaviorKnown, info.CaseSensitive = inspectCaseBehavior(path)
 	}
 	info.NetworkFilesystem = isNetworkFilesystem(filesystem)
-	info.CapacityGroupKey = capacityGroupKeyForPath(samplePath, filesystem)
+	info.CapacityGroupKey = CapacityGroupKeyForPath(samplePath, filesystem)
 	clean := strings.ToLower(strings.ReplaceAll(info.CanonicalPath, `\`, "/"))
 	info.RemovableLikely = strings.HasPrefix(clean, "/media/") || strings.HasPrefix(clean, "/run/media/") || strings.HasPrefix(clean, "/volumes/")
-	info.CloudSyncProvider = cloudSyncProvider(info.CanonicalPath)
+	info.CloudSyncProvider = CloudSyncProvider(info.CanonicalPath)
 	fingerprint := sha256.Sum256([]byte(strings.Join([]string{platform.MountID, platform.MountSource, platform.Device, filesystem}, "\x00")))
 	info.MountFingerprint = hex.EncodeToString(fingerprint[:])
 	return info
@@ -133,9 +137,9 @@ func canonicalStoragePath(path string) string {
 	return canonical
 }
 
-// capacityGroupKeyForPath is implemented per platform (storage_path_info_*.go).
+// CapacityGroupKeyForPath is implemented per platform (path_info_*.go).
 // It returns the proven shared-backing-capacity key for path, or "" when
-// grouping is unknown. filesystem is the classification inspectVolume already
+// grouping is unknown. filesystem is the classification StatVolume already
 // resolved for the same path so the key and the reported Filesystem fact never
 // disagree.
 
@@ -178,7 +182,9 @@ func filesystemFromMountInfo(reader io.Reader, path string) (string, error) {
 	return bestFilesystem, nil
 }
 
-type pathPlatformInfo struct {
+// PlatformInfo is the platform's mount and identity facts for one path,
+// returned by [InspectPlatform].
+type PlatformInfo struct {
 	ObservationErr error
 	Remote         bool
 	Removable      bool
@@ -235,17 +241,18 @@ func inspectCaseBehavior(path string) (known bool, sensitive bool) {
 	return false, false
 }
 
-func requireDirectoryWritable(path string) error {
+// RequireWritable fails unless a temporary file can be created in path.
+func RequireWritable(path string) error {
 	if !directoryWritable(path) {
 		return fmt.Errorf("cannot write to directory %q", path)
 	}
 	return nil
 }
 
-// requireMaterializableRepository rejects provider placeholders before an
+// RequireMaterializable rejects provider placeholders before an
 // existing Repository is registered. Directory enumeration does not open file
 // contents or trigger a cloud download.
-func requireMaterializableRepository(path string) error {
+func RequireMaterializable(path string) error {
 	return filepath.WalkDir(path, func(candidate string, entry os.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return fmt.Errorf("%w: inspect %q: %v", ErrUnavailableCloudPlaceholder, candidate, walkErr)
@@ -253,7 +260,7 @@ func requireMaterializableRepository(path string) error {
 		if entry.IsDir() {
 			return nil
 		}
-		unavailable, err := platformPlaceholderUnavailable(candidate)
+		unavailable, err := PlaceholderUnavailable(candidate)
 		if err != nil {
 			return fmt.Errorf("%w: inspect placeholder attributes for %q: %v", ErrUnavailableCloudPlaceholder, candidate, err)
 		}

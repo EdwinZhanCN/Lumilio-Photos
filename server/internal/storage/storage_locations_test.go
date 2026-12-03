@@ -12,6 +12,7 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/hostfs"
 
 	"go.uber.org/zap"
 )
@@ -235,7 +236,7 @@ func TestRecoverLifecycleOperationsRollsForwardInterruptedRootRelocate(t *testin
 	blockedCtx, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
 	blockedErr := restarted.RecoverLifecycleOperations(blockedCtx)
 	cancel()
-	if !errors.Is(blockedErr, ErrRepositoryLockUnavailable) {
+	if !errors.Is(blockedErr, hostfs.ErrLockUnavailable) {
 		t.Fatalf("recovery with second-instance new-path lock = %v", blockedErr)
 	}
 	stillMaintenance, err := restarted.queries.GetStorageLocation(ctx, storageLocation.StorageLocationID)

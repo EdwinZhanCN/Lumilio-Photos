@@ -12,6 +12,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
+	"server/internal/storage/hostfs"
 	"server/internal/storage/recovery"
 	"server/internal/storage/scan"
 
@@ -222,7 +223,7 @@ func TestStorageSupportBundleRedactionIsStableAndCoversEmbeddedPaths(t *testing.
 	require.Equal(t, redacted, redactSupportPath(path), "redaction is stable")
 
 	item := storageDiagnosticDTO("repository", "repository-id", "storage-location-id", "Family Archive", t.TempDir(), "active", "repository-id",
-		storage.StoragePathInfo{CapacityKnown: true, TotalBytes: 100 << 30, AvailableBytes: 20 << 30}, false)
+		hostfs.PathInfo{CapacityKnown: true, TotalBytes: 100 << 30, AvailableBytes: 20 << 30}, false)
 	require.Equal(t, uint64(5<<30), item.SafetyMarginBytes)
 	require.Equal(t, uint64(15<<30), item.WritableBudgetBytes)
 
