@@ -273,58 +273,6 @@ type CloudControllerInterface interface {
 	TriggerSync(c *gin.Context)                   // POST   /cloud/sync (deprecated)
 }
 
-// ShareLinkControllerInterface defines the share link endpoints: owner-scoped
-// management (authenticated) plus public, token-authorized viewing.
-type ShareLinkControllerInterface interface {
-	NewShareLink(c *gin.Context)    // POST   /share-links
-	ListShareLinks(c *gin.Context)  // GET    /share-links
-	GetShareLink(c *gin.Context)    // GET    /share-links/:id
-	UpdateShareLink(c *gin.Context) // PATCH  /share-links/:id
-	RevokeShareLink(c *gin.Context) // POST   /share-links/:id/revoke
-	DeleteShareLink(c *gin.Context) // DELETE /share-links/:id
-
-	GetPublicShare(c *gin.Context)          // GET  /public/shares/:token
-	ListPublicShareAssets(c *gin.Context)   // POST /public/shares/:token/assets/list
-	GetPublicShareThumbnail(c *gin.Context) // GET  /public/shares/:token/assets/:assetId/thumbnail
-	GetPublicShareWebVideo(c *gin.Context)  // GET  /public/shares/:token/assets/:assetId/web-video
-	GetPublicShareWebAudio(c *gin.Context)  // GET  /public/shares/:token/assets/:assetId/web-audio
-	GetPublicShareOriginal(c *gin.Context)  // GET  /public/shares/:token/assets/:assetId/original
-	DownloadPublicShare(c *gin.Context)     // POST /public/shares/:token/download
-}
-
-// MusicControllerInterface defines owner-scoped music library and playback
-// endpoints. The variadic router argument keeps lightweight router tests and
-// integrations that do not construct the optional feature source-compatible.
-type MusicControllerInterface interface {
-	GetLyrics(c *gin.Context)
-	UpdateLyrics(c *gin.Context)
-	ListTracks(c *gin.Context)
-	GetTrack(c *gin.Context)
-	UpdateTrack(c *gin.Context)
-	ResetTrackOverrides(c *gin.Context)
-	SetTrackDesignation(c *gin.Context)
-	ListAlbums(c *gin.Context)
-	GetAlbum(c *gin.Context)
-	CreateAlbum(c *gin.Context)
-	UpdateAlbum(c *gin.Context)
-	AssignTrackAlbum(c *gin.Context)
-	ListArtists(c *gin.Context)
-	GetArtist(c *gin.Context)
-	UpdateArtist(c *gin.Context)
-	ListPlaylists(c *gin.Context)
-	GetPlaylist(c *gin.Context)
-	CreatePlaylist(c *gin.Context)
-	UpdatePlaylist(c *gin.Context)
-	DeletePlaylist(c *gin.Context)
-	ListPlaylistEntries(c *gin.Context)
-	AddPlaylistEntry(c *gin.Context)
-	RemovePlaylistEntry(c *gin.Context)
-	ReorderPlaylist(c *gin.Context)
-	CreatePlaybackSession(c *gin.Context)
-	ListPlaybackEntries(c *gin.Context)
-	ExpirePlaybackSession(c *gin.Context)
-}
-
 func NewRouter(
 	assetController AssetControllerInterface,
 	authController AuthGuardsInterface,
@@ -341,13 +289,11 @@ func NewRouter(
 	duplicateController DuplicateControllerInterface,
 	eventController EventControllerInterface,
 	cloudController CloudControllerInterface,
-	shareLinkController ShareLinkControllerInterface,
 	agentAvailabilityMiddleware gin.HandlerFunc,
 	appInitializedMiddleware gin.HandlerFunc,
 	originPolicy *httporigin.Policy,
 	logger *zap.Logger,
 	operations Operations,
-	musicControllers ...MusicControllerInterface,
 ) *gin.Engine {
 	r := gin.New()
 	r.Use(requestErrorLogger(logger))
@@ -550,49 +496,6 @@ func NewRouter(
 			albums.PUT("/:id/assets/:assetId/position", albumController.UpdateAssetPositionInAlbum)
 		}
 
-		if len(musicControllers) > 0 && musicControllers[0] != nil {
-			music := v1.Group("/music")
-			music.Use(authController.AuthMiddleware(), appInitializedMiddleware)
-			{
-				tracks := music.Group("/tracks")
-				tracks.GET("", musicControllers[0].ListTracks)
-				tracks.GET("/:id", musicControllers[0].GetTrack)
-				tracks.GET("/:id/lyrics", musicControllers[0].GetLyrics)
-				tracks.PUT("/:id/lyrics", musicControllers[0].UpdateLyrics)
-				tracks.PATCH("/:id", musicControllers[0].UpdateTrack)
-				tracks.POST("/:id/reset-overrides", musicControllers[0].ResetTrackOverrides)
-				tracks.PUT("/:id/designation", musicControllers[0].SetTrackDesignation)
-				tracks.PUT("/:id/album", musicControllers[0].AssignTrackAlbum)
-
-				albums := music.Group("/albums")
-				albums.GET("", musicControllers[0].ListAlbums)
-				albums.POST("", musicControllers[0].CreateAlbum)
-				albums.GET("/:id", musicControllers[0].GetAlbum)
-				albums.PATCH("/:id", musicControllers[0].UpdateAlbum)
-
-				artists := music.Group("/artists")
-				artists.GET("", musicControllers[0].ListArtists)
-				artists.GET("/:id", musicControllers[0].GetArtist)
-				artists.PATCH("/:id", musicControllers[0].UpdateArtist)
-
-				playlists := music.Group("/playlists")
-				playlists.GET("", musicControllers[0].ListPlaylists)
-				playlists.POST("", musicControllers[0].CreatePlaylist)
-				playlists.GET("/:id", musicControllers[0].GetPlaylist)
-				playlists.PATCH("/:id", musicControllers[0].UpdatePlaylist)
-				playlists.DELETE("/:id", musicControllers[0].DeletePlaylist)
-				playlists.GET("/:id/entries", musicControllers[0].ListPlaylistEntries)
-				playlists.POST("/:id/entries", musicControllers[0].AddPlaylistEntry)
-				playlists.PUT("/:id/entries/reorder", musicControllers[0].ReorderPlaylist)
-				playlists.DELETE("/:id/entries/:entryId", musicControllers[0].RemovePlaylistEntry)
-
-				sessions := music.Group("/playback-sessions")
-				sessions.POST("", musicControllers[0].CreatePlaybackSession)
-				sessions.GET("/:id/entries", musicControllers[0].ListPlaybackEntries)
-				sessions.DELETE("/:id", musicControllers[0].ExpirePlaybackSession)
-			}
-		}
-
 		people := v1.Group("/people")
 		people.Use(appInitializedMiddleware, authController.OptionalAuthMiddleware())
 		{
@@ -714,34 +617,6 @@ func NewRouter(
 		{
 			agentRuntime.POST("/chat", agentController.Chat)
 			agentRuntime.POST("/chat/resume", agentController.ResumeChat)
-		}
-
-		// Share link routes: owner-scoped management, authenticated.
-		shareLinks := v1.Group("/share-links")
-		shareLinks.Use(authController.AuthMiddleware(), appInitializedMiddleware)
-		{
-			shareLinks.POST("", shareLinkController.NewShareLink)
-			shareLinks.GET("", shareLinkController.ListShareLinks)
-			shareLinks.GET("/:id", shareLinkController.GetShareLink)
-			shareLinks.PATCH("/:id", shareLinkController.UpdateShareLink)
-			shareLinks.POST("/:id/revoke", shareLinkController.RevokeShareLink)
-			shareLinks.DELETE("/:id", shareLinkController.DeleteShareLink)
-		}
-
-		// Public share routes: no auth middleware at all — the share token
-		// itself is the capability, validated per-request inside the
-		// handler/service (mirrors the /setup group precedent for "public
-		// because the system has no secrets to gate on for this caller").
-		publicShares := v1.Group("/public/shares")
-		publicShares.Use(appInitializedMiddleware)
-		{
-			publicShares.GET("/:token", shareLinkController.GetPublicShare)
-			publicShares.POST("/:token/assets/list", shareLinkController.ListPublicShareAssets)
-			publicShares.GET("/:token/assets/:assetId/thumbnail", shareLinkController.GetPublicShareThumbnail)
-			publicShares.GET("/:token/assets/:assetId/web-video", shareLinkController.GetPublicShareWebVideo)
-			publicShares.GET("/:token/assets/:assetId/web-audio", shareLinkController.GetPublicShareWebAudio)
-			publicShares.GET("/:token/assets/:assetId/original", shareLinkController.GetPublicShareOriginal)
-			publicShares.POST("/:token/download", shareLinkController.DownloadPublicShare)
 		}
 	}
 

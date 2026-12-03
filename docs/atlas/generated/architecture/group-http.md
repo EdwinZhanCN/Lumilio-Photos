@@ -13,16 +13,19 @@ flowchart LR
     end
     subgraph n_g_HTTP_API["HTTP API"]
         n_server_internal_api["api"]
+        n_server_internal_api_assetfiles["api/assetfiles"]
         n_server_internal_api_assettimeline["api/assettimeline"]
         n_server_internal_api_auth["api/auth"]
         n_server_internal_api_dto["api/dto"]
         n_server_internal_api_handler["api/handler"]
         n_server_internal_api_httporigin["api/httporigin"]
         n_server_internal_api_httpx["api/httpx"]
+        n_server_internal_api_music["api/music"]
         n_server_internal_api_places["api/places"]
         n_server_internal_api_problem["api/problem"]
         n_server_internal_api_ratelimit["api/ratelimit"]
         n_server_internal_api_servertransport["api/servertransport"]
+        n_server_internal_api_sharing["api/sharing"]
         n_server_internal_api_species["api/species"]
         n_server_internal_api_system["api/system"]
     end
@@ -50,7 +53,9 @@ flowchart LR
     end
     n_in_runtime -.-> n_g_HTTP_API
     n_server_internal_api --> n_server_internal_api_auth
+    n_server_internal_api --> n_server_internal_api_music
     n_server_internal_api --> n_server_internal_api_places
+    n_server_internal_api --> n_server_internal_api_sharing
     n_server_internal_api --> n_server_internal_api_species
     n_server_internal_api --> n_server_internal_api_system
     n_server_internal_api_assettimeline --> n_server_internal_api
@@ -60,7 +65,12 @@ flowchart LR
     n_server_internal_api_handler --> n_server_internal_api_assettimeline
     n_server_internal_api_httpx --> n_server_internal_api_httporigin
     n_server_internal_api_httpx --> n_server_internal_api_problem
+    n_server_internal_api_music --> n_server_internal_api_dto
+    n_server_internal_api_music --> n_server_internal_api_httpx
     n_server_internal_api_places --> n_server_internal_api_httpx
+    n_server_internal_api_sharing --> n_server_internal_api_assetfiles
+    n_server_internal_api_sharing --> n_server_internal_api_dto
+    n_server_internal_api_sharing --> n_server_internal_api_httpx
     n_server_internal_api_species --> n_server_internal_api_httpx
     n_server_internal_api_system --> n_server_internal_api_dto
     n_server_internal_api_system --> n_server_internal_api_httpx
@@ -94,16 +104,19 @@ flowchart LR
 | --- | --- | --- |
 | Server runtime |  | `group:runtime` |
 | api | Package api is the HTTP transport root. | `mod:server/internal/api` [`server/internal/api/doc.go`](../../../../server/internal/api/doc.go) |
+| api/assetfiles | Package assetfiles opens an asset's files for the HTTP transport: the representation-pinned web media of video and audio ([OpenVariant], [VariantQuery]), the Content-Type of an audio original ([AudioContentType]), and originals streamed into a zip archive under unique names ([WriteZipEntry]). | `mod:server/internal/api/assetfiles` [`server/internal/api/assetfiles/doc.go`](../../../../server/internal/api/assetfiles/doc.go) |
 | api/assettimeline | Package assettimeline serves the monthly browse timeline. | `mod:server/internal/api/assettimeline` [`server/internal/api/assettimeline/doc.go`](../../../../server/internal/api/assettimeline/doc.go) |
 | api/auth | Package auth is the HTTP transport of accounts: registration, password and passkey sign-in, MFA challenges, browser sessions, account security (TOTP, recovery codes, passkeys), and user administration, registered on Huma through server/internal/api/httpx and calling server/internal/auth.Service and server/internal/auth.UserService. | `mod:server/internal/api/auth` [`server/internal/api/auth/doc.go`](../../../../server/internal/api/auth/doc.go) |
 | api/dto | Package dto defines the HTTP request and response shapes. | `mod:server/internal/api/dto` [`server/internal/api/dto/doc.go`](../../../../server/internal/api/dto/doc.go) |
-| api/handler | Package handler implements the gin HTTP controllers that server/internal/api.NewRouter still mounts: one handler type per domain ([AssetHandler], [AlbumHandler], [StorageHandler], [AgentHandler], [MusicHandler], [CloudHandler], and others). | `mod:server/internal/api/handler` [`server/internal/api/handler/doc.go`](../../../../server/internal/api/handler/doc.go) |
+| api/handler | Package handler implements the gin HTTP controllers that server/internal/api.NewRouter still mounts: one handler type per domain ([AssetHandler], [AlbumHandler], [StorageHandler], [AgentHandler], [CloudHandler], and others). | `mod:server/internal/api/handler` [`server/internal/api/handler/doc.go`](../../../../server/internal/api/handler/doc.go) |
 | api/httporigin | Package httporigin derives the request-facing browser origin, so operators never configure one canonical public URL. | `mod:server/internal/api/httporigin` [`server/internal/api/httporigin/doc.go`](../../../../server/internal/api/httporigin/doc.go) |
 | api/httpx | Package httpx is the shared Huma layer of the HTTP transport. | `mod:server/internal/api/httpx` [`server/internal/api/httpx/doc.go`](../../../../server/internal/api/httpx/doc.go) |
+| api/music | Package music is the HTTP transport of the music library: tracks and their field-level overrides and lyrics, first-class albums and artists, durable playlists, and playback sessions that snapshot a source for stable queue paging. | `mod:server/internal/api/music` [`server/internal/api/music/doc.go`](../../../../server/internal/api/music/doc.go) |
 | api/places | Package places is the HTTP transport of server/internal/places: the photo location clusters, the named places grouped from them, and the rebuild request ([Register]). | `mod:server/internal/api/places` [`server/internal/api/places/doc.go`](../../../../server/internal/api/places/doc.go) |
 | api/problem | Package problem is the closed RFC 9457 vocabulary of the API. | `mod:server/internal/api/problem` [`server/internal/api/problem/doc.go`](../../../../server/internal/api/problem/doc.go) |
 | api/ratelimit | Package ratelimit provides the bounded, in-memory fixed-window [Limiter] with lockout used for authentication endpoints. | `mod:server/internal/api/ratelimit` [`server/internal/api/ratelimit/doc.go`](../../../../server/internal/api/ratelimit/doc.go) |
 | api/servertransport | Package servertransport owns the HTTP/TLS listeners for one application runtime generation. | `mod:server/internal/api/servertransport` [`server/internal/api/servertransport/doc.go`](../../../../server/internal/api/servertransport/doc.go) |
+| api/sharing | Package sharing is the HTTP transport of share links, registered on Huma through server/internal/api/httpx and calling server/internal/sharing.Service. | `mod:server/internal/api/sharing` [`server/internal/api/sharing/doc.go`](../../../../server/internal/api/sharing/doc.go) |
 | api/species | Package species is the HTTP transport of server/internal/species: the species reference lookup ([Register]). | `mod:server/internal/api/species` [`server/internal/api/species/doc.go`](../../../../server/internal/api/species/doc.go) |
 | api/system | Package system is the HTTP transport of server/internal/system and server/internal/lumen: health probes, first-run setup status and the Primary Repository target review, system settings and the runtime-info snapshot, and the public capabilities and administrator Lumen diagnostics ([Register]). | `mod:server/internal/api/system` [`server/internal/api/system/doc.go`](../../../../server/internal/api/system/doc.go) |
 | Lumilio Agent |  | `group:agent` |

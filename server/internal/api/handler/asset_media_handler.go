@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"server/internal/api"
+	"server/internal/api/assetfiles"
 	"server/internal/api/dto"
 	"server/internal/api/problem"
 	"server/internal/catalog/repo"
@@ -480,7 +481,7 @@ func (h *AssetHandler) DownloadAssets(c *gin.Context) {
 	zipWriter := zip.NewWriter(c.Writer)
 	archiveNames := make(map[string]int, len(files))
 	for _, file := range files {
-		if err := writeAssetToZip(ctx, h.locationResolver, zipWriter, archiveNames, file); err != nil {
+		if err := assetfiles.WriteZipEntry(ctx, h.locationResolver, zipWriter, archiveNames, file.asset.AssetID, file.asset.OriginalFilename); err != nil {
 			log.Printf("Failed to write asset to zip: %v", err)
 			_ = zipWriter.Close()
 			return
@@ -530,7 +531,7 @@ func (h *AssetHandler) GetWebVideo(c *gin.Context) {
 	if !h.ensureAssetAvailable(c, asset.AssetID, asset.LifecycleState) {
 		return
 	}
-	servePinnedWebMedia(c, h.locationResolver, asset, "_web.mp4", "public, max-age=86400", func(webMediaVariant) string {
+	servePinnedWebMedia(c, h.locationResolver, asset, "_web.mp4", "public, max-age=86400", func(assetfiles.Variant) string {
 		return "video/mp4"
 	})
 }
@@ -573,11 +574,11 @@ func (h *AssetHandler) GetWebAudio(c *gin.Context) {
 	if !h.ensureAssetAvailable(c, asset.AssetID, asset.LifecycleState) {
 		return
 	}
-	servePinnedWebMedia(c, h.locationResolver, asset, "_web.mp3", "public, max-age=86400", func(variant webMediaVariant) string {
-		if variant == webMediaVariantWeb {
+	servePinnedWebMedia(c, h.locationResolver, asset, "_web.mp3", "public, max-age=86400", func(variant assetfiles.Variant) string {
+		if variant == assetfiles.Web {
 			return "audio/mpeg"
 		}
-		return assetAudioContentType(asset)
+		return assetfiles.AudioContentType(asset.MimeType, asset.OriginalFilename)
 	})
 }
 

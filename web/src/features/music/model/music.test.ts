@@ -1,21 +1,29 @@
 import { describe, expect, it } from "vite-plus/test";
-import { nextQueueIndex, playbackEntryToQueueItem, trackArtist, trackTitle } from "./music";
+import {
+  musicTrack,
+  nextQueueIndex,
+  playbackEntryToQueueItem,
+  trackArtist,
+  trackTitle,
+} from "./music";
 
 describe("music model helpers", () => {
   it("keeps explicit artist credits ordered without splitting names", () => {
     expect(
-      trackArtist({
-        artists: [
-          { display_name: "A & B", position: 0, role: "track", artist_id: "a" },
-          { display_name: "C", position: 1, role: "track", artist_id: "c" },
-        ],
-        artist_name: "ignored",
-      }),
+      trackArtist(
+        musicTrack({
+          artists: [
+            { display_name: "A & B", position: 0, role: "track", artist_id: "a" },
+            { display_name: "C", position: 1, role: "track", artist_id: "c" },
+          ],
+          artist_name: "ignored",
+        }),
+      ),
     ).toBe("A & B, C");
   });
 
   it("uses filename and saved tombstone text as display fallbacks", () => {
-    expect(trackTitle({ original_filename: "voice-note.m4a" })).toBe("voice-note.m4a");
+    expect(trackTitle(musicTrack({ original_filename: "voice-note.m4a" }))).toBe("voice-note.m4a");
     expect(
       playbackEntryToQueueItem({
         entry_id: "entry",

@@ -33,6 +33,12 @@ type Operation struct {
 	Status int
 	// Success describes the success response; empty means the status text.
 	Success string
+	// Stream lists the media types of a success body the operation writes
+	// itself ([Stream]); each is documented as a binary string.
+	Stream []string
+	// Responses are further documented responses that carry no body, such
+	// as a redirect.
+	Responses []Response
 	// Problems are the documented error responses.
 	Problems []Problem
 	// MaxBodyBytes and BodyReadTimeout limit the request body; zero means no
@@ -44,6 +50,12 @@ type Operation struct {
 // Problem is one documented error response: an RFC 9457 Problem with the
 // status and a description of when it is answered.
 type Problem struct {
+	Status      int
+	Description string
+}
+
+// Response is one documented response without a body.
+type Response struct {
 	Status      int
 	Description string
 }
@@ -66,8 +78,16 @@ func (op Operation) huma() huma.Operation {
 	if status == 0 {
 		status = http.StatusOK
 	}
-	responses := map[string]*huma.Response{
-		strconv.Itoa(status): {Description: op.Success},
+	success := &huma.Response{Description: op.Success}
+	if len(op.Stream) > 0 {
+		success.Content = make(map[string]*huma.MediaType, len(op.Stream))
+		for _, mediaType := range op.Stream {
+			success.Content[mediaType] = &huma.MediaType{Schema: &huma.Schema{Type: huma.TypeString, Format: "binary"}}
+		}
+	}
+	responses := map[string]*huma.Response{strconv.Itoa(status): success}
+	for _, declared := range op.Responses {
+		responses[strconv.Itoa(declared.Status)] = &huma.Response{Description: declared.Description}
 	}
 	for _, declared := range op.Problems {
 		responses[strconv.Itoa(declared.Status)] = &huma.Response{

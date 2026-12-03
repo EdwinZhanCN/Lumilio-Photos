@@ -1,0 +1,90 @@
+package httpx
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"server/internal/api/problem"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/humatest"
+	"github.com/gin-gonic/gin"
+)
+
+type streamInput struct {
+	Missing bool `query:"missing"`
+}
+
+func registerStream(api huma.API) {
+	content := bytes.Repeat([]byte("0123456789"), 10)
+	Register(api, Operation{
+		Method: http.MethodGet, Path: "/files/{name}", Success: "The file",
+		Stream:    []string{"text/plain"},
+		Responses: []Response{{Status: http.StatusTemporaryRedirect, Description: "Pinned"}},
+		Problems:  []Problem{{Status: http.StatusNotFound, Description: "No such file"}},
+	}, func(ctx context.Context, input *streamInput) (*huma.StreamResponse, error) {
+		if input.Missing {
+			return nil, Fail(ctx, problem.About(http.StatusNotFound, errors.New("no such file")))
+		}
+		return Stream(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "text/plain")
+			http.ServeContent(w, r, "file.txt", time.Unix(0, 0), bytes.NewReader(content))
+		}), nil
+	})
+}
+
+// A streamed operation writes its own response with the request's Range
+// header honoured, both behind the gin engine and under humatest, and a
+// failure before the stream is still its Problem.
+func TestStreamServesRangesWithTheRequestAndWriter(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	registerStream(NewAPI(engine, Middleware{}))
+	_, testAPI := humatest.New(t, Config())
+	registerStream(testAPI)
+
+	serve := map[string]func(rangeHeader string, query string) *httptest.ResponseRecorder{
+		"gin": func(rangeHeader, query string) *httptest.ResponseRecorder {
+			recorder := httptest.NewRecorder()
+			request := httptest.NewRequest(http.MethodGet, "/files/a"+query, nil)
+			request.Header.Set("Range", rangeHeader)
+			engine.ServeHTTP(recorder, request)
+			return recorder
+		},
+		"humatest": func(rangeHeader, query string) *httptest.ResponseRecorder {
+			return testAPI.Get("/files/a"+query, "Range: "+rangeHeader)
+		},
+	}
+	for name, get := range serve {
+		t.Run(name, func(t *testing.T) {
+			partial := get("bytes=10-19", "")
+			if partial.Code != http.StatusPartialContent || partial.Body.String() != "0123456789" ||
+				partial.Header().Get("Content-Range") != "bytes 10-19/100" || partial.Header().Get("Content-Type") != "text/plain" {
+				t.Fatalf("range = %d %q %v", partial.Code, partial.Body.String(), partial.Header())
+			}
+			missing := get("bytes=0-", "?missing=true")
+			if missing.Code != http.StatusNotFound || missing.Header().Get("Content-Type") != "application/problem+json" {
+				t.Fatalf("missing = %d %v", missing.Code, missing.Header())
+			}
+		})
+	}
+}
+
+func TestStreamOperationsDocumentTheirBodyAndExtraResponses(t *testing.T) {
+	api := NewSpecAPI()
+	registerStream(api)
+	responses := api.OpenAPI().Paths["/files/{name}"].Get.Responses
+	ok := responses["200"]
+	if ok == nil || ok.Description != "The file" || ok.Content["text/plain"] == nil ||
+		ok.Content["text/plain"].Schema.Type != huma.TypeString || ok.Content["text/plain"].Schema.Format != "binary" {
+		t.Fatalf("200 = %+v", ok)
+	}
+	if redirect := responses["307"]; redirect == nil || redirect.Description != "Pinned" || redirect.Content != nil {
+		t.Fatalf("307 = %+v", redirect)
+	}
+}

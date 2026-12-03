@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { http, HttpResponse, worker } from "@test/msw";
 import { renderWithProviders } from "@test/render";
 import { t } from "@test/i18n";
+import { musicTrack } from "../model/music";
 import MusicRating from "./MusicRating";
 
 describe("MusicRating", () => {
@@ -10,7 +11,7 @@ describe("MusicRating", () => {
     let rating = 2;
     worker.use(
       http.get("*/api/v1/music/tracks/rated", () =>
-        HttpResponse.json({ track_id: "rated", rating }),
+        HttpResponse.json(musicTrack({ track_id: "rated", rating })),
       ),
       http.put("*/api/v1/assets/rated/rating", async ({ request }) => {
         const body = (await request.json()) as components["schemas"]["UpdateRatingRequestDTO"];
@@ -19,7 +20,7 @@ describe("MusicRating", () => {
       }),
     );
     const screen = await renderWithProviders(
-      <MusicRating track={{ track_id: "rated", rating: 2 }} />,
+      <MusicRating track={musicTrack({ track_id: "rated", rating: 2 })} />,
     );
     const four = screen.getByRole("button", {
       name: t("music.rating.stars", { count: 4 }),
@@ -42,7 +43,7 @@ describe("MusicRating", () => {
       ),
     );
     const screen = await renderWithProviders(
-      <MusicRating track={{ track_id: "rated", rating: 2 }} />,
+      <MusicRating track={musicTrack({ track_id: "rated", rating: 2 })} />,
     );
     await screen
       .getByRole("button", { name: t("music.rating.stars", { count: 5 }), exact: true })

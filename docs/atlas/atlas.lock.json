@@ -75,7 +75,7 @@
       "go:queue.assetMacroWorker.work": "ee151db46e97780a",
       "go:queue.continuationExecutor.JobSetStateIfRunningMany": "e4c9974c9dcaf914",
       "go:server/app.pipelineRuntime.analyze": "4d9d8ddb6b0ee596",
-      "go:server/app.run": "0a69b041e8287a15",
+      "go:server/app.run": "74cc57504c97252a",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa"
     },
     "bootstrap": {
@@ -156,7 +156,7 @@
       "ts:useLoginFlow": "237aa3a36d631275"
     },
     "system-context": {
-      "go:api.NewRouter": "3d1faa4003865046",
+      "go:api.NewRouter": "8b3e79722e4c0eb1",
       "go:api.RegisterSPA": "acbd734046d4f776",
       "go:bleveocr.Index": "86f49a74107230c4",
       "go:bleveocr.Writer": "f69667b775cd3fdb",
@@ -279,7 +279,7 @@
       "server/internal/work/processing": 13
     },
     "package-size": {
-      "server/internal/api/handler": 15389,
+      "server/internal/api/handler": 13560,
       "server/internal/storage": 14228
     }
   }

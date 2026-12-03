@@ -110,6 +110,33 @@ func (r *Resolver) OpenAsset(ctx context.Context, assetID uuid.UUID) (*OpenedMed
 	return nil, ErrAssetUnavailable
 }
 
+// ErrRepositoryUnresolved wraps the failure to look up the Repository a
+// private file is stored in, as distinct from failing to open the file.
+var ErrRepositoryUnresolved = errors.New("repository cannot be resolved")
+
+// OpenPrivate opens the private file at repositoryPath (a thumbnail or another
+// derived artifact) in the Repository repositoryID names. The caller closes
+// both the file and the RepositoryFS.
+func (r *Resolver) OpenPrivate(ctx context.Context, repositoryID uuid.UUID, repositoryPath layout.Path) (*storage.RepositoryFS, *os.File, error) {
+	if r == nil || r.reader == nil || r.files == nil {
+		return nil, nil, ErrRepositoryUnresolved
+	}
+	repository, err := r.reader.GetRepository(ctx, repositoryID)
+	if err != nil {
+		return nil, nil, fmt.Errorf("%w: %w", ErrRepositoryUnresolved, err)
+	}
+	repositoryFS, err := r.files.OpenContext(ctx, repository)
+	if err != nil {
+		return nil, nil, err
+	}
+	file, err := repositoryFS.OpenPrivate(repositoryPath)
+	if err != nil {
+		_ = repositoryFS.Close()
+		return nil, nil, err
+	}
+	return repositoryFS, file, nil
+}
+
 func (r *Resolver) LocalAssetPath(ctx context.Context, assetID uuid.UUID) (*OpenedMedia, string, error) {
 	opened, err := r.OpenAsset(ctx, assetID)
 	if err != nil {

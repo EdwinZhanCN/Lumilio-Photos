@@ -448,6 +448,25 @@ What B10 settled for every B11 session (`api/system`, `api/places`, and
   limiter live in `api/auth`, their only consumer. Huma parses the body
   before the operation runs, so a malformed body is a 400 that no longer
   spends a rate-limit attempt.
+- **What B11b added for later sessions.** A file response is an ordinary
+  operation whose output is `httpx.Stream(func(w, r))`, a
+  `*huma.StreamResponse` that runs the gin-era writer (`http.ServeContent`,
+  a zip writer, a redirect) on the raw request and writer, behind gin and
+  under humatest alike; a Problem returned before the stream is still a
+  Problem. `Operation.Stream` documents the success response as binary
+  content of the listed media types, and `Operation.Responses` adds
+  body-less responses (a 307). `api/assetfiles` holds the asset-media
+  helpers the share and asset operations both use (pinned web variants,
+  audio Content-Type, zip entries) for B11e. `locations.OpenPrivate` opens
+  a Repository-private file (a thumbnail) by Repository ID and tells an
+  unresolved Repository (`ErrRepositoryUnresolved`) apart from a missing
+  file, so the transport needs no `catalog/repo`. A transport that must
+  pass a `repo` row between service calls without naming the type does so
+  through small generic helpers (`api/sharing` `resolve`, `resolveAsset`).
+  Shared paging bounds stay package-local (`api/music` `Page`): Huma tags
+  cannot be parameterized across packages. An optional JSON body is a
+  pointer field; a `required:"false"` value body is still required at run
+  time.
 - **Atlas.** `huma-imports` and `gin-imports` confine the libraries; the
   `gin-imports` exception list (`api/handler`, `api/assettimeline`) only
   shrinks.
