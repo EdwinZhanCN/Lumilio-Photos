@@ -1,7 +1,8 @@
 # Server data for the light table
 
-Status: active, created 2026-11-30 when the UI system plan closed. No phase
-has landed. The web app was rebuilt to [DESIGN.md](../../DESIGN.md) with
+Status: active, created 2026-11-30 when the UI system plan closed. Phase 1
+has started: per-month asset counts landed 2026-12-02 (the toolbar time
+jump); no phase is complete. The web app was rebuilt to [DESIGN.md](../../DESIGN.md) with
 every designed flow in place; where a design target needs a fact the API does
 not expose, the page reads it through a typed adapter that reports the fact
 as unavailable and renders the designed "unavailable" state. This plan is the
@@ -39,7 +40,7 @@ unavailable, plus the flow spec that proves the populated state.
   engine does not rebuild. `useLumenMap` returns `{ status: "unavailable" }`
   today; the engine, the level-of-detail model for 100,000 assets, arrivals,
   labels, and the docked panel are exercised by a deterministic fixture
-  (tests and the DEV-only `/settings/lumen?preview=fixture`).
+  (tests and the DEV-only `/lumen?preview=fixture`).
 
 ## What each page needs
 
@@ -165,8 +166,6 @@ was written.
 
 ### Assets
 
-- Asset counts per month for the current scope and filter (month YYYY-MM and count), so the scrubber can draw one hairline per month; today the ruler shows only year labels taken from the loaded wall.
-  Adapter: web/src/features/assets/api/useTimelineHistogram.ts.
 - A compact colour placeholder per asset (blurhash, thumbhash or dominant colour) delivered with the asset list before its thumbnail exists; today a new tile is a neutral bg-sunken field that fades to the picture once.
   Adapter: web/src/features/assets/model/assetPlaceholder.ts.
 - The Trash retention period as a number of days outside a delete preview (assets/delete-impact returns retention_days only for a selection); the Trash page therefore states retention without a number.
