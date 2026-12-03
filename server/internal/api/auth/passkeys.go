@@ -177,6 +177,7 @@ func registerPasskeys(api huma.API, deps Deps, s sessions) {
 		Guards:      []httpx.Guard{httpx.Auth},
 		Success:     "Passkey enrollment options created successfully",
 		Problems: []httpx.Problem{
+			{Status: http.StatusBadRequest, Description: "TOTP is not enabled, or passkeys are unavailable for this browser origin"},
 			{Status: http.StatusUnauthorized, Description: "Unauthorized"},
 			{Status: http.StatusInternalServerError, Description: "Internal server error"},
 		},

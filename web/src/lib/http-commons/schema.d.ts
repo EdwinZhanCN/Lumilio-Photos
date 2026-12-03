@@ -6913,6 +6913,15 @@ export interface paths {
                         "application/json": components["schemas"]["PasskeyOptionsResponseDTO"];
                     };
                 };
+                /** @description TOTP is not enabled, or passkeys are unavailable for this browser origin */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
                 /** @description Unauthorized */
                 401: {
                     headers: {

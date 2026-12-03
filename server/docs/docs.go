@@ -21290,6 +21290,16 @@ const docTemplate = `{
                         },
                         "description": "Passkey enrollment options created successfully"
                     },
+                    "400": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "TOTP is not enabled, or passkeys are unavailable for this browser origin"
+                    },
                     "401": {
                         "content": {
                             "application/problem+json": {
