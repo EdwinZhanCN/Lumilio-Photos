@@ -17,6 +17,7 @@ import (
 	"server/internal/agent/core"
 	"server/internal/agent/pins"
 	"server/internal/agent/ref"
+	"server/internal/api/assetquery"
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/auth"
@@ -38,8 +39,8 @@ type streamTestAgentService struct {
 	cancelled chan uuid.UUID
 }
 
-func (streamTestAgentService) EnsureThread(context.Context, int32, string, string, core.ThreadBindings) (repo.AgentThread, error) {
-	return repo.AgentThread{}, nil
+func (streamTestAgentService) EnsureThread(context.Context, int32, string, string, core.ThreadBindings) error {
+	return nil
 }
 func (streamTestAgentService) AskAgent(context.Context, int32, string, string, string, ...chan<- *core.SideChannelEvent) (*core.AgentRun, error) {
 	return nil, nil
@@ -306,4 +307,50 @@ func TestPinsAreOwnerScoped(t *testing.T) {
 	list := other.Get("/api/v1/agent/pins")
 	require.Equal(t, http.StatusOK, list.Code)
 	require.JSONEq(t, `[]`, list.Body.String())
+}
+
+// A ref or pin page serves Assets in the asset wall's wire shape: the
+// Agent's Asset maps to exactly the DTO the wall builds from the same row.
+func TestToAssetDTOMatchesTheAssetWall(t *testing.T) {
+	owner := int32(3)
+	width, height, offset, rating := int64(4000), int64(3000), int64(540), int64(4)
+	duration, lat, lon := 1.5, 35.0, 135.7
+	uploaded := time.Date(2024, 5, 2, 8, 0, 0, 0, time.UTC)
+	taken := time.Date(2024, 5, 1, 9, 30, 0, 0, time.UTC)
+	status := dbtypes.JSON(`{"state":"complete"}`)
+	metadata := []byte(`{"camera_model":"Z8"}`)
+	full := repo.Asset{
+		AssetID: uuid.New(), OwnerID: &owner, ContentID: uuid.New(), Type: "PHOTO",
+		OriginalFilename: "IMG_1.NEF", MimeType: "image/x-nikon-nef", Width: &width, Height: &height,
+		Duration: &duration, UploadTime: dbtypes.NewTimestamp(uploaded), TakenTime: dbtypes.NewTimestamp(taken),
+		CaptureOffsetMinutes: &offset, LifecycleState: "active", SpecificMetadata: metadata,
+		Rating: &rating, Liked: true, Status: status, GpsLatitude: &lat, GpsLongitude: &lon,
+	}
+	sparse := repo.Asset{AssetID: uuid.New(), ContentID: uuid.New(), Type: "VIDEO", LifecycleState: "missing"}
+
+	for name, row := range map[string]repo.Asset{"full": full, "sparse": sparse} {
+		t.Run(name, func(t *testing.T) {
+			asset := core.Asset{
+				AssetID: row.AssetID, OwnerID: row.OwnerID, ContentID: row.ContentID, Type: row.Type,
+				OriginalFilename: row.OriginalFilename, MimeType: row.MimeType, Width: row.Width,
+				Height: row.Height, Duration: row.Duration, CaptureOffsetMinutes: row.CaptureOffsetMinutes,
+				GPSLatitude: row.GpsLatitude, GPSLongitude: row.GpsLongitude, Rating: row.Rating,
+				Liked: row.Liked, LifecycleState: row.LifecycleState, SpecificMetadata: row.SpecificMetadata,
+				Status: row.Status,
+			}
+			if row.UploadTime.Valid {
+				asset.UploadTime = row.UploadTime.Time
+			}
+			if row.TakenTime.Valid {
+				takenTime := row.TakenTime.Time
+				asset.TakenTime = &takenTime
+			}
+			want, err := json.Marshal(assetquery.ToAssetDTO(row))
+			require.NoError(t, err)
+			got, err := json.Marshal(toAssetDTO(asset))
+			require.NoError(t, err)
+			require.JSONEq(t, string(want), string(got))
+			require.Equal(t, string(want), string(got))
+		})
+	}
 }

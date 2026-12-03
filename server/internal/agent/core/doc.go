@@ -13,6 +13,12 @@
 // and [EffectRuntime.Commit] applies it with its receipt in one catalog
 // transaction.
 //
+// Every read the Agent, ref hydration, injection, and live-pin replay make
+// goes through an [AuthorizedLibrary] bound to one owner. It answers the
+// Agent's own types ([Asset], [AssetPeek], [OCRText], [MusicTrack], the
+// lookup matches, and so on), mapped from catalog rows by unexported
+// functions, and takes an [AssetFilter] rather than query parameters.
+//
 // Confirmation checkpoints are timestamped catalog rows keyed by user and
 // thread. Resume creates a prepared_resume run outside the one-active-run
 // index, then — only after Eino accepts the checkpoint — atomically completes

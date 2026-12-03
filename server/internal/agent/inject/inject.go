@@ -216,8 +216,8 @@ func materializePersonMention(ctx context.Context, deps Dependencies, m MentionI
 	}
 
 	name := ""
-	if row.ClusterName != nil {
-		name = ref.SanitizeUserText(*row.ClusterName, ref.MaxFacetValueLen)
+	if row.Name != nil {
+		name = ref.SanitizeUserText(*row.Name, ref.MaxFacetValueLen)
 	}
 	if name == "" {
 		name = ref.SanitizeUserText(m.Label, ref.MaxFacetValueLen)
@@ -235,7 +235,7 @@ func materializeAlbumMention(ctx context.Context, deps Dependencies, m MentionIt
 	if err != nil {
 		return nil, &DroppedMention{Type: m.Type, ID: m.ID, Label: m.Label, Reason: "not_found"}
 	}
-	title := ref.SanitizeUserText(album.AlbumName, ref.MaxFacetValueLen)
+	title := ref.SanitizeUserText(album.Name, ref.MaxFacetValueLen)
 	if title == "" {
 		title = ref.SanitizeUserText(m.Label, ref.MaxFacetValueLen)
 	}
@@ -262,11 +262,6 @@ func materializePinMention(ctx context.Context, deps Dependencies, scope ref.Sco
 	pin, assetIDs, err := deps.Pins.AssetIDs(ctx, deps.UserID, pinID)
 	if err != nil {
 		return nil, err
-	}
-
-	var plan ref.Plan
-	if len(pin.Plan) > 0 {
-		_ = plan // plan stored on pin; frozen snapshot is authoritative for injection
 	}
 
 	hint := ref.SanitizeUserText(pin.Title, maxHintLen)

@@ -1,8 +1,8 @@
 {
   "views": {
     "agent-effect": {
-      "go:agent.registerRuns": "8476cfbff2aba671",
-      "go:core.AgentService": "d81467cd101b6f0e",
+      "go:agent.registerRuns": "4d40a7c08d9d80c8",
+      "go:core.AgentService": "36f791a274bbc0f8",
       "go:core.AgentService.AskAgent": "ed008ed2f3235b5b",
       "go:core.AgentService.ResumeAgent": "26e7cea545317f92",
       "go:core.EffectRuntime": "1b9e899cfe4dd5a7",
@@ -261,8 +261,6 @@
   },
   "ceilings": {
     "capability-rows": {
-      "server/internal/agent/core": 17,
-      "server/internal/agent/pins": 4,
       "server/internal/assets": 22,
       "server/internal/assets/albums": 1,
       "server/internal/assets/stats": 5,

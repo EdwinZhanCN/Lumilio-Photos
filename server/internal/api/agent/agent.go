@@ -108,7 +108,7 @@ func registerRuns(api huma.API, deps Deps) {
 		if err != nil {
 			return nil, badRequest(ctx, err)
 		}
-		if _, err := deps.Agent.EnsureThread(ctx, userID, threadID, request.Mode, core.ThreadBindings{
+		if err := deps.Agent.EnsureThread(ctx, userID, threadID, request.Mode, core.ThreadBindings{
 			Context: contextJSON, Mentions: mentionsJSON,
 		}); err != nil {
 			return nil, badRequest(ctx, err)

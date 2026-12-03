@@ -56,16 +56,50 @@ type Layout struct {
 	H int `json:"h"`
 }
 
+// Pin is a durable widget: a frozen snapshot of a ref, or a live plan that
+// replays on hydration.
+type Pin struct {
+	PinID   uuid.UUID
+	Title   string
+	Widget  string
+	Mode    string
+	Summary string
+	// AssetIDs is the stored snapshot, in snapshot order.
+	AssetIDs  []uuid.UUID
+	Truncated bool
+	Layout    Layout
+	CreatedAt time.Time
+	// LastSuccessfulRefreshAt is nil until a live replay succeeds.
+	LastSuccessfulRefreshAt *time.Time
+}
+
+func toPin(row repo.AgentPin) Pin {
+	return Pin{
+		PinID:     row.PinID,
+		Title:     row.Title,
+		Widget:    row.Widget,
+		Mode:      row.Mode,
+		Summary:   row.Summary,
+		AssetIDs:  []uuid.UUID(row.AssetIds),
+		Truncated: row.Truncated,
+		Layout: Layout{
+			X: int(row.LayoutX), Y: int(row.LayoutY), W: int(row.LayoutW), H: int(row.LayoutH),
+		},
+		CreatedAt:               row.CreatedAt.Time,
+		LastSuccessfulRefreshAt: dbTimePointer(row.LastSuccessfulRefreshAt),
+	}
+}
+
 // CreateFromRef copies a session ref into a durable pin. Live mode silently
 // downgrades to frozen when the plan is not replayable.
-func (s *Service) CreateFromRef(ctx context.Context, params CreateParams) (repo.AgentPin, error) {
+func (s *Service) CreateFromRef(ctx context.Context, params CreateParams) (Pin, error) {
 	scope := ref.Scope{UserID: params.UserID, ThreadID: params.ThreadID}
 	r, refErr := s.refStore.Get(ctx, scope, params.RefID)
 	if refErr != nil {
-		return repo.AgentPin{}, ErrNotFound
+		return Pin{}, ErrNotFound
 	}
 	if _, err := s.libraries.ForUser(params.UserID).AuthorizeAssetIDs(ctx, params.UserID, r.AssetIDs); err != nil {
-		return repo.AgentPin{}, ErrNotFound
+		return Pin{}, ErrNotFound
 	}
 
 	mode := params.Mode
@@ -79,7 +113,7 @@ func (s *Service) CreateFromRef(ctx context.Context, params CreateParams) (repo.
 
 	planJSON, err := json.Marshal(r.Plan)
 	if err != nil {
-		return repo.AgentPin{}, fmt.Errorf("marshal plan: %w", err)
+		return Pin{}, fmt.Errorf("marshal plan: %w", err)
 	}
 
 	layout := params.Layout
@@ -90,7 +124,7 @@ func (s *Service) CreateFromRef(ctx context.Context, params CreateParams) (repo.
 		layout.H = 4
 	}
 
-	return s.queries.CreateAgentPin(ctx, repo.CreateAgentPinParams{
+	row, err := s.queries.CreateAgentPin(ctx, repo.CreateAgentPinParams{
 		UserID:    params.UserID,
 		Title:     params.Title,
 		Widget:    widget,
@@ -105,11 +139,23 @@ func (s *Service) CreateFromRef(ctx context.Context, params CreateParams) (repo.
 		LayoutH:   int64(layout.H),
 		PinID:     uuid.New(),
 	})
+	if err != nil {
+		return Pin{}, err
+	}
+	return toPin(row), nil
 }
 
 // List returns the user's pins in creation order.
-func (s *Service) List(ctx context.Context, userID int32) ([]repo.AgentPin, error) {
-	return s.queries.ListAgentPins(ctx, userID)
+func (s *Service) List(ctx context.Context, userID int32) ([]Pin, error) {
+	rows, err := s.queries.ListAgentPins(ctx, userID)
+	if rows == nil {
+		return nil, err
+	}
+	out := make([]Pin, len(rows))
+	for i, row := range rows {
+		out[i] = toPin(row)
+	}
+	return out, err
 }
 
 // Delete removes a pin; missing/cross-user pins report ErrNotFound.
@@ -161,7 +207,7 @@ func (s *Service) UpdateTitle(ctx context.Context, userID int32, pinID uuid.UUID
 // AssetIDs resolves a pin's current membership: the stored snapshot for
 // frozen pins, a plan replay for live pins (falling back to the snapshot
 // when the replay fails, so widgets degrade instead of breaking).
-func (s *Service) AssetIDs(ctx context.Context, userID int32, pinID uuid.UUID) (repo.AgentPin, []uuid.UUID, error) {
+func (s *Service) AssetIDs(ctx context.Context, userID int32, pinID uuid.UUID) (Pin, []uuid.UUID, error) {
 	pin, ids, _, err := s.AssetIDsWithMeta(ctx, userID, pinID)
 	return pin, ids, err
 }
@@ -172,13 +218,13 @@ type HydrationMeta struct {
 	LastSuccessfulAt *time.Time
 }
 
-func (s *Service) AssetIDsWithMeta(ctx context.Context, userID int32, pinID uuid.UUID) (repo.AgentPin, []uuid.UUID, HydrationMeta, error) {
+func (s *Service) AssetIDsWithMeta(ctx context.Context, userID int32, pinID uuid.UUID) (Pin, []uuid.UUID, HydrationMeta, error) {
 	pin, err := s.queries.GetAgentPin(ctx, repo.GetAgentPinParams{
 		PinID:  pinID,
 		UserID: userID,
 	})
 	if err != nil {
-		return repo.AgentPin{}, nil, HydrationMeta{}, ErrNotFound
+		return Pin{}, nil, HydrationMeta{}, ErrNotFound
 	}
 
 	if pin.Mode == ModeLive {
@@ -197,14 +243,14 @@ func (s *Service) AssetIDsWithMeta(ctx context.Context, userID int32, pinID uuid
 					PinID: pin.PinID, UserID: userID,
 					LastSuccessfulRefreshAt: dbtypes.NewTimestamp(now),
 				})
-				return pin, ids, HydrationMeta{Source: "live_replay", LastSuccessfulAt: &now}, nil
+				return toPin(pin), ids, HydrationMeta{Source: "live_replay", LastSuccessfulAt: &now}, nil
 			}
 		}
 		ids, err := s.authorizedFrozenIDs(ctx, userID, pin)
 		if err != nil {
-			return repo.AgentPin{}, nil, HydrationMeta{}, err
+			return Pin{}, nil, HydrationMeta{}, err
 		}
-		return pin, ids, HydrationMeta{
+		return toPin(pin), ids, HydrationMeta{
 			Source: "frozen_fallback", FallbackReason: fallbackReason,
 			LastSuccessfulAt: dbTimePointer(pin.LastSuccessfulRefreshAt),
 		}, nil
@@ -212,9 +258,9 @@ func (s *Service) AssetIDsWithMeta(ctx context.Context, userID int32, pinID uuid
 
 	ids, err := s.authorizedFrozenIDs(ctx, userID, pin)
 	if err != nil {
-		return repo.AgentPin{}, nil, HydrationMeta{}, err
+		return Pin{}, nil, HydrationMeta{}, err
 	}
-	return pin, ids, HydrationMeta{
+	return toPin(pin), ids, HydrationMeta{
 		Source: "frozen_snapshot", LastSuccessfulAt: dbTimePointer(pin.LastSuccessfulRefreshAt),
 	}, nil
 }
@@ -338,15 +384,16 @@ func (s *Service) replayFilter(ctx context.Context, library *core.AuthorizedLibr
 	if err := json.Unmarshal(raw, &payload); err != nil {
 		return nil, errors.New("invalid filter replay payload")
 	}
-	q := repo.GetMediaItemRefsUnifiedParams{Limit: ref.MaxSnapshotSize}
+	q := core.AssetFilter{Limit: ref.MaxSnapshotSize}
 	if v := payload.DateFrom; v != "" {
 		if t, err := time.Parse("2006-01-02", v); err == nil {
-			q.DateFrom = dbtypes.NewTimestamp(t)
+			q.DateFrom = &t
 		}
 	}
 	if v := payload.DateTo; v != "" {
 		if t, err := time.Parse("2006-01-02", v); err == nil {
-			q.DateTo = dbtypes.NewTimestamp(t.Add(24*time.Hour - time.Nanosecond))
+			end := t.Add(24*time.Hour - time.Nanosecond)
+			q.DateTo = &end
 		}
 	}
 	if v := payload.Type; v != "" {
@@ -354,9 +401,7 @@ func (s *Service) replayFilter(ctx context.Context, library *core.AuthorizedLibr
 		q.AssetType = &assetType
 	}
 	if v := payload.Filename; v != "" {
-		operator := "contains"
-		q.FilenameVal = &v
-		q.FilenameOperator = &operator
+		q.FilenameContains = &v
 	}
 	if v := strings.ToLower(strings.TrimSpace(payload.Composition)); v != "" {
 		q.Composition = v
@@ -372,7 +417,7 @@ func (s *Service) replayFilter(ctx context.Context, library *core.AuthorizedLibr
 			}
 		}
 		if len(kinds) > 0 {
-			q.StackKinds = dbtypes.StringsJSONParam(kinds)
+			q.StackKinds = kinds
 		}
 	}
 	if payload.Rating != nil {
@@ -396,7 +441,7 @@ func (s *Service) replayFilter(ctx context.Context, library *core.AuthorizedLibr
 		q.AlbumID = &albumID
 	}
 	if len(payload.TagNames) > 0 {
-		q.TagNames = dbtypes.StringsJSONParam(payload.TagNames)
+		q.TagNames = payload.TagNames
 	}
 	rows, err := library.FilterAssetIDs(ctx, q)
 	if err != nil {

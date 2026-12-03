@@ -97,14 +97,13 @@ func (l *AuthorizedLibrary) AuthorizeAssetIDs(ctx context.Context, userID int32,
 
 // FilterAssetIDs materializes the media-item refs matching the filter and
 // returns one primary asset ID per logical media item (capture time desc).
-func (l *AuthorizedLibrary) FilterAssetIDs(ctx context.Context, params repo.GetMediaItemRefsUnifiedParams) ([]uuid.UUID, error) {
-	params.OwnerID = &l.userID
-	if albumID, ok := int32Value(params.AlbumID); ok {
-		if _, err := l.Album(ctx, albumID); err != nil {
+func (l *AuthorizedLibrary) FilterAssetIDs(ctx context.Context, filter AssetFilter) ([]uuid.UUID, error) {
+	if filter.AlbumID != nil {
+		if _, err := l.Album(ctx, *filter.AlbumID); err != nil {
 			return nil, sql.ErrNoRows
 		}
 	}
-	rows, err := l.queries.GetMediaItemRefsUnified(ctx, params)
+	rows, err := l.queries.GetMediaItemRefsUnified(ctx, mediaItemRefsParams(filter, &l.userID))
 	if err != nil {
 		return nil, err
 	}
@@ -134,10 +133,11 @@ func (l *AuthorizedLibrary) EventAssetIDs(ctx context.Context, eventID string, l
 	return ids, nil
 }
 
-func (l *AuthorizedLibrary) LookupEvents(ctx context.Context, query *string, limit int64) ([]repo.AgentLookupEventsRow, error) {
-	return l.queries.AgentLookupEvents(ctx, repo.AgentLookupEventsParams{
+func (l *AuthorizedLibrary) LookupEvents(ctx context.Context, query *string, limit int64) ([]EventMatch, error) {
+	rows, err := l.queries.AgentLookupEvents(ctx, repo.AgentLookupEventsParams{
 		OwnerID: l.userID, TitleQuery: query, Limit: limit,
 	})
+	return toEventMatches(rows), err
 }
 
 func (l *AuthorizedLibrary) SearchSemantic(ctx context.Context, query string, strictness search.SetStrictness, maxResults int) ([]uuid.UUID, search.SetMeta, error) {
@@ -160,40 +160,49 @@ func (l *AuthorizedLibrary) SearchPeople(ctx context.Context, personIDs []int32,
 	})
 }
 
-func (l *AuthorizedLibrary) LookupPeople(ctx context.Context, query *string, limit int32) ([]repo.AgentLookupPeopleRow, error) {
-	return l.queries.AgentLookupPeople(ctx, repo.AgentLookupPeopleParams{
+func (l *AuthorizedLibrary) LookupPeople(ctx context.Context, query *string, limit int32) ([]PersonMatch, error) {
+	rows, err := l.queries.AgentLookupPeople(ctx, repo.AgentLookupPeopleParams{
 		UserID: &l.userID, NameQuery: query, Limit: int64(limit),
 	})
+	return toPersonMatches(rows), err
 }
 
-func (l *AuthorizedLibrary) LookupAlbums(ctx context.Context, query *string, limit int32) ([]repo.AgentLookupAlbumsRow, error) {
-	return l.queries.AgentLookupAlbums(ctx, repo.AgentLookupAlbumsParams{
+func (l *AuthorizedLibrary) LookupAlbums(ctx context.Context, query *string, limit int32) ([]AlbumMatch, error) {
+	rows, err := l.queries.AgentLookupAlbums(ctx, repo.AgentLookupAlbumsParams{
 		UserID: &l.userID, TitleQuery: query, Limit: int64(limit),
 	})
+	return toAlbumMatches(rows), err
 }
 
-func (l *AuthorizedLibrary) Album(ctx context.Context, albumID int32) (repo.Album, error) {
+func (l *AuthorizedLibrary) Album(ctx context.Context, albumID int32) (Album, error) {
 	album, err := l.queries.GetAlbumByID(ctx, albumID)
 	if err != nil || album.UserID != l.userID {
-		return repo.Album{}, sql.ErrNoRows
+		return Album{}, sql.ErrNoRows
 	}
-	return album, nil
+	return toAlbum(album), nil
 }
 
-func (l *AuthorizedLibrary) Person(ctx context.Context, personID int32) (repo.GetPersonByIDScopedRow, error) {
-	return l.queries.GetPersonByIDScoped(ctx, repo.GetPersonByIDScopedParams{
+func (l *AuthorizedLibrary) Person(ctx context.Context, personID int32) (Person, error) {
+	row, err := l.queries.GetPersonByIDScoped(ctx, repo.GetPersonByIDScopedParams{
 		ClusterID: personID,
 		OwnerID:   &l.userID,
 	})
+	if err != nil {
+		return Person{}, err
+	}
+	return toPerson(row), nil
 }
 
-func (l *AuthorizedLibrary) Assets(ctx context.Context, ids []uuid.UUID) ([]repo.Asset, error) {
+// Assets reads the Assets of ids, all of which the owner must hold; the
+// order is not ids' order.
+func (l *AuthorizedLibrary) Assets(ctx context.Context, ids []uuid.UUID) ([]Asset, error) {
 	if _, err := l.AuthorizeAssetIDs(ctx, l.userID, ids); err != nil {
 		return nil, err
 	}
-	return l.queries.GetAssetsByIDsForOwner(ctx, repo.GetAssetsByIDsForOwnerParams{
+	rows, err := l.queries.GetAssetsByIDsForOwner(ctx, repo.GetAssetsByIDsForOwnerParams{
 		AssetIds: dbtypes.UUIDsJSONParam(ids), OwnerID: &l.userID,
 	})
+	return toAssets(rows), err
 }
 
 func (l *AuthorizedLibrary) BuildFacets(ctx context.Context, r *ref.Ref) (*ref.FacetSummary, error) {
@@ -203,28 +212,32 @@ func (l *AuthorizedLibrary) BuildFacets(ctx context.Context, r *ref.Ref) (*ref.F
 	return facets.Build(ctx, l.queries, r)
 }
 
-func (l *AuthorizedLibrary) AestheticScores(ctx context.Context, ids []uuid.UUID) ([]repo.AgentAssetAestheticScoresRow, error) {
-	return l.queries.AgentAssetAestheticScores(ctx, repo.AgentAssetAestheticScoresParams{
+func (l *AuthorizedLibrary) AestheticScores(ctx context.Context, ids []uuid.UUID) ([]AestheticScore, error) {
+	rows, err := l.queries.AgentAssetAestheticScores(ctx, repo.AgentAssetAestheticScoresParams{
 		AssetIds: dbtypes.UUIDsJSONParam(ids), UserID: &l.userID,
 	})
+	return toAestheticScores(rows), err
 }
 
-func (l *AuthorizedLibrary) InspectAssets(ctx context.Context, ids []uuid.UUID) ([]repo.AgentInspectAssetsRow, error) {
-	return l.queries.AgentInspectAssets(ctx, repo.AgentInspectAssetsParams{
+func (l *AuthorizedLibrary) InspectAssets(ctx context.Context, ids []uuid.UUID) ([]AssetInspection, error) {
+	rows, err := l.queries.AgentInspectAssets(ctx, repo.AgentInspectAssetsParams{
 		AssetIds: dbtypes.UUIDsJSONParam(ids), UserID: &l.userID,
 	})
+	return toAssetInspections(rows), err
 }
 
-func (l *AuthorizedLibrary) ReadOCRDocuments(ctx context.Context, ids []uuid.UUID) ([]repo.AgentReadOCRDocumentsRow, error) {
-	return l.queries.AgentReadOCRDocuments(ctx, repo.AgentReadOCRDocumentsParams{
+func (l *AuthorizedLibrary) ReadOCRDocuments(ctx context.Context, ids []uuid.UUID) ([]OCRText, error) {
+	rows, err := l.queries.AgentReadOCRDocuments(ctx, repo.AgentReadOCRDocumentsParams{
 		AssetIds: dbtypes.UUIDsJSONParam(ids), UserID: &l.userID,
 	})
+	return toOCRTexts(rows), err
 }
 
-func (l *AuthorizedLibrary) PeekAssets(ctx context.Context, ids []uuid.UUID) ([]repo.AgentPeekAssetsRow, error) {
-	return l.queries.AgentPeekAssets(ctx, repo.AgentPeekAssetsParams{
+func (l *AuthorizedLibrary) PeekAssets(ctx context.Context, ids []uuid.UUID) ([]AssetPeek, error) {
+	rows, err := l.queries.AgentPeekAssets(ctx, repo.AgentPeekAssetsParams{
 		AssetIds: dbtypes.UUIDsJSONParam(ids), UserID: &l.userID,
 	})
+	return toAssetPeeks(rows), err
 }
 
 func (l *AuthorizedLibrary) RankByTime(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
@@ -245,34 +258,15 @@ func (l *AuthorizedLibrary) CapturedTimes(ctx context.Context, ids []uuid.UUID) 
 	})
 }
 
-func (l *AuthorizedLibrary) PHashEmbeddings(ctx context.Context, ids []uuid.UUID) ([]repo.GetPHashEmbeddingsByAssetIDsRow, error) {
+func (l *AuthorizedLibrary) PHashEmbeddings(ctx context.Context, ids []uuid.UUID) ([]PHashEmbedding, error) {
 	authorized, err := l.AuthorizeAssetIDs(ctx, l.userID, ids)
 	if err != nil {
 		return nil, err
 	}
-	return l.queries.GetPHashEmbeddingsByAssetIDs(ctx, authorized)
+	rows, err := l.queries.GetPHashEmbeddingsByAssetIDs(ctx, authorized)
+	return toPHashEmbeddings(rows), err
 }
 
 func (l *AuthorizedLibrary) String() string {
 	return fmt.Sprintf("authorized-library(user=%d)", l.userID)
-}
-
-func int32Value(value any) (int32, bool) {
-	switch typed := value.(type) {
-	case int32:
-		return typed, true
-	case int64:
-		return int32(typed), true
-	case int:
-		return int32(typed), true
-	case *int32:
-		if typed != nil {
-			return *typed, true
-		}
-	case *int:
-		if typed != nil {
-			return int32(*typed), true
-		}
-	}
-	return 0, false
 }
