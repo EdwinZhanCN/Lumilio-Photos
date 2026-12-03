@@ -863,10 +863,7 @@ func run(
 	authGuards := api.NewAuthGuards(authService)
 	runtimeInfo := systemapi.NewRuntimeInfo(appConfig)
 	// Reprocessing runs while the Asset's repository admits processing work.
-	reprocessor := assets.NewReprocessor(database.Writer, assetLocationResolver, func(ctx context.Context, id string, activity storagestate.RepositoryActivity) (func() error, error) {
-		_, release, err := repoManager.BeginRepositoryWork(ctx, id, activity)
-		return release, err
-	})
+	reprocessor := assets.NewReprocessor(database.Writer, assetLocationResolver, repoManager)
 	// Initialize the Cloud Sync service
 	cloudSyncService := cloud.NewCloudSyncService(queries, sourceMaterializer, stagingManager, repoManager, appConfig.Auth.SecretKeyFile, appConfig.StorageConfig.CloudDir(), appLogger.Named("cloud_sync"))
 	// Reconcile import runs left "running"/"queued" by a previous crash/restart
@@ -1082,8 +1079,8 @@ func run(
 }
 
 type defaultStorageRuntimeManager interface {
-	EnsureDefaultStorageLocation(context.Context, string, ...storage.LifecycleRequest) (*repo.StorageLocation, error)
-	ListStorageLocations(context.Context) ([]repo.StorageLocation, error)
+	EnsureDefaultStorageLocation(context.Context, string, ...storage.LifecycleRequest) (*storage.StorageLocation, error)
+	ListStorageLocations(context.Context) ([]storage.StorageLocation, error)
 }
 
 // defaultStorageStartup is what startup learned about the Default Storage
@@ -1092,7 +1089,7 @@ type defaultStorageRuntimeManager interface {
 // invalid marker at its unchanged path) and nil when a fresh catalog found
 // an unusable marker at storage.path and registered nothing.
 type defaultStorageStartup struct {
-	Location *repo.StorageLocation
+	Location *storage.StorageLocation
 	Degraded bool
 	Reason   string
 }

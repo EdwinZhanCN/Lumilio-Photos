@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"time"
 
-	"server/internal/catalog/repo"
 	"server/internal/storage/hostfs"
 	"server/internal/storage/repocfg"
 	"server/internal/storage/storagestate"
@@ -29,7 +28,7 @@ func (rm *DefaultRepositoryManager) OpenRepository(
 	defaultOwnerID *int32,
 	role storagestate.RepoRole,
 	request LifecycleRequest,
-) (*repo.Repository, error) {
+) (*Repository, error) {
 	if normalizeRepoRole(role) == storagestate.RepoRolePrimary {
 		return nil, fmt.Errorf("%w: an existing repository cannot become the primary repository", ErrPathNotAllowed)
 	}
@@ -88,11 +87,11 @@ func (rm *DefaultRepositoryManager) OpenRepository(
 		}
 		return rm.GetRepository(*operation.TargetID)
 	}
-	failPrepared := func(cause error) (*repo.Repository, error) {
+	failPrepared := func(cause error) (*Repository, error) {
 		_ = rm.failLifecycleOperation(ctx, operation.OperationID, true, cause, registerRepositoryCopyRollbackData{})
 		return nil, cause
 	}
-	if registered, lookupErr := rm.GetRepositoryByPath(cleanPath); lookupErr == nil && registered != nil {
+	if registered, lookupErr := rm.getRepositoryByPath(cleanPath); lookupErr == nil && registered != nil {
 		return failPrepared(fmt.Errorf("%w: %s", ErrRepositoryExistsAtPath, cleanPath))
 	} else if lookupErr != nil && !errors.Is(lookupErr, sql.ErrNoRows) {
 		return failPrepared(fmt.Errorf("look up repository path: %w", lookupErr))
@@ -172,5 +171,5 @@ func (rm *DefaultRepositoryManager) OpenRepository(
 	rm.repoAudit(cleanPath).Operation("repository.open",
 		zap.String("repository_id", databaseRepository.RepoID.String()),
 		zap.String("recovery_receipt_id", plan.ReceiptID()))
-	return databaseRepository, nil
+	return toRepositoryRef(databaseRepository), nil
 }

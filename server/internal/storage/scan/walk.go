@@ -95,11 +95,11 @@ func (s *Scanner) RunTurn(ctx context.Context, repositoryID uuid.UUID) (TurnResu
 	if scan.CancellationRequested != 0 {
 		return s.finish(ctx, scan, StatusCancelled, nil, counters{}, nil)
 	}
-	repository, err := s.reader.GetRepository(ctx, repositoryID)
+	repository, err := storage.ReadRepository(ctx, s.reader, repositoryID)
 	if err != nil {
 		return result, err
 	}
-	turn := &walkTurn{scanner: s, scan: scan, repository: repository, started: s.config.Now(), semantics: SemanticsOf(repository)}
+	turn := &walkTurn{scanner: s, scan: scan, repository: repository, started: s.config.Now(), semantics: storage.RepositoryVolumeRule(repository)}
 	scope, err := s.resolveScope(ctx, turn.semantics, repositoryID, scan.ScopePath)
 	if err != nil {
 		return result, err
@@ -204,7 +204,7 @@ type frame struct {
 type walkTurn struct {
 	scanner    *Scanner
 	scan       repo.RepositoryScan
-	repository repo.Repository
+	repository storage.Repository
 	// semantics is the repository's persisted volume rule; every key this
 	// turn derives uses it.
 	semantics pathsemantics.Semantics
@@ -338,9 +338,7 @@ type write struct {
 // time or file ID the catalog does not know (after a relocation) is not
 // compared; unrecorded reports that the row should record the fresh ones.
 func sameTuple(row repo.RepositoryEntry, observation storage.FileObservation) bool {
-	return row.Size == observation.Size && row.MtimeNs == observation.ModTimeNS &&
-		(row.CtimeNs == nil || equalInt64(row.CtimeNs, observation.ChangeTimeNS)) &&
-		(row.FileID == nil || equalString(row.FileID, observation.FileIdentity))
+	return SameTuple(StatTuple{Size: row.Size, MtimeNs: row.MtimeNs, CtimeNs: row.CtimeNs, FileID: row.FileID}, observation)
 }
 
 func unrecorded(row repo.RepositoryEntry, observation storage.FileObservation) bool {

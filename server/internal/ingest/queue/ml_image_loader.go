@@ -92,7 +92,7 @@ func (l *DBMLImageLoader) LoadMLImage(ctx context.Context, assetID uuid.UUID, pu
 	if thumbnail.RepositoryID == uuid.Nil {
 		return nil, fmt.Errorf("%s thumbnail has no repository", thumbnailSize)
 	}
-	repository, err := l.Reader.GetRepository(ctx, thumbnail.RepositoryID)
+	repository, err := storage.ReadRepository(ctx, l.Reader, thumbnail.RepositoryID)
 	if err != nil {
 		return nil, fmt.Errorf("get thumbnail repository: %w", err)
 	}
@@ -121,7 +121,7 @@ func (l *DBMLImageLoader) LoadMLImage(ctx context.Context, assetID uuid.UUID, pu
 // thumbnailPath returns where a thumbnail row's artifact lives, or
 // ErrDerivedAssetStale when the row names another content or pipeline.
 func thumbnailPath(asset repo.Asset, size string, thumbnail repo.Thumbnail) (layout.Path, error) {
-	identity := artifact.ThumbnailIdentity(thumbnail)
+	identity := artifact.ThumbnailIdentity(thumbnail.ArtifactFence, thumbnail.ArtifactVersion, thumbnail.ArtifactName)
 	expected := artifact.Identity{SourceFence: asset.ContentID.String(), Stage: artifact.StageDerivatives, PipelineVersion: pipeline.AssetPipelineVersion, Name: size + ".webp"}
 	if asset.ContentID == uuid.Nil || identity != expected {
 		return layout.Path{}, fmt.Errorf("%w: asset=%s size=%s", ErrDerivedAssetStale, asset.AssetID, size)

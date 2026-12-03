@@ -644,7 +644,7 @@ func (s *Service) find(ctx context.Context, files *storage.RepositoryFS, itemID 
 }
 
 func (s *Service) open(ctx context.Context, repositoryID uuid.UUID) (*storage.RepositoryFS, error) {
-	repository, err := s.reader.GetRepository(ctx, repositoryID)
+	repository, err := storage.ReadRepository(ctx, s.reader, repositoryID)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrRepositoryOffline, err)
 	}

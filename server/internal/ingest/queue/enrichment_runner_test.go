@@ -101,7 +101,7 @@ func newTestEnrichmentFixture(t *testing.T, inBioAlbum bool, bioClipEnabled bool
 	ctx := context.Background()
 	fixture := testfixture.NewLocation(t, testfixture.Valid).Repository(t, "photos", testfixture.Valid, testfixture.Full)
 	repoID := uuid.MustParse(fixture.Config.ID)
-	repository := repo.Repository{
+	row := repo.Repository{
 		RepoID:       repoID,
 		Path:         fixture.Path,
 		Config:       fixture.Config,
@@ -109,7 +109,7 @@ func newTestEnrichmentFixture(t *testing.T, inBioAlbum bool, bioClipEnabled bool
 		Activity:     storagestate.RepositoryActivityIdle,
 	}
 	files := storage.NewRepositoryFSFactory(nil, nil)
-	repofs, err := files.OpenContext(ctx, repository)
+	repofs, err := files.OpenContext(ctx, storage.Repository{RepoID: row.RepoID, Path: row.Path, Config: row.Config, Reachability: row.Reachability, Activity: row.Activity})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +147,7 @@ func newTestEnrichmentFixture(t *testing.T, inBioAlbum bool, bioClipEnabled bool
 			Type:           string(assetmeta.AssetTypePhoto),
 			LifecycleState: "active",
 		},
-		repository: repository,
+		repository: row,
 		thumbnail: repo.Thumbnail{
 			AssetID:         assetID,
 			RepositoryID:    repoID,

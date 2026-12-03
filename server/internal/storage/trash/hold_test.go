@@ -10,6 +10,7 @@ import (
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/repo"
 	"server/internal/lifecycle"
+	"server/internal/storage"
 )
 
 // forgetTrash purges the catalog rows of an Asset's trashed files, as a lost
@@ -37,7 +38,7 @@ func (f *fixture) forgetTrash(assetID uuid.UUID) {
 	}
 }
 
-func (f *fixture) trashHold(repository repo.Repository, relative string) (hold *string, trashedAt int64) {
+func (f *fixture) trashHold(repository storage.Repository, relative string) (hold *string, trashedAt int64) {
 	f.t.Helper()
 	if err := f.database.ReaderSQL.QueryRowContext(f.ctx, `
 		SELECT trash_hold, trashed_at FROM repository_entries

@@ -26,9 +26,9 @@ import (
 // maintenance. Entry identities and Asset bindings never change: a rekey
 // rewrites path_key and parent_key, nothing else.
 
-// RepositoryVolumeRule is the name comparison rule a repository row's
+// RepositoryVolumeRule is the name comparison rule a registered Repository's
 // entries are keyed under.
-func RepositoryVolumeRule(repository repo.Repository) pathsemantics.Semantics {
+func RepositoryVolumeRule(repository Repository) pathsemantics.Semantics {
 	return pathsemantics.Semantics{Case: repository.PathCase, Normalization: repository.PathNormalization}
 }
 
@@ -89,7 +89,7 @@ func (rm *DefaultRepositoryManager) planVolumeRekey(repository repo.Repository, 
 	if err != nil {
 		return volumeRekey{}, fmt.Errorf("qualify destination volume: %w", err)
 	}
-	return volumeRekey{From: RepositoryVolumeRule(repository), To: to}, nil
+	return volumeRekey{From: RepositoryVolumeRule(toRepository(repository)), To: to}, nil
 }
 
 // preflightRekey proves that every live entry keeps a key of its own under
@@ -211,7 +211,7 @@ func (rm *DefaultRepositoryManager) finishVolumeRekey(ctx context.Context, repos
 	if err != nil {
 		return fmt.Errorf("read repository for rekey: %w", err)
 	}
-	rule := RepositoryVolumeRule(repository)
+	rule := RepositoryVolumeRule(toRepository(repository))
 	rekeyed, err := rm.rekeyRepositoryEntries(ctx, repositoryID, rule)
 	if err != nil {
 		return err

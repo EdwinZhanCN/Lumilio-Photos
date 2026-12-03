@@ -131,7 +131,7 @@ func (s *Service) openRepositories(ctx context.Context, ids []uuid.UUID) (reposi
 		if _, ok := opened[id]; ok {
 			continue
 		}
-		repository, err := s.reader.GetRepository(ctx, id)
+		repository, err := storage.ReadRepository(ctx, s.reader, id)
 		if err != nil {
 			opened.close()
 			return nil, &Rejection{Reason: ReasonRepositoryOffline, RepositoryID: id, Cause: err}

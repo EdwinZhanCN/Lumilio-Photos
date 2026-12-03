@@ -162,27 +162,17 @@ func (s *Scanner) PathKey(ctx context.Context, repositoryID uuid.UUID, relative 
 	return pathKey(semantics, relative)
 }
 
-// repositoryReader is the one catalog read key derivation needs; *repo.Queries
-// satisfies it inside and outside a transaction.
-type repositoryReader interface {
-	GetRepository(ctx context.Context, repoID uuid.UUID) (repo.Repository, error)
-}
-
 // repositorySemantics reads the name comparison rule the repository's entries
-// are keyed under. It is the rule measured on the repository's volume when it
-// was registered or reconnected, never the host's default: a case-insensitive
-// disk on Linux and a case-sensitive one on macOS key by their own rules.
-func repositorySemantics(ctx context.Context, reader repositoryReader, repositoryID uuid.UUID) (pathsemantics.Semantics, error) {
-	repository, err := reader.GetRepository(ctx, repositoryID)
+// are keyed under, through queries inside or outside a transaction. It is the
+// rule measured on the repository's volume when it was registered or
+// reconnected, never the host's default: a case-insensitive disk on Linux and
+// a case-sensitive one on macOS key by their own rules.
+func repositorySemantics(ctx context.Context, queries *repo.Queries, repositoryID uuid.UUID) (pathsemantics.Semantics, error) {
+	repository, err := storage.ReadRepository(ctx, queries, repositoryID)
 	if err != nil {
 		return pathsemantics.Semantics{}, fmt.Errorf("read repository volume rule: %w", err)
 	}
-	return SemanticsOf(repository), nil
-}
-
-// SemanticsOf is the rule a repository row's entries are keyed under.
-func SemanticsOf(repository repo.Repository) pathsemantics.Semantics {
-	return storage.RepositoryVolumeRule(repository)
+	return storage.RepositoryVolumeRule(repository), nil
 }
 
 // pathKey maps a relative path to its comparison key under one rule.
@@ -218,7 +208,7 @@ var ErrRepositoryGone = errors.New("repository no longer exists")
 // Request queues a scan of scope (empty for the whole repository). At most one
 // scan per repository is queued: a new request joins it, widening its scope
 // and keeping the earlier start time. notBefore delays a settle follow-up.
-func (s *Scanner) Request(ctx context.Context, repositoryID uuid.UUID, trigger, scope, requestedBy string, notBefore time.Time) (repo.RepositoryScan, bool, error) {
+func (s *Scanner) Request(ctx context.Context, repositoryID uuid.UUID, trigger, scope, requestedBy string, notBefore time.Time) (Run, bool, error) {
 	var scan repo.RepositoryScan
 	var coalesced bool
 	err := s.writer.WithTx(ctx, catalogtx.OperationRepositoryScanRequest, func(_ *sql.Tx, queries *repo.Queries) error {
@@ -226,7 +216,7 @@ func (s *Scanner) Request(ctx context.Context, repositoryID uuid.UUID, trigger, 
 		scan, coalesced, err = s.requestTx(ctx, queries, repositoryID, trigger, scope, requestedBy, notBefore)
 		return err
 	})
-	return scan, coalesced, err
+	return toRun(scan), coalesced, err
 }
 
 func (s *Scanner) requestTx(ctx context.Context, queries *repo.Queries, repositoryID uuid.UUID, trigger, scope, requestedBy string, notBefore time.Time) (repo.RepositoryScan, bool, error) {

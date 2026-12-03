@@ -19,7 +19,7 @@ var ErrAssetSourceStale = errors.New("asset source observation is stale")
 type currentAssetSource struct {
 	asset       *repo.Asset
 	content     repo.ContentObject
-	repository  repo.Repository
+	repository  storage.Repository
 	files       *storage.RepositoryFS
 	path        layout.Path
 	localPath   string

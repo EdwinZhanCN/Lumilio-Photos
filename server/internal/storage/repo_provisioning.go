@@ -101,7 +101,7 @@ func (e *RepositoryMarkerInvalidError) Unwrap() error { return e.Cause }
 // CreateRepositoryResult carries the created repository plus the risks the
 // actor acknowledged to create it there.
 type CreateRepositoryResult struct {
-	Repository        *repo.Repository
+	Repository        *Repository
 	AcknowledgedRisks []StorageRisk
 }
 
@@ -215,7 +215,7 @@ func (rm *DefaultRepositoryManager) CreateRepository(ctx context.Context, spec C
 		return failPrepared(ErrPrimaryRepositoryRequired)
 	}
 
-	if existing, lookupErr := rm.GetRepositoryByPath(repoPath); lookupErr == nil && existing != nil {
+	if existing, lookupErr := rm.getRepositoryByPath(repoPath); lookupErr == nil && existing != nil {
 		return failPrepared(fmt.Errorf("%w: %s", ErrRepositoryExistsAtPath, repoPath))
 	} else if lookupErr != nil && !errors.Is(lookupErr, sql.ErrNoRows) {
 		return failPrepared(fmt.Errorf("look up repository create target: %w", lookupErr))
@@ -261,7 +261,7 @@ func (rm *DefaultRepositoryManager) CreateRepository(ctx context.Context, spec C
 		}
 		return nil, err
 	}
-	return &CreateRepositoryResult{Repository: dbRepo, AcknowledgedRisks: acknowledged}, nil
+	return &CreateRepositoryResult{Repository: toRepositoryRef(dbRepo), AcknowledgedRisks: acknowledged}, nil
 }
 
 // consentAdmission is one command's consent input: who asks, what the
@@ -339,27 +339,6 @@ func (rm *DefaultRepositoryManager) admitAssessedTarget(ctx context.Context, adm
 		return nil, &StorageRiskConfirmationError{Risks: target.Risks, Token: target.Token}
 	}
 	return target.Risks, nil
-}
-
-// EnsurePrimaryRepository idempotently ensures a primary repository exists at
-// <root>/primary, returning the existing one if already present.
-func (rm *DefaultRepositoryManager) EnsurePrimaryRepository(ctx context.Context, root string, ownerID *int32) (*repo.Repository, error) {
-	if existing, err := rm.queries.GetPrimaryRepositoryRecord(ctx); err == nil {
-		return &existing, nil
-	}
-	result, err := rm.CreateRepository(ctx, CreateRepositorySpec{
-		RequestID:     "bootstrap-primary:" + strings.TrimSpace(root),
-		Actor:         "server:bootstrap",
-		Name:          "Primary Storage",
-		DirectoryName: "primary",
-		Role:          storagestate.RepoRolePrimary,
-		Root:          root,
-		OwnerID:       ownerID,
-	})
-	if err != nil {
-		return nil, err
-	}
-	return result.Repository, nil
 }
 
 func (rm *DefaultRepositoryManager) primaryRepositoryExists(ctx context.Context) (bool, error) {

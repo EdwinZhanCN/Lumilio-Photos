@@ -17,7 +17,7 @@ import (
 // bindKnown indexes a file the way an upload commit does: the content hash
 // comes from the handle that wrote it and a post-commit stat, so the scan
 // index binds it without hashing (#222 "Uploads and cloud").
-func (f *fixture) bindKnown(repository repo.Repository, relative string) KnownBinding {
+func (f *fixture) bindKnown(repository storage.Repository, relative string) KnownBinding {
 	f.t.Helper()
 	fsys, err := f.files.OpenContext(f.ctx, repository)
 	if err != nil {

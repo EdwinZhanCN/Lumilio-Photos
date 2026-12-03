@@ -21,7 +21,7 @@ import (
 	"github.com/google/uuid"
 )
 
-func newPersistentSessionFixture(t *testing.T) (*catalog.DB, repo.Repository, *storage.RepositoryFSFactory, *storage.DefaultStagingManager) {
+func newPersistentSessionFixture(t *testing.T) (*catalog.DB, storage.Repository, *storage.RepositoryFSFactory, *storage.DefaultStagingManager) {
 	t.Helper()
 	ctx := context.Background()
 	catalogDirectory := t.TempDir()
@@ -61,12 +61,16 @@ func newPersistentSessionFixture(t *testing.T) (*catalog.DB, repo.Repository, *s
 	if err != nil {
 		t.Fatal(err)
 	}
-	repository, err := catalog.Queries.CreateRepository(ctx, repo.CreateRepositoryParams{
+	created, err := catalog.Queries.CreateRepository(ctx, repo.CreateRepositoryParams{
 		RepoID: repositoryID, Name: "upload session", Path: repositoryPath, Config: *repositoryConfig,
 		Role: storagestate.RepoRoleRegular, Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle,
 		CreatedAt: now, UpdatedAt: now, StorageLocationID: storageLocationID,
 		PathCase: rule.Case, PathNormalization: rule.Normalization,
 	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	repository, err := storage.ReadRepository(ctx, catalog.Queries, created.RepoID)
 	if err != nil {
 		t.Fatal(err)
 	}

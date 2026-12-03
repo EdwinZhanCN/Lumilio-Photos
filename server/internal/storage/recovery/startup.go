@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/layout"
 	"server/internal/storage/storagestate"
@@ -29,7 +28,7 @@ type StartupResult struct {
 // resume, so nothing else writes to work/ meanwhile. A repository that
 // fails is logged and tried again at the next start.
 func (s *Service) PrepareRepositories(ctx context.Context) error {
-	repositories, err := s.reader.ListRepositories(ctx)
+	repositories, err := storage.ReadRepositories(ctx, s.reader)
 	if err != nil {
 		return fmt.Errorf("list repositories to prepare: %w", err)
 	}
@@ -62,7 +61,7 @@ func (s *Service) PrepareRepositories(ctx context.Context) error {
 // in quarantine/recovery/, where the Storage page lists it for export or
 // deletion; nothing is deleted. The receipt is written before the moves, and
 // a later start finishes the moves an interrupted one recorded.
-func (s *Service) PrepareRepository(ctx context.Context, repository repo.Repository) (StartupResult, error) {
+func (s *Service) PrepareRepository(ctx context.Context, repository storage.Repository) (StartupResult, error) {
 	var result StartupResult
 	files, err := s.files.OpenContext(ctx, repository)
 	if err != nil {

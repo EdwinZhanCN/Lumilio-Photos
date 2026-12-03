@@ -232,7 +232,7 @@ type AdoptPrimarySpec struct {
 // when the tree carried no private state), and the layout directories the
 // adoption added.
 type AdoptPrimaryResult struct {
-	Repository        *repo.Repository
+	Repository        *Repository
 	AcknowledgedRisks []StorageRisk
 	ReceiptID         string
 	Receipt           *RecoveryReceipt
@@ -438,7 +438,7 @@ func (rm *DefaultRepositoryManager) AdoptPrimaryRepository(ctx context.Context, 
 		zap.String("recovery_receipt_id", plan.ReceiptID()),
 		zap.Strings("layout_repaired", review.LayoutMissing))
 	return &AdoptPrimaryResult{
-		Repository: adopted, AcknowledgedRisks: acknowledged, ReceiptID: plan.ReceiptID(),
+		Repository: toRepositoryRef(adopted), AcknowledgedRisks: acknowledged, ReceiptID: plan.ReceiptID(),
 		Receipt: plan.Receipt, LayoutRepaired: review.LayoutMissing,
 	}, nil
 }

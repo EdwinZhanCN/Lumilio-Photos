@@ -13,7 +13,6 @@ import (
 	"server/internal/api/problem"
 	storageapi "server/internal/api/storage"
 	"server/internal/auth"
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -31,7 +30,7 @@ func (a tokenAuthenticator) AuthenticateAccessToken(_ context.Context, token str
 
 type targetsOnlyManager struct{ storage.RepositoryManager }
 
-func (targetsOnlyManager) ListRepositories() ([]*repo.Repository, error) { return nil, nil }
+func (targetsOnlyManager) ListRepositories() ([]*storage.Repository, error) { return nil, nil }
 
 // Through the real authentication guards, every storage operation but the
 // upload targets refuses a signed-in user who is not an administrator with

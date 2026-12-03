@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"server/internal/storage"
 	"server/internal/work/pipeline"
 	"time"
 
@@ -133,7 +134,7 @@ func hasValidLocationGPS(latitude, longitude *float64) bool {
 
 // loadAssetAndRepo chooses an active Location's repository for repository-
 // private derived work. Asset itself has no repository ownership.
-func (ap *AssetProcessor) loadAssetAndRepo(ctx context.Context, assetID uuid.UUID) (*repo.Asset, repo.Repository, error) {
+func (ap *AssetProcessor) loadAssetAndRepo(ctx context.Context, assetID uuid.UUID) (*repo.Asset, storage.Repository, error) {
 	return ap.loadAssetAndRepoForContent(ctx, assetID, uuid.Nil)
 }
 
@@ -141,16 +142,16 @@ func (ap *AssetProcessor) loadAssetAndRepoForContent(
 	ctx context.Context,
 	assetID uuid.UUID,
 	expectedContentID uuid.UUID,
-) (*repo.Asset, repo.Repository, error) {
+) (*repo.Asset, storage.Repository, error) {
 	asset, err := ap.reader.GetAssetByID(ctx, assetID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, repo.Repository{}, ErrAssetSourceStale
+		return nil, storage.Repository{}, ErrAssetSourceStale
 	}
 	if err != nil {
-		return nil, repo.Repository{}, fmt.Errorf("get asset: %w", err)
+		return nil, storage.Repository{}, fmt.Errorf("get asset: %w", err)
 	}
 	if expectedContentID != uuid.Nil && asset.ContentID != expectedContentID {
-		return nil, repo.Repository{}, ErrAssetSourceStale
+		return nil, storage.Repository{}, ErrAssetSourceStale
 	}
 	var repositoryID uuid.UUID
 	if err := ap.readerDatabase.QueryRowContext(ctx, `
@@ -159,13 +160,13 @@ func (ap *AssetProcessor) loadAssetAndRepoForContent(
 		WHERE asset_id = ?
 		ORDER BY repository_id, entry_id
 		LIMIT 1`, assetID).Scan(&repositoryID); errors.Is(err, sql.ErrNoRows) {
-		return nil, repo.Repository{}, ErrAssetSourceStale
+		return nil, storage.Repository{}, ErrAssetSourceStale
 	} else if err != nil {
-		return nil, repo.Repository{}, fmt.Errorf("asset has no active Location: %w", err)
+		return nil, storage.Repository{}, fmt.Errorf("asset has no active Location: %w", err)
 	}
-	repository, err := ap.reader.GetRepository(ctx, repositoryID)
+	repository, err := storage.ReadRepository(ctx, ap.reader, repositoryID)
 	if err != nil {
-		return nil, repo.Repository{}, fmt.Errorf("get repository: %w", err)
+		return nil, storage.Repository{}, fmt.Errorf("get repository: %w", err)
 	}
 	return &asset, repository, nil
 }

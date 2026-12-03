@@ -9,7 +9,6 @@ import (
 	"sync"
 
 	"server/internal/catalog/catalogtx"
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/layout"
 
@@ -92,7 +91,7 @@ func (cm *ChunkMerger) HasAllChunks(sessionID string, totalChunks int) bool {
 	return true
 }
 
-func (cm *ChunkMerger) MergeChunks(ctx context.Context, repository repo.Repository, sessionID string, totalChunks int, filename string) (*MergeResult, error) {
+func (cm *ChunkMerger) MergeChunks(ctx context.Context, repository storage.Repository, sessionID string, totalChunks int, filename string) (*MergeResult, error) {
 	chunks := cm.GetChunks(sessionID)
 	if !cm.HasAllChunks(sessionID, totalChunks) {
 		return nil, fmt.Errorf("incomplete chunk sequence: have %d, need %d", len(chunks), totalChunks)
@@ -157,7 +156,7 @@ func (cm *ChunkMerger) MergeChunks(ctx context.Context, repository repo.Reposito
 	return &MergeResult{StagingFile: merged, TotalSize: totalSize}, nil
 }
 
-func (cm *ChunkMerger) CleanupChunks(ctx context.Context, repository repo.Repository, sessionID string) {
+func (cm *ChunkMerger) CleanupChunks(ctx context.Context, repository storage.Repository, sessionID string) {
 	cm.mu.Lock()
 	chunks := cm.chunks[sessionID]
 	delete(cm.chunks, sessionID)

@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/hostfs"
 	"server/internal/storage/storagestate"
@@ -174,7 +173,7 @@ func (c *repositoryControl) AttachRepository(ctx context.Context, path string) (
 }
 
 func (c *repositoryControl) ResolveRepositoryConflict(ctx context.Context, action, repositoryID, path string, requestIDs ...string) (RepositoryInfo, error) {
-	var repository *repo.Repository
+	var repository *storage.Repository
 	var err error
 	switch action {
 	case "relocate":
@@ -275,7 +274,7 @@ func (c *repositoryControl) requireHostOwnerID(ctx context.Context) (*int32, err
 	return ownerID, nil
 }
 
-func storageLocationInfo(storageLocation repo.StorageLocation, impact storage.StorageLocationRemovalImpact) StorageLocationInfo {
+func storageLocationInfo(storageLocation storage.StorageLocation, impact storage.StorageLocationRemovalImpact) StorageLocationInfo {
 	pathInfo := hostfs.InspectPath(storageLocation.Path)
 	return StorageLocationInfo{
 		ID: storageLocation.StorageLocationID.String(), Name: storageLocation.Name, Path: storageLocation.Path, Kind: string(storageLocation.Kind), Status: string(storageLocation.Status),
@@ -286,7 +285,7 @@ func storageLocationInfo(storageLocation repo.StorageLocation, impact storage.St
 	}
 }
 
-func repositoryInfo(repository *repo.Repository) RepositoryInfo {
+func repositoryInfo(repository *storage.Repository) RepositoryInfo {
 	if repository == nil {
 		return RepositoryInfo{}
 	}

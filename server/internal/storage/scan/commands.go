@@ -24,6 +24,51 @@ type Receipt struct {
 	Coalesced    bool
 }
 
+// Run is one repository scan (a verification) as the catalog records it.
+// StartedAt and FinishedAt are nil until the scan starts and ends.
+type Run struct {
+	ScanID                uuid.UUID
+	RepositoryID          uuid.UUID
+	Trigger               string
+	ScopePath             string
+	Status                string
+	RequestedBy           *string
+	Seen                  int64
+	NewEntries            int64
+	Changed               int64
+	Hashed                int64
+	BytesHashed           int64
+	Missing               int64
+	Restored              int64
+	Moved                 int64
+	Deferred              int64
+	Errors                int64
+	CancellationRequested bool
+	CreatedAt             time.Time
+	StartedAt             *time.Time
+	FinishedAt            *time.Time
+}
+
+func toRun(row repo.RepositoryScan) Run {
+	return Run{
+		ScanID: row.ScanID, RepositoryID: row.RepositoryID, Trigger: row.Trigger, ScopePath: row.ScopePath,
+		Status: row.Status, RequestedBy: row.RequestedBy,
+		Seen: row.Seen, NewEntries: row.NewEntries, Changed: row.Changed, Hashed: row.Hashed,
+		BytesHashed: row.BytesHashed, Missing: row.Missing, Restored: row.Restored, Moved: row.Moved,
+		Deferred: row.Deferred, Errors: row.Errors, CancellationRequested: row.CancellationRequested != 0,
+		CreatedAt: row.CreatedAt.Time, StartedAt: timePointer(row.StartedAt), FinishedAt: timePointer(row.FinishedAt),
+	}
+}
+
+// timePointer is nil for a NULL timestamp.
+func timePointer(value dbtypes.Timestamp) *time.Time {
+	if !value.Valid {
+		return nil
+	}
+	t := value.Time
+	return &t
+}
+
 // RequestScan queues a full scan of a repository and returns its receipt.
 func (s *Scanner) RequestScan(ctx context.Context, repositoryID, trigger, requestedBy string) (Receipt, error) {
 	id, err := uuid.Parse(repositoryID)
@@ -58,27 +103,28 @@ func (s *Scanner) RequestAllPeriodic(ctx context.Context) error {
 	return errs
 }
 
-func (s *Scanner) GetScan(ctx context.Context, repositoryID, scanID string) (repo.RepositoryScan, error) {
+func (s *Scanner) GetScan(ctx context.Context, repositoryID, scanID string) (Run, error) {
 	repositoryUUID, scanUUID, err := parseScanIDs(repositoryID, scanID)
 	if err != nil {
-		return repo.RepositoryScan{}, err
+		return Run{}, err
 	}
 	scan, err := s.reader.GetRepositoryScan(ctx, scanUUID)
 	if err == nil && scan.RepositoryID != repositoryUUID {
-		return repo.RepositoryScan{}, sql.ErrNoRows
+		return Run{}, sql.ErrNoRows
 	}
-	return scan, err
+	return toRun(scan), err
 }
 
-func (s *Scanner) GetLatestScan(ctx context.Context, repositoryID string) (repo.RepositoryScan, error) {
+func (s *Scanner) GetLatestScan(ctx context.Context, repositoryID string) (Run, error) {
 	id, err := uuid.Parse(repositoryID)
 	if err != nil {
-		return repo.RepositoryScan{}, err
+		return Run{}, err
 	}
-	return s.reader.GetLatestRepositoryScan(ctx, id)
+	scan, err := s.reader.GetLatestRepositoryScan(ctx, id)
+	return toRun(scan), err
 }
 
-func (s *Scanner) ListScans(ctx context.Context, repositoryID string, limit, offset int32) ([]repo.RepositoryScan, error) {
+func (s *Scanner) ListScans(ctx context.Context, repositoryID string, limit, offset int32) ([]Run, error) {
 	id, err := uuid.Parse(repositoryID)
 	if err != nil {
 		return nil, err
@@ -86,18 +132,26 @@ func (s *Scanner) ListScans(ctx context.Context, repositoryID string, limit, off
 	if limit <= 0 || limit > 100 {
 		limit = 20
 	}
-	return s.reader.ListRepositoryScans(ctx, repo.ListRepositoryScansParams{
+	scans, err := s.reader.ListRepositoryScans(ctx, repo.ListRepositoryScansParams{
 		RepositoryID: id, Limit: int64(limit), Offset: int64(max(offset, 0)),
 	})
+	if scans == nil {
+		return nil, err
+	}
+	runs := make([]Run, len(scans))
+	for i, scan := range scans {
+		runs[i] = toRun(scan)
+	}
+	return runs, err
 }
 
 // CancelScan asks a scan to stop at its next turn; a queued scan ends at
 // once. Entries the scan already committed stay, and a cancelled scan marks
 // nothing further missing.
-func (s *Scanner) CancelScan(ctx context.Context, repositoryID, scanID string) (repo.RepositoryScan, error) {
+func (s *Scanner) CancelScan(ctx context.Context, repositoryID, scanID string) (Run, error) {
 	repositoryUUID, scanUUID, err := parseScanIDs(repositoryID, scanID)
 	if err != nil {
-		return repo.RepositoryScan{}, err
+		return Run{}, err
 	}
 	var scan repo.RepositoryScan
 	err = s.writer.WithTx(ctx, catalogtx.OperationRepositoryScanFinish, func(_ *sql.Tx, queries *repo.Queries) error {
@@ -117,7 +171,7 @@ func (s *Scanner) CancelScan(ctx context.Context, repositoryID, scanID string) (
 		scan, err = queries.GetRepositoryScan(ctx, scanUUID)
 		return err
 	})
-	return scan, err
+	return toRun(scan), err
 }
 
 func parseScanIDs(repositoryID, scanID string) (uuid.UUID, uuid.UUID, error) {

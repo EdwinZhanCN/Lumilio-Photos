@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"server/internal/catalog/repo"
 	"server/internal/ingest/sourcing"
 	"server/internal/storage"
 	"server/internal/storage/layout"
@@ -50,7 +49,7 @@ func (*scopeRecordingProvider) Download(context.Context, uuid.UUID, string, io.W
 func TestCloudImportPassesRemoteScopeToProvider(t *testing.T) {
 	provider := &scopeRecordingProvider{}
 	source := NewCloudImportSource(CloudImportSourceConfig{
-		Provider: provider, State: &cursorTestState{}, Repository: repo.Repository{RepoID: uuid.New()},
+		Provider: provider, State: &cursorTestState{}, Repository: storage.Repository{RepoID: uuid.New()},
 		RemoteScope: map[string]string{"album": "Favorites"},
 	})
 	if err := source.ForEach(context.Background(), func(sourcing.IngestSource) error { return nil }); err != nil {
@@ -141,7 +140,7 @@ type recoveryTestStaging struct {
 	failed    int
 }
 
-func (staging *recoveryTestStaging) CreateStagingFile(_ context.Context, repository repo.Repository, filename string) (*storage.StagingFile, *storage.RepositoryFile, error) {
+func (staging *recoveryTestStaging) CreateStagingFile(_ context.Context, repository storage.Repository, filename string) (*storage.StagingFile, *storage.RepositoryFile, error) {
 	path := filepath.Join(staging.directory, uuid.NewString()+"-"+filename)
 	opened, err := os.Create(path)
 	if err != nil {
@@ -152,7 +151,7 @@ func (staging *recoveryTestStaging) CreateStagingFile(_ context.Context, reposit
 	}, &storage.RepositoryFile{File: opened}, nil
 }
 
-func (staging *recoveryTestStaging) OpenStagingFile(_ context.Context, _ repo.Repository, staged *storage.StagingFile) (*storage.RepositoryFile, error) {
+func (staging *recoveryTestStaging) OpenStagingFile(_ context.Context, _ storage.Repository, staged *storage.StagingFile) (*storage.RepositoryFile, error) {
 	opened, err := os.OpenFile(staged.PrivatePath, os.O_RDWR, 0)
 	if err != nil {
 		return nil, err
@@ -160,12 +159,12 @@ func (staging *recoveryTestStaging) OpenStagingFile(_ context.Context, _ repo.Re
 	return &storage.RepositoryFile{File: opened}, nil
 }
 
-func (staging *recoveryTestStaging) MoveStagingToFailed(_ context.Context, _ repo.Repository, staged *storage.StagingFile) error {
+func (staging *recoveryTestStaging) MoveStagingToFailed(_ context.Context, _ storage.Repository, staged *storage.StagingFile) error {
 	staging.failed++
 	return os.Rename(staged.PrivatePath, staged.PrivatePath+".failed")
 }
 
-func (staging *recoveryTestStaging) RemoveStagingFile(_ context.Context, _ repo.Repository, staged *storage.StagingFile) error {
+func (staging *recoveryTestStaging) RemoveStagingFile(_ context.Context, _ storage.Repository, staged *storage.StagingFile) error {
 	return os.Remove(staged.PrivatePath)
 }
 
@@ -186,7 +185,7 @@ func TestCapacitySamplingWriterStopsUnknownSizeDownloadAtReserveBoundary(t *test
 	}
 }
 
-func (staging cursorTestStaging) CreateStagingFile(_ context.Context, repository repo.Repository, filename string) (*storage.StagingFile, *storage.RepositoryFile, error) {
+func (staging cursorTestStaging) CreateStagingFile(_ context.Context, repository storage.Repository, filename string) (*storage.StagingFile, *storage.RepositoryFile, error) {
 	opened, err := os.CreateTemp(staging.directory, "cloud-*")
 	if err != nil {
 		return nil, nil, err
@@ -207,7 +206,7 @@ func TestCloudCapacityPreflightStopsBeforeStagingAndCursorAdvance(t *testing.T) 
 	guard := &rejectingCapacityGuard{}
 	source := NewCloudImportSource(CloudImportSourceConfig{
 		Provider: cursorTestProvider{}, State: state,
-		Repository: repo.Repository{RepoID: uuid.New()},
+		Repository: storage.Repository{RepoID: uuid.New()},
 		Staging:    cursorTestStaging{directory: ""}, CapacityGuard: guard,
 	})
 	err := source.ForEach(context.Background(), func(sourcing.IngestSource) error {
@@ -226,7 +225,7 @@ func TestCloudCapacityPreflightStopsBeforeStagingAndCursorAdvance(t *testing.T) 
 }
 
 func TestUnknownSizeCapacityPausePreservesRetryIntegrity(t *testing.T) {
-	repository := repo.Repository{RepoID: uuid.New()}
+	repository := storage.Repository{RepoID: uuid.New()}
 	state := &cursorTestState{}
 	firstStaging := &recoveryTestStaging{directory: t.TempDir()}
 	firstGuard := &stagedCapacityGuard{rejectAt: 2} // allow unknown-size preflight, reject the first continuous sample
@@ -268,7 +267,7 @@ func TestUnknownSizeCapacityPausePreservesRetryIntegrity(t *testing.T) {
 	}
 }
 
-func (staging cursorTestStaging) OpenStagingFile(_ context.Context, _ repo.Repository, staged *storage.StagingFile) (*storage.RepositoryFile, error) {
+func (staging cursorTestStaging) OpenStagingFile(_ context.Context, _ storage.Repository, staged *storage.StagingFile) (*storage.RepositoryFile, error) {
 	opened, err := os.OpenFile(filepath.Join(staging.directory, filepath.Base(staged.PrivatePath)), os.O_RDWR, 0)
 	if err != nil {
 		return nil, err
@@ -276,16 +275,16 @@ func (staging cursorTestStaging) OpenStagingFile(_ context.Context, _ repo.Repos
 	return &storage.RepositoryFile{File: opened}, nil
 }
 
-func (cursorTestStaging) MoveStagingToFailed(context.Context, repo.Repository, *storage.StagingFile) error {
+func (cursorTestStaging) MoveStagingToFailed(context.Context, storage.Repository, *storage.StagingFile) error {
 	return nil
 }
 
-func (cursorTestStaging) RemoveStagingFile(context.Context, repo.Repository, *storage.StagingFile) error {
+func (cursorTestStaging) RemoveStagingFile(context.Context, storage.Repository, *storage.StagingFile) error {
 	return nil
 }
 
 func TestCloudCursorAdvancesOnlyAfterCandidateAcknowledgement(t *testing.T) {
-	repository := repo.Repository{RepoID: uuid.New()}
+	repository := storage.Repository{RepoID: uuid.New()}
 	consumeErr := errors.New("materializer did not commit")
 	for _, test := range []struct {
 		name       string
@@ -320,7 +319,7 @@ func TestCloudCursorAdvancesOnlyAfterCandidateAcknowledgement(t *testing.T) {
 }
 
 func TestCloudCancellationCleansOnlyUnclaimedStaging(t *testing.T) {
-	repository := repo.Repository{RepoID: uuid.New()}
+	repository := storage.Repository{RepoID: uuid.New()}
 	for _, test := range []struct {
 		name      string
 		prepared  bool

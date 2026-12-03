@@ -120,7 +120,7 @@ type racingStagingManager struct {
 	committedOnce bool
 }
 
-func (m *racingStagingManager) CommitStagingFile(ctx context.Context, repository repo.Repository, stagingFile *storage.StagingFile, finalPath string) error {
+func (m *racingStagingManager) CommitStagingFile(ctx context.Context, repository storage.Repository, stagingFile *storage.StagingFile, finalPath string) error {
 	if !m.committedOnce && m.onFirstCommit != nil {
 		m.committedOnce = true
 		if err := m.onFirstCommit(finalPath); err != nil {
@@ -142,12 +142,13 @@ func newMaterializerFixture(t *testing.T, strategy string, filename string, payl
 	if err := cfg.SaveConfigToFile(root); err != nil {
 		t.Fatal(err)
 	}
-	repository := repo.Repository{
+	row := repo.Repository{
 		RepoID:       repoID,
 		Name:         "Test",
 		Path:         root,
 		Reachability: storagestate.RepositoryReachabilityActive,
 	}
+	repository := storage.Repository{RepoID: row.RepoID, Name: row.Name, Path: row.Path, Reachability: row.Reachability}
 	files := storage.NewRepositoryFSFactory(nil, nil)
 	stagingManager := storage.NewStagingManager(files)
 
@@ -170,7 +171,7 @@ func newMaterializerFixture(t *testing.T, strategy string, filename string, payl
 	commitID := uuid.New()
 	now := dbtypes.NewTimestamp(time.Now().UTC())
 	reader := &memorySourceReader{
-		repository: repository,
+		repository: row,
 		assets:     map[uuid.UUID]repo.Asset{},
 		commit: repo.RepositoryStagingCommit{
 			CommitID:                commitID,
@@ -277,7 +278,11 @@ func TestMaterializeCommitQuarantineReturnsTypedErrorAndPersistsAcrossReentry(t 
 	payload := []byte("cas-conflict-source-bytes")
 	materializer, reader, _, _ := newMaterializerFixture(t, "cas", "photo.jpg", payload)
 
-	target, err := materializer.stagingManager.ResolveInboxPath(context.Background(), reader.repository, "photo.jpg", reader.commit.FullHash)
+	repository, err := storage.ReadRepository(context.Background(), reader, reader.repository.RepoID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	target, err := materializer.stagingManager.ResolveInboxPath(context.Background(), repository, "photo.jpg", reader.commit.FullHash)
 	if err != nil {
 		t.Fatal(err)
 	}

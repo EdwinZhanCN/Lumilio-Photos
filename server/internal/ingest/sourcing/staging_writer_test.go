@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 )
 
@@ -18,7 +17,7 @@ type countingOpener struct {
 	opens int
 }
 
-func (o *countingOpener) OpenStagingFile(context.Context, repo.Repository, *storage.StagingFile) (*storage.RepositoryFile, error) {
+func (o *countingOpener) OpenStagingFile(context.Context, storage.Repository, *storage.StagingFile) (*storage.RepositoryFile, error) {
 	o.opens++
 	opened, err := os.OpenFile(o.path, os.O_RDWR, 0)
 	if err != nil {
@@ -44,7 +43,7 @@ func TestStagingWriterAppendsEachSegmentThroughItsOwnHandle(t *testing.T) {
 			}
 			opener := &countingOpener{path: path}
 			payload := []byte("0123456789abcdefghij")
-			writer := NewStagingWriter(context.Background(), opener, repo.Repository{}, &storage.StagingFile{}, make([]byte, 8))
+			writer := NewStagingWriter(context.Background(), opener, storage.Repository{}, &storage.StagingFile{}, make([]byte, 8))
 			written, err := tc.copy(writer, bytes.NewReader(payload))
 			if err != nil || written != int64(len(payload)) {
 				t.Fatalf("copied %d, %v; want %d", written, err, len(payload))

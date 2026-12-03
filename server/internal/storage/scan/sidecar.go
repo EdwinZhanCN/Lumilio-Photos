@@ -48,7 +48,7 @@ func ReadSidecar(files *storage.RepositoryFS, entry layout.Path, content assetsi
 // readSidecarAt opens its own short handle for one sidecar read, for a
 // caller that holds none; a Repository that cannot be opened restores
 // nothing.
-func (s *Scanner) readSidecarAt(ctx context.Context, repository repo.Repository, entry layout.Path, content assetsidecar.Content) *assetsidecar.Record {
+func (s *Scanner) readSidecarAt(ctx context.Context, repository storage.Repository, entry layout.Path, content assetsidecar.Content) *assetsidecar.Record {
 	files, err := s.files.OpenContext(ctx, repository)
 	if err != nil {
 		s.config.Logger.Debug("asset sidecar not read", zap.String("repository_id", repository.RepoID.String()), zap.String("path", entry.String()), zap.Error(err))

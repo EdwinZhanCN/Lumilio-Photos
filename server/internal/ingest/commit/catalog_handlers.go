@@ -366,7 +366,7 @@ func applyAssetDerivatives(ctx context.Context, tx *sql.Tx, payload AssetDerivat
 		// still points at an earlier content's artifact (the Asset was
 		// re-pointed by an in-place edit) is replaced, never left stale.
 		existing, lookupErr := queries.GetThumbnailByAssetAndSize(ctx, repo.GetThumbnailByAssetAndSizeParams{AssetID: payload.AssetID, Size: artifact.Size})
-		if lookupErr == nil && existing.RepositoryID == artifact.RepositoryID && storageartifact.ThumbnailIdentity(existing) == id && existing.MimeType == artifact.MimeType {
+		if lookupErr == nil && existing.RepositoryID == artifact.RepositoryID && storageartifact.ThumbnailIdentity(existing.ArtifactFence, existing.ArtifactVersion, existing.ArtifactName) == id && existing.MimeType == artifact.MimeType {
 			continue
 		}
 		if lookupErr != nil && !errors.Is(lookupErr, sql.ErrNoRows) {

@@ -10,8 +10,8 @@ import (
 
 	"server/config"
 	"server/internal/catalog"
-	"server/internal/catalog/repo"
 	"server/internal/foundation/testutil"
+	"server/internal/storage"
 )
 
 // A transcode stays referenced while its Asset exists with any entry in the
@@ -75,7 +75,7 @@ func TestCleanerKeepsTranscodesOfAssetsThatStillExist(t *testing.T) {
 		names[state] = path.String()
 	}
 	cleaner := &Cleaner{database: database}
-	referenced, err := cleaner.references(ctx, repo.Repository{RepoID: repositoryID})
+	referenced, err := cleaner.references(ctx, storage.Repository{RepoID: repositoryID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func TestCleanerKeepsFaceCropsTheirRepositoryNames(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	referenced, err := (&Cleaner{database: database}).references(ctx, repo.Repository{RepoID: here})
+	referenced, err := (&Cleaner{database: database}).references(ctx, storage.Repository{RepoID: here})
 	if err != nil {
 		t.Fatal(err)
 	}

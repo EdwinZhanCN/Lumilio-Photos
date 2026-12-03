@@ -169,7 +169,7 @@ func TestRuntimeStorageOwnershipKeepsUnavailableRepositoryRegistered(t *testing.
 	if primary.Reachability != storagestate.RepositoryReachabilityOffline {
 		t.Fatalf("unclaimed Repository reachability = %q", primary.Reachability)
 	}
-	if files, err := second.files.OpenContext(context.Background(), primary); err == nil {
+	if files, err := second.files.OpenContext(context.Background(), toRepository(primary)); err == nil {
 		_ = files.Close()
 		t.Fatal("unclaimed Repository admitted I/O")
 	}

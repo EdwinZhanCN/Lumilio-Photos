@@ -14,7 +14,6 @@ import (
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/auth"
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/storagestate"
 
@@ -83,14 +82,14 @@ type managerStub struct {
 	assessErr       error
 	assessedRequest storage.AssessCreateTargetRequest
 
-	repository *repo.Repository
+	repository *storage.Repository
 	renameErr  error
 	removeErr  error
 	receipt    storage.LifecycleReceipt
 	removed    []string
 
-	repositories []*repo.Repository
-	locations    []repo.StorageLocation
+	repositories []*storage.Repository
+	locations    []storage.StorageLocation
 	original     map[uuid.UUID]storage.OriginalIdentityState
 	children     map[uuid.UUID]int64
 	locationErr  error
@@ -123,7 +122,7 @@ func (s *managerStub) CreateRepository(_ context.Context, spec storage.CreateRep
 	if s.createErr != nil {
 		return nil, s.createErr
 	}
-	return &storage.CreateRepositoryResult{Repository: &repo.Repository{
+	return &storage.CreateRepositoryResult{Repository: &storage.Repository{
 		RepoID: uuid.MustParse("7e32cc57-bfe0-42b2-943b-d43e0510e0bd"), Name: spec.Name, Role: spec.Role,
 		Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle, DefaultOwnerID: spec.OwnerID,
 	}}, nil
@@ -144,7 +143,7 @@ func (s *managerStub) AssessCreateTarget(_ context.Context, request storage.Asse
 	}, nil
 }
 
-func (s *managerStub) GetRepository(string) (*repo.Repository, error) {
+func (s *managerStub) GetRepository(string) (*storage.Repository, error) {
 	if s.repository == nil {
 		return nil, sql.ErrNoRows
 	}
@@ -168,13 +167,13 @@ func (s *managerStub) RemoveRepository(_ context.Context, id string, _ ...storag
 	return s.receipt, nil
 }
 
-func (s *managerStub) ListRepositories() ([]*repo.Repository, error) { return s.repositories, nil }
+func (s *managerStub) ListRepositories() ([]*storage.Repository, error) { return s.repositories, nil }
 
-func (s *managerStub) ListStorageLocations(context.Context) ([]repo.StorageLocation, error) {
+func (s *managerStub) ListStorageLocations(context.Context) ([]storage.StorageLocation, error) {
 	return s.locations, nil
 }
 
-func (s *managerStub) GetStorageLocation(_ context.Context, id string) (*repo.StorageLocation, error) {
+func (s *managerStub) GetStorageLocation(_ context.Context, id string) (*storage.StorageLocation, error) {
 	if s.locationErr != nil {
 		return nil, s.locationErr
 	}
@@ -197,7 +196,7 @@ func (s *managerStub) PreviewStorageLocationRemoval(_ context.Context, id string
 	return impact, nil
 }
 
-func (s *managerStub) StorageLocationActionPolicyFor(_ context.Context, storageLocation repo.StorageLocation) (storage.StorageLocationActionPolicy, error) {
+func (s *managerStub) StorageLocationActionPolicyFor(_ context.Context, storageLocation storage.StorageLocation) (storage.StorageLocationActionPolicy, error) {
 	return storage.DeriveStorageLocationActions(storage.StorageLocationActionFacts{
 		Kind: storageLocation.Kind, Status: storageLocation.Status,
 		RepositoryCount: s.children[storageLocation.StorageLocationID],
@@ -205,7 +204,7 @@ func (s *managerStub) StorageLocationActionPolicyFor(_ context.Context, storageL
 	}), nil
 }
 
-func (s *managerStub) RepositoryActionPolicyFor(_ context.Context, repository repo.Repository) (storage.RepositoryActionPolicy, error) {
+func (s *managerStub) RepositoryActionPolicyFor(_ context.Context, repository storage.Repository) (storage.RepositoryActionPolicy, error) {
 	return storage.DeriveRepositoryActions(storage.RepositoryActionFacts{
 		Role: repository.Role, Reachability: repository.Reachability, Activity: repository.Activity,
 	}), nil
@@ -219,11 +218,11 @@ func (s *managerStub) AdoptPrimaryRepository(_ context.Context, spec storage.Ado
 	return s.adoptResult, nil
 }
 
-func (s *managerStub) OpenDefaultRepositoryCandidate(_ context.Context, directoryName string, _ *int32, _ storage.LifecycleRequest) (*repo.Repository, error) {
+func (s *managerStub) OpenDefaultRepositoryCandidate(_ context.Context, directoryName string, _ *int32, _ storage.LifecycleRequest) (*storage.Repository, error) {
 	if s.openErr != nil {
 		return nil, s.openErr
 	}
-	return &repo.Repository{RepoID: uuid.New(), Name: directoryName, Role: storagestate.RepoRoleRegular}, nil
+	return &storage.Repository{RepoID: uuid.New(), Name: directoryName, Role: storagestate.RepoRoleRegular}, nil
 }
 
 func (s *managerStub) CreateHostAction(_ context.Context, input storage.CreateHostActionInput) (storage.HostAction, error) {

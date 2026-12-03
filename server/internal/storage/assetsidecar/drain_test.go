@@ -31,8 +31,8 @@ type drainFixture struct {
 	catalog  testfixture.CatalogRepository
 	access   *access.RepositoryAccessCoordinator
 	drainer  *assetsidecar.Drainer
-	first    repo.Repository
-	second   repo.Repository
+	first    storage.Repository
+	second   storage.Repository
 	contents int
 }
 
@@ -52,7 +52,7 @@ func newDrainFixture(t *testing.T) *drainFixture {
 
 // addRepository registers a second active Repository beside the first, on
 // the same Storage Location, with its marker and full layout on disk.
-func (f *drainFixture) addRepository(name string) repo.Repository {
+func (f *drainFixture) addRepository(name string) storage.Repository {
 	f.t.Helper()
 	path := filepath.Join(filepath.Dir(f.first.Path), name)
 	if err := os.Mkdir(path, 0o755); err != nil {
@@ -72,12 +72,16 @@ func (f *drainFixture) addRepository(name string) repo.Repository {
 		f.t.Fatal(err)
 	}
 	now := dbtypes.NewTimestamp(time.Now().UTC())
-	repository, err := f.catalog.DB.Queries.CreateRepository(context.Background(), repo.CreateRepositoryParams{
+	created, err := f.catalog.DB.Queries.CreateRepository(context.Background(), repo.CreateRepositoryParams{
 		RepoID: id, Name: name, Path: path, Config: *config,
 		Role: storagestate.RepoRoleRegular, Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle,
 		CreatedAt: now, UpdatedAt: now, StorageLocationID: f.first.StorageLocationID, DefaultOwnerID: &f.catalog.OwnerID,
 		PathCase: rule.Case, PathNormalization: rule.Normalization,
 	})
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	repository, err := storage.ReadRepository(context.Background(), f.catalog.DB.Queries, created.RepoID)
 	if err != nil {
 		f.t.Fatal(err)
 	}
@@ -105,14 +109,14 @@ func (f *drainFixture) asset() (uuid.UUID, assetsidecar.Content) {
 }
 
 // entry binds a present file entry at path to the Asset.
-func (f *drainFixture) entry(repository repo.Repository, path string, asset uuid.UUID) uuid.UUID {
+func (f *drainFixture) entry(repository storage.Repository, path string, asset uuid.UUID) uuid.UUID {
 	f.t.Helper()
 	return f.entryIn(repository, path, asset, "present")
 }
 
 // entryIn binds a file entry in state at path to the Asset, keyed by the
 // Repository's volume rule the way the scan keys it.
-func (f *drainFixture) entryIn(repository repo.Repository, path string, asset uuid.UUID, state string) uuid.UUID {
+func (f *drainFixture) entryIn(repository storage.Repository, path string, asset uuid.UUID, state string) uuid.UUID {
 	f.t.Helper()
 	id := uuid.New()
 	key, parent := f.keys(repository, path)
@@ -126,13 +130,13 @@ func (f *drainFixture) entryIn(repository repo.Repository, path string, asset uu
 }
 
 // move renames an entry to path, keys included.
-func (f *drainFixture) move(repository repo.Repository, entry uuid.UUID, path string) {
+func (f *drainFixture) move(repository storage.Repository, entry uuid.UUID, path string) {
 	f.t.Helper()
 	key, parent := f.keys(repository, path)
 	f.exec(`UPDATE repository_entries SET path = ?, path_key = ?, parent_key = ? WHERE entry_id = ?`, path, key, parent, entry)
 }
 
-func (f *drainFixture) keys(repository repo.Repository, path string) (string, string) {
+func (f *drainFixture) keys(repository storage.Repository, path string) (string, string) {
 	f.t.Helper()
 	rule := storage.RepositoryVolumeRule(repository)
 	key, err := rule.PathKey(path)
@@ -237,7 +241,7 @@ func (f *drainFixture) skip(entry uuid.UUID) string {
 }
 
 // sidecarBytes reads an entry's sidecar from disk; nil when it has none.
-func sidecarBytes(t *testing.T, repository repo.Repository, entry string) []byte {
+func sidecarBytes(t *testing.T, repository storage.Repository, entry string) []byte {
 	t.Helper()
 	data, err := os.ReadFile(sidecarOnDisk(t, repository.Path, entry))
 	if os.IsNotExist(err) {
@@ -292,7 +296,7 @@ func TestDrainWritesTheFactsToEveryPresentEntryOfTheAsset(t *testing.T) {
 		t.Fatalf("sidecar = %+v, want content %+v, rating 4, liked, family,sunset, updated_at %s", record, content, f.factsUpdatedAt(asset))
 	}
 	for _, other := range []struct {
-		repository repo.Repository
+		repository storage.Repository
 		path       string
 	}{{f.first, "Copies/one copy.jpg"}, {f.second, "Trips/one.jpg"}} {
 		if got := sidecarBytes(t, other.repository, other.path); string(got) != string(want) {
@@ -711,7 +715,7 @@ func TestDrainLeavesTheSidecarOfAPathAnotherEntryHolds(t *testing.T) {
 
 // writeSidecarFor writes the Asset's current facts at path, as a drain did
 // before the entry was trashed.
-func (f *drainFixture) writeSidecarFor(repository repo.Repository, path string, asset uuid.UUID) {
+func (f *drainFixture) writeSidecarFor(repository storage.Repository, path string, asset uuid.UUID) {
 	f.t.Helper()
 	data := sidecarBytes(f.t, repository, "replaced.jpg")
 	target := sidecarOnDisk(f.t, repository.Path, path)

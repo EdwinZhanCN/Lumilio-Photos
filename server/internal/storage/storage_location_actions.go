@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"server/internal/catalog/repo"
 	"server/internal/storage/storagestate"
 )
 
@@ -139,7 +138,7 @@ func (e *StorageLocationActionUnavailableError) Is(target error) bool {
 
 // storageLocationActionFacts projects a catalog row, its journal, and one
 // read of the registered root marker into policy facts.
-func (rm *DefaultRepositoryManager) storageLocationActionFacts(ctx context.Context, storageLocation repo.StorageLocation) (StorageLocationActionFacts, error) {
+func (rm *DefaultRepositoryManager) storageLocationActionFacts(ctx context.Context, storageLocation StorageLocation) (StorageLocationActionFacts, error) {
 	facts := StorageLocationActionFacts{Kind: storageLocation.Kind, Status: storageLocation.Status}
 	if rm.reader != nil {
 		if err := rm.reader.Statements().QueryRowContext(ctx,
@@ -162,7 +161,7 @@ func (rm *DefaultRepositoryManager) storageLocationActionFacts(ctx context.Conte
 
 // StorageLocationActionPolicyFor derives the policy for a registered Storage
 // Location from its row, its journal, and the marker at its registered path.
-func (rm *DefaultRepositoryManager) StorageLocationActionPolicyFor(ctx context.Context, storageLocation repo.StorageLocation) (StorageLocationActionPolicy, error) {
+func (rm *DefaultRepositoryManager) StorageLocationActionPolicyFor(ctx context.Context, storageLocation StorageLocation) (StorageLocationActionPolicy, error) {
 	facts, err := rm.storageLocationActionFacts(ctx, storageLocation)
 	if err != nil {
 		return StorageLocationActionPolicy{}, err
@@ -173,7 +172,7 @@ func (rm *DefaultRepositoryManager) StorageLocationActionPolicyFor(ctx context.C
 // admitStorageLocationAction refuses a Location command the policy withholds
 // on the facts it reads now; commands call it before and under their
 // barriers.
-func (rm *DefaultRepositoryManager) admitStorageLocationAction(ctx context.Context, storageLocation repo.StorageLocation, action StorageLocationAction) error {
+func (rm *DefaultRepositoryManager) admitStorageLocationAction(ctx context.Context, storageLocation StorageLocation, action StorageLocationAction) error {
 	policy, err := rm.StorageLocationActionPolicyFor(ctx, storageLocation)
 	if err != nil {
 		return err

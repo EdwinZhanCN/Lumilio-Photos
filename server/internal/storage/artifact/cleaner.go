@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"server/internal/catalog"
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 )
 
@@ -60,7 +59,7 @@ func (c *Cleaner) RunOnce(ctx context.Context) error {
 	if c == nil || c.database == nil || c.files == nil {
 		return fmt.Errorf("artifact cleaner is not configured")
 	}
-	repositories, err := c.database.ReaderQueries.ListRepositories(ctx)
+	repositories, err := storage.ReadRepositories(ctx, c.database.ReaderQueries)
 	if err != nil {
 		return fmt.Errorf("list repositories for artifact cleanup: %w", err)
 	}
@@ -73,7 +72,7 @@ func (c *Cleaner) RunOnce(ctx context.Context) error {
 	return runErr
 }
 
-func (c *Cleaner) cleanRepository(ctx context.Context, repository repo.Repository) error {
+func (c *Cleaner) cleanRepository(ctx context.Context, repository storage.Repository) error {
 	referenced, err := c.references(ctx, repository)
 	if err != nil {
 		return err
@@ -93,7 +92,7 @@ func (c *Cleaner) cleanRepository(ctx context.Context, repository repo.Repositor
 	return nil
 }
 
-func (c *Cleaner) references(ctx context.Context, repository repo.Repository) (map[string]struct{}, error) {
+func (c *Cleaner) references(ctx context.Context, repository storage.Repository) (map[string]struct{}, error) {
 	referenced := make(map[string]struct{})
 	// A thumbnail or face crop is kept while a catalog row in this
 	// repository names it.

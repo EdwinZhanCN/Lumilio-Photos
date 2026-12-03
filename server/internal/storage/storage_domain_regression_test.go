@@ -57,7 +57,7 @@ func TestStorageDomainHealthyChildSurvivesParentFailure(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			files, err := manager.files.OpenContext(ctx, repository)
+			files, err := manager.files.OpenContext(ctx, toRepository(repository))
 			if err != nil {
 				t.Fatalf("healthy Repository denied by parent %s: %v", failure, err)
 			}
@@ -118,7 +118,7 @@ func TestStorageDomainLockConflictIsIsolatedToRepository(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if files, err := manager.files.OpenContext(context.Background(), blocked); err == nil {
+	if files, err := manager.files.OpenContext(context.Background(), toRepository(blocked)); err == nil {
 		_ = files.Close()
 		t.Fatal("Repository held by another process admitted I/O")
 	}
@@ -133,7 +133,7 @@ func TestStorageDomainLockConflictIsIsolatedToRepository(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	files, err = manager.files.OpenContext(context.Background(), recovered)
+	files, err = manager.files.OpenContext(context.Background(), toRepository(recovered))
 	if err != nil {
 		t.Fatalf("released Repository ownership did not recover: %v", err)
 	}
@@ -175,7 +175,7 @@ func TestStorageDomainDockerShapedSiblingIndependence(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	assertRepositoryOpensOriginal := func(t *testing.T, repository repo.Repository, relativePath, want string) {
+	assertRepositoryOpensOriginal := func(t *testing.T, repository Repository, relativePath, want string) {
 		t.Helper()
 		files, err := manager.files.OpenContext(ctx, repository)
 		if err != nil {
@@ -224,11 +224,11 @@ func TestStorageDomainDockerShapedSiblingIndependence(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(isolatedSibling.Repository.Path, "sibling.jpg"), []byte(siblingOriginal), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			failParentStorageLocationForTest(t, isolated, isolatedRoot, isolatedPrimary, failure)
+			failParentStorageLocationForTest(t, isolated, isolatedRoot, toRepository(isolatedPrimary), failure)
 			if err := isolated.ReconcileStorageLocations(ctx); err != nil {
 				t.Fatal(err)
 			}
-			openOriginal := func(repository repo.Repository, relativePath, want string) {
+			openOriginal := func(repository Repository, relativePath, want string) {
 				files, err := isolated.files.OpenContext(ctx, repository)
 				if err != nil {
 					t.Fatalf("open repository %s: %v", repository.Path, err)
@@ -248,7 +248,7 @@ func TestStorageDomainDockerShapedSiblingIndependence(t *testing.T) {
 					t.Fatalf("read %s = %q, %v", relativePath, data, err)
 				}
 			}
-			openOriginal(isolatedPrimary, "primary.jpg", primaryOriginal)
+			openOriginal(toRepository(isolatedPrimary), "primary.jpg", primaryOriginal)
 			openOriginal(*isolatedSibling.Repository, "sibling.jpg", siblingOriginal)
 		})
 	}
@@ -265,7 +265,7 @@ func TestStorageDomainDockerShapedSiblingIndependence(t *testing.T) {
 		if err := manager.ReconcileAll(ctx); err != nil {
 			t.Fatal(err)
 		}
-		assertRepositoryOpensOriginal(t, primary, "primary.jpg", primaryOriginal)
+		assertRepositoryOpensOriginal(t, toRepository(primary), "primary.jpg", primaryOriginal)
 		if _, err := manager.files.OpenContext(ctx, *sibling.Repository); err == nil {
 			t.Fatal("lost sibling path unexpectedly opened")
 		}
@@ -471,7 +471,7 @@ func TestRenameRepositoryDoesNotRequireStorageLocationReadLease(t *testing.T) {
 
 	renamedResult, err := manager.RenameRepository(ctx, sibling.Repository.RepoID.String(), "Renamed Sibling",
 		LifecycleRequest{RequestID: "rename-without-storageLocation-read", Actor: "test"})
-	var renamed *repo.Repository
+	var renamed *Repository
 	if renamedResult != nil {
 		renamed = &renamedResult.Repository
 	}

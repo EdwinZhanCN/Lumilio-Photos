@@ -18,6 +18,7 @@ import (
 	fileutil "server/internal/media/file"
 	"server/internal/media/hash"
 	"server/internal/storage"
+	"server/internal/storage/admission"
 	"server/internal/storage/layout"
 	"server/internal/storage/scan"
 )
@@ -162,11 +163,11 @@ func (m *SourceMaterializer) materializeCommit(ctx context.Context, commitID uui
 	if err != nil {
 		return nil, fmt.Errorf("claim staging commit: %w", err)
 	}
-	repository, err := m.reader.GetRepository(ctx, record.RepositoryID)
+	repository, err := storage.ReadRepository(ctx, m.reader, record.RepositoryID)
 	if err != nil {
 		return nil, err
 	}
-	if err := storage.CheckUploadAdmission(repository, storage.WriteFacts{}); err != nil {
+	if err := admission.CheckUpload(repository, admission.WriteFacts{}); err != nil {
 		return nil, err
 	}
 	validation := fileutil.ValidateFile(record.OriginalFilename, record.MimeType)
@@ -326,7 +327,7 @@ func (m *SourceMaterializer) materializeCommit(ctx context.Context, commitID uui
 	return &asset, nil
 }
 
-func (m *SourceMaterializer) hashStaging(ctx context.Context, repository repo.Repository, stagingFile *storage.StagingFile) (*hash.LayeredHashResult, error) {
+func (m *SourceMaterializer) hashStaging(ctx context.Context, repository storage.Repository, stagingFile *storage.StagingFile) (*hash.LayeredHashResult, error) {
 	opened, err := m.stagingManager.OpenStagingFile(ctx, repository, stagingFile)
 	if err != nil {
 		return nil, err
@@ -343,17 +344,17 @@ func (m *SourceMaterializer) hashStaging(ctx context.Context, repository repo.Re
 	return hashOpenedStaging(opened)
 }
 
-func (m *SourceMaterializer) checkWriteAdmission(ctx context.Context, repository repo.Repository, size uint64) error {
-	facts := storage.WriteFacts{}
+func (m *SourceMaterializer) checkWriteAdmission(ctx context.Context, repository storage.Repository, size uint64) error {
+	facts := admission.WriteFacts{}
 	if m.capacityGuard != nil {
 		decision, capErr := m.capacityGuard.CheckRepositoryWriteCapacity(ctx, repository.RepoID.String(), size)
-		facts = storage.WriteFactsFromCapacity(decision)
-		if err := storage.CheckUploadAdmission(repository, facts); err != nil {
+		facts = admission.WriteFactsFromCapacity(decision)
+		if err := admission.CheckUpload(repository, facts); err != nil {
 			return err
 		}
 		return capErr
 	}
-	return storage.CheckUploadAdmission(repository, facts)
+	return admission.CheckUpload(repository, facts)
 }
 
 func hashOpenedStaging(opened *storage.RepositoryFile) (*hash.LayeredHashResult, error) {
@@ -374,7 +375,7 @@ func hashOpenedStaging(opened *storage.RepositoryFile) (*hash.LayeredHashResult,
 	return result, nil
 }
 
-func (m *SourceMaterializer) inspectFinal(ctx context.Context, repository repo.Repository, target string, mode storage.HashMode) (storage.FileObservation, bool, error) {
+func (m *SourceMaterializer) inspectFinal(ctx context.Context, repository storage.Repository, target string, mode storage.HashMode) (storage.FileObservation, bool, error) {
 	repositoryPath, err := layout.ParseMedia(target)
 	if err != nil {
 		return storage.FileObservation{}, false, err
@@ -400,7 +401,7 @@ func (m *SourceMaterializer) inspectFinal(ctx context.Context, repository repo.R
 	return observation, true, nil
 }
 
-func (m *SourceMaterializer) quarantine(ctx context.Context, repository repo.Repository, record repo.RepositoryStagingCommit, code string, cause error) error {
+func (m *SourceMaterializer) quarantine(ctx context.Context, repository storage.Repository, record repo.RepositoryStagingCommit, code string, cause error) error {
 	stagingPath := record.StagingPath
 	handle, handleErr := stagingHandle(record.RepositoryID, record.StagingPath, record.OriginalFilename, record.CreatedAt.Time)
 	if handleErr == nil {
@@ -446,13 +447,13 @@ func resolvedOwner(sourceOwner, repositoryDefault *int32) (int32, error) {
 	return 0, errors.New("source has no resolved owner")
 }
 
-func (m *SourceMaterializer) resolveRepository(ctx context.Context, repositoryID uuid.UUID) (repo.Repository, error) {
+func (m *SourceMaterializer) resolveRepository(ctx context.Context, repositoryID uuid.UUID) (storage.Repository, error) {
 	if repositoryID != uuid.Nil {
-		return m.reader.GetRepository(ctx, repositoryID)
+		return storage.ReadRepository(ctx, m.reader, repositoryID)
 	}
-	repository, err := m.reader.GetPrimaryRepository(ctx)
+	repository, err := storage.ReadPrimaryRepository(ctx, m.reader)
 	if err != nil {
-		return repo.Repository{}, fmt.Errorf("no repository available: %w", err)
+		return storage.Repository{}, fmt.Errorf("no repository available: %w", err)
 	}
 	return repository, nil
 }

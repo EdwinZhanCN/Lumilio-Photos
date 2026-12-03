@@ -13,7 +13,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/zeebo/blake3"
 
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/assetsidecar"
 	"server/internal/storage/layout"
@@ -24,7 +23,7 @@ import (
 // openRepository opens a RepositoryFS on a Repository with the full layout.
 func openRepository(t *testing.T, fixture testfixture.Repository) *storage.RepositoryFS {
 	t.Helper()
-	repository := repo.Repository{
+	repository := storage.Repository{
 		RepoID: uuid.MustParse(fixture.Config.ID), Path: fixture.Path, Config: fixture.Config,
 		Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle,
 	}

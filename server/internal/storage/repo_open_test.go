@@ -159,7 +159,7 @@ func TestRenameRepositoryChangesOnlyDisplayName(t *testing.T) {
 	renamedResult, err := manager.RenameRepository(ctx, created.Repository.RepoID.String(), "After", LifecycleRequest{
 		RequestID: "rename-before-after", Actor: "test",
 	})
-	var renamed *repo.Repository
+	var renamed *Repository
 	if renamedResult != nil {
 		renamed = &renamedResult.Repository
 	}
@@ -179,7 +179,7 @@ func TestRenameRepositoryChangesOnlyDisplayName(t *testing.T) {
 	replayedResult, err := manager.RenameRepository(ctx, created.Repository.RepoID.String(), "After", LifecycleRequest{
 		RequestID: "rename-before-after", Actor: "test",
 	})
-	var replayed *repo.Repository
+	var replayed *Repository
 	if replayedResult != nil {
 		replayed = &replayedResult.Repository
 	}

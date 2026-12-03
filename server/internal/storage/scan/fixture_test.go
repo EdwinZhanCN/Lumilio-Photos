@@ -157,7 +157,7 @@ type fixture struct {
 	rootPath string
 	location uuid.UUID
 	repos    map[uuid.UUID]string
-	primary  repo.Repository
+	primary  storage.Repository
 	// hashBaseline is the process hash count at the last resetObservations.
 	hashBaseline uint64
 }
@@ -262,7 +262,7 @@ func (f *fixture) entryWrites() []entryWrite {
 	return writes
 }
 
-func (f *fixture) addRepository(name string) repo.Repository {
+func (f *fixture) addRepository(name string) storage.Repository {
 	f.t.Helper()
 	repositoryPath := filepath.Join(f.rootPath, name)
 	if err := os.Mkdir(repositoryPath, 0o755); err != nil {
@@ -281,7 +281,7 @@ func (f *fixture) addRepository(name string) repo.Repository {
 		f.t.Fatal(err)
 	}
 	now := dbtypes.NewTimestamp(time.Now().UTC())
-	repository, err := f.database.Queries.CreateRepository(f.ctx, repo.CreateRepositoryParams{
+	created, err := f.database.Queries.CreateRepository(f.ctx, repo.CreateRepositoryParams{
 		RepoID: repositoryID, Name: name, Path: repositoryPath,
 		Config: *repositoryConfig, Role: storagestate.RepoRoleRegular,
 		Reachability: storagestate.RepositoryReachabilityActive,
@@ -292,16 +292,20 @@ func (f *fixture) addRepository(name string) repo.Repository {
 	if err != nil {
 		f.t.Fatal(err)
 	}
+	repository, err := storage.ReadRepository(f.ctx, f.database.Queries, created.RepoID)
+	if err != nil {
+		f.t.Fatal(err)
+	}
 	f.repos[repositoryID] = repositoryPath
 	return repository
 }
 
-func (f *fixture) path(repository repo.Repository, relative string) string {
+func (f *fixture) path(repository storage.Repository, relative string) string {
 	return filepath.Join(f.repos[repository.RepoID], filepath.FromSlash(relative))
 }
 
 // write creates or replaces a media file with a settled mtime.
-func (f *fixture) write(repository repo.Repository, relative, contents string) {
+func (f *fixture) write(repository storage.Repository, relative, contents string) {
 	f.t.Helper()
 	target := f.path(repository, relative)
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
@@ -316,14 +320,14 @@ func (f *fixture) write(repository repo.Repository, relative, contents string) {
 	}
 }
 
-func (f *fixture) remove(repository repo.Repository, relative string) {
+func (f *fixture) remove(repository storage.Repository, relative string) {
 	f.t.Helper()
 	if err := os.RemoveAll(f.path(repository, relative)); err != nil {
 		f.t.Fatal(err)
 	}
 }
 
-func (f *fixture) rename(from repo.Repository, fromRelative string, to repo.Repository, toRelative string) {
+func (f *fixture) rename(from storage.Repository, fromRelative string, to storage.Repository, toRelative string) {
 	f.t.Helper()
 	target := f.path(to, toRelative)
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
@@ -336,7 +340,7 @@ func (f *fixture) rename(from repo.Repository, fromRelative string, to repo.Repo
 
 // scan requests a full scan and turns until it is terminal, returning the
 // finished scan row.
-func (f *fixture) scan(repository repo.Repository) repo.RepositoryScan {
+func (f *fixture) scan(repository storage.Repository) repo.RepositoryScan {
 	f.t.Helper()
 	requested, _, err := f.scanner.Request(f.ctx, repository.RepoID, TriggerManual, "", "test", time.Time{})
 	if err != nil {
@@ -352,7 +356,7 @@ func (f *fixture) scan(repository repo.Repository) repo.RepositoryScan {
 
 // turnUntilDone runs turns until the given scan is terminal; a scan that
 // was running before it finishes first.
-func (f *fixture) turnUntilDone(repository repo.Repository, scanID uuid.UUID) {
+func (f *fixture) turnUntilDone(repository storage.Repository, scanID uuid.UUID) {
 	f.t.Helper()
 	for turn := 0; turn < 1_000_000; turn++ {
 		current, err := f.database.ReaderQueries.GetRepositoryScan(f.ctx, scanID)
@@ -374,7 +378,7 @@ func (f *fixture) turnUntilDone(repository repo.Repository, scanID uuid.UUID) {
 }
 
 // hash drains every pending row and returns how many were bound.
-func (f *fixture) hash(repository repo.Repository) int {
+func (f *fixture) hash(repository storage.Repository) int {
 	f.t.Helper()
 	bound := 0
 	for pass := 0; pass < 100_000; pass++ {
@@ -399,7 +403,7 @@ func (f *fixture) hash(repository repo.Repository) int {
 	return bound
 }
 
-func (f *fixture) entries(repository repo.Repository) []repo.RepositoryEntry {
+func (f *fixture) entries(repository storage.Repository) []repo.RepositoryEntry {
 	f.t.Helper()
 	rows, err := f.database.ReaderSQL.QueryContext(f.ctx, `
 		SELECT entry_id, path, path_key, kind, state, revision, asset_id, content_id
@@ -423,7 +427,7 @@ func (f *fixture) entries(repository repo.Repository) []repo.RepositoryEntry {
 }
 
 // entry returns the single live (or, failing that, missing) row at a path.
-func (f *fixture) entry(repository repo.Repository, relative string) (repo.RepositoryEntry, bool) {
+func (f *fixture) entry(repository storage.Repository, relative string) (repo.RepositoryEntry, bool) {
 	f.t.Helper()
 	var found *repo.RepositoryEntry
 	for _, row := range f.entries(repository) {
@@ -443,7 +447,7 @@ func (f *fixture) entry(repository repo.Repository, relative string) (repo.Repos
 	return repo.RepositoryEntry{}, false
 }
 
-func (f *fixture) mustEntry(repository repo.Repository, relative, state string) repo.RepositoryEntry {
+func (f *fixture) mustEntry(repository storage.Repository, relative, state string) repo.RepositoryEntry {
 	f.t.Helper()
 	row, ok := f.entry(repository, relative)
 	if !ok || row.State != state {

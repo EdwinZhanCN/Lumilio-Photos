@@ -15,6 +15,7 @@ import (
 
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/repo"
+	"server/internal/storage"
 	"server/internal/storage/assetsidecar"
 	"server/internal/storage/layout"
 )
@@ -58,7 +59,7 @@ func (f *fixture) facts(assetID uuid.UUID) facts {
 	return got
 }
 
-func (f *fixture) assetAt(repository repo.Repository, relative string) uuid.UUID {
+func (f *fixture) assetAt(repository storage.Repository, relative string) uuid.UUID {
 	f.t.Helper()
 	row := f.mustEntry(repository, relative, StatePresent)
 	if !row.AssetID.Valid {
@@ -68,7 +69,7 @@ func (f *fixture) assetAt(repository repo.Repository, relative string) uuid.UUID
 }
 
 // content is the identity a file's sidecar is bound to.
-func (f *fixture) content(repository repo.Repository, relative string) assetsidecar.Content {
+func (f *fixture) content(repository storage.Repository, relative string) assetsidecar.Content {
 	f.t.Helper()
 	info, err := os.Stat(f.path(repository, relative))
 	if err != nil {
@@ -79,7 +80,7 @@ func (f *fixture) content(repository repo.Repository, relative string) assetside
 
 // writeSidecar leaves the sidecar an earlier catalog's drain wrote for the
 // entry at relative.
-func (f *fixture) writeSidecar(repository repo.Repository, relative string, content assetsidecar.Content, carried assetsidecar.Facts, updatedAt time.Time) {
+func (f *fixture) writeSidecar(repository storage.Repository, relative string, content assetsidecar.Content, carried assetsidecar.Facts, updatedAt time.Time) {
 	f.t.Helper()
 	files, err := f.files.OpenContext(f.ctx, repository)
 	if err != nil {
@@ -96,7 +97,7 @@ func (f *fixture) writeSidecar(repository repo.Repository, relative string, cont
 }
 
 // sidecarPath is the host path of an entry's sidecar.
-func (f *fixture) sidecarPath(repository repo.Repository, relative string) string {
+func (f *fixture) sidecarPath(repository storage.Repository, relative string) string {
 	f.t.Helper()
 	entry, err := layout.ParseMedia(relative)
 	if err != nil {
@@ -109,7 +110,7 @@ func (f *fixture) sidecarPath(repository repo.Repository, relative string) strin
 	return filepath.Join(f.repos[repository.RepoID], filepath.FromSlash(sidecar.String()))
 }
 
-func (f *fixture) sidecarBytes(repository repo.Repository, relative string) []byte {
+func (f *fixture) sidecarBytes(repository storage.Repository, relative string) []byte {
 	f.t.Helper()
 	data, err := os.ReadFile(f.sidecarPath(repository, relative))
 	if err != nil {
@@ -118,7 +119,7 @@ func (f *fixture) sidecarBytes(repository repo.Repository, relative string) []by
 	return data
 }
 
-func (f *fixture) sidecar(repository repo.Repository, relative string) assetsidecar.Record {
+func (f *fixture) sidecar(repository storage.Repository, relative string) assetsidecar.Record {
 	f.t.Helper()
 	record, err := assetsidecar.Parse(f.sidecarBytes(repository, relative))
 	if err != nil {
@@ -157,7 +158,7 @@ func (f *fixture) outboxTime(assetID uuid.UUID) (time.Time, bool) {
 	return time.UnixMicro(micros).UTC(), true
 }
 
-func (f *fixture) indexAndHash(repository repo.Repository) {
+func (f *fixture) indexAndHash(repository storage.Repository) {
 	f.t.Helper()
 	f.scan(repository)
 	f.hash(repository)

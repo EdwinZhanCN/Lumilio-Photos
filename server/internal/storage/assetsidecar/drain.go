@@ -124,7 +124,7 @@ func (d *Drainer) Publish(ctx context.Context, limit int) (Batch, error) {
 	}
 	defer d.running.Unlock()
 
-	repositories := map[uuid.UUID]repo.Repository{}
+	repositories := map[uuid.UUID]storage.Repository{}
 	// Removals go first: a path one of them frees may be written again by
 	// an Asset later in the same pass, never the other way round.
 	removals, more, err := d.removeSidecars(ctx, limit, repositories)
@@ -151,7 +151,7 @@ func (d *Drainer) Publish(ctx context.Context, limit int) (Batch, error) {
 	return batch, nil
 }
 
-func (d *Drainer) publishAsset(ctx context.Context, row repo.ListDueAssetSidecarFactsRow, repositories map[uuid.UUID]repo.Repository) (Published, error) {
+func (d *Drainer) publishAsset(ctx context.Context, row repo.ListDueAssetSidecarFactsRow, repositories map[uuid.UUID]storage.Repository) (Published, error) {
 	published := Published{AssetID: row.AssetID, Revision: row.Revision}
 	facts, err := factsOf(row)
 	if err != nil {
@@ -195,7 +195,7 @@ func (d *Drainer) publishAsset(ctx context.Context, row repo.ListDueAssetSidecar
 // publishInRepository holds one handle on the Repository for the disk work
 // of one Asset's entries there and closes it before returning, so no handle
 // outlives the pass's next wait.
-func (d *Drainer) publishInRepository(ctx context.Context, repository repo.Repository, row repo.ListDueAssetSidecarFactsRow, facts Facts, entries []repo.ListAssetSidecarEntriesRow) ([]EntryOutcome, time.Duration, error) {
+func (d *Drainer) publishInRepository(ctx context.Context, repository storage.Repository, row repo.ListDueAssetSidecarFactsRow, facts Facts, entries []repo.ListAssetSidecarEntriesRow) ([]EntryOutcome, time.Duration, error) {
 	// Which paths other entries hold is read before the handle opens.
 	plans := make([]entryPlan, 0, len(entries))
 	for _, entry := range entries {

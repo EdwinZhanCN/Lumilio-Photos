@@ -11,6 +11,7 @@ import (
 
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/repo"
+	"server/internal/storage"
 	"server/internal/storage/assetsidecar"
 	"server/internal/storage/layout"
 )
@@ -39,7 +40,7 @@ func (f *fixture) drain() {
 
 // sidecarRating reads the rating of the sidecar at an entry path; ok is
 // false when there is none.
-func (f *fixture) sidecarRating(repository repo.Repository, relative string) (int, bool) {
+func (f *fixture) sidecarRating(repository storage.Repository, relative string) (int, bool) {
 	f.t.Helper()
 	entry, err := layout.ParseMedia(relative)
 	if err != nil {
@@ -64,7 +65,7 @@ func (f *fixture) sidecarRating(repository repo.Repository, relative string) (in
 }
 
 // ratedFile indexes a file, rates its Asset, and drains its sidecar.
-func (f *fixture) ratedFile(repository repo.Repository, relative, contents string, rating int) uuid.UUID {
+func (f *fixture) ratedFile(repository storage.Repository, relative, contents string, rating int) uuid.UUID {
 	f.t.Helper()
 	f.write(repository, relative, contents)
 	f.index(repository)

@@ -12,6 +12,13 @@
 //     [DefaultRepositoryManager]; callers depend on the narrow slice they
 //     need. Removal purges the repository's entries through
 //     [server/internal/lifecycle.PurgeRepositoryEntriesTx].
+//   - [Repository] and [StorageLocation]: the package's own records of a
+//     registered Repository and Storage Location, mapped from the generated
+//     catalog rows in unexported functions. [ReadRepository],
+//     [ReadPrimaryRepository], and [ReadRepositories] read them for other
+//     packages; no exported API names a catalog row.
+//   - [server/internal/storage/admission]: per-Repository admission of
+//     opening originals and of upload and cloud materialization.
 //   - [DirectoryManager]: the structure inside one repository — inbox,
 //     staging, trash, sidecars, system directories — and the file operations
 //     over them.
@@ -60,8 +67,9 @@
 // Repository exists. Additional Storage Locations are storage_locations rows
 // keyed by the UUID in .lumilioroot; their summaries are catalog projections
 // that never authorize or deny child Repository I/O. Admission is decided per
-// Repository: [UploadAdmission] for upload and cloud materialization, and
-// the role-aware action policy [DeriveRepositoryActions] for verify, rename,
+// Repository: [server/internal/storage/admission] for opening originals and
+// for upload and cloud materialization, and the role-aware action policy
+// [DeriveRepositoryActions] for verify, rename,
 // detach, and reconnect. A command re-derives that policy on the row it reads
 // under its lifecycle mutex, refreshes the complete marker there, writes it
 // with a guarded atomic replace, journals the operation, and returns a

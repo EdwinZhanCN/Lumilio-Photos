@@ -11,13 +11,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
-	"github.com/riverqueue/river"
-	"github.com/riverqueue/river/rivertype"
 	"server/config"
 	"server/internal/catalog"
 	"server/internal/work/jobs"
 	"server/internal/work/qos"
+
+	"github.com/google/uuid"
+	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/rivertype"
 )
 
 // startTestClient starts a River client from New over a fresh QueueDB; the

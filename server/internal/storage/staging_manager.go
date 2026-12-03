@@ -12,7 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"server/internal/catalog/repo"
 	"server/internal/storage/hostfs"
 	"server/internal/storage/layout"
 	"server/internal/storage/repocfg"
@@ -29,24 +28,24 @@ import (
 // operation reopens the current catalog location.
 type StagingManager interface {
 	// CreateStagingFile stages a file in a fresh session of its own.
-	CreateStagingFile(ctx context.Context, repository repo.Repository, filename string) (*StagingFile, *RepositoryFile, error)
+	CreateStagingFile(ctx context.Context, repository Repository, filename string) (*StagingFile, *RepositoryFile, error)
 	// CreateSessionFile stages the file of an upload session.
-	CreateSessionFile(ctx context.Context, repository repo.Repository, sessionID uuid.UUID, filename string) (*StagingFile, *RepositoryFile, error)
+	CreateSessionFile(ctx context.Context, repository Repository, sessionID uuid.UUID, filename string) (*StagingFile, *RepositoryFile, error)
 	// CreateSessionChunk stores one chunk of a chunked upload session.
-	CreateSessionChunk(ctx context.Context, repository repo.Repository, sessionID uuid.UUID, index int) (*StagingFile, *RepositoryFile, error)
-	OpenStagingFile(ctx context.Context, repository repo.Repository, stagingFile *StagingFile) (*RepositoryFile, error)
-	RemoveStagingFile(ctx context.Context, repository repo.Repository, stagingFile *StagingFile) error
-	CommitStagingFile(ctx context.Context, repository repo.Repository, stagingFile *StagingFile, finalPath string) error
-	CommitStagingFileToInbox(ctx context.Context, repository repo.Repository, stagingFile *StagingFile, contentHash string) (string, error)
-	ResolveInboxPath(ctx context.Context, repository repo.Repository, originalFilename, contentHash string) (string, error)
+	CreateSessionChunk(ctx context.Context, repository Repository, sessionID uuid.UUID, index int) (*StagingFile, *RepositoryFile, error)
+	OpenStagingFile(ctx context.Context, repository Repository, stagingFile *StagingFile) (*RepositoryFile, error)
+	RemoveStagingFile(ctx context.Context, repository Repository, stagingFile *StagingFile) error
+	CommitStagingFile(ctx context.Context, repository Repository, stagingFile *StagingFile, finalPath string) error
+	CommitStagingFileToInbox(ctx context.Context, repository Repository, stagingFile *StagingFile, contentHash string) (string, error)
+	ResolveInboxPath(ctx context.Context, repository Repository, originalFilename, contentHash string) (string, error)
 	// MoveStagingToFailed quarantines the file's whole session and points
 	// the handle at the quarantined file.
-	MoveStagingToFailed(ctx context.Context, repository repo.Repository, stagingFile *StagingFile) error
+	MoveStagingToFailed(ctx context.Context, repository Repository, stagingFile *StagingFile) error
 	// QuarantineSession moves a whole upload session to quarantine.
-	QuarantineSession(ctx context.Context, repository repo.Repository, sessionID uuid.UUID) error
+	QuarantineSession(ctx context.Context, repository Repository, sessionID uuid.UUID) error
 	// CleanupStaging removes upload sessions idle for longer than maxAge
 	// unless keep claims them. Quarantine is never cleaned automatically.
-	CleanupStaging(ctx context.Context, repository repo.Repository, maxAge time.Duration, keep func(sessionID uuid.UUID) bool) error
+	CleanupStaging(ctx context.Context, repository Repository, maxAge time.Duration, keep func(sessionID uuid.UUID) bool) error
 }
 
 type DefaultStagingManager struct {
@@ -62,11 +61,11 @@ func NewStagingManager(files *RepositoryFSFactory) *DefaultStagingManager {
 
 var _ StagingManager = (*DefaultStagingManager)(nil)
 
-func (sm *DefaultStagingManager) CreateStagingFile(ctx context.Context, repository repo.Repository, filename string) (*StagingFile, *RepositoryFile, error) {
+func (sm *DefaultStagingManager) CreateStagingFile(ctx context.Context, repository Repository, filename string) (*StagingFile, *RepositoryFile, error) {
 	return sm.CreateSessionFile(ctx, repository, uuid.New(), filename)
 }
 
-func (sm *DefaultStagingManager) CreateSessionFile(ctx context.Context, repository repo.Repository, sessionID uuid.UUID, filename string) (*StagingFile, *RepositoryFile, error) {
+func (sm *DefaultStagingManager) CreateSessionFile(ctx context.Context, repository Repository, sessionID uuid.UUID, filename string) (*StagingFile, *RepositoryFile, error) {
 	privatePath, err := SessionFilePath(sessionID, filename)
 	if err != nil {
 		return nil, nil, err
@@ -84,7 +83,7 @@ func SessionFilePath(sessionID uuid.UUID, filename string) (layout.Path, error) 
 	return layout.UploadFile(sessionID, base)
 }
 
-func (sm *DefaultStagingManager) CreateSessionChunk(ctx context.Context, repository repo.Repository, sessionID uuid.UUID, index int) (*StagingFile, *RepositoryFile, error) {
+func (sm *DefaultStagingManager) CreateSessionChunk(ctx context.Context, repository Repository, sessionID uuid.UUID, index int) (*StagingFile, *RepositoryFile, error) {
 	privatePath, err := layout.UploadChunk(sessionID, index)
 	if err != nil {
 		return nil, nil, err
@@ -92,7 +91,7 @@ func (sm *DefaultStagingManager) CreateSessionChunk(ctx context.Context, reposit
 	return sm.createInSession(ctx, repository, sessionID, privatePath, path.Base(privatePath.String()))
 }
 
-func (sm *DefaultStagingManager) createInSession(ctx context.Context, repository repo.Repository, sessionID uuid.UUID, privatePath layout.Path, filename string) (*StagingFile, *RepositoryFile, error) {
+func (sm *DefaultStagingManager) createInSession(ctx context.Context, repository Repository, sessionID uuid.UUID, privatePath layout.Path, filename string) (*StagingFile, *RepositoryFile, error) {
 	repositoryFS, err := sm.files.OpenContext(ctx, repository)
 	if err != nil {
 		return nil, nil, err
@@ -124,7 +123,7 @@ func (sm *DefaultStagingManager) createInSession(ctx context.Context, repository
 	}, newRepositoryFile(opened, repositoryFS), nil
 }
 
-func (sm *DefaultStagingManager) OpenStagingFile(ctx context.Context, repository repo.Repository, stagingFile *StagingFile) (*RepositoryFile, error) {
+func (sm *DefaultStagingManager) OpenStagingFile(ctx context.Context, repository Repository, stagingFile *StagingFile) (*RepositoryFile, error) {
 	repositoryPath, err := validateStagingHandle(repository, stagingFile)
 	if err != nil {
 		return nil, err
@@ -145,7 +144,7 @@ func (sm *DefaultStagingManager) OpenStagingFile(ctx context.Context, repository
 // reading through the root this file already holds. Leases are not reentrant:
 // opening it with OpenStagingFile would wait behind any lifecycle mutation
 // queued since this file was opened, and that mutation waits for this file.
-func (f *RepositoryFile) OpenStagingSibling(repository repo.Repository, stagingFile *StagingFile) (*os.File, error) {
+func (f *RepositoryFile) OpenStagingSibling(repository Repository, stagingFile *StagingFile) (*os.File, error) {
 	repositoryPath, err := validateStagingHandle(repository, stagingFile)
 	if err != nil {
 		return nil, err
@@ -158,7 +157,7 @@ func (f *RepositoryFile) OpenStagingSibling(repository repo.Repository, stagingF
 
 // RemoveStagingFile removes a staged file, and its session directory once
 // nothing else is left in it. A quarantined file is kept for a decision.
-func (sm *DefaultStagingManager) RemoveStagingFile(ctx context.Context, repository repo.Repository, stagingFile *StagingFile) error {
+func (sm *DefaultStagingManager) RemoveStagingFile(ctx context.Context, repository Repository, stagingFile *StagingFile) error {
 	repositoryPath, err := validateStagingHandle(repository, stagingFile)
 	if errors.Is(err, errStagingQuarantined) {
 		return nil
@@ -178,7 +177,7 @@ func (sm *DefaultStagingManager) RemoveStagingFile(ctx context.Context, reposito
 	return nil
 }
 
-func (sm *DefaultStagingManager) CommitStagingFile(ctx context.Context, repository repo.Repository, stagingFile *StagingFile, finalPath string) error {
+func (sm *DefaultStagingManager) CommitStagingFile(ctx context.Context, repository Repository, stagingFile *StagingFile, finalPath string) error {
 	source, err := validateStagingHandle(repository, stagingFile)
 	if err != nil {
 		return err
@@ -207,7 +206,7 @@ func (sm *DefaultStagingManager) CommitStagingFile(ctx context.Context, reposito
 	return nil
 }
 
-func (sm *DefaultStagingManager) CommitStagingFileToInbox(ctx context.Context, repository repo.Repository, stagingFile *StagingFile, contentHash string) (string, error) {
+func (sm *DefaultStagingManager) CommitStagingFileToInbox(ctx context.Context, repository Repository, stagingFile *StagingFile, contentHash string) (string, error) {
 	if _, err := validateStagingHandle(repository, stagingFile); err != nil {
 		return "", err
 	}
@@ -221,7 +220,7 @@ func (sm *DefaultStagingManager) CommitStagingFileToInbox(ctx context.Context, r
 	return target, nil
 }
 
-func (sm *DefaultStagingManager) ResolveInboxPath(ctx context.Context, repository repo.Repository, originalFilename, contentHash string) (string, error) {
+func (sm *DefaultStagingManager) ResolveInboxPath(ctx context.Context, repository Repository, originalFilename, contentHash string) (string, error) {
 	repositoryFS, err := sm.files.OpenContext(ctx, repository)
 	if err != nil {
 		return "", err
@@ -234,7 +233,7 @@ func (sm *DefaultStagingManager) ResolveInboxPath(ctx context.Context, repositor
 	return sm.resolveInboxRelativePath(repositoryFS, config, originalFilename, contentHash)
 }
 
-func (sm *DefaultStagingManager) MoveStagingToFailed(ctx context.Context, repository repo.Repository, stagingFile *StagingFile) error {
+func (sm *DefaultStagingManager) MoveStagingToFailed(ctx context.Context, repository Repository, stagingFile *StagingFile) error {
 	source, err := validateStagingHandle(repository, stagingFile)
 	if errors.Is(err, errStagingQuarantined) {
 		return nil
@@ -254,7 +253,7 @@ func (sm *DefaultStagingManager) MoveStagingToFailed(ctx context.Context, reposi
 	return nil
 }
 
-func (sm *DefaultStagingManager) QuarantineSession(ctx context.Context, repository repo.Repository, sessionID uuid.UUID) error {
+func (sm *DefaultStagingManager) QuarantineSession(ctx context.Context, repository Repository, sessionID uuid.UUID) error {
 	session, err := layout.UploadSession(sessionID)
 	if err != nil {
 		return err
@@ -290,7 +289,7 @@ func (sm *DefaultStagingManager) QuarantineSession(ctx context.Context, reposito
 	return repositoryFS.RemoveAllPrivate(session)
 }
 
-func (sm *DefaultStagingManager) CleanupStaging(ctx context.Context, repository repo.Repository, maxAge time.Duration, keep func(sessionID uuid.UUID) bool) error {
+func (sm *DefaultStagingManager) CleanupStaging(ctx context.Context, repository Repository, maxAge time.Duration, keep func(sessionID uuid.UUID) bool) error {
 	repositoryFS, err := sm.files.OpenContext(ctx, repository)
 	if err != nil {
 		return err
@@ -335,7 +334,7 @@ func removeEmptySession(repositoryFS *RepositoryFS, staged layout.Path) {
 
 var errStagingQuarantined = errors.New("staging file is quarantined")
 
-func validateStagingHandle(repository repo.Repository, stagingFile *StagingFile) (layout.Path, error) {
+func validateStagingHandle(repository Repository, stagingFile *StagingFile) (layout.Path, error) {
 	if stagingFile == nil {
 		return layout.Path{}, errors.New("staging file is nil")
 	}

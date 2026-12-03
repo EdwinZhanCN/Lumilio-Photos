@@ -87,7 +87,7 @@ func newFixture(t *testing.T) *fixture {
 	return f
 }
 
-func (f *fixture) addRepository(name string) repo.Repository {
+func (f *fixture) addRepository(name string) storage.Repository {
 	f.t.Helper()
 	path := filepath.Join(f.root, name)
 	if err := os.Mkdir(path, 0o755); err != nil {
@@ -104,7 +104,7 @@ func (f *fixture) addRepository(name string) repo.Repository {
 		f.t.Fatal(err)
 	}
 	now := dbtypes.NewTimestamp(time.Now().UTC())
-	repository, err := f.database.Queries.CreateRepository(f.ctx, repo.CreateRepositoryParams{
+	created, err := f.database.Queries.CreateRepository(f.ctx, repo.CreateRepositoryParams{
 		RepoID: id, Name: name, Path: path, Config: *repositoryConfig, Role: storagestate.RepoRoleRegular,
 		Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle,
 		DefaultOwnerID: &f.owner, CreatedAt: now, UpdatedAt: now, StorageLocationID: f.location,
@@ -113,15 +113,19 @@ func (f *fixture) addRepository(name string) repo.Repository {
 	if err != nil {
 		f.t.Fatal(err)
 	}
+	repository, err := storage.ReadRepository(f.ctx, f.database.Queries, created.RepoID)
+	if err != nil {
+		f.t.Fatal(err)
+	}
 	return repository
 }
 
-func (f *fixture) path(repository repo.Repository, relative string) string {
+func (f *fixture) path(repository storage.Repository, relative string) string {
 	return filepath.Join(repository.Path, filepath.FromSlash(relative))
 }
 
 // write creates a media file with a settled mtime.
-func (f *fixture) write(repository repo.Repository, relative, contents string) {
+func (f *fixture) write(repository storage.Repository, relative, contents string) {
 	f.t.Helper()
 	target := f.path(repository, relative)
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
@@ -137,7 +141,7 @@ func (f *fixture) write(repository repo.Repository, relative, contents string) {
 }
 
 // index scans and hashes a repository until its files are bound to Assets.
-func (f *fixture) index(repository repo.Repository) {
+func (f *fixture) index(repository storage.Repository) {
 	f.t.Helper()
 	requested, _, err := f.scanner.Request(f.ctx, repository.RepoID, scan.TriggerManual, "", "test", time.Time{})
 	if err != nil {
@@ -171,7 +175,7 @@ func (f *fixture) index(repository repo.Repository) {
 }
 
 // assetAt is the Asset bound to the live entry at a path.
-func (f *fixture) assetAt(repository repo.Repository, relative string) uuid.UUID {
+func (f *fixture) assetAt(repository storage.Repository, relative string) uuid.UUID {
 	f.t.Helper()
 	var id uuid.UUID
 	if err := f.database.ReaderSQL.QueryRowContext(f.ctx, `
@@ -192,13 +196,13 @@ func (f *fixture) lifecycleState(assetID uuid.UUID) string {
 	return state
 }
 
-func (f *fixture) exists(repository repo.Repository, relative string) bool {
+func (f *fixture) exists(repository storage.Repository, relative string) bool {
 	_, err := os.Lstat(f.path(repository, relative))
 	return err == nil
 }
 
 // entryStates maps each file path of a repository to its entry states.
-func (f *fixture) entryStates(repository repo.Repository) map[string][]string {
+func (f *fixture) entryStates(repository storage.Repository) map[string][]string {
 	f.t.Helper()
 	rows, err := f.database.ReaderSQL.QueryContext(f.ctx, `
 		SELECT path, state FROM repository_entries

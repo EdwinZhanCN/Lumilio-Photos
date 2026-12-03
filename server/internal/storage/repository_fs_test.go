@@ -287,7 +287,7 @@ func TestRepositoryFSRefreshesCatalogPathAfterLifecycleMutation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stale, err = catalog.Queries.CreateRepository(ctx, repo.CreateRepositoryParams{
+	created, err := catalog.Queries.CreateRepository(ctx, repo.CreateRepositoryParams{
 		RepoID: stale.RepoID, Name: "relocated", Path: stale.Path, Config: stale.Config,
 		Role: storagestate.RepoRoleRegular, Reachability: storagestate.RepositoryReachabilityActive,
 		Activity: storagestate.RepositoryActivityIdle, CreatedAt: now, UpdatedAt: now, StorageLocationID: storageLocationID,
@@ -296,6 +296,7 @@ func TestRepositoryFSRefreshesCatalogPathAfterLifecycleMutation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	stale = toRepository(created)
 	newPath := t.TempDir()
 	if err := stale.Config.SaveConfigToFile(newPath); err != nil {
 		t.Fatal(err)
@@ -360,7 +361,7 @@ func TestRepositoryFSImmutablePrivateWriteNeverReplacesExistingContent(t *testin
 	}
 }
 
-func createRepositoryFSTestRoot(t *testing.T) repo.Repository {
+func createRepositoryFSTestRoot(t *testing.T) Repository {
 	t.Helper()
 	repositoryID := uuid.New()
 	repositoryPath := t.TempDir()
@@ -369,7 +370,7 @@ func createRepositoryFSTestRoot(t *testing.T) repo.Repository {
 	if err := config.SaveConfigToFile(repositoryPath); err != nil {
 		t.Fatal(err)
 	}
-	return repo.Repository{
+	return Repository{
 		RepoID:       repositoryID,
 		Path:         repositoryPath,
 		Reachability: storagestate.RepositoryReachabilityActive,
@@ -378,7 +379,7 @@ func createRepositoryFSTestRoot(t *testing.T) repo.Repository {
 	}
 }
 
-func openRepositoryFSTestFS(t *testing.T, repository repo.Repository) *RepositoryFS {
+func openRepositoryFSTestFS(t *testing.T, repository Repository) *RepositoryFS {
 	t.Helper()
 	repositoryFS, err := NewRepositoryFSFactory(nil, nil).OpenContext(context.Background(), repository)
 	if err != nil {

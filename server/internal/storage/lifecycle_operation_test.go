@@ -604,7 +604,7 @@ func TestRemoveRepositoryPreservesAssetsWithLocationsElsewhere(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	create := func(name, directory string) repo.Repository {
+	create := func(name, directory string) Repository {
 		t.Helper()
 		result, createErr := manager.CreateRepository(ctx, CreateRepositorySpec{
 			RequestID: "create-" + directory, Actor: "test", Name: name,

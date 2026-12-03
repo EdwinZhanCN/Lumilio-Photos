@@ -96,8 +96,9 @@ func (e *RepositoryConflictError) Error() string {
 // through RepositoryFS. The catalog path update and observation fence commit
 // together under a journaled operation, so a retry with the same request ID
 // replays the result and startup recovery settles an interrupted one.
-func (rm *DefaultRepositoryManager) ReconnectRepository(ctx context.Context, id string, newPath string, requests ...LifecycleRequest) (*repo.Repository, error) {
-	return rm.reconnectRepository(ctx, id, newPath, nil, requests...)
+func (rm *DefaultRepositoryManager) ReconnectRepository(ctx context.Context, id string, newPath string, requests ...LifecycleRequest) (*Repository, error) {
+	row, err := rm.reconnectRepository(ctx, id, newPath, nil, requests...)
+	return toRepositoryRef(row), err
 }
 
 type reconnectRepositoryOperationPayload struct {
@@ -147,7 +148,7 @@ func (rm *DefaultRepositoryManager) replayCompletedReconnect(ctx context.Context
 	if err := lifecycleReplayError(operation); err != nil {
 		return nil, false, err
 	}
-	current, err := rm.GetRepository(repositoryID)
+	current, err := rm.getRepository(repositoryID)
 	if err != nil {
 		return nil, false, err
 	}
@@ -173,13 +174,13 @@ func (rm *DefaultRepositoryManager) reconnectRepository(ctx context.Context, id 
 		return replayed, nil
 	}
 
-	current, err := rm.GetRepository(id)
+	current, err := rm.getRepository(id)
 	if err != nil {
 		return nil, err
 	}
 	// The role-aware policy on the projected row, before the destination is
 	// even looked at; the decision that counts is re-derived under the mutex.
-	if err := rm.admitReconnect(ctx, *current); err != nil {
+	if err := rm.admitReconnect(ctx, toRepository(*current)); err != nil {
 		return nil, err
 	}
 	if current.Path == cleanPath {
@@ -229,14 +230,14 @@ func (rm *DefaultRepositoryManager) reconnectRepository(ctx context.Context, id 
 		return nil, err
 	}
 	defer releaseMutation()
-	current, err = rm.GetRepository(id)
+	current, err = rm.getRepository(id)
 	if err != nil {
 		return nil, err
 	}
 	// Under the mutex the marker at the registered path decides again: an
 	// original that came back online is refused, an unreadable one admits
 	// nothing, and only a positively unavailable one is reconnected.
-	if err := rm.admitReconnect(ctx, *current); err != nil {
+	if err := rm.admitReconnect(ctx, toRepository(*current)); err != nil {
 		return nil, err
 	}
 	if current.Activity != storagestate.RepositoryActivityIdle {
@@ -247,7 +248,7 @@ func (rm *DefaultRepositoryManager) reconnectRepository(ctx context.Context, id 
 		}); err != nil {
 			return nil, fmt.Errorf("clear stale repository activity before reconnect: %w", err)
 		}
-		current, err = rm.GetRepository(id)
+		current, err = rm.getRepository(id)
 		if err != nil {
 			return nil, err
 		}
@@ -320,7 +321,7 @@ func (rm *DefaultRepositoryManager) reconnectRepository(ctx context.Context, id 
 		if err := lifecycleReplayError(operation); err != nil {
 			return nil, err
 		}
-		return rm.GetRepository(id)
+		return rm.getRepository(id)
 	}
 	failPrepared := func(cause error) (*repo.Repository, error) {
 		_ = rm.failLifecycleOperation(ctx, operation.OperationID, true, cause, nil)
@@ -454,7 +455,7 @@ func (rm *DefaultRepositoryManager) reconnectRepository(ctx context.Context, id 
 // ErrRepositoryOriginalOnline, an unreadable one withholds the action with
 // original_inaccessible (denial is never absence), and any other withheld
 // verdict is the typed refusal with its blockers.
-func (rm *DefaultRepositoryManager) admitReconnect(ctx context.Context, current repo.Repository) error {
+func (rm *DefaultRepositoryManager) admitReconnect(ctx context.Context, current Repository) error {
 	facts, err := rm.repositoryActionFacts(ctx, current)
 	if err != nil {
 		return err
@@ -488,7 +489,7 @@ func (rm *DefaultRepositoryManager) admitReconnect(ctx context.Context, current 
 // independent repository by minting a fresh UUID into its .lumiliorepo. This is
 // the `git clone` answer to a same-ID conflict, and it turns a dead-end error
 // into an action the user can take.
-func (rm *DefaultRepositoryManager) RegisterRepositoryCopy(ctx context.Context, path string, defaultOwnerID *int32, role storagestate.RepoRole, requests ...LifecycleRequest) (*repo.Repository, error) {
+func (rm *DefaultRepositoryManager) RegisterRepositoryCopy(ctx context.Context, path string, defaultOwnerID *int32, role storagestate.RepoRole, requests ...LifecycleRequest) (*Repository, error) {
 	if normalizeRepoRole(role) == storagestate.RepoRolePrimary {
 		return nil, fmt.Errorf("%w: primary repository cannot be registered as a copy", ErrPathNotAllowed)
 	}
@@ -647,7 +648,7 @@ func (rm *DefaultRepositoryManager) RegisterRepositoryCopy(ctx context.Context, 
 		zap.String("recovery_receipt_id", plan.ReceiptID()),
 	)
 
-	return dbRepo, nil
+	return toRepositoryRef(dbRepo), nil
 }
 
 // refreshRepositoryConfigCache writes the on-disk config into the database's

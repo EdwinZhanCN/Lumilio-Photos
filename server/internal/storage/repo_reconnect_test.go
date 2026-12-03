@@ -52,7 +52,7 @@ func (o *denyingObserver) Stat(p string) (fs.FileInfo, error) {
 }
 
 // externalLocation registers a plain external Storage Location under base.
-func externalLocation(t *testing.T, manager *DefaultRepositoryManager, base, name string) *repo.StorageLocation {
+func externalLocation(t *testing.T, manager *DefaultRepositoryManager, base, name string) *StorageLocation {
 	t.Helper()
 	path := filepath.Join(base, name)
 	if err := os.MkdirAll(path, 0o755); err != nil {
@@ -66,7 +66,7 @@ func externalLocation(t *testing.T, manager *DefaultRepositoryManager, base, nam
 }
 
 // regularUnder creates an acknowledged regular Repository under a Location.
-func regularUnder(t *testing.T, manager *DefaultRepositoryManager, storageLocation *repo.StorageLocation, directory string) repo.Repository {
+func regularUnder(t *testing.T, manager *DefaultRepositoryManager, storageLocation *StorageLocation, directory string) Repository {
 	t.Helper()
 	created, err := createAcknowledgedForTest(t, manager, CreateRepositorySpec{
 		RequestID: "reconnect-" + directory + "-" + uuid.NewString(), Actor: "test", Name: directory,
@@ -81,7 +81,7 @@ func regularUnder(t *testing.T, manager *DefaultRepositoryManager, storageLocati
 // moveTree moves a Repository tree to another Location the way an operator
 // does with the Server stopped or the disk unplugged: the bytes move, the
 // catalog does not know.
-func moveTree(t *testing.T, repository repo.Repository, storageLocation *repo.StorageLocation) string {
+func moveTree(t *testing.T, repository Repository, storageLocation *StorageLocation) string {
 	t.Helper()
 	newPath := filepath.Join(storageLocation.Path, filepath.Base(repository.Path))
 	if err := os.Rename(repository.Path, newPath); err != nil {

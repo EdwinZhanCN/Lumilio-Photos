@@ -21,6 +21,7 @@ import (
 	filevalidator "server/internal/media/file"
 	"server/internal/media/hash"
 	"server/internal/storage"
+	"server/internal/storage/admission"
 	"server/internal/storage/storagestate"
 	"server/internal/work/pipeline"
 
@@ -42,7 +43,7 @@ var ErrInvalidUpload = errors.New("invalid upload")
 // RepositoryError is a target Repository an upload cannot use: an invalid
 // or unknown ID ([ErrInvalidRepositoryID], [ErrRepositoryNotFound]), no
 // primary Repository ([ErrNoRepository]), or a Repository whose upload
-// admission refuses the write ([storage.CheckUploadAdmission]).
+// admission refuses the write ([admission.CheckUpload]).
 type RepositoryError struct {
 	Err error
 }
@@ -123,28 +124,28 @@ func (s *Service) ChunkConfig() memory.ChunkConfig {
 // ResolveRepository resolves an explicit Repository UUID, or the primary
 // Repository when repositoryID is empty, and checks it admits uploads. Every
 // failure is a [*RepositoryError].
-func (s *Service) ResolveRepository(ctx context.Context, repositoryID string) (repo.Repository, error) {
+func (s *Service) ResolveRepository(ctx context.Context, repositoryID string) (storage.Repository, error) {
 	if strings.TrimSpace(repositoryID) == "" {
-		repository, err := s.queries.GetPrimaryRepository(ctx)
+		repository, err := storage.ReadPrimaryRepository(ctx, s.queries)
 		if err != nil {
-			return repo.Repository{}, &RepositoryError{Err: ErrNoRepository}
+			return storage.Repository{}, &RepositoryError{Err: ErrNoRepository}
 		}
-		if err := storage.CheckUploadAdmission(repository, storage.WriteFacts{}); err != nil {
-			return repo.Repository{}, &RepositoryError{Err: err}
+		if err := admission.CheckUpload(repository, admission.WriteFacts{}); err != nil {
+			return storage.Repository{}, &RepositoryError{Err: err}
 		}
 		return repository, nil
 	}
 
 	repoUUID, err := uuid.Parse(repositoryID)
 	if err != nil {
-		return repo.Repository{}, &RepositoryError{Err: ErrInvalidRepositoryID}
+		return storage.Repository{}, &RepositoryError{Err: ErrInvalidRepositoryID}
 	}
-	repository, err := s.queries.GetRepository(ctx, repoUUID)
+	repository, err := storage.ReadRepository(ctx, s.queries, repoUUID)
 	if err != nil {
-		return repo.Repository{}, &RepositoryError{Err: ErrRepositoryNotFound}
+		return storage.Repository{}, &RepositoryError{Err: ErrRepositoryNotFound}
 	}
-	if err := storage.CheckUploadAdmission(repository, storage.WriteFacts{}); err != nil {
-		return repo.Repository{}, &RepositoryError{Err: err}
+	if err := admission.CheckUpload(repository, admission.WriteFacts{}); err != nil {
+		return storage.Repository{}, &RepositoryError{Err: err}
 	}
 	return repository, nil
 }
@@ -153,9 +154,9 @@ func (s *Service) ResolveRepository(ctx context.Context, repositoryID string) (r
 // of the upload admission is a [*RepositoryError]; a capacity failure
 // ([storage.ErrRepositoryReadOnly], [storage.ErrInsufficientSpace], or an
 // unreadable volume) is returned as is.
-func (s *Service) CheckWriteCapacity(ctx context.Context, repository repo.Repository, size uint64) error {
+func (s *Service) CheckWriteCapacity(ctx context.Context, repository storage.Repository, size uint64) error {
 	decision, err := s.repositories.CheckRepositoryWriteCapacity(ctx, repository.RepoID.String(), size)
-	if admErr := storage.CheckUploadAdmission(repository, storage.WriteFactsFromCapacity(decision)); admErr != nil {
+	if admErr := admission.CheckUpload(repository, admission.WriteFactsFromCapacity(decision)); admErr != nil {
 		return &RepositoryError{Err: admErr}
 	}
 	return err
@@ -169,7 +170,7 @@ type Staged struct {
 
 // Stage copies src into a new staging file of repository and hashes the
 // staged bytes. A file that fails after it was created is quarantined.
-func (s *Service) Stage(ctx context.Context, repository repo.Repository, filename string, src io.Reader) (Staged, error) {
+func (s *Service) Stage(ctx context.Context, repository storage.Repository, filename string, src io.Reader) (Staged, error) {
 	stagingFile, stagingWriter, err := s.staging.CreateStagingFile(ctx, repository, filename)
 	if err != nil {
 		log.Printf("Failed to create staging file: %v", err)
@@ -204,7 +205,7 @@ func (s *Service) Stage(ctx context.Context, repository repo.Repository, filenam
 
 // Quarantine moves a staged file to the Repository's failed staging area,
 // also after the client went away.
-func (s *Service) Quarantine(ctx context.Context, repository repo.Repository, stagingFile *storage.StagingFile, reason string) {
+func (s *Service) Quarantine(ctx context.Context, repository storage.Repository, stagingFile *storage.StagingFile, reason string) {
 	if stagingFile == nil || strings.TrimSpace(stagingFile.PrivatePath) == "" {
 		return
 	}
@@ -221,7 +222,7 @@ func (s *Service) Quarantine(ctx context.Context, repository repo.Repository, st
 // the unclaimed file.
 func (s *Service) EnqueueStagingCommit(
 	ctx context.Context,
-	repository repo.Repository,
+	repository storage.Repository,
 	ownerID int32,
 	stagingFile *storage.StagingFile,
 	originalFilename string,
@@ -414,7 +415,7 @@ func (s *Service) OperationStatuses(ctx context.Context, ids []uuid.UUID, ownerI
 
 // CreateSession creates or resumes the durable chunked-upload session
 // sessionID of userID in repository.
-func (s *Service) CreateSession(ctx context.Context, repository repo.Repository, userID, sessionID, filename string, totalSize int64, totalChunks int, contentType, fingerprint string) *UploadSession {
+func (s *Service) CreateSession(ctx context.Context, repository storage.Repository, userID, sessionID, filename string, totalSize int64, totalChunks int, contentType, fingerprint string) *UploadSession {
 	session := s.sessions.CreateSession(ctx, sessionID, filepath.Base(filename), totalSize, totalChunks, contentType, repository.RepoID.String(), userID)
 	if fingerprint != "" {
 		s.sessions.SetSessionFingerprint(ctx, session.SessionID, fingerprint)
@@ -461,7 +462,7 @@ type BatchRequest struct {
 // failed [BatchResult], not an error.
 func (s *Service) Batch(ctx context.Context, request BatchRequest) ([]BatchResult, error) {
 	repositoryID := request.RepositoryID
-	var repository repo.Repository
+	var repository storage.Repository
 	repositoryResolved := false
 
 	type sessionState struct {
@@ -637,7 +638,7 @@ func failedResult(sessionID, filename string, retryable bool) BatchResult {
 // completeUpload finishes a complete upload (a single file or merged
 // chunks): it hashes the staged bytes, validates the media type, and
 // records the staging commit with its ingest receipt.
-func (s *Service) completeUpload(ctx context.Context, filename string, session *UploadSession, repository repo.Repository, stagingFile *storage.StagingFile) (*BatchResult, error) {
+func (s *Service) completeUpload(ctx context.Context, filename string, session *UploadSession, repository storage.Repository, stagingFile *storage.StagingFile) (*BatchResult, error) {
 	if stagingFile == nil {
 		return nil, errors.New("completed upload has no staging file")
 	}

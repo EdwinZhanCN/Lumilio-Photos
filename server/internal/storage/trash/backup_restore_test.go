@@ -1,11 +1,10 @@
 package trash
 
 import (
+	"server/internal/storage"
 	"testing"
 
 	"github.com/google/uuid"
-
-	"server/internal/catalog/repo"
 )
 
 // forgetDelete returns the catalog to what a backup taken before the Delete
@@ -22,7 +21,7 @@ func (f *fixture) forgetDelete(assetID uuid.UUID) {
 	}
 }
 
-func (f *fixture) rebuild(repository repo.Repository, wantAdopted int) {
+func (f *fixture) rebuild(repository storage.Repository, wantAdopted int) {
 	f.t.Helper()
 	adopted, err := f.trash.Rebuild(f.ctx, repository.RepoID)
 	if err != nil || adopted != wantAdopted {
@@ -37,13 +36,13 @@ func (f *fixture) rebuild(repository repo.Repository, wantAdopted int) {
 func TestARestoredBackupTakenBeforeADeleteListsTheFileInTheTrash(t *testing.T) {
 	orders := []struct {
 		name string
-		run  func(f *fixture, repository repo.Repository)
+		run  func(f *fixture, repository storage.Repository)
 	}{
-		{"rebuild then scan", func(f *fixture, repository repo.Repository) {
+		{"rebuild then scan", func(f *fixture, repository storage.Repository) {
 			f.rebuild(repository, 1)
 			f.index(repository)
 		}},
-		{"scan then rebuild", func(f *fixture, repository repo.Repository) {
+		{"scan then rebuild", func(f *fixture, repository storage.Repository) {
 			f.index(repository)
 			if state := f.lifecycleState(f.assetAtAnyState(repository, "trips/a.jpg")); state != "missing" {
 				t.Fatalf("lifecycle state after the scan alone = %s, want missing", state)
@@ -95,7 +94,7 @@ func TestARestoredBackupTakenBeforeADeleteListsTheFileInTheTrash(t *testing.T) {
 }
 
 // assetAtAnyState is the Asset bound to the file at a path, in any state.
-func (f *fixture) assetAtAnyState(repository repo.Repository, relative string) uuid.UUID {
+func (f *fixture) assetAtAnyState(repository storage.Repository, relative string) uuid.UUID {
 	f.t.Helper()
 	var id uuid.UUID
 	if err := f.database.ReaderSQL.QueryRowContext(f.ctx, `

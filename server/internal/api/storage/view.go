@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"server/internal/api/httpx"
-	"server/internal/catalog/repo"
 	"server/internal/storage"
+	"server/internal/storage/admission"
 	"server/internal/storage/hostfs"
 	"server/internal/storage/storagestate"
 
@@ -46,8 +46,8 @@ func registerView(api huma.API, deps Deps) {
 				ID:     repository.RepoID.String(),
 				Name:   repository.Name,
 				Role:   targetRole(repository.Role),
-				Read:   admissionDecisionDTO(storage.OpenOriginalAdmission(*repository)),
-				Upload: admissionDecisionDTO(storage.UploadAdmission(*repository, storage.WriteFacts{})),
+				Read:   admissionDecisionDTO(admission.OpenOriginal(*repository)),
+				Upload: admissionDecisionDTO(admission.Upload(*repository, admission.WriteFacts{})),
 			})
 		}
 		return &targetsOutput{Body: StorageTargetsResponseDTO{Targets: targets}}, nil
@@ -137,7 +137,7 @@ func storageView(ctx context.Context, deps Deps) (StorageViewResponseDTO, error)
 
 // repositoryView is one Repository's row of the storage view: its policy,
 // catalog counts, pending recovery items, and latest verification.
-func repositoryView(ctx context.Context, deps Deps, repository repo.Repository) (StorageRepositoryViewDTO, error) {
+func repositoryView(ctx context.Context, deps Deps, repository storage.Repository) (StorageRepositoryViewDTO, error) {
 	view := StorageRepositoryViewDTO{
 		ID:                repository.RepoID.String(),
 		Name:              repository.Name,
@@ -192,7 +192,7 @@ func repositoryView(ctx context.Context, deps Deps, repository repo.Repository) 
 	return view, nil
 }
 
-func admissionDecisionDTO(decision storage.AdmissionDecision) AdmissionDecisionDTO {
+func admissionDecisionDTO(decision admission.Decision) AdmissionDecisionDTO {
 	reasons := decision.Reasons
 	if reasons == nil {
 		reasons = []string{}
@@ -212,7 +212,7 @@ func targetRole(role storagestate.RepoRole) string {
 // capacityGroups samples every Repository path once and returns the
 // capacity pools, each Repository's pool id, and the sampled per-Repository
 // storage facts the admin read model needs to name the backing storage.
-func capacityGroups(repositories []*repo.Repository) ([]StorageCapacityGroupDTO, map[int]string, map[int]hostfs.PathInfo) {
+func capacityGroups(repositories []*storage.Repository) ([]StorageCapacityGroupDTO, map[int]string, map[int]hostfs.PathInfo) {
 	infos := make([]hostfs.PathInfo, len(repositories))
 	repoStorage := make(map[int]hostfs.PathInfo, len(repositories))
 	for index, repository := range repositories {

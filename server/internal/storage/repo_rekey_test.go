@@ -38,7 +38,7 @@ func pretendVolume(manager *DefaultRepositoryManager, prefix string, rule pathse
 
 // requireCaseSensitiveSource skips a test whose fixture needs two files that
 // differ only by case on the host's temporary filesystem.
-func requireCaseSensitiveSource(t *testing.T, repository repo.Repository) {
+func requireCaseSensitiveSource(t *testing.T, repository Repository) {
 	t.Helper()
 	if repository.PathCase != pathsemantics.CaseSensitive {
 		t.Skipf("the host temporary filesystem is case-insensitive (%s); the filesystem-image jobs cover this fixture", RepositoryVolumeRule(repository))
@@ -49,7 +49,7 @@ func requireCaseSensitiveSource(t *testing.T, repository repo.Repository) {
 // own rule, directories as present and files as pending_hash, the way a walk
 // records a tree before hashing. Each file also exists on disk, so the
 // reconnect moves real bytes.
-func indexEntries(t *testing.T, manager *DefaultRepositoryManager, repository repo.Repository, paths ...string) map[string]repo.RepositoryEntry {
+func indexEntries(t *testing.T, manager *DefaultRepositoryManager, repository Repository, paths ...string) map[string]repo.RepositoryEntry {
 	t.Helper()
 	ctx := context.Background()
 	rule := RepositoryVolumeRule(repository)
@@ -408,7 +408,7 @@ func TestStorageLocationReconnectRekeysEveryChildOnTheNewVolume(t *testing.T) {
 	if !errors.As(err, &collision) || collision.RepositoryID != beta.RepoID.String() {
 		t.Fatalf("Location reconnect with a colliding child = %v, want beta's PathKeyCollisionError", err)
 	}
-	for _, repository := range []repo.Repository{alpha, beta} {
+	for _, repository := range []Repository{alpha, beta} {
 		row, err := manager.GetRepository(repository.RepoID.String())
 		if err != nil || row.Path != repository.Path || row.Reachability != storagestate.RepositoryReachabilityActive {
 			t.Fatalf("refused Location reconnect changed %s: %#v err=%v", repository.Name, row, err)
@@ -431,7 +431,7 @@ func TestStorageLocationReconnectRekeysEveryChildOnTheNewVolume(t *testing.T) {
 		t.Fatalf("Location reconnect = %#v err=%v", reconnected, err)
 	}
 	for _, item := range []struct {
-		repository repo.Repository
+		repository Repository
 		before     map[string]repo.RepositoryEntry
 	}{{alpha, alphaBefore}, {beta, betaBefore}} {
 		row, err := manager.GetRepository(item.repository.RepoID.String())
