@@ -144,7 +144,12 @@ func parseGoPackage(root string, module GoModule, dir string) (*goPackage, error
 		fileRel := rel + "/" + name
 		pkg.files[fileRel] = file
 		pkg.sources[fileRel] = source
-		pkg.lines += bytes.Count(source, []byte("\n"))
+		// Generated files (sqlc, stringer) are parsed for facts but not
+		// counted: nobody reads or reviews them, so they are no measure of
+		// whether a package is small enough to read whole.
+		if !ast.IsGenerated(file) {
+			pkg.lines += bytes.Count(source, []byte("\n"))
+		}
 		if pkg.name == "" {
 			pkg.name = file.Name.Name
 		}

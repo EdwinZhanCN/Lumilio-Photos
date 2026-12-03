@@ -54,7 +54,8 @@ fixture in `server/tools/atlas`; see the Rules section of the Atlas README.
   commits; an `allow` entry is only for a pure helper or a COUNT bounded by
   a key, with a comment saying which.
 - A `package-size` finding means the package grew past its ceiling, which
-  is its size when the rule landed. Move code out or split the package;
+  is its size when the rule landed. Generated files are not counted, so a
+  new sqlc query never trips it. Move code out or split the package;
   never raise a ceiling.
 - A `catalog-sql-sites` finding means a package gained hand-written SQL.
   Write a sqlc query, or keep the dynamic SQL in the package that owns the

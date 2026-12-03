@@ -105,11 +105,11 @@
       "go:runtimeconfig.TransactionController.Save": "4ecf9441662f6d92"
     },
     "library-search": {
-      "go:assets.Service": "2ac9604c130b6778",
+      "go:assets.Service": "40ffd8d994199fd5",
       "go:assets.Service.SearchBrowseItems": "191c2596bd033455",
       "go:assets.assetService.browseItemsForMediaRefs": "5d1fdbc893335a72",
       "go:assets.assetService.resolveSemanticQueryEmbedding": "71efd43c2a02ac26",
-      "go:handler.AssetHandler.SearchAssets": "aab5bddf96a90b41",
+      "go:handler.AssetHandler.SearchAssets": "7563f73b515843ea",
       "go:repo.Queries": "b5241d595e0f537e",
       "go:repo.Queries.GetMediaItemRefsUnified": "76745874ebf9ece1",
       "go:search.BleveOCRRetriever": "7c57c92ca399e989",
@@ -158,7 +158,7 @@
       "ts:useLoginFlow": "237aa3a36d631275"
     },
     "system-context": {
-      "go:api.NewRouter": "dc5192b593fd0234",
+      "go:api.NewRouter": "37820c882a6249fa",
       "go:api.RegisterSPA": "acbd734046d4f776",
       "go:bleveocr.Index": "86f49a74107230c4",
       "go:bleveocr.Writer": "f69667b775cd3fdb",
@@ -201,7 +201,7 @@
       "go:queue.Scheduler.ScheduleOnce": "bc9575d57e2e4f6d",
       "go:scan.Scanner": "bf3828fdb03e6c19",
       "go:scan.Scanner.BindKnownContent": "ea199d4ca46b485f",
-      "go:server/app.pipelineRuntime.ingest": "745e062a84c34021",
+      "go:server/app.pipelineRuntime.ingest": "ebf00f020cab8964",
       "go:server/internal/storage.StagingManager": "cffdad737285cbbe",
       "go:server/internal/storage.StagingManager.CreateSessionFile": "816da958cc1b53d9",
       "go:sourcing.SourceMaterializer": "243ce2a1c34f50e2",
@@ -279,8 +279,7 @@
       "server/internal/work/processing": 13
     },
     "package-size": {
-      "server/internal/api/handler": 17948,
-      "server/internal/catalog/repo": 30677,
+      "server/internal/api/handler": 17768,
       "server/internal/storage": 14228
     }
   }
