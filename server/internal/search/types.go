@@ -5,8 +5,6 @@ import (
 	"errors"
 	"time"
 
-	"server/internal/catalog/repo"
-
 	"github.com/google/uuid"
 )
 
@@ -58,7 +56,10 @@ type Request struct {
 }
 
 type Response struct {
-	Assets            []repo.Asset
+	// AssetIDs is the requested page of fused Asset IDs in rank order. The
+	// caller loads the Assets; an ID whose Asset has left the requested
+	// lifecycle state since retrieval is dropped there.
+	AssetIDs          []uuid.UUID
 	TotalCandidates   int
 	CandidatePoolSize int
 	Sources           []SourceMeta
@@ -109,7 +110,16 @@ type QueryEmbedding struct {
 }
 
 type EmbedQueryFunc func(ctx context.Context, query string) (QueryEmbedding, error)
-type ResolveEmbeddingSpaceFunc func(ctx context.Context, model string, dimensions int) (repo.EmbeddingSpace, error)
+type ResolveEmbeddingSpaceFunc func(ctx context.Context, model string, dimensions int) (EmbeddingSpace, error)
+
+// EmbeddingSpace is the catalog vector space a query embedding is searched
+// in: its ID scopes the Vec1 rows, and ModelID and Dimensions describe the
+// vectors stored there.
+type EmbeddingSpace struct {
+	ID         int64
+	ModelID    string
+	Dimensions int64
+}
 
 // LifecycleActive is the lifecycle state that browse and search show by
 // default; "missing" and "trashed" Assets are listed only when asked for.

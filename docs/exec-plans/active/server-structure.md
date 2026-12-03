@@ -1,7 +1,7 @@
 # Server structure: capability packages and Atlas as the only architecture gate
 
 Status: active, created 2026-10-19; B1 done 2026-11-14 (#275), B2 done 2026-11-14 (#276); Phase B resumed after
-the storage plans: B3 done 2026-11-29 (#298), B4 done 2026-11-30 (#300), B5 done 2026-11-30 (#301), B6 done 2026-11-30 (#302), B7 done 2026-11-30 (#303), B8 done 2026-11-30 (#305; `internal/service` deleted); section-B8 full run done 2026-12-01 (#309, on OrbStack); B9 done 2026-12-01 (#310; schema names without package prefix, `tools/openapi`); B10 done 2026-12-03 (#312; `api/httpx`, Huma pilot of 15 operations); B11a done 2026-12-03 (#314; `api/auth`, 28 operations); B11b done 2026-12-03 (#315; `api/music`, `api/sharing`, 40 operations, `httpx.Stream`, `api/assetfiles`); B11c done 2026-12-03 (#316; `api/people`, `api/stacks`, `api/duplicates`, `api/search`, 28 operations, `api/assetquery`); B11d done 2026-12-03 (#318; `api/assets` JSON, 42 operations, `assets/albums`, `assets/stats`); B11e done 2026-12-03 (#319; `api/assetbrowse`, `api/assetmedia`, `api/uploads`, 31 operations, `ingest/upload.Service`, `httpx.RequestBody`, `httpx.EventStream`); B11f done 2026-12-03 (#320; `api/storage`, backups in `api/system`, 38 operations, `httpx.JSONStream`, `recovery.Service.Counts`); B11g done (#322; `api/cloud`, `api/events`, `api/agent`, queue in `api/system`, 50 operations, `api/dto` and `api/handler` deleted, `httpx.EventStreamOptions`); B11h done (#323; swag deleted, Huma serves `/api/openapi.json` and `/api/docs`, Atlas `transport-sql`); B12 done (#324; host filesystem facts and all storage platform code → `storage/hostfs`); B13a done (#325; `dbtypes` split, Atlas rules `catalog-repo-leaves` and `capability-rows`); B13b done (#326; `sharing.ShareLink`); B13c done (#327); B13d done (#328; `assets.Asset`, `assets.Tag`, `assets.ThumbnailFile`, `stats.Reader`); next B13e (`search`). Owner decisions
+the storage plans: B3 done 2026-11-29 (#298), B4 done 2026-11-30 (#300), B5 done 2026-11-30 (#301), B6 done 2026-11-30 (#302), B7 done 2026-11-30 (#303), B8 done 2026-11-30 (#305; `internal/service` deleted); section-B8 full run done 2026-12-01 (#309, on OrbStack); B9 done 2026-12-01 (#310; schema names without package prefix, `tools/openapi`); B10 done 2026-12-03 (#312; `api/httpx`, Huma pilot of 15 operations); B11a done 2026-12-03 (#314; `api/auth`, 28 operations); B11b done 2026-12-03 (#315; `api/music`, `api/sharing`, 40 operations, `httpx.Stream`, `api/assetfiles`); B11c done 2026-12-03 (#316; `api/people`, `api/stacks`, `api/duplicates`, `api/search`, 28 operations, `api/assetquery`); B11d done 2026-12-03 (#318; `api/assets` JSON, 42 operations, `assets/albums`, `assets/stats`); B11e done 2026-12-03 (#319; `api/assetbrowse`, `api/assetmedia`, `api/uploads`, 31 operations, `ingest/upload.Service`, `httpx.RequestBody`, `httpx.EventStream`); B11f done 2026-12-03 (#320; `api/storage`, backups in `api/system`, 38 operations, `httpx.JSONStream`, `recovery.Service.Counts`); B11g done (#322; `api/cloud`, `api/events`, `api/agent`, queue in `api/system`, 50 operations, `api/dto` and `api/handler` deleted, `httpx.EventStreamOptions`); B11h done (#323; swag deleted, Huma serves `/api/openapi.json` and `/api/docs`, Atlas `transport-sql`); B12 done (#324; host filesystem facts and all storage platform code → `storage/hostfs`); B13a done (#325; `dbtypes` split, Atlas rules `catalog-repo-leaves` and `capability-rows`); B13b done (#326; `sharing.ShareLink`); B13c done (#327); B13d done (#328; `assets.Asset`, `assets.Tag`, `assets.ThumbnailFile`, `stats.Reader`); B13e done (#329; `search.EmbeddingSpace`, `search.Response.AssetIDs`); next B13f (`people`). Owner decisions
 (2026-10-19): the cleanest structure wins over a move-only refactor, so code,
 Go type names, and OpenAPI schema names may change; Atlas replaces
 `server/tools/architecturecheck`; Huma replaces swag, so the HTTP contract is
@@ -666,7 +666,7 @@ mappers and transport code change:
 | B13b (done, #326) | `sharing` | 10 → 0 |
 | B13c (done, #327) | `agent` | 21 → 0 |
 | B13d (done, #328) | `assets` | 28 → 0 |
-| B13e | `search` | 5 |
+| B13e (done, #329) | `search` | 5 → 0 |
 | B13f | `people` | 9 |
 | B13g | `species` | 6 |
 | B13h | `stacks` (moves `StackRelation` and `InitialMediaRelation` out of `catalog/repo`) | 1 |
@@ -687,6 +687,12 @@ duplicate mapper is gone.
 `assets.RepositoryWork` became a function type wired in `server/app`,
 because storage's `BeginRepositoryWork` still answers `*repo.Repository`
 until B13l.
+
+B13e: the aggregate search answers a ranked page of Asset IDs
+(`search.Response.AssetIDs`) and `assets` loads them with its own
+`hydrateAssetsInOrder`, so search's `HydrateAssets` is gone; `search`
+cannot import `assets` (`assets → search`). The resolved embedding space is
+`search.EmbeddingSpace`, mapped from the row inside `search/indexing`.
 
 B13j and B13k are small enough to share one PR if the owner prefers. B13m
 turns "nothing under `api/` and in `server/app` imports `catalog/repo`" into

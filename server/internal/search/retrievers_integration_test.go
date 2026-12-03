@@ -12,7 +12,6 @@ import (
 	"server/config"
 	"server/internal/catalog"
 	"server/internal/catalog/dbtypes"
-	"server/internal/catalog/repo"
 	"server/internal/foundation/testutil"
 
 	"github.com/google/uuid"
@@ -113,12 +112,11 @@ func TestEmbeddingRetrieverUsesVec1FiltersAndExactReranking(t *testing.T) {
 		func(context.Context, string) (QueryEmbedding, error) {
 			return QueryEmbedding{Model: "fixture", Vector: queryVector}, nil
 		},
-		func(context.Context, string, int) (repo.EmbeddingSpace, error) {
-			return repo.EmbeddingSpace{
-				ID:             1,
-				ModelID:        "fixture",
-				Dimensions:     768,
-				DistanceMetric: "l2",
+		func(context.Context, string, int) (EmbeddingSpace, error) {
+			return EmbeddingSpace{
+				ID:         1,
+				ModelID:    "fixture",
+				Dimensions: 768,
 			}, nil
 		},
 		1,

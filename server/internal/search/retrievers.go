@@ -9,7 +9,6 @@ import (
 
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
-	"server/internal/catalog/repo"
 	"server/internal/search/bleveocr"
 
 	"github.com/google/uuid"
@@ -164,7 +163,7 @@ func squareRootCandidateDistances(candidates []Candidate) {
 	}
 }
 
-func (r *EmbeddingRetriever) resolveQuerySpace(ctx context.Context, req Request) (QueryEmbedding, repo.EmbeddingSpace, error) {
+func (r *EmbeddingRetriever) resolveQuerySpace(ctx context.Context, req Request) (QueryEmbedding, EmbeddingSpace, error) {
 	var embedding QueryEmbedding
 	if req.QueryEmbedding != nil {
 		embedding = *req.QueryEmbedding
@@ -172,19 +171,19 @@ func (r *EmbeddingRetriever) resolveQuerySpace(ctx context.Context, req Request)
 		var err error
 		embedding, err = r.embed(ctx, req.Query)
 		if err != nil {
-			return QueryEmbedding{}, repo.EmbeddingSpace{}, err
+			return QueryEmbedding{}, EmbeddingSpace{}, err
 		}
 	}
 	if len(embedding.Vector) == 0 {
-		return QueryEmbedding{}, repo.EmbeddingSpace{}, fmt.Errorf("query embedding is empty")
+		return QueryEmbedding{}, EmbeddingSpace{}, fmt.Errorf("query embedding is empty")
 	}
 
 	space, err := r.resolveSpace(ctx, embedding.Model, len(embedding.Vector))
 	if err != nil {
-		return QueryEmbedding{}, repo.EmbeddingSpace{}, err
+		return QueryEmbedding{}, EmbeddingSpace{}, err
 	}
 	if space.ID <= 0 || space.Dimensions <= 0 {
-		return QueryEmbedding{}, repo.EmbeddingSpace{}, fmt.Errorf("invalid embedding search space")
+		return QueryEmbedding{}, EmbeddingSpace{}, fmt.Errorf("invalid embedding search space")
 	}
 	return embedding, space, nil
 }
@@ -417,51 +416,6 @@ func collectCandidates(rows *sql.Rows, source string) ([]Candidate, error) {
 		return nil, fmt.Errorf("iterate %s candidates: %w", source, err)
 	}
 	return candidates, nil
-}
-
-// HydrateAssets loads ranked Assets in rank order, keeping only those in
-// lifecycleState ("" means active), through the query-only reader's
-// queries.
-func HydrateAssets(ctx context.Context, queries *repo.Queries, rankedIDs []uuid.UUID, lifecycleState string) ([]repo.Asset, error) {
-	if len(rankedIDs) == 0 {
-		return []repo.Asset{}, nil
-	}
-	ids := make([]uuid.UUID, 0, len(rankedIDs))
-	for _, id := range rankedIDs {
-		if id == uuid.Nil {
-			continue
-		}
-		ids = append(ids, id)
-	}
-	if len(ids) == 0 {
-		return []repo.Asset{}, nil
-	}
-
-	var assets []repo.Asset
-	var err error
-	if lifecycleState == "" || lifecycleState == LifecycleActive {
-		assets, err = queries.GetAssetsByIDs(ctx, ids)
-	} else {
-		assets, err = queries.GetAssetsByIDsAny(ctx, ids)
-	}
-	if err != nil {
-		return nil, fmt.Errorf("decode ranked assets: %w", err)
-	}
-
-	byID := make(map[uuid.UUID]repo.Asset, len(assets))
-	for _, asset := range assets {
-		if lifecycleState == "" || asset.LifecycleState == lifecycleState {
-			byID[asset.AssetID] = asset
-		}
-	}
-
-	ordered := make([]repo.Asset, 0, len(rankedIDs))
-	for _, id := range rankedIDs {
-		if asset, ok := byID[id]; ok {
-			ordered = append(ordered, asset)
-		}
-	}
-	return ordered, nil
 }
 
 func ftsMatchQuery(raw string) string {

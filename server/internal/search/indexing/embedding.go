@@ -12,6 +12,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/catalog/vectorindex"
+	"server/internal/search"
 
 	"github.com/google/uuid"
 )
@@ -28,10 +29,9 @@ type EmbeddingService interface {
 	SaveEmbedding(ctx context.Context, assetID uuid.UUID, embeddingType EmbeddingType, model string, vector []float32, isPrimary bool) error
 	SaveVideoFrameEmbeddings(ctx context.Context, assetID uuid.UUID, model string, frames []VideoFrameEmbedding) error
 	SaveAestheticScore(ctx context.Context, assetID uuid.UUID, score float32, modelVersion string) error
-	GetEmbedding(ctx context.Context, assetID uuid.UUID, embeddingType EmbeddingType, model string) (repo.Embedding, error)
 	GetAssetEmbeddingInfo(ctx context.Context, assetID uuid.UUID) (map[EmbeddingType]EmbeddingInfo, error)
 	DeleteEmbedding(ctx context.Context, assetID uuid.UUID, embeddingType EmbeddingType, model string) error
-	ResolveDefaultSearchSpace(ctx context.Context, embeddingType EmbeddingType, model string, dimensions int) (repo.EmbeddingSpace, error)
+	ResolveDefaultSearchSpace(ctx context.Context, embeddingType EmbeddingType, model string, dimensions int) (search.EmbeddingSpace, error)
 	GetPrimaryEmbeddingVector(ctx context.Context, assetID uuid.UUID, embeddingType EmbeddingType) (PrimaryEmbedding, error)
 	GetSearchQueryEmbedding(ctx context.Context, assetID uuid.UUID) (PrimaryEmbedding, error)
 }
@@ -306,14 +306,14 @@ func (e *embeddingService) SaveAestheticScore(ctx context.Context, assetID uuid.
 	return nil
 }
 
-func (e *embeddingService) ResolveDefaultSearchSpace(ctx context.Context, embeddingType EmbeddingType, model string, dimensions int) (repo.EmbeddingSpace, error) {
+func (e *embeddingService) ResolveDefaultSearchSpace(ctx context.Context, embeddingType EmbeddingType, model string, dimensions int) (search.EmbeddingSpace, error) {
 	if dimensions <= 0 {
-		return repo.EmbeddingSpace{}, fmt.Errorf("invalid embedding dimensions: %d", dimensions)
+		return search.EmbeddingSpace{}, fmt.Errorf("invalid embedding dimensions: %d", dimensions)
 	}
 
 	tx, err := e.writer.BeginTx(ctx, catalogtx.OperationEmbeddingSearchSpaceResolve, nil)
 	if err != nil {
-		return repo.EmbeddingSpace{}, fmt.Errorf("begin embedding space transaction: %w", err)
+		return search.EmbeddingSpace{}, fmt.Errorf("begin embedding space transaction: %w", err)
 	}
 	defer tx.Rollback()
 
@@ -321,16 +321,16 @@ func (e *embeddingService) ResolveDefaultSearchSpace(ctx context.Context, embedd
 
 	space, err := e.upsertEmbeddingSpace(ctx, queries, embeddingType, model, dimensions)
 	if err != nil {
-		return repo.EmbeddingSpace{}, err
+		return search.EmbeddingSpace{}, err
 	}
 
 	defaultSpace, err := e.ensureDefaultSpace(ctx, queries, embeddingType, space)
 	if err != nil {
-		return repo.EmbeddingSpace{}, err
+		return search.EmbeddingSpace{}, err
 	}
 
 	if defaultSpace.ModelID != model || int(defaultSpace.Dimensions) != dimensions {
-		return repo.EmbeddingSpace{}, fmt.Errorf(
+		return search.EmbeddingSpace{}, fmt.Errorf(
 			"%w: default %s search space is %s/%d, query embedding is %s/%d",
 			ErrSemanticSearchUnavailable,
 			embeddingType,
@@ -342,24 +342,15 @@ func (e *embeddingService) ResolveDefaultSearchSpace(ctx context.Context, embedd
 	}
 
 	if err := tx.Commit(); err != nil {
-		return repo.EmbeddingSpace{}, fmt.Errorf("commit embedding space transaction: %w", err)
+		return search.EmbeddingSpace{}, fmt.Errorf("commit embedding space transaction: %w", err)
 	}
 
-	return defaultSpace, nil
+	return toEmbeddingSpace(defaultSpace), nil
 }
 
-// GetEmbedding retrieves specific embedding by type and model.
-func (e *embeddingService) GetEmbedding(ctx context.Context, assetID uuid.UUID, embeddingType EmbeddingType, model string) (repo.Embedding, error) {
-	params := repo.GetEmbeddingParams{
-		AssetID:        assetID,
-		EmbeddingType:  string(embeddingType),
-		EmbeddingModel: model,
-	}
-	row, err := e.queries.GetEmbedding(ctx, params)
-	if err != nil {
-		return repo.Embedding{}, err
-	}
-	return mapEmbeddingRow(row), nil
+// toEmbeddingSpace keeps the fields a search reads from the space row.
+func toEmbeddingSpace(row repo.EmbeddingSpace) search.EmbeddingSpace {
+	return search.EmbeddingSpace{ID: row.ID, ModelID: row.ModelID, Dimensions: row.Dimensions}
 }
 
 // GetPrimaryEmbedding retrieves primary embedding for a type.
@@ -428,29 +419,6 @@ func (e *embeddingService) GetSearchQueryEmbedding(ctx context.Context, assetID 
 	}, nil
 }
 
-// GetEmbeddingByType retrieves best embedding for a type (primary first, then latest).
-func (e *embeddingService) GetEmbeddingByType(ctx context.Context, assetID uuid.UUID, embeddingType EmbeddingType) (repo.Embedding, error) {
-	params := repo.GetEmbeddingByTypeParams{
-		AssetID:       assetID,
-		EmbeddingType: string(embeddingType),
-	}
-	row, err := e.queries.GetEmbeddingByType(ctx, params)
-	if err != nil {
-		return repo.Embedding{}, err
-	}
-	return mapEmbeddingByTypeRow(row), nil
-}
-
-// SetPrimaryEmbeddingForAsset sets specific model as primary for an asset and type.
-func (e *embeddingService) SetPrimaryEmbeddingForAsset(ctx context.Context, assetID uuid.UUID, embeddingType EmbeddingType, model string) error {
-	params := repo.SetPrimaryEmbeddingForAssetParams{
-		AssetID:        assetID,
-		EmbeddingType:  string(embeddingType),
-		EmbeddingModel: model,
-	}
-	return e.queries.SetPrimaryEmbeddingForAsset(ctx, params)
-}
-
 // GetAllEmbeddingsForAsset retrieves all embeddings for an asset.
 func (e *embeddingService) GetAllEmbeddingsForAsset(ctx context.Context, assetID uuid.UUID) ([]repo.GetAllEmbeddingsForAssetRow, error) {
 	return e.queries.GetAllEmbeddingsForAsset(ctx, assetID)
@@ -492,25 +460,6 @@ func (e *embeddingService) DeleteEmbedding(ctx context.Context, assetID uuid.UUI
 	return e.queries.DeleteEmbedding(ctx, params)
 }
 
-// DeleteAllEmbeddingsForAsset removes all embeddings for an asset.
-func (e *embeddingService) DeleteAllEmbeddingsForAsset(ctx context.Context, assetID uuid.UUID) error {
-	return e.queries.DeleteAllEmbeddingsForAsset(ctx, assetID)
-}
-
-// GetAvailableModels returns all available models for an embedding type.
-func (e *embeddingService) GetAvailableModels(ctx context.Context, embeddingType EmbeddingType) ([]repo.GetEmbeddingModelsRow, error) {
-	return e.queries.GetEmbeddingModels(ctx, string(embeddingType))
-}
-
-// CountEmbeddingsByType returns count of primary embeddings for a type.
-func (e *embeddingService) CountEmbeddingsByType(ctx context.Context, embeddingType EmbeddingType) (int64, error) {
-	result, err := e.queries.CountEmbeddingsByType(ctx, string(embeddingType))
-	if err != nil {
-		return 0, err
-	}
-	return result, nil
-}
-
 func (e *embeddingService) upsertEmbeddingSpace(ctx context.Context, queries *repo.Queries, embeddingType EmbeddingType, model string, dimensions int) (repo.EmbeddingSpace, error) {
 	space, err := queries.UpsertEmbeddingSpace(ctx, repo.UpsertEmbeddingSpaceParams{
 		EmbeddingType:  string(embeddingType),
@@ -528,37 +477,7 @@ func (e *embeddingService) ensureDefaultSpace(ctx context.Context, queries *repo
 	return promoteOrUseDefaultSpace(ctx, queries, embeddingType, space)
 }
 
-func mapEmbeddingRow(row repo.GetEmbeddingRow) repo.Embedding {
-	return repo.Embedding{
-		ID:                  row.ID,
-		AssetID:             row.AssetID,
-		EmbeddingType:       row.EmbeddingType,
-		EmbeddingModel:      row.EmbeddingModel,
-		EmbeddingDimensions: row.EmbeddingDimensions,
-		Vector:              row.Vector,
-		IsPrimary:           row.IsPrimary,
-		CreatedAt:           row.CreatedAt,
-		UpdatedAt:           row.UpdatedAt,
-		SpaceID:             row.SpaceID,
-	}
-}
-
 func mapPrimaryEmbeddingRow(row repo.GetPrimaryEmbeddingRow) repo.Embedding {
-	return repo.Embedding{
-		ID:                  row.ID,
-		AssetID:             row.AssetID,
-		EmbeddingType:       row.EmbeddingType,
-		EmbeddingModel:      row.EmbeddingModel,
-		EmbeddingDimensions: row.EmbeddingDimensions,
-		Vector:              row.Vector,
-		IsPrimary:           row.IsPrimary,
-		CreatedAt:           row.CreatedAt,
-		UpdatedAt:           row.UpdatedAt,
-		SpaceID:             row.SpaceID,
-	}
-}
-
-func mapEmbeddingByTypeRow(row repo.GetEmbeddingByTypeRow) repo.Embedding {
 	return repo.Embedding{
 		ID:                  row.ID,
 		AssetID:             row.AssetID,

@@ -4,8 +4,10 @@
 // [EmbeddingRetriever] (Vec1 semantic vectors with a cosine floor),
 // [TextRetriever] for places, and [BleveOCRRetriever] over the OCR sidecar.
 // [FuseSet] merges channels with weighted reciprocal-rank fusion and no TopK;
-// [AggregateService] runs the retrievers for a [Request], applies the
-// [Filter], and [HydrateAssets] loads the ranked catalog rows.
+// [AggregateService] runs the retrievers for a [Request] and applies the
+// [Filter]; its [Response] is a ranked page of Asset IDs, which the caller
+// loads. [EmbeddingSpace] names the vector space a query embedding searches,
+// as the [ResolveEmbeddingSpaceFunc] the caller supplies resolves it.
 //
 // The package also holds the pure math for zero-shot classification:
 // prompt-ensemble prototypes ([EnsemblePrototype]), contrastive scoring

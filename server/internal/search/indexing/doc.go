@@ -10,7 +10,7 @@
 // task.
 //
 // [EmbeddingService] stores and reads embeddings and resolves the default
-// search space. Every semantic vector, stored or queried, passes through
+// search space as a [server/internal/search.EmbeddingSpace]. Every semantic vector, stored or queried, passes through
 // [CanonicalizeSemanticVector] into the one [CanonicalEmbeddingDim]
 // unit-length space. [ClassifierService] scores stored image embeddings
 // against cached prompt prototypes, built with the classify math in
