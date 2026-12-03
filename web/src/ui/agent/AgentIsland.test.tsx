@@ -28,6 +28,16 @@ describe("AgentIsland", () => {
     expect(onSubmitSearch).toHaveBeenCalledWith("red door");
   });
 
+  it("takes the width its caller gives instead of filling the row", async () => {
+    const screen = await render(
+      <div style={{ display: "flex", width: "1200px" }}>
+        <AgentIsland phase="search" className="w-90 max-w-full" />
+      </div>,
+    );
+    const root = screen.container.querySelector("div > div > div") as HTMLElement;
+    expect(root.getBoundingClientRect().width).toBe(360);
+  });
+
   it("is only a search field when the agent is unavailable", async () => {
     await render(<AgentIsland phase="search" agentAvailable={false} />);
 
