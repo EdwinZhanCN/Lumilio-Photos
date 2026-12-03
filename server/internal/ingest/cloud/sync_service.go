@@ -59,7 +59,7 @@ type CreateCloudCredentialInput struct {
 
 // CreateCloudCredentialResult is returned after attempting provider auth.
 type CreateCloudCredentialResult struct {
-	Credential repo.CloudCredential
+	Credential Credential
 	AuthStatus string
 	Challenge  *AuthChallenge
 }
@@ -90,23 +90,23 @@ type BindRepositoryCredentialInput struct {
 // RepositoryCloudSource describes one independently resumable source bound to
 // a repository. Multiple credentials from the same provider remain distinct.
 type RepositoryCloudSource struct {
-	Binding    repo.RepositoryCloudBinding
-	Credential repo.CloudCredential
-	LatestRun  *repo.CloudImportRun
+	Binding    Binding
+	Credential Credential
+	LatestRun  *ImportRun
 }
 
 // RepositoryCloudStatus describes a repository's cloud binding and latest run.
 type RepositoryCloudStatus struct {
 	Sources    []RepositoryCloudSource
-	Binding    *repo.RepositoryCloudBinding
-	Credential *repo.CloudCredential
-	LatestRun  *repo.CloudImportRun
+	Binding    *Binding
+	Credential *Credential
+	LatestRun  *ImportRun
 }
 
 // CloudSyncService manages cloud providers, credentials, and repo-scoped imports.
 type CloudSyncService interface {
 	ListProviders(ctx context.Context) ([]ProviderDescriptor, error)
-	ListCredentials(ctx context.Context, access CredentialAccess) ([]repo.CloudCredential, error)
+	ListCredentials(ctx context.Context, access CredentialAccess) ([]Credential, error)
 	CreateCredential(ctx context.Context, input CreateCloudCredentialInput) (CreateCloudCredentialResult, error)
 	VerifyCredentialChallenge(ctx context.Context, input VerifyCredentialChallengeInput) (CreateCloudCredentialResult, error)
 	DisconnectCredential(ctx context.Context, credentialID uuid.UUID, access CredentialAccess) error
@@ -115,8 +115,8 @@ type CloudSyncService interface {
 	BindRepositoryCredentialAndStartImport(ctx context.Context, input BindRepositoryCredentialInput) (uuid.UUID, error)
 	StartRepositoryImport(ctx context.Context, input StartRepositoryImportInput) (uuid.UUID, error)
 	GetRepositoryCloudStatus(ctx context.Context, repositoryID uuid.UUID, access CredentialAccess) (RepositoryCloudStatus, error)
-	GetImportRun(ctx context.Context, runID uuid.UUID, access CredentialAccess) (repo.CloudImportRun, error)
-	CancelImportRun(ctx context.Context, runID uuid.UUID, access CredentialAccess) (repo.CloudImportRun, error)
+	GetImportRun(ctx context.Context, runID uuid.UUID, access CredentialAccess) (ImportRun, error)
+	CancelImportRun(ctx context.Context, runID uuid.UUID, access CredentialAccess) (ImportRun, error)
 	ResumeImportRun(ctx context.Context, runID uuid.UUID, access CredentialAccess) (uuid.UUID, error)
 	RecoverInterruptedRuns(ctx context.Context) error
 	ProviderTitle(provider ProviderKind) string
@@ -220,11 +220,18 @@ func (s *cloudSyncService) ListProviders(ctx context.Context) ([]ProviderDescrip
 	return descriptors, nil
 }
 
-func (s *cloudSyncService) ListCredentials(ctx context.Context, access CredentialAccess) ([]repo.CloudCredential, error) {
-	if !access.IsAdmin {
-		return s.queries.ListCloudCredentialsForOwner(ctx, access.UserID)
+func (s *cloudSyncService) ListCredentials(ctx context.Context, access CredentialAccess) ([]Credential, error) {
+	var rows []repo.CloudCredential
+	var err error
+	if access.IsAdmin {
+		rows, err = s.queries.ListCloudCredentials(ctx)
+	} else {
+		rows, err = s.queries.ListCloudCredentialsForOwner(ctx, access.UserID)
 	}
-	return s.queries.ListCloudCredentials(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return toCredentials(rows), nil
 }
 
 func (s *cloudSyncService) ProviderTitle(provider ProviderKind) string {
@@ -293,7 +300,7 @@ func (s *cloudSyncService) CreateCredential(ctx context.Context, input CreateClo
 		s.mu.Unlock()
 	}
 	return CreateCloudCredentialResult{
-		Credential: credential,
+		Credential: toCredential(credential),
 		AuthStatus: authResult.AuthStatus,
 		Challenge:  authResult.Challenge,
 	}, nil
@@ -337,7 +344,7 @@ func (s *cloudSyncService) VerifyCredentialChallenge(ctx context.Context, input 
 	s.mu.Lock()
 	delete(s.pendingAuth, input.CredentialID)
 	s.mu.Unlock()
-	return CreateCloudCredentialResult{Credential: updated, AuthStatus: authResult.AuthStatus}, nil
+	return CreateCloudCredentialResult{Credential: toCredential(updated), AuthStatus: authResult.AuthStatus}, nil
 }
 
 func (s *cloudSyncService) DisconnectCredential(ctx context.Context, credentialID uuid.UUID, access CredentialAccess) error {
@@ -360,7 +367,7 @@ func (s *cloudSyncService) ReconnectCredential(ctx context.Context, input Reconn
 		return CreateCloudCredentialResult{}, fmt.Errorf("credential not found: %w", err)
 	}
 	if credential.Status == CredentialStatusConnected && len(input.Inputs) == 0 {
-		return CreateCloudCredentialResult{Credential: credential, AuthStatus: AuthStatusConnected}, nil
+		return CreateCloudCredentialResult{Credential: toCredential(credential), AuthStatus: AuthStatusConnected}, nil
 	}
 
 	provider, err := s.registry.Get(ProviderKind(credential.Provider))
@@ -376,14 +383,14 @@ func (s *cloudSyncService) ReconnectCredential(ctx context.Context, input Reconn
 		importer, err := provider.NewImporter(ctx, credential)
 		if err != nil {
 			return CreateCloudCredentialResult{
-				Credential: credential,
+				Credential: toCredential(credential),
 				AuthStatus: AuthStatusPasswordRequired,
 			}, nil
 		}
 		if authenticator, ok := importer.(interface{ ForceAuth(context.Context) error }); ok {
 			if err := authenticator.ForceAuth(ctx); err != nil {
 				return CreateCloudCredentialResult{
-					Credential: credential,
+					Credential: toCredential(credential),
 					AuthStatus: AuthStatusPasswordRequired,
 				}, nil
 			}
@@ -396,7 +403,7 @@ func (s *cloudSyncService) ReconnectCredential(ctx context.Context, input Reconn
 		if err != nil {
 			return CreateCloudCredentialResult{}, err
 		}
-		return CreateCloudCredentialResult{Credential: updated, AuthStatus: AuthStatusConnected}, nil
+		return CreateCloudCredentialResult{Credential: toCredential(updated), AuthStatus: AuthStatusConnected}, nil
 	}
 
 	// Full re-authentication with password
@@ -426,7 +433,7 @@ func (s *cloudSyncService) ReconnectCredential(ctx context.Context, input Reconn
 		s.mu.Unlock()
 	}
 	return CreateCloudCredentialResult{
-		Credential: updated,
+		Credential: toCredential(updated),
 		AuthStatus: authResult.AuthStatus,
 		Challenge:  authResult.Challenge,
 	}, nil
@@ -645,11 +652,12 @@ func (s *cloudSyncService) GetRepositoryCloudStatus(ctx context.Context, reposit
 		if credentialErr != nil {
 			return RepositoryCloudStatus{}, credentialErr
 		}
-		source := RepositoryCloudSource{Binding: binding, Credential: credential}
+		source := RepositoryCloudSource{Binding: toBinding(binding), Credential: toCredential(credential)}
 		if binding.LastImportRunID.Valid {
 			run, runErr := s.queries.GetCloudImportRun(ctx, binding.LastImportRunID.UUID)
 			if runErr == nil {
-				source.LatestRun = &run
+				latest := toImportRun(run)
+				source.LatestRun = &latest
 			} else if !errors.Is(runErr, sql.ErrNoRows) {
 				return RepositoryCloudStatus{}, runErr
 			}
@@ -665,7 +673,15 @@ func (s *cloudSyncService) GetRepositoryCloudStatus(ctx context.Context, reposit
 	return status, nil
 }
 
-func (s *cloudSyncService) GetImportRun(ctx context.Context, runID uuid.UUID, access CredentialAccess) (repo.CloudImportRun, error) {
+func (s *cloudSyncService) GetImportRun(ctx context.Context, runID uuid.UUID, access CredentialAccess) (ImportRun, error) {
+	run, err := s.getImportRun(ctx, runID, access)
+	if err != nil {
+		return ImportRun{}, err
+	}
+	return toImportRun(run), nil
+}
+
+func (s *cloudSyncService) getImportRun(ctx context.Context, runID uuid.UUID, access CredentialAccess) (repo.CloudImportRun, error) {
 	run, err := s.queries.GetCloudImportRun(ctx, runID)
 	if err != nil {
 		return repo.CloudImportRun{}, err
@@ -676,8 +692,13 @@ func (s *cloudSyncService) GetImportRun(ctx context.Context, runID uuid.UUID, ac
 	return run, nil
 }
 
-func (s *cloudSyncService) CancelImportRun(ctx context.Context, runID uuid.UUID, access CredentialAccess) (repo.CloudImportRun, error) {
-	run, err := s.GetImportRun(ctx, runID, access)
+func (s *cloudSyncService) CancelImportRun(ctx context.Context, runID uuid.UUID, access CredentialAccess) (ImportRun, error) {
+	run, err := s.cancelImportRun(ctx, runID, access)
+	return toImportRun(run), err
+}
+
+func (s *cloudSyncService) cancelImportRun(ctx context.Context, runID uuid.UUID, access CredentialAccess) (repo.CloudImportRun, error) {
+	run, err := s.getImportRun(ctx, runID, access)
 	if err != nil {
 		return repo.CloudImportRun{}, err
 	}
@@ -693,7 +714,7 @@ func (s *cloudSyncService) CancelImportRun(ctx context.Context, runID uuid.UUID,
 			if !errors.Is(err, sql.ErrNoRows) {
 				return repo.CloudImportRun{}, err
 			}
-			run, err = s.GetImportRun(ctx, runID, access)
+			run, err = s.getImportRun(ctx, runID, access)
 			if err != nil {
 				return repo.CloudImportRun{}, err
 			}
@@ -720,7 +741,7 @@ func (s *cloudSyncService) CancelImportRun(ctx context.Context, runID uuid.UUID,
 	}
 	cancelled, err := s.queries.FinalizeCloudImportCancellation(ctx, runID)
 	if errors.Is(err, sql.ErrNoRows) {
-		current, readErr := s.GetImportRun(ctx, runID, access)
+		current, readErr := s.getImportRun(ctx, runID, access)
 		if readErr == nil && current.Status == "cancelled" {
 			return current, nil
 		}
@@ -729,7 +750,7 @@ func (s *cloudSyncService) CancelImportRun(ctx context.Context, runID uuid.UUID,
 }
 
 func (s *cloudSyncService) ResumeImportRun(ctx context.Context, runID uuid.UUID, access CredentialAccess) (uuid.UUID, error) {
-	previous, err := s.GetImportRun(ctx, runID, access)
+	previous, err := s.getImportRun(ctx, runID, access)
 	if err != nil {
 		return uuid.Nil, err
 	}

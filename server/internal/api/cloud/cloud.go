@@ -2,7 +2,6 @@ package cloud
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"time"
@@ -10,8 +9,6 @@ import (
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/auth"
-	"server/internal/catalog/dbtypes"
-	"server/internal/catalog/repo"
 	"server/internal/ingest/cloud"
 	"server/internal/storage"
 	"server/internal/storage/admission"
@@ -606,7 +603,7 @@ func toCloudAuthChallengeDTO(challenge *cloud.AuthChallenge) *CloudAuthChallenge
 	}
 }
 
-func toCloudCredentialDTO(credential repo.CloudCredential, service cloud.CloudSyncService) CloudCredentialDTO {
+func toCloudCredentialDTO(credential cloud.Credential, service cloud.CloudSyncService) CloudCredentialDTO {
 	return CloudCredentialDTO{
 		ID:             credential.CredentialID.String(),
 		Provider:       credential.Provider,
@@ -615,13 +612,13 @@ func toCloudCredentialDTO(credential repo.CloudCredential, service cloud.CloudSy
 		MaskedIdentity: credential.MaskedIdentity,
 		Status:         credential.Status,
 		OwnerID:        credential.OwnerID,
-		PublicConfig:   publicConfigMap(credential.PublicConfig),
-		CreatedAt:      timeOrZero(credential.CreatedAt),
-		UpdatedAt:      timeOrZero(credential.UpdatedAt),
+		PublicConfig:   credential.PublicConfig,
+		CreatedAt:      credential.CreatedAt,
+		UpdatedAt:      credential.UpdatedAt,
 	}
 }
 
-func toCloudImportRunDTO(run repo.CloudImportRun) CloudImportRunDTO {
+func toCloudImportRunDTO(run cloud.ImportRun) CloudImportRunDTO {
 	var operationProblem *problem.Reference
 	if run.Status == "failed" || run.Status == "interrupted" {
 		value := problem.ReferenceFor(problem.CloudImportFailed, run.RunID.String(), true)
@@ -640,10 +637,10 @@ func toCloudImportRunDTO(run repo.CloudImportRun) CloudImportRunDTO {
 		SkippedCount:    run.SkippedCount,
 		FailedCount:     run.FailedCount,
 		Problem:         operationProblem,
-		StartedAt:       timePointer(run.StartedAt),
-		FinishedAt:      timePointer(run.FinishedAt),
-		CreatedAt:       timeOrZero(run.CreatedAt),
-		UpdatedAt:       timeOrZero(run.UpdatedAt),
+		StartedAt:       run.StartedAt,
+		FinishedAt:      run.FinishedAt,
+		CreatedAt:       run.CreatedAt,
+		UpdatedAt:       run.UpdatedAt,
 	}
 }
 
@@ -654,11 +651,11 @@ func toRepositoryCloudStatusDTO(status cloud.RepositoryCloudStatus, service clou
 			Provider:    source.Binding.Provider,
 			OwnerID:     source.Binding.OwnerID,
 			Enabled:     source.Binding.Enabled,
-			RemoteScope: publicConfigMap(source.Binding.RemoteScope),
+			RemoteScope: source.Binding.RemoteScope,
 			Credential:  toCloudCredentialDTO(source.Credential, service),
 		}
-		if source.Binding.LastImportRunID.Valid {
-			item.LastImportRun = source.Binding.LastImportRunID.UUID.String()
+		if source.Binding.LastImportRunID != nil {
+			item.LastImportRun = source.Binding.LastImportRunID.String()
 		}
 		if source.LatestRun != nil {
 			run := toCloudImportRunDTO(*source.LatestRun)
@@ -672,8 +669,8 @@ func toRepositoryCloudStatusDTO(status cloud.RepositoryCloudStatus, service clou
 	result.Provider = status.Binding.Provider
 	result.Enabled = status.Binding.Enabled
 	result.OwnerID = status.Binding.OwnerID
-	if status.Binding.LastImportRunID.Valid {
-		result.LastImportRun = status.Binding.LastImportRunID.UUID.String()
+	if status.Binding.LastImportRunID != nil {
+		result.LastImportRun = status.Binding.LastImportRunID.String()
 	}
 	if status.Credential != nil {
 		credential := toCloudCredentialDTO(*status.Credential, service)
@@ -684,30 +681,4 @@ func toRepositoryCloudStatusDTO(status cloud.RepositoryCloudStatus, service clou
 		result.LatestRun = &run
 	}
 	return result
-}
-
-func publicConfigMap(data dbtypes.JSON) map[string]string {
-	if len(data) == 0 {
-		return nil
-	}
-	var config map[string]string
-	if err := json.Unmarshal(data, &config); err != nil || len(config) == 0 {
-		return nil
-	}
-	return config
-}
-
-func timeOrZero(value dbtypes.Timestamp) time.Time {
-	if !value.Valid {
-		return time.Time{}
-	}
-	return value.Time
-}
-
-func timePointer(value dbtypes.Timestamp) *time.Time {
-	if !value.Valid {
-		return nil
-	}
-	t := value.Time
-	return &t
 }

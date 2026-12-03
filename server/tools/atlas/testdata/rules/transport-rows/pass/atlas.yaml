@@ -1,0 +1,10 @@
+goModules:
+  - { dir: fx, path: fx, side: server }
+groups:
+  - { id: all, title: All, side: server, summary: Every fixture package., match: ['fx/**'] }
+rules:
+  - id: transport-rows
+    why: transport and the composition root never name a generated row
+    forbid_imports:
+      from: [fx/api/**, fx/app]
+      imports: [fx/catalog/repo]

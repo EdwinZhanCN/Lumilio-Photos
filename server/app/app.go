@@ -41,7 +41,6 @@ import (
 	"server/internal/catalog"
 	dbbackup "server/internal/catalog/backup"
 	"server/internal/catalog/catalogtx"
-	"server/internal/catalog/repo"
 	"server/internal/duplicates"
 	"server/internal/event"
 	"server/internal/foundation/logging"
@@ -77,7 +76,6 @@ import (
 	"server/internal/work/execution"
 	"server/internal/work/processing"
 
-	"github.com/google/uuid"
 	"github.com/riverqueue/river"
 	"go.uber.org/zap"
 )
@@ -522,7 +520,7 @@ func run(
 	eventService := event.NewService(database.Writer, database.Reader)
 	faceService := people.New(queries, repositoryFiles, database.Writer)
 
-	lumenService, embeddingService, classifierService, err := initMLServices(ctx, appConfig, database.Writer, database.Reader, queries, appLogger, lumenLogger)
+	lumenService, embeddingService, classifierService, err := initMLServices(ctx, appConfig, database, appLogger, lumenLogger)
 	if err != nil {
 		return fmt.Errorf("initialize ML services: %w", err)
 	}
@@ -673,11 +671,9 @@ func run(
 	// Upload/cloud staging and filesystem scans converge on the same scan
 	// index binding, written through the commit coordinator.
 	repositoryScanner, err := scan.New(database.ReaderQueries, commitCoordinator.ScanWriter(), repositoryFiles, scan.Config{
-		Settle: time.Duration(appConfig.RepositoryScan.SettleSeconds) * time.Second,
-		Activate: func(ctx context.Context, tx *sql.Tx, queries *repo.Queries, repositoryID, entryID, assetID, contentID uuid.UUID) error {
-			return assets.ApplyAssetActivationTx(ctx, tx, queries, repositoryID, entryID, assetID, contentID)
-		},
-		Logger: appLogger.Named("scan"),
+		Settle:   time.Duration(appConfig.RepositoryScan.SettleSeconds) * time.Second,
+		Activate: assets.ApplyAssetActivationTx,
+		Logger:   appLogger.Named("scan"),
 	})
 	if err != nil {
 		return fmt.Errorf("initialize repository scanner: %w", err)
@@ -1505,9 +1501,7 @@ func (host *pprofServerHost) shutdown(ctx context.Context) error {
 func initMLServices(
 	ctx context.Context,
 	appConfig config.AppConfig,
-	writer *catalogtx.Writer,
-	reader *catalogtx.Reader,
-	queries *repo.Queries,
+	database *catalog.DB,
 	appLogger *zap.Logger,
 	lumenLogger *zap.Logger,
 ) (lumen.Service, indexing.EmbeddingService, indexing.ClassifierService, error) {
@@ -1527,9 +1521,9 @@ func initMLServices(
 		zap.Bool("enabled", appConfig.Lumen.Enabled()),
 	)
 
-	embeddingService := indexing.NewEmbeddingService(queries, writer, reader)
-	aiTagService := indexing.NewAIGeneratedTagService(queries)
-	classifierService := indexing.NewClassifierService(reader, writer, lumenService, embeddingService, appLogger.Named("classifier"))
+	embeddingService := indexing.NewEmbeddingService(database.Queries, database.Writer, database.Reader)
+	aiTagService := indexing.NewAIGeneratedTagService(database.Queries)
+	classifierService := indexing.NewClassifierService(database.Reader, database.Writer, lumenService, embeddingService, appLogger.Named("classifier"))
 	_ = aiTagService
 
 	// Build classifier prototypes in the background once the semantic text-embed
