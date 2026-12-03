@@ -16,6 +16,7 @@ import (
 	"server/config"
 	"server/internal/catalog"
 	"server/internal/catalog/dbtypes"
+	"server/internal/catalog/repo"
 	"server/internal/foundation/testutil"
 	"server/internal/media/imagesource"
 	"server/internal/media/imaging"
@@ -180,6 +181,73 @@ func TestSearchByImage_ThumbnailsBeforeLumen(t *testing.T) {
 	})
 	if !errors.Is(err, ErrInvalidImageQuery) {
 		t.Fatalf("invalid image error = %v, want ErrInvalidImageQuery", err)
+	}
+}
+
+type rankedIDsSearch struct {
+	response aggregatesearch.Response
+}
+
+func (s rankedIDsSearch) Search(context.Context, aggregatesearch.Request) (aggregatesearch.Response, error) {
+	return s.response, nil
+}
+
+// The aggregate search answers a ranked page of IDs; assets loads them in
+// rank order and keeps only Assets in the requested lifecycle state, as
+// search's former HydrateAssets did.
+func TestQueryAssetsAggregateLoadsRankedIDsInOrder(t *testing.T) {
+	ctx := context.Background()
+	catalog := openVisualSearchCatalog(t)
+	svc, err := New(catalog.Queries, catalog.Writer, catalog.Queries, catalog.Reader, &semanticTestLumenStub{}, indexing.NewEmbeddingService(catalog.Queries, catalog.Writer, catalog.Reader), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	service := svc.(*assetService)
+
+	queryID := uuid.MustParse("00000000-0000-0000-0000-000000000011")
+	nearID := uuid.MustParse("00000000-0000-0000-0000-000000000013")
+	farID := uuid.MustParse("00000000-0000-0000-0000-000000000014")
+	unknownID := uuid.MustParse("00000000-0000-0000-0000-000000000099")
+	if _, err := catalog.SQL.ExecContext(ctx, `UPDATE assets SET lifecycle_state = 'trashed' WHERE asset_id = ?`, farID); err != nil {
+		t.Fatal(err)
+	}
+	service.aggregateSearch = rankedIDsSearch{response: aggregatesearch.Response{
+		AssetIDs:        []uuid.UUID{nearID, farID, unknownID, queryID},
+		TotalCandidates: 7,
+	}}
+
+	assetIDs := func(rows []repo.Asset) []uuid.UUID {
+		ids := make([]uuid.UUID, 0, len(rows))
+		for _, row := range rows {
+			ids = append(ids, row.AssetID)
+		}
+		return ids
+	}
+
+	active, total, err := service.queryAssetsAggregate(ctx, QueryAssetsParams{Query: "forest", SearchType: "semantic"})
+	if err != nil {
+		t.Fatalf("queryAssetsAggregate: %v", err)
+	}
+	if got := assetIDs(active); total != 7 || len(got) != 2 || got[0] != nearID || got[1] != queryID {
+		t.Fatalf("active = %v (total %d), want [near query] (total 7)", got, total)
+	}
+
+	trashed := "trashed"
+	inTrash, _, err := service.queryAssetsAggregate(ctx, QueryAssetsParams{Query: "forest", SearchType: "semantic", LifecycleState: &trashed})
+	if err != nil {
+		t.Fatalf("queryAssetsAggregate trashed: %v", err)
+	}
+	if got := assetIDs(inTrash); len(got) != 1 || got[0] != farID {
+		t.Fatalf("trashed = %v, want [far]", got)
+	}
+
+	service.aggregateSearch = rankedIDsSearch{response: aggregatesearch.Response{AssetIDs: []uuid.UUID{}}}
+	empty, _, err := service.queryAssetsAggregate(ctx, QueryAssetsParams{Query: "forest", SearchType: "semantic"})
+	if err != nil {
+		t.Fatalf("queryAssetsAggregate empty: %v", err)
+	}
+	if empty == nil || len(empty) != 0 {
+		t.Fatalf("empty page = %#v, want a non-nil empty slice", empty)
 	}
 }
 

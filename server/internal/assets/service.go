@@ -357,9 +357,9 @@ func New(
 				Vector: embedding.Vector,
 			}, nil
 		},
-		func(ctx context.Context, model string, dimensions int) (repo.EmbeddingSpace, error) {
+		func(ctx context.Context, model string, dimensions int) (aggregatesearch.EmbeddingSpace, error) {
 			if svc.embeddingService == nil {
-				return repo.EmbeddingSpace{}, fmt.Errorf("%w: embedding service not available", indexing.ErrSemanticSearchUnavailable)
+				return aggregatesearch.EmbeddingSpace{}, fmt.Errorf("%w: embedding service not available", indexing.ErrSemanticSearchUnavailable)
 			}
 			return svc.embeddingService.ResolveDefaultSearchSpace(ctx, indexing.EmbeddingTypeSemantic, model, dimensions)
 		},
@@ -367,7 +367,7 @@ func New(
 	)
 	svc.ocrRetriever = aggregatesearch.NewBleveOCRRetriever(reader, ocrIndex, 0.7)
 	svc.placeRetriever = aggregatesearch.NewPlaceRetriever(reader, 0.8)
-	svc.aggregateSearch = aggregatesearch.NewAggregateService(readQueries, []aggregatesearch.Retriever{
+	svc.aggregateSearch = aggregatesearch.NewAggregateService([]aggregatesearch.Retriever{
 		svc.semanticRetriever,
 		svc.ocrRetriever,
 		svc.placeRetriever,
@@ -1205,7 +1205,11 @@ func (s *assetService) queryAssetsAggregate(ctx context.Context, params QueryAss
 	if err != nil {
 		return nil, 0, err
 	}
-	return response.Assets, int64(response.TotalCandidates), nil
+	assets, err := s.hydrateAssetsInOrder(ctx, response.AssetIDs, params.LifecycleState)
+	if err != nil {
+		return nil, 0, fmt.Errorf("decode ranked assets: %w", err)
+	}
+	return assets, int64(response.TotalCandidates), nil
 }
 
 func buildAggregateSearchFilter(params QueryAssetsParams) (aggregatesearch.Filter, error) {

@@ -264,8 +264,6 @@
       "server/internal/auth": 2,
       "server/internal/duplicates": 4,
       "server/internal/people": 9,
-      "server/internal/search": 3,
-      "server/internal/search/indexing": 2,
       "server/internal/species": 6,
       "server/internal/stacks": 1,
       "server/internal/storage": 65,

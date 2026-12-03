@@ -9,8 +9,6 @@ import (
 	"sync"
 	"time"
 
-	"server/internal/catalog/repo"
-
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -27,20 +25,17 @@ type Service interface {
 }
 
 type AggregateService struct {
-	queries    *repo.Queries
 	retrievers []Retriever
 	logger     *zap.Logger
 	rrfK       float64
 }
 
-// NewAggregateService fuses retrievers and hydrates the ranked Assets through
-// queries, the catalog's query-only reader queries.
-func NewAggregateService(queries *repo.Queries, retrievers []Retriever, logger *zap.Logger) *AggregateService {
+// NewAggregateService fuses retrievers into one ranked page of Asset IDs.
+func NewAggregateService(retrievers []Retriever, logger *zap.Logger) *AggregateService {
 	if logger == nil {
 		logger = zap.NewNop()
 	}
 	return &AggregateService{
-		queries:    queries,
 		retrievers: retrievers,
 		logger:     logger,
 		rrfK:       DefaultRRFK,
@@ -48,7 +43,7 @@ func NewAggregateService(queries *repo.Queries, retrievers []Retriever, logger *
 }
 
 func (s *AggregateService) Search(ctx context.Context, req Request) (Response, error) {
-	if s == nil || s.queries == nil {
+	if s == nil {
 		return Response{}, fmt.Errorf("aggregate search service is not configured")
 	}
 	if !hasTextQuery(req) {
@@ -140,13 +135,8 @@ func (s *AggregateService) Search(ctx context.Context, req Request) (Response, e
 		rankedIDs = append(rankedIDs, item.assetID)
 	}
 
-	assets, err := HydrateAssets(ctx, s.queries, rankedIDs, req.Filter.lifecycleState())
-	if err != nil {
-		return Response{Sources: sourceMetas, TotalCandidates: totalCandidates, CandidatePoolSize: req.TopK}, err
-	}
-
 	response := Response{
-		Assets:            assets,
+		AssetIDs:          rankedIDs,
 		TotalCandidates:   totalCandidates,
 		CandidatePoolSize: req.TopK,
 		Sources:           sourceMetas,
@@ -156,7 +146,7 @@ func (s *AggregateService) Search(ctx context.Context, req Request) (Response, e
 	}
 
 	s.logger.Info("aggregate search completed",
-		zap.Int("assets", len(assets)),
+		zap.Int("assets", len(rankedIDs)),
 		zap.Int("candidates", totalCandidates),
 		zap.Int("top_k", req.TopK),
 		zap.Int("successes", successes),
