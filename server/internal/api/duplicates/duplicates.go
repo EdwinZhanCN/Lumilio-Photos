@@ -10,6 +10,7 @@ import (
 	"server/internal/api/assetquery"
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
+	"server/internal/assets"
 	"server/internal/duplicates"
 	"server/internal/storage/trash"
 
@@ -373,7 +374,7 @@ func trashFailure(err error) problem.Failure {
 // out. Evidence edges are included on request (the list omits them).
 // Recoverable bytes are the total size minus the largest member, as in the
 // summary: keep one, recover the rest.
-func toGroupDTOs(details []duplicates.DuplicateGroupDetail, assets map[uuid.UUID]assetquery.AssetDTO, includeEdges bool) []DuplicateGroupDTO {
+func toGroupDTOs(details []duplicates.DuplicateGroupDetail, assetDTOs map[uuid.UUID]assetquery.AssetDTO, includeEdges bool) []DuplicateGroupDTO {
 	groups := make([]DuplicateGroupDTO, 0, len(details))
 	for _, detail := range details {
 		group := detail.Group
@@ -385,20 +386,18 @@ func toGroupDTOs(details []duplicates.DuplicateGroupDetail, assets map[uuid.UUID
 			AssetCount:       int32(group.AssetCount),
 			TotalSize:        group.TotalSize,
 			DetectionVersion: group.DetectionVersion,
+			DetectedAt:       group.DetectedAt,
 		}
-		if group.DetectedAt.Valid {
-			groupDTO.DetectedAt = group.DetectedAt.Time
-		}
-		if group.ResolvedAt.Valid {
-			resolvedAt := group.ResolvedAt.Time
+		if group.ResolvedAt != nil {
+			resolvedAt := *group.ResolvedAt
 			groupDTO.ResolvedAt = &resolvedAt
 		}
-		if group.RecommendedKeeperAssetID.Valid {
-			id := group.RecommendedKeeperAssetID.UUID.String()
+		if group.RecommendedKeeperAssetID != nil {
+			id := group.RecommendedKeeperAssetID.String()
 			groupDTO.RecommendedKeeperAssetID = &id
 		}
-		if group.KeeperAssetID.Valid {
-			id := group.KeeperAssetID.UUID.String()
+		if group.KeeperAssetID != nil {
+			id := group.KeeperAssetID.String()
 			groupDTO.KeeperAssetID = &id
 		}
 
@@ -414,7 +413,7 @@ func toGroupDTOs(details []duplicates.DuplicateGroupDetail, assets map[uuid.UUID
 
 		groupDTO.Assets = make([]DuplicateAssetDTO, 0, len(detail.Assets))
 		for _, member := range detail.Assets {
-			asset, ok := assets[member.AssetID]
+			asset, ok := assetDTOs[member.AssetID]
 			if !ok {
 				continue
 			}
@@ -443,12 +442,13 @@ func toGroupDTOs(details []duplicates.DuplicateGroupDetail, assets map[uuid.UUID
 }
 
 // memberAssets loads the Assets the groups list through
-// [duplicates.Service.MemberAssets].
+// [duplicates.Service.MemberAssets] and renders them in the Asset wall's
+// shape: a [duplicates.Asset] has exactly the fields of an [assets.Asset].
 func memberAssets(ctx context.Context, service duplicates.Service, details []duplicates.DuplicateGroupDetail) map[uuid.UUID]assetquery.AssetDTO {
 	loaded := service.MemberAssets(ctx, details)
-	assets := make(map[uuid.UUID]assetquery.AssetDTO, len(loaded))
+	dtos := make(map[uuid.UUID]assetquery.AssetDTO, len(loaded))
 	for id, asset := range loaded {
-		assets[id] = assetquery.RowToAssetDTO(asset)
+		dtos[id] = assetquery.ToAssetDTO(assets.Asset(asset))
 	}
-	return assets
+	return dtos
 }

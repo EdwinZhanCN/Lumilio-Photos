@@ -8,7 +8,6 @@ import (
 
 	"server/internal/assets"
 	"server/internal/catalog/dbtypes"
-	"server/internal/catalog/repo"
 	"server/internal/media/assetmeta"
 	"server/internal/species"
 
@@ -152,40 +151,6 @@ func ToAssetDTO(a assets.Asset) AssetDTO {
 		Metadata:             a.SpecificMetadata,
 		Status:               ToAssetStatusDTO(a.Status),
 	}
-}
-
-// RowToAssetDTO maps a catalog Asset row that a capability without an Asset
-// type of its own still answers
-// ([server/internal/duplicates.Service.MemberAssets]) through [ToAssetDTO].
-// It goes once that capability speaks its own types (B13i).
-func RowToAssetDTO(row repo.Asset) AssetDTO {
-	asset := assets.Asset{
-		AssetID:              row.AssetID,
-		OwnerID:              row.OwnerID,
-		ContentID:            row.ContentID,
-		Type:                 row.Type,
-		OriginalFilename:     row.OriginalFilename,
-		MimeType:             row.MimeType,
-		Width:                row.Width,
-		Height:               row.Height,
-		Duration:             row.Duration,
-		CaptureOffsetMinutes: row.CaptureOffsetMinutes,
-		GPSLatitude:          row.GpsLatitude,
-		GPSLongitude:         row.GpsLongitude,
-		Rating:               row.Rating,
-		Liked:                row.Liked,
-		LifecycleState:       row.LifecycleState,
-		SpecificMetadata:     row.SpecificMetadata,
-		Status:               row.Status,
-	}
-	if row.UploadTime.Valid {
-		asset.UploadTime = row.UploadTime.Time
-	}
-	if row.TakenTime.Valid {
-		taken := row.TakenTime.Time
-		asset.TakenTime = &taken
-	}
-	return ToAssetDTO(asset)
 }
 
 func unmarshalJSONColumn(value any, target any) bool {

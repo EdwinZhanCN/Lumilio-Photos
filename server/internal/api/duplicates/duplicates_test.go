@@ -9,7 +9,6 @@ import (
 
 	"server/internal/api/httpx"
 	"server/internal/auth"
-	"server/internal/catalog/repo"
 	"server/internal/duplicates"
 	"server/internal/storage/trash"
 
@@ -25,7 +24,7 @@ type fakeService struct {
 	duplicates.Service
 	list    func(params duplicates.ListDuplicateGroupsParams) (duplicates.ListDuplicateGroupsResult, error)
 	get     func(groupID uuid.UUID, owner *int32) (duplicates.DuplicateGroupDetail, error)
-	assets  map[uuid.UUID]repo.Asset
+	assets  map[uuid.UUID]duplicates.Asset
 	merge   func(params duplicates.MergeGroupParams) (duplicates.MergeGroupResult, error)
 	dismiss func(groupID uuid.UUID, owner *int32) error
 }
@@ -38,7 +37,7 @@ func (f fakeService) GetGroup(_ context.Context, groupID uuid.UUID, owner *int32
 	return f.get(groupID, owner)
 }
 
-func (f fakeService) MemberAssets(context.Context, []duplicates.DuplicateGroupDetail) map[uuid.UUID]repo.Asset {
+func (f fakeService) MemberAssets(context.Context, []duplicates.DuplicateGroupDetail) map[uuid.UUID]duplicates.Asset {
 	return f.assets
 }
 
@@ -89,15 +88,15 @@ func TestGetGroupRendersMembersAndEdges(t *testing.T) {
 				return duplicates.DuplicateGroupDetail{}, duplicates.ErrDuplicateGroupNotFound
 			}
 			return duplicates.DuplicateGroupDetail{
-				Group: repo.DuplicateGroup{GroupID: groupID, Method: "exact", Status: "pending", AssetCount: 2, TotalSize: 30},
-				Assets: []repo.DuplicateGroupAsset{
-					{GroupID: groupID, AssetID: keeper, Role: "keeper", FileSize: 20},
-					{GroupID: groupID, AssetID: gone, Role: "duplicate", FileSize: 10},
+				Group: duplicates.Group{GroupID: groupID, Method: "exact", Status: "pending", AssetCount: 2, TotalSize: 30},
+				Assets: []duplicates.Member{
+					{AssetID: keeper, Role: "keeper", FileSize: 20},
+					{AssetID: gone, Role: "duplicate", FileSize: 10},
 				},
-				Edges: []repo.DuplicateGroupEdge{{GroupID: groupID, AssetIDA: keeper, AssetIDB: gone, Method: "exact", Confidence: 1}},
+				Edges: []duplicates.Edge{{AssetIDA: keeper, AssetIDB: gone, Method: "exact", Confidence: 1}},
 			}, nil
 		},
-		assets: map[uuid.UUID]repo.Asset{keeper: {AssetID: keeper, OriginalFilename: "keeper.jpg"}},
+		assets: map[uuid.UUID]duplicates.Asset{keeper: {AssetID: keeper, OriginalFilename: "keeper.jpg"}},
 	})
 
 	response := api.Get("/api/v1/duplicates/groups/" + groupID.String())
