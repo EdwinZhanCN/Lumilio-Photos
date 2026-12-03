@@ -73,7 +73,7 @@ flowchart LR
 | ingest/processors | Package processors runs the read/compute stages of asset processing: ingest of a staged source, metadata extraction (exiftool and ffprobe), thumbnails and video frames, transcodes, and ML inputs. | `mod:server/internal/ingest/processors` [`server/internal/ingest/processors/doc.go`](../../../../server/internal/ingest/processors/doc.go) |
 | ingest/queue | Package queue adapts River to Lumilio's catalog-owned work model. | `mod:server/internal/ingest/queue` [`server/internal/ingest/queue/doc.go`](../../../../server/internal/ingest/queue/doc.go) |
 | ingest/sourcing | Package sourcing materializes staged uploads and cloud imports into a repository without losing them to a crash. | `mod:server/internal/ingest/sourcing` [`server/internal/ingest/sourcing/doc.go`](../../../../server/internal/ingest/sourcing/doc.go) |
-| ingest/upload | Package upload implements the HTTP upload wire protocol for batch and chunked transfers. | `mod:server/internal/ingest/upload` [`server/internal/ingest/upload/doc.go`](../../../../server/internal/ingest/upload/doc.go) |
+| ingest/upload | Package upload accepts uploads into Repository staging: the batch and chunked transfer protocol, and the [Service] the upload operations call. | `mod:server/internal/ingest/upload` [`server/internal/ingest/upload/doc.go`](../../../../server/internal/ingest/upload/doc.go) |
 | Assets |  | `group:assets` |
 | Catalog |  | `group:catalog` |
 | Domain semantics |  | `group:domain` |

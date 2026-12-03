@@ -28,3 +28,38 @@ func (q *Queries) CreateReprocessReceipt(ctx context.Context, arg CreateReproces
 	_, err := q.db.ExecContext(ctx, createReprocessReceipt, arg.ReceiptID, arg.AssetID, arg.Now)
 	return err
 }
+
+const getOwnedIngestReceipt = `-- name: GetOwnedIngestReceipt :one
+SELECT receipt.receipt_id, staging_commit.original_filename, receipt.state, receipt.terminal_error
+FROM catalog_operation_receipts receipt
+JOIN repository_staging_commits staging_commit ON staging_commit.commit_id = receipt.subject_id
+WHERE receipt.receipt_id = ?1
+  AND receipt.kind = 'ingest'
+  AND staging_commit.owner_id = ?2
+`
+
+type GetOwnedIngestReceiptParams struct {
+	ReceiptID string `db:"receipt_id" json:"receipt_id"`
+	OwnerID   int32  `db:"owner_id" json:"owner_id"`
+}
+
+type GetOwnedIngestReceiptRow struct {
+	ReceiptID        string  `db:"receipt_id" json:"receipt_id"`
+	OriginalFilename string  `db:"original_filename" json:"original_filename"`
+	State            string  `db:"state" json:"state"`
+	TerminalError    *string `db:"terminal_error" json:"terminal_error"`
+}
+
+// The ingest receipt of one upload, found only when its staging commit
+// belongs to owner_id.
+func (q *Queries) GetOwnedIngestReceipt(ctx context.Context, arg GetOwnedIngestReceiptParams) (GetOwnedIngestReceiptRow, error) {
+	row := q.db.QueryRowContext(ctx, getOwnedIngestReceipt, arg.ReceiptID, arg.OwnerID)
+	var i GetOwnedIngestReceiptRow
+	err := row.Scan(
+		&i.ReceiptID,
+		&i.OriginalFilename,
+		&i.State,
+		&i.TerminalError,
+	)
+	return i, err
+}

@@ -4,10 +4,15 @@ import type { FileUploadSession, UploadProcessResult } from "./types";
 
 describe("upload process results", () => {
   it("classifies duplicate, processing, and failed results", () => {
-    expect(isDuplicateResult({ status: "duplicate" })).toBe(true);
-    expect(resolveResultStatus({ status: "duplicate" })).toBe("duplicate");
-    expect(resolveResultStatus({ success: true, receipt_id: "receipt" })).toBe("processing");
-    expect(resolveResultStatus({ success: false })).toBe("failed");
+    const result = (fields: Partial<UploadProcessResult>): UploadProcessResult => ({
+      success: true,
+      content_hash: "hash",
+      ...fields,
+    });
+    expect(isDuplicateResult(result({ status: "duplicate" }))).toBe(true);
+    expect(resolveResultStatus(result({ status: "duplicate" }))).toBe("duplicate");
+    expect(resolveResultStatus(result({ receipt_id: "receipt" }))).toBe("processing");
+    expect(resolveResultStatus(result({ success: false }))).toBe("failed");
   });
 
   it("keeps duplicate files out of the uploaded count", () => {
@@ -21,11 +26,13 @@ describe("upload process results", () => {
     const duplicate: UploadProcessResult = {
       success: true,
       file_name: file.name,
+      content_hash: "hash-1",
       status: "duplicate",
     };
     const failed: UploadProcessResult = {
       success: false,
       file_name: "broken.jpg",
+      content_hash: "hash-2",
       localError: "network error",
     };
 

@@ -26,6 +26,7 @@ describe("matchBatchUploadResult", () => {
       success: true,
       session_id: "upload-b",
       file_name: "DSC_0001.JPG",
+      content_hash: "hash-b",
       receipt_id: "receipt-b",
     };
     expect(matchBatchUploadResult(first, byId, byName)).toBe(b);
@@ -35,6 +36,7 @@ describe("matchBatchUploadResult", () => {
       success: true,
       session_id: "upload-a",
       file_name: "DSC_0001.JPG",
+      content_hash: "hash-a",
       receipt_id: "receipt-a",
     };
     expect(matchBatchUploadResult(second, byId, byName)).toBe(a);
@@ -45,7 +47,7 @@ describe("matchBatchUploadResult", () => {
     const byId = new Map([["ui-1", only]]);
     const byName = new Map<string, FileUploadSession[]>([["photo.jpg", [only]]]);
     const matched = matchBatchUploadResult(
-      { success: true, file_name: "photo.jpg", receipt_id: "receipt" },
+      { success: true, file_name: "photo.jpg", content_hash: "hash", receipt_id: "receipt" },
       byId,
       byName,
     );

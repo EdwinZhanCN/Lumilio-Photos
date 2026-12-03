@@ -1,5 +1,10 @@
-// Package upload implements the HTTP upload wire protocol for batch and
-// chunked transfers.
+// Package upload accepts uploads into Repository staging: the batch and
+// chunked transfer protocol, and the [Service] the upload operations call.
+//
+// [Service] resolves and admits the target Repository, stages and hashes the
+// bytes, and records each staged file with its pending ingest receipt in one
+// catalog transaction; the ingest is background work. It also answers the
+// content precheck and reads the ingest receipts an owner's uploads made.
 //
 // Multipart field names encode the session and chunk position
 // ([GenerateSingleFieldName], [GenerateChunkFieldName], [ParseFileField]).

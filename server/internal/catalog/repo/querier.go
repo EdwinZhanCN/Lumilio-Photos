@@ -466,6 +466,9 @@ type Querier interface {
 	GetOCRDocumentsByAssetIDs(ctx context.Context, assetIds string) ([]GetOCRDocumentsByAssetIDsRow, error)
 	GetOCRDocumentsForRebuild(ctx context.Context, arg GetOCRDocumentsForRebuildParams) ([]GetOCRDocumentsForRebuildRow, error)
 	GetOldestActiveAdmin(ctx context.Context) (User, error)
+	// The ingest receipt of one upload, found only when its staging commit
+	// belongs to owner_id.
+	GetOwnedIngestReceipt(ctx context.Context, arg GetOwnedIngestReceiptParams) (GetOwnedIngestReceiptRow, error)
 	GetOwnerContentAsset(ctx context.Context, arg GetOwnerContentAssetParams) (Asset, error)
 	// Ref-scoped variant of ListPHashEmbeddingsForRepository: pHash embeddings for
 	// a specific asset set, for the agent dedupe tool's in-memory similarity graph.

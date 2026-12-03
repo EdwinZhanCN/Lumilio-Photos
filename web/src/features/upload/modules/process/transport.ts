@@ -115,6 +115,7 @@ export const createUploadTransport = (
     const result: UploadProcessResult = {
       success: false,
       file_name: session.file.name,
+      content_hash: session.hash,
       localError: error,
     };
     results.push(result);
