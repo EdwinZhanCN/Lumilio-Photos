@@ -3,10 +3,61 @@ package sourcing
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
 )
+
+// ErrStagingQuarantined marks a staging commit that reached a durable
+// quarantined terminal state and must not be retried automatically.
+var ErrStagingQuarantined = errors.New("staging commit quarantined")
+
+// StagingQuarantinedError carries the durable failure code and detail recorded
+// on a quarantined repository staging commit.
+type StagingQuarantinedError struct {
+	CommitID uuid.UUID
+	Code     string
+	Detail   string
+	Err      error
+}
+
+func newStagingQuarantinedError(commitID uuid.UUID, code, detail string, cause error) *StagingQuarantinedError {
+	return &StagingQuarantinedError{
+		CommitID: commitID,
+		Code:     strings.TrimSpace(code),
+		Detail:   strings.TrimSpace(detail),
+		Err:      cause,
+	}
+}
+
+func (e *StagingQuarantinedError) Error() string {
+	if e.Detail != "" {
+		return fmt.Sprintf("staging commit %s is quarantined (%s): %s", e.CommitID, e.TerminalCode(), e.Detail)
+	}
+	return fmt.Sprintf("staging commit %s is quarantined (%s)", e.CommitID, e.TerminalCode())
+}
+
+func (e *StagingQuarantinedError) Unwrap() error {
+	if e.Err != nil {
+		return e.Err
+	}
+	return ErrStagingQuarantined
+}
+
+func (e *StagingQuarantinedError) Is(target error) bool {
+	return target == ErrStagingQuarantined
+}
+
+// TerminalCode returns the non-empty failure code suitable for catalog receipt
+// terminal_error recording.
+func (e *StagingQuarantinedError) TerminalCode() string {
+	if e != nil && e.Code != "" {
+		return e.Code
+	}
+	return "staging_quarantined"
+}
 
 // StagingMaterializationError records whether the materializer established a
 // durable prepared-asset claim before failing. Sources may clean unclaimed

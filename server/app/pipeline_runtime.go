@@ -22,6 +22,7 @@ import (
 	"server/internal/ingest/commit"
 	"server/internal/ingest/processors"
 	"server/internal/ingest/queue"
+	"server/internal/ingest/sourcing"
 	"server/internal/places"
 	"server/internal/search/bleveocr"
 	"server/internal/search/indexing"
@@ -243,6 +244,14 @@ func (runtime *pipelineRuntime) ingest(ctx context.Context, qos qos.Class, args 
 	}
 	return runtime.engine.Run(ctx, class, runtime.demand.Demand(execution.StepIngestCompute, execution.MediaUnknown), func(stepCtx context.Context) error {
 		if _, err := runtime.processor.IngestAsset(stepCtx, args); err != nil {
+			var quarantined *sourcing.StagingQuarantinedError
+			if errors.As(err, &quarantined) {
+				_, commitErr := runtime.commits.ApplyIngestReceipt(stepCtx, commit.IngestReceiptApplied{
+					ReceiptID:     args.ReceiptID,
+					TerminalError: quarantined.TerminalCode(),
+				}, args.CommitID)
+				return commitErr
+			}
 			return err
 		}
 		_, err := runtime.commits.ApplyIngestReceipt(stepCtx, commit.IngestReceiptApplied{ReceiptID: args.ReceiptID}, args.CommitID)

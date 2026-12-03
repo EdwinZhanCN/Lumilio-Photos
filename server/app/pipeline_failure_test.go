@@ -19,9 +19,13 @@ import (
 	"server/config"
 	"server/internal/catalog"
 	"server/internal/catalog/catalogtx"
+	"server/internal/catalog/repo"
 	"server/internal/ingest/commit"
+	"server/internal/ingest/processors"
 	"server/internal/ingest/queue"
+	"server/internal/ingest/sourcing"
 	"server/internal/storage"
+	"server/internal/work/execution"
 	"server/internal/work/jobs"
 	"server/internal/work/pipeline"
 	"server/internal/work/qos"
@@ -281,4 +285,63 @@ func TestRepositoryBusyStageSnoozesWithoutSpendingTheFailureBudget(t *testing.T)
 	if err := f.database.ReaderSQL.QueryRow(`SELECT count(*) FROM asset_pipeline_failures WHERE asset_id=?`, f.args.AssetID.String()).Scan(&failures); err != nil || failures != 0 {
 		t.Fatalf("busy stage recorded %d failure rows: %v", failures, err)
 	}
+}
+
+type stubQuarantinedMaterializer struct {
+	err error
+}
+
+func (m stubQuarantinedMaterializer) MaterializeCommit(context.Context, uuid.UUID) (*repo.Asset, error) {
+	return nil, m.err
+}
+
+// A quarantined staging commit closes its pending ingest receipt as failed so
+// River completes the delivery and the scheduler stops deriving repeat jobs.
+func TestIngestQuarantinedCommitTerminalizesReceiptAndStopsRescheduling(t *testing.T) {
+	f := newFailureFixture(t)
+	ctx := context.Background()
+	commitID, receiptID := uuid.New(), uuid.New()
+	if err := f.database.Writer.Transact(ctx, catalogtx.OperationAssetStagingCommit, nil, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM asset_pipeline_state`); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `INSERT INTO catalog_operation_receipts(receipt_id,kind,subject_id,desired_version,state,created_at,updated_at) VALUES(?,'ingest',?,1,'pending',1,1)`, receiptID.String(), commitID.String())
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	budget := execution.Budget{
+		CPU: 1, DiskIO: 1, ImageCodec: 1, VideoCodec: 1, MemoryBytes: 256 << 20, MaxWaiting: 2,
+		ToolSession: execution.ToolSession{Threads: 1, SoftwarePreset: "veryfast", HardwareAccel: "none"},
+	}
+	governor, err := budget.Governor()
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.runtime.engine = execution.NewEngine(governor)
+	f.runtime.demand = budget.DemandCatalog()
+	f.runtime.processor = processors.NewAssetProcessor(
+		nil, nil,
+		stubQuarantinedMaterializer{err: &sourcing.StagingQuarantinedError{
+			CommitID: commitID,
+			Code:     "staging_commit_failed",
+			Detail:   "commit staged file: destination already exists",
+		}},
+		nil, nil, config.TranscodeConfig{}, config.ToolsConfig{}, budget.ToolSession, nil, nil, nil,
+	)
+
+	if err := f.runtime.ingest(ctx, qos.Interactive, jobs.IngestAssetArgs{CommitID: commitID, ReceiptID: receiptID}); err != nil {
+		t.Fatalf("ingest quarantined commit returned error %v, want nil after terminalizing receipt", err)
+	}
+
+	var state, terminalError string
+	if err := f.database.ReaderSQL.QueryRow(`SELECT state, COALESCE(terminal_error, '') FROM catalog_operation_receipts WHERE receipt_id=?`, receiptID.String()).Scan(&state, &terminalError); err != nil {
+		t.Fatal(err)
+	}
+	if state != "failed" || terminalError != "staging_commit_failed" {
+		t.Fatalf("receipt=(%q, %q), want (failed, staging_commit_failed)", state, terminalError)
+	}
+
+	f.freshQueueSchedules(t, 0)
 }

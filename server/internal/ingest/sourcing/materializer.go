@@ -153,8 +153,9 @@ func (m *SourceMaterializer) materializeCommit(ctx context.Context, commitID uui
 		return &asset, assetErr
 	}
 	if record.Status == "quarantined" {
-		return nil, fmt.Errorf("staging commit %s is quarantined: %s", commitID, valueOrEmptyString(record.FailureDetail))
+		return nil, newStagingQuarantinedError(commitID, valueOrEmptyString(record.FailureCode), valueOrEmptyString(record.FailureDetail), nil)
 	}
+	previousStatus := record.Status
 	record, err = m.journal.Claim(ctx, repo.ClaimRepositoryStagingCommitParams{
 		CommitID: commitID, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 	})
@@ -212,42 +213,81 @@ func (m *SourceMaterializer) materializeCommit(ctx context.Context, commitID uui
 		}
 	}
 
-	finalObservation, finalExists, inspectErr := m.inspectFinal(ctx, repository, target, storage.HashFull)
-	if inspectErr != nil {
-		return nil, inspectErr
-	}
-	if finalExists {
-		if finalObservation.Size != record.FileSize || finalObservation.ContentHash == nil ||
-			!strings.EqualFold(*finalObservation.ContentHash, record.FullHash) {
-			return nil, m.quarantine(ctx, repository, record, "target_conflict", errors.New("inbox target contains different bytes"))
+	const maxCommitTargetAttempts = 16
+	for attempt := 0; ; attempt++ {
+		finalObservation, finalExists, inspectErr := m.inspectFinal(ctx, repository, target, storage.HashFull)
+		if inspectErr != nil {
+			return nil, inspectErr
 		}
-		if stagingExists {
-			if err := m.stagingManager.RemoveStagingFile(ctx, repository, stagingFile); err != nil {
+		if finalExists {
+			if finalObservation.Size == record.FileSize && finalObservation.ContentHash != nil &&
+				strings.EqualFold(*finalObservation.ContentHash, record.FullHash) {
+				if stagingExists {
+					if err := m.stagingManager.RemoveStagingFile(ctx, repository, stagingFile); err != nil {
+						return nil, err
+					}
+				}
+				break
+			}
+			// Another concurrent upload may claim the resolved inbox path with
+			// different bytes before this commit moves on disk. While staging
+			// bytes still exist and this commit has not yet been marked on
+			// disk, resolve a fresh non-colliding inbox target and retry.
+			if !stagingExists || previousStatus == "committed" {
+				return nil, m.quarantine(ctx, repository, record, "target_conflict", errors.New("inbox target contains different bytes"))
+			}
+			nextTarget, resolveErr := m.stagingManager.ResolveInboxPath(ctx, repository, record.OriginalFilename, record.FullHash)
+			if resolveErr != nil {
+				return nil, resolveErr
+			}
+			if nextTarget == target {
+				return nil, m.quarantine(ctx, repository, record, "target_conflict", errors.New("inbox target contains different bytes"))
+			}
+			if attempt+1 >= maxCommitTargetAttempts {
+				return nil, fmt.Errorf("resolve non-conflicting inbox target for %s: %w", record.OriginalFilename, fs.ErrExist)
+			}
+			record, err = m.journal.SetTarget(ctx, repo.SetRepositoryStagingCommitTargetParams{
+				CommitID: commitID, TargetPath: &nextTarget, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
+			})
+			if err != nil {
 				return nil, err
 			}
+			target = nextTarget
+			continue
 		}
-	} else {
+
 		if !stagingExists {
 			return nil, m.quarantine(ctx, repository, record, "source_missing", errors.New("neither staged nor committed source exists"))
 		}
 		if err := m.checkWriteAdmission(ctx, repository, uint64(record.FileSize)); err != nil {
 			return nil, err
 		}
-		if err := m.stagingManager.CommitStagingFile(ctx, repository, stagingFile, target); err != nil {
-			// A busy Repository refused the handle before any byte moved; the
-			// commit is retried, never quarantined.
-			if errors.Is(err, storage.ErrRepositoryBusy) {
-				return nil, err
-			}
-			return nil, m.quarantine(ctx, repository, record, "staging_commit_failed", err)
+		commitErr := m.stagingManager.CommitStagingFile(ctx, repository, stagingFile, target)
+		if commitErr == nil {
+			break
 		}
+		// A busy Repository refused the handle before any byte moved; the
+		// commit is retried, never quarantined.
+		if errors.Is(commitErr, storage.ErrRepositoryBusy) {
+			return nil, commitErr
+		}
+		// A concurrent upload raced to create the same target path between
+		// inspectFinal and CommitStagingFile. Re-inspect to deduplicate if the
+		// winning bytes match or allocate a fresh inbox filename if they differ.
+		if errors.Is(commitErr, fs.ErrExist) {
+			if attempt+1 >= maxCommitTargetAttempts {
+				return nil, commitErr
+			}
+			continue
+		}
+		return nil, m.quarantine(ctx, repository, record, "staging_commit_failed", commitErr)
 	}
 	if err := m.journal.MarkOnDisk(ctx, repo.MarkRepositoryStagingCommitOnDiskParams{
 		CommitID: commitID, TargetPath: &target, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 	}); err != nil {
 		return nil, err
 	}
-	finalObservation, finalExists, err = m.inspectFinal(ctx, repository, target, storage.HashNone)
+	finalObservation, finalExists, err := m.inspectFinal(ctx, repository, target, storage.HashNone)
 	if err != nil || !finalExists || finalObservation.Size != record.FileSize {
 		return nil, fmt.Errorf("verify committed source stability: %w", err)
 	}
@@ -380,7 +420,7 @@ func (m *SourceMaterializer) quarantine(ctx context.Context, repository repo.Rep
 		return errors.Join(cause, updateErr)
 	}
 	m.logger.Warn("staging commit quarantined", zap.String("commit_id", record.CommitID.String()), zap.String("code", code), zap.Error(cause))
-	return cause
+	return newStagingQuarantinedError(record.CommitID, code, detail, cause)
 }
 
 func stagingHandle(repositoryID uuid.UUID, privatePath, filename string, createdAt time.Time) (*storage.StagingFile, error) {
