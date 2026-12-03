@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"server/internal/api"
+	"server/internal/api/assettimeline"
 	"server/internal/api/dto"
 	"server/internal/assets"
 	"server/internal/auth"
@@ -274,7 +275,7 @@ func (h *PeopleHandler) ListPersonAssets(c *gin.Context) {
 		return
 	}
 
-	params, err := buildQueryAssetsParams(req.Query, req.SearchType, req.SortBy, req.ViewerTimezone, req.StackMode, req.Filter, req.Pagination)
+	params, err := assettimeline.Build(req.Query, req.SearchType, req.SortBy, req.ViewerTimezone, req.StackMode, req.Filter, req.Pagination)
 	if err != nil {
 		api.WriteProblem(c, api.BadRequest(err))
 		return

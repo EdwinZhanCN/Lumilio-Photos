@@ -6070,6 +6070,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assets/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Query asset timeline buckets
+         * @description Returns monthly asset counts and browse-list offsets for the active filter, sort order, stack mode, and viewer timezone.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Timeline query parameters */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssetTimelineRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Timeline buckets retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetTimelineResponseDTO"];
+                    };
+                };
+                /** @description Invalid request parameters */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assets/trash": {
         parameters: {
             query?: never;
@@ -17030,6 +17092,41 @@ export interface components {
             mime_type?: string;
             size?: string;
             thumbnail_id?: number;
+        };
+        AssetTimelineBucketDTO: {
+            /** @example 142 */
+            count?: number;
+            /** @example 2025-11 */
+            month?: string;
+            /** @example 0 */
+            offset?: number;
+        };
+        AssetTimelineRequestDTO: {
+            filter?: components["schemas"]["AssetFilterDTO"];
+            /** @example sunset photo */
+            query?: string;
+            /**
+             * @example filename
+             * @enum {string}
+             */
+            search_type?: "filename" | "semantic";
+            /**
+             * @example date_captured
+             * @enum {string}
+             */
+            sort_by?: "recently_added" | "date_captured";
+            /**
+             * @example collapsed
+             * @enum {string}
+             */
+            stack_mode?: "collapsed" | "expanded";
+            /** @example America/New_York */
+            viewer_timezone?: string;
+        };
+        AssetTimelineResponseDTO: {
+            buckets?: components["schemas"]["AssetTimelineBucketDTO"][];
+            /** @example 1240 */
+            total_visible?: number;
         };
         AssetTrashHoldsDTO: {
             asset_ids?: string[];

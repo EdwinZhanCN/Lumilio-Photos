@@ -2,26 +2,45 @@ import type { Asset } from "@/lib/assets/types";
 import type { BrowseGroup, SortByType } from "../types";
 import { getBrowseItemAsset } from "./browseItems";
 
-/** Assets counted in one calendar month: `month` is `YYYY-MM`. */
+/** Assets counted in one calendar month (`YYYY-MM`) with its browse-list offset. */
 export interface MonthCount {
   month: string;
   count: number;
+  offset?: number;
 }
 
-export interface RulerHairline {
+export interface TimelineMonthCell {
   month: string;
   year: number;
-  /** Position down the ruler, 0 (newest) to 1 (oldest). */
-  at: number;
-  /** Length relative to the busiest month, 0 to 1. */
-  length: number;
+  monthNumber: number;
   count: number;
+  offset: number;
 }
 
-export interface RulerYearMark {
+export interface TimelineYearRow {
   year: number;
-  /** Position down the ruler, 0 to 1. */
-  at: number;
+  total: number;
+  activeMonths: number;
+  /** Always 12 slots (index 0 = January .. index 11 = December). */
+  months: Array<TimelineMonthCell | null>;
+}
+
+export interface TimelineMatrixModel {
+  rows: TimelineYearRow[];
+  maxCount: number;
+  totalAssets: number;
+  minYear: number;
+  maxYear: number;
+  latest: TimelineMonthCell | null;
+}
+
+export type TimelineDensityLevel = 0 | 1 | 2 | 3 | 4;
+
+export interface MeasuredSection {
+  /** Distance of the section's top from the top of the scrolled content, in px. */
+  top: number;
+  /** `YYYY-MM` of the section, when known. */
+  month: string | null;
 }
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -58,61 +77,80 @@ export function yearOfMonthKey(month: string): number {
   return Number(month.slice(0, 4));
 }
 
-/**
- * One hairline per month, newest first and evenly spaced, whose length is the
- * month's share of the busiest month.
- */
-export function layoutHairlines(buckets: readonly MonthCount[]): RulerHairline[] {
-  const months = buckets
-    .filter((bucket) => bucket.count > 0)
-    .toSorted((a, b) => (a.month < b.month ? 1 : a.month > b.month ? -1 : 0));
-  if (months.length === 0) return [];
-  const busiest = Math.max(...months.map((bucket) => bucket.count));
-  const last = Math.max(1, months.length - 1);
-  return months.map((bucket, index) => ({
-    month: bucket.month,
-    year: yearOfMonthKey(bucket.month),
-    at: months.length === 1 ? 0 : index / last,
-    length: bucket.count / busiest,
-    count: bucket.count,
-  }));
-}
-
-/** The first hairline of each year carries that year's label. */
-export function yearMarksFromHairlines(hairlines: readonly RulerHairline[]): RulerYearMark[] {
-  const marks: RulerYearMark[] = [];
-  for (const hairline of hairlines) {
-    if (marks.at(-1)?.year !== hairline.year) marks.push({ year: hairline.year, at: hairline.at });
-  }
-  return marks;
-}
-
-export interface MeasuredSection {
-  /** Distance of the section's top from the top of the scrolled content, in px. */
-  top: number;
-  /** `YYYY-MM` of the section, when known. */
-  month: string | null;
+export function parseMonthKey(month: string): { year: number; monthNumber: number } | null {
+  const match = /^(\d{4})-(\d{2})$/.exec(month);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const monthNumber = Number(match[2]);
+  if (!Number.isInteger(year) || monthNumber < 1 || monthNumber > 12) return null;
+  return { year, monthNumber };
 }
 
 /**
- * Year labels from the sections the wall has loaded, positioned by where each
- * section sits in the scrolled content. This is the fallback while the Server
- * cannot say how many assets each month holds.
+ * Organizes monthly timeline buckets into a newest-first Year x 12-Month
+ * matrix so every year in the collection is scannable without vertical
+ * label collisions.
  */
-export function yearMarksFromSections(
-  sections: readonly MeasuredSection[],
-  contentHeight: number,
-): RulerYearMark[] {
-  if (contentHeight <= 0) return [];
-  const marks: RulerYearMark[] = [];
-  for (const section of sections) {
-    if (!section.month) continue;
-    const year = yearOfMonthKey(section.month);
-    if (marks.at(-1)?.year !== year) {
-      marks.push({ year, at: Math.min(1, Math.max(0, section.top / contentHeight)) });
+export function groupTimelineByYear(buckets: readonly MonthCount[]): TimelineMatrixModel {
+  const byYear = new Map<number, TimelineYearRow>();
+  let maxCount = 0;
+  let totalAssets = 0;
+  let latest: TimelineMonthCell | null = null;
+
+  for (const bucket of buckets) {
+    if (bucket.count <= 0) continue;
+    const parsed = parseMonthKey(bucket.month);
+    if (!parsed) continue;
+    const cell: TimelineMonthCell = {
+      month: bucket.month,
+      year: parsed.year,
+      monthNumber: parsed.monthNumber,
+      count: bucket.count,
+      offset: typeof bucket.offset === "number" && bucket.offset >= 0 ? bucket.offset : 0,
+    };
+    if (!latest || cell.month > latest.month) {
+      latest = cell;
     }
+    maxCount = Math.max(maxCount, cell.count);
+    totalAssets += cell.count;
+
+    let row = byYear.get(parsed.year);
+    if (!row) {
+      row = {
+        year: parsed.year,
+        total: 0,
+        activeMonths: 0,
+        months: Array.from({ length: 12 }, () => null),
+      };
+      byYear.set(parsed.year, row);
+    }
+    row.months[parsed.monthNumber - 1] = cell;
+    row.total += cell.count;
+    row.activeMonths += 1;
   }
-  return marks;
+
+  const rows = Array.from(byYear.values()).toSorted((a, b) => b.year - a.year);
+  return {
+    rows,
+    maxCount,
+    totalAssets,
+    minYear: rows.at(-1)?.year ?? 0,
+    maxYear: rows[0]?.year ?? 0,
+    latest,
+  };
+}
+
+/**
+ * Maps a month's count to one of four perceptual density levels (1..4) via a
+ * square-root curve so sparser older months remain readable beside peak trips.
+ */
+export function timelineDensityLevel(count: number, maxCount: number): TimelineDensityLevel {
+  if (count <= 0 || maxCount <= 0) return 0;
+  const ratio = Math.sqrt(count / maxCount);
+  if (ratio >= 0.78) return 4;
+  if (ratio >= 0.52) return 3;
+  if (ratio >= 0.28) return 2;
+  return 1;
 }
 
 /** The section that holds a scroll offset: the last one that starts at or above it. */

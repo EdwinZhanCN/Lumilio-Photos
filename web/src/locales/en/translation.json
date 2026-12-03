@@ -505,10 +505,6 @@
       "factsLive_other": "A live result of {{count}} assets."
     },
     "pinTrailLabel": "Selection",
-    "ruler": {
-      "count_one": "{{count}} asset",
-      "count_other": "{{count}} assets"
-    },
     "searchByImage": {
       "entry": "Search by image…"
     },
@@ -537,6 +533,22 @@
       "removeError": "Failed to remove tag",
       "searchPlaceholder": "Change or add tags…",
       "title": "Tags"
+    },
+    "timeJump": {
+      "backToLatest": "Back to latest",
+      "buttonLabel": "Jump to month",
+      "densityScale": "Density scale",
+      "latest": "Latest",
+      "less": "Less",
+      "monthCount_one": "{{count}} assets",
+      "monthCount_other": "{{count}} assets",
+      "more": "More",
+      "summary_one": "{{count}} assets across {{years}} years",
+      "summary_other": "{{count}} assets across {{years}} years",
+      "viewingFrom": "Viewing from {{month}}",
+      "year": "Year",
+      "yearSummary_one": "{{count}} assets in {{months}} months",
+      "yearSummary_other": "{{count}} assets in {{months}} months"
     },
     "trash": {
       "bulkActions": {

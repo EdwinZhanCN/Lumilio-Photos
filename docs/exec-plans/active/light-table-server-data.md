@@ -234,7 +234,8 @@ Fields the Server can read without new computation: Repository and path on
 the asset detail, `last_scan_at` and capacity on the storage view, actor and
 object names on lifecycle audit events, the retention period, the running
 version, playlist duration and change time, Event totals, the candidate path
-for duplicates, per-month asset counts for the time ruler, and a processing
+for duplicates, per-month asset counts for the toolbar time jump (landed as
+`POST /api/v1/assets/timeline`), and a processing
 summary readable by every signed-in person.
 
 ### Phase 2 — Derived at ingest

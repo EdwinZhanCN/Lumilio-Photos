@@ -1785,6 +1785,79 @@ const docTemplate = `{
                 },
                 "type": "object"
             },
+            "AssetTimelineBucketDTO": {
+                "properties": {
+                    "count": {
+                        "example": 142,
+                        "type": "integer"
+                    },
+                    "month": {
+                        "example": "2025-11",
+                        "type": "string"
+                    },
+                    "offset": {
+                        "example": 0,
+                        "type": "integer"
+                    }
+                },
+                "type": "object"
+            },
+            "AssetTimelineRequestDTO": {
+                "properties": {
+                    "filter": {
+                        "$ref": "#/components/schemas/AssetFilterDTO"
+                    },
+                    "query": {
+                        "example": "sunset photo",
+                        "type": "string"
+                    },
+                    "search_type": {
+                        "enum": [
+                            "filename",
+                            "semantic"
+                        ],
+                        "example": "filename",
+                        "type": "string"
+                    },
+                    "sort_by": {
+                        "enum": [
+                            "recently_added",
+                            "date_captured"
+                        ],
+                        "example": "date_captured",
+                        "type": "string"
+                    },
+                    "stack_mode": {
+                        "enum": [
+                            "collapsed",
+                            "expanded"
+                        ],
+                        "example": "collapsed",
+                        "type": "string"
+                    },
+                    "viewer_timezone": {
+                        "example": "America/New_York",
+                        "type": "string"
+                    }
+                },
+                "type": "object"
+            },
+            "AssetTimelineResponseDTO": {
+                "properties": {
+                    "buckets": {
+                        "items": {
+                            "$ref": "#/components/schemas/AssetTimelineBucketDTO"
+                        },
+                        "type": "array",
+                        "uniqueItems": false
+                    },
+                    "total_visible": {
+                        "example": 1240,
+                        "type": "integer"
+                    }
+                },
+                "type": "object"
+            },
             "AssetTrashHoldsDTO": {
                 "properties": {
                     "asset_ids": {
@@ -17726,6 +17799,67 @@ const docTemplate = `{
                     }
                 },
                 "summary": "List/search tags",
+                "tags": [
+                    "assets"
+                ]
+            }
+        },
+        "/api/v1/assets/timeline": {
+            "post": {
+                "description": "Returns monthly asset counts and browse-list offsets for the active filter, sort order, stack mode, and viewer timezone.",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "oneOf": [
+                                    {
+                                        "type": "object"
+                                    },
+                                    {
+                                        "$ref": "#/components/schemas/AssetTimelineRequestDTO",
+                                        "description": "Timeline query parameters",
+                                        "summary": "data"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "description": "Timeline query parameters",
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AssetTimelineResponseDTO"
+                                }
+                            }
+                        },
+                        "description": "Timeline buckets retrieved successfully"
+                    },
+                    "400": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Invalid request parameters"
+                    },
+                    "500": {
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProblemResponse"
+                                }
+                            }
+                        },
+                        "description": "Internal server error"
+                    }
+                },
+                "summary": "Query asset timeline buckets",
                 "tags": [
                     "assets"
                 ]

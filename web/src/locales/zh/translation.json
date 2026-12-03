@@ -491,9 +491,6 @@
       "factsLive_other": "包含 {{count}} 个资源的实时结果。"
     },
     "pinTrailLabel": "所选内容",
-    "ruler": {
-      "count_other": "{{count}} 个资源"
-    },
     "searchByImage": {
       "entry": "以图搜图…"
     },
@@ -522,6 +519,19 @@
       "removeError": "移除标签失败",
       "searchPlaceholder": "更改或添加标签…",
       "title": "标签"
+    },
+    "timeJump": {
+      "backToLatest": "回到最新",
+      "buttonLabel": "跳转到月份",
+      "densityScale": "密度",
+      "latest": "最新",
+      "less": "少",
+      "monthCount_other": "{{count}} 个资源",
+      "more": "多",
+      "summary_other": "{{years}} 年共 {{count}} 个资源",
+      "viewingFrom": "从{{month}}开始查看",
+      "year": "年",
+      "yearSummary_other": "{{months}} 个月共 {{count}} 个资源"
     },
     "trash": {
       "bulkActions": {

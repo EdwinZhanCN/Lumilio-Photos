@@ -20,6 +20,7 @@ import type {
 export type AssetBrowserOptions = ViewDefinitionOptions & {
   sortBy?: SortByType;
   pageSize?: number;
+  startOffset?: number;
   /** Media kinds the view lists when no type filter narrows it. */
   types?: AssetMediaType[];
 };
@@ -45,6 +46,7 @@ export function useAssetBrowser(options: AssetBrowserOptions = {}): AssetBrowser
   const {
     sortBy = "date_captured",
     pageSize = 50,
+    startOffset = 0,
     types = DEFAULT_ASSET_TYPES,
     constraint,
     userFilter = {},
@@ -79,6 +81,7 @@ export function useAssetBrowser(options: AssetBrowserOptions = {}): AssetBrowser
       filter: effectiveFilter,
       sortBy,
       pageSize,
+      startOffset,
       key: fileIdentity ? `${viewKey ?? ""}:file:${fileIdentity}` : viewKey,
       search: searchActive
         ? {
@@ -95,6 +98,7 @@ export function useAssetBrowser(options: AssetBrowserOptions = {}): AssetBrowser
       pageSize,
       searchActive,
       sortBy,
+      startOffset,
       types,
       viewKey,
     ],

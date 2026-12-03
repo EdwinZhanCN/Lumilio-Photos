@@ -1250,6 +1250,30 @@ type AssetQueryRequestDTO struct {
 	Pagination     PaginationDTO  `json:"pagination"` // limit, offset
 }
 
+// AssetTimelineRequestDTO requests monthly timeline buckets and offsets for the
+// current browse filter, sort order, stack mode, and viewer timezone.
+type AssetTimelineRequestDTO struct {
+	Query          string         `json:"query,omitempty" example:"sunset photo"`
+	SearchType     string         `json:"search_type,omitempty" example:"filename" enums:"filename,semantic"`
+	Filter         AssetFilterDTO `json:"filter,omitempty"`
+	SortBy         string         `json:"sort_by,omitempty" example:"date_captured" enums:"recently_added,date_captured"`
+	ViewerTimezone string         `json:"viewer_timezone,omitempty" example:"America/New_York"`
+	StackMode      string         `json:"stack_mode,omitempty" example:"collapsed" enums:"collapsed,expanded"`
+}
+
+// AssetTimelineBucketDTO summarizes one calendar month in the browse timeline.
+type AssetTimelineBucketDTO struct {
+	Month  string `json:"month" example:"2025-11"`
+	Count  int    `json:"count" example:"142"`
+	Offset int    `json:"offset" example:"0"`
+}
+
+// AssetTimelineResponseDTO returns monthly timeline buckets ordered newest-first.
+type AssetTimelineResponseDTO struct {
+	Buckets      []AssetTimelineBucketDTO `json:"buckets"`
+	TotalVisible int                      `json:"total_visible" example:"1240"`
+}
+
 // MediaCompositionDTO summarizes a media item's component files for badges.
 type MediaCompositionDTO struct {
 	ComponentCount int  `json:"component_count" example:"2"`

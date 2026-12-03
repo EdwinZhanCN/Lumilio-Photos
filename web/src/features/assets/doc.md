@@ -73,11 +73,12 @@ cannot load stays a neutral tile with a warning mark. The Server delivers no
 colour placeholder yet, so the field is neutral (see `assetPlaceholder`).
 Selecting insets the tile and gives it an accent ring.
 
-[TimeRuler](./flows/browse/ruler/TimeRuler.tsx) is the scrubber at the wall's right edge. It draws one
-hairline per month, as long as the month is busy, when
-[useTimelineHistogram](./api/useTimelineHistogram.ts) can say how many assets each month holds; the
-Server cannot today, so it shows year labels read from the loaded wall.
-Hovering shows the date beside the pointer, and dragging moves the wall.
+[TimeJumpControl](./flows/browse/ruler/TimeJumpControl.tsx) sits in the browse toolbar. It names the month the
+wall is showing and opens a year-by-month heatmap built from
+[useTimelineHistogram](./api/useTimelineHistogram.ts). Choosing a month scrolls to it when that month
+is already loaded, and otherwise reopens the wall at that month's list
+offset. A quiet date hint appears at the wall's right edge only while the
+wall is scrolling.
 
 Best matches: when a semantic search marks its cut (`top_items` with an
 enabled `top_results_meta`), [JustifiedGallery](./flows/browse/gallery/JustifiedGallery/JustifiedGallery.tsx) draws those results as

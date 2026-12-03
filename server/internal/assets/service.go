@@ -113,6 +113,7 @@ type Service interface {
 	// Unified query API
 	QueryAssets(ctx context.Context, params QueryAssetsParams) ([]repo.Asset, int64, error)
 	QueryBrowseItems(ctx context.Context, params QueryAssetsParams) (BrowseQueryResult, error)
+	QueryTimelineBuckets(ctx context.Context, params QueryAssetsParams) (TimelineResult, error)
 	QueryMediaItems(ctx context.Context, params QueryAssetsParams) ([]BrowseMediaItem, int64, error)
 	CountMediaItems(ctx context.Context, params QueryAssetsParams) (int64, error)
 	CountMediaItemFiles(ctx context.Context, params QueryAssetsParams) (int64, error)

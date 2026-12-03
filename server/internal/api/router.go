@@ -56,6 +56,7 @@ type AssetControllerInterface interface {
 
 	// New filtering and search operations
 	QueryAssets(c *gin.Context)          // POST /assets/list - Unified asset listing, filtering, and search
+	QueryAssetTimeline(c *gin.Context)   // POST /assets/timeline - Monthly timeline buckets and offsets
 	SearchAssets(c *gin.Context)         // POST /assets/search - Sectioned search with top results and fallback results
 	SearchAssetsByImage(c *gin.Context)  // POST /assets/search/by-image - Visual search from an uploaded image
 	GetIndexingStats(c *gin.Context)     // GET /assets/indexing/stats - Index coverage and queue status
@@ -592,6 +593,7 @@ func NewRouter(
 			assets.POST("/indexing/rebuild", authController.AuthMiddleware(), authController.RequireAdmin(), assetController.RebuildAssetIndexes)
 			assets.GET("/indexing/rebuild/:receipt_id", authController.AuthMiddleware(), authController.RequireAdmin(), assetController.GetAssetIndexRebuild)
 			assets.POST("/list", assetController.QueryAssets)
+			assets.POST("/timeline", assetController.QueryAssetTimeline)
 			assets.POST("/search", assetController.SearchAssets)
 			assets.POST("/search/by-image", assetController.SearchAssetsByImage)
 			assets.POST("/precheck", assetController.PrecheckUpload)

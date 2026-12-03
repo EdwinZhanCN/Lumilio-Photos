@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, CornerUpLeft } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { Alert, Button, Spinner, type IconName } from "@lumilio/ui";
 import {
@@ -19,15 +19,16 @@ import PhotosLoadingSkeleton from "./gallery/LoadingSkeleton";
 import { BrowseHeaderControls } from "./header/BrowseHeaderControls";
 import { AssetsSelectionBar } from "./header/AssetsSelectionBar";
 import { useBrowseChips } from "./header/useBrowseChips";
-import { TimeRuler } from "./ruler/TimeRuler";
+import { ScrollDateHint, TimeJumpControl, useWallMonthTracker } from "./ruler/TimeJumpControl";
 import { useAssetBrowserNavigation } from "./selection/AssetBrowserScope";
 import { useAssetSelection } from "./selection/useAssetSelection";
 import { useAssetBrowser } from "./useAssetBrowser";
 import { useBrowseSelectionContext } from "./useBrowseSelectionContext";
 import { usePinAssetsView } from "../../api/usePinAssetsView";
-import { useTimelineHistogram } from "../../api/useTimelineHistogram";
+import { useTimelineHistogram, type TimelineBucket } from "../../api/useTimelineHistogram";
 import { ALL_ASSET_TYPES } from "../../api/assetViewModel";
 import { findBrowseItemIndexByAssetId } from "../../model/browseItems";
+import { parseMonthKey } from "../../model/timelineRuler";
 import {
   countActiveAssetUserFilters,
   mergeAssetFilters,
@@ -95,7 +96,8 @@ export function AssetBrowser({
   const location = useLocation();
   const pinOrigin = (location.state ?? null) as PinNavigationOrigin | null;
   const { openViewer, replaceViewerAsset, closeViewer } = useAssetBrowserNavigation();
-  const { t } = useI18n();
+  const { t, i18n } = useI18n();
+  const locale = i18n.resolvedLanguage || i18n.language;
   const [assetPage] = usePreference("assetPage");
   const isPinMode = Boolean(pinId);
   const selection = useAssetSelection();
@@ -107,6 +109,7 @@ export function AssetBrowser({
   const imageSearchAvailable = Boolean(imageEmbed?.enabled && imageEmbed.available);
   // The picture chosen for "Search by image": it cannot live in the URL, so it is the page's own state.
   const [fileQuery, setFileQuery] = useState<File | null>(null);
+  const [jumpState, setJumpState] = useState<{ offset: number; month: string } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -142,6 +145,22 @@ export function AssetBrowser({
   const compactColumns = assetPage.columns;
   const GalleryComponent = currentLayout === "compact" ? SquareGallery : JustifiedGallery;
 
+  const timelineFilter = useMemo(
+    () =>
+      mergeAssetFilters(userFilter, {
+        ...constraint,
+        repository_id: constraint?.repository_id ?? scopedRepositoryId,
+      }),
+    [constraint, scopedRepositoryId, userFilter],
+  );
+  const timelineResetKey = useMemo(
+    () => JSON.stringify([timelineFilter, sortBy, isSearchActive, pinId ?? ""]),
+    [isSearchActive, pinId, sortBy, timelineFilter],
+  );
+  useEffect(() => {
+    setJumpState(null);
+  }, [timelineResetKey]);
+
   const pinView = usePinAssetsView(pinId, {
     sortBy,
     constraint,
@@ -154,6 +173,7 @@ export function AssetBrowser({
     withGroups: true,
     types: ALL_ASSET_TYPES,
     sortBy,
+    startOffset: jumpState?.offset ?? 0,
     constraint,
     userFilter,
     searchQuery: searchEnabled ? searchQuery : "",
@@ -291,11 +311,50 @@ export function AssetBrowser({
   });
 
   const histogram = useTimelineHistogram({
-    filter: mergeAssetFilters(userFilter, {
-      ...constraint,
-      repository_id: constraint?.repository_id ?? scopedRepositoryId,
-    }),
+    filter: timelineFilter,
+    sortBy,
+    types: ALL_ASSET_TYPES,
+    disabled: isPinMode || isSearchActive,
   });
+  const wallMonth = useWallMonthTracker(scrollRef, wallGroups, sortBy, activeBrowseItems.length);
+  const activeMonth = wallMonth.activeMonth ?? jumpState?.month ?? null;
+
+  const handleJumpToMonth = useCallback(
+    (bucket: TimelineBucket) => {
+      const currentStart = jumpState?.offset ?? 0;
+      if (bucket.offset >= currentStart) {
+        const loadedSection = wallMonth.sections.find(
+          (entry) => entry.month && entry.month <= bucket.month,
+        );
+        if (loadedSection && scrollRef.current) {
+          scrollRef.current.scrollTo({
+            top: Math.max(0, loadedSection.top),
+            behavior: "smooth",
+          });
+          return;
+        }
+      }
+      setJumpState(bucket.offset > 0 ? { offset: bucket.offset, month: bucket.month } : null);
+      scrollRef.current?.scrollTo({ top: 0 });
+    },
+    [jumpState?.offset, wallMonth.sections],
+  );
+
+  const handleJumpToLatest = useCallback(() => {
+    setJumpState(null);
+    scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
+
+  const jumpedMonthLabel = useMemo(() => {
+    if (!jumpState) return null;
+    const parsed = parseMonthKey(jumpState.month);
+    if (!parsed) return jumpState.month;
+    return new Intl.DateTimeFormat(locale || undefined, {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(Date.UTC(parsed.year, parsed.monthNumber - 1, 1)));
+  }, [jumpState, locale]);
 
   const emptyCopy = useMemo<{ title: string; sentence: string; icon?: IconName }>(() => {
     if (emptyStateOverride) return emptyStateOverride;
@@ -441,6 +500,27 @@ export function AssetBrowser({
           {errorMessage}
         </Alert>
       ) : null}
+      {jumpState && jumpedMonthLabel && !isSearchActive && !isPinMode ? (
+        <div
+          className="mb-3 flex items-center justify-between gap-2 rounded-md border border-border bg-bg-sunken px-3 py-1.5"
+          data-testid="time-jump-banner"
+        >
+          <span className="text-caption text-fg-muted tabular-nums">
+            {t("assets.timeJump.viewingFrom", {
+              month: jumpedMonthLabel,
+              defaultValue: "Viewing from {{month}}",
+            })}
+          </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            leadingIcon={<CornerUpLeft className="size-3.5" />}
+            onClick={handleJumpToLatest}
+          >
+            {t("assets.timeJump.backToLatest", "Back to latest")}
+          </Button>
+        </div>
+      ) : null}
       <GalleryComponent
         key={`${isSearchActive ? "search" : "browse"}:${currentLayout}`}
         browseGroups={wallGroups}
@@ -469,6 +549,21 @@ export function AssetBrowser({
       onSearchByImage={
         searchEnabled && !isPinMode && imageSearchAvailable ? searchByImage : undefined
       }
+      timeJump={
+        histogram.status === "ready"
+          ? (compact) => (
+              <TimeJumpControl
+                histogram={histogram}
+                activeMonth={activeMonth}
+                jumpedToLatest={jumpState === null}
+                compact={compact}
+                shortcutEnabled={!isCarouselOpen}
+                onJumpToMonth={handleJumpToMonth}
+                onJumpToLatest={handleJumpToLatest}
+              />
+            )
+          : undefined
+      }
     />
   );
   const selectionBar = selection.enabled ? (
@@ -492,18 +587,16 @@ export function AssetBrowser({
     <div className="relative min-h-0 flex-1">
       <div
         ref={scrollRef}
-        className="h-full overflow-x-hidden overflow-y-auto pr-4 pl-4 sm:pr-16 sm:pl-6"
+        className="h-full overflow-x-hidden overflow-y-auto px-4 sm:px-6"
         data-testid="asset-wall"
       >
         {hero}
         {wall}
       </div>
-      <TimeRuler
-        scrollRef={scrollRef}
-        groups={wallGroups}
-        sortBy={sortBy}
-        histogram={histogram}
-        contentKey={activeBrowseItems.length}
+      <ScrollDateHint
+        month={activeMonth}
+        visible={wallMonth.scrolling}
+        fraction={wallMonth.scrollFraction}
       />
     </div>
   );

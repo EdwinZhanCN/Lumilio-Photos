@@ -1,57 +1,45 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   groupMonthKey,
-  layoutHairlines,
+  groupTimelineByYear,
   sectionAtOffset,
-  yearMarksFromHairlines,
-  yearMarksFromSections,
+  timelineDensityLevel,
 } from "./timelineRuler";
 
-describe("layoutHairlines", () => {
-  it("draws one hairline per month, newest first, as long as the month is busy", () => {
-    const lines = layoutHairlines([
-      { month: "2024-01", count: 10 },
-      { month: "2025-03", count: 40 },
-      { month: "2024-02", count: 20 },
-      { month: "2024-03", count: 0 },
+describe("groupTimelineByYear", () => {
+  it("places months in a newest-first year grid and keeps the first-row offset", () => {
+    const matrix = groupTimelineByYear([
+      { month: "2026-11", count: 40, offset: 0 },
+      { month: "2026-08", count: 10, offset: 40 },
+      { month: "2025-12", count: 4, offset: 50 },
+      { month: "bad", count: 9, offset: 1 },
+      { month: "2025-01", count: 0, offset: 80 },
     ]);
-    expect(lines.map((line) => line.month)).toEqual(["2025-03", "2024-02", "2024-01"]);
-    expect(lines.map((line) => line.length)).toEqual([1, 0.5, 0.25]);
-    expect(lines[0].at).toBe(0);
-    expect(lines.at(-1)?.at).toBe(1);
+
+    expect(matrix.rows.map((row) => row.year)).toEqual([2026, 2025]);
+    expect(matrix.rows[0].months[10]?.offset).toBe(0);
+    expect(matrix.rows[0].months[7]?.count).toBe(10);
+    expect(matrix.rows[0].months[0]).toBeNull();
+    expect(matrix.rows[1].months[11]?.offset).toBe(50);
+    expect(matrix.totalAssets).toBe(54);
+    expect(matrix.maxCount).toBe(40);
+    expect(matrix.latest?.month).toBe("2026-11");
   });
 
-  it("labels the first hairline of each year", () => {
-    const marks = yearMarksFromHairlines(
-      layoutHairlines([
-        { month: "2025-03", count: 1 },
-        { month: "2025-01", count: 1 },
-        { month: "2024-12", count: 1 },
-      ]),
-    );
-    expect(marks.map((mark) => mark.year)).toEqual([2025, 2024]);
-  });
-
-  it("is empty without counts", () => {
-    expect(layoutHairlines([])).toEqual([]);
+  it("is empty without dated counts", () => {
+    const matrix = groupTimelineByYear([]);
+    expect(matrix.rows).toEqual([]);
+    expect(matrix.latest).toBeNull();
   });
 });
 
-describe("year marks from loaded sections", () => {
-  it("positions each year where its first section starts", () => {
-    const marks = yearMarksFromSections(
-      [
-        { top: 0, month: "2025-03" },
-        { top: 400, month: "2025-01" },
-        { top: 1000, month: "2024-11" },
-        { top: 1500, month: null },
-      ],
-      2000,
-    );
-    expect(marks).toEqual([
-      { year: 2025, at: 0 },
-      { year: 2024, at: 0.5 },
-    ]);
+describe("timelineDensityLevel", () => {
+  it("keeps sparse months visible beside a peak month", () => {
+    expect(timelineDensityLevel(0, 100)).toBe(0);
+    expect(timelineDensityLevel(4, 100)).toBe(1);
+    expect(timelineDensityLevel(16, 100)).toBe(2);
+    expect(timelineDensityLevel(36, 100)).toBe(3);
+    expect(timelineDensityLevel(100, 100)).toBe(4);
   });
 });
 

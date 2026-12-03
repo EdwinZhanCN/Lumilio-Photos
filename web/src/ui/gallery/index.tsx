@@ -5,6 +5,7 @@ import { DisplayGallery } from "./DisplayGallery";
 import { FormGallery } from "./FormGallery";
 import { IconGallery } from "./IconGallery";
 import { OverlayGallery } from "./OverlayGallery";
+import { TimeJumpGallery } from "./TimeJumpGallery";
 
 /**
  * The DEV-only gallery (`/__ui`): every primitive in every variant and state.
@@ -31,6 +32,7 @@ export default function UiGallery() {
             {theme === "light" ? "Dark" : "Light"}
           </button>
         </header>
+        <TimeJumpGallery />
         <AgentGallery />
         <ButtonGallery />
         <OverlayGallery />

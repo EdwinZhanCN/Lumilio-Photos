@@ -74,11 +74,12 @@
  * colour placeholder yet, so the field is neutral (see `assetPlaceholder`).
  * Selecting insets the tile and gives it an accent ring.
  *
- * {@link TimeRuler} is the scrubber at the wall's right edge. It draws one
- * hairline per month, as long as the month is busy, when
- * {@link useTimelineHistogram} can say how many assets each month holds; the
- * Server cannot today, so it shows year labels read from the loaded wall.
- * Hovering shows the date beside the pointer, and dragging moves the wall.
+ * {@link TimeJumpControl} sits in the browse toolbar. It names the month the
+ * wall is showing and opens a year-by-month heatmap built from
+ * {@link useTimelineHistogram}. Choosing a month scrolls to it when that month
+ * is already loaded, and otherwise reopens the wall at that month's list
+ * offset. A quiet date hint appears at the wall's right edge only while the
+ * wall is scrolling.
  *
  * Best matches: when a semantic search marks its cut (`top_items` with an
  * enabled `top_results_meta`), {@link JustifiedGallery} draws those results as
@@ -178,7 +179,7 @@ import type { AssetBrowserScope } from "./flows/browse/selection/AssetBrowserSco
 import type { createAssetSelectionStore } from "./flows/browse/selection/selection.store.ts";
 import type { BrowseHeaderControls } from "./flows/browse/header/BrowseHeaderControls.tsx";
 import type { AssetsSelectionBar } from "./flows/browse/header/AssetsSelectionBar.tsx";
-import type { TimeRuler } from "./flows/browse/ruler/TimeRuler.tsx";
+import type { TimeJumpControl } from "./flows/browse/ruler/TimeJumpControl.tsx";
 import type MediaThumbnail from "./flows/browse/gallery/media/MediaThumbnail.tsx";
 import type { useTimelineHistogram } from "./api/useTimelineHistogram.ts";
 import type { splitBestMatches } from "./model/bestMatches.ts";

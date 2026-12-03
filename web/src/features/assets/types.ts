@@ -79,6 +79,8 @@ export interface AssetViewDefinition {
   sortBy?: SortByType;
   /** Page size for pagination */
   pageSize?: number;
+  /** Starting row offset when jumping directly into an earlier month. */
+  startOffset?: number;
   /** Pagination mode */
   pagination?: "cursor" | "offset";
   /** Manual stable key for view caching */

@@ -101,7 +101,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `agent` → `foundation`: 6 package import(s), declared
 - `agent` → `media`: 1 package import(s), declared
 - `agent` → `search`: 3 package import(s), declared
-- `assets` → `catalog`: 2 package import(s), declared
+- `assets` → `catalog`: 3 package import(s), declared
 - `assets` → `domain`: 1 package import(s), declared
 - `assets` → `foundation`: 1 package import(s), declared
 - `assets` → `lumen`: 1 package import(s), declared
@@ -112,7 +112,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `assets` → `work`: 2 package import(s), declared
 - `auth` → `catalog`: 2 package import(s), declared
 - `auth` → `foundation`: 3 package import(s), declared
-- `catalog` → `foundation`: 5 package import(s), declared
+- `catalog` → `foundation`: 6 package import(s), declared
 - `catalog` → `media`: 1 package import(s), declared
 - `catalog` → `storage`: 2 package import(s), reviewed exception
 - `domain` → `catalog`: 1 package import(s), declared
@@ -123,12 +123,12 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `duplicates` → `media`: 1 package import(s), declared
 - `duplicates` → `storage`: 1 package import(s), declared
 - `http` → `agent`: 5 package import(s), declared
-- `http` → `assets`: 1 package import(s), declared
+- `http` → `assets`: 2 package import(s), declared
 - `http` → `auth`: 2 package import(s), declared
 - `http` → `catalog`: 3 package import(s), declared
 - `http` → `domain`: 2 package import(s), declared
 - `http` → `duplicates`: 1 package import(s), declared
-- `http` → `foundation`: 10 package import(s), declared
+- `http` → `foundation`: 11 package import(s), declared
 - `http` → `ingest`: 2 package import(s), declared
 - `http` → `lumen`: 1 package import(s), declared
 - `http` → `media`: 4 package import(s), declared

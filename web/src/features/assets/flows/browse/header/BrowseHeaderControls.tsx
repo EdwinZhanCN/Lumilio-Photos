@@ -1,5 +1,5 @@
 import { ArrowUpDown, Ellipsis, ImageUp, SquareMousePointer } from "lucide-react";
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, type ReactNode } from "react";
 import {
   Button,
   IconButton,
@@ -44,6 +44,8 @@ interface BrowseHeaderControlsProps {
    * read a picture; without it the menu entry does not exist.
    */
   onSearchByImage?: (file: File) => void;
+  /** Toolbar time-jump date pill + Year x Month heatmap popover. */
+  timeJump?: (compact: boolean) => ReactNode;
 }
 
 const TYPE_VALUES = ["all", "photo", "video", "audio"] as const;
@@ -71,6 +73,7 @@ export function BrowseHeaderControls({
   scopeHidden = false,
   selectHidden = false,
   onSearchByImage,
+  timeJump,
 }: BrowseHeaderControlsProps) {
   const { t } = useI18n();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -127,6 +130,7 @@ export function BrowseHeaderControls({
   if (compact) {
     return (
       <>
+        {timeJump ? timeJump(true) : null}
         <FilterTool
           compact
           initial={inbound}
@@ -215,6 +219,8 @@ export function BrowseHeaderControls({
 
   return (
     <>
+      {timeJump ? timeJump(false) : null}
+
       {!typeLocked ? (
         <SegmentedControl
           size="sm"

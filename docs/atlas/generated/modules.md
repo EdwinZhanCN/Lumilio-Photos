@@ -27,6 +27,7 @@ Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `m
 | Module | Purpose | Doc |
 | --- | --- | --- |
 | `server/internal/api` | Package api is the HTTP transport root. | [`server/internal/api/doc.go`](../../../server/internal/api/doc.go) |
+| `server/internal/api/assettimeline` | Package assettimeline serves the monthly browse timeline. | [`server/internal/api/assettimeline/doc.go`](../../../server/internal/api/assettimeline/doc.go) |
 | `server/internal/api/dto` | Package dto defines the HTTP request and response shapes. | [`server/internal/api/dto/doc.go`](../../../server/internal/api/dto/doc.go) |
 | `server/internal/api/handler` | Package handler implements the HTTP controllers that server/internal/api.NewRouter mounts: one handler type per domain ([AssetHandler], [AuthHandler], [AlbumHandler], [StorageHandler], [SetupHandler], [AgentHandler], [MusicHandler], [CloudHandler], and others). | [`server/internal/api/handler/doc.go`](../../../server/internal/api/handler/doc.go) |
 | `server/internal/api/httporigin` | Package httporigin derives the request-facing browser origin, so operators never configure one canonical public URL. | [`server/internal/api/httporigin/doc.go`](../../../server/internal/api/httporigin/doc.go) |

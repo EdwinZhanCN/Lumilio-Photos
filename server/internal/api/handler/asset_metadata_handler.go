@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"log"
 	"server/internal/api"
+	"server/internal/api/assettimeline"
 	"server/internal/api/dto"
 	"server/internal/assets"
 	"server/internal/search/indexing"
@@ -436,7 +437,7 @@ func (h *AssetHandler) GetFolders(c *gin.Context) {
 		repositoryID = &rawRepoID
 	}
 
-	parentPath := normalizeFolderPath(c.Query("path"))
+	parentPath := assettimeline.NormalizeFolderPath(c.Query("path"))
 
 	summaries, err := h.assetService.ListFolderSummaries(c.Request.Context(), ownerScopeID(c), repositoryID, parentPath)
 	if err != nil {
@@ -470,7 +471,7 @@ func (h *AssetHandler) GetFolderSummary(c *gin.Context) {
 		return
 	}
 
-	folderPath := normalizeFolderPath(c.Query("path"))
+	folderPath := assettimeline.NormalizeFolderPath(c.Query("path"))
 
 	summary, err := h.assetService.GetFolderSummary(c.Request.Context(), ownerScopeID(c), repositoryID, folderPath)
 	if err != nil {

@@ -13,6 +13,7 @@ flowchart LR
     end
     subgraph n_g_HTTP_API["HTTP API"]
         n_server_internal_api["api"]
+        n_server_internal_api_assettimeline["api/assettimeline"]
         n_server_internal_api_dto["api/dto"]
         n_server_internal_api_handler["api/handler"]
         n_server_internal_api_httporigin["api/httporigin"]
@@ -45,9 +46,10 @@ flowchart LR
     n_in_runtime -.-> n_g_HTTP_API
     n_server_internal_api --> n_server_internal_api_httporigin
     n_server_internal_api --> n_server_internal_api_problem
+    n_server_internal_api_assettimeline --> n_server_internal_api
+    n_server_internal_api_assettimeline --> n_server_internal_api_dto
     n_server_internal_api_dto --> n_server_internal_api_problem
-    n_server_internal_api_handler --> n_server_internal_api
-    n_server_internal_api_handler --> n_server_internal_api_dto
+    n_server_internal_api_handler --> n_server_internal_api_assettimeline
     n_server_internal_api_handler --> n_server_internal_api_ratelimit
     n_g_HTTP_API -.-> n_out_agent
     n_g_HTTP_API -.-> n_out_assets
@@ -79,6 +81,7 @@ flowchart LR
 | --- | --- | --- |
 | Server runtime |  | `group:runtime` |
 | api | Package api is the HTTP transport root. | `mod:server/internal/api` [`server/internal/api/doc.go`](../../../../server/internal/api/doc.go) |
+| api/assettimeline | Package assettimeline serves the monthly browse timeline. | `mod:server/internal/api/assettimeline` [`server/internal/api/assettimeline/doc.go`](../../../../server/internal/api/assettimeline/doc.go) |
 | api/dto | Package dto defines the HTTP request and response shapes. | `mod:server/internal/api/dto` [`server/internal/api/dto/doc.go`](../../../../server/internal/api/dto/doc.go) |
 | api/handler | Package handler implements the HTTP controllers that server/internal/api.NewRouter mounts: one handler type per domain ([AssetHandler], [AuthHandler], [AlbumHandler], [StorageHandler], [SetupHandler], [AgentHandler], [MusicHandler], [CloudHandler], and others). | `mod:server/internal/api/handler` [`server/internal/api/handler/doc.go`](../../../../server/internal/api/handler/doc.go) |
 | api/httporigin | Package httporigin derives the request-facing browser origin, so operators never configure one canonical public URL. | `mod:server/internal/api/httporigin` [`server/internal/api/httporigin/doc.go`](../../../../server/internal/api/httporigin/doc.go) |

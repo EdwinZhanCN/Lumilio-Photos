@@ -10,6 +10,7 @@ import (
 	"server/internal/agent/pins"
 	"server/internal/agent/ref"
 	"server/internal/api"
+	"server/internal/api/assettimeline"
 	"server/internal/api/dto"
 	"server/internal/assets"
 	"server/internal/catalog/dbtypes"
@@ -275,7 +276,7 @@ func (h *AgentHandler) QueryPinAssets(c *gin.Context) {
 		req.SearchType = "filename"
 	}
 
-	params, err := buildQueryAssetsParams(req.Query, req.SearchType, req.SortBy, req.ViewerTimezone, req.StackMode, req.Filter, req.Pagination)
+	params, err := assettimeline.Build(req.Query, req.SearchType, req.SortBy, req.ViewerTimezone, req.StackMode, req.Filter, req.Pagination)
 	if err != nil {
 		api.WriteProblem(c, api.BadRequest(err))
 		return
@@ -353,7 +354,7 @@ func (h *AgentHandler) SearchPinAssets(c *gin.Context) {
 		return
 	}
 
-	params, err := buildQueryAssetsParams(req.Query, "filename", req.SortBy, req.ViewerTimezone, "", req.Filter, req.Pagination)
+	params, err := assettimeline.Build(req.Query, "filename", req.SortBy, req.ViewerTimezone, "", req.Filter, req.Pagination)
 	if err != nil {
 		api.WriteProblem(c, api.BadRequest(err))
 		return

@@ -27,11 +27,12 @@ import (
 
 type stubAssetService struct {
 	assets.Service
-	queryFn        func(ctx context.Context, params assets.QueryAssetsParams) ([]repo.Asset, int64, error)
-	searchFn       func(ctx context.Context, params assets.SearchAssetsParams) (assets.SearchAssetsResult, error)
-	queryBrowseFn  func(ctx context.Context, params assets.QueryAssetsParams) (assets.BrowseQueryResult, error)
-	searchBrowseFn func(ctx context.Context, params assets.SearchAssetsParams) (assets.SearchBrowseResult, error)
-	getAssetFn     func(ctx context.Context, id uuid.UUID) (*repo.Asset, error)
+	queryFn         func(ctx context.Context, params assets.QueryAssetsParams) ([]repo.Asset, int64, error)
+	searchFn        func(ctx context.Context, params assets.SearchAssetsParams) (assets.SearchAssetsResult, error)
+	queryBrowseFn   func(ctx context.Context, params assets.QueryAssetsParams) (assets.BrowseQueryResult, error)
+	queryTimelineFn func(ctx context.Context, params assets.QueryAssetsParams) (assets.TimelineResult, error)
+	searchBrowseFn  func(ctx context.Context, params assets.SearchAssetsParams) (assets.SearchBrowseResult, error)
+	getAssetFn      func(ctx context.Context, id uuid.UUID) (*repo.Asset, error)
 }
 
 func (s stubAssetService) GetAsset(ctx context.Context, id uuid.UUID) (*repo.Asset, error) {
@@ -100,6 +101,13 @@ func testMediaItemBrowseItem(asset repo.Asset) assets.BrowseItem {
 		ID:        "media:" + asset.AssetID.String(),
 		MediaItem: &media,
 	}
+}
+
+func (s stubAssetService) QueryTimelineBuckets(ctx context.Context, params assets.QueryAssetsParams) (assets.TimelineResult, error) {
+	if s.queryTimelineFn != nil {
+		return s.queryTimelineFn(ctx, params)
+	}
+	return assets.TimelineResult{Buckets: []assets.TimelineBucket{}}, nil
 }
 
 func (s stubAssetService) SearchBrowseItems(ctx context.Context, params assets.SearchAssetsParams) (assets.SearchBrowseResult, error) {

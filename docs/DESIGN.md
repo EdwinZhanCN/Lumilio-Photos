@@ -69,8 +69,8 @@ trash, search results, a public share.
   `bg-sunken` sleeve set in type: the track's own title (from its tags, not
   its file name), the artist beneath it, and the duration and format at the
   foot. No icon stands in for a picture.
-- Date headers are archive labels: 11 px, medium weight, muted. A scrubber
-  on the right edge carries year labels.
+- Date headers are archive labels: 11 px, medium weight, muted. The toolbar
+  date control names the month in view and opens every year of the collection.
 - Selecting replaces the header row with a selection bar: count, the bulk
   actions, close. A selected thumbnail insets and gains an accent ring.
 - Index pages of collections (albums, events, places) use cover tiles: one
@@ -157,7 +157,7 @@ page": a status page may be alive when its liveliness is the status.
 
 | Moment | Serves | Form |
 | --- | --- | --- |
-| The time ruler | moving through years of a large collection | The scrubber is a ruler of the person's own history: one hairline per month whose length is that month's asset count, with year labels. While it is hovered or dragged, the date rides beside the pointer in `title` type with the month's count beneath it, and the wall follows. At rest it is a quiet column of hairlines. |
+| The time jump | moving through years of a large collection | A quiet date control in the toolbar names the month in view. Opening it shows every year as a row of twelve months, each cell as dark as that month was busy, with the open month marked by the accent ring. Choosing a month moves the wall there. At rest the wall has no ruler; a date hint appears at the right edge only while the wall is scrolling. |
 | Into an asset and back | the step taken more than any other | The thumbnail itself grows to its place in the viewer while the page falls to black (240 ms), and on closing it returns to its own tile, with the wall scrolled to wherever that tile now is. No other effect accompanies it. |
 | Arriving | upload, scanning, first run | A new asset appears in the wall as soon as the Server has read it (its metadata, so it arrives at its own capture date), as a soft field of its own colours, and comes up into the picture once when its thumbnail is ready. An asset that failed stays a neutral tile with a warning mark. Progress is the person's pictures arriving. First-run setup ends on this wall filling in. Nothing is decoded in the browser for this: the colour and the thumbnail both come from the Server. |
 | Contact sheets | looking back at Events | An Event, which the system assembled, is a contact sheet: one large frame and three small ones chosen from different moments of it. An Album, which a person made, keeps the single cover they chose. The form says who made the collection. An Event's page opens with its route drawn once as a thin line on a muted map strip when two or more of its assets have a location. |
@@ -426,7 +426,7 @@ Verdicts: **keep** (the structure is right; restyle to tokens), **rebuild**
 
 | Page | Grammar | Verdict | Target |
 | --- | --- | --- | --- |
-| Assets (`/assets`, also served at `/`) | Table | keep | The model Table. Header: "Assets", count; a type switch (All, Photos, Videos, Audio) as a segmented control; Sort, Repository scope, Filter, Select as quiet controls. Scanning a Repository moves to Storage. Search moves to the top bar and the floating search button goes. Add the right-edge scrubber. |
+| Assets (`/assets`, also served at `/`) | Table | keep | The model Table. Header: "Assets", count; a type switch (All, Photos, Videos, Audio) as a segmented control; Sort, Repository scope, Filter, Select as quiet controls. Scanning a Repository moves to Storage. Search moves to the top bar and the floating search button goes. The toolbar date control opens the year-by-month jump. |
 | Search results | Table | rebuild | The same grid as Assets under a row of removable filter chips, with the best-matches row (see Moments) when the query is semantic. Text and semantic search share one field; when the semantic capability is unavailable the field still searches names, tags, and text. |
 | Asset viewer | Workbench | rebuild | Solid black. One top bar: close on the left; favourite, share, edit, download, info, more on the right. Info is a 360 px right panel that pushes the image. Previous and next appear at the edges on hover. A filmstrip appears for stacks only. No floating buttons. |
 | Home (`/`) | — | retire | Featured photographs become Events. The map becomes Places. Statistics become Insights. Pinned results live on Pinboard. |
