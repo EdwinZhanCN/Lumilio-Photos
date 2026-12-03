@@ -17,6 +17,7 @@ import (
 	"server/internal/media/assetmeta"
 	"server/internal/media/exif"
 	"server/internal/media/file"
+	"server/internal/stacks"
 
 	"go.uber.org/zap"
 )
@@ -112,7 +113,7 @@ func (ap *AssetProcessor) extractPhotoMetadata(ctx context.Context, asset *repo.
 	if err != nil {
 		return MetadataResult{}, fmt.Errorf("marshal photo metadata: %w", err)
 	}
-	relation := repo.InitialMediaRelation(&file.ValidationResult{IsRAW: meta.IsRAW, MimeType: asset.MimeType}, asset.OriginalFilename)
+	relation := stacks.InitialRelation(&file.ValidationResult{IsRAW: meta.IsRAW, MimeType: asset.MimeType}, asset.OriginalFilename)
 	return MetadataResult{AssetID: asset.AssetID, SourceContentID: asset.ContentID, Metadata: sm, Common: res.Common, ExifRaw: dbtypes.JSON(res.Raw), ComponentRelation: string(relation)}, nil
 }
 

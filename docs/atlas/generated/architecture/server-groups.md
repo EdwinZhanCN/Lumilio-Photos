@@ -35,7 +35,7 @@ flowchart TB
     n_assets -->|"4"| n_search
     n_assets -->|"2"| n_species
     n_auth -->|"3"| n_catalog
-    n_catalog -->|"2"| n_media
+    n_catalog -->|"1"| n_media
     n_catalog -.->|"3"| n_storage
     n_domain -->|"1"| n_work
     n_duplicates -->|"1"| n_storage
@@ -44,7 +44,7 @@ flowchart TB
     n_ingest -->|"1"| n_assets
     n_ingest -->|"2"| n_people
     n_ingest -->|"1"| n_places
-    n_ingest -->|"1"| n_stacks
+    n_ingest -->|"2"| n_stacks
     n_lumen -->|"1"| n_media
     n_media -->|"1"| n_foundation
     n_music -->|"3"| n_catalog
@@ -114,7 +114,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `auth` → `catalog`: 3 package import(s), declared
 - `auth` → `foundation`: 2 package import(s), declared
 - `catalog` → `foundation`: 4 package import(s), declared
-- `catalog` → `media`: 2 package import(s), declared
+- `catalog` → `media`: 1 package import(s), declared
 - `catalog` → `storage`: 3 package import(s), leaf imports
 - `domain` → `catalog`: 1 package import(s), declared
 - `domain` → `foundation`: 1 package import(s), declared
@@ -152,7 +152,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `ingest` → `places`: 1 package import(s), declared
 - `ingest` → `search`: 2 package import(s), declared
 - `ingest` → `species`: 2 package import(s), declared
-- `ingest` → `stacks`: 1 package import(s), declared
+- `ingest` → `stacks`: 2 package import(s), declared
 - `ingest` → `storage`: 18 package import(s), declared
 - `ingest` → `work`: 8 package import(s), declared
 - `lumen` → `foundation`: 1 package import(s), declared
@@ -202,7 +202,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `stacks` → `domain`: 1 package import(s), declared
 - `stacks` → `duplicates`: 1 package import(s), declared
 - `stacks` → `foundation`: 1 package import(s), declared
-- `stacks` → `media`: 1 package import(s), declared
+- `stacks` → `media`: 2 package import(s), declared
 - `storage` → `catalog`: 20 package import(s), declared
 - `storage` → `domain`: 3 package import(s), declared
 - `storage` → `foundation`: 5 package import(s), declared
