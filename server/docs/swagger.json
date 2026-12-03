@@ -14170,42 +14170,6 @@
                 ],
                 "type": "object"
             },
-            "StorageConfirmationRequiredProblemResponse": {
-                "additionalProperties": false,
-                "properties": {
-                    "assessment_token": {
-                        "type": "string"
-                    },
-                    "instance": {
-                        "format": "uri",
-                        "pattern": "^urn:lumilio:problem:[0-9a-f]{32}$",
-                        "type": "string"
-                    },
-                    "risks": {
-                        "items": {
-                            "type": "string"
-                        },
-                        "type": "array"
-                    },
-                    "status": {
-                        "const": 409,
-                        "type": "integer"
-                    },
-                    "type": {
-                        "const": "https://lumilio.org/problems/storage/confirmation-required",
-                        "format": "uri",
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "assessment_token",
-                    "instance",
-                    "risks",
-                    "status",
-                    "type"
-                ],
-                "type": "object"
-            },
             "StorageDiagnosticDTO": {
                 "additionalProperties": false,
                 "properties": {
@@ -17437,10 +17401,6 @@
                 "type": "apiKey"
             }
         }
-    },
-    "externalDocs": {
-        "description": "",
-        "url": ""
     },
     "info": {
         "contact": {
@@ -35852,10 +35812,5 @@
                 ]
             }
         }
-    },
-    "servers": [
-        {
-            "url": "localhost:6680/api/v1"
-        }
-    ]
+    }
 }

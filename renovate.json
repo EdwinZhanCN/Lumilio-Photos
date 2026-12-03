@@ -137,8 +137,8 @@
       "labels": ["e2e", "manual-review"]
     },
     {
-      "description": "Tier 2 manual-review: swag/v2 is still RC and drives task dto generation",
-      "matchPackageNames": ["github.com/swaggo/swag/v2"],
+      "description": "Tier 2 manual-review: Huma renders the OpenAPI contract that task dto exports; a bump can change the spec and schema.d.ts",
+      "matchPackageNames": ["github.com/danielgtaylor/huma/v2"],
       "automerge": false,
       "labels": ["dto", "manual-review"]
     },

@@ -1,10 +1,9 @@
 # Generated artifacts. `linguist-generated` keeps them out of the repository
 # language statistics and collapses them by default in pull request diffs.
-# Regenerate rather than hand-edit: see the `dto` target in the Makefile for the
+# Regenerate rather than hand-edit: see the `dto` target in Taskfile.yml for the
 # OpenAPI chain, and `wasm/` for the Rust crates behind the JS/WASM bundles.
 
-# OpenAPI: swag init -> openapi-typescript -> redocly build-docs (`make dto`)
-server/docs/docs.go             linguist-generated=true
+# OpenAPI: tools/openapi export (Huma) -> openapi-typescript -> redocly build-docs (`task dto`)
 server/docs/swagger.json        linguist-generated=true
 server/docs/swagger.yaml        linguist-generated=true
 web/src/lib/http-commons/schema.d.ts linguist-generated=true

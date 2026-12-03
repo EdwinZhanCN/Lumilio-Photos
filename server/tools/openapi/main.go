@@ -1,14 +1,15 @@
-// Command openapi owns the exported OpenAPI document after swag writes it.
+// Command openapi writes the exported OpenAPI document and compares
+// contracts.
 //
-//	go run ./tools/openapi normalize
+//	go run ./tools/openapi export
 //	go run ./tools/openapi diff --base <git ref>
 //
-// normalize runs inside `task dto`: it merges the operations registered
-// through Huma (server/internal/api.RegisterOperations) into the document
-// swag wrote for the remaining gin handlers, names every schema after its Go type
-// without the package prefix (a package move is not an API change), failing
-// when two types would share a name, and applies the RFC 9457 constraints
-// swag cannot express (exact Problem unions per response, the busy 503).
+// export runs inside `task dto`: it registers every Huma operation
+// (server/internal/api.RegisterOperations, which also finishes the document
+// with its Problem schemas) without touching a dependency, and writes the
+// document the Server serves at /api/openapi.json to docs/swagger.yaml and
+// docs/swagger.json, with every mapping in key order so the files are
+// stable.
 //
 // diff compares the contract at a git ref with the working tree, field by
 // field, and exits 1 when they differ. A schema whose name only lost its
@@ -19,10 +20,13 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
-	"go/format"
 	"os"
-	"strings"
+	"sort"
 
+	"server/internal/api"
+	"server/internal/api/httpx"
+
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/gin-gonic/gin"
 	"gopkg.in/yaml.v3"
 )
@@ -40,8 +44,8 @@ func main() {
 		usage()
 	}
 	switch os.Args[1] {
-	case "normalize":
-		normalize()
+	case "export":
+		export()
 	case "diff":
 		flags := flag.NewFlagSet("diff", flag.ExitOnError)
 		base := flags.String("base", "", "git ref whose server/docs/swagger.json is the base contract")
@@ -56,44 +60,73 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: openapi normalize | openapi diff --base <git ref>")
+	fmt.Fprintln(os.Stderr, "usage: openapi export | openapi diff --base <git ref>")
 	os.Exit(2)
 }
 
-func normalize() {
-	data, err := os.ReadFile(specPath)
+func export() {
+	document, err := spec()
 	if err != nil {
 		panic(err)
+	}
+	if err := os.WriteFile(specPath, document.yaml, 0o644); err != nil {
+		panic(err)
+	}
+	if err := os.WriteFile(specJSONPath, document.json, 0o644); err != nil {
+		panic(err)
+	}
+	fmt.Printf("Wrote %d operations and %d schemas to %s and %s.\n", document.operations, document.schemas, specPath, specJSONPath)
+}
+
+// exported is the OpenAPI document as the files hold it.
+type exported struct {
+	yaml, json          []byte
+	operations, schemas int
+}
+
+// spec registers every operation, as the Server does but with no
+// dependencies, and renders the finished document.
+func spec() (exported, error) {
+	humaAPI := httpx.NewSpecAPI()
+	api.RegisterOperations(humaAPI, api.Operations{})
+	openapi := humaAPI.OpenAPI()
+	data, err := json.Marshal(openapi)
+	if err != nil {
+		return exported{}, err
 	}
 	var document yaml.Node
 	if err := yaml.Unmarshal(data, &document); err != nil {
-		panic(err)
+		return exported{}, err
 	}
 	root := document.Content[0]
-	humaOperations, err := mergeHumaOperations(root)
+	sortMappingKeys(root)
+	walkNodes(root, func(current *yaml.Node) { current.Style = 0 })
+	yamlDocument, err := yaml.Marshal(&document)
 	if err != nil {
-		panic(err)
+		return exported{}, err
 	}
-	components := mappingValue(root, "components")
-	schemas := mappingValue(components, "schemas")
-	rewriteProblemReferenceSchemas(root, schemas)
-	renamed, err := dropSchemaPackagePrefixes(root)
+	var decoded map[string]any
+	if err := yaml.Unmarshal(yamlDocument, &decoded); err != nil {
+		return exported{}, err
+	}
+	jsonDocument, err := json.MarshalIndent(decoded, "", "    ")
 	if err != nil {
-		panic(err)
+		return exported{}, err
 	}
-	installProblemSchemas(schemas, renamed)
-	addRepositoryBusyResponses(mappingValue(root, "paths"))
-	normalized := normalizeResponses(mappingValue(root, "paths"))
-
-	output, err := yaml.Marshal(&document)
-	if err != nil {
-		panic(err)
+	operations := 0
+	for _, item := range openapi.Paths {
+		for _, operation := range []*huma.Operation{item.Get, item.Put, item.Post, item.Delete, item.Options, item.Head, item.Patch, item.Trace} {
+			if operation != nil {
+				operations++
+			}
+		}
 	}
-	if err := os.WriteFile(specPath, output, 0o644); err != nil {
-		panic(err)
-	}
-	writeJSONArtifacts(output)
-	fmt.Printf("Merged %d Huma operations; named %d schemas without a package prefix; normalized %d API error responses as RFC 9457 Problem Details.\n", humaOperations, len(renamed), normalized)
+	return exported{
+		yaml:       yamlDocument,
+		json:       append(jsonDocument, '\n'),
+		operations: operations,
+		schemas:    len(openapi.Components.Schemas.Map()),
+	}, nil
 }
 
 func walkNodes(current *yaml.Node, visit func(*yaml.Node)) {
@@ -103,65 +136,22 @@ func walkNodes(current *yaml.Node, visit func(*yaml.Node)) {
 	}
 }
 
-func writeJSONArtifacts(yamlDocument []byte) {
-	var document map[string]any
-	if err := yaml.Unmarshal(yamlDocument, &document); err != nil {
-		panic(err)
+// sortMappingKeys orders every mapping by key, so the exported document is
+// stable.
+func sortMappingKeys(current *yaml.Node) {
+	for _, child := range current.Content {
+		sortMappingKeys(child)
 	}
-	jsonDocument, err := json.MarshalIndent(document, "", "    ")
-	if err != nil {
-		panic(err)
+	if current.Kind != yaml.MappingNode {
+		return
 	}
-	jsonDocument = append(jsonDocument, '\n')
-	if err := os.WriteFile(specJSONPath, jsonDocument, 0o644); err != nil {
-		panic(err)
+	pairs := make([][2]*yaml.Node, 0, len(current.Content)/2)
+	for index := 0; index+1 < len(current.Content); index += 2 {
+		pairs = append(pairs, [2]*yaml.Node{current.Content[index], current.Content[index+1]})
 	}
-
-	info, ok := document["info"].(map[string]any)
-	if !ok {
-		panic("OpenAPI info object is missing")
-	}
-	document["schemes"] = "__SWAG_SCHEMES__"
-	info["description"] = "__SWAG_DESCRIPTION__"
-	info["title"] = "__SWAG_TITLE__"
-	info["version"] = "__SWAG_VERSION__"
-	templateJSON, err := json.MarshalIndent(document, "", "    ")
-	if err != nil {
-		panic(err)
-	}
-	template := string(templateJSON)
-	template = strings.Replace(template, `"__SWAG_SCHEMES__"`, `{{ marshal .Schemes }}`, 1)
-	template = strings.Replace(template, `"__SWAG_DESCRIPTION__"`, `"{{escape .Description}}"`, 1)
-	template = strings.Replace(template, `"__SWAG_TITLE__"`, `"{{.Title}}"`, 1)
-	template = strings.Replace(template, `"__SWAG_VERSION__"`, `"{{.Version}}"`, 1)
-
-	source := fmt.Sprintf(`// Code generated by swaggo/swag and normalized by tools/openapi. DO NOT EDIT.
-
-package docs
-
-import "github.com/swaggo/swag/v2"
-
-const docTemplate = `+"`"+`%s`+"`"+`
-
-var SwaggerInfo = &swag.Spec{
-	Version: "1.0",
-	Title: "Lumilio-Photos API",
-	Description: "Media management system API with asset features",
-	InfoInstanceName: "swagger",
-	SwaggerTemplate: docTemplate,
-	LeftDelim: "{{",
-	RightDelim: "}}",
-}
-
-func init() {
-	swag.Register(SwaggerInfo.InstanceName(), SwaggerInfo)
-}
-`, template)
-	formatted, err := format.Source([]byte(source))
-	if err != nil {
-		panic(err)
-	}
-	if err := os.WriteFile("docs/docs.go", formatted, 0o644); err != nil {
-		panic(err)
+	sort.SliceStable(pairs, func(i, j int) bool { return pairs[i][0].Value < pairs[j][0].Value })
+	current.Content = current.Content[:0]
+	for _, pair := range pairs {
+		current.Content = append(current.Content, pair[0], pair[1])
 	}
 }

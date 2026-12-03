@@ -12,16 +12,6 @@ import (
 
 const ProblemMediaType = problem.MediaType
 
-// OpenAPI response models are aliases of the registry-owned wire structs.
-// Runtime emission still goes exclusively through WriteProblem.
-type ProblemResponse = problem.Details
-type RateLimitedProblemResponse = problem.RateLimitedDetails
-type RepositoryConflictProblemResponse = problem.RepositoryConflictDetails
-type StorageConfirmationRequiredProblemResponse = problem.StorageConfirmationRequiredDetails
-type StorageActionUnavailableProblemResponse = problem.StorageActionUnavailableDetails
-type StorageNameCollisionProblemResponse = problem.StorageNameCollisionDetails
-type ProblemReference = problem.Reference
-
 // JSONOK sends a successful JSON response without an API envelope.
 func JSONOK(c *gin.Context, data any) {
 	c.JSON(http.StatusOK, data)

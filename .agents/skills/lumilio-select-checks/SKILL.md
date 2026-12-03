@@ -29,7 +29,7 @@ Run every row the diff touches, nothing more:
 | `server/**` Go code | `task server:test`; `gofmt` on changed files |
 | `server/**` SQL schema or queries | `task server:sqlc`, then `task server:test` |
 | `server/internal/storage/pathsemantics/**`, scan-index keys, reconnect rekey | `task server:test` locally; the real-volume rows (`^TestVolume`) run only on the CI filesystem-image jobs, which set `LUMILIO_VOLUME_FIXTURES` for `task server:test:volumes` |
-| DTO, handler annotation, endpoint | [lumilio-api-contract-change](../lumilio-api-contract-change/SKILL.md) |
+| DTO, Huma operation, endpoint | [lumilio-api-contract-change](../lumilio-api-contract-change/SKILL.md) |
 | `server/tools/fakelumen/**` or `web/e2e/compose.record.yml` | `cd server && go test ./tools/fakelumen/`; the E2E slice that records through it |
 | `web/src/**` | focused `vp test run <file>` while editing; gate with `task web:test` |
 | Bundling or production-only browser paths | `vp run test:bundle` from `web/` |
@@ -37,7 +37,7 @@ Run every row the diff touches, nothing more:
 | User-facing copy | [lumilio-frontend-i18n](../lumilio-frontend-i18n/SKILL.md) |
 | `desktop/**` | `task desktop:test` |
 | `deploy/**` or any compose file | `task compose:test` |
-| Product terms in Web, Desktop, docs, READMEs, or API annotations; a contract code set and its copy | `task terminology:check` |
+| Product terms in Web, Desktop, docs, READMEs, or API operation docs; a contract code set and its copy | `task terminology:check` |
 | Any Go import between packages, a `doc.go`, `docs/atlas/**`, or code an Atlas view anchors | `task atlas:check`; on a stale view follow [lumilio-atlas](../lumilio-atlas/SKILL.md) |
 | `site/**` docs | `task ci:site` |
 | `site/docs/.vitepress/atlas/**` (Atlas explorer UI) | `task site:build:atlas`, then look at it with `task atlas` |

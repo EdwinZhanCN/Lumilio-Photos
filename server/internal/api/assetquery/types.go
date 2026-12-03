@@ -36,7 +36,7 @@ type AssetDTO struct {
 	// present, missing while any is missing, trashed when all are in the
 	// repository trash.
 	LifecycleState     string                          `json:"lifecycle_state" enum:"active,missing,trashed"`
-	Metadata           dbtypes.SpecificMetadata        `json:"specific_metadata" swaggertype:"object" oneOf:"dbtypes.PhotoSpecificMetadata,dbtypes.VideoSpecificMetadata,dbtypes.AudioSpecificMetadata"`
+	Metadata           dbtypes.SpecificMetadata        `json:"specific_metadata"`
 	Status             AssetStatusDTO                  `json:"status"`
 	SpeciesPredictions []dbtypes.SpeciesPredictionMeta `json:"species_predictions,omitempty"`
 	// Stack fields (populated when stack mode is enabled)
@@ -355,7 +355,7 @@ type SearchAssetsRequestDTO struct {
 	// StackMode is no longer part of the search contract: search results are
 	// always flat by media item. The field only remains bindable so handlers
 	// can reject requests that still send it.
-	StackMode string `json:"stack_mode,omitempty" swaggerignore:"true" hidden:"true"`
+	StackMode string `json:"stack_mode,omitempty" hidden:"true"`
 	Debug     bool   `json:"debug,omitempty"`
 }
 

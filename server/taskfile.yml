@@ -118,10 +118,9 @@ tasks:
       - go run -tags={{.GO_BUILD_TAGS | default "sqlite_fts5"}} ./cmd config init --profile dev-vite --state-dir ../state --storage-dir ../storage --output '{{.DEV_CONFIG}}' --force
 
   openapi:
-    desc: Generate the OpenAPI spec (server/docs/swagger.yaml)
+    desc: Export the OpenAPI spec Huma serves (server/docs/swagger.yaml and swagger.json)
     cmds:
-      - swag init --v3.1 -g cmd/main.go -o docs/
-      - go run ./tools/openapi normalize
+      - go run ./tools/openapi export
 
   config-examples:
     desc: Regenerate the config schema and example manifests from profiles.go

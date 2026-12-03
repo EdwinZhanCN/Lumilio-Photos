@@ -342,7 +342,6 @@ jobs:
 
             - name: Install generators
               run: |
-                  task tools:install
                   task web:install:ci
                   task site:install:ci
 

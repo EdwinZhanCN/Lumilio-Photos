@@ -1,7 +1,7 @@
 # Server structure: capability packages and Atlas as the only architecture gate
 
 Status: active, created 2026-10-19; B1 done 2026-11-14 (#275), B2 done 2026-11-14 (#276); Phase B resumed after
-the storage plans: B3 done 2026-11-29 (#298), B4 done 2026-11-30 (#300), B5 done 2026-11-30 (#301), B6 done 2026-11-30 (#302), B7 done 2026-11-30 (#303), B8 done 2026-11-30 (#305; `internal/service` deleted); section-B8 full run done 2026-12-01 (#309, on OrbStack); B9 done 2026-12-01 (#310; schema names without package prefix, `tools/openapi`); B10 done 2026-12-03 (#312; `api/httpx`, Huma pilot of 15 operations); B11a done 2026-12-03 (#314; `api/auth`, 28 operations); B11b done 2026-12-03 (#315; `api/music`, `api/sharing`, 40 operations, `httpx.Stream`, `api/assetfiles`); B11c done 2026-12-03 (#316; `api/people`, `api/stacks`, `api/duplicates`, `api/search`, 28 operations, `api/assetquery`); B11d done 2026-12-03 (#318; `api/assets` JSON, 42 operations, `assets/albums`, `assets/stats`); B11e done 2026-12-03 (#319; `api/assetbrowse`, `api/assetmedia`, `api/uploads`, 31 operations, `ingest/upload.Service`, `httpx.RequestBody`, `httpx.EventStream`); B11f done 2026-12-03 (#320; `api/storage`, backups in `api/system`, 38 operations, `httpx.JSONStream`, `recovery.Service.Counts`); B11g done (#322; `api/cloud`, `api/events`, `api/agent`, queue in `api/system`, 50 operations, `api/dto` and `api/handler` deleted, `httpx.EventStreamOptions`); next B11h. Owner decisions
+the storage plans: B3 done 2026-11-29 (#298), B4 done 2026-11-30 (#300), B5 done 2026-11-30 (#301), B6 done 2026-11-30 (#302), B7 done 2026-11-30 (#303), B8 done 2026-11-30 (#305; `internal/service` deleted); section-B8 full run done 2026-12-01 (#309, on OrbStack); B9 done 2026-12-01 (#310; schema names without package prefix, `tools/openapi`); B10 done 2026-12-03 (#312; `api/httpx`, Huma pilot of 15 operations); B11a done 2026-12-03 (#314; `api/auth`, 28 operations); B11b done 2026-12-03 (#315; `api/music`, `api/sharing`, 40 operations, `httpx.Stream`, `api/assetfiles`); B11c done 2026-12-03 (#316; `api/people`, `api/stacks`, `api/duplicates`, `api/search`, 28 operations, `api/assetquery`); B11d done 2026-12-03 (#318; `api/assets` JSON, 42 operations, `assets/albums`, `assets/stats`); B11e done 2026-12-03 (#319; `api/assetbrowse`, `api/assetmedia`, `api/uploads`, 31 operations, `ingest/upload.Service`, `httpx.RequestBody`, `httpx.EventStream`); B11f done 2026-12-03 (#320; `api/storage`, backups in `api/system`, 38 operations, `httpx.JSONStream`, `recovery.Service.Counts`); B11g done (#322; `api/cloud`, `api/events`, `api/agent`, queue in `api/system`, 50 operations, `api/dto` and `api/handler` deleted, `httpx.EventStreamOptions`); B11h done (#323; swag deleted, Huma serves `/api/openapi.json` and `/api/docs`, Atlas `transport-sql`); next B12. Owner decisions
 (2026-10-19): the cleanest structure wins over a move-only refactor, so code,
 Go type names, and OpenAPI schema names may change; Atlas replaces
 `server/tools/architecturecheck`; Huma replaces swag, so the HTTP contract is
@@ -543,6 +543,28 @@ What B10 settled for every B11 session (`api/system`, `api/places`, and
   `*ref.Error` must not be assigned to an `error` variable. Web helpers
   that tolerated sparse objects take `Partial<DTO>` once the fields are
   required.
+- **What B11h added.** swag is gone (`swaggo/*` modules, `server/docs/docs.go`,
+  the `cmd/main.go` general info, `tools:swag` and the `tools:install` target
+  that only ran it, the `/swagger/*any` route). `httpx.Config` carries the
+  info block and the `BearerAuth` scheme and sets Huma's `OpenAPIPath`
+  (`/api/openapi`, served as `.json`, `.yaml`, `-3.0.json`, `-3.0.yaml`) and
+  `DocsPath` (`/api/docs`, Swagger UI loaded from unpkg); `SchemasPath` stays
+  empty because only the removed `$schema` link hook points at it. Like the
+  swag UI they are public, served in every mode, and run behind the global
+  middleware only (no guard, no setup gate); they are under `/api`, so the SPA
+  fallback never shadows them. `api.RegisterOperations` finishes the document
+  (`documentProblems`, moved from `tools/openapi`: the Problem unions, the
+  busy 503, no Huma `default` error), so the live spec and
+  `server/docs/swagger.yaml` are one document; `tools/openapi export` only
+  writes it with sorted keys. Huma prunes unreferenced component schemas.
+  Database boundary rule 2 is the Atlas rule `transport-sql`: nothing under
+  `api/` or in `server/app` calls a generated query (`(*repo.Queries).*`, a
+  new method-set target form) or a `catalogtx` statement or transaction
+  method; naming a handle and passing it on (wiring, `Reader.Statements()`)
+  stays allowed, and naming `repo` row types waits for rule 3 (B13). Its
+  three findings moved: the runtime diagnostic queries to
+  `processing.ReadCatalogPipeline`/`ReadMacroQueue`, the post-restore user
+  check to `auth.UserService.CountUsers`.
 - **Atlas.** `huma-imports` and `gin-imports` confine the libraries; the
   `gin-imports` exception list only shrinks; since B11g it is the `api`
   root, `api/httpx`, and `server/app`.

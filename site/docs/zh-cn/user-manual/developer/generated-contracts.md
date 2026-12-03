@@ -21,7 +21,7 @@ code-evidence:
 
 不要手工修改生成输出。
 
-- 后端 DTO 或 API 注解变化：`task dto`。
+- 后端请求或响应类型、`httpx.Register` 操作变化：`task dto`（见 [OpenAPI 与 API 文档](./openapi.md)）。
 - 配置 profile、schema 注释或示例变化：`task config:examples`。
 - SQL schema 或 query 变化：在 `server/` 运行 `sqlc generate`。
 - 前端 i18n：先在代码写 key 与默认值，再运行 i18next 提取并补中文。

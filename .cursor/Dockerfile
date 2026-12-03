@@ -50,6 +50,6 @@ WORKDIR /home/ubuntu
 # for the web/ and site/ workspaces. Installed per-user under $HOME.
 RUN curl -fsSL https://vite.plus | bash
 
-# Make the Go toolchain, user-level Go bin (swag), and the Vite+ CLI available
+# Make the Go toolchain, user-level Go bin, and the Vite+ CLI available
 # to non-login shells that run install/terminals commands.
 ENV PATH="/usr/local/go/bin:/home/ubuntu/go/bin:/home/ubuntu/.local/share/vite-plus/bin:${PATH}"

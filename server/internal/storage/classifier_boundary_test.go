@@ -31,9 +31,8 @@ func transportTypeFile(relative string) bool {
 }
 
 func storageClassifierViolation(relative, line string) bool {
-	// Tests, this tool, and the generated OpenAPI document may spell a code.
-	if strings.HasSuffix(relative, "_test.go") || strings.HasPrefix(relative, "server/tools/") ||
-		strings.HasPrefix(relative, "server/docs/") {
+	// Tests and the developer tools may spell a code.
+	if strings.HasSuffix(relative, "_test.go") || strings.HasPrefix(relative, "server/tools/") {
 		return false
 	}
 	code := stripLineComment(line)
@@ -67,7 +66,6 @@ func TestStorageRiskCodesAreSpelledOnlyByTheClassifier(t *testing.T) {
 		{"server/internal/storage/storage_path_info.go", `	info.RiskWarnings = append(info.RiskWarnings, "network_filesystem")`, true},
 		{"server/internal/storage/storage_path_info.go", `	// network_filesystem used to be derived here; see "removable_storage"`, false},
 		{"server/internal/storage/x_test.go", `	risks := []string{"removable_storage"}`, false},
-		{"server/docs/docs.go", `                            "removable_storage"`, false},
 	}
 	for _, tc := range classifier {
 		if got := storageClassifierViolation(tc.relative, tc.line); got != tc.want {

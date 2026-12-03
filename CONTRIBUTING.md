@@ -40,8 +40,8 @@ task setup
 task dev
 ```
 
-`task setup` installs the Go, Web, and documentation dependencies, ensures
-the Swag CLI is available, and installs the repository commit hook. Browser
+`task setup` installs the Go, Web, and documentation dependencies and
+installs the repository commit hook. Browser
 WASM tooling is intentionally opt-in through `task wasm:setup`. It also generates the complete development manifest under
 `.local/dev/config/server.toml`.
 
@@ -207,8 +207,13 @@ or image with its pre-upgrade database snapshot.
 
 Update generated artifacts through their source tools; never hand-edit them:
 
-- After changing backend DTOs or API annotations, run `task dto`
+- After changing a backend request or response type or an
+  `httpx.Register` operation, run `task dto`
   ([lumilio-api-contract-change](.agents/skills/lumilio-api-contract-change/SKILL.md)).
+  It exports the document Huma serves (`/api/openapi.json`, with Swagger UI
+  at `/api/docs`) to `server/docs/swagger.yaml`;
+  `go -C server run ./tools/openapi diff --base origin/dev` lists the
+  contract changes for the PR body.
 - After changing configuration profiles, schema comments, or examples, run
   `task config:examples`.
 - After changing the SQL schema or queries, run `task server:sqlc`.
@@ -219,7 +224,7 @@ Update generated artifacts through their source tools; never hand-edit them:
   fails if any of them drifted.
 
 If frontend code needs an `as` cast around an API response, the backend DTO,
-`@Success` annotation, or generated type is usually stale. Fix the contract and
+operation's response type, or generated type is usually stale. Fix the contract and
 run `task dto` instead of casting around it.
 
 ## Code and Documentation Conventions

@@ -25,15 +25,40 @@ const (
 	Version = "1.0"
 )
 
+// OpenAPIPath and DocsPath are where the Server serves its live contract:
+// the OpenAPI document at OpenAPIPath plus ".json" or ".yaml" (and the
+// OpenAPI 3.0 downgrade at "-3.0.json" and "-3.0.yaml"), and an API
+// reference page at DocsPath. Like the swag UI they replace, they are
+// public, served in every mode, and run behind the router's global
+// middleware only.
+const (
+	OpenAPIPath = "/api/openapi"
+	DocsPath    = "/api/docs"
+)
+
 // Config is the Huma configuration of the API: [huma.DefaultConfig] without
 // its create hook, which would add a `$schema` field and a `Link` header to
-// every response, and without the served spec, docs, and schema routes.
+// every response, and so without the schema routes ([huma.Config.SchemasPath])
+// those links point at. It serves the spec at [OpenAPIPath] and Swagger UI at
+// [DocsPath].
 func Config() huma.Config {
 	config := huma.DefaultConfig(Title, Version)
 	config.CreateHooks = nil
-	config.OpenAPIPath = ""
-	config.DocsPath = ""
+	config.OpenAPIPath = OpenAPIPath
+	config.DocsPath = DocsPath
+	config.DocsRenderer = huma.DocsRendererSwaggerUI
 	config.SchemasPath = ""
+	config.Info.Description = "Media management system API with asset features"
+	config.Info.Contact = &huma.Contact{Name: "API Support", URL: "http://www.github.com/EdwinZhanCN/Lumilio-Photos"}
+	config.Info.License = &huma.License{Name: "GPLv3.0", URL: "https://opensource.org/licenses/GPL-3.0"}
+	config.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
+		BearerAuth: {
+			Type:        "apiKey",
+			Description: `Type "Bearer" followed by a space and JWT token.`,
+			Name:        "Authorization",
+			In:          "header",
+		},
+	}
 	return config
 }
 

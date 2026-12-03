@@ -63,7 +63,7 @@ func TestRegisterSPAEnablesCrossOriginIsolation(t *testing.T) {
 	}
 }
 
-func TestRegisterSPADoesNotShadowAPIOrSwagger(t *testing.T) {
+func TestRegisterSPADoesNotShadowAPI(t *testing.T) {
 	r := newSPATestRouter(t, writeSPABundle(t))
 
 	// Matched API route still works.
@@ -79,9 +79,10 @@ func TestRegisterSPADoesNotShadowAPIOrSwagger(t *testing.T) {
 		t.Error("API miss returned the SPA shell; it must 404 instead")
 	}
 	require.Equal(t, ProblemMediaType, w.Header().Get("Content-Type"))
-	// Swagger misses also must not return the SPA shell.
-	if w := do(r, http.MethodGet, "/swagger/missing"); w.Body.String() == "INDEX" {
-		t.Error("swagger miss returned the SPA shell; it must 404 instead")
+	// A miss beside the live spec and docs (/api/openapi.json, /api/docs) is
+	// an API miss too.
+	if w := do(r, http.MethodGet, "/api/missing"); w.Code != http.StatusNotFound || w.Body.String() == "INDEX" {
+		t.Errorf("GET /api/missing = %d %q, want a 404 Problem", w.Code, w.Body.String())
 	}
 }
 

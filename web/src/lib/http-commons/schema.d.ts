@@ -16993,6 +16993,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AboutBlankProblem: {
+            /** Format: uri */
+            instance: string;
+            status: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "about:blank";
+        };
         AddAssetTagRequestDTO: {
             /** @example vacation */
             tag_name: string;
@@ -17107,6 +17117,27 @@ export interface components {
             count: number;
             /** @example Kyoto */
             name: string;
+        };
+        AgentOperationFailedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 500;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/agent/operation-failed";
+        };
+        AgentOperationFailedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/agent/operation-failed";
         };
         AgentPinDTO: {
             /**
@@ -17658,6 +17689,27 @@ export interface components {
              */
             total?: number;
         };
+        AssetMissingProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/asset/missing";
+        };
+        AssetMissingProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/asset/missing";
+        };
         AssetOCRResultDTO: {
             /** Format: date-time */
             created_at?: string;
@@ -17681,6 +17733,27 @@ export interface components {
             text_content: string;
             /** Format: int32 */
             text_length?: number;
+        };
+        AssetOfflineProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/asset/offline";
+        };
+        AssetOfflineProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/asset/offline";
         };
         AssetPurgeRequestDTO: {
             asset_ids?: string[];
@@ -17809,6 +17882,27 @@ export interface components {
              */
             count: number;
         };
+        AssetTrashedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/asset/trashed";
+        };
+        AssetTrashedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/asset/trashed";
+        };
         AssetTypesResponseDTO: {
             types: ("PHOTO" | "VIDEO" | "AUDIO")[];
         };
@@ -17865,6 +17959,134 @@ export interface components {
              */
             year?: number;
         };
+        AuthAuthenticationRequiredProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 401;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/authentication-required";
+        };
+        AuthAuthenticationRequiredProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/authentication-required";
+        };
+        AuthInvalidCredentialsProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 401;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/invalid-credentials";
+        };
+        AuthInvalidCredentialsProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/invalid-credentials";
+        };
+        AuthMfaInvalidProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 401;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/mfa-invalid";
+        };
+        AuthMfaInvalidProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/mfa-invalid";
+        };
+        AuthPasskeyUnavailableProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 400;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/passkey-unavailable";
+        };
+        AuthPasskeyUnavailableProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/passkey-unavailable";
+        };
+        AuthPermissionDeniedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 403;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/permission-denied";
+        };
+        AuthPermissionDeniedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/permission-denied";
+        };
+        AuthRateLimitedProblem: {
+            /** Format: uri */
+            instance: string;
+            retry_after_seconds: number;
+            /** @constant */
+            status: 429;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/rate-limited";
+        };
+        AuthRateLimitedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retry_after_seconds: number;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/rate-limited";
+        };
         AuthResponseDTO: {
             bootstrap_admin?: boolean;
             csrfToken?: string;
@@ -17877,6 +18099,48 @@ export interface components {
             requires_password_change: boolean;
             token?: string;
             user?: components["schemas"]["UserDTO"];
+        };
+        AuthSessionExpiredProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 401;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/session-expired";
+        };
+        AuthSessionExpiredProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/session-expired";
+        };
+        AuthUntrustedOriginProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 403;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/untrusted-origin";
+        };
+        AuthUntrustedOriginProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/auth/untrusted-origin";
         };
         AutoDetectStacksResponseDTO: {
             repository_id: string;
@@ -17904,6 +18168,27 @@ export interface components {
         };
         BackupListDTO: {
             backups: components["schemas"]["BackupEntryDTO"][];
+        };
+        BackupRestoreFailedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 500;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/backup/restore-failed";
+        };
+        BackupRestoreFailedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/backup/restore-failed";
         };
         BackupSettingsDTO: {
             enabled: boolean;
@@ -17939,6 +18224,27 @@ export interface components {
             remote_scope?: {
                 [key: string]: string;
             };
+        };
+        BootstrapAppNotInitializedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/bootstrap/app-not-initialized";
+        };
+        BootstrapAppNotInitializedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/bootstrap/app-not-initialized";
         };
         BrowseItemDTO: {
             /**
@@ -18074,6 +18380,27 @@ export interface components {
             status: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        CloudImportFailedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 500;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/cloud/import-failed";
+        };
+        CloudImportFailedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/cloud/import-failed";
         };
         CloudImportRunDTO: {
             /** Format: date-time */
@@ -19166,6 +19493,27 @@ export interface components {
             /** @enum {string} */
             state: "disabled" | "starting" | "healthy" | "degraded";
         };
+        LumenImageSemanticAnalysisUnavailableProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 503;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable";
+        };
+        LumenImageSemanticAnalysisUnavailableProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable";
+        };
         LumenNodeRuntimeDTO: {
             /** @enum {string} */
             compatibility: "pending" | "compatible" | "incompatible";
@@ -19367,6 +19715,48 @@ export interface components {
             has_live_motion: boolean;
             /** @example true */
             has_raw: boolean;
+        };
+        MediaImageEmbeddingMissingProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/media/image-embedding-missing";
+        };
+        MediaImageEmbeddingMissingProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/media/image-embedding-missing";
+        };
+        MediaInvalidRequestProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 422;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/media/invalid-request";
+        };
+        MediaInvalidRequestProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/media/invalid-request";
         };
         MediaItemByAssetResponseDTO: {
             asset_id: string;
@@ -19996,6 +20386,8 @@ export interface components {
             /** @example ok */
             status: string;
         };
+        ProblemReference: components["schemas"]["AgentOperationFailedProblemReference"] | components["schemas"]["AssetMissingProblemReference"] | components["schemas"]["AssetOfflineProblemReference"] | components["schemas"]["AssetTrashedProblemReference"] | components["schemas"]["AuthAuthenticationRequiredProblemReference"] | components["schemas"]["AuthInvalidCredentialsProblemReference"] | components["schemas"]["AuthMfaInvalidProblemReference"] | components["schemas"]["AuthPasskeyUnavailableProblemReference"] | components["schemas"]["AuthPermissionDeniedProblemReference"] | components["schemas"]["AuthRateLimitedProblemReference"] | components["schemas"]["AuthSessionExpiredProblemReference"] | components["schemas"]["AuthUntrustedOriginProblemReference"] | components["schemas"]["BackupRestoreFailedProblemReference"] | components["schemas"]["BootstrapAppNotInitializedProblemReference"] | components["schemas"]["CloudImportFailedProblemReference"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblemReference"] | components["schemas"]["MediaImageEmbeddingMissingProblemReference"] | components["schemas"]["MediaInvalidRequestProblemReference"] | components["schemas"]["RepositoryBusyProblemReference"] | components["schemas"]["RepositoryConflictProblemReference"] | components["schemas"]["RepositoryScanFailedProblemReference"] | components["schemas"]["RepositoryScanIncompleteProblemReference"] | components["schemas"]["RepositoryUnavailableProblemReference"] | components["schemas"]["ServiceUnavailableProblemReference"] | components["schemas"]["StorageActionUnavailableProblemReference"] | components["schemas"]["StorageAssessmentStaleProblemReference"] | components["schemas"]["StorageBusyProblemReference"] | components["schemas"]["StorageConfirmationRequiredProblemReference"] | components["schemas"]["StorageHostActionExpiredProblemReference"] | components["schemas"]["StorageHostActionFailedProblemReference"] | components["schemas"]["StorageIdentityMismatchProblemReference"] | components["schemas"]["StorageLayoutObstructedProblemReference"] | components["schemas"]["StorageMaterializationRequiredProblemReference"] | components["schemas"]["StorageNameCollisionProblemReference"] | components["schemas"]["StorageNotAMountedVolumeProblemReference"] | components["schemas"]["StorageObservationUnknownProblemReference"] | components["schemas"]["StorageOriginalOnlineProblemReference"] | components["schemas"]["StorageOwnershipUnavailableProblemReference"] | components["schemas"]["StoragePermissionDeniedProblemReference"] | components["schemas"]["StorageRecoveryRequiredProblemReference"] | components["schemas"]["StorageUnsupportedFilesystemProblemReference"] | components["schemas"]["StorageVolumeUnqualifiedProblemReference"] | components["schemas"]["UploadProcessingFailedProblemReference"];
+        ProblemResponse: components["schemas"]["AboutBlankProblem"] | components["schemas"]["AgentOperationFailedProblem"] | components["schemas"]["AssetMissingProblem"] | components["schemas"]["AssetOfflineProblem"] | components["schemas"]["AssetTrashedProblem"] | components["schemas"]["AuthAuthenticationRequiredProblem"] | components["schemas"]["AuthInvalidCredentialsProblem"] | components["schemas"]["AuthMfaInvalidProblem"] | components["schemas"]["AuthPasskeyUnavailableProblem"] | components["schemas"]["AuthPermissionDeniedProblem"] | components["schemas"]["AuthRateLimitedProblem"] | components["schemas"]["AuthSessionExpiredProblem"] | components["schemas"]["AuthUntrustedOriginProblem"] | components["schemas"]["BackupRestoreFailedProblem"] | components["schemas"]["BootstrapAppNotInitializedProblem"] | components["schemas"]["CloudImportFailedProblem"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblem"] | components["schemas"]["MediaImageEmbeddingMissingProblem"] | components["schemas"]["MediaInvalidRequestProblem"] | components["schemas"]["RepositoryBusyProblem"] | components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["RepositoryScanFailedProblem"] | components["schemas"]["RepositoryScanIncompleteProblem"] | components["schemas"]["RepositoryUnavailableProblem"] | components["schemas"]["ServiceUnavailableProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageHostActionExpiredProblem"] | components["schemas"]["StorageHostActionFailedProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageLayoutObstructedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageNameCollisionProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageRecoveryRequiredProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["UploadProcessingFailedProblem"];
         ProgressSummaryDTO: {
             /** Format: int64 */
             active_sessions: number;
@@ -20132,6 +20524,18 @@ export interface components {
             /** Format: int64 */
             total_jobs: number;
         };
+        RateLimitedProblemResponse: {
+            /** Format: uri */
+            instance: string;
+            retry_after_seconds: number;
+            /** @constant */
+            status: 429;
+            /**
+             * Format: uri
+             * @constant
+             */
+            type: "https://lumilio.org/problems/auth/rate-limited";
+        };
         RebuildAlbumBioClipResponseDTO: {
             /** @example BioCLIP processing queued successfully */
             message: string;
@@ -20246,6 +20650,27 @@ export interface components {
              */
             blockers: string[];
         };
+        RepositoryBusyProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 503;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/repository/busy";
+        };
+        RepositoryBusyProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/repository/busy";
+        };
         RepositoryCandidateDTO: {
             /**
              * @example [
@@ -20273,6 +20698,7 @@ export interface components {
             total_bytes?: number;
             writable: boolean;
         };
+        RepositoryCandidateProblemResponse: components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["StorageNameCollisionProblem"];
         RepositoryCloudSourceDTO: {
             credential: components["schemas"]["CloudCredentialDTO"];
             enabled: boolean;
@@ -20300,6 +20726,49 @@ export interface components {
             provider?: string;
             sources: components["schemas"]["RepositoryCloudSourceDTO"][];
         };
+        RepositoryCommandProblemResponse: components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["StorageNameCollisionProblem"];
+        RepositoryConflictProblem: {
+            actions?: string[];
+            conflict_type: string;
+            /** Format: uri */
+            instance: string;
+            repository_id?: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/repository/conflict";
+        };
+        RepositoryConflictProblemReference: {
+            actions?: string[];
+            conflict_type: string;
+            /** Format: uri */
+            instance: string;
+            repository_id?: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/repository/conflict";
+        };
+        RepositoryConflictProblemResponse: {
+            actions?: string[];
+            conflict_type: string;
+            /** Format: uri */
+            instance: string;
+            repository_id?: string;
+            /** @constant */
+            status: 409;
+            /**
+             * Format: uri
+             * @constant
+             */
+            type: "https://lumilio.org/problems/repository/conflict";
+        };
+        RepositoryCreateProblemResponse: components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"];
         RepositoryDTO: {
             /** @example idle */
             activity: string;
@@ -20474,6 +20943,48 @@ export interface components {
             /** @example Family Photos */
             repository_name: string;
         };
+        RepositoryScanFailedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 500;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/repository/scan-failed";
+        };
+        RepositoryScanFailedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/repository/scan-failed";
+        };
+        RepositoryScanIncompleteProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 500;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/repository/scan-incomplete";
+        };
+        RepositoryScanIncompleteProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/repository/scan-incomplete";
+        };
         RepositoryScanQueuedDTO: {
             /** @example false */
             coalesced: boolean;
@@ -20572,6 +21083,27 @@ export interface components {
         };
         RepositoryScanRunListDTO: {
             scans: components["schemas"]["RepositoryScanRunDTO"][];
+        };
+        RepositoryUnavailableProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 503;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/repository/unavailable";
+        };
+        RepositoryUnavailableProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/repository/unavailable";
         };
         ReprocessAssetRequestDTO: {
             /** @example false */
@@ -20810,6 +21342,27 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
             security_token: string;
+        };
+        ServiceUnavailableProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 503;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/service/unavailable";
+        };
+        ServiceUnavailableProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/service/unavailable";
         };
         SessionProgressDTO: {
             /** Format: int64 */
@@ -21118,6 +21671,33 @@ export interface components {
         StartRepositoryCloudImportRequest: {
             credential_id?: string;
         };
+        StorageActionUnavailableProblem: {
+            action: string;
+            alternatives?: string[];
+            blockers: string[];
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/action-unavailable";
+        };
+        StorageActionUnavailableProblemReference: {
+            action: string;
+            alternatives?: string[];
+            blockers: string[];
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/action-unavailable";
+        };
         StorageAssessmentDTO: {
             can_create: boolean;
             /** @example family-photos */
@@ -21169,6 +21749,48 @@ export interface components {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             storage_location_id?: string;
         };
+        StorageAssessmentStaleProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/assessment-stale";
+        };
+        StorageAssessmentStaleProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/assessment-stale";
+        };
+        StorageBusyProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/busy";
+        };
+        StorageBusyProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/busy";
+        };
         StorageCapacityGroupDTO: {
             /**
              * Format: int64
@@ -21186,6 +21808,31 @@ export interface components {
              * @example 1000000000000
              */
             total_bytes?: number;
+        };
+        StorageConfirmationRequiredProblem: {
+            assessment_token: string;
+            /** Format: uri */
+            instance: string;
+            risks: string[];
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/confirmation-required";
+        };
+        StorageConfirmationRequiredProblemReference: {
+            assessment_token: string;
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            risks: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/confirmation-required";
         };
         StorageDiagnosticDTO: {
             /** Format: int64 */
@@ -21241,6 +21888,90 @@ export interface components {
             generated_at: string;
             items: components["schemas"]["StorageDiagnosticDTO"][];
         };
+        StorageHostActionExpiredProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/host-action-expired";
+        };
+        StorageHostActionExpiredProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/host-action-expired";
+        };
+        StorageHostActionFailedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 500;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/host-action-failed";
+        };
+        StorageHostActionFailedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/host-action-failed";
+        };
+        StorageIdentityMismatchProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/identity-mismatch";
+        };
+        StorageIdentityMismatchProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/identity-mismatch";
+        };
+        StorageLayoutObstructedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/layout-obstructed";
+        };
+        StorageLayoutObstructedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/layout-obstructed";
+        };
         StorageLocationRemovalImpactDTO: {
             /**
              * Format: int64
@@ -21294,6 +22025,178 @@ export interface components {
              */
             repository_count: number;
             unavailable_actions: components["schemas"]["RepositoryActionBlockDTO"][];
+        };
+        StorageMaterializationRequiredProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/materialization-required";
+        };
+        StorageMaterializationRequiredProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/materialization-required";
+        };
+        StorageNameCollisionProblem: {
+            collision_count: number;
+            collisions?: string;
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/name-collision";
+        };
+        StorageNameCollisionProblemReference: {
+            collision_count: number;
+            collisions?: string;
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/name-collision";
+        };
+        StorageNotAMountedVolumeProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/not-a-mounted-volume";
+        };
+        StorageNotAMountedVolumeProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/not-a-mounted-volume";
+        };
+        StorageObservationUnknownProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/observation-unknown";
+        };
+        StorageObservationUnknownProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/observation-unknown";
+        };
+        StorageOriginalOnlineProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/original-online";
+        };
+        StorageOriginalOnlineProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/original-online";
+        };
+        StorageOwnershipUnavailableProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/ownership-unavailable";
+        };
+        StorageOwnershipUnavailableProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/ownership-unavailable";
+        };
+        StoragePermissionDeniedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/permission-denied";
+        };
+        StoragePermissionDeniedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/permission-denied";
+        };
+        StorageRecoveryRequiredProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/recovery-required";
+        };
+        StorageRecoveryRequiredProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/recovery-required";
         };
         StorageRepositoryVerificationSummaryDTO: {
             /** @example manual */
@@ -21381,12 +22284,54 @@ export interface components {
         StorageTargetsResponseDTO: {
             targets: components["schemas"]["StorageTargetDTO"][];
         };
+        StorageUnsupportedFilesystemProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/unsupported-filesystem";
+        };
+        StorageUnsupportedFilesystemProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/unsupported-filesystem";
+        };
         StorageViewResponseDTO: {
             capacity_groups: components["schemas"]["StorageCapacityGroupDTO"][];
             /** Format: date-time */
             observed_at: string;
             repositories: components["schemas"]["StorageRepositoryViewDTO"][];
             storage_locations: components["schemas"]["StorageLocationViewDTO"][];
+        };
+        StorageVolumeUnqualifiedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 409;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/volume-unqualified";
+        };
+        StorageVolumeUnqualifiedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/storage/volume-unqualified";
         };
         StudioCanvasBackgroundDTO: {
             /**
@@ -21999,6 +22944,27 @@ export interface components {
             /** @example abcd1234567890 */
             hash: string;
         };
+        UploadProcessingFailedProblem: {
+            /** Format: uri */
+            instance: string;
+            /** @constant */
+            status: 500;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/upload/processing-failed";
+        };
+        UploadProcessingFailedProblemReference: {
+            /** Format: uri */
+            instance: string;
+            retryable?: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "https://lumilio.org/problems/upload/processing-failed";
+        };
         UploadProgressResponseDTO: {
             sessions: components["schemas"]["SessionProgressDTO"][];
             summary: components["schemas"]["ProgressSummaryDTO"];
@@ -22096,985 +23062,6 @@ export interface components {
              */
             frame_rate?: number;
         };
-        AboutBlankProblem: {
-            /** Format: uri */
-            instance: string;
-            status: number;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "about:blank";
-        };
-        AgentOperationFailedProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 500;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/agent/operation-failed";
-        };
-        AgentOperationFailedProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/agent/operation-failed";
-        };
-        AssetMissingProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/asset/missing";
-        };
-        AssetMissingProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/asset/missing";
-        };
-        AssetOfflineProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/asset/offline";
-        };
-        AssetOfflineProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/asset/offline";
-        };
-        AssetTrashedProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/asset/trashed";
-        };
-        AssetTrashedProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/asset/trashed";
-        };
-        AuthAuthenticationRequiredProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 401;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/authentication-required";
-        };
-        AuthAuthenticationRequiredProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/authentication-required";
-        };
-        AuthInvalidCredentialsProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 401;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/invalid-credentials";
-        };
-        AuthInvalidCredentialsProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/invalid-credentials";
-        };
-        AuthMfaInvalidProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 401;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/mfa-invalid";
-        };
-        AuthMfaInvalidProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/mfa-invalid";
-        };
-        AuthPasskeyUnavailableProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 400;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/passkey-unavailable";
-        };
-        AuthPasskeyUnavailableProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/passkey-unavailable";
-        };
-        AuthPermissionDeniedProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 403;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/permission-denied";
-        };
-        AuthPermissionDeniedProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/permission-denied";
-        };
-        AuthRateLimitedProblem: {
-            /** Format: uri */
-            instance: string;
-            retry_after_seconds: number;
-            /** @constant */
-            status: 429;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/rate-limited";
-        };
-        AuthRateLimitedProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retry_after_seconds: number;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/rate-limited";
-        };
-        AuthSessionExpiredProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 401;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/session-expired";
-        };
-        AuthSessionExpiredProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/session-expired";
-        };
-        AuthUntrustedOriginProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 403;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/untrusted-origin";
-        };
-        AuthUntrustedOriginProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/auth/untrusted-origin";
-        };
-        BackupRestoreFailedProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 500;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/backup/restore-failed";
-        };
-        BackupRestoreFailedProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/backup/restore-failed";
-        };
-        BootstrapAppNotInitializedProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/bootstrap/app-not-initialized";
-        };
-        BootstrapAppNotInitializedProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/bootstrap/app-not-initialized";
-        };
-        CloudImportFailedProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 500;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/cloud/import-failed";
-        };
-        CloudImportFailedProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/cloud/import-failed";
-        };
-        LumenImageSemanticAnalysisUnavailableProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 503;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable";
-        };
-        LumenImageSemanticAnalysisUnavailableProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable";
-        };
-        MediaImageEmbeddingMissingProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/media/image-embedding-missing";
-        };
-        MediaImageEmbeddingMissingProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/media/image-embedding-missing";
-        };
-        MediaInvalidRequestProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 422;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/media/invalid-request";
-        };
-        MediaInvalidRequestProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/media/invalid-request";
-        };
-        RepositoryBusyProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 503;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/repository/busy";
-        };
-        RepositoryBusyProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/repository/busy";
-        };
-        RepositoryConflictProblem: {
-            actions?: string[];
-            conflict_type: string;
-            /** Format: uri */
-            instance: string;
-            repository_id?: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/repository/conflict";
-        };
-        RepositoryConflictProblemReference: {
-            actions?: string[];
-            conflict_type: string;
-            /** Format: uri */
-            instance: string;
-            repository_id?: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/repository/conflict";
-        };
-        RepositoryScanFailedProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 500;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/repository/scan-failed";
-        };
-        RepositoryScanFailedProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/repository/scan-failed";
-        };
-        RepositoryScanIncompleteProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 500;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/repository/scan-incomplete";
-        };
-        RepositoryScanIncompleteProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/repository/scan-incomplete";
-        };
-        RepositoryUnavailableProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 503;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/repository/unavailable";
-        };
-        RepositoryUnavailableProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/repository/unavailable";
-        };
-        ServiceUnavailableProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 503;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/service/unavailable";
-        };
-        ServiceUnavailableProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/service/unavailable";
-        };
-        StorageActionUnavailableProblem: {
-            action: string;
-            alternatives?: string[];
-            blockers: string[];
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/action-unavailable";
-        };
-        StorageActionUnavailableProblemReference: {
-            action: string;
-            alternatives?: string[];
-            blockers: string[];
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/action-unavailable";
-        };
-        StorageAssessmentStaleProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/assessment-stale";
-        };
-        StorageAssessmentStaleProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/assessment-stale";
-        };
-        StorageBusyProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/busy";
-        };
-        StorageBusyProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/busy";
-        };
-        StorageConfirmationRequiredProblem: {
-            assessment_token: string;
-            /** Format: uri */
-            instance: string;
-            risks: string[];
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/confirmation-required";
-        };
-        StorageConfirmationRequiredProblemReference: {
-            assessment_token: string;
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            risks: string[];
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/confirmation-required";
-        };
-        StorageHostActionExpiredProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/host-action-expired";
-        };
-        StorageHostActionExpiredProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/host-action-expired";
-        };
-        StorageHostActionFailedProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 500;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/host-action-failed";
-        };
-        StorageHostActionFailedProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/host-action-failed";
-        };
-        StorageIdentityMismatchProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/identity-mismatch";
-        };
-        StorageIdentityMismatchProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/identity-mismatch";
-        };
-        StorageLayoutObstructedProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/layout-obstructed";
-        };
-        StorageLayoutObstructedProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/layout-obstructed";
-        };
-        StorageMaterializationRequiredProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/materialization-required";
-        };
-        StorageMaterializationRequiredProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/materialization-required";
-        };
-        StorageNameCollisionProblem: {
-            collision_count: number;
-            collisions?: string;
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/name-collision";
-        };
-        StorageNameCollisionProblemReference: {
-            collision_count: number;
-            collisions?: string;
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/name-collision";
-        };
-        StorageNotAMountedVolumeProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/not-a-mounted-volume";
-        };
-        StorageNotAMountedVolumeProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/not-a-mounted-volume";
-        };
-        StorageObservationUnknownProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/observation-unknown";
-        };
-        StorageObservationUnknownProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/observation-unknown";
-        };
-        StorageOriginalOnlineProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/original-online";
-        };
-        StorageOriginalOnlineProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/original-online";
-        };
-        StorageOwnershipUnavailableProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/ownership-unavailable";
-        };
-        StorageOwnershipUnavailableProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/ownership-unavailable";
-        };
-        StoragePermissionDeniedProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/permission-denied";
-        };
-        StoragePermissionDeniedProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/permission-denied";
-        };
-        StorageRecoveryRequiredProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/recovery-required";
-        };
-        StorageRecoveryRequiredProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/recovery-required";
-        };
-        StorageUnsupportedFilesystemProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/unsupported-filesystem";
-        };
-        StorageUnsupportedFilesystemProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/unsupported-filesystem";
-        };
-        StorageVolumeUnqualifiedProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 409;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/volume-unqualified";
-        };
-        StorageVolumeUnqualifiedProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/storage/volume-unqualified";
-        };
-        UploadProcessingFailedProblem: {
-            /** Format: uri */
-            instance: string;
-            /** @constant */
-            status: 500;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/upload/processing-failed";
-        };
-        UploadProcessingFailedProblemReference: {
-            /** Format: uri */
-            instance: string;
-            retryable?: boolean;
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "https://lumilio.org/problems/upload/processing-failed";
-        };
-        ProblemResponse: components["schemas"]["AboutBlankProblem"] | components["schemas"]["AgentOperationFailedProblem"] | components["schemas"]["AssetMissingProblem"] | components["schemas"]["AssetOfflineProblem"] | components["schemas"]["AssetTrashedProblem"] | components["schemas"]["AuthAuthenticationRequiredProblem"] | components["schemas"]["AuthInvalidCredentialsProblem"] | components["schemas"]["AuthMfaInvalidProblem"] | components["schemas"]["AuthPasskeyUnavailableProblem"] | components["schemas"]["AuthPermissionDeniedProblem"] | components["schemas"]["AuthRateLimitedProblem"] | components["schemas"]["AuthSessionExpiredProblem"] | components["schemas"]["AuthUntrustedOriginProblem"] | components["schemas"]["BackupRestoreFailedProblem"] | components["schemas"]["BootstrapAppNotInitializedProblem"] | components["schemas"]["CloudImportFailedProblem"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblem"] | components["schemas"]["MediaImageEmbeddingMissingProblem"] | components["schemas"]["MediaInvalidRequestProblem"] | components["schemas"]["RepositoryBusyProblem"] | components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["RepositoryScanFailedProblem"] | components["schemas"]["RepositoryScanIncompleteProblem"] | components["schemas"]["RepositoryUnavailableProblem"] | components["schemas"]["ServiceUnavailableProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageHostActionExpiredProblem"] | components["schemas"]["StorageHostActionFailedProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageLayoutObstructedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageNameCollisionProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageRecoveryRequiredProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["UploadProcessingFailedProblem"];
-        ProblemReference: components["schemas"]["AgentOperationFailedProblemReference"] | components["schemas"]["AssetMissingProblemReference"] | components["schemas"]["AssetOfflineProblemReference"] | components["schemas"]["AssetTrashedProblemReference"] | components["schemas"]["AuthAuthenticationRequiredProblemReference"] | components["schemas"]["AuthInvalidCredentialsProblemReference"] | components["schemas"]["AuthMfaInvalidProblemReference"] | components["schemas"]["AuthPasskeyUnavailableProblemReference"] | components["schemas"]["AuthPermissionDeniedProblemReference"] | components["schemas"]["AuthRateLimitedProblemReference"] | components["schemas"]["AuthSessionExpiredProblemReference"] | components["schemas"]["AuthUntrustedOriginProblemReference"] | components["schemas"]["BackupRestoreFailedProblemReference"] | components["schemas"]["BootstrapAppNotInitializedProblemReference"] | components["schemas"]["CloudImportFailedProblemReference"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblemReference"] | components["schemas"]["MediaImageEmbeddingMissingProblemReference"] | components["schemas"]["MediaInvalidRequestProblemReference"] | components["schemas"]["RepositoryBusyProblemReference"] | components["schemas"]["RepositoryConflictProblemReference"] | components["schemas"]["RepositoryScanFailedProblemReference"] | components["schemas"]["RepositoryScanIncompleteProblemReference"] | components["schemas"]["RepositoryUnavailableProblemReference"] | components["schemas"]["ServiceUnavailableProblemReference"] | components["schemas"]["StorageActionUnavailableProblemReference"] | components["schemas"]["StorageAssessmentStaleProblemReference"] | components["schemas"]["StorageBusyProblemReference"] | components["schemas"]["StorageConfirmationRequiredProblemReference"] | components["schemas"]["StorageHostActionExpiredProblemReference"] | components["schemas"]["StorageHostActionFailedProblemReference"] | components["schemas"]["StorageIdentityMismatchProblemReference"] | components["schemas"]["StorageLayoutObstructedProblemReference"] | components["schemas"]["StorageMaterializationRequiredProblemReference"] | components["schemas"]["StorageNameCollisionProblemReference"] | components["schemas"]["StorageNotAMountedVolumeProblemReference"] | components["schemas"]["StorageObservationUnknownProblemReference"] | components["schemas"]["StorageOriginalOnlineProblemReference"] | components["schemas"]["StorageOwnershipUnavailableProblemReference"] | components["schemas"]["StoragePermissionDeniedProblemReference"] | components["schemas"]["StorageRecoveryRequiredProblemReference"] | components["schemas"]["StorageUnsupportedFilesystemProblemReference"] | components["schemas"]["StorageVolumeUnqualifiedProblemReference"] | components["schemas"]["UploadProcessingFailedProblemReference"];
-        RateLimitedProblemResponse: {
-            /** Format: uri */
-            instance: string;
-            retry_after_seconds: number;
-            /** @constant */
-            status: 429;
-            /**
-             * Format: uri
-             * @constant
-             */
-            type: "https://lumilio.org/problems/auth/rate-limited";
-        };
-        RepositoryConflictProblemResponse: {
-            actions?: string[];
-            conflict_type: string;
-            /** Format: uri */
-            instance: string;
-            repository_id?: string;
-            /** @constant */
-            status: 409;
-            /**
-             * Format: uri
-             * @constant
-             */
-            type: "https://lumilio.org/problems/repository/conflict";
-        };
-        StorageConfirmationRequiredProblemResponse: {
-            assessment_token: string;
-            /** Format: uri */
-            instance: string;
-            risks: string[];
-            /** @constant */
-            status: 409;
-            /**
-             * Format: uri
-             * @constant
-             */
-            type: "https://lumilio.org/problems/storage/confirmation-required";
-        };
-        RepositoryCreateProblemResponse: components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"];
-        RepositoryCommandProblemResponse: components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["StorageNameCollisionProblem"];
-        RepositoryCandidateProblemResponse: components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["StorageNameCollisionProblem"];
     };
     responses: never;
     parameters: never;
