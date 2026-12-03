@@ -408,7 +408,7 @@ func (s *Service) AuthenticateAccessToken(ctx context.Context, tokenString strin
 	if !user.IsActive || user.PasswordChangeRequired || user.AuthVersion != claims.AuthVersion {
 		return nil, ErrInvalidToken
 	}
-	response := ConvertUserToResponse(user)
+	response := toUserResponse(user)
 	return &response, nil
 }
 
@@ -496,7 +496,7 @@ func (s *Service) GetCurrentUser(userID int) (*UserResponse, error) {
 		return nil, ErrUserNotFound
 	}
 
-	response := ConvertUserToResponse(user)
+	response := toUserResponse(user)
 	return &response, nil
 }
 
@@ -519,7 +519,7 @@ func (s *Service) generateAuthResponseWithAssurance(ctx context.Context, user re
 	}
 
 	return &Response{
-		User:         ptr(ConvertUserToResponse(user)),
+		User:         ptr(toUserResponse(user)),
 		AccessToken:  accessToken,
 		RefreshToken: refreshTokenString,
 		ExpiresAt:    &expiresAt,
@@ -580,8 +580,9 @@ func (s *Service) generateRefreshToken(ctx context.Context, userID int, authVers
 	return tokenString, nil
 }
 
-// ConvertUserToResponse converts SQLC User model to UserResponse
-func ConvertUserToResponse(user repo.User) UserResponse {
+// toUserResponse maps a user row to the account answer every sign-in and
+// account read returns.
+func toUserResponse(user repo.User) UserResponse {
 	var lastLogin *time.Time
 	if user.LastLogin.Valid {
 		lastLogin = &user.LastLogin.Time

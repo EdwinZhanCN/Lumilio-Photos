@@ -595,7 +595,7 @@ func (s *Service) issueLoginMFAChallenge(user repo.User, status MFAStatus) (*Res
 	}
 
 	return &Response{
-		User:        ptr(ConvertUserToResponse(user)),
+		User:        ptr(toUserResponse(user)),
 		RequiresMFA: true,
 		MFAToken:    token,
 		MFAMethods:  methods,

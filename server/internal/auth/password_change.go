@@ -44,7 +44,7 @@ func (s *Service) issueRequiredPasswordChange(user repo.User) (*Response, error)
 		return nil, fmt.Errorf("sign password change token: %w", err)
 	}
 	return &Response{
-		User:                   ptr(ConvertUserToResponse(user)),
+		User:                   ptr(toUserResponse(user)),
 		RequiresPasswordChange: true,
 		PasswordChangeToken:    token,
 	}, nil
