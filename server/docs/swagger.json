@@ -1720,6 +1720,59 @@
                 ],
                 "type": "object"
             },
+            "AssetMapPointDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "asset_id": {
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
+                        "type": "string"
+                    },
+                    "gps_latitude": {
+                        "examples": [
+                            37.7749
+                        ],
+                        "format": "double",
+                        "type": "number"
+                    },
+                    "gps_longitude": {
+                        "examples": [
+                            -122.4194
+                        ],
+                        "format": "double",
+                        "type": "number"
+                    },
+                    "original_filename": {
+                        "examples": [
+                            "IMG_1234.HEIC"
+                        ],
+                        "type": "string"
+                    },
+                    "taken_time": {
+                        "examples": [
+                            "2026-02-09T08:30:00Z"
+                        ],
+                        "format": "date-time",
+                        "type": "string"
+                    },
+                    "upload_time": {
+                        "examples": [
+                            "2026-02-10T12:00:00Z"
+                        ],
+                        "format": "date-time",
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "asset_id",
+                    "original_filename",
+                    "upload_time",
+                    "gps_latitude",
+                    "gps_longitude"
+                ],
+                "type": "object"
+            },
             "AssetMapPointListResponseDTO": {
                 "additionalProperties": false,
                 "properties": {
@@ -1739,7 +1792,7 @@
                     },
                     "points": {
                         "items": {
-                            "$ref": "#/components/schemas/AssetDTO"
+                            "$ref": "#/components/schemas/AssetMapPointDTO"
                         },
                         "type": "array"
                     },

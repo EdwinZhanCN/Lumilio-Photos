@@ -90,7 +90,7 @@ type stubAssetService struct {
 	queryTimelineFn func(ctx context.Context, params assets.QueryAssetsParams) (assets.TimelineResult, error)
 	searchBrowseFn  func(ctx context.Context, params assets.SearchAssetsParams) (assets.SearchBrowseResult, error)
 	getAssetFn      func(ctx context.Context, id uuid.UUID) (*repo.Asset, error)
-	mapPointsFn     func(ctx context.Context, params assets.QueryPhotoMapPointsParams) ([]repo.Asset, int64, error)
+	mapPointsFn     func(ctx context.Context, params assets.QueryPhotoMapPointsParams) ([]assets.PhotoMapPoint, int64, error)
 	ratedFn         func(ctx context.Context, rating int, ownerID *int32, limit, offset int) ([]repo.Asset, error)
 }
 
@@ -202,7 +202,7 @@ func testHandlerAsset(t *testing.T, rawID string, filename string) repo.Asset {
 	}
 }
 
-func (s stubAssetService) QueryPhotoMapPoints(ctx context.Context, params assets.QueryPhotoMapPointsParams) ([]repo.Asset, int64, error) {
+func (s stubAssetService) QueryPhotoMapPoints(ctx context.Context, params assets.QueryPhotoMapPointsParams) ([]assets.PhotoMapPoint, int64, error) {
 	return s.mapPointsFn(ctx, params)
 }
 
@@ -438,7 +438,7 @@ func TestSearchAssetsByImageRefusesAnOversizedBody(t *testing.T) {
 func TestMapPointsViewport(t *testing.T) {
 	var captured assets.QueryPhotoMapPointsParams
 	service := stubAssetService{
-		mapPointsFn: func(_ context.Context, params assets.QueryPhotoMapPointsParams) ([]repo.Asset, int64, error) {
+		mapPointsFn: func(_ context.Context, params assets.QueryPhotoMapPointsParams) ([]assets.PhotoMapPoint, int64, error) {
 			captured = params
 			return nil, 0, nil
 		},

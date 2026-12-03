@@ -379,7 +379,7 @@ func registerCollections(api huma.API, deps Deps) {
 		}
 		count := int(total)
 		return &mapPointsOutput{Body: AssetMapPointListResponseDTO{
-			Points: assetDTOs(points),
+			Points: mapPointDTOs(points),
 			Total:  &count,
 			Limit:  input.Limit,
 			Offset: input.Offset,
@@ -610,4 +610,19 @@ func folderSummary(summary assets.FolderSummary) FolderSummaryDTO {
 		DateEnd:        summary.DateEnd,
 		CoverAssetID:   summary.CoverAssetID,
 	}
+}
+
+func mapPointDTOs(points []assets.PhotoMapPoint) []AssetMapPointDTO {
+	out := make([]AssetMapPointDTO, 0, len(points))
+	for _, point := range points {
+		out = append(out, AssetMapPointDTO{
+			AssetID:          point.AssetID,
+			OriginalFilename: point.OriginalFilename,
+			UploadTime:       point.UploadTime,
+			TakenTime:        point.TakenTime,
+			GPSLatitude:      point.GPSLatitude,
+			GPSLongitude:     point.GPSLongitude,
+		})
+	}
+	return out
 }

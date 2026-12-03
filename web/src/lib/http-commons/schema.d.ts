@@ -17263,6 +17263,32 @@ export interface components {
              */
             total?: number;
         };
+        AssetMapPointDTO: {
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            asset_id: string;
+            /**
+             * Format: double
+             * @example 37.7749
+             */
+            gps_latitude: number;
+            /**
+             * Format: double
+             * @example -122.4194
+             */
+            gps_longitude: number;
+            /** @example IMG_1234.HEIC */
+            original_filename: string;
+            /**
+             * Format: date-time
+             * @example 2026-02-09T08:30:00Z
+             */
+            taken_time?: string;
+            /**
+             * Format: date-time
+             * @example 2026-02-10T12:00:00Z
+             */
+            upload_time: string;
+        };
         AssetMapPointListResponseDTO: {
             /**
              * Format: int64
@@ -17274,7 +17300,7 @@ export interface components {
              * @example 0
              */
             offset: number;
-            points: components["schemas"]["AssetDTO"][];
+            points: components["schemas"]["AssetMapPointDTO"][];
             /**
              * Format: int64
              * @example 1500

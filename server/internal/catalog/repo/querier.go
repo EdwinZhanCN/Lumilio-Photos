@@ -478,8 +478,8 @@ type Querier interface {
 	GetPendingTOTPEnrollment(ctx context.Context, arg GetPendingTOTPEnrollmentParams) (PendingTotpEnrollment, error)
 	GetPersonByIDScoped(ctx context.Context, arg GetPersonByIDScopedParams) (GetPersonByIDScopedRow, error)
 	GetPersonFaceScoped(ctx context.Context, arg GetPersonFaceScopedParams) (GetPersonFaceScopedRow, error)
-	// Located photos for the map, with the Asset facts its preview shows.
-	GetPhotoMapPoints(ctx context.Context, arg GetPhotoMapPointsParams) ([]Asset, error)
+	// Lightweight photo locations for map clustering/rendering.
+	GetPhotoMapPoints(ctx context.Context, arg GetPhotoMapPointsParams) ([]GetPhotoMapPointsRow, error)
 	GetPreferredActiveAssetOccurrence(ctx context.Context, assetID uuid.UUID) (ActiveAssetOccurrence, error)
 	GetPrimaryEmbedding(ctx context.Context, arg GetPrimaryEmbeddingParams) (GetPrimaryEmbeddingRow, error)
 	GetPrimaryFaces(ctx context.Context, arg GetPrimaryFacesParams) ([]FaceItem, error)

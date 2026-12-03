@@ -129,7 +129,7 @@ type Service interface {
 	CountMediaItemFiles(ctx context.Context, params QueryAssetsParams) (int64, error)
 	SearchAssets(ctx context.Context, params SearchAssetsParams) (SearchAssetsResult, error)
 	SearchBrowseItems(ctx context.Context, params SearchAssetsParams) (SearchBrowseResult, error)
-	QueryPhotoMapPoints(ctx context.Context, params QueryPhotoMapPointsParams) ([]repo.Asset, int64, error)
+	QueryPhotoMapPoints(ctx context.Context, params QueryPhotoMapPointsParams) ([]PhotoMapPoint, int64, error)
 
 	// Single-retriever set search (agent producer path and the search Results
 	// tier). The semantic channel applies a per-query calibrated relevance
@@ -295,6 +295,15 @@ type QueryPhotoMapPointsParams struct {
 	East         *float64
 	Limit        int
 	Offset       int
+}
+
+type PhotoMapPoint struct {
+	AssetID          string
+	OriginalFilename string
+	UploadTime       time.Time
+	TakenTime        *time.Time
+	GPSLatitude      float64
+	GPSLongitude     float64
 }
 
 type assetService struct {
@@ -1604,9 +1613,7 @@ func (s *assetService) defaultSemanticSpace(ctx context.Context) (string, error)
 	}
 }
 
-// QueryPhotoMapPoints returns the active photos that carry a location, newest
-// first, and how many match in all.
-func (s *assetService) QueryPhotoMapPoints(ctx context.Context, params QueryPhotoMapPointsParams) ([]repo.Asset, int64, error) {
+func (s *assetService) QueryPhotoMapPoints(ctx context.Context, params QueryPhotoMapPointsParams) ([]PhotoMapPoint, int64, error) {
 	var repoUUID uuid.NullUUID
 	if params.RepositoryID != nil && *params.RepositoryID != "" {
 		parsedUUID, err := uuid.Parse(*params.RepositoryID)
@@ -1642,13 +1649,28 @@ func (s *assetService) QueryPhotoMapPoints(ctx context.Context, params QueryPhot
 		return nil, 0, fmt.Errorf("failed to query photo map points: %w", err)
 	}
 
-	points := make([]repo.Asset, 0, len(rows))
+	points := make([]PhotoMapPoint, 0, len(rows))
 	for _, row := range rows {
-		if row.AssetID == uuid.Nil || row.GpsLatitude == nil || row.GpsLongitude == nil {
+		if row.AssetID == uuid.Nil || !row.UploadTime.Valid || row.GpsLatitude == nil || row.GpsLongitude == nil {
 			continue
 		}
-		points = append(points, row)
+
+		var takenTime *time.Time
+		if row.TakenTime.Valid {
+			t := row.TakenTime.Time
+			takenTime = &t
+		}
+
+		points = append(points, PhotoMapPoint{
+			AssetID:          row.AssetID.String(),
+			OriginalFilename: row.OriginalFilename,
+			UploadTime:       row.UploadTime.Time,
+			TakenTime:        takenTime,
+			GPSLatitude:      *row.GpsLatitude,
+			GPSLongitude:     *row.GpsLongitude,
+		})
 	}
+
 	return points, total, nil
 }
 

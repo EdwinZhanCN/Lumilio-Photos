@@ -1,10 +1,11 @@
 import { useEffect, useMemo } from "react";
-import type { Asset } from "@/lib/assets/types";
+import type { components } from "@/lib/http-commons/schema.d.ts";
 import { $api } from "@/lib/http-commons/queryClient";
 import type { MapViewport } from "./types";
 
-/** A located photo: the whole Asset, so its preview needs nothing else. */
-export type MapPhotoPoint = Asset;
+type Schemas = components["schemas"];
+type AssetMapPointDTO = Schemas["AssetMapPointDTO"];
+export type MapPhotoPoint = AssetMapPointDTO;
 
 const DEFAULT_PAGE_SIZE = 1000;
 
