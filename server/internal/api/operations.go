@@ -1,6 +1,7 @@
 package api
 
 import (
+	assetsapi "server/internal/api/assets"
 	authapi "server/internal/api/auth"
 	duplicatesapi "server/internal/api/duplicates"
 	musicapi "server/internal/api/music"
@@ -32,6 +33,7 @@ type Operations struct {
 	Stacks     stacksapi.Deps
 	Duplicates duplicates.Service
 	Search     searchapi.Deps
+	Assets     assetsapi.Deps
 }
 
 // RegisterOperations adds every Huma operation to api. With a zero
@@ -47,4 +49,5 @@ func RegisterOperations(api huma.API, operations Operations) {
 	stacksapi.Register(api, operations.Stacks)
 	duplicatesapi.Register(api, operations.Duplicates)
 	searchapi.Register(api, operations.Search)
+	assetsapi.Register(api, operations.Assets)
 }

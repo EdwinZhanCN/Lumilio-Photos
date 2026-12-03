@@ -22,27 +22,11 @@ import (
 type AssetControllerInterface interface {
 	// Legacy asset operations
 	UploadAsset(c *gin.Context)
-	GetAsset(c *gin.Context)
-	GetAssetExif(c *gin.Context)
-	GetAssetSidecar(c *gin.Context)
-	UpdateAssetSidecar(c *gin.Context)
 	GetOriginalFile(c *gin.Context)
 	ExportAsset(c *gin.Context) // GET /assets/:id/export - Re-encode original to jpeg/png/webp/avif
 	DownloadAssets(c *gin.Context)
 	GetWebVideo(c *gin.Context)
 	GetWebAudio(c *gin.Context)
-	UpdateAsset(c *gin.Context)
-	PreviewAssetDelete(c *gin.Context)
-	GetAssetAvailability(c *gin.Context)
-	TrashAssets(c *gin.Context)
-	RestoreAssets(c *gin.Context)
-	DeleteAssetsPermanently(c *gin.Context)
-	RemoveMissingAssets(c *gin.Context)
-	EmptyAssetTrash(c *gin.Context)
-	GetTrashHolds(c *gin.Context)        // GET /assets/trash-holds - Held inherited Trash in the caller's scope
-	AcceptTrashRetention(c *gin.Context) // POST /assets/accept-retention - Release holds so ordinary retention applies
-	DeleteAsset(c *gin.Context)
-	RestoreAsset(c *gin.Context)
 	PrecheckUpload(c *gin.Context)
 	BatchUploadAssets(c *gin.Context)
 	CreateUploadSession(c *gin.Context)
@@ -50,7 +34,6 @@ type AssetControllerInterface interface {
 	GetUploadProgress(c *gin.Context)
 	GetUploadOperationStatus(c *gin.Context)
 	StreamUploadOperationStatus(c *gin.Context)
-	AddAssetToAlbum(c *gin.Context)
 	GetAssetTypes(c *gin.Context)
 	GetAssetThumbnail(c *gin.Context)
 
@@ -64,26 +47,15 @@ type AssetControllerInterface interface {
 	GetPhotoMapPoints(c *gin.Context)   // GET /assets/map-points - Lightweight photo map points with GPS
 
 	// Rating management operations
-	UpdateAssetRating(c *gin.Context)        // PUT /assets/:id/rating - Update asset rating
-	UpdateAssetLike(c *gin.Context)          // PUT /assets/:id/like - Update asset like status
-	UpdateAssetRatingAndLike(c *gin.Context) // PUT /assets/:id/rating-and-like - Update both rating and like
-	UpdateAssetDescription(c *gin.Context)   // PUT /assets/:id/description - Update asset description
-	GetAssetsByRating(c *gin.Context)        // GET /assets/rating/:rating - Get assets by rating
-	GetLikedAssets(c *gin.Context)           // GET /assets/liked - Get liked assets
+	GetAssetsByRating(c *gin.Context) // GET /assets/rating/:rating - Get assets by rating
+	GetLikedAssets(c *gin.Context)    // GET /assets/liked - Get liked assets
 
 	// Tag management operations
-	GetAssetTags(c *gin.Context)    // GET    /assets/:id/tags - List tags on an asset
-	AddAssetTag(c *gin.Context)     // POST   /assets/:id/tags - Add a manual tag to an asset
-	RemoveAssetTag(c *gin.Context)  // DELETE /assets/:id/tags/:tagId - Remove a tag from an asset
-	ListTags(c *gin.Context)        // GET    /assets/tags - List/search tag definitions
 	GetTagSummaries(c *gin.Context) // GET   /assets/tag-summaries - Browsable tag vocabulary with counts/covers
 
 	// Folder collection view (derived from storage_path, no folders table)
 	GetFolders(c *gin.Context)       // GET /assets/folders - List immediate child folders under a parent path
 	GetFolderSummary(c *gin.Context) // GET /assets/folders/summary - Aggregate stats for one folder path
-
-	// Reprocessing operations
-	ReprocessAsset(c *gin.Context) // POST /assets/:id/reprocess - Reprocess failed or warning assets
 }
 
 // AuthControllerInterface defines the interface for authentication controllers
@@ -94,36 +66,12 @@ type AuthGuardsInterface interface {
 	RequireAdmin() gin.HandlerFunc
 }
 
-// AlbumControllerInterface defines the interface for album controllers
-type AlbumControllerInterface interface {
-	NewAlbum(c *gin.Context)
-	GetAlbum(c *gin.Context)
-	ListAlbums(c *gin.Context)
-	UpdateAlbum(c *gin.Context)
-	DeleteAlbum(c *gin.Context)
-	GetAlbumAssets(c *gin.Context)
-	AddAssetToAlbum(c *gin.Context)
-	RemoveAssetFromAlbum(c *gin.Context)
-	UpdateAssetPositionInAlbum(c *gin.Context)
-	RebuildAlbumBioClip(c *gin.Context)
-	GetAssetAlbums(c *gin.Context)
-}
-
 // QueueControllerInterface defines the interface for queue monitoring controllers
 type QueueControllerInterface interface {
 	GetProcessing(c *gin.Context)            // GET /admin/processing - Stage cards and overview
 	GetProcessingStageItems(c *gin.Context)  // GET /admin/processing/stages/:stage/items - Failed or queued subjects
 	RetryProcessingStage(c *gin.Context)     // POST /admin/processing/stages/:stage/retry - Re-request failures
 	GetProcessingDiagnostics(c *gin.Context) // GET /admin/processing/diagnostics - River delivery diagnostics
-}
-
-// StatsControllerInterface defines the interface for statistics controllers
-type StatsControllerInterface interface {
-	GetFocalLengthDistribution(c *gin.Context) // GET /stats/focal-length - Get focal length distribution
-	GetCameraLensStats(c *gin.Context)         // GET /stats/camera-lens - Get camera+lens combination stats
-	GetTimeDistribution(c *gin.Context)        // GET /stats/time-distribution - Get time distribution
-	GetDailyActivityHeatmap(c *gin.Context)    // GET /stats/daily-activity - Get daily activity heatmap
-	GetAvailableYears(c *gin.Context)          // GET /stats/available-years - Get available years
 }
 
 // AgentControllerInterface defines the interface for agent controllers
@@ -236,9 +184,7 @@ type CloudControllerInterface interface {
 func NewRouter(
 	assetController AssetControllerInterface,
 	authController AuthGuardsInterface,
-	albumController AlbumControllerInterface,
 	queueController QueueControllerInterface,
-	statsController StatsControllerInterface,
 	agentController AgentControllerInterface,
 	settingsController SettingsControllerInterface,
 	storageController StorageControllerInterface,
@@ -371,19 +317,6 @@ func NewRouter(
 			assets.GET("/batch/operations", assetController.GetUploadOperationStatus)
 			assets.GET("/batch/operations/stream", assetController.StreamUploadOperationStatus)
 			assets.POST("/download", assetController.DownloadAssets)
-			assets.POST("/delete-impact", assetController.PreviewAssetDelete)
-			assets.POST("/trash", assetController.TrashAssets)
-			assets.POST("/restore", assetController.RestoreAssets)
-			assets.POST("/delete-permanently", assetController.DeleteAssetsPermanently)
-			assets.POST("/remove-missing", assetController.RemoveMissingAssets)
-			assets.POST("/empty-trash", assetController.EmptyAssetTrash)
-			assets.GET("/trash-holds", assetController.GetTrashHolds)
-			assets.POST("/accept-retention", assetController.AcceptTrashRetention)
-			assets.GET("/:id/availability", assetController.GetAssetAvailability)
-			assets.GET("/:id", assetController.GetAsset)
-			assets.GET("/:id/exif", assetController.GetAssetExif)
-			assets.GET("/:id/sidecar", assetController.GetAssetSidecar)
-			assets.PUT("/:id/sidecar", assetController.UpdateAssetSidecar)
 			assets.GET("/:id/original", assetController.GetOriginalFile)
 			assets.HEAD("/:id/original", assetController.GetOriginalFile)
 			assets.GET("/:id/export", assetController.ExportAsset)
@@ -393,50 +326,20 @@ func NewRouter(
 			assets.HEAD("/:id/audio/web", assetController.GetWebAudio)
 			assets.GET("/:id/thumbnail", assetController.GetAssetThumbnail)
 			assets.HEAD("/:id/thumbnail", assetController.GetAssetThumbnail)
-			assets.PUT("/:id", assetController.UpdateAsset)
-			assets.DELETE("/:id", assetController.DeleteAsset)
-			assets.POST("/:id/restore", assetController.RestoreAsset)
-			assets.POST("/:id/albums/:albumId", assetController.AddAssetToAlbum)
-			assets.GET("/:id/albums", albumController.GetAssetAlbums)
 
 			// Rating management routes
-			assets.PUT("/:id/rating", assetController.UpdateAssetRating)
-			assets.PUT("/:id/like", assetController.UpdateAssetLike)
-			assets.PUT("/:id/rating-and-like", assetController.UpdateAssetRatingAndLike)
-			assets.PUT("/:id/description", assetController.UpdateAssetDescription)
 			assets.GET("/rating/:rating", assetController.GetAssetsByRating)
 			assets.GET("/liked", assetController.GetLikedAssets)
-			assets.POST("/:id/reprocess", assetController.ReprocessAsset)
 
 			// Tag management routes
-			assets.GET("/tags", assetController.ListTags)
 			assets.GET("/tag-summaries", assetController.GetTagSummaries)
-			assets.GET("/:id/tags", assetController.GetAssetTags)
-			assets.POST("/:id/tags", assetController.AddAssetTag)
-			assets.DELETE("/:id/tags/:tagId", assetController.RemoveAssetTag)
 
 			// Folder collection view routes (derived from storage_path)
 			assets.GET("/folders", assetController.GetFolders)
 			assets.GET("/folders/summary", assetController.GetFolderSummary)
-
 		}
 
 		// Album routes - with authentication required
-		albums := v1.Group("/albums")
-		albums.Use(authController.AuthMiddleware(), appInitializedMiddleware)
-		{
-			albums.POST("", albumController.NewAlbum)
-			albums.GET("", albumController.ListAlbums)
-			albums.GET("/:id", albumController.GetAlbum)
-			albums.PUT("/:id", albumController.UpdateAlbum)
-			albums.DELETE("/:id", albumController.DeleteAlbum)
-			albums.GET("/:id/assets", albumController.GetAlbumAssets)
-			albums.POST("/:id/bioclip/rebuild", albumController.RebuildAlbumBioClip)
-			albums.POST("/:id/assets/:assetId", albumController.AddAssetToAlbum)
-			albums.DELETE("/:id/assets/:assetId", albumController.RemoveAssetFromAlbum)
-			albums.PUT("/:id/assets/:assetId/position", albumController.UpdateAssetPositionInAlbum)
-		}
-
 		people := v1.Group("/people")
 		people.Use(appInitializedMiddleware, authController.OptionalAuthMiddleware())
 		{
@@ -489,17 +392,6 @@ func NewRouter(
 			admin.GET("/processing/diagnostics", queueController.GetProcessingDiagnostics)
 			admin.GET("/processing/stages/:stage/items", queueController.GetProcessingStageItems)
 			admin.POST("/processing/stages/:stage/retry", queueController.RetryProcessingStage)
-		}
-
-		// Stats routes - with optional authentication
-		stats := v1.Group("/stats")
-		stats.Use(appInitializedMiddleware, authController.OptionalAuthMiddleware())
-		{
-			stats.GET("/focal-length", statsController.GetFocalLengthDistribution)
-			stats.GET("/camera-lens", statsController.GetCameraLensStats)
-			stats.GET("/time-distribution", statsController.GetTimeDistribution)
-			stats.GET("/daily-activity", statsController.GetDailyActivityHeatmap)
-			stats.GET("/available-years", statsController.GetAvailableYears)
 		}
 
 		// Lumilio Agent execution requires a configured provider, but its durable

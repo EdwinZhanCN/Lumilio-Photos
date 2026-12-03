@@ -227,13 +227,15 @@ groups:
     title: Assets
     side: server
     match: [server/internal/assets/**]
-    uses: [foundation, media, catalog, work, domain, storage, music, lumen, search]
+    uses: [foundation, media, catalog, work, domain, storage, music, species, lumen, search]
     summary: >-
       Assets as the user sees them: reads, browse items grouped into media
       items and stacks, user metadata (rating, liked, description, tags),
-      albums, Delete and Restore through the repository trash, folder and tag
-      summaries, featured photos, and library search orchestration, plus the
-      activation and extracted-metadata writers the commit coordinator calls.
+      albums (a bio album keeps its photos' species predictions), Delete and
+      Restore through the repository trash, availability and delete impact,
+      reprocess requests, library statistics, folder and tag summaries,
+      featured photos, and library search orchestration, plus the activation
+      and extracted-metadata writers the commit coordinator calls.
 
   - id: duplicates
     title: Duplicates

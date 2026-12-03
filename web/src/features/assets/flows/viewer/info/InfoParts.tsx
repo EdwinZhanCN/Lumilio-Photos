@@ -87,7 +87,7 @@ export function cameraName(make?: string, model?: string): string | null {
   return model;
 }
 
-export function formatDuration(seconds?: number): string | null {
+export function formatDuration(seconds?: number | null): string | null {
   if (!seconds || seconds <= 0) return null;
   const whole = Math.round(seconds);
   const h = Math.floor(whole / 3600);

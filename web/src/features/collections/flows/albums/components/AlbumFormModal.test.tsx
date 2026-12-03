@@ -5,13 +5,14 @@ import { http, HttpResponse, worker } from "@test/msw";
 import { renderWithProviders } from "@test/render";
 import { t } from "@test/i18n";
 import { AlbumFormModal } from "./AlbumFormModal";
+import { albumFixture } from "@test/assets";
 
-const album = {
+const album = albumFixture({
   album_id: 4,
   album_name: "Summer Trip",
   description: "Two weeks by the sea",
   cover_asset_id: "cover-1",
-};
+});
 
 function serveThumbnails() {
   worker.use(

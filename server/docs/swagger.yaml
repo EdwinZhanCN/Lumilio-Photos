@@ -1,5 +1,25 @@
 components:
     schemas:
+        AddAssetTagRequestDTO:
+            additionalProperties: false
+            properties:
+                tag_name:
+                    examples:
+                        - vacation
+                    minLength: 1
+                    type: string
+            required:
+                - tag_name
+            type: object
+        AddAssetToAlbumRequestDTO:
+            additionalProperties: false
+            properties:
+                position:
+                    format: int32
+                    type:
+                        - integer
+                        - "null"
+            type: object
         AdminUpdateUserRequestDTO:
             additionalProperties: false
             properties:
@@ -26,6 +46,421 @@ components:
                     examples:
                         - alex
                     type: string
+            type: object
+        AlbumAssetDTO:
+            additionalProperties: false
+            properties:
+                added_time:
+                    format: date-time
+                    type: string
+                asset_id:
+                    type: string
+                capture_offset_minutes:
+                    format: int32
+                    type: integer
+                content_id:
+                    type: string
+                duration:
+                    format: double
+                    type:
+                        - number
+                        - "null"
+                file_size:
+                    format: int64
+                    type: integer
+                gps_latitude:
+                    format: double
+                    type: number
+                gps_longitude:
+                    format: double
+                    type: number
+                hash:
+                    type: string
+                height:
+                    format: int32
+                    type:
+                        - integer
+                        - "null"
+                lifecycle_state:
+                    enum:
+                        - active
+                        - missing
+                        - trashed
+                    type: string
+                liked:
+                    type: boolean
+                mime_type:
+                    type: string
+                original_filename:
+                    type: string
+                owner_id:
+                    format: int32
+                    type:
+                        - integer
+                        - "null"
+                position:
+                    format: int32
+                    type: integer
+                rating:
+                    format: int32
+                    type: integer
+                species_predictions:
+                    items:
+                        $ref: '#/components/schemas/SpeciesPredictionMeta'
+                    type: array
+                specific_metadata:
+                    oneOf:
+                        - $ref: '#/components/schemas/PhotoSpecificMetadata'
+                        - $ref: '#/components/schemas/VideoSpecificMetadata'
+                        - $ref: '#/components/schemas/AudioSpecificMetadata'
+                    type: object
+                stack:
+                    $ref: '#/components/schemas/StackPreviewDTO'
+                status:
+                    $ref: '#/components/schemas/AssetStatusDTO'
+                taken_time:
+                    format: date-time
+                    type: string
+                type:
+                    type: string
+                upload_time:
+                    format: date-time
+                    type: string
+                width:
+                    format: int32
+                    type:
+                        - integer
+                        - "null"
+            required:
+                - asset_id
+                - owner_id
+                - content_id
+                - type
+                - original_filename
+                - mime_type
+                - width
+                - height
+                - duration
+                - upload_time
+                - lifecycle_state
+                - specific_metadata
+                - status
+            type: object
+        AlbumAssetsResponseDTO:
+            additionalProperties: false
+            properties:
+                album_id:
+                    format: int64
+                    type: integer
+                assets:
+                    items:
+                        $ref: '#/components/schemas/AlbumAssetDTO'
+                    type: array
+                count:
+                    format: int64
+                    type: integer
+            required:
+                - album_id
+                - assets
+                - count
+            type: object
+        AssetAlbumDTO:
+            additionalProperties: false
+            properties:
+                added_time:
+                    format: date-time
+                    type: string
+                album_id:
+                    format: int32
+                    type: integer
+                album_name:
+                    type: string
+                album_type:
+                    type: string
+                asset_count:
+                    format: int64
+                    type: integer
+                cover_asset_id:
+                    type:
+                        - string
+                        - "null"
+                created_at:
+                    format: date-time
+                    type: string
+                description:
+                    type:
+                        - string
+                        - "null"
+                display_cover_asset_id:
+                    type: string
+                position:
+                    format: int32
+                    type: integer
+                updated_at:
+                    format: date-time
+                    type: string
+                user_id:
+                    format: int32
+                    type: integer
+            required:
+                - asset_count
+                - album_id
+                - user_id
+                - album_name
+                - created_at
+                - updated_at
+                - description
+                - cover_asset_id
+                - album_type
+            type: object
+        AssetAlbumRefDTO:
+            additionalProperties: false
+            properties:
+                added_time:
+                    format: date-time
+                    type: string
+                album_id:
+                    format: int32
+                    type: integer
+                album_name:
+                    type: string
+                position:
+                    format: int32
+                    type: integer
+            required:
+                - album_id
+                - album_name
+            type: object
+        AssetAlbumsResponseDTO:
+            additionalProperties: false
+            properties:
+                albums:
+                    items:
+                        $ref: '#/components/schemas/AssetAlbumDTO'
+                    type: array
+                asset_id:
+                    type: string
+                count:
+                    format: int64
+                    type: integer
+            required:
+                - asset_id
+                - albums
+                - count
+            type: object
+        AssetDeleteImpactDTO:
+            additionalProperties: false
+            properties:
+                assets:
+                    format: int64
+                    type: integer
+                bytes:
+                    format: int64
+                    type: integer
+                files:
+                    format: int64
+                    type: integer
+                repositories:
+                    items:
+                        $ref: '#/components/schemas/AssetImpactRepositoryDTO'
+                    type: array
+                retention_days:
+                    format: int64
+                    type: integer
+            required:
+                - assets
+                - files
+                - bytes
+                - repositories
+                - retention_days
+            type: object
+        AssetDetailDTO:
+            additionalProperties: false
+            properties:
+                albums:
+                    items:
+                        $ref: '#/components/schemas/AssetAlbumRefDTO'
+                    type: array
+                asset_id:
+                    type: string
+                capture_offset_minutes:
+                    format: int32
+                    type: integer
+                content_id:
+                    type: string
+                duration:
+                    format: double
+                    type:
+                        - number
+                        - "null"
+                face_result:
+                    $ref: '#/components/schemas/AssetFaceResultDTO'
+                file_size:
+                    format: int64
+                    type: integer
+                gps_latitude:
+                    format: double
+                    type: number
+                gps_longitude:
+                    format: double
+                    type: number
+                hash:
+                    type: string
+                height:
+                    format: int32
+                    type:
+                        - integer
+                        - "null"
+                lifecycle_state:
+                    enum:
+                        - active
+                        - missing
+                        - trashed
+                    type: string
+                liked:
+                    type: boolean
+                mime_type:
+                    type: string
+                ocr_result:
+                    $ref: '#/components/schemas/AssetOCRResultDTO'
+                original_filename:
+                    type: string
+                owner_id:
+                    format: int32
+                    type:
+                        - integer
+                        - "null"
+                rating:
+                    format: int32
+                    type: integer
+                species_predictions:
+                    items:
+                        $ref: '#/components/schemas/SpeciesPredictionMeta'
+                    type: array
+                specific_metadata:
+                    oneOf:
+                        - $ref: '#/components/schemas/PhotoSpecificMetadata'
+                        - $ref: '#/components/schemas/VideoSpecificMetadata'
+                        - $ref: '#/components/schemas/AudioSpecificMetadata'
+                    type: object
+                stack:
+                    $ref: '#/components/schemas/StackPreviewDTO'
+                status:
+                    $ref: '#/components/schemas/AssetStatusDTO'
+                tags:
+                    items:
+                        $ref: '#/components/schemas/AssetTagDTO'
+                    type: array
+                taken_time:
+                    format: date-time
+                    type: string
+                thumbnails:
+                    items:
+                        $ref: '#/components/schemas/AssetThumbnailDTO'
+                    type: array
+                type:
+                    type: string
+                upload_time:
+                    format: date-time
+                    type: string
+                width:
+                    format: int32
+                    type:
+                        - integer
+                        - "null"
+            required:
+                - asset_id
+                - owner_id
+                - content_id
+                - type
+                - original_filename
+                - mime_type
+                - width
+                - height
+                - duration
+                - upload_time
+                - lifecycle_state
+                - specific_metadata
+                - status
+            type: object
+        AssetExifResponseDTO:
+            additionalProperties: false
+            properties:
+                asset_id:
+                    type: string
+                exif_raw:
+                    additionalProperties: {}
+                    type: object
+            required:
+                - asset_id
+                - exif_raw
+            type: object
+        AssetFaceItemDTO:
+            additionalProperties: false
+            properties:
+                age_group:
+                    type: string
+                bounding_box:
+                    type: object
+                cluster_id:
+                    format: int32
+                    type: integer
+                cluster_name:
+                    type: string
+                confidence:
+                    format: double
+                    type: number
+                ethnicity:
+                    type: string
+                expression:
+                    type: string
+                face_id:
+                    type: string
+                gender:
+                    type: string
+                id:
+                    format: int64
+                    type: integer
+                is_primary:
+                    type: boolean
+            required:
+                - id
+            type: object
+        AssetFaceResultDTO:
+            additionalProperties: false
+            properties:
+                created_at:
+                    format: date-time
+                    type: string
+                faces:
+                    items:
+                        $ref: '#/components/schemas/AssetFaceItemDTO'
+                    type: array
+                model_id:
+                    type: string
+                processing_time_ms:
+                    format: int32
+                    type: integer
+                total_faces:
+                    format: int32
+                    type: integer
+                updated_at:
+                    format: date-time
+                    type: string
+            required:
+                - model_id
+                - faces
+            type: object
+        AssetImpactRepositoryDTO:
+            additionalProperties: false
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+            required:
+                - id
+                - name
             type: object
         AssetIndexingRebuildStatusDTO:
             additionalProperties: false
@@ -119,6 +554,209 @@ components:
                 - queued_jobs
                 - total_count
             type: object
+        AssetLifecycleResultDTO:
+            additionalProperties: false
+            properties:
+                assets:
+                    format: int64
+                    type: integer
+                bytes:
+                    format: int64
+                    type: integer
+                entries:
+                    format: int64
+                    type: integer
+                files:
+                    format: int64
+                    type: integer
+                renamed:
+                    items:
+                        $ref: '#/components/schemas/AssetRestoredPathDTO'
+                    type: array
+            required:
+                - files
+                - assets
+                - entries
+                - bytes
+                - renamed
+            type: object
+        AssetOCRResultDTO:
+            additionalProperties: false
+            properties:
+                created_at:
+                    format: date-time
+                    type: string
+                model_id:
+                    type: string
+                processing_time_ms:
+                    format: int32
+                    type: integer
+                text_items:
+                    items:
+                        $ref: '#/components/schemas/AssetOCRTextItemDTO'
+                    type: array
+                total_count:
+                    format: int32
+                    type: integer
+                updated_at:
+                    format: date-time
+                    type: string
+            required:
+                - model_id
+                - text_items
+            type: object
+        AssetOCRTextItemDTO:
+            additionalProperties: false
+            properties:
+                area_pixels:
+                    format: double
+                    type: number
+                bounding_box:
+                    type: object
+                confidence:
+                    format: double
+                    type: number
+                id:
+                    format: int64
+                    type: integer
+                text_content:
+                    type: string
+                text_length:
+                    format: int32
+                    type: integer
+            required:
+                - id
+                - text_content
+            type: object
+        AssetPurgeRequestDTO:
+            additionalProperties: false
+            properties:
+                asset_ids:
+                    items:
+                        type: string
+                    maxItems: 10000
+                    type: array
+                confirm:
+                    description: Must be true
+                    type: boolean
+                repository_id:
+                    type: string
+            required:
+                - confirm
+            type: object
+        AssetRestoredPathDTO:
+            additionalProperties: false
+            properties:
+                asset_id:
+                    type: string
+                original_path:
+                    type: string
+                restored_path:
+                    type: string
+            required:
+                - asset_id
+                - original_path
+                - restored_path
+            type: object
+        AssetRetentionAcceptedDTO:
+            additionalProperties: false
+            properties:
+                entries:
+                    examples:
+                        - 3
+                    format: int64
+                    type: integer
+            required:
+                - entries
+            type: object
+        AssetSelectionDTO:
+            additionalProperties: false
+            properties:
+                asset_ids:
+                    items:
+                        type: string
+                    maxItems: 10000
+                    minItems: 1
+                    type: array
+            required:
+                - asset_ids
+            type: object
+        AssetSidecarResponseDTO:
+            additionalProperties: false
+            properties:
+                asset_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                exists:
+                    examples:
+                        - true
+                    type: boolean
+                sidecar:
+                    $ref: '#/components/schemas/LumilioSidecarV1DTO'
+            required:
+                - asset_id
+                - exists
+                - sidecar
+            type: object
+        AssetTagDTO:
+            additionalProperties: false
+            properties:
+                confidence:
+                    format: double
+                    type: number
+                source:
+                    type: string
+                tag_id:
+                    format: int32
+                    type: integer
+                tag_name:
+                    type: string
+            required:
+                - tag_id
+                - tag_name
+            type: object
+        AssetTagsResponseDTO:
+            additionalProperties: false
+            properties:
+                tags:
+                    items:
+                        $ref: '#/components/schemas/AssetTagDTO'
+                    type: array
+            required:
+                - tags
+            type: object
+        AssetThumbnailDTO:
+            additionalProperties: false
+            properties:
+                mime_type:
+                    type: string
+                size:
+                    type: string
+                thumbnail_id:
+                    format: int64
+                    type: integer
+            required:
+                - thumbnail_id
+                - size
+                - mime_type
+            type: object
+        AssetTrashHoldsDTO:
+            additionalProperties: false
+            properties:
+                asset_ids:
+                    items:
+                        type: string
+                    type: array
+                count:
+                    examples:
+                        - 3
+                    format: int64
+                    type: integer
+            required:
+                - asset_ids
+                - count
+            type: object
         AuthResponseDTO:
             additionalProperties: false
             properties:
@@ -160,6 +798,17 @@ components:
             required:
                 - repository_id
                 - stacks_created
+            type: object
+        AvailableYearsResponse:
+            additionalProperties: false
+            properties:
+                years:
+                    items:
+                        format: int64
+                        type: integer
+                    type: array
+            required:
+                - years
             type: object
         BackupSettingsDTO:
             additionalProperties: false
@@ -215,6 +864,35 @@ components:
                     type: string
             required:
                 - csrfToken
+            type: object
+        CameraLensCombination:
+            additionalProperties: false
+            properties:
+                camera_model:
+                    type: string
+                count:
+                    format: int64
+                    type: integer
+                lens_model:
+                    type: string
+            required:
+                - camera_model
+                - lens_model
+                - count
+            type: object
+        CameraLensStatsResponse:
+            additionalProperties: false
+            properties:
+                data:
+                    items:
+                        $ref: '#/components/schemas/CameraLensCombination'
+                    type: array
+                total:
+                    format: int64
+                    type: integer
+            required:
+                - data
+                - total
             type: object
         CapabilitiesResponseDTO:
             additionalProperties: false
@@ -300,6 +978,26 @@ components:
             required:
                 - password_change_token
                 - new_password
+            type: object
+        CreateAlbumRequestDTO:
+            additionalProperties: false
+            properties:
+                album_name:
+                    minLength: 1
+                    type: string
+                album_type:
+                    description: default or bio
+                    type: string
+                cover_asset_id:
+                    type:
+                        - string
+                        - "null"
+                description:
+                    type:
+                        - string
+                        - "null"
+            required:
+                - album_name
             type: object
         CreateManualStackRequestDTO:
             additionalProperties: false
@@ -652,6 +1350,33 @@ components:
                 - clusters_total
                 - duration_ms
             type: object
+        FocalLengthBucket:
+            additionalProperties: false
+            properties:
+                count:
+                    format: int64
+                    type: integer
+                focal_length:
+                    format: double
+                    type: number
+            required:
+                - focal_length
+                - count
+            type: object
+        FocalLengthDistributionResponse:
+            additionalProperties: false
+            properties:
+                data:
+                    items:
+                        $ref: '#/components/schemas/FocalLengthBucket'
+                    type: array
+                total:
+                    format: int64
+                    type: integer
+            required:
+                - data
+                - total
+            type: object
         GeocodingSettingsDTO:
             additionalProperties: false
             properties:
@@ -680,6 +1405,49 @@ components:
                 - language
                 - user_agent
             type: object
+        GetAlbumResponseDTO:
+            additionalProperties: false
+            properties:
+                album_id:
+                    format: int32
+                    type: integer
+                album_name:
+                    type: string
+                album_type:
+                    type: string
+                asset_count:
+                    format: int64
+                    type: integer
+                cover_asset_id:
+                    type:
+                        - string
+                        - "null"
+                created_at:
+                    format: date-time
+                    type: string
+                description:
+                    type:
+                        - string
+                        - "null"
+                display_cover_asset_id:
+                    type: string
+                updated_at:
+                    format: date-time
+                    type: string
+                user_id:
+                    format: int32
+                    type: integer
+            required:
+                - asset_count
+                - album_id
+                - user_id
+                - album_name
+                - created_at
+                - updated_at
+                - description
+                - cover_asset_id
+                - album_type
+            type: object
         HealthResponse:
             additionalProperties: false
             properties:
@@ -694,6 +1462,28 @@ components:
             required:
                 - status
                 - version
+            type: object
+        HeatmapResponse:
+            additionalProperties: false
+            properties:
+                data:
+                    items:
+                        $ref: '#/components/schemas/HeatmapValue'
+                    type: array
+            required:
+                - data
+            type: object
+        HeatmapValue:
+            additionalProperties: false
+            properties:
+                count:
+                    format: int64
+                    type: integer
+                date:
+                    type: string
+            required:
+                - date
+                - count
             type: object
         LLMCapabilitiesDTO:
             additionalProperties: false
@@ -768,6 +1558,28 @@ components:
                 - model_name
                 - api_key_configured
                 - supported_providers
+            type: object
+        ListAlbumsResponseDTO:
+            additionalProperties: false
+            properties:
+                albums:
+                    items:
+                        $ref: '#/components/schemas/GetAlbumResponseDTO'
+                    type: array
+                limit:
+                    format: int64
+                    type: integer
+                offset:
+                    format: int64
+                    type: integer
+                total:
+                    format: int64
+                    type: integer
+            required:
+                - albums
+                - total
+                - limit
+                - offset
             type: object
         ListDuplicateGroupsResponseDTO:
             additionalProperties: false
@@ -1178,6 +1990,80 @@ components:
                 - backends
                 - nodes
             type: object
+        LumilioSidecarSourceDTO:
+            additionalProperties: false
+            properties:
+                file_size:
+                    examples:
+                        - 1048576
+                    format: int64
+                    type: integer
+                hash:
+                    examples:
+                        - abcd1234567890
+                    type: string
+                height:
+                    examples:
+                        - 4000
+                    format: int32
+                    type: integer
+                mime_type:
+                    examples:
+                        - image/jpeg
+                    type: string
+                original_filename:
+                    examples:
+                        - IMG_0001.jpg
+                    type: string
+                storage_path:
+                    examples:
+                        - inbox/2026/05/IMG_0001.jpg
+                    type: string
+                width:
+                    examples:
+                        - 6000
+                    format: int32
+                    type: integer
+            required:
+                - original_filename
+                - storage_path
+                - mime_type
+                - file_size
+            type: object
+        LumilioSidecarV1DTO:
+            additionalProperties: false
+            properties:
+                adjustments:
+                    $ref: '#/components/schemas/StudioEditAdjustmentsDTO'
+                asset_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                canvas:
+                    $ref: '#/components/schemas/StudioCanvasDTO'
+                layers:
+                    items:
+                        $ref: '#/components/schemas/StudioLayerDTO'
+                    type: array
+                source:
+                    $ref: '#/components/schemas/LumilioSidecarSourceDTO'
+                updated_at:
+                    examples:
+                        - "2026-05-26T10:00:00Z"
+                    format: date-time
+                    type: string
+                version:
+                    examples:
+                        - 1
+                    format: int64
+                    type: integer
+            required:
+                - version
+                - asset_id
+                - source
+                - adjustments
+                - updated_at
+            type: object
         MFAStatusDTO:
             additionalProperties: false
             properties:
@@ -1528,6 +2414,16 @@ components:
                     type: array
             required:
                 - source_person_ids
+            type: object
+        MessageResponseDTO:
+            additionalProperties: false
+            properties:
+                message:
+                    examples:
+                        - Operation completed successfully
+                    type: string
+            required:
+                - message
             type: object
         MoveFaceRequestDTO:
             additionalProperties: false
@@ -2535,6 +3431,27 @@ components:
                 - expires_at
                 - created_at
             type: object
+        RebuildAlbumBioClipResponseDTO:
+            additionalProperties: false
+            properties:
+                message:
+                    examples:
+                        - BioCLIP processing queued successfully
+                    type: string
+                queued_assets:
+                    examples:
+                        - 12
+                    format: int64
+                    type: integer
+                status:
+                    examples:
+                        - queued
+                    type: string
+            required:
+                - status
+                - message
+                - queued_assets
+            type: object
         RebuildAssetIndexesRequestDTO:
             additionalProperties: false
             properties:
@@ -2701,6 +3618,47 @@ components:
                 - storage_location
                 - strategy
                 - duplicate_handling
+            type: object
+        ReprocessAssetRequestDTO:
+            additionalProperties: false
+            properties:
+                force_full_retry:
+                    examples:
+                        - false
+                    type: boolean
+                tasks:
+                    examples:
+                        - - analyze
+                          - derivatives
+                          - enrich
+                    items:
+                        type: string
+                    type: array
+            type: object
+        ReprocessAssetResponseDTO:
+            additionalProperties: false
+            properties:
+                asset_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                message:
+                    examples:
+                        - Reprocessing request accepted
+                    type: string
+                receipt_id:
+                    examples:
+                        - 21a0a629-7329-4623-9f0c-a53b99878edc
+                    type: string
+                status:
+                    examples:
+                        - queued
+                    type: string
+            required:
+                - asset_id
+                - receipt_id
+                - status
+                - message
             type: object
         ResetAccessResponseDTO:
             additionalProperties: false
@@ -3174,6 +4132,526 @@ components:
                 - primary_asset_id
                 - position
             type: object
+        StudioCanvasBackgroundDTO:
+            additionalProperties: false
+            properties:
+                angle:
+                    examples:
+                        - 180
+                    format: double
+                    type: number
+                blur:
+                    examples:
+                        - 0.06
+                    format: double
+                    type: number
+                brightness:
+                    examples:
+                        - -0.16
+                    format: double
+                    type: number
+                color:
+                    examples:
+                        - '#ffffff'
+                    type: string
+                from:
+                    examples:
+                        - '#ffffff'
+                    type: string
+                kind:
+                    examples:
+                        - solid
+                    type: string
+                overscan:
+                    examples:
+                        - 1.12
+                    format: double
+                    type: number
+                to:
+                    examples:
+                        - '#d4d4d4'
+                    type: string
+            required:
+                - kind
+            type: object
+        StudioCanvasDTO:
+            additionalProperties: false
+            properties:
+                background:
+                    $ref: '#/components/schemas/StudioCanvasBackgroundDTO'
+                innerRadius:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+                outerRadius:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+                pad:
+                    $ref: '#/components/schemas/StudioCanvasPadDTO'
+                scrim:
+                    $ref: '#/components/schemas/StudioCanvasScrimDTO'
+                vignette:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+            required:
+                - pad
+                - background
+                - outerRadius
+                - innerRadius
+                - vignette
+            type: object
+        StudioCanvasPadDTO:
+            additionalProperties: false
+            properties:
+                bottom:
+                    examples:
+                        - 0.18
+                    format: double
+                    type: number
+                left:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+                right:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+                top:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+            required:
+                - top
+                - right
+                - bottom
+                - left
+            type: object
+        StudioCanvasScrimDTO:
+            additionalProperties: false
+            properties:
+                edge:
+                    examples:
+                        - bottom
+                    type: string
+                from:
+                    examples:
+                        - rgba(0,0,0,0)
+                    type: string
+                height:
+                    examples:
+                        - 0.32
+                    format: double
+                    type: number
+                to:
+                    examples:
+                        - rgba(0,0,0,0.5)
+                    type: string
+            required:
+                - edge
+                - from
+                - to
+                - height
+            type: object
+        StudioEditAdjustmentsDTO:
+            additionalProperties: false
+            properties:
+                blacks:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+                clarity:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+                contrast:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+                crop:
+                    $ref: '#/components/schemas/StudioEditCropDTO'
+                exposure:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+                flipHorizontal:
+                    examples:
+                        - false
+                    type: boolean
+                flipVertical:
+                    examples:
+                        - false
+                    type: boolean
+                highlights:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+                noiseReduction:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+                rotation:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+                saturation:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+                shadows:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+                sharpness:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+                temperature:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+                tint:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+                vibrance:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+                whites:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+            required:
+                - exposure
+                - contrast
+                - highlights
+                - shadows
+                - whites
+                - blacks
+                - temperature
+                - tint
+                - vibrance
+                - saturation
+                - clarity
+                - sharpness
+                - noiseReduction
+                - rotation
+                - flipHorizontal
+                - flipVertical
+            type: object
+        StudioEditCropDTO:
+            additionalProperties: false
+            properties:
+                height:
+                    examples:
+                        - 800
+                    format: double
+                    type: number
+                width:
+                    examples:
+                        - 1000
+                    format: double
+                    type: number
+                x:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+                y:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+            required:
+                - x
+                - y
+                - width
+                - height
+            type: object
+        StudioLayerDTO:
+            additionalProperties: false
+            properties:
+                align:
+                    examples:
+                        - center
+                    type: string
+                background:
+                    $ref: '#/components/schemas/StudioTextBackgroundDTO'
+                brand:
+                    examples:
+                        - fujifilm
+                    type: string
+                color:
+                    examples:
+                        - '#1a1a1a'
+                    type: string
+                fill:
+                    $ref: '#/components/schemas/StudioLayerFillDTO'
+                font:
+                    $ref: '#/components/schemas/StudioTextFontDTO'
+                fromTemplate:
+                    examples:
+                        - true
+                    type: boolean
+                id:
+                    examples:
+                        - text-lz4k2p-1
+                    type: string
+                opacity:
+                    examples:
+                        - 1
+                    format: double
+                    type: number
+                rotation:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+                shadow:
+                    $ref: '#/components/schemas/StudioLayerShadowDTO'
+                size:
+                    examples:
+                        - 0.12
+                    format: double
+                    type: number
+                strikethrough:
+                    examples:
+                        - false
+                    type: boolean
+                stroke:
+                    $ref: '#/components/schemas/StudioTextStrokeDTO'
+                text:
+                    examples:
+                        - X-T5
+                    type: string
+                textCase:
+                    examples:
+                        - none
+                    type: string
+                type:
+                    examples:
+                        - text
+                    type: string
+                underline:
+                    examples:
+                        - false
+                    type: boolean
+                variant:
+                    examples:
+                        - wordmark
+                    type: string
+                x:
+                    examples:
+                        - 0.5
+                    format: double
+                    type: number
+                y:
+                    examples:
+                        - 0.9
+                    format: double
+                    type: number
+            required:
+                - id
+                - type
+                - x
+                - y
+                - rotation
+                - opacity
+                - fromTemplate
+            type: object
+        StudioLayerFillDTO:
+            additionalProperties: false
+            properties:
+                angle:
+                    examples:
+                        - 90
+                    format: double
+                    type: number
+                color:
+                    examples:
+                        - '#ffffff'
+                    type: string
+                from:
+                    examples:
+                        - '#ffffff'
+                    type: string
+                fromOpacity:
+                    examples:
+                        - 1
+                    format: double
+                    type: number
+                kind:
+                    examples:
+                        - solid
+                    type: string
+                opacity:
+                    examples:
+                        - 1
+                    format: double
+                    type: number
+                to:
+                    examples:
+                        - '#d2a05a'
+                    type: string
+                toOpacity:
+                    examples:
+                        - 1
+                    format: double
+                    type: number
+            required:
+                - kind
+            type: object
+        StudioLayerShadowDTO:
+            additionalProperties: false
+            properties:
+                blur:
+                    examples:
+                        - 0.006
+                    format: double
+                    type: number
+                color:
+                    examples:
+                        - '#000000'
+                    type: string
+                offsetX:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+                offsetY:
+                    examples:
+                        - 0.003
+                    format: double
+                    type: number
+                opacity:
+                    examples:
+                        - 0.6
+                    format: double
+                    type: number
+            required:
+                - color
+                - opacity
+                - blur
+                - offsetX
+                - offsetY
+            type: object
+        StudioTextBackgroundDTO:
+            additionalProperties: false
+            properties:
+                fill:
+                    $ref: '#/components/schemas/StudioLayerFillDTO'
+                padding:
+                    $ref: '#/components/schemas/StudioTextBackgroundPaddingDTO'
+            required:
+                - fill
+                - padding
+            type: object
+        StudioTextBackgroundPaddingDTO:
+            additionalProperties: false
+            properties:
+                bottom:
+                    examples:
+                        - 0.15
+                    format: double
+                    type: number
+                left:
+                    examples:
+                        - 0.25
+                    format: double
+                    type: number
+                right:
+                    examples:
+                        - 0.25
+                    format: double
+                    type: number
+                top:
+                    examples:
+                        - 0.15
+                    format: double
+                    type: number
+            required:
+                - top
+                - right
+                - bottom
+                - left
+            type: object
+        StudioTextFontDTO:
+            additionalProperties: false
+            properties:
+                family:
+                    examples:
+                        - Plus Jakarta Sans
+                    type: string
+                italic:
+                    examples:
+                        - false
+                    type: boolean
+                lineHeight:
+                    examples:
+                        - 1.2
+                    format: double
+                    type: number
+                size:
+                    examples:
+                        - 0.06
+                    format: double
+                    type: number
+                tracking:
+                    examples:
+                        - 0
+                    format: double
+                    type: number
+                weight:
+                    examples:
+                        - 400
+                    format: int64
+                    type: integer
+            required:
+                - family
+                - weight
+                - italic
+                - size
+                - tracking
+                - lineHeight
+            type: object
+        StudioTextStrokeDTO:
+            additionalProperties: false
+            properties:
+                color:
+                    examples:
+                        - '#000000'
+                    type: string
+                width:
+                    examples:
+                        - 0.002
+                    format: double
+                    type: number
+            required:
+                - color
+                - width
+            type: object
         SystemSettingsDTO:
             additionalProperties: false
             properties:
@@ -3231,6 +4709,97 @@ components:
                 - otpauth_uri
                 - expires_at
             type: object
+        TagDTO:
+            additionalProperties: false
+            properties:
+                category:
+                    type: string
+                tag_id:
+                    format: int32
+                    type: integer
+                tag_name:
+                    type: string
+            required:
+                - tag_id
+                - tag_name
+            type: object
+        TagListResponseDTO:
+            additionalProperties: false
+            properties:
+                tags:
+                    items:
+                        $ref: '#/components/schemas/TagDTO'
+                    type: array
+            required:
+                - tags
+            type: object
+        TimeBucket:
+            additionalProperties: false
+            properties:
+                count:
+                    format: int64
+                    type: integer
+                label:
+                    type: string
+                value:
+                    format: int64
+                    type: integer
+            required:
+                - label
+                - value
+                - count
+            type: object
+        TimeDistributionResponse:
+            additionalProperties: false
+            properties:
+                data:
+                    items:
+                        $ref: '#/components/schemas/TimeBucket'
+                    type: array
+                type:
+                    type: string
+            required:
+                - data
+                - type
+            type: object
+        UpdateAlbumRequestDTO:
+            additionalProperties: false
+            properties:
+                album_name:
+                    type:
+                        - string
+                        - "null"
+                album_type:
+                    description: default or bio
+                    type: string
+                cover_asset_id:
+                    type:
+                        - string
+                        - "null"
+                description:
+                    type:
+                        - string
+                        - "null"
+            type: object
+        UpdateAssetPositionRequestDTO:
+            additionalProperties: false
+            properties:
+                position:
+                    format: int32
+                    type: integer
+            required:
+                - position
+            type: object
+        UpdateAssetRequestDTO:
+            additionalProperties: false
+            properties:
+                specific_metadata:
+                    oneOf:
+                        - $ref: '#/components/schemas/PhotoSpecificMetadata'
+                        - $ref: '#/components/schemas/VideoSpecificMetadata'
+                        - $ref: '#/components/schemas/AudioSpecificMetadata'
+                    type: object
+            type: object
         UpdateBackupSettingsDTO:
             additionalProperties: false
             properties:
@@ -3246,6 +4815,14 @@ components:
                     maximum: 365
                     minimum: 1
                     type: integer
+            type: object
+        UpdateDescriptionRequestDTO:
+            additionalProperties: false
+            properties:
+                description:
+                    examples:
+                        - A beautiful sunset photo
+                    type: string
             type: object
         UpdateGeocodingSettingsDTO:
             additionalProperties: false
@@ -3275,6 +4852,14 @@ components:
                     type: string
                 provider:
                     type: string
+            type: object
+        UpdateLikeRequestDTO:
+            additionalProperties: false
+            properties:
+                liked:
+                    examples:
+                        - true
+                    type: boolean
             type: object
         UpdateMLSettingsDTO:
             additionalProperties: false
@@ -3325,6 +4910,32 @@ components:
                     type: string
             required:
                 - name
+            type: object
+        UpdateRatingAndLikeRequestDTO:
+            additionalProperties: false
+            properties:
+                liked:
+                    examples:
+                        - true
+                    type: boolean
+                rating:
+                    examples:
+                        - 5
+                    format: int64
+                    maximum: 5
+                    minimum: 0
+                    type: integer
+            type: object
+        UpdateRatingRequestDTO:
+            additionalProperties: false
+            properties:
+                rating:
+                    examples:
+                        - 5
+                    format: int64
+                    maximum: 5
+                    minimum: 0
+                    type: integer
             type: object
         UpdateShareLinkRequestDTO:
             additionalProperties: false
@@ -3837,19 +5448,6 @@ components:
                     format: double
                     type: number
             type: object
-        AddAssetTagRequestDTO:
-            properties:
-                tag_name:
-                    example: vacation
-                    type: string
-            required:
-                - tag_name
-            type: object
-        AddAssetToAlbumRequestDTO:
-            properties:
-                position:
-                    type: integer
-            type: object
         AdmissionDecisionDTO:
             properties:
                 allowed:
@@ -4128,136 +5726,6 @@ components:
                         type: integer
                     type: object
             type: object
-        AlbumAssetDTO:
-            properties:
-                added_time:
-                    type: string
-                asset_id:
-                    type: string
-                capture_offset_minutes:
-                    type: integer
-                content_id:
-                    type: string
-                duration:
-                    type: number
-                file_size:
-                    type: integer
-                gps_latitude:
-                    type: number
-                gps_longitude:
-                    type: number
-                hash:
-                    type: string
-                height:
-                    type: integer
-                lifecycle_state:
-                    description: |-
-                        LifecycleState is derived from the Asset's files: active while any is
-                        present, missing while any is missing, trashed when all are in the
-                        repository trash.
-                    enum:
-                        - active
-                        - missing
-                        - trashed
-                    type: string
-                liked:
-                    type: boolean
-                mime_type:
-                    type: string
-                original_filename:
-                    type: string
-                owner_id:
-                    type: integer
-                position:
-                    type: integer
-                rating:
-                    type: integer
-                species_predictions:
-                    items:
-                        $ref: '#/components/schemas/SpeciesPredictionMeta'
-                    type: array
-                    uniqueItems: false
-                specific_metadata:
-                    oneOf:
-                        - $ref: '#/components/schemas/PhotoSpecificMetadata'
-                        - $ref: '#/components/schemas/VideoSpecificMetadata'
-                        - $ref: '#/components/schemas/AudioSpecificMetadata'
-                    type: object
-                stack:
-                    $ref: '#/components/schemas/StackPreviewDTO'
-                status:
-                    $ref: '#/components/schemas/AssetStatusDTO'
-                taken_time:
-                    type: string
-                type:
-                    type: string
-                upload_time:
-                    type: string
-                width:
-                    type: integer
-            type: object
-        AlbumAssetsResponseDTO:
-            properties:
-                album_id:
-                    type: integer
-                assets:
-                    items:
-                        $ref: '#/components/schemas/AlbumAssetDTO'
-                    type: array
-                    uniqueItems: false
-                count:
-                    type: integer
-            type: object
-        AssetAlbumDTO:
-            properties:
-                added_time:
-                    type: string
-                album_id:
-                    type: integer
-                album_name:
-                    type: string
-                album_type:
-                    type: string
-                asset_count:
-                    type: integer
-                cover_asset_id:
-                    type: string
-                created_at:
-                    type: string
-                description:
-                    type: string
-                display_cover_asset_id:
-                    type: string
-                position:
-                    type: integer
-                updated_at:
-                    type: string
-                user_id:
-                    type: integer
-            type: object
-        AssetAlbumRefDTO:
-            properties:
-                added_time:
-                    type: string
-                album_id:
-                    type: integer
-                album_name:
-                    type: string
-                position:
-                    type: integer
-            type: object
-        AssetAlbumsResponseDTO:
-            properties:
-                albums:
-                    items:
-                        $ref: '#/components/schemas/AssetAlbumDTO'
-                    type: array
-                    uniqueItems: false
-                asset_id:
-                    type: string
-                count:
-                    type: integer
-            type: object
         AssetDTO:
             additionalProperties: false
             properties:
@@ -4270,7 +5738,9 @@ components:
                     type: string
                 duration:
                     format: double
-                    type: number
+                    type:
+                        - number
+                        - "null"
                 file_size:
                     format: int64
                     type: integer
@@ -4284,7 +5754,9 @@ components:
                     type: string
                 height:
                     format: int32
-                    type: integer
+                    type:
+                        - integer
+                        - "null"
                 lifecycle_state:
                     enum:
                         - active
@@ -4299,7 +5771,9 @@ components:
                     type: string
                 owner_id:
                     format: int32
-                    type: integer
+                    type:
+                        - integer
+                        - "null"
                 rating:
                     format: int32
                     type: integer
@@ -4327,156 +5801,23 @@ components:
                     type: string
                 width:
                     format: int32
-                    type: integer
-            type: object
-        AssetDeleteImpactDTO:
-            properties:
-                assets:
-                    type: integer
-                bytes:
-                    type: integer
-                files:
-                    type: integer
-                repositories:
-                    items:
-                        $ref: '#/components/schemas/AssetImpactRepositoryDTO'
-                    type: array
-                    uniqueItems: false
-                retention_days:
-                    type: integer
-            type: object
-        AssetDetailDTO:
-            properties:
-                albums:
-                    items:
-                        $ref: '#/components/schemas/AssetAlbumRefDTO'
-                    type: array
-                    uniqueItems: false
-                asset_id:
-                    type: string
-                capture_offset_minutes:
-                    type: integer
-                content_id:
-                    type: string
-                duration:
-                    type: number
-                face_result:
-                    $ref: '#/components/schemas/AssetFaceResultDTO'
-                file_size:
-                    type: integer
-                gps_latitude:
-                    type: number
-                gps_longitude:
-                    type: number
-                hash:
-                    type: string
-                height:
-                    type: integer
-                lifecycle_state:
-                    description: |-
-                        LifecycleState is derived from the Asset's files: active while any is
-                        present, missing while any is missing, trashed when all are in the
-                        repository trash.
-                    enum:
-                        - active
-                        - missing
-                        - trashed
-                    type: string
-                liked:
-                    type: boolean
-                mime_type:
-                    type: string
-                ocr_result:
-                    $ref: '#/components/schemas/AssetOCRResultDTO'
-                original_filename:
-                    type: string
-                owner_id:
-                    type: integer
-                rating:
-                    type: integer
-                species_predictions:
-                    items:
-                        $ref: '#/components/schemas/SpeciesPredictionMeta'
-                    type: array
-                    uniqueItems: false
-                specific_metadata:
-                    oneOf:
-                        - $ref: '#/components/schemas/PhotoSpecificMetadata'
-                        - $ref: '#/components/schemas/VideoSpecificMetadata'
-                        - $ref: '#/components/schemas/AudioSpecificMetadata'
-                    type: object
-                stack:
-                    $ref: '#/components/schemas/StackPreviewDTO'
-                status:
-                    $ref: '#/components/schemas/AssetStatusDTO'
-                tags:
-                    items:
-                        $ref: '#/components/schemas/AssetTagDTO'
-                    type: array
-                    uniqueItems: false
-                taken_time:
-                    type: string
-                thumbnails:
-                    items:
-                        $ref: '#/components/schemas/AssetThumbnailDTO'
-                    type: array
-                    uniqueItems: false
-                type:
-                    type: string
-                upload_time:
-                    type: string
-                width:
-                    type: integer
-            type: object
-        AssetExifResponseDTO:
-            properties:
-                asset_id:
-                    type: string
-                exif_raw:
-                    type: object
-            type: object
-        AssetFaceItemDTO:
-            properties:
-                age_group:
-                    type: string
-                bounding_box:
-                    type: object
-                cluster_id:
-                    type: integer
-                cluster_name:
-                    type: string
-                confidence:
-                    type: number
-                ethnicity:
-                    type: string
-                expression:
-                    type: string
-                face_id:
-                    type: string
-                gender:
-                    type: string
-                id:
-                    type: integer
-                is_primary:
-                    type: boolean
-            type: object
-        AssetFaceResultDTO:
-            properties:
-                created_at:
-                    type: string
-                faces:
-                    items:
-                        $ref: '#/components/schemas/AssetFaceItemDTO'
-                    type: array
-                    uniqueItems: false
-                model_id:
-                    type: string
-                processing_time_ms:
-                    type: integer
-                total_faces:
-                    type: integer
-                updated_at:
-                    type: string
+                    type:
+                        - integer
+                        - "null"
+            required:
+                - asset_id
+                - owner_id
+                - content_id
+                - type
+                - original_filename
+                - mime_type
+                - width
+                - height
+                - duration
+                - upload_time
+                - lifecycle_state
+                - specific_metadata
+                - status
             type: object
         AssetFilterDTO:
             additionalProperties: false
@@ -4581,29 +5922,6 @@ components:
                         type: string
                     type: array
             type: object
-        AssetImpactRepositoryDTO:
-            properties:
-                id:
-                    type: string
-                name:
-                    type: string
-            type: object
-        AssetLifecycleResultDTO:
-            properties:
-                assets:
-                    type: integer
-                bytes:
-                    type: integer
-                entries:
-                    type: integer
-                files:
-                    type: integer
-                renamed:
-                    items:
-                        $ref: '#/components/schemas/AssetRestoredPathDTO'
-                    type: array
-                    uniqueItems: false
-            type: object
         AssetListResponseDTO:
             properties:
                 assets:
@@ -4659,54 +5977,6 @@ components:
                     example: 1500
                     type: integer
             type: object
-        AssetOCRResultDTO:
-            properties:
-                created_at:
-                    type: string
-                model_id:
-                    type: string
-                processing_time_ms:
-                    type: integer
-                text_items:
-                    items:
-                        $ref: '#/components/schemas/AssetOCRTextItemDTO'
-                    type: array
-                    uniqueItems: false
-                total_count:
-                    type: integer
-                updated_at:
-                    type: string
-            type: object
-        AssetOCRTextItemDTO:
-            properties:
-                area_pixels:
-                    type: number
-                bounding_box:
-                    type: object
-                confidence:
-                    type: number
-                id:
-                    type: integer
-                text_content:
-                    type: string
-                text_length:
-                    type: integer
-            type: object
-        AssetPurgeRequestDTO:
-            properties:
-                asset_ids:
-                    items:
-                        type: string
-                    maxItems: 10000
-                    type: array
-                    uniqueItems: false
-                confirm:
-                    type: boolean
-                repository_id:
-                    type: string
-            required:
-                - confirm
-            type: object
         AssetQueryRequestDTO:
             additionalProperties: false
             properties:
@@ -4744,44 +6014,6 @@ components:
                         - America/New_York
                     type: string
             type: object
-        AssetRestoredPathDTO:
-            properties:
-                asset_id:
-                    type: string
-                original_path:
-                    type: string
-                restored_path:
-                    type: string
-            type: object
-        AssetRetentionAcceptedDTO:
-            properties:
-                entries:
-                    example: 3
-                    type: integer
-            type: object
-        AssetSelectionDTO:
-            properties:
-                asset_ids:
-                    items:
-                        type: string
-                    maxItems: 10000
-                    minItems: 1
-                    type: array
-                    uniqueItems: false
-            required:
-                - asset_ids
-            type: object
-        AssetSidecarResponseDTO:
-            properties:
-                asset_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                exists:
-                    example: true
-                    type: boolean
-                sidecar:
-                    $ref: '#/components/schemas/LumilioSidecarV1DTO'
-            type: object
         AssetStatusDTO:
             additionalProperties: false
             properties:
@@ -4795,38 +6027,6 @@ components:
                     type: string
             required:
                 - state
-            type: object
-        AssetTagDTO:
-            properties:
-                confidence:
-                    type: number
-                source:
-                    description: |-
-                        Source identifies who created the tag link, e.g. "manual" for
-                        user-added tags or "zeroshot" for AI-generated ones. Manual tags are
-                        the only ones the UI lets the user remove.
-                    type: string
-                tag_id:
-                    type: integer
-                tag_name:
-                    type: string
-            type: object
-        AssetTagsResponseDTO:
-            properties:
-                tags:
-                    items:
-                        $ref: '#/components/schemas/AssetTagDTO'
-                    type: array
-                    uniqueItems: false
-            type: object
-        AssetThumbnailDTO:
-            properties:
-                mime_type:
-                    type: string
-                size:
-                    type: string
-                thumbnail_id:
-                    type: integer
             type: object
         AssetTimelineBucketDTO:
             properties:
@@ -4878,17 +6078,6 @@ components:
                     uniqueItems: false
                 total_visible:
                     example: 1240
-                    type: integer
-            type: object
-        AssetTrashHoldsDTO:
-            properties:
-                asset_ids:
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-                count:
-                    example: 3
                     type: integer
             type: object
         AssetTypesResponseDTO:
@@ -5240,22 +6429,6 @@ components:
             required:
                 - ref_id
                 - thread_id
-            type: object
-        CreateAlbumRequestDTO:
-            properties:
-                album_name:
-                    type: string
-                album_type:
-                    enum:
-                        - default
-                        - bio
-                    type: string
-                cover_asset_id:
-                    type: string
-                description:
-                    type: string
-            required:
-                - album_name
             type: object
         CreateCloudCredentialRequest:
             properties:
@@ -5821,29 +6994,6 @@ components:
                     example: 18
                     type: integer
             type: object
-        GetAlbumResponseDTO:
-            properties:
-                album_id:
-                    type: integer
-                album_name:
-                    type: string
-                album_type:
-                    type: string
-                asset_count:
-                    type: integer
-                cover_asset_id:
-                    type: string
-                created_at:
-                    type: string
-                description:
-                    type: string
-                display_cover_asset_id:
-                    type: string
-                updated_at:
-                    type: string
-                user_id:
-                    type: integer
-            type: object
         HostActionConflictDTO:
             properties:
                 allowed_resolutions:
@@ -6027,20 +7177,6 @@ components:
                     example: completed
                     type: string
             type: object
-        ListAlbumsResponseDTO:
-            properties:
-                albums:
-                    items:
-                        $ref: '#/components/schemas/GetAlbumResponseDTO'
-                    type: array
-                    uniqueItems: false
-                limit:
-                    type: integer
-                offset:
-                    type: integer
-                total:
-                    type: integer
-            type: object
         ListCloudCredentialsResponse:
             properties:
                 credentials:
@@ -6101,53 +7237,6 @@ components:
                 - south
                 - east
                 - west
-            type: object
-        LumilioSidecarSourceDTO:
-            properties:
-                file_size:
-                    example: 1048576
-                    type: integer
-                hash:
-                    example: abcd1234567890
-                    type: string
-                height:
-                    example: 4000
-                    type: integer
-                mime_type:
-                    example: image/jpeg
-                    type: string
-                original_filename:
-                    example: IMG_0001.jpg
-                    type: string
-                storage_path:
-                    example: inbox/2026/05/IMG_0001.jpg
-                    type: string
-                width:
-                    example: 6000
-                    type: integer
-            type: object
-        LumilioSidecarV1DTO:
-            properties:
-                adjustments:
-                    $ref: '#/components/schemas/StudioEditAdjustmentsDTO'
-                asset_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                canvas:
-                    $ref: '#/components/schemas/StudioCanvasDTO'
-                layers:
-                    items:
-                        $ref: '#/components/schemas/StudioLayerDTO'
-                    type: array
-                    uniqueItems: false
-                source:
-                    $ref: '#/components/schemas/LumilioSidecarSourceDTO'
-                updated_at:
-                    example: "2026-05-26T10:00:00Z"
-                    type: string
-                version:
-                    example: 1
-                    type: integer
             type: object
         MediaComposition:
             enum:
@@ -6213,16 +7302,6 @@ components:
                     examples:
                         - jpeg_raw
                     type: string
-            type: object
-        MessageResponseDTO:
-            additionalProperties: false
-            properties:
-                message:
-                    examples:
-                        - Operation completed successfully
-                    type: string
-            required:
-                - message
             type: object
         MusicCreditDTO:
             additionalProperties: false
@@ -6489,18 +7568,6 @@ components:
             required:
                 - limit
                 - offset
-            type: object
-        RebuildAlbumBioClipResponseDTO:
-            properties:
-                message:
-                    example: BioCLIP processing queued successfully
-                    type: string
-                queued_assets:
-                    example: 12
-                    type: integer
-                status:
-                    example: queued
-                    type: string
             type: object
         ReconnectCloudCredentialRequest:
             properties:
@@ -6962,36 +8029,6 @@ components:
                         $ref: '#/components/schemas/RepositoryScanRunDTO'
                     type: array
                     uniqueItems: false
-            type: object
-        ReprocessAssetRequestDTO:
-            properties:
-                force_full_retry:
-                    example: false
-                    type: boolean
-                tasks:
-                    example:
-                        - analyze
-                        - derivatives
-                        - enrich
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-            type: object
-        ReprocessAssetResponseDTO:
-            properties:
-                asset_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                message:
-                    example: Reprocessing request accepted
-                    type: string
-                receipt_id:
-                    example: 21a0a629-7329-4623-9f0c-a53b99878edc
-                    type: string
-                status:
-                    example: queued
-                    type: string
             type: object
         ResolveHostActionRequestDTO:
             properties:
@@ -7827,326 +8864,6 @@ components:
                     type: array
                     uniqueItems: false
             type: object
-        StudioCanvasBackgroundDTO:
-            properties:
-                angle:
-                    example: 180
-                    type: number
-                blur:
-                    example: 0.06
-                    type: number
-                brightness:
-                    example: -0.16
-                    type: number
-                color:
-                    example: '#ffffff'
-                    type: string
-                from:
-                    example: '#ffffff'
-                    type: string
-                kind:
-                    example: solid
-                    type: string
-                overscan:
-                    example: 1.12
-                    type: number
-                to:
-                    example: '#d4d4d4'
-                    type: string
-            type: object
-        StudioCanvasDTO:
-            properties:
-                background:
-                    $ref: '#/components/schemas/StudioCanvasBackgroundDTO'
-                innerRadius:
-                    example: 0
-                    type: number
-                outerRadius:
-                    example: 0
-                    type: number
-                pad:
-                    $ref: '#/components/schemas/StudioCanvasPadDTO'
-                scrim:
-                    $ref: '#/components/schemas/StudioCanvasScrimDTO'
-                vignette:
-                    example: 0
-                    type: number
-            type: object
-        StudioCanvasPadDTO:
-            properties:
-                bottom:
-                    example: 0.18
-                    type: number
-                left:
-                    example: 0
-                    type: number
-                right:
-                    example: 0
-                    type: number
-                top:
-                    example: 0
-                    type: number
-            type: object
-        StudioCanvasScrimDTO:
-            properties:
-                edge:
-                    example: bottom
-                    type: string
-                from:
-                    example: rgba(0,0,0,0)
-                    type: string
-                height:
-                    example: 0.32
-                    type: number
-                to:
-                    example: rgba(0,0,0,0.5)
-                    type: string
-            type: object
-        StudioEditAdjustmentsDTO:
-            properties:
-                blacks:
-                    example: 0
-                    type: number
-                clarity:
-                    example: 0
-                    type: number
-                contrast:
-                    example: 0
-                    type: number
-                crop:
-                    $ref: '#/components/schemas/StudioEditCropDTO'
-                exposure:
-                    example: 0
-                    type: number
-                flipHorizontal:
-                    example: false
-                    type: boolean
-                flipVertical:
-                    example: false
-                    type: boolean
-                highlights:
-                    example: 0
-                    type: number
-                noiseReduction:
-                    example: 0
-                    type: number
-                rotation:
-                    example: 0
-                    type: number
-                saturation:
-                    example: 0
-                    type: number
-                shadows:
-                    example: 0
-                    type: number
-                sharpness:
-                    example: 0
-                    type: number
-                temperature:
-                    example: 0
-                    type: number
-                tint:
-                    example: 0
-                    type: number
-                vibrance:
-                    example: 0
-                    type: number
-                whites:
-                    example: 0
-                    type: number
-            type: object
-        StudioEditCropDTO:
-            properties:
-                height:
-                    example: 800
-                    type: number
-                width:
-                    example: 1000
-                    type: number
-                x:
-                    example: 0
-                    type: number
-                "y":
-                    example: 0
-                    type: number
-            type: object
-        StudioLayerDTO:
-            properties:
-                align:
-                    example: center
-                    type: string
-                background:
-                    $ref: '#/components/schemas/StudioTextBackgroundDTO'
-                brand:
-                    description: Logo layers.
-                    example: fujifilm
-                    type: string
-                color:
-                    example: '#1a1a1a'
-                    type: string
-                fill:
-                    $ref: '#/components/schemas/StudioLayerFillDTO'
-                font:
-                    $ref: '#/components/schemas/StudioTextFontDTO'
-                fromTemplate:
-                    example: true
-                    type: boolean
-                id:
-                    example: text-lz4k2p-1
-                    type: string
-                opacity:
-                    example: 1
-                    type: number
-                rotation:
-                    example: 0
-                    type: number
-                shadow:
-                    $ref: '#/components/schemas/StudioLayerShadowDTO'
-                size:
-                    example: 0.12
-                    type: number
-                strikethrough:
-                    example: false
-                    type: boolean
-                stroke:
-                    $ref: '#/components/schemas/StudioTextStrokeDTO'
-                text:
-                    description: Text layers.
-                    example: X-T5
-                    type: string
-                textCase:
-                    example: none
-                    type: string
-                type:
-                    example: text
-                    type: string
-                underline:
-                    example: false
-                    type: boolean
-                variant:
-                    example: wordmark
-                    type: string
-                x:
-                    example: 0.5
-                    type: number
-                "y":
-                    example: 0.9
-                    type: number
-            type: object
-        StudioLayerFillDTO:
-            properties:
-                angle:
-                    example: 90
-                    type: number
-                color:
-                    example: '#ffffff'
-                    type: string
-                from:
-                    example: '#ffffff'
-                    type: string
-                fromOpacity:
-                    example: 1
-                    type: number
-                kind:
-                    example: solid
-                    type: string
-                opacity:
-                    example: 1
-                    type: number
-                to:
-                    example: '#d2a05a'
-                    type: string
-                toOpacity:
-                    example: 1
-                    type: number
-            type: object
-        StudioLayerShadowDTO:
-            properties:
-                blur:
-                    example: 0.006
-                    type: number
-                color:
-                    example: '#000000'
-                    type: string
-                offsetX:
-                    example: 0
-                    type: number
-                offsetY:
-                    example: 0.003
-                    type: number
-                opacity:
-                    example: 0.6
-                    type: number
-            type: object
-        StudioTextBackgroundDTO:
-            properties:
-                fill:
-                    $ref: '#/components/schemas/StudioLayerFillDTO'
-                padding:
-                    $ref: '#/components/schemas/StudioTextBackgroundPaddingDTO'
-            type: object
-        StudioTextBackgroundPaddingDTO:
-            properties:
-                bottom:
-                    example: 0.15
-                    type: number
-                left:
-                    example: 0.25
-                    type: number
-                right:
-                    example: 0.25
-                    type: number
-                top:
-                    example: 0.15
-                    type: number
-            type: object
-        StudioTextFontDTO:
-            properties:
-                family:
-                    example: Plus Jakarta Sans
-                    type: string
-                italic:
-                    example: false
-                    type: boolean
-                lineHeight:
-                    example: 1.2
-                    type: number
-                size:
-                    example: 0.06
-                    type: number
-                tracking:
-                    example: 0
-                    type: number
-                weight:
-                    example: 400
-                    type: integer
-            type: object
-        StudioTextStrokeDTO:
-            properties:
-                color:
-                    example: '#000000'
-                    type: string
-                width:
-                    example: 0.002
-                    type: number
-            type: object
-        TagDTO:
-            properties:
-                category:
-                    type: string
-                tag_id:
-                    type: integer
-                tag_name:
-                    type: string
-            type: object
-        TagListResponseDTO:
-            properties:
-                tags:
-                    items:
-                        $ref: '#/components/schemas/TagDTO'
-                    type: array
-                    uniqueItems: false
-            type: object
         TagSummaryDTO:
             properties:
                 asset_count:
@@ -8193,67 +8910,6 @@ components:
                 widget:
                     example: number_card
                     type: string
-            type: object
-        UpdateAlbumRequestDTO:
-            properties:
-                album_name:
-                    type: string
-                album_type:
-                    enum:
-                        - default
-                        - bio
-                    type: string
-                cover_asset_id:
-                    type: string
-                description:
-                    type: string
-            type: object
-        UpdateAssetPositionRequestDTO:
-            properties:
-                position:
-                    type: integer
-            required:
-                - position
-            type: object
-        UpdateAssetRequestDTO:
-            properties:
-                specific_metadata:
-                    oneOf:
-                        - $ref: '#/components/schemas/PhotoSpecificMetadata'
-                        - $ref: '#/components/schemas/VideoSpecificMetadata'
-                        - $ref: '#/components/schemas/AudioSpecificMetadata'
-                    type: object
-            type: object
-        UpdateDescriptionRequestDTO:
-            properties:
-                description:
-                    example: A beautiful sunset photo
-                    type: string
-            type: object
-        UpdateLikeRequestDTO:
-            properties:
-                liked:
-                    example: true
-                    type: boolean
-            type: object
-        UpdateRatingAndLikeRequestDTO:
-            properties:
-                liked:
-                    example: true
-                    type: boolean
-                rating:
-                    example: 5
-                    maximum: 5
-                    minimum: 0
-                    type: integer
-            type: object
-        UpdateRatingRequestDTO:
-            properties:
-                rating:
-                    example: 5
-                    maximum: 5
-                    minimum: 0
-                    type: integer
             type: object
         UploadConfigResponseDTO:
             properties:
@@ -8527,33 +9183,6 @@ components:
                 - targets
                 - thread_id
             type: object
-        AvailableYearsResponse:
-            properties:
-                years:
-                    items:
-                        type: integer
-                    type: array
-                    uniqueItems: false
-            type: object
-        CameraLensCombination:
-            properties:
-                camera_model:
-                    type: string
-                count:
-                    type: integer
-                lens_model:
-                    type: string
-            type: object
-        CameraLensStatsResponse:
-            properties:
-                data:
-                    items:
-                        $ref: '#/components/schemas/CameraLensCombination'
-                    type: array
-                    uniqueItems: false
-                total:
-                    type: integer
-            type: object
         DeliveryStatsDTO:
             properties:
                 available:
@@ -8575,38 +9204,6 @@ components:
                     type: integer
                 scheduled:
                     type: integer
-            type: object
-        FocalLengthBucket:
-            properties:
-                count:
-                    type: integer
-                focal_length:
-                    type: number
-            type: object
-        FocalLengthDistributionResponse:
-            properties:
-                data:
-                    items:
-                        $ref: '#/components/schemas/FocalLengthBucket'
-                    type: array
-                    uniqueItems: false
-                total:
-                    type: integer
-            type: object
-        HeatmapResponse:
-            properties:
-                data:
-                    items:
-                        $ref: '#/components/schemas/HeatmapValue'
-                    type: array
-                    uniqueItems: false
-            type: object
-        HeatmapValue:
-            properties:
-                count:
-                    type: integer
-                date:
-                    type: string
             type: object
         QueueErrorSampleDTO:
             properties:
@@ -8658,25 +9255,6 @@ components:
                     type: integer
                 total_jobs:
                     type: integer
-            type: object
-        TimeBucket:
-            properties:
-                count:
-                    type: integer
-                label:
-                    type: string
-                value:
-                    type: integer
-            type: object
-        TimeDistributionResponse:
-            properties:
-                data:
-                    items:
-                        $ref: '#/components/schemas/TimeBucket'
-                    type: array
-                    uniqueItems: false
-                type:
-                    type: string
             type: object
         ToolInfoResponse:
             properties:
@@ -11497,27 +12075,31 @@ paths:
             description: Retrieve a paginated list of albums for the authenticated user
             parameters:
                 - description: Maximum number of results (max 100)
+                  explode: false
                   in: query
                   name: limit
                   schema:
                     default: 20
+                    description: Maximum number of results (max 100)
+                    format: int64
                     type: integer
                 - description: Number of results to skip for pagination
+                  explode: false
                   in: query
                   name: offset
                   schema:
                     default: 0
+                    description: Number of results to skip for pagination
+                    format: int64
                     type: integer
                 - description: Optional repository UUID filter
+                  explode: false
                   in: query
                   name: repository_id
                   schema:
+                    description: Optional repository UUID filter
+                    format: uuid
                     type: string
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
             responses:
                 "200":
                     content:
@@ -11554,12 +12136,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/CreateAlbumRequestDTO'
-                                  description: Album creation data
-                                  summary: request
-                description: Album creation data
+                            $ref: '#/components/schemas/CreateAlbumRequestDTO'
                 required: true
             responses:
                 "200":
@@ -11600,12 +12177,9 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Album ID
+                    format: int32
                     type: integer
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
             responses:
                 "200":
                     content:
@@ -11656,17 +12230,17 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Album ID
+                    format: int32
                     type: integer
                 - description: Optional repository UUID filter
+                  explode: false
                   in: query
                   name: repository_id
                   schema:
+                    description: Optional repository UUID filter
+                    format: uuid
                     type: string
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
             responses:
                 "200":
                     content:
@@ -11699,17 +12273,14 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Album ID
+                    format: int32
                     type: integer
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/UpdateAlbumRequestDTO'
-                                  description: Album update data
-                                  summary: request
-                description: Album update data
+                            $ref: '#/components/schemas/UpdateAlbumRequestDTO'
                 required: true
             responses:
                 "200":
@@ -11762,17 +12333,17 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Album ID
+                    format: int32
                     type: integer
                 - description: Optional repository UUID filter
+                  explode: false
                   in: query
                   name: repository_id
                   schema:
+                    description: Optional repository UUID filter
+                    format: uuid
                     type: string
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
             responses:
                 "200":
                     content:
@@ -11812,18 +12383,17 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Album ID
+                    format: int32
                     type: integer
                 - description: Asset ID (UUID format)
                   in: path
                   name: assetId
                   required: true
                   schema:
+                    description: Asset ID (UUID format)
+                    format: uuid
                     type: string
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
             responses:
                 "200":
                     content:
@@ -11856,23 +12426,22 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Album ID
+                    format: int32
                     type: integer
                 - description: Asset ID (UUID format)
                   in: path
                   name: assetId
                   required: true
                   schema:
+                    description: Asset ID (UUID format)
+                    format: uuid
                     type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/AddAssetToAlbumRequestDTO'
-                                  description: Asset position in album
-                                  summary: request
-                description: Asset position in album
+                            $ref: '#/components/schemas/AddAssetToAlbumRequestDTO'
             responses:
                 "200":
                     content:
@@ -11912,23 +12481,22 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Album ID
+                    format: int32
                     type: integer
                 - description: Asset ID (UUID format)
                   in: path
                   name: assetId
                   required: true
                   schema:
+                    description: Asset ID (UUID format)
+                    format: uuid
                     type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/UpdateAssetPositionRequestDTO'
-                                  description: New position data
-                                  summary: request
-                description: New position data
+                            $ref: '#/components/schemas/UpdateAssetPositionRequestDTO'
                 required: true
             responses:
                 "200":
@@ -11963,12 +12531,9 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Album ID
+                    format: int32
                     type: integer
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
             responses:
                 "200":
                     content:
@@ -12054,6 +12619,240 @@ paths:
                                 $ref: '#/components/schemas/ProblemResponse'
                     description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: Upload a single asset
+            tags:
+                - assets
+    /api/v1/assets/accept-retention:
+        post:
+            description: Lift the hold on the selected Assets' trashed files, or on every held file of one Repository in the caller's scope. The files then follow the configured retention counted from this acceptance; nothing is deleted now. Requires explicit confirmation.
+            parameters:
+                - description: Journal request ID of the action
+                  in: header
+                  name: Idempotency-Key
+                  schema:
+                    description: Journal request ID of the action
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/AssetPurgeRequestDTO'
+                required: true
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/AssetRetentionAcceptedDTO'
+                    description: OK
+                "400":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Bad Request
+                "401":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Unauthorized
+                "403":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Forbidden
+                "404":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Not Found
+                "500":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Internal Server Error
+            summary: Accept retention for held trashed Assets
+            tags:
+                - assets
+    /api/v1/assets/delete-impact:
+        post:
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/AssetSelectionDTO'
+                required: true
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/AssetDeleteImpactDTO'
+                    description: OK
+                "400":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Bad Request
+                "403":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Forbidden
+                "404":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Not Found
+                "500":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Internal Server Error
+            summary: Preview asset deletion
+            tags:
+                - assets
+    /api/v1/assets/delete-permanently:
+        post:
+            description: Permanently unlink selected trashed files and purge their entries. Requires explicit confirmation.
+            parameters:
+                - description: Journal request ID of the action
+                  in: header
+                  name: Idempotency-Key
+                  schema:
+                    description: Journal request ID of the action
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/AssetPurgeRequestDTO'
+                required: true
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/AssetLifecycleResultDTO'
+                    description: OK
+                "400":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Bad Request
+                "401":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Unauthorized
+                "403":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Forbidden
+                "404":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Not Found
+                "409":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Conflict
+                "500":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Internal Server Error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
+            summary: DeleteAssetsPermanently
+            tags:
+                - assets
+    /api/v1/assets/empty-trash:
+        post:
+            description: Empty the authenticated owner scope or one administrator-selected Repository. Preserves copies outside the scope.
+            parameters:
+                - description: Journal request ID of the action
+                  in: header
+                  name: Idempotency-Key
+                  schema:
+                    description: Journal request ID of the action
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/AssetPurgeRequestDTO'
+                required: true
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/AssetLifecycleResultDTO'
+                    description: OK
+                "400":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Bad Request
+                "401":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Unauthorized
+                "403":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Forbidden
+                "404":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Not Found
+                "409":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Conflict
+                "500":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Internal Server Error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
+            summary: EmptyAssetTrash
             tags:
                 - assets
     /api/v1/assets/indexing/rebuild:
@@ -12166,6 +12965,136 @@ paths:
             summary: Get asset indexing stats
             tags:
                 - assets
+    /api/v1/assets/remove-missing:
+        post:
+            description: Remove missing entries of a selection or one Repository. No files are touched; metadata is lost if no entry remains.
+            parameters:
+                - description: Journal request ID of the action
+                  in: header
+                  name: Idempotency-Key
+                  schema:
+                    description: Journal request ID of the action
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/AssetPurgeRequestDTO'
+                required: true
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/AssetLifecycleResultDTO'
+                    description: OK
+                "400":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Bad Request
+                "401":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Unauthorized
+                "403":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Forbidden
+                "404":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Not Found
+                "409":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Conflict
+                "500":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Internal Server Error
+            summary: RemoveMissingAssets
+            tags:
+                - assets
+    /api/v1/assets/restore:
+        post:
+            description: Restore selected trashed files without overwriting. Reports each renamed destination.
+            parameters:
+                - description: Journal request ID of the action
+                  in: header
+                  name: Idempotency-Key
+                  schema:
+                    description: Journal request ID of the action
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/AssetSelectionDTO'
+                required: true
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/AssetLifecycleResultDTO'
+                    description: OK
+                "400":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Bad Request
+                "401":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Unauthorized
+                "403":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Forbidden
+                "404":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Not Found
+                "409":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Conflict
+                "500":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Internal Server Error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
+            summary: RestoreAssets
+            tags:
+                - assets
     /api/v1/assets/stacks:
         post:
             description: Manually groups the specified assets into a new stack
@@ -12199,22 +13128,170 @@ paths:
             summary: Create manual stack
             tags:
                 - assets
-    /api/v1/assets/{id}:
-        delete:
-            description: Move every file of the asset into its Repository's trash (.lumilio/trash). The asset is hidden from browsing with its metadata kept and can be restored until the trash retention expires. Nothing moves when a Repository is offline or a file changed since the last scan.
+    /api/v1/assets/tags:
+        get:
+            description: List all tags or search by name for autocomplete suggestions
             parameters:
-                - description: Asset ID (UUID format)
-                  example: '"550e8400-e29b-41d4-a716-446655440000"'
-                  in: path
-                  name: id
-                  required: true
+                - description: Search query (substring match)
+                  explode: false
+                  in: query
+                  name: q
                   schema:
+                    description: Search query (substring match)
+                    type: string
+                - description: Max results
+                  explode: false
+                  in: query
+                  name: limit
+                  schema:
+                    default: 20
+                    description: Max results
+                    format: int64
+                    type: integer
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/TagListResponseDTO'
+                    description: Tags retrieved successfully
+                "500":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Internal server error
+            summary: List/search tags
+            tags:
+                - assets
+    /api/v1/assets/trash:
+        post:
+            description: Move all present files of the selection into their Repository trash. Preflight applies to the whole selection.
+            parameters:
+                - description: Journal request ID of the action
+                  in: header
+                  name: Idempotency-Key
+                  schema:
+                    description: Journal request ID of the action
                     type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            type: object
+                            $ref: '#/components/schemas/AssetSelectionDTO'
+                required: true
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/AssetLifecycleResultDTO'
+                    description: OK
+                "400":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Bad Request
+                "401":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Unauthorized
+                "403":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Forbidden
+                "404":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Not Found
+                "409":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Conflict
+                "500":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Internal Server Error
+                "503":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
+            summary: TrashAssets
+            tags:
+                - assets
+    /api/v1/assets/trash-holds:
+        get:
+            description: List the Assets whose trashed files are held out of automatic expiry because the Trash inherited them from a Repository opened, copied, or restored into this catalog. Scoped to the caller's own Assets unless the caller is an administrator.
+            parameters:
+                - description: Limit to one Repository
+                  explode: false
+                  in: query
+                  name: repository_id
+                  schema:
+                    description: Limit to one Repository
+                    format: uuid
+                    type: string
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/AssetTrashHoldsDTO'
+                    description: OK
+                "400":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Bad Request
+                "401":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Unauthorized
+                "500":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Internal Server Error
+            summary: List held trashed Assets
+            tags:
+                - assets
+    /api/v1/assets/{id}:
+        delete:
+            description: Move every file of the asset into its Repository's trash (.lumilio/trash). The asset is hidden from browsing with its metadata kept and can be restored until the trash retention expires. Nothing moves when a Repository is offline or a file changed since the last scan.
+            parameters:
+                - description: Asset ID (UUID format)
+                  in: path
+                  name: id
+                  required: true
+                  schema:
+                    description: Asset ID (UUID format)
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    format: uuid
+                    type: string
+                - description: Journal request ID of the action
+                  in: header
+                  name: Idempotency-Key
+                  schema:
+                    description: Journal request ID of the action
+                    type: string
             responses:
                 "200":
                     content:
@@ -12253,53 +13330,63 @@ paths:
             description: Retrieve detailed information about a specific asset. Optionally include thumbnails, tags, albums, BioCLIP Species Recognition predictions, OCR Text Recognition results, Person Recognition results, and captions.
             parameters:
                 - description: Asset ID (UUID format)
-                  example: '"550e8400-e29b-41d4-a716-446655440000"'
                   in: path
                   name: id
                   required: true
                   schema:
+                    description: Asset ID (UUID format)
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    format: uuid
                     type: string
                 - description: Include thumbnails
+                  explode: false
                   in: query
                   name: include_thumbnails
                   schema:
                     default: true
+                    description: Include thumbnails
                     type: boolean
                 - description: Include tags
+                  explode: false
                   in: query
                   name: include_tags
                   schema:
                     default: true
+                    description: Include tags
                     type: boolean
                 - description: Include albums
+                  explode: false
                   in: query
                   name: include_albums
                   schema:
                     default: true
+                    description: Include albums
                     type: boolean
                 - description: Include species predictions
+                  explode: false
                   in: query
                   name: include_species
                   schema:
                     default: true
+                    description: Include species predictions
                     type: boolean
                 - description: Include OCR Text Recognition results
+                  explode: false
                   in: query
                   name: include_ocr
                   schema:
                     default: false
+                    description: Include OCR Text Recognition results
                     type: boolean
                 - description: Include Person Recognition results
+                  explode: false
                   in: query
                   name: include_faces
                   schema:
                     default: false
+                    description: Include Person Recognition results
                     type: boolean
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
             responses:
                 "200":
                     content:
@@ -12326,20 +13413,20 @@ paths:
             description: Update the specific metadata of an asset (e.g., photo EXIF data, video metadata).
             parameters:
                 - description: Asset ID (UUID format)
-                  example: '"550e8400-e29b-41d4-a716-446655440000"'
                   in: path
                   name: id
                   required: true
                   schema:
+                    description: Asset ID (UUID format)
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    format: uuid
                     type: string
             requestBody:
                 content:
                     application/json:
                         schema:
                             $ref: '#/components/schemas/UpdateAssetRequestDTO'
-                            description: Asset metadata
-                            summary: data
-                description: Asset metadata
                 required: true
             responses:
                 "200":
@@ -12372,12 +13459,11 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Asset ID (UUID format)
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    format: uuid
                     type: string
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
             responses:
                 "200":
                     content:
@@ -12397,8 +13483,6 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/ProblemResponse'
                     description: Failed to retrieve asset albums
-            security:
-                - BearerAuth: []
             summary: Get albums containing asset
             tags:
                 - albums
@@ -12407,24 +13491,25 @@ paths:
             description: Associate an asset with a specific album by asset ID and album ID.
             parameters:
                 - description: Asset ID (UUID format)
-                  example: '"550e8400-e29b-41d4-a716-446655440000"'
                   in: path
                   name: id
                   required: true
                   schema:
+                    description: Asset ID (UUID format)
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    format: uuid
                     type: string
                 - description: Album ID
-                  example: 123
                   in: path
                   name: albumId
                   required: true
                   schema:
+                    description: Album ID
+                    examples:
+                        - 123
+                    format: int32
                     type: integer
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
             responses:
                 "200":
                     content:
@@ -12511,11 +13596,15 @@ paths:
     /api/v1/assets/{id}/availability:
         get:
             parameters:
-                - description: Asset ID
+                - description: Asset ID (UUID format)
                   in: path
                   name: id
                   required: true
                   schema:
+                    description: Asset ID (UUID format)
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    format: uuid
                     type: string
             responses:
                 "200":
@@ -12555,20 +13644,21 @@ paths:
         put:
             description: Update the description metadata of an asset
             parameters:
-                - description: Asset ID
+                - description: Asset ID (UUID format)
                   in: path
                   name: id
                   required: true
                   schema:
+                    description: Asset ID (UUID format)
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    format: uuid
                     type: string
             requestBody:
                 content:
                     application/json:
                         schema:
                             $ref: '#/components/schemas/UpdateDescriptionRequestDTO'
-                            description: Description data
-                            summary: description
-                description: Description data
                 required: true
             responses:
                 "200":
@@ -12603,17 +13693,15 @@ paths:
             description: Retrieve the full exiftool JSON object stored for an asset during metadata processing.
             parameters:
                 - description: Asset ID (UUID format)
-                  example: '"550e8400-e29b-41d4-a716-446655440000"'
                   in: path
                   name: id
                   required: true
                   schema:
+                    description: Asset ID (UUID format)
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    format: uuid
                     type: string
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
             responses:
                 "200":
                     content:
@@ -12737,20 +13825,21 @@ paths:
         put:
             description: Update the like/favorite status of a specific asset
             parameters:
-                - description: Asset ID
+                - description: Asset ID (UUID format)
                   in: path
                   name: id
                   required: true
                   schema:
+                    description: Asset ID (UUID format)
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    format: uuid
                     type: string
             requestBody:
                 content:
                     application/json:
                         schema:
                             $ref: '#/components/schemas/UpdateLikeRequestDTO'
-                            description: Like data
-                            summary: like
-                description: Like data
                 required: true
             responses:
                 "200":
@@ -12863,20 +13952,21 @@ paths:
         put:
             description: Update the rating (0-5) of a specific asset
             parameters:
-                - description: Asset ID
+                - description: Asset ID (UUID format)
                   in: path
                   name: id
                   required: true
                   schema:
+                    description: Asset ID (UUID format)
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    format: uuid
                     type: string
             requestBody:
                 content:
                     application/json:
                         schema:
                             $ref: '#/components/schemas/UpdateRatingRequestDTO'
-                            description: Rating data
-                            summary: rating
-                description: Rating data
                 required: true
             responses:
                 "200":
@@ -12910,20 +14000,21 @@ paths:
         put:
             description: Update both the rating (0-5) and like/favorite status of a specific asset
             parameters:
-                - description: Asset ID
+                - description: Asset ID (UUID format)
                   in: path
                   name: id
                   required: true
                   schema:
+                    description: Asset ID (UUID format)
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    format: uuid
                     type: string
             requestBody:
                 content:
                     application/json:
                         schema:
                             $ref: '#/components/schemas/UpdateRatingAndLikeRequestDTO'
-                            description: Rating and like data
-                            summary: data
-                description: Rating and like data
                 required: true
             responses:
                 "200":
@@ -12957,20 +14048,21 @@ paths:
         post:
             description: Request catalog-owned analysis, derivative, transcode, and enrichment stages for an asset. Progress is reported from the receipt and desired/applied catalog state.
             parameters:
-                - description: Asset ID
+                - description: Asset ID (UUID format)
                   in: path
                   name: id
                   required: true
                   schema:
+                    description: Asset ID (UUID format)
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    format: uuid
                     type: string
             requestBody:
                 content:
                     application/json:
                         schema:
                             $ref: '#/components/schemas/ReprocessAssetRequestDTO'
-                            description: Reprocessing tasks (optional)
-                            summary: data
-                description: Reprocessing tasks (optional)
             responses:
                 "200":
                     content:
@@ -13010,17 +14102,21 @@ paths:
             description: Move the asset's trashed files back to their original paths and show it again with its metadata. A taken path is never overwritten; the file is restored under a free sibling name.
             parameters:
                 - description: Asset ID (UUID format)
-                  example: '"550e8400-e29b-41d4-a716-446655440000"'
                   in: path
                   name: id
                   required: true
                   schema:
+                    description: Asset ID (UUID format)
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    format: uuid
                     type: string
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
+                - description: Journal request ID of the action
+                  in: header
+                  name: Idempotency-Key
+                  schema:
+                    description: Journal request ID of the action
+                    type: string
             responses:
                 "200":
                     content:
@@ -13060,17 +14156,15 @@ paths:
             description: Retrieve the non-destructive Studio edit sidecar stored under the asset repository .lumilio directory.
             parameters:
                 - description: Asset ID (UUID format)
-                  example: '"550e8400-e29b-41d4-a716-446655440000"'
                   in: path
                   name: id
                   required: true
                   schema:
+                    description: Asset ID (UUID format)
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    format: uuid
                     type: string
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
             responses:
                 "200":
                     content:
@@ -13109,20 +14203,20 @@ paths:
             description: Store non-destructive Studio edit data under the asset repository .lumilio directory.
             parameters:
                 - description: Asset ID (UUID format)
-                  example: '"550e8400-e29b-41d4-a716-446655440000"'
                   in: path
                   name: id
                   required: true
                   schema:
+                    description: Asset ID (UUID format)
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    format: uuid
                     type: string
             requestBody:
                 content:
                     application/json:
                         schema:
                             $ref: '#/components/schemas/LumilioSidecarV1DTO'
-                            description: Sidecar payload
-                            summary: data
-                description: Sidecar payload
                 required: true
             responses:
                 "200":
@@ -13213,11 +14307,15 @@ paths:
         get:
             description: Get all tags (manual and AI-generated) attached to an asset
             parameters:
-                - description: Asset ID
+                - description: Asset ID (UUID format)
                   in: path
                   name: id
                   required: true
                   schema:
+                    description: Asset ID (UUID format)
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    format: uuid
                     type: string
             responses:
                 "200":
@@ -13244,22 +14342,21 @@ paths:
         post:
             description: Resolve (creating if needed) a tag by name and link it to the asset with the manual source
             parameters:
-                - description: Asset ID
+                - description: Asset ID (UUID format)
                   in: path
                   name: id
                   required: true
                   schema:
+                    description: Asset ID (UUID format)
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    format: uuid
                     type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/AddAssetTagRequestDTO'
-                                  description: Tag to add
-                                  summary: request
-                description: Tag to add
+                            $ref: '#/components/schemas/AddAssetTagRequestDTO'
                 required: true
             responses:
                 "200":
@@ -13287,17 +14384,23 @@ paths:
         delete:
             description: Unlink a tag from an asset by tag ID
             parameters:
-                - description: Asset ID
+                - description: Asset ID (UUID format)
                   in: path
                   name: id
                   required: true
                   schema:
+                    description: Asset ID (UUID format)
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    format: uuid
                     type: string
                 - description: Tag ID
                   in: path
                   name: tagId
                   required: true
                   schema:
+                    description: Tag ID
+                    format: int64
                     type: integer
             responses:
                 "200":
@@ -13436,60 +14539,6 @@ paths:
                                 $ref: '#/components/schemas/ProblemResponse'
                     description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
             summary: Get web-optimized video
-            tags:
-                - assets
-    /api/v1/assets/accept-retention:
-        post:
-            description: Lift the hold on the selected Assets' trashed files, or on every held file of one Repository in the caller's scope. The files then follow the configured retention counted from this acceptance; nothing is deleted now. Requires explicit confirmation.
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/AssetPurgeRequestDTO'
-                                  description: Selection or Repository, confirmed
-                                  summary: request
-                description: Selection or Repository, confirmed
-                required: true
-            responses:
-                "200":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/AssetRetentionAcceptedDTO'
-                    description: OK
-                "400":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Bad Request
-                "401":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Unauthorized
-                "403":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Forbidden
-                "404":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Not Found
-                "500":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Internal Server Error
-            summary: Accept retention for held trashed Assets
             tags:
                 - assets
     /api/v1/assets/batch:
@@ -13649,119 +14698,6 @@ paths:
             summary: Create or resume an upload session
             tags:
                 - assets
-    /api/v1/assets/delete-impact:
-        post:
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/AssetSelectionDTO'
-                                  description: Selected Assets
-                                  summary: request
-                description: Selected Assets
-                required: true
-            responses:
-                "200":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/AssetDeleteImpactDTO'
-                    description: OK
-                "400":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Bad Request
-                "403":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Forbidden
-                "404":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Not Found
-                "500":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Internal Server Error
-            summary: Preview asset deletion
-            tags:
-                - assets
-    /api/v1/assets/delete-permanently:
-        post:
-            description: Permanently unlink selected trashed files and purge their entries. Requires explicit confirmation.
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/AssetPurgeRequestDTO'
-                                  description: Lifecycle request
-                                  summary: request
-                description: Lifecycle request
-                required: true
-            responses:
-                "200":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/AssetLifecycleResultDTO'
-                    description: OK
-                "400":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Bad Request
-                "401":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Unauthorized
-                "403":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Forbidden
-                "404":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Not Found
-                "409":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Conflict
-                "500":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Internal Server Error
-                "503":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
-            summary: DeleteAssetsPermanently
-            tags:
-                - assets
     /api/v1/assets/download:
         post:
             description: Serve original files for the requested asset IDs as a zip archive.
@@ -13818,72 +14754,6 @@ paths:
                                 $ref: '#/components/schemas/ProblemResponse'
                     description: Internal server error
             summary: Download assets
-            tags:
-                - assets
-    /api/v1/assets/empty-trash:
-        post:
-            description: Empty the authenticated owner scope or one administrator-selected Repository. Preserves copies outside the scope.
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/AssetPurgeRequestDTO'
-                                  description: Lifecycle request
-                                  summary: request
-                description: Lifecycle request
-                required: true
-            responses:
-                "200":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/AssetLifecycleResultDTO'
-                    description: OK
-                "400":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Bad Request
-                "401":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Unauthorized
-                "403":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Forbidden
-                "404":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Not Found
-                "409":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Conflict
-                "500":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Internal Server Error
-                "503":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
-            summary: EmptyAssetTrash
             tags:
                 - assets
     /api/v1/assets/featured:
@@ -14278,132 +15148,6 @@ paths:
             summary: Get assets by rating
             tags:
                 - assets
-    /api/v1/assets/remove-missing:
-        post:
-            description: Remove missing entries of a selection or one Repository. No files are touched; metadata is lost if no entry remains.
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/AssetPurgeRequestDTO'
-                                  description: Lifecycle request
-                                  summary: request
-                description: Lifecycle request
-                required: true
-            responses:
-                "200":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/AssetLifecycleResultDTO'
-                    description: OK
-                "400":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Bad Request
-                "401":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Unauthorized
-                "403":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Forbidden
-                "404":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Not Found
-                "409":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Conflict
-                "500":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Internal Server Error
-            summary: RemoveMissingAssets
-            tags:
-                - assets
-    /api/v1/assets/restore:
-        post:
-            description: Restore selected trashed files without overwriting. Reports each renamed destination.
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/AssetSelectionDTO'
-                                  description: Lifecycle request
-                                  summary: request
-                description: Lifecycle request
-                required: true
-            responses:
-                "200":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/AssetLifecycleResultDTO'
-                    description: OK
-                "400":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Bad Request
-                "401":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Unauthorized
-                "403":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Forbidden
-                "404":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Not Found
-                "409":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Conflict
-                "500":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Internal Server Error
-                "503":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
-            summary: RestoreAssets
-            tags:
-                - assets
     /api/v1/assets/search:
         post:
             description: Search assets with optional top results enhancement, filename fallback, or visual similarity to a catalog asset.
@@ -14561,37 +15305,6 @@ paths:
             summary: List tag summaries
             tags:
                 - assets
-    /api/v1/assets/tags:
-        get:
-            description: List all tags or search by name for autocomplete suggestions
-            parameters:
-                - description: Search query (substring match)
-                  in: query
-                  name: q
-                  schema:
-                    type: string
-                - description: Max results
-                  in: query
-                  name: limit
-                  schema:
-                    default: 20
-                    type: integer
-            responses:
-                "200":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/TagListResponseDTO'
-                    description: Tags retrieved successfully
-                "500":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Internal server error
-            summary: List/search tags
-            tags:
-                - assets
     /api/v1/assets/timeline:
         post:
             description: Returns monthly asset counts and browse-list offsets for the active filter, sort order, stack mode, and viewer timezone.
@@ -14626,109 +15339,6 @@ paths:
                                 $ref: '#/components/schemas/ProblemResponse'
                     description: Internal server error
             summary: Query asset timeline buckets
-            tags:
-                - assets
-    /api/v1/assets/trash:
-        post:
-            description: Move all present files of the selection into their Repository trash. Preflight applies to the whole selection.
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/AssetSelectionDTO'
-                                  description: Lifecycle request
-                                  summary: request
-                description: Lifecycle request
-                required: true
-            responses:
-                "200":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/AssetLifecycleResultDTO'
-                    description: OK
-                "400":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Bad Request
-                "401":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Unauthorized
-                "403":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Forbidden
-                "404":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Not Found
-                "409":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Conflict
-                "500":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Internal Server Error
-                "503":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
-            summary: TrashAssets
-            tags:
-                - assets
-    /api/v1/assets/trash-holds:
-        get:
-            description: List the Assets whose trashed files are held out of automatic expiry because the Trash inherited them from a Repository opened, copied, or restored into this catalog. Scoped to the caller's own Assets unless the caller is an administrator.
-            parameters:
-                - description: Limit to one Repository
-                  in: query
-                  name: repository_id
-                  schema:
-                    type: string
-            responses:
-                "200":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/AssetTrashHoldsDTO'
-                    description: OK
-                "400":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Bad Request
-                "401":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Unauthorized
-                "500":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Internal Server Error
-            summary: List held trashed Assets
             tags:
                 - assets
     /api/v1/assets/types:
@@ -19814,9 +20424,12 @@ paths:
             description: Get list of years that have photo data
             parameters:
                 - description: Optional repository UUID filter
+                  explode: false
                   in: query
                   name: repository_id
                   schema:
+                    description: Optional repository UUID filter
+                    format: uuid
                     type: string
             responses:
                 "200":
@@ -19845,15 +20458,22 @@ paths:
             description: Get top N camera+lens combinations
             parameters:
                 - description: Number of results to return
+                  explode: false
                   in: query
                   name: limit
                   schema:
                     default: 20
+                    description: Number of results to return
+                    format: int32
+                    minimum: 1
                     type: integer
                 - description: Optional repository UUID filter
+                  explode: false
                   in: query
                   name: repository_id
                   schema:
+                    description: Optional repository UUID filter
+                    format: uuid
                     type: string
             responses:
                 "200":
@@ -19882,29 +20502,46 @@ paths:
             description: Get daily shooting activity heatmap data for a calendar year or custom date range.
             parameters:
                 - description: Calendar year (e.g. 2024)
+                  explode: false
                   in: query
                   name: year
                   schema:
+                    description: Calendar year (e.g. 2024)
+                    format: int64
+                    maximum: 2200
+                    minimum: 1900
                     type: integer
                 - description: Start date in YYYY-MM-DD (must be used with end_date)
+                  explode: false
                   in: query
                   name: start_date
                   schema:
+                    description: Start date in YYYY-MM-DD (must be used with end_date)
                     type: string
                 - description: End date in YYYY-MM-DD, inclusive (must be used with start_date)
+                  explode: false
                   in: query
                   name: end_date
                   schema:
+                    description: End date in YYYY-MM-DD, inclusive (must be used with start_date)
                     type: string
                 - description: 'Deprecated fallback: number of days to look back (used only when year/start_date/end_date are absent)'
+                  explode: false
                   in: query
                   name: days
                   schema:
+                    description: 'Deprecated fallback: number of days to look back (used only when year/start_date/end_date are absent)'
+                    format: int64
+                    maximum: 36500
+                    minimum: 1
                     type: integer
                 - description: Optional repository UUID filter
+                  explode: false
                   in: query
                   name: repository_id
                   schema:
+                    description: Optional repository UUID filter
+                    format: uuid
                     type: string
             responses:
                 "200":
@@ -19933,9 +20570,12 @@ paths:
             description: Get distribution of commonly used focal lengths
             parameters:
                 - description: Optional repository UUID filter
+                  explode: false
                   in: query
                   name: repository_id
                   schema:
+                    description: Optional repository UUID filter
+                    format: uuid
                     type: string
             responses:
                 "200":
@@ -19964,18 +20604,23 @@ paths:
             description: Get shooting time distribution by hour or month
             parameters:
                 - description: 'Distribution type: hourly or monthly'
+                  explode: false
                   in: query
                   name: type
                   schema:
                     default: hourly
+                    description: 'Distribution type: hourly or monthly'
                     enum:
                         - hourly
                         - monthly
                     type: string
                 - description: Optional repository UUID filter
+                  explode: false
                   in: query
                   name: repository_id
                   schema:
+                    description: Optional repository UUID filter
+                    format: uuid
                     type: string
             responses:
                 "200":

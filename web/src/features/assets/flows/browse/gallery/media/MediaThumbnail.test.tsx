@@ -2,18 +2,18 @@ import "@/styles/App.css";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { http, HttpResponse, worker } from "@test/msw";
 import { renderWithProviders } from "@test/render";
-import type { Asset } from "@/lib/assets/types";
 import MediaThumbnail from "./MediaThumbnail";
+import { assetFixture } from "@test/assets";
 
 const tile = (child: React.ReactNode) => <div style={{ width: 200, height: 200 }}>{child}</div>;
 
 describe("MediaThumbnail", () => {
   it("does not create per-tile backdrop-filter layers", async () => {
-    const asset: Asset = {
+    const asset = assetFixture({
       asset_id: "selection-overlay-test",
       original_filename: "selection-overlay-test.jpg",
       type: "PHOTO",
-    };
+    });
 
     await renderWithProviders(tile(<MediaThumbnail asset={asset} isSelectionMode />));
 
@@ -28,7 +28,7 @@ describe("MediaThumbnail", () => {
   });
 
   it("has square corners, no shadow, and no hover zoom", async () => {
-    const asset: Asset = { asset_id: "a", original_filename: "a.jpg", type: "PHOTO" };
+    const asset = assetFixture({ asset_id: "a", original_filename: "a.jpg", type: "PHOTO" });
     await renderWithProviders(
       tile(<MediaThumbnail asset={asset} thumbnailUrl="/x.jpg?size=small" />),
     );
@@ -42,12 +42,12 @@ describe("MediaThumbnail", () => {
   });
 
   it("shows a video's duration at the bottom right and no play icon", async () => {
-    const asset: Asset = {
+    const asset = assetFixture({
       asset_id: "v",
       original_filename: "clip.mp4",
       type: "VIDEO",
       duration: 83,
-    };
+    });
     const screen = await renderWithProviders(
       tile(<MediaThumbnail asset={asset} thumbnailUrl="/x.jpg?size=small" />),
     );
@@ -59,12 +59,12 @@ describe("MediaThumbnail", () => {
   });
 
   it("shows an audio asset without artwork as a text tile with its title and duration", async () => {
-    const asset: Asset = {
+    const asset = assetFixture({
       asset_id: "m",
       original_filename: "Light Chamber.mp3",
       type: "AUDIO",
       duration: 133,
-    };
+    });
     const screen = await renderWithProviders(tile(<MediaThumbnail asset={asset} />));
 
     await expect.element(screen.getByText("Light Chamber")).toBeVisible();
@@ -73,13 +73,13 @@ describe("MediaThumbnail", () => {
   });
 
   it("sets an audio sleeve from the track's tags: title, artist, duration and format", async () => {
-    const asset: Asset = {
+    const asset = assetFixture({
       asset_id: "t",
       original_filename: "04-cloudburst.mp3",
       type: "AUDIO",
       duration: 133,
       specific_metadata: { title: "Cloudburst", artist: "Request", codec: "mp3" },
-    };
+    });
     const screen = await renderWithProviders(tile(<MediaThumbnail asset={asset} />));
 
     await expect.element(screen.getByText("Cloudburst")).toBeVisible();
@@ -102,12 +102,12 @@ describe("MediaThumbnail", () => {
         () => new HttpResponse(png, { headers: { "Content-Type": "image/png" } }),
       ),
     );
-    const asset: Asset = {
+    const asset = assetFixture({
       asset_id: "art",
       original_filename: "Track.flac",
       type: "AUDIO",
       duration: 154,
-    };
+    });
     const screen = await renderWithProviders(
       tile(<MediaThumbnail asset={asset} thumbnailUrl="/art/art?size=small" />),
     );
@@ -123,7 +123,7 @@ describe("MediaThumbnail", () => {
 
   it("insets and rings a selected tile, and reports it as pressed", async () => {
     const onClick = vi.fn();
-    const asset: Asset = { asset_id: "s", original_filename: "s.jpg", type: "PHOTO" };
+    const asset = assetFixture({ asset_id: "s", original_filename: "s.jpg", type: "PHOTO" });
     const screen = await renderWithProviders(
       tile(<MediaThumbnail asset={asset} isSelectionMode isSelected onClick={onClick} />),
     );
@@ -155,12 +155,12 @@ describe("MediaThumbnail", () => {
           : new HttpResponse(png, { headers: { "Content-Type": "image/png" } });
       }),
     );
-    const asset: Asset = {
+    const asset = assetFixture({
       asset_id: "arriving",
       original_filename: "arriving.jpg",
       type: "PHOTO",
       status: { state: "processing" },
-    };
+    });
     const screen = await renderWithProviders(
       tile(<MediaThumbnail asset={asset} thumbnailUrl="/arriving/arriving?size=small" />),
     );
@@ -177,12 +177,12 @@ describe("MediaThumbnail", () => {
   }, 30_000);
 
   it("keeps a neutral tile with a warning mark when the picture cannot load", async () => {
-    const asset: Asset = {
+    const asset = assetFixture({
       asset_id: "f",
       original_filename: "f.jpg",
       type: "PHOTO",
       status: { state: "failed" },
-    };
+    });
     const screen = await renderWithProviders(
       tile(<MediaThumbnail asset={asset} thumbnailUrl="/missing-picture.jpg?size=small" />),
     );

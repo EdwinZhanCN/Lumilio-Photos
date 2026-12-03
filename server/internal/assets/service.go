@@ -51,7 +51,9 @@ var (
 type Service interface {
 	GetAsset(ctx context.Context, id uuid.UUID) (*repo.Asset, error)
 	GetAssetAny(ctx context.Context, id uuid.UUID) (*repo.Asset, error)
-	GetAssetRelations(ctx context.Context, id uuid.UUID) (repo.GetAssetWithRelationsRow, error)
+	// GetAssetDetail reads an Asset with its relations in any lifecycle
+	// state; the caller decides access.
+	GetAssetDetail(ctx context.Context, id uuid.UUID) (AssetDetail, error)
 	GetAssetExifRaw(ctx context.Context, id uuid.UUID) (json.RawMessage, error)
 	GetAssetsByType(ctx context.Context, assetType string, limit, offset int) ([]repo.Asset, error)
 	GetAssetsByOwner(ctx context.Context, ownerID int, limit, offset int) ([]repo.Asset, error)
@@ -70,6 +72,14 @@ type Service interface {
 	// held; AcceptTrashRetention lifts that hold so ordinary retention applies.
 	HeldTrashAssetIDs(ctx context.Context, repositoryID uuid.NullUUID, ownerID *int32) ([]uuid.UUID, error)
 	AcceptTrashRetention(ctx context.Context, request trash.Request, repositoryID uuid.NullUUID, ownerID *int32) (trash.AcceptRetentionResult, error)
+	// Availability and DeleteImpact read lifecycle facts from the catalog
+	// without filesystem I/O; CheckRepository checks the repository a
+	// Repository-wide lifecycle action names.
+	Availability(ctx context.Context, assetID uuid.UUID, lifecycleState string) (Availability, error)
+	DeleteImpact(ctx context.Context, assetIDs []uuid.UUID) (DeleteImpact, error)
+	CheckRepository(ctx context.Context, id uuid.UUID) error
+	// GetContent reads what the catalog knows of an Asset's bytes.
+	GetContent(ctx context.Context, contentID uuid.UUID) (Content, error)
 
 	UpdateAssetMetadata(ctx context.Context, id uuid.UUID, metadata dbtypes.SpecificMetadata) error
 	UpdateAssetExtractedMetadata(ctx context.Context, id uuid.UUID, metadata dbtypes.SpecificMetadata, common dbtypes.CommonMetadata, exifRaw json.RawMessage) error
@@ -417,19 +427,6 @@ func (s *assetService) GetAssetExifRaw(ctx context.Context, id uuid.UUID) (json.
 	}
 
 	return json.RawMessage(exifRaw), nil
-}
-
-// GetAssetRelations returns a single asset together with its aggregated
-// relations (thumbnails, tags, albums, species predictions, OCR, and face
-// results) in one query. The handler projects this into a typed
-// dto.AssetDetailDTO, honoring the include_* query flags. Trash state is not
-// filtered here; handler auth decides access.
-func (s *assetService) GetAssetRelations(ctx context.Context, id uuid.UUID) (repo.GetAssetWithRelationsRow, error) {
-	row, err := s.readQueries.GetAssetWithRelations(ctx, id)
-	if err != nil {
-		return repo.GetAssetWithRelationsRow{}, fmt.Errorf("failed to get asset with relations: %w", err)
-	}
-	return row, nil
 }
 
 // GetAssetsByType retrieves assets by type with pagination

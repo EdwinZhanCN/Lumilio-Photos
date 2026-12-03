@@ -188,6 +188,9 @@ type Querier interface {
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) (RefreshToken, error)
 	CreateRepository(ctx context.Context, arg CreateRepositoryParams) (Repository, error)
 	CreateRepositoryStagingCommit(ctx context.Context, arg CreateRepositoryStagingCommitParams) (RepositoryStagingCommit, error)
+	// The pending receipt of a reprocess request; the asset pipeline stages it
+	// requests carry its ID, and the commit coordinator settles it.
+	CreateReprocessReceipt(ctx context.Context, arg CreateReprocessReceiptParams) error
 	CreateShareLink(ctx context.Context, arg CreateShareLinkParams) (ShareLink, error)
 	CreateSpeciesPrediction(ctx context.Context, arg CreateSpeciesPredictionParams) (SpeciesPrediction, error)
 	CreateTag(ctx context.Context, arg CreateTagParams) (Tag, error)

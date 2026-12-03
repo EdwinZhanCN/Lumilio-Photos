@@ -14,7 +14,6 @@ import (
 	"server/internal/api/problem"
 	"server/internal/storage"
 	"server/internal/storage/recovery"
-	"server/internal/storage/trash"
 )
 
 func busyTestContext() (*gin.Context, *httptest.ResponseRecorder) {
@@ -48,10 +47,6 @@ func TestRepositoryBusyIsAnsweredWithTheBusyProblem(t *testing.T) {
 	ctx, recorder := busyTestContext()
 	respondRepositoryResolveError(ctx, busy, "resolve")
 	requireBusyProblem(t, "media resolve", recorder)
-
-	ctx, recorder = busyTestContext()
-	writeTrashProblem(ctx, &trash.Rejection{Reason: trash.ReasonRepositoryOffline, RepositoryID: uuid.New(), Cause: busy})
-	requireBusyProblem(t, "Trash command", recorder)
 
 	ctx, recorder = busyTestContext()
 	writeRecoveryFailure(ctx, fmt.Errorf("%w: %w", recovery.ErrRepositoryOffline, busy))

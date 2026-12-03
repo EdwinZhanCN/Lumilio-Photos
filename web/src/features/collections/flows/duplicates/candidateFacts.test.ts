@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { candidateFacts, differingFacts, formatFromMime } from "./candidateFacts";
+import { assetFixture } from "@test/assets";
 
 describe("candidate facts", () => {
   it("names a format from its MIME type", () => {
@@ -13,7 +14,7 @@ describe("candidate facts", () => {
       {
         role: "candidate",
         file_size: 2048,
-        asset: { width: 400, height: 300, mime_type: "image/jpeg" },
+        asset: assetFixture({ width: 400, height: 300, mime_type: "image/jpeg" }),
       },
       "Family",
     );
@@ -21,7 +22,7 @@ describe("candidate facts", () => {
       {
         role: "candidate",
         file_size: 4096,
-        asset: { width: 400, height: 300, mime_type: "image/jpeg" },
+        asset: assetFixture({ width: 400, height: 300, mime_type: "image/jpeg" }),
       },
       "Family",
     );
@@ -29,9 +30,10 @@ describe("candidate facts", () => {
   });
 
   it("treats a fact the API did not provide as missing, not as zero", () => {
-    const facts = candidateFacts({ role: "candidate", file_size: 0, asset: {} }, null);
+    const facts = candidateFacts({ role: "candidate", file_size: 0, asset: assetFixture() }, null);
     expect(facts.resolution).toBeNull();
     expect(facts.size).toBeNull();
-    expect(facts.date).toBeNull();
+    // Without a capture time the date is the upload time, which is always known.
+    expect(facts.date).toEqual(new Date("2024-01-01T00:00:00Z"));
   });
 });

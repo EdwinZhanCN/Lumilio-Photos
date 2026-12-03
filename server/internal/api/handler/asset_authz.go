@@ -43,20 +43,6 @@ func ownerScopeID(c *gin.Context) *int32 {
 	return &ownerID
 }
 
-func (h *AssetHandler) loadAsset(c *gin.Context, assetID uuid.UUID) (*repo.Asset, bool) {
-	asset, err := h.assetService.GetAsset(c.Request.Context(), assetID)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			api.WriteProblem(c, api.NotFound(err))
-			return nil, false
-		}
-		api.WriteProblem(c, api.Internal(err))
-		return nil, false
-	}
-
-	return asset, true
-}
-
 func (h *AssetHandler) loadAssetAny(c *gin.Context, assetID uuid.UUID) (*repo.Asset, bool) {
 	asset, err := h.assetService.GetAssetAny(c.Request.Context(), assetID)
 	if err != nil {
@@ -65,32 +51,6 @@ func (h *AssetHandler) loadAssetAny(c *gin.Context, assetID uuid.UUID) (*repo.As
 			return nil, false
 		}
 		api.WriteProblem(c, api.Internal(err))
-		return nil, false
-	}
-
-	return asset, true
-}
-
-func (h *AssetHandler) getAuthorizedAsset(c *gin.Context, assetID uuid.UUID, unauthorizedMessage, forbiddenMessage string) (*repo.Asset, bool) {
-	asset, ok := h.loadAsset(c, assetID)
-	if !ok {
-		return nil, false
-	}
-
-	if !ensureOwnerAccess(c, asset.OwnerID, unauthorizedMessage, forbiddenMessage) {
-		return nil, false
-	}
-
-	return asset, true
-}
-
-func (h *AssetHandler) getAuthorizedAssetAny(c *gin.Context, assetID uuid.UUID, unauthorizedMessage, forbiddenMessage string) (*repo.Asset, bool) {
-	asset, ok := h.loadAssetAny(c, assetID)
-	if !ok {
-		return nil, false
-	}
-
-	if !ensureOwnerAccess(c, asset.OwnerID, unauthorizedMessage, forbiddenMessage) {
 		return nil, false
 	}
 
@@ -108,10 +68,6 @@ func (h *AssetHandler) getAuthorizedAssetForMedia(c *gin.Context, assetID uuid.U
 	}
 
 	return asset, true
-}
-
-func (h *AssetHandler) getAuthorizedAssetForRead(c *gin.Context, assetID uuid.UUID, unauthorizedMessage, forbiddenMessage string) (*repo.Asset, bool) {
-	return h.getAuthorizedAssetAny(c, assetID, unauthorizedMessage, forbiddenMessage)
 }
 
 func (h *AssetHandler) ensureOwnerAccessForMedia(c *gin.Context, ownerID *int32, unauthorizedMessage, forbiddenMessage string) bool {

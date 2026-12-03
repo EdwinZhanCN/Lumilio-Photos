@@ -205,7 +205,7 @@ const AssetViewer = ({
       stage: inset,
       tile: tileFor(openedAssetIdRef.current),
       aspect: opened.width && opened.height ? opened.width / opened.height : undefined,
-      original: { width: opened.width, height: opened.height },
+      original: { width: opened.width ?? undefined, height: opened.height ?? undefined },
       reducedMotion,
     });
     if (!ghost) return;
@@ -263,7 +263,9 @@ const AssetViewer = ({
     }).then(() => {
       onClose();
       // Focus returns to the tile the picture returned to.
-      tile?.querySelector<HTMLElement>('[role="button"], a, button')?.focus({ preventScroll: true });
+      tile
+        ?.querySelector<HTMLElement>('[role="button"], a, button')
+        ?.focus({ preventScroll: true });
     });
   }, [currentAsset?.asset_id, onClose, reducedMotion]);
 

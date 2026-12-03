@@ -7,10 +7,7 @@ import { api } from "../support/api";
 import { t } from "../support/i18n";
 import type { components } from "../../src/lib/http-commons/schema.d.ts";
 
-type Asset = {
-  asset_id: string;
-  original_filename: string;
-};
+type Asset = components["schemas"]["AssetDTO"];
 
 // Derived from the generated OpenAPI types rather than hand-written, so a
 // browse-contract change breaks the build instead of failing at runtime.

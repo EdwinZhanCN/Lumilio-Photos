@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"server/internal/api/dto"
+	assetsapi "server/internal/api/assets"
 )
 
 // #223: "External deletion hides the Asset from browse, search, albums, and
@@ -86,9 +86,9 @@ func TestLifecycleExternalDeletionIsHiddenEverywhereAndReversible(t *testing.T) 
 	if run := server.scan(server.primary, 2*time.Minute); run["status"] != "completed" {
 		t.Fatalf("second rescan after deletion = %v, want completed", run)
 	}
-	var purged dto.AssetLifecycleResultDTO
+	var purged assetsapi.AssetLifecycleResultDTO
 	server.mustJSON(http.MethodPost, "/api/v1/assets/remove-missing",
-		dto.AssetPurgeRequestDTO{RepositoryID: &server.primary.ID, Confirm: true}, &purged)
+		assetsapi.AssetPurgeRequestDTO{RepositoryID: &server.primary.ID, Confirm: true}, &purged)
 	if purged.Assets != 1 || purged.Entries != 1 {
 		t.Fatalf("remove missing = %+v, want one Asset and one entry", purged)
 	}

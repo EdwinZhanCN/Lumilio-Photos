@@ -108,7 +108,7 @@ steps:
       - from: writer
         to: catalog
         label: activation requests the Asset's pipeline stages
-        anchor: go:assets.ApplyAssetActivationTx
+        anchor: go:server/internal/assets.ApplyAssetActivationTx
   - note: The worker snoozes the River job while more work remains; the final turn records the scan's counters.
     over: worker
 notes:

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	assetsapi "server/internal/api/assets"
 	"server/internal/api/dto"
 	"server/internal/storage/layout"
 	"server/internal/storage/testfixture"
@@ -97,7 +98,7 @@ func TestPrivateStateOfAnOpenedRepositoryIsRecoverable(t *testing.T) {
 
 	// The Studio record is served for the new Asset through the ordinary
 	// Studio endpoint, with the edit the user made before the catalog was lost.
-	var sidecar dto.AssetSidecarResponseDTO
+	var sidecar assetsapi.AssetSidecarResponseDTO
 	server.mustJSON(http.MethodGet, "/api/v1/assets/"+original[0].AssetID+"/sidecar", nil, &sidecar)
 	if !sidecar.Exists || sidecar.Sidecar.AssetID != original[0].AssetID || sidecar.Sidecar.Adjustments.Exposure != 0.5 {
 		t.Fatalf("reassociated sidecar = exists %t, asset %s, exposure %v", sidecar.Exists, sidecar.Sidecar.AssetID, sidecar.Sidecar.Adjustments.Exposure)
@@ -109,7 +110,7 @@ func TestPrivateStateOfAnOpenedRepositoryIsRecoverable(t *testing.T) {
 	if len(trashed) != 1 || trashed[0].OriginalFilename != "deleted.png" {
 		t.Fatalf("Trash lists %+v, want deleted.png", trashed)
 	}
-	var holds dto.AssetTrashHoldsDTO
+	var holds assetsapi.AssetTrashHoldsDTO
 	server.mustJSON(http.MethodGet, "/api/v1/assets/trash-holds?repository_id="+url.QueryEscape(repository.ID), nil, &holds)
 	if holds.Count != 1 || holds.AssetIDs[0] != trashed[0].AssetID {
 		t.Fatalf("trash holds = %+v, want %s", holds, trashed[0].AssetID)
@@ -155,7 +156,7 @@ func TestPrivateStateOfAnOpenedRepositoryIsRecoverable(t *testing.T) {
 
 	// Accepting retention releases the hold; the file stays in the Trash and
 	// now follows ordinary retention.
-	var accepted dto.AssetRetentionAcceptedDTO
+	var accepted assetsapi.AssetRetentionAcceptedDTO
 	server.mustJSON(http.MethodPost, "/api/v1/assets/accept-retention", map[string]any{
 		"repository_id": repository.ID, "confirm": true,
 	}, &accepted)

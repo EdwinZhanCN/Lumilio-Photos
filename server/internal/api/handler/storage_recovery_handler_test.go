@@ -3,7 +3,6 @@ package handler
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -16,10 +15,8 @@ import (
 
 	"server/internal/api/dto"
 	"server/internal/auth"
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/recovery"
-	"server/internal/storage/trash"
 )
 
 type recoveryServiceStub struct {
@@ -156,75 +153,5 @@ func TestRepositoryRecoveryHandlersProjectInventoryAndMapRefusals(t *testing.T) 
 	handler.GetRepositoryRecovery(ctx)
 	if recorder.Code != http.StatusBadRequest {
 		t.Fatalf("invalid repository id = %d", recorder.Code)
-	}
-}
-
-type holdAssetService struct {
-	stubAssetService
-	held         []uuid.UUID
-	acceptedFor  []uuid.UUID
-	repositoryID uuid.NullUUID
-	owner        *int32
-}
-
-func (s *holdAssetService) HeldTrashAssetIDs(_ context.Context, repositoryID uuid.NullUUID, owner *int32) ([]uuid.UUID, error) {
-	s.repositoryID, s.owner = repositoryID, owner
-	return s.held, nil
-}
-
-func (s *holdAssetService) AcceptTrashRetention(_ context.Context, request trash.Request, repositoryID uuid.NullUUID, owner *int32) (trash.AcceptRetentionResult, error) {
-	s.acceptedFor, s.repositoryID, s.owner = request.AssetIDs, repositoryID, owner
-	return trash.AcceptRetentionResult{Entries: int64(len(request.AssetIDs))}, nil
-}
-
-// Held listing and retention acceptance follow the Trash's scope rules: a
-// user sees and decides only their own Assets; a Repository-wide acceptance
-// is an administrator action; the explicit confirmation is required.
-func TestTrashHoldEndpointsRespectOwnerScopeAndConfirmation(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	own, other := uuid.New(), uuid.New()
-	stub := &holdAssetService{held: []uuid.UUID{own}, stubAssetService: stubAssetService{getAssetFn: func(_ context.Context, id uuid.UUID) (*repo.Asset, error) {
-		owner := int32(1)
-		if id == other {
-			owner = 2
-		}
-		return &repo.Asset{AssetID: id, OwnerID: &owner}, nil
-	}}}
-	handler := &AssetHandler{assetService: stub}
-
-	recorder := httptest.NewRecorder()
-	ctx, _ := gin.CreateTestContext(recorder)
-	ctx.Set("current_user", &auth.UserResponse{UserID: 1, Role: "user"})
-	ctx.Request = httptest.NewRequest(http.MethodGet, "/api/v1/assets/trash-holds", nil)
-	handler.GetTrashHolds(ctx)
-	if recorder.Code != http.StatusOK || stub.owner == nil || *stub.owner != 1 || !strings.Contains(recorder.Body.String(), own.String()) {
-		t.Fatalf("user holds = %d %s owner=%v", recorder.Code, recorder.Body.String(), stub.owner)
-	}
-
-	ctx, recorder = lifecycleTestContext(`{"asset_ids":["` + own.String() + `","` + other.String() + `"],"confirm":true}`)
-	handler.AcceptTrashRetention(ctx)
-	if recorder.Code != http.StatusForbidden || len(stub.acceptedFor) != 0 {
-		t.Fatalf("acceptance over another user's Asset = %d (accepted %v)", recorder.Code, stub.acceptedFor)
-	}
-
-	ctx, recorder = lifecycleTestContext(`{"asset_ids":["` + own.String() + `"]}`)
-	handler.AcceptTrashRetention(ctx)
-	if recorder.Code != http.StatusBadRequest {
-		t.Fatalf("acceptance without confirmation = %d", recorder.Code)
-	}
-
-	ctx, recorder = lifecycleTestContext(`{"repository_id":"` + uuid.NewString() + `","confirm":true}`)
-	handler.AcceptTrashRetention(ctx)
-	if recorder.Code != http.StatusForbidden {
-		t.Fatalf("Repository-wide acceptance by a user = %d", recorder.Code)
-	}
-
-	ctx, recorder = lifecycleTestContext(`{"asset_ids":["` + own.String() + `"],"confirm":true}`)
-	handler.AcceptTrashRetention(ctx)
-	if recorder.Code != http.StatusOK || len(stub.acceptedFor) != 1 || stub.acceptedFor[0] != own || !strings.Contains(recorder.Body.String(), `"entries":1`) {
-		t.Fatalf("acceptance = %d %s accepted=%v", recorder.Code, recorder.Body.String(), stub.acceptedFor)
-	}
-	if errors.Is(nil, recovery.ErrItemNotFound) {
-		t.Fatal("unreachable")
 	}
 }

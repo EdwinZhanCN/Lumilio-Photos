@@ -23,20 +23,6 @@ type BatchUploadRequestDTO struct {
 	RepositoryID string `form:"repository_id" binding:"omitempty,uuid" example:"550e8400-e29b-41d4-a716-446655440000"`
 }
 
-// ReprocessAssetRequestDTO represents the request structure for asset reprocessing
-type ReprocessAssetRequestDTO struct {
-	Tasks          []string `json:"tasks" binding:"omitempty" example:"analyze,derivatives,enrich"`
-	ForceFullRetry bool     `json:"force_full_retry,omitempty" example:"false"`
-}
-
-// ReprocessAssetResponseDTO represents the response structure for asset reprocessing
-type ReprocessAssetResponseDTO struct {
-	AssetID   string `json:"asset_id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	ReceiptID string `json:"receipt_id" example:"21a0a629-7329-4623-9f0c-a53b99878edc"`
-	Status    string `json:"status" example:"queued"`
-	Message   string `json:"message" example:"Reprocessing request accepted"`
-}
-
 // UploadResponseDTO represents the response structure for file upload
 type UploadResponseDTO struct {
 	ReceiptID   string `json:"receipt_id" example:"21a0a629-7329-4623-9f0c-a53b99878edc"`
@@ -130,10 +116,6 @@ type UploadSessionResponseDTO struct {
 	ReceiptID      *string `json:"receipt_id,omitempty"`
 }
 
-func stringPtr(value string) *string {
-	return &value
-}
-
 // SessionProgressDTO represents progress information for an upload session
 type SessionProgressDTO struct {
 	SessionID       string    `json:"session_id"`
@@ -209,20 +191,18 @@ type AssetDTO struct {
 	Stack *StackPreviewDTO `json:"stack,omitempty"`
 }
 
-// TransformSchema documents AssetDTO as swag did while the asset routes are
-// still gin handlers (B11d moves them):
-//
-//   - specific_metadata is the photo, video, or audio metadata object it
-//     holds; its Go type is raw JSON, which Huma would render as a base64
-//     string.
-//   - No field is required and none is nullable. [AssetDetailDTO] embeds
-//     AssetDTO and is still documented by swag, which marks nothing
-//     required; documenting the same fields twice, differently, would make
-//     the Web's asset and asset-detail types disagree. B11d drops this half
-//     when it moves AssetDetailDTO, and the Web adopts the required fields
-//     for both at once.
+// TransformSchema documents specific_metadata as the photo, video, or audio
+// metadata object it holds ([SpecificMetadataSchema]).
 func (AssetDTO) TransformSchema(r huma.Registry, s *huma.Schema) *huma.Schema {
-	s.Properties["specific_metadata"] = &huma.Schema{
+	s.Properties["specific_metadata"] = SpecificMetadataSchema(r)
+	return s
+}
+
+// SpecificMetadataSchema is the schema of a specific_metadata field: one of
+// the photo, video, or audio metadata objects. Its Go type is raw JSON,
+// which Huma would otherwise render as a base64 string.
+func SpecificMetadataSchema(r huma.Registry) *huma.Schema {
+	return &huma.Schema{
 		Type: huma.TypeObject,
 		OneOf: []*huma.Schema{
 			r.Schema(reflect.TypeFor[dbtypes.PhotoSpecificMetadata](), true, ""),
@@ -230,11 +210,6 @@ func (AssetDTO) TransformSchema(r huma.Registry, s *huma.Schema) *huma.Schema {
 			r.Schema(reflect.TypeFor[dbtypes.AudioSpecificMetadata](), true, ""),
 		},
 	}
-	s.Required = nil
-	for _, property := range s.Properties {
-		property.Nullable = false
-	}
-	return s
 }
 
 // AssetStatusDTO is an asset's processing state as the product shows it:
@@ -265,208 +240,6 @@ func ToAssetStatusDTO(raw dbtypes.JSON) AssetStatusDTO {
 		}
 	}
 	return AssetStatusDTO{State: AssetStateProcessing}
-}
-
-type AssetExifResponseDTO struct {
-	AssetID string         `json:"asset_id"`
-	ExifRaw map[string]any `json:"exif_raw" swaggertype:"object"`
-}
-
-type LumilioSidecarSourceDTO struct {
-	OriginalFilename string  `json:"original_filename" example:"IMG_0001.jpg"`
-	StoragePath      string  `json:"storage_path" example:"inbox/2026/05/IMG_0001.jpg"`
-	MimeType         string  `json:"mime_type" example:"image/jpeg"`
-	FileSize         int64   `json:"file_size" example:"1048576"`
-	Hash             *string `json:"hash,omitempty" example:"abcd1234567890"`
-	Width            *int32  `json:"width,omitempty" example:"6000"`
-	Height           *int32  `json:"height,omitempty" example:"4000"`
-}
-
-type StudioEditCropDTO struct {
-	X      float64 `json:"x" example:"0"`
-	Y      float64 `json:"y" example:"0"`
-	Width  float64 `json:"width" example:"1000"`
-	Height float64 `json:"height" example:"800"`
-}
-
-type StudioEditAdjustmentsDTO struct {
-	Exposure       float64            `json:"exposure" example:"0"`
-	Contrast       float64            `json:"contrast" example:"0"`
-	Highlights     float64            `json:"highlights" example:"0"`
-	Shadows        float64            `json:"shadows" example:"0"`
-	Whites         float64            `json:"whites" example:"0"`
-	Blacks         float64            `json:"blacks" example:"0"`
-	Temperature    float64            `json:"temperature" example:"0"`
-	Tint           float64            `json:"tint" example:"0"`
-	Vibrance       float64            `json:"vibrance" example:"0"`
-	Saturation     float64            `json:"saturation" example:"0"`
-	Clarity        float64            `json:"clarity" example:"0"`
-	Sharpness      float64            `json:"sharpness" example:"0"`
-	NoiseReduction float64            `json:"noiseReduction" example:"0"`
-	Rotation       float64            `json:"rotation" example:"0"`
-	FlipHorizontal bool               `json:"flipHorizontal" example:"false"`
-	FlipVertical   bool               `json:"flipVertical" example:"false"`
-	Crop           *StudioEditCropDTO `json:"crop,omitempty"`
-}
-
-// StudioCanvasPadDTO is padding around the photo, each side a fraction of the
-// photo's SHORT edge so a landscape and a portrait frame carry equal weight.
-type StudioCanvasPadDTO struct {
-	Top    float64 `json:"top" example:"0"`
-	Right  float64 `json:"right" example:"0"`
-	Bottom float64 `json:"bottom" example:"0.18"`
-	Left   float64 `json:"left" example:"0"`
-}
-
-// StudioCanvasBackgroundDTO fills the padded area. Kind selects which fields
-// apply: "solid" uses color, "gradient" uses from/to/angle, and "frosted"
-// reproduces the photo itself blurred (blur/brightness/overscan).
-type StudioCanvasBackgroundDTO struct {
-	Kind  string `json:"kind" example:"solid"`
-	Color string `json:"color,omitempty" example:"#ffffff"`
-
-	From  string  `json:"from,omitempty" example:"#ffffff"`
-	To    string  `json:"to,omitempty" example:"#d4d4d4"`
-	Angle float64 `json:"angle,omitempty" example:"180"`
-
-	Blur       float64 `json:"blur,omitempty" example:"0.06"`
-	Brightness float64 `json:"brightness,omitempty" example:"-0.16"`
-	Overscan   float64 `json:"overscan,omitempty" example:"1.12"`
-}
-
-// StudioCanvasScrimDTO is a one-sided gradient wash over the photo that keeps
-// overlaid text readable.
-type StudioCanvasScrimDTO struct {
-	Edge   string  `json:"edge" example:"bottom"`
-	From   string  `json:"from" example:"rgba(0,0,0,0)"`
-	To     string  `json:"to" example:"rgba(0,0,0,0.5)"`
-	Height float64 `json:"height" example:"0.32"`
-}
-
-// StudioCanvasDTO is the border layer: how the photo is framed and what fills
-// the space around it.
-type StudioCanvasDTO struct {
-	Pad         StudioCanvasPadDTO        `json:"pad"`
-	Background  StudioCanvasBackgroundDTO `json:"background"`
-	OuterRadius float64                   `json:"outerRadius" example:"0"`
-	InnerRadius float64                   `json:"innerRadius" example:"0"`
-	Scrim       *StudioCanvasScrimDTO     `json:"scrim,omitempty"`
-	Vignette    float64                   `json:"vignette" example:"0"`
-}
-
-// StudioLayerShadowDTO offsets and blur are fractions of the composed output's
-// width, like every other layer measurement.
-type StudioLayerShadowDTO struct {
-	Color   string  `json:"color" example:"#000000"`
-	Opacity float64 `json:"opacity" example:"0.6"`
-	Blur    float64 `json:"blur" example:"0.006"`
-	OffsetX float64 `json:"offsetX" example:"0"`
-	OffsetY float64 `json:"offsetY" example:"0.003"`
-}
-
-// StudioLayerFillDTO is a solid or gradient paint. Kind selects which fields
-// apply.
-type StudioLayerFillDTO struct {
-	Kind    string  `json:"kind" example:"solid"`
-	Color   string  `json:"color,omitempty" example:"#ffffff"`
-	Opacity float64 `json:"opacity,omitempty" example:"1"`
-
-	From        string  `json:"from,omitempty" example:"#ffffff"`
-	To          string  `json:"to,omitempty" example:"#d2a05a"`
-	Angle       float64 `json:"angle,omitempty" example:"90"`
-	FromOpacity float64 `json:"fromOpacity,omitempty" example:"1"`
-	ToOpacity   float64 `json:"toOpacity,omitempty" example:"1"`
-}
-
-// StudioTextFontDTO sizes are fractions of the composed output's width;
-// tracking is an em fraction and lineHeight a multiplier.
-type StudioTextFontDTO struct {
-	Family     string  `json:"family" example:"Plus Jakarta Sans"`
-	Weight     int     `json:"weight" example:"400"`
-	Italic     bool    `json:"italic" example:"false"`
-	Size       float64 `json:"size" example:"0.06"`
-	Tracking   float64 `json:"tracking" example:"0"`
-	LineHeight float64 `json:"lineHeight" example:"1.2"`
-}
-
-// StudioTextStrokeDTO width is a fraction of the composed output's width.
-type StudioTextStrokeDTO struct {
-	Color string  `json:"color" example:"#000000"`
-	Width float64 `json:"width" example:"0.002"`
-}
-
-// StudioTextBackgroundPaddingDTO is padding around a text block, as fractions
-// of the font size.
-type StudioTextBackgroundPaddingDTO struct {
-	Top    float64 `json:"top" example:"0.15"`
-	Right  float64 `json:"right" example:"0.25"`
-	Bottom float64 `json:"bottom" example:"0.15"`
-	Left   float64 `json:"left" example:"0.25"`
-}
-
-// StudioTextBackgroundDTO is the block drawn behind a text layer.
-type StudioTextBackgroundDTO struct {
-	Fill    StudioLayerFillDTO             `json:"fill"`
-	Padding StudioTextBackgroundPaddingDTO `json:"padding"`
-}
-
-// StudioLayerDTO is one composition layer.
-//
-// Text and logo layers share geometry, opacity, and shadow; `type` selects
-// which of the remaining groups applies. They are modeled as one struct with
-// optional members because OpenAPI 2 has no discriminated union, and splitting
-// them into separate arrays would let a client reorder the two kinds
-// independently — but draw order is exactly what the array encodes.
-//
-// x/y locate the layer's visual CENTER as fractions of the composed output.
-type StudioLayerDTO struct {
-	ID           string                `json:"id" example:"text-lz4k2p-1"`
-	Type         string                `json:"type" example:"text"`
-	X            float64               `json:"x" example:"0.5"`
-	Y            float64               `json:"y" example:"0.9"`
-	Rotation     float64               `json:"rotation" example:"0"`
-	Opacity      float64               `json:"opacity" example:"1"`
-	Shadow       *StudioLayerShadowDTO `json:"shadow,omitempty"`
-	FromTemplate bool                  `json:"fromTemplate" example:"true"`
-
-	// Text layers.
-	Text          *string                  `json:"text,omitempty" example:"X-T5"`
-	Font          *StudioTextFontDTO       `json:"font,omitempty"`
-	TextCase      *string                  `json:"textCase,omitempty" example:"none"`
-	Align         *string                  `json:"align,omitempty" example:"center"`
-	Fill          *StudioLayerFillDTO      `json:"fill,omitempty"`
-	Stroke        *StudioTextStrokeDTO     `json:"stroke,omitempty"`
-	Background    *StudioTextBackgroundDTO `json:"background,omitempty"`
-	Underline     *bool                    `json:"underline,omitempty" example:"false"`
-	Strikethrough *bool                    `json:"strikethrough,omitempty" example:"false"`
-
-	// Logo layers.
-	Brand   *string  `json:"brand,omitempty" example:"fujifilm"`
-	Variant *string  `json:"variant,omitempty" example:"wordmark"`
-	Color   *string  `json:"color,omitempty" example:"#1a1a1a"`
-	Size    *float64 `json:"size,omitempty" example:"0.12"`
-}
-
-// LumilioSidecarV1DTO is the durable record of a Studio edit.
-//
-// Adjustments operate on the source pixels. Canvas and Layers are the
-// composition rendered around and on top of that result, never baked into it.
-// Both composition fields are additive and optional, so a sidecar written
-// before they existed is still a valid v1 document with no composition.
-type LumilioSidecarV1DTO struct {
-	Version     int                      `json:"version" example:"1"`
-	AssetID     string                   `json:"asset_id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	Source      LumilioSidecarSourceDTO  `json:"source"`
-	Adjustments StudioEditAdjustmentsDTO `json:"adjustments"`
-	Canvas      *StudioCanvasDTO         `json:"canvas,omitempty"`
-	Layers      []StudioLayerDTO         `json:"layers,omitempty"`
-	UpdatedAt   time.Time                `json:"updated_at" example:"2026-05-26T10:00:00Z"`
-}
-
-type AssetSidecarResponseDTO struct {
-	AssetID string              `json:"asset_id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	Exists  bool                `json:"exists" example:"true"`
-	Sidecar LumilioSidecarV1DTO `json:"sidecar"`
 }
 
 type AssetGroupDTO struct {
@@ -530,48 +303,6 @@ func ToAssetDTO(a repo.Asset) AssetDTO {
 	}
 }
 
-// AssetThumbnailDTO mirrors one entry of the `thumbnails` aggregate built by
-// GetAssetWithRelations.
-type AssetThumbnailDTO struct {
-	ThumbnailID int64  `json:"thumbnail_id"`
-	Size        string `json:"size"`
-	MimeType    string `json:"mime_type"`
-}
-
-// AssetTagDTO mirrors one entry of the `tags` aggregate built by
-// GetAssetWithRelations.
-type AssetTagDTO struct {
-	TagID      int32    `json:"tag_id"`
-	TagName    string   `json:"tag_name"`
-	Confidence *float64 `json:"confidence,omitempty"`
-	// Source identifies who created the tag link, e.g. "manual" for
-	// user-added tags or "zeroshot" for AI-generated ones. Manual tags are
-	// the only ones the UI lets the user remove.
-	Source *string `json:"source,omitempty"`
-}
-
-// AddAssetTagRequestDTO is the body for adding a manual tag to an asset.
-type AddAssetTagRequestDTO struct {
-	TagName string `json:"tag_name" binding:"required" example:"vacation"`
-}
-
-// AssetTagsResponseDTO is the list of tags attached to an asset.
-type AssetTagsResponseDTO struct {
-	Tags []AssetTagDTO `json:"tags"`
-}
-
-// TagDTO is a tag definition used for autocomplete/suggestions.
-type TagDTO struct {
-	TagID    int32  `json:"tag_id"`
-	TagName  string `json:"tag_name"`
-	Category string `json:"category,omitempty"`
-}
-
-// TagListResponseDTO is a flat list of tag definitions.
-type TagListResponseDTO struct {
-	Tags []TagDTO `json:"tags"`
-}
-
 // TagSummaryDTO summarizes one tag's usage across the caller's accessible
 // asset set. Distinct (tag_id, source) pairs are reported separately since a
 // tag name can carry both manual and AI/system assignments.
@@ -612,249 +343,6 @@ type FolderSummaryDTO struct {
 type FolderListResponseDTO struct {
 	Folders    []FolderSummaryDTO `json:"folders"`
 	ParentPath string             `json:"parent_path"`
-}
-
-// AssetAlbumRefDTO mirrors one entry of the `albums` aggregate built by
-// GetAssetWithRelations.
-type AssetAlbumRefDTO struct {
-	AlbumID   int32      `json:"album_id"`
-	AlbumName string     `json:"album_name"`
-	Position  *int32     `json:"position,omitempty"`
-	AddedTime *time.Time `json:"added_time,omitempty"`
-}
-
-// AssetOCRTextItemDTO mirrors one OCR text item produced by GetAssetWithRelations.
-// BoundingBox is freeform JSON geometry and is left untyped.
-type AssetOCRTextItemDTO struct {
-	ID          int64           `json:"id"`
-	TextContent string          `json:"text_content"`
-	Confidence  *float64        `json:"confidence,omitempty"`
-	BoundingBox json.RawMessage `json:"bounding_box,omitempty" swaggertype:"object"`
-	TextLength  *int32          `json:"text_length,omitempty"`
-	AreaPixels  *float64        `json:"area_pixels,omitempty"`
-}
-
-// AssetOCRResultDTO mirrors the `ocr_result` object produced by
-// GetAssetWithRelations when include_ocr is requested.
-type AssetOCRResultDTO struct {
-	ModelID          string                `json:"model_id"`
-	TotalCount       *int32                `json:"total_count,omitempty"`
-	ProcessingTimeMs *int32                `json:"processing_time_ms,omitempty"`
-	CreatedAt        *time.Time            `json:"created_at,omitempty"`
-	UpdatedAt        *time.Time            `json:"updated_at,omitempty"`
-	TextItems        []AssetOCRTextItemDTO `json:"text_items"`
-}
-
-// assetOCRResultAggregate is the SQLite JSON-aggregate shape. Timestamps are
-// stored as Unix microseconds and must be converted before constructing the
-// RFC3339/time-based public DTO.
-type assetOCRResultAggregate struct {
-	ModelID          string                `json:"model_id"`
-	TotalCount       *int32                `json:"total_count,omitempty"`
-	ProcessingTimeMs *int32                `json:"processing_time_ms,omitempty"`
-	CreatedAt        *int64                `json:"created_at,omitempty"`
-	UpdatedAt        *int64                `json:"updated_at,omitempty"`
-	TextItems        []AssetOCRTextItemDTO `json:"text_items"`
-}
-
-// AssetFaceItemDTO mirrors one detected face produced by GetAssetWithRelations.
-// BoundingBox and Expression are freeform JSON and are left untyped.
-type AssetFaceItemDTO struct {
-	ID          int64           `json:"id"`
-	FaceID      *string         `json:"face_id,omitempty"`
-	BoundingBox json.RawMessage `json:"bounding_box,omitempty" swaggertype:"object"`
-	Confidence  *float64        `json:"confidence,omitempty"`
-	AgeGroup    *string         `json:"age_group,omitempty"`
-	Gender      *string         `json:"gender,omitempty"`
-	Ethnicity   *string         `json:"ethnicity,omitempty"`
-	Expression  *string         `json:"expression,omitempty"`
-	IsPrimary   *bool           `json:"is_primary,omitempty"`
-	ClusterID   *int32          `json:"cluster_id,omitempty"`
-	ClusterName *string         `json:"cluster_name,omitempty"`
-}
-
-// assetFaceResultAggregate is the raw SQLite JSON shape of `face_result`:
-// timestamps are Unix microseconds and `is_primary` is a 0/1 integer, neither
-// of which decodes into the public DTO directly.
-type assetFaceResultAggregate struct {
-	ModelID          string                   `json:"model_id"`
-	TotalFaces       *int32                   `json:"total_faces,omitempty"`
-	ProcessingTimeMs *int32                   `json:"processing_time_ms,omitempty"`
-	CreatedAt        *int64                   `json:"created_at,omitempty"`
-	UpdatedAt        *int64                   `json:"updated_at,omitempty"`
-	Faces            []assetFaceItemAggregate `json:"faces"`
-}
-
-type assetFaceItemAggregate struct {
-	AssetFaceItemDTO
-	IsPrimary *int64 `json:"is_primary,omitempty"`
-}
-
-// AssetFaceResultDTO mirrors the `face_result` object produced by
-// GetAssetWithRelations when include_faces is requested.
-type AssetFaceResultDTO struct {
-	ModelID          string             `json:"model_id"`
-	TotalFaces       *int32             `json:"total_faces,omitempty"`
-	ProcessingTimeMs *int32             `json:"processing_time_ms,omitempty"`
-	CreatedAt        *time.Time         `json:"created_at,omitempty"`
-	UpdatedAt        *time.Time         `json:"updated_at,omitempty"`
-	Faces            []AssetFaceItemDTO `json:"faces"`
-}
-
-// AssetDetailDTO is the typed response for GET /assets/{id}. It embeds the base
-// AssetDTO and exposes the optional relations populated by the include_* query
-// flags. Replaces the previous untyped map[string]interface{} response so the
-// contract is honest and frontend access is type-safe.
-type AssetDetailDTO struct {
-	AssetDTO
-	Thumbnails []AssetThumbnailDTO `json:"thumbnails,omitempty"`
-	Tags       []AssetTagDTO       `json:"tags,omitempty"`
-	Albums     []AssetAlbumRefDTO  `json:"albums,omitempty"`
-	OcrResult  *AssetOCRResultDTO  `json:"ocr_result,omitempty"`
-	FaceResult *AssetFaceResultDTO `json:"face_result,omitempty"`
-}
-
-// AssetDetailIncludes controls which optional relations ToAssetDetailDTO emits.
-type AssetDetailIncludes struct {
-	Thumbnails bool
-	Tags       bool
-	Albums     bool
-	Species    bool
-	OCR        bool
-	Faces      bool
-}
-
-// ToAssetDetailDTO converts a GetAssetWithRelations row into a typed
-// AssetDetailDTO, honoring the requested includes. Aggregate columns arrive as
-// raw JSON ([]byte); malformed or empty blobs degrade to nil rather than erroring.
-func ToAssetDetailDTO(r repo.GetAssetWithRelationsRow, inc AssetDetailIncludes) AssetDetailDTO {
-	id := r.AssetID.String()
-	var uploadTime time.Time
-	if r.UploadTime.Valid {
-		uploadTime = r.UploadTime.Time
-	}
-	var takenTime *time.Time
-	if r.TakenTime.Valid {
-		t := r.TakenTime.Time
-		takenTime = &t
-	}
-	var width *int32
-	if r.Width != nil {
-		value := int32(*r.Width)
-		width = &value
-	}
-	var height *int32
-	if r.Height != nil {
-		value := int32(*r.Height)
-		height = &value
-	}
-	var captureOffsetMinutes *int16
-	if r.CaptureOffsetMinutes != nil {
-		value := int16(*r.CaptureOffsetMinutes)
-		captureOffsetMinutes = &value
-	}
-	var rating *int32
-	if r.Rating != nil {
-		value := int32(*r.Rating)
-		rating = &value
-	}
-	liked := r.Liked
-
-	base := AssetDTO{
-		AssetID:              id,
-		OwnerID:              r.OwnerID,
-		ContentID:            r.ContentID.String(),
-		Type:                 r.Type,
-		OriginalFilename:     r.OriginalFilename,
-		MimeType:             r.MimeType,
-		FileSize:             &r.FileSize,
-		Hash:                 stringPtr(r.ContentHash),
-		Width:                width,
-		Height:               height,
-		Duration:             r.Duration,
-		UploadTime:           uploadTime,
-		TakenTime:            takenTime,
-		CaptureOffsetMinutes: captureOffsetMinutes,
-		GPSLatitude:          r.GpsLatitude,
-		GPSLongitude:         r.GpsLongitude,
-		Rating:               rating,
-		Liked:                &liked,
-		LifecycleState:       r.LifecycleState,
-		Metadata:             r.SpecificMetadata,
-		Status:               ToAssetStatusDTO(r.Status),
-	}
-
-	if inc.Species {
-		var preds []dbtypes.SpeciesPredictionMeta
-		if unmarshalJSONColumn(r.SpeciesPredictions, &preds) {
-			base.SpeciesPredictions = preds
-		}
-	}
-
-	detail := AssetDetailDTO{AssetDTO: base}
-
-	if inc.Thumbnails {
-		var thumbs []AssetThumbnailDTO
-		if unmarshalJSONColumn(r.Thumbnails, &thumbs) {
-			detail.Thumbnails = thumbs
-		}
-	}
-	if inc.Tags {
-		var tags []AssetTagDTO
-		if unmarshalJSONColumn(r.Tags, &tags) {
-			detail.Tags = tags
-		}
-	}
-	if inc.Albums {
-		var albums []AssetAlbumRefDTO
-		if unmarshalJSONColumn(r.Albums, &albums) {
-			detail.Albums = albums
-		}
-	}
-	if inc.OCR {
-		var aggregate assetOCRResultAggregate
-		if unmarshalJSONColumn(r.OcrResult, &aggregate) {
-			detail.OcrResult = &AssetOCRResultDTO{
-				ModelID:          aggregate.ModelID,
-				TotalCount:       aggregate.TotalCount,
-				ProcessingTimeMs: aggregate.ProcessingTimeMs,
-				CreatedAt:        timeFromUnixMicro(aggregate.CreatedAt),
-				UpdatedAt:        timeFromUnixMicro(aggregate.UpdatedAt),
-				TextItems:        aggregate.TextItems,
-			}
-		}
-	}
-	if inc.Faces {
-		var aggregate assetFaceResultAggregate
-		if unmarshalJSONColumn(r.FaceResult, &aggregate) {
-			faces := make([]AssetFaceItemDTO, len(aggregate.Faces))
-			for i, item := range aggregate.Faces {
-				faces[i] = item.AssetFaceItemDTO
-				if item.IsPrimary != nil {
-					primary := *item.IsPrimary != 0
-					faces[i].IsPrimary = &primary
-				}
-			}
-			detail.FaceResult = &AssetFaceResultDTO{
-				ModelID:          aggregate.ModelID,
-				TotalFaces:       aggregate.TotalFaces,
-				ProcessingTimeMs: aggregate.ProcessingTimeMs,
-				CreatedAt:        timeFromUnixMicro(aggregate.CreatedAt),
-				UpdatedAt:        timeFromUnixMicro(aggregate.UpdatedAt),
-				Faces:            faces,
-			}
-		}
-	}
-
-	return detail
-}
-
-func timeFromUnixMicro(value *int64) *time.Time {
-	if value == nil {
-		return nil
-	}
-	converted := time.UnixMicro(*value).UTC()
-	return &converted
 }
 
 func unmarshalJSONColumn(value any, target any) bool {
@@ -934,32 +422,6 @@ type AssetMapPointListResponseDTO struct {
 	Total  *int               `json:"total,omitempty" example:"1500"`
 	Limit  int                `json:"limit" example:"1000"`
 	Offset int                `json:"offset" example:"0"`
-}
-
-// UpdateAssetRequestDTO represents the request structure for updating asset metadata
-type UpdateAssetRequestDTO struct {
-	Metadata dbtypes.SpecificMetadata `json:"specific_metadata" swaggertype:"object" oneOf:"dbtypes.PhotoSpecificMetadata,dbtypes.VideoSpecificMetadata,dbtypes.AudioSpecificMetadata"`
-}
-
-// UpdateRatingRequestDTO represents the request structure for updating asset rating
-type UpdateRatingRequestDTO struct {
-	Rating int `json:"rating" example:"5" validate:"min=0,max=5"`
-}
-
-// UpdateLikeRequestDTO represents the request structure for updating asset like status
-type UpdateLikeRequestDTO struct {
-	Liked bool `json:"liked" example:"true"`
-}
-
-// UpdateRatingAndLikeRequestDTO represents the request structure for updating both rating and like status
-type UpdateRatingAndLikeRequestDTO struct {
-	Rating int  `json:"rating" example:"5" validate:"min=0,max=5"`
-	Liked  bool `json:"liked" example:"true"`
-}
-
-// UpdateDescriptionRequestDTO represents the request structure for updating asset description
-type UpdateDescriptionRequestDTO struct {
-	Description string `json:"description" example:"A beautiful sunset photo"`
 }
 
 // MessageResponseDTO represents a simple message response

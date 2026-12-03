@@ -3,8 +3,8 @@ import { page } from "vite-plus/test/browser";
 import { http, HttpResponse, worker } from "@test/msw";
 import { renderWithProviders } from "@test/render";
 import { t } from "@test/i18n";
-import type { Asset } from "@/lib/assets/types";
 import AssetViewer from "./AssetViewer";
+import { assetFixture } from "@test/assets";
 
 // A 1x1 PNG, so the viewer's <img> really loads and reports its final place.
 const PNG = Uint8Array.from(
@@ -14,14 +14,14 @@ const PNG = Uint8Array.from(
   (c) => c.charCodeAt(0),
 );
 
-const first = {
+const first = assetFixture({
   asset_id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
   type: "PHOTO",
   original_filename: "first.jpg",
   taken_time: "2025-10-18T14:32:07Z",
   width: 3,
   height: 2,
-} satisfies Asset;
+});
 const second = {
   ...first,
   asset_id: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",

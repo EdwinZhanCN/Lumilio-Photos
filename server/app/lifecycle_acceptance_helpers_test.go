@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"time"
 
+	assetsapi "server/internal/api/assets"
 	"server/internal/api/dto"
 )
 
@@ -61,9 +62,9 @@ func (s *blackboxServer) try(method, pathname string, requestBody, responseBody 
 }
 
 // asset reads the Asset detail the viewer shows.
-func (s *blackboxServer) asset(assetID string) dto.AssetDetailDTO {
+func (s *blackboxServer) asset(assetID string) assetsapi.AssetDetailDTO {
 	s.t.Helper()
-	var detail dto.AssetDetailDTO
+	var detail assetsapi.AssetDetailDTO
 	s.mustJSON(http.MethodGet, "/api/v1/assets/"+url.PathEscape(assetID), nil, &detail)
 	return detail
 }
@@ -126,24 +127,24 @@ func (s *blackboxServer) activeAssetCount(repository blackboxRepository) int64 {
 func (s *blackboxServer) setRatingAndLike(assetID string, rating int, liked bool) {
 	s.t.Helper()
 	s.mustJSON(http.MethodPut, "/api/v1/assets/"+url.PathEscape(assetID)+"/rating-and-like",
-		dto.UpdateRatingAndLikeRequestDTO{Rating: rating, Liked: liked}, nil)
+		assetsapi.UpdateRatingAndLikeRequestDTO{Rating: rating, Liked: liked}, nil)
 }
 
 func (s *blackboxServer) setDescription(assetID, description string) {
 	s.t.Helper()
 	s.mustJSON(http.MethodPut, "/api/v1/assets/"+url.PathEscape(assetID)+"/description",
-		dto.UpdateDescriptionRequestDTO{Description: description}, nil)
+		assetsapi.UpdateDescriptionRequestDTO{Description: description}, nil)
 }
 
 func (s *blackboxServer) addTag(assetID, name string) {
 	s.t.Helper()
-	s.mustJSON(http.MethodPost, "/api/v1/assets/"+url.PathEscape(assetID)+"/tags", dto.AddAssetTagRequestDTO{TagName: name}, nil)
+	s.mustJSON(http.MethodPost, "/api/v1/assets/"+url.PathEscape(assetID)+"/tags", assetsapi.AddAssetTagRequestDTO{TagName: name}, nil)
 }
 
 // tags lists an Asset's tags as name → source.
 func (s *blackboxServer) tags(assetID string) map[string]string {
 	s.t.Helper()
-	var response dto.AssetTagsResponseDTO
+	var response assetsapi.AssetTagsResponseDTO
 	s.mustJSON(http.MethodGet, "/api/v1/assets/"+url.PathEscape(assetID)+"/tags", nil, &response)
 	out := map[string]string{}
 	for _, tag := range response.Tags {

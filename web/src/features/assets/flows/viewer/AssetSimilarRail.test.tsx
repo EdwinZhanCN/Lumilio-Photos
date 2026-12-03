@@ -6,6 +6,7 @@ import { t } from "@test/i18n";
 import type { Asset } from "@/lib/assets/types";
 import type { components } from "@/lib/http-commons/schema";
 import { AssetSimilarRail } from "./AssetSimilarRail";
+import { assetFixture } from "@test/assets";
 
 type CapabilitiesResponse = components["schemas"]["CapabilitiesResponseDTO"];
 type SearchAssetsResponse = components["schemas"]["SearchAssetsResponseDTO"];
@@ -49,11 +50,11 @@ const searchResponse: SearchAssetsResponse = {
           has_edited: false,
           has_live_motion: false,
         },
-        primary_asset: {
+        primary_asset: assetFixture({
           asset_id: inCarouselId,
           original_filename: "in-carousel.jpg",
           type: "PHOTO",
-        },
+        }),
       },
     },
     {
@@ -69,11 +70,11 @@ const searchResponse: SearchAssetsResponse = {
           has_edited: false,
           has_live_motion: false,
         },
-        primary_asset: {
+        primary_asset: assetFixture({
           asset_id: outsideId,
           original_filename: "outside.jpg",
           type: "PHOTO",
-        },
+        }),
       },
     },
   ],
@@ -93,8 +94,8 @@ function serve(onSearch: () => void) {
 }
 
 const carouselAssets: Asset[] = [
-  { asset_id: queryAssetId, original_filename: "query.jpg", type: "PHOTO" },
-  { asset_id: inCarouselId, original_filename: "in-carousel.jpg", type: "PHOTO" },
+  assetFixture({ asset_id: queryAssetId, original_filename: "query.jpg", type: "PHOTO" }),
+  assetFixture({ asset_id: inCarouselId, original_filename: "in-carousel.jpg", type: "PHOTO" }),
 ];
 
 describe("AssetSimilarRail", () => {

@@ -27,14 +27,25 @@ export interface PlacesPanelProps {
   stacked: boolean;
 }
 
+// A map point carries only what the map needs; the preview grid reads the
+// identity, name, and times, so the facts a point lacks stay empty.
 const toAsset = (point: MapPhotoPoint): Asset => ({
-  asset_id: point.asset_id,
-  original_filename: point.original_filename,
+  asset_id: point.asset_id ?? "",
+  content_id: "",
+  original_filename: point.original_filename ?? "",
+  mime_type: "",
   taken_time: point.taken_time,
-  upload_time: point.upload_time,
+  upload_time: point.upload_time ?? "",
   gps_latitude: point.gps_latitude,
   gps_longitude: point.gps_longitude,
   type: "PHOTO",
+  lifecycle_state: "active",
+  status: { state: "completed" },
+  owner_id: null,
+  width: null,
+  height: null,
+  duration: null,
+  specific_metadata: {},
 });
 
 /** The assets of the visible area, or of the selected cluster, docked beside the map. */

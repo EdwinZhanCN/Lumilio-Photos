@@ -5,6 +5,7 @@ import {
   sectionAtOffset,
   timelineDensityLevel,
 } from "./timelineRuler";
+import { assetFixture } from "@test/assets";
 
 describe("groupTimelineByYear", () => {
   it("places months in a newest-first year grid and keeps the first-row offset", () => {
@@ -61,7 +62,11 @@ describe("groupMonthKey", () => {
           type: "media_item" as const,
           id: "media:a" as const,
           mediaItemId: "a",
-          asset: { asset_id: "a", taken_time: "2024-05-10T12:00:00Z", capture_offset_minutes: 0 },
+          asset: assetFixture({
+            asset_id: "a",
+            taken_time: "2024-05-10T12:00:00Z",
+            capture_offset_minutes: 0,
+          }),
         },
       ],
     };

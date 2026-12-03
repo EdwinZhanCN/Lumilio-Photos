@@ -14,7 +14,7 @@ import (
 
 	"github.com/zeebo/blake3"
 
-	"server/internal/api/dto"
+	assetsapi "server/internal/api/assets"
 	"server/internal/storage"
 	"server/internal/storage/repocfg"
 	"server/internal/storage/rootcfg"
@@ -75,7 +75,7 @@ func TestLeftoverPrimaryFixtures(t *testing.T) {
 		info.OriginalPath != "inbox/deleted.png" || !info.DeletedAt.Equal(testfixture.Timestamp()) {
 		t.Fatalf("Trash sidecar does not describe its file: %#v", info)
 	}
-	var studio dto.LumilioSidecarV1DTO
+	var studio assetsapi.LumilioSidecarV1DTO
 	if err := json.Unmarshal(read(t, primary.Path, testfixture.StudioPath), &studio); err != nil {
 		t.Fatal(err)
 	}

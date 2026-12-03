@@ -855,3 +855,18 @@ func parseBoolQuery(c *gin.Context, key string) bool {
 	}
 	return parsed
 }
+
+// parseOptionalRepositoryUUID reads the optional repository_id query
+// parameter; an invalid one is answered with a 400.
+func parseOptionalRepositoryUUID(c *gin.Context) (uuid.NullUUID, bool) {
+	rawRepositoryID := strings.TrimSpace(c.Query("repository_id"))
+	if rawRepositoryID == "" {
+		return uuid.NullUUID{}, true
+	}
+	repositoryID, err := uuid.Parse(rawRepositoryID)
+	if err != nil {
+		api.WriteProblem(c, api.BadRequest(err))
+		return uuid.NullUUID{}, false
+	}
+	return uuid.NullUUID{UUID: repositoryID, Valid: true}, true
+}

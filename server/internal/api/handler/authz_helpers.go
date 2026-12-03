@@ -89,21 +89,3 @@ func requireAdminUser(c *gin.Context) (*auth.UserResponse, bool) {
 	}
 	return user, true
 }
-
-func ensureOwnerAccess(c *gin.Context, ownerID *int32, unauthorizedMessage, forbiddenMessage string) bool {
-	if ownerID == nil {
-		return true
-	}
-
-	user, ok := currentUserFromContext(c)
-	if !ok {
-		api.WriteProblem(c, api.KnownProblem(problem.AuthenticationRequired, errors.New("authentication required")))
-		return false
-	}
-
-	if auth.IsAdminRole(user.Role) || int32(user.UserID) == *ownerID {
-		return true
-	}
-	api.WriteProblem(c, api.KnownProblem(problem.PermissionDenied, errors.New("access denied")))
-	return false
-}

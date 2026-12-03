@@ -2,9 +2,7 @@ package handler
 
 import (
 	"archive/zip"
-	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -16,7 +14,6 @@ import (
 	"server/internal/api/assetfiles"
 	"server/internal/api/dto"
 	"server/internal/api/problem"
-	"server/internal/catalog/repo"
 	"server/internal/media/imagesource"
 	"server/internal/media/imaging"
 	"server/internal/storage"
@@ -29,138 +26,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )
-
-// GetAssetSidecar retrieves the Lumilio edit sidecar for an asset.
-// @Summary Get asset edit sidecar
-// @Description Retrieve the non-destructive Studio edit sidecar stored under the asset repository .lumilio directory.
-// @Tags assets
-// @Accept json
-// @Produce json
-// @Param id path string true "Asset ID (UUID format)" example("550e8400-e29b-41d4-a716-446655440000")
-// @Success 200 {object} dto.AssetSidecarResponseDTO "Asset sidecar"
-// @Failure 400 {object} api.ProblemResponse "Invalid asset ID"
-// @Failure 404 {object} api.ProblemResponse "Asset not found"
-// @Failure 500 {object} api.ProblemResponse "Internal server error"
-// @Router /api/v1/assets/{id}/sidecar [get]
-func (h *AssetHandler) GetAssetSidecar(c *gin.Context) {
-	id, err := uuid.Parse(c.Param("id"))
-	if err != nil {
-		api.WriteProblem(c, api.BadRequest(err))
-		return
-	}
-
-	asset, ok := h.getAuthorizedAsset(c, id, "Authentication required to access this asset", "You don't have permission to access this asset")
-	if !ok {
-		return
-	}
-
-	opened, err := h.locationResolver.OpenAsset(c.Request.Context(), id)
-	if err != nil {
-		respondRepositoryResolveError(c, err, "Failed to resolve asset location")
-		return
-	}
-	repositoryID := opened.Catalog.RepoID.String()
-	projectedPath := opened.Path.String()
-	_ = opened.Close()
-	source, err := h.sidecarSourceForAsset(c.Request.Context(), asset, projectedPath)
-	if err != nil {
-		api.WriteProblem(c, api.Internal(err))
-		return
-	}
-	sidecar := h.defaultSidecarForAsset(id, source)
-	exists := false
-
-	content, err := h.repoManager.ReadRepositorySidecar(c.Request.Context(), repositoryID, id.String())
-	if err != nil {
-		api.WriteProblem(c, api.Internal(err))
-		return
-	}
-	if content != nil {
-		if err := json.Unmarshal(content, &sidecar); err != nil {
-			api.WriteProblem(c, api.Internal(err))
-			return
-		}
-		exists = true
-	}
-
-	if sidecar.Version == 0 {
-		sidecar.Version = 1
-	}
-	if sidecar.AssetID == "" {
-		sidecar.AssetID = id.String()
-	}
-
-	api.JSONOK(c, dto.AssetSidecarResponseDTO{
-		AssetID: id.String(),
-		Exists:  exists,
-		Sidecar: sidecar,
-	})
-}
-
-// UpdateAssetSidecar stores the Lumilio edit sidecar for an asset.
-// @Summary Update asset edit sidecar
-// @Description Store non-destructive Studio edit data under the asset repository .lumilio directory.
-// @Tags assets
-// @Produce json
-// @Param id path string true "Asset ID (UUID format)" example("550e8400-e29b-41d4-a716-446655440000")
-// @Param data body dto.LumilioSidecarV1DTO true "Sidecar payload"
-// @Success 200 {object} dto.AssetSidecarResponseDTO "Asset sidecar saved"
-// @Failure 400 {object} api.ProblemResponse "Invalid asset ID or request body"
-// @Failure 404 {object} api.ProblemResponse "Asset not found"
-// @Failure 500 {object} api.ProblemResponse "Internal server error"
-// @Router /api/v1/assets/{id}/sidecar [put]
-func (h *AssetHandler) UpdateAssetSidecar(c *gin.Context) {
-	id, err := uuid.Parse(c.Param("id"))
-	if err != nil {
-		api.WriteProblem(c, api.BadRequest(err))
-		return
-	}
-
-	asset, ok := h.getAuthorizedAsset(c, id, "Authentication required to update this asset", "You don't have permission to update this asset")
-	if !ok {
-		return
-	}
-
-	var sidecar dto.LumilioSidecarV1DTO
-	if err := c.ShouldBindJSON(&sidecar); err != nil {
-		api.WriteProblem(c, api.BadRequest(err))
-		return
-	}
-
-	sidecar.Version = 1
-	sidecar.AssetID = id.String()
-	opened, err := h.locationResolver.OpenAsset(c.Request.Context(), id)
-	if err != nil {
-		respondRepositoryResolveError(c, err, "Failed to resolve asset location")
-		return
-	}
-	repositoryID := opened.Catalog.RepoID.String()
-	projectedPath := opened.Path.String()
-	_ = opened.Close()
-	sidecar.Source, err = h.sidecarSourceForAsset(c.Request.Context(), asset, projectedPath)
-	if err != nil {
-		api.WriteProblem(c, api.Internal(err))
-		return
-	}
-	sidecar.UpdatedAt = time.Now().UTC()
-
-	content, err := json.MarshalIndent(sidecar, "", "  ")
-	if err != nil {
-		api.WriteProblem(c, api.Internal(err))
-		return
-	}
-
-	if err := h.repoManager.WriteRepositorySidecar(c.Request.Context(), repositoryID, id.String(), content); err != nil {
-		api.WriteProblem(c, api.Internal(err))
-		return
-	}
-
-	api.JSONOK(c, dto.AssetSidecarResponseDTO{
-		AssetID: id.String(),
-		Exists:  true,
-		Sidecar: sidecar,
-	})
-}
 
 // GetAssetThumbnail retrieves a thumbnail for a specific asset by asset ID and size
 // @Summary Get asset thumbnail
@@ -580,39 +445,4 @@ func (h *AssetHandler) GetWebAudio(c *gin.Context) {
 		}
 		return assetfiles.AudioContentType(asset.MimeType, asset.OriginalFilename)
 	})
-}
-
-func (h *AssetHandler) sidecarSourceForAsset(ctx context.Context, asset *repo.Asset, projectedPath string) (dto.LumilioSidecarSourceDTO, error) {
-	source := dto.LumilioSidecarSourceDTO{}
-	if asset == nil {
-		return source, fmt.Errorf("asset is nil")
-	}
-	content, err := h.queries.GetContentObjectByID(ctx, asset.ContentID)
-	if err != nil {
-		return source, err
-	}
-	source.OriginalFilename = asset.OriginalFilename
-	source.MimeType = asset.MimeType
-	source.FileSize = content.FileSize
-	source.Hash = stringPtr(content.FullHash)
-	if asset.Width != nil {
-		width := int32(*asset.Width)
-		source.Width = &width
-	}
-	if asset.Height != nil {
-		height := int32(*asset.Height)
-		source.Height = &height
-	}
-	source.StoragePath = projectedPath
-	return source, nil
-}
-
-func (h *AssetHandler) defaultSidecarForAsset(assetID uuid.UUID, source dto.LumilioSidecarSourceDTO) dto.LumilioSidecarV1DTO {
-	return dto.LumilioSidecarV1DTO{
-		Version:     1,
-		AssetID:     assetID.String(),
-		Source:      source,
-		Adjustments: dto.StudioEditAdjustmentsDTO{},
-		UpdatedAt:   time.Now().UTC(),
-	}
 }

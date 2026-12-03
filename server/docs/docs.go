@@ -34,9 +34,13 @@ const docTemplate = `{
                 "type": "object"
             },
             "AddAssetTagRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "tag_name": {
-                        "example": "vacation",
+                        "examples": [
+                            "vacation"
+                        ],
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
@@ -46,9 +50,14 @@ const docTemplate = `{
                 "type": "object"
             },
             "AddAssetToAlbumRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "position": {
-                        "type": "integer"
+                        "format": "int32",
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
                     }
                 },
                 "type": "object"
@@ -649,203 +658,12 @@ const docTemplate = `{
                 "type": "object"
             },
             "AlbumAssetDTO": {
-                "properties": {
-                    "added_time": {
-                        "type": "string"
-                    },
-                    "asset_id": {
-                        "type": "string"
-                    },
-                    "capture_offset_minutes": {
-                        "type": "integer"
-                    },
-                    "content_id": {
-                        "type": "string"
-                    },
-                    "duration": {
-                        "type": "number"
-                    },
-                    "file_size": {
-                        "type": "integer"
-                    },
-                    "gps_latitude": {
-                        "type": "number"
-                    },
-                    "gps_longitude": {
-                        "type": "number"
-                    },
-                    "hash": {
-                        "type": "string"
-                    },
-                    "height": {
-                        "type": "integer"
-                    },
-                    "lifecycle_state": {
-                        "description": "LifecycleState is derived from the Asset's files: active while any is\npresent, missing while any is missing, trashed when all are in the\nrepository trash.",
-                        "enum": [
-                            "active",
-                            "missing",
-                            "trashed"
-                        ],
-                        "type": "string"
-                    },
-                    "liked": {
-                        "type": "boolean"
-                    },
-                    "mime_type": {
-                        "type": "string"
-                    },
-                    "original_filename": {
-                        "type": "string"
-                    },
-                    "owner_id": {
-                        "type": "integer"
-                    },
-                    "position": {
-                        "type": "integer"
-                    },
-                    "rating": {
-                        "type": "integer"
-                    },
-                    "species_predictions": {
-                        "items": {
-                            "$ref": "#/components/schemas/SpeciesPredictionMeta"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    },
-                    "specific_metadata": {
-                        "oneOf": [
-                            {
-                                "$ref": "#/components/schemas/PhotoSpecificMetadata"
-                            },
-                            {
-                                "$ref": "#/components/schemas/VideoSpecificMetadata"
-                            },
-                            {
-                                "$ref": "#/components/schemas/AudioSpecificMetadata"
-                            }
-                        ],
-                        "type": "object"
-                    },
-                    "stack": {
-                        "$ref": "#/components/schemas/StackPreviewDTO"
-                    },
-                    "status": {
-                        "$ref": "#/components/schemas/AssetStatusDTO"
-                    },
-                    "taken_time": {
-                        "type": "string"
-                    },
-                    "type": {
-                        "type": "string"
-                    },
-                    "upload_time": {
-                        "type": "string"
-                    },
-                    "width": {
-                        "type": "integer"
-                    }
-                },
-                "type": "object"
-            },
-            "AlbumAssetsResponseDTO": {
-                "properties": {
-                    "album_id": {
-                        "type": "integer"
-                    },
-                    "assets": {
-                        "items": {
-                            "$ref": "#/components/schemas/AlbumAssetDTO"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    },
-                    "count": {
-                        "type": "integer"
-                    }
-                },
-                "type": "object"
-            },
-            "AssetAlbumDTO": {
-                "properties": {
-                    "added_time": {
-                        "type": "string"
-                    },
-                    "album_id": {
-                        "type": "integer"
-                    },
-                    "album_name": {
-                        "type": "string"
-                    },
-                    "album_type": {
-                        "type": "string"
-                    },
-                    "asset_count": {
-                        "type": "integer"
-                    },
-                    "cover_asset_id": {
-                        "type": "string"
-                    },
-                    "created_at": {
-                        "type": "string"
-                    },
-                    "description": {
-                        "type": "string"
-                    },
-                    "display_cover_asset_id": {
-                        "type": "string"
-                    },
-                    "position": {
-                        "type": "integer"
-                    },
-                    "updated_at": {
-                        "type": "string"
-                    },
-                    "user_id": {
-                        "type": "integer"
-                    }
-                },
-                "type": "object"
-            },
-            "AssetAlbumRefDTO": {
-                "properties": {
-                    "added_time": {
-                        "type": "string"
-                    },
-                    "album_id": {
-                        "type": "integer"
-                    },
-                    "album_name": {
-                        "type": "string"
-                    },
-                    "position": {
-                        "type": "integer"
-                    }
-                },
-                "type": "object"
-            },
-            "AssetAlbumsResponseDTO": {
-                "properties": {
-                    "albums": {
-                        "items": {
-                            "$ref": "#/components/schemas/AssetAlbumDTO"
-                        },
-                        "type": "array",
-                        "uniqueItems": false
-                    },
-                    "asset_id": {
-                        "type": "string"
-                    },
-                    "count": {
-                        "type": "integer"
-                    }
-                },
-                "type": "object"
-            },
-            "AssetDTO": {
                 "additionalProperties": false,
                 "properties": {
+                    "added_time": {
+                        "format": "date-time",
+                        "type": "string"
+                    },
                     "asset_id": {
                         "type": "string"
                     },
@@ -858,7 +676,10 @@ const docTemplate = `{
                     },
                     "duration": {
                         "format": "double",
-                        "type": "number"
+                        "type": [
+                            "number",
+                            "null"
+                        ]
                     },
                     "file_size": {
                         "format": "int64",
@@ -877,7 +698,10 @@ const docTemplate = `{
                     },
                     "height": {
                         "format": "int32",
-                        "type": "integer"
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
                     },
                     "lifecycle_state": {
                         "enum": [
@@ -897,6 +721,13 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "owner_id": {
+                        "format": "int32",
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "position": {
                         "format": "int32",
                         "type": "integer"
                     },
@@ -943,76 +774,388 @@ const docTemplate = `{
                     },
                     "width": {
                         "format": "int32",
-                        "type": "integer"
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
                     }
                 },
+                "required": [
+                    "asset_id",
+                    "owner_id",
+                    "content_id",
+                    "type",
+                    "original_filename",
+                    "mime_type",
+                    "width",
+                    "height",
+                    "duration",
+                    "upload_time",
+                    "lifecycle_state",
+                    "specific_metadata",
+                    "status"
+                ],
                 "type": "object"
             },
-            "AssetDeleteImpactDTO": {
+            "AlbumAssetsResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
+                    "album_id": {
+                        "format": "int64",
+                        "type": "integer"
+                    },
                     "assets": {
-                        "type": "integer"
-                    },
-                    "bytes": {
-                        "type": "integer"
-                    },
-                    "files": {
-                        "type": "integer"
-                    },
-                    "repositories": {
                         "items": {
-                            "$ref": "#/components/schemas/AssetImpactRepositoryDTO"
+                            "$ref": "#/components/schemas/AlbumAssetDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
-                    "retention_days": {
+                    "count": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "album_id",
+                    "assets",
+                    "count"
+                ],
                 "type": "object"
             },
-            "AssetDetailDTO": {
+            "AssetAlbumDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "added_time": {
+                        "format": "date-time",
+                        "type": "string"
+                    },
+                    "album_id": {
+                        "format": "int32",
+                        "type": "integer"
+                    },
+                    "album_name": {
+                        "type": "string"
+                    },
+                    "album_type": {
+                        "type": "string"
+                    },
+                    "asset_count": {
+                        "format": "int64",
+                        "type": "integer"
+                    },
+                    "cover_asset_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "format": "date-time",
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "display_cover_asset_id": {
+                        "type": "string"
+                    },
+                    "position": {
+                        "format": "int32",
+                        "type": "integer"
+                    },
+                    "updated_at": {
+                        "format": "date-time",
+                        "type": "string"
+                    },
+                    "user_id": {
+                        "format": "int32",
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "asset_count",
+                    "album_id",
+                    "user_id",
+                    "album_name",
+                    "created_at",
+                    "updated_at",
+                    "description",
+                    "cover_asset_id",
+                    "album_type"
+                ],
+                "type": "object"
+            },
+            "AssetAlbumRefDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "added_time": {
+                        "format": "date-time",
+                        "type": "string"
+                    },
+                    "album_id": {
+                        "format": "int32",
+                        "type": "integer"
+                    },
+                    "album_name": {
+                        "type": "string"
+                    },
+                    "position": {
+                        "format": "int32",
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "album_id",
+                    "album_name"
+                ],
+                "type": "object"
+            },
+            "AssetAlbumsResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "albums": {
                         "items": {
-                            "$ref": "#/components/schemas/AssetAlbumRefDTO"
+                            "$ref": "#/components/schemas/AssetAlbumDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "asset_id": {
                         "type": "string"
                     },
+                    "count": {
+                        "format": "int64",
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "asset_id",
+                    "albums",
+                    "count"
+                ],
+                "type": "object"
+            },
+            "AssetDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "asset_id": {
+                        "type": "string"
+                    },
                     "capture_offset_minutes": {
+                        "format": "int32",
                         "type": "integer"
                     },
                     "content_id": {
                         "type": "string"
                     },
                     "duration": {
-                        "type": "number"
-                    },
-                    "face_result": {
-                        "$ref": "#/components/schemas/AssetFaceResultDTO"
+                        "format": "double",
+                        "type": [
+                            "number",
+                            "null"
+                        ]
                     },
                     "file_size": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "gps_latitude": {
+                        "format": "double",
                         "type": "number"
                     },
                     "gps_longitude": {
+                        "format": "double",
                         "type": "number"
                     },
                     "hash": {
                         "type": "string"
                     },
                     "height": {
-                        "type": "integer"
+                        "format": "int32",
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
                     },
                     "lifecycle_state": {
-                        "description": "LifecycleState is derived from the Asset's files: active while any is\npresent, missing while any is missing, trashed when all are in the\nrepository trash.",
+                        "enum": [
+                            "active",
+                            "missing",
+                            "trashed"
+                        ],
+                        "type": "string"
+                    },
+                    "liked": {
+                        "type": "boolean"
+                    },
+                    "mime_type": {
+                        "type": "string"
+                    },
+                    "original_filename": {
+                        "type": "string"
+                    },
+                    "owner_id": {
+                        "format": "int32",
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "rating": {
+                        "format": "int32",
+                        "type": "integer"
+                    },
+                    "species_predictions": {
+                        "items": {
+                            "$ref": "#/components/schemas/SpeciesPredictionMeta"
+                        },
+                        "type": "array"
+                    },
+                    "specific_metadata": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/PhotoSpecificMetadata"
+                            },
+                            {
+                                "$ref": "#/components/schemas/VideoSpecificMetadata"
+                            },
+                            {
+                                "$ref": "#/components/schemas/AudioSpecificMetadata"
+                            }
+                        ],
+                        "type": "object"
+                    },
+                    "stack": {
+                        "$ref": "#/components/schemas/StackPreviewDTO"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/AssetStatusDTO"
+                    },
+                    "taken_time": {
+                        "format": "date-time",
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string"
+                    },
+                    "upload_time": {
+                        "format": "date-time",
+                        "type": "string"
+                    },
+                    "width": {
+                        "format": "int32",
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "asset_id",
+                    "owner_id",
+                    "content_id",
+                    "type",
+                    "original_filename",
+                    "mime_type",
+                    "width",
+                    "height",
+                    "duration",
+                    "upload_time",
+                    "lifecycle_state",
+                    "specific_metadata",
+                    "status"
+                ],
+                "type": "object"
+            },
+            "AssetDeleteImpactDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "assets": {
+                        "format": "int64",
+                        "type": "integer"
+                    },
+                    "bytes": {
+                        "format": "int64",
+                        "type": "integer"
+                    },
+                    "files": {
+                        "format": "int64",
+                        "type": "integer"
+                    },
+                    "repositories": {
+                        "items": {
+                            "$ref": "#/components/schemas/AssetImpactRepositoryDTO"
+                        },
+                        "type": "array"
+                    },
+                    "retention_days": {
+                        "format": "int64",
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "assets",
+                    "files",
+                    "bytes",
+                    "repositories",
+                    "retention_days"
+                ],
+                "type": "object"
+            },
+            "AssetDetailDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "albums": {
+                        "items": {
+                            "$ref": "#/components/schemas/AssetAlbumRefDTO"
+                        },
+                        "type": "array"
+                    },
+                    "asset_id": {
+                        "type": "string"
+                    },
+                    "capture_offset_minutes": {
+                        "format": "int32",
+                        "type": "integer"
+                    },
+                    "content_id": {
+                        "type": "string"
+                    },
+                    "duration": {
+                        "format": "double",
+                        "type": [
+                            "number",
+                            "null"
+                        ]
+                    },
+                    "face_result": {
+                        "$ref": "#/components/schemas/AssetFaceResultDTO"
+                    },
+                    "file_size": {
+                        "format": "int64",
+                        "type": "integer"
+                    },
+                    "gps_latitude": {
+                        "format": "double",
+                        "type": "number"
+                    },
+                    "gps_longitude": {
+                        "format": "double",
+                        "type": "number"
+                    },
+                    "hash": {
+                        "type": "string"
+                    },
+                    "height": {
+                        "format": "int32",
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "lifecycle_state": {
                         "enum": [
                             "active",
                             "missing",
@@ -1033,17 +1176,21 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "owner_id": {
-                        "type": "integer"
+                        "format": "int32",
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
                     },
                     "rating": {
+                        "format": "int32",
                         "type": "integer"
                     },
                     "species_predictions": {
                         "items": {
                             "$ref": "#/components/schemas/SpeciesPredictionMeta"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "specific_metadata": {
                         "oneOf": [
@@ -1069,43 +1216,69 @@ const docTemplate = `{
                         "items": {
                             "$ref": "#/components/schemas/AssetTagDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "taken_time": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "thumbnails": {
                         "items": {
                             "$ref": "#/components/schemas/AssetThumbnailDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "type": {
                         "type": "string"
                     },
                     "upload_time": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "width": {
-                        "type": "integer"
+                        "format": "int32",
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
                     }
                 },
+                "required": [
+                    "asset_id",
+                    "owner_id",
+                    "content_id",
+                    "type",
+                    "original_filename",
+                    "mime_type",
+                    "width",
+                    "height",
+                    "duration",
+                    "upload_time",
+                    "lifecycle_state",
+                    "specific_metadata",
+                    "status"
+                ],
                 "type": "object"
             },
             "AssetExifResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "asset_id": {
                         "type": "string"
                     },
                     "exif_raw": {
+                        "additionalProperties": {},
                         "type": "object"
                     }
                 },
+                "required": [
+                    "asset_id",
+                    "exif_raw"
+                ],
                 "type": "object"
             },
             "AssetFaceItemDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "age_group": {
                         "type": "string"
@@ -1114,12 +1287,14 @@ const docTemplate = `{
                         "type": "object"
                     },
                     "cluster_id": {
+                        "format": "int32",
                         "type": "integer"
                     },
                     "cluster_name": {
                         "type": "string"
                     },
                     "confidence": {
+                        "format": "double",
                         "type": "number"
                     },
                     "ethnicity": {
@@ -1135,39 +1310,51 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "id": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "is_primary": {
                         "type": "boolean"
                     }
                 },
+                "required": [
+                    "id"
+                ],
                 "type": "object"
             },
             "AssetFaceResultDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "created_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "faces": {
                         "items": {
                             "$ref": "#/components/schemas/AssetFaceItemDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "model_id": {
                         "type": "string"
                     },
                     "processing_time_ms": {
+                        "format": "int32",
                         "type": "integer"
                     },
                     "total_faces": {
+                        "format": "int32",
                         "type": "integer"
                     },
                     "updated_at": {
+                        "format": "date-time",
                         "type": "string"
                     }
                 },
+                "required": [
+                    "model_id",
+                    "faces"
+                ],
                 "type": "object"
             },
             "AssetFilterDTO": {
@@ -1322,6 +1509,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "AssetImpactRepositoryDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "id": {
                         "type": "string"
@@ -1330,6 +1518,10 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "required": [
+                    "id",
+                    "name"
+                ],
                 "type": "object"
             },
             "AssetIndexingRebuildStatusDTO": {
@@ -1462,27 +1654,38 @@ const docTemplate = `{
                 "type": "object"
             },
             "AssetLifecycleResultDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "assets": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "bytes": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "entries": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "files": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "renamed": {
                         "items": {
                             "$ref": "#/components/schemas/AssetRestoredPathDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "files",
+                    "assets",
+                    "entries",
+                    "bytes",
+                    "renamed"
+                ],
                 "type": "object"
             },
             "AssetListResponseDTO": {
@@ -1611,53 +1814,70 @@ const docTemplate = `{
                 "type": "object"
             },
             "AssetOCRResultDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "created_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "model_id": {
                         "type": "string"
                     },
                     "processing_time_ms": {
+                        "format": "int32",
                         "type": "integer"
                     },
                     "text_items": {
                         "items": {
                             "$ref": "#/components/schemas/AssetOCRTextItemDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "total_count": {
+                        "format": "int32",
                         "type": "integer"
                     },
                     "updated_at": {
+                        "format": "date-time",
                         "type": "string"
                     }
                 },
+                "required": [
+                    "model_id",
+                    "text_items"
+                ],
                 "type": "object"
             },
             "AssetOCRTextItemDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "area_pixels": {
+                        "format": "double",
                         "type": "number"
                     },
                     "bounding_box": {
                         "type": "object"
                     },
                     "confidence": {
+                        "format": "double",
                         "type": "number"
                     },
                     "id": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "text_content": {
                         "type": "string"
                     },
                     "text_length": {
+                        "format": "int32",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "id",
+                    "text_content"
+                ],
                 "type": "object"
             },
             "AssetOfflineProblem": {
@@ -1709,16 +1929,17 @@ const docTemplate = `{
                 "type": "object"
             },
             "AssetPurgeRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "asset_ids": {
                         "items": {
                             "type": "string"
                         },
                         "maxItems": 10000,
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "confirm": {
+                        "description": "Must be true",
                         "type": "boolean"
                     },
                     "repository_id": {
@@ -1785,6 +2006,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "AssetRestoredPathDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "asset_id": {
                         "type": "string"
@@ -1796,18 +2018,31 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "required": [
+                    "asset_id",
+                    "original_path",
+                    "restored_path"
+                ],
                 "type": "object"
             },
             "AssetRetentionAcceptedDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "entries": {
-                        "example": 3,
+                        "examples": [
+                            3
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "entries"
+                ],
                 "type": "object"
             },
             "AssetSelectionDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "asset_ids": {
                         "items": {
@@ -1815,8 +2050,7 @@ const docTemplate = `{
                         },
                         "maxItems": 10000,
                         "minItems": 1,
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
                 "required": [
@@ -1825,19 +2059,29 @@ const docTemplate = `{
                 "type": "object"
             },
             "AssetSidecarResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "asset_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "exists": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "sidecar": {
                         "$ref": "#/components/schemas/LumilioSidecarV1DTO"
                     }
                 },
+                "required": [
+                    "asset_id",
+                    "exists",
+                    "sidecar"
+                ],
                 "type": "object"
             },
             "AssetStatusDTO": {
@@ -1861,36 +2105,46 @@ const docTemplate = `{
                 "type": "object"
             },
             "AssetTagDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "confidence": {
+                        "format": "double",
                         "type": "number"
                     },
                     "source": {
-                        "description": "Source identifies who created the tag link, e.g. \"manual\" for\nuser-added tags or \"zeroshot\" for AI-generated ones. Manual tags are\nthe only ones the UI lets the user remove.",
                         "type": "string"
                     },
                     "tag_id": {
+                        "format": "int32",
                         "type": "integer"
                     },
                     "tag_name": {
                         "type": "string"
                     }
                 },
+                "required": [
+                    "tag_id",
+                    "tag_name"
+                ],
                 "type": "object"
             },
             "AssetTagsResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "tags": {
                         "items": {
                             "$ref": "#/components/schemas/AssetTagDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "tags"
+                ],
                 "type": "object"
             },
             "AssetThumbnailDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "mime_type": {
                         "type": "string"
@@ -1899,9 +2153,15 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "thumbnail_id": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "thumbnail_id",
+                    "size",
+                    "mime_type"
+                ],
                 "type": "object"
             },
             "AssetTimelineBucketDTO": {
@@ -1978,19 +2238,26 @@ const docTemplate = `{
                 "type": "object"
             },
             "AssetTrashHoldsDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "asset_ids": {
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "count": {
-                        "example": 3,
+                        "examples": [
+                            3
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "asset_ids",
+                    "count"
+                ],
                 "type": "object"
             },
             "AssetTrashedProblem": {
@@ -2653,15 +2920,19 @@ const docTemplate = `{
                 "type": "object"
             },
             "AvailableYearsResponse": {
+                "additionalProperties": false,
                 "properties": {
                     "years": {
                         "items": {
+                            "format": "int64",
                             "type": "integer"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "years"
+                ],
                 "type": "object"
             },
             "BackupEntryDTO": {
@@ -3081,32 +3352,44 @@ const docTemplate = `{
                 "type": "object"
             },
             "CameraLensCombination": {
+                "additionalProperties": false,
                 "properties": {
                     "camera_model": {
                         "type": "string"
                     },
                     "count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "lens_model": {
                         "type": "string"
                     }
                 },
+                "required": [
+                    "camera_model",
+                    "lens_model",
+                    "count"
+                ],
                 "type": "object"
             },
             "CameraLensStatsResponse": {
+                "additionalProperties": false,
                 "properties": {
                     "data": {
                         "items": {
                             "$ref": "#/components/schemas/CameraLensCombination"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "total": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "data",
+                    "total"
+                ],
                 "type": "object"
             },
             "CapabilitiesResponseDTO": {
@@ -3544,22 +3827,27 @@ const docTemplate = `{
                 "type": "object"
             },
             "CreateAlbumRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "album_name": {
+                        "minLength": 1,
                         "type": "string"
                     },
                     "album_type": {
-                        "enum": [
-                            "default",
-                            "bio"
-                        ],
+                        "description": "default or bio",
                         "type": "string"
                     },
                     "cover_asset_id": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "description": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -4842,29 +5130,41 @@ const docTemplate = `{
                 "type": "object"
             },
             "FocalLengthBucket": {
+                "additionalProperties": false,
                 "properties": {
                     "count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "focal_length": {
+                        "format": "double",
                         "type": "number"
                     }
                 },
+                "required": [
+                    "focal_length",
+                    "count"
+                ],
                 "type": "object"
             },
             "FocalLengthDistributionResponse": {
+                "additionalProperties": false,
                 "properties": {
                     "data": {
                         "items": {
                             "$ref": "#/components/schemas/FocalLengthBucket"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "total": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "data",
+                    "total"
+                ],
                 "type": "object"
             },
             "FolderListResponseDTO": {
@@ -4974,8 +5274,10 @@ const docTemplate = `{
                 "type": "object"
             },
             "GetAlbumResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "album_id": {
+                        "format": "int32",
                         "type": "integer"
                     },
                     "album_name": {
@@ -4985,27 +5287,48 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "asset_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "cover_asset_id": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "created_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "description": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "display_cover_asset_id": {
                         "type": "string"
                     },
                     "updated_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "user_id": {
+                        "format": "int32",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "asset_count",
+                    "album_id",
+                    "user_id",
+                    "album_name",
+                    "created_at",
+                    "updated_at",
+                    "description",
+                    "cover_asset_id",
+                    "album_type"
+                ],
                 "type": "object"
             },
             "Group": {
@@ -5042,26 +5365,35 @@ const docTemplate = `{
                 "type": "object"
             },
             "HeatmapResponse": {
+                "additionalProperties": false,
                 "properties": {
                     "data": {
                         "items": {
                             "$ref": "#/components/schemas/HeatmapValue"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "data"
+                ],
                 "type": "object"
             },
             "HeatmapValue": {
+                "additionalProperties": false,
                 "properties": {
                     "count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "date": {
                         "type": "string"
                     }
                 },
+                "required": [
+                    "date",
+                    "count"
+                ],
                 "type": "object"
             },
             "HostActionConflictDTO": {
@@ -5473,24 +5805,33 @@ const docTemplate = `{
                 "type": "object"
             },
             "ListAlbumsResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "albums": {
                         "items": {
                             "$ref": "#/components/schemas/GetAlbumResponseDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "limit": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "offset": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "total": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "albums",
+                    "total",
+                    "limit",
+                    "offset"
+                ],
                 "type": "object"
             },
             "ListCloudCredentialsResponse": {
@@ -6195,45 +6536,72 @@ const docTemplate = `{
                 "type": "object"
             },
             "LumilioSidecarSourceDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "file_size": {
-                        "example": 1048576,
+                        "examples": [
+                            1048576
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "hash": {
-                        "example": "abcd1234567890",
+                        "examples": [
+                            "abcd1234567890"
+                        ],
                         "type": "string"
                     },
                     "height": {
-                        "example": 4000,
+                        "examples": [
+                            4000
+                        ],
+                        "format": "int32",
                         "type": "integer"
                     },
                     "mime_type": {
-                        "example": "image/jpeg",
+                        "examples": [
+                            "image/jpeg"
+                        ],
                         "type": "string"
                     },
                     "original_filename": {
-                        "example": "IMG_0001.jpg",
+                        "examples": [
+                            "IMG_0001.jpg"
+                        ],
                         "type": "string"
                     },
                     "storage_path": {
-                        "example": "inbox/2026/05/IMG_0001.jpg",
+                        "examples": [
+                            "inbox/2026/05/IMG_0001.jpg"
+                        ],
                         "type": "string"
                     },
                     "width": {
-                        "example": 6000,
+                        "examples": [
+                            6000
+                        ],
+                        "format": "int32",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "original_filename",
+                    "storage_path",
+                    "mime_type",
+                    "file_size"
+                ],
                 "type": "object"
             },
             "LumilioSidecarV1DTO": {
+                "additionalProperties": false,
                 "properties": {
                     "adjustments": {
                         "$ref": "#/components/schemas/StudioEditAdjustmentsDTO"
                     },
                     "asset_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "canvas": {
@@ -6243,21 +6611,33 @@ const docTemplate = `{
                         "items": {
                             "$ref": "#/components/schemas/StudioLayerDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "source": {
                         "$ref": "#/components/schemas/LumilioSidecarSourceDTO"
                     },
                     "updated_at": {
-                        "example": "2026-05-26T10:00:00Z",
+                        "examples": [
+                            "2026-05-26T10:00:00Z"
+                        ],
+                        "format": "date-time",
                         "type": "string"
                     },
                     "version": {
-                        "example": 1,
+                        "examples": [
+                            1
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "version",
+                    "asset_id",
+                    "source",
+                    "adjustments",
+                    "updated_at"
+                ],
                 "type": "object"
             },
             "MFAStatusDTO": {
@@ -9264,20 +9644,33 @@ const docTemplate = `{
                 "type": "object"
             },
             "RebuildAlbumBioClipResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "message": {
-                        "example": "BioCLIP processing queued successfully",
+                        "examples": [
+                            "BioCLIP processing queued successfully"
+                        ],
                         "type": "string"
                     },
                     "queued_assets": {
-                        "example": 12,
+                        "examples": [
+                            12
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "status": {
-                        "example": "queued",
+                        "examples": [
+                            "queued"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "status",
+                    "message",
+                    "queued_assets"
+                ],
                 "type": "object"
             },
             "RebuildAssetIndexesRequestDTO": {
@@ -10606,45 +10999,64 @@ const docTemplate = `{
                 "type": "object"
             },
             "ReprocessAssetRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "force_full_retry": {
-                        "example": false,
+                        "examples": [
+                            false
+                        ],
                         "type": "boolean"
                     },
                     "tasks": {
-                        "example": [
-                            "analyze",
-                            "derivatives",
-                            "enrich"
+                        "examples": [
+                            [
+                                "analyze",
+                                "derivatives",
+                                "enrich"
+                            ]
                         ],
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
                 "type": "object"
             },
             "ReprocessAssetResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "asset_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "message": {
-                        "example": "Reprocessing request accepted",
+                        "examples": [
+                            "Reprocessing request accepted"
+                        ],
                         "type": "string"
                     },
                     "receipt_id": {
-                        "example": "21a0a629-7329-4623-9f0c-a53b99878edc",
+                        "examples": [
+                            "21a0a629-7329-4623-9f0c-a53b99878edc"
+                        ],
                         "type": "string"
                     },
                     "status": {
-                        "example": "queued",
+                        "examples": [
+                            "queued"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "asset_id",
+                    "receipt_id",
+                    "status",
+                    "message"
+                ],
                 "type": "object"
             },
             "ResetAccessResponseDTO": {
@@ -13637,53 +14049,84 @@ const docTemplate = `{
                 "type": "object"
             },
             "StudioCanvasBackgroundDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "angle": {
-                        "example": 180,
+                        "examples": [
+                            180
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "blur": {
-                        "example": 0.06,
+                        "examples": [
+                            0.06
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "brightness": {
-                        "example": -0.16,
+                        "examples": [
+                            -0.16
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "color": {
-                        "example": "#ffffff",
+                        "examples": [
+                            "#ffffff"
+                        ],
                         "type": "string"
                     },
                     "from": {
-                        "example": "#ffffff",
+                        "examples": [
+                            "#ffffff"
+                        ],
                         "type": "string"
                     },
                     "kind": {
-                        "example": "solid",
+                        "examples": [
+                            "solid"
+                        ],
                         "type": "string"
                     },
                     "overscan": {
-                        "example": 1.12,
+                        "examples": [
+                            1.12
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "to": {
-                        "example": "#d4d4d4",
+                        "examples": [
+                            "#d4d4d4"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "kind"
+                ],
                 "type": "object"
             },
             "StudioCanvasDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "background": {
                         "$ref": "#/components/schemas/StudioCanvasBackgroundDTO"
                     },
                     "innerRadius": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "outerRadius": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "pad": {
@@ -13693,163 +14136,298 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/StudioCanvasScrimDTO"
                     },
                     "vignette": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     }
                 },
+                "required": [
+                    "pad",
+                    "background",
+                    "outerRadius",
+                    "innerRadius",
+                    "vignette"
+                ],
                 "type": "object"
             },
             "StudioCanvasPadDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "bottom": {
-                        "example": 0.18,
+                        "examples": [
+                            0.18
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "left": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "right": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "top": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     }
                 },
+                "required": [
+                    "top",
+                    "right",
+                    "bottom",
+                    "left"
+                ],
                 "type": "object"
             },
             "StudioCanvasScrimDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "edge": {
-                        "example": "bottom",
+                        "examples": [
+                            "bottom"
+                        ],
                         "type": "string"
                     },
                     "from": {
-                        "example": "rgba(0,0,0,0)",
+                        "examples": [
+                            "rgba(0,0,0,0)"
+                        ],
                         "type": "string"
                     },
                     "height": {
-                        "example": 0.32,
+                        "examples": [
+                            0.32
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "to": {
-                        "example": "rgba(0,0,0,0.5)",
+                        "examples": [
+                            "rgba(0,0,0,0.5)"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "edge",
+                    "from",
+                    "to",
+                    "height"
+                ],
                 "type": "object"
             },
             "StudioEditAdjustmentsDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "blacks": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "clarity": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "contrast": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "crop": {
                         "$ref": "#/components/schemas/StudioEditCropDTO"
                     },
                     "exposure": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "flipHorizontal": {
-                        "example": false,
+                        "examples": [
+                            false
+                        ],
                         "type": "boolean"
                     },
                     "flipVertical": {
-                        "example": false,
+                        "examples": [
+                            false
+                        ],
                         "type": "boolean"
                     },
                     "highlights": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "noiseReduction": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "rotation": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "saturation": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "shadows": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "sharpness": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "temperature": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "tint": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "vibrance": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "whites": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     }
                 },
+                "required": [
+                    "exposure",
+                    "contrast",
+                    "highlights",
+                    "shadows",
+                    "whites",
+                    "blacks",
+                    "temperature",
+                    "tint",
+                    "vibrance",
+                    "saturation",
+                    "clarity",
+                    "sharpness",
+                    "noiseReduction",
+                    "rotation",
+                    "flipHorizontal",
+                    "flipVertical"
+                ],
                 "type": "object"
             },
             "StudioEditCropDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "height": {
-                        "example": 800,
+                        "examples": [
+                            800
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "width": {
-                        "example": 1000,
+                        "examples": [
+                            1000
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "x": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "y": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     }
                 },
+                "required": [
+                    "x",
+                    "y",
+                    "width",
+                    "height"
+                ],
                 "type": "object"
             },
             "StudioLayerDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "align": {
-                        "example": "center",
+                        "examples": [
+                            "center"
+                        ],
                         "type": "string"
                     },
                     "background": {
                         "$ref": "#/components/schemas/StudioTextBackgroundDTO"
                     },
                     "brand": {
-                        "description": "Logo layers.",
-                        "example": "fujifilm",
+                        "examples": [
+                            "fujifilm"
+                        ],
                         "type": "string"
                     },
                     "color": {
-                        "example": "#1a1a1a",
+                        "examples": [
+                            "#1a1a1a"
+                        ],
                         "type": "string"
                     },
                     "fill": {
@@ -13859,130 +14437,216 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/StudioTextFontDTO"
                     },
                     "fromTemplate": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "id": {
-                        "example": "text-lz4k2p-1",
+                        "examples": [
+                            "text-lz4k2p-1"
+                        ],
                         "type": "string"
                     },
                     "opacity": {
-                        "example": 1,
+                        "examples": [
+                            1
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "rotation": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "shadow": {
                         "$ref": "#/components/schemas/StudioLayerShadowDTO"
                     },
                     "size": {
-                        "example": 0.12,
+                        "examples": [
+                            0.12
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "strikethrough": {
-                        "example": false,
+                        "examples": [
+                            false
+                        ],
                         "type": "boolean"
                     },
                     "stroke": {
                         "$ref": "#/components/schemas/StudioTextStrokeDTO"
                     },
                     "text": {
-                        "description": "Text layers.",
-                        "example": "X-T5",
+                        "examples": [
+                            "X-T5"
+                        ],
                         "type": "string"
                     },
                     "textCase": {
-                        "example": "none",
+                        "examples": [
+                            "none"
+                        ],
                         "type": "string"
                     },
                     "type": {
-                        "example": "text",
+                        "examples": [
+                            "text"
+                        ],
                         "type": "string"
                     },
                     "underline": {
-                        "example": false,
+                        "examples": [
+                            false
+                        ],
                         "type": "boolean"
                     },
                     "variant": {
-                        "example": "wordmark",
+                        "examples": [
+                            "wordmark"
+                        ],
                         "type": "string"
                     },
                     "x": {
-                        "example": 0.5,
+                        "examples": [
+                            0.5
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "y": {
-                        "example": 0.9,
+                        "examples": [
+                            0.9
+                        ],
+                        "format": "double",
                         "type": "number"
                     }
                 },
+                "required": [
+                    "id",
+                    "type",
+                    "x",
+                    "y",
+                    "rotation",
+                    "opacity",
+                    "fromTemplate"
+                ],
                 "type": "object"
             },
             "StudioLayerFillDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "angle": {
-                        "example": 90,
+                        "examples": [
+                            90
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "color": {
-                        "example": "#ffffff",
+                        "examples": [
+                            "#ffffff"
+                        ],
                         "type": "string"
                     },
                     "from": {
-                        "example": "#ffffff",
+                        "examples": [
+                            "#ffffff"
+                        ],
                         "type": "string"
                     },
                     "fromOpacity": {
-                        "example": 1,
+                        "examples": [
+                            1
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "kind": {
-                        "example": "solid",
+                        "examples": [
+                            "solid"
+                        ],
                         "type": "string"
                     },
                     "opacity": {
-                        "example": 1,
+                        "examples": [
+                            1
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "to": {
-                        "example": "#d2a05a",
+                        "examples": [
+                            "#d2a05a"
+                        ],
                         "type": "string"
                     },
                     "toOpacity": {
-                        "example": 1,
+                        "examples": [
+                            1
+                        ],
+                        "format": "double",
                         "type": "number"
                     }
                 },
+                "required": [
+                    "kind"
+                ],
                 "type": "object"
             },
             "StudioLayerShadowDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "blur": {
-                        "example": 0.006,
+                        "examples": [
+                            0.006
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "color": {
-                        "example": "#000000",
+                        "examples": [
+                            "#000000"
+                        ],
                         "type": "string"
                     },
                     "offsetX": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "offsetY": {
-                        "example": 0.003,
+                        "examples": [
+                            0.003
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "opacity": {
-                        "example": 0.6,
+                        "examples": [
+                            0.6
+                        ],
+                        "format": "double",
                         "type": "number"
                     }
                 },
+                "required": [
+                    "color",
+                    "opacity",
+                    "blur",
+                    "offsetX",
+                    "offsetY"
+                ],
                 "type": "object"
             },
             "StudioTextBackgroundDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "fill": {
                         "$ref": "#/components/schemas/StudioLayerFillDTO"
@@ -13991,69 +14655,127 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/StudioTextBackgroundPaddingDTO"
                     }
                 },
+                "required": [
+                    "fill",
+                    "padding"
+                ],
                 "type": "object"
             },
             "StudioTextBackgroundPaddingDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "bottom": {
-                        "example": 0.15,
+                        "examples": [
+                            0.15
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "left": {
-                        "example": 0.25,
+                        "examples": [
+                            0.25
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "right": {
-                        "example": 0.25,
+                        "examples": [
+                            0.25
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "top": {
-                        "example": 0.15,
+                        "examples": [
+                            0.15
+                        ],
+                        "format": "double",
                         "type": "number"
                     }
                 },
+                "required": [
+                    "top",
+                    "right",
+                    "bottom",
+                    "left"
+                ],
                 "type": "object"
             },
             "StudioTextFontDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "family": {
-                        "example": "Plus Jakarta Sans",
+                        "examples": [
+                            "Plus Jakarta Sans"
+                        ],
                         "type": "string"
                     },
                     "italic": {
-                        "example": false,
+                        "examples": [
+                            false
+                        ],
                         "type": "boolean"
                     },
                     "lineHeight": {
-                        "example": 1.2,
+                        "examples": [
+                            1.2
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "size": {
-                        "example": 0.06,
+                        "examples": [
+                            0.06
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "tracking": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "weight": {
-                        "example": 400,
+                        "examples": [
+                            400
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "family",
+                    "weight",
+                    "italic",
+                    "size",
+                    "tracking",
+                    "lineHeight"
+                ],
                 "type": "object"
             },
             "StudioTextStrokeDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "color": {
-                        "example": "#000000",
+                        "examples": [
+                            "#000000"
+                        ],
                         "type": "string"
                     },
                     "width": {
-                        "example": 0.002,
+                        "examples": [
+                            0.002
+                        ],
+                        "format": "double",
                         "type": "number"
                     }
                 },
+                "required": [
+                    "color",
+                    "width"
+                ],
                 "type": "object"
             },
             "SuccessResponse": {
@@ -14169,29 +14891,38 @@ const docTemplate = `{
                 "type": "object"
             },
             "TagDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "category": {
                         "type": "string"
                     },
                     "tag_id": {
+                        "format": "int32",
                         "type": "integer"
                     },
                     "tag_name": {
                         "type": "string"
                     }
                 },
+                "required": [
+                    "tag_id",
+                    "tag_name"
+                ],
                 "type": "object"
             },
             "TagListResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "tags": {
                         "items": {
                             "$ref": "#/components/schemas/TagDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "tags"
+                ],
                 "type": "object"
             },
             "TagSummaryDTO": {
@@ -14235,32 +14966,44 @@ const docTemplate = `{
                 "type": "object"
             },
             "TimeBucket": {
+                "additionalProperties": false,
                 "properties": {
                     "count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "label": {
                         "type": "string"
                     },
                     "value": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "label",
+                    "value",
+                    "count"
+                ],
                 "type": "object"
             },
             "TimeDistributionResponse": {
+                "additionalProperties": false,
                 "properties": {
                     "data": {
                         "items": {
                             "$ref": "#/components/schemas/TimeBucket"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "type": {
                         "type": "string"
                     }
                 },
+                "required": [
+                    "data",
+                    "type"
+                ],
                 "type": "object"
             },
             "ToolInfoResponse": {
@@ -14322,29 +15065,38 @@ const docTemplate = `{
                 "type": "object"
             },
             "UpdateAlbumRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "album_name": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "album_type": {
-                        "enum": [
-                            "default",
-                            "bio"
-                        ],
+                        "description": "default or bio",
                         "type": "string"
                     },
                     "cover_asset_id": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "description": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "type": "object"
             },
             "UpdateAssetPositionRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "position": {
+                        "format": "int32",
                         "type": "integer"
                     }
                 },
@@ -14354,6 +15106,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "UpdateAssetRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "specific_metadata": {
                         "oneOf": [
@@ -14394,9 +15147,12 @@ const docTemplate = `{
                 "type": "object"
             },
             "UpdateDescriptionRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "description": {
-                        "example": "A beautiful sunset photo",
+                        "examples": [
+                            "A beautiful sunset photo"
+                        ],
                         "type": "string"
                     }
                 },
@@ -14446,9 +15202,12 @@ const docTemplate = `{
                 "type": "object"
             },
             "UpdateLikeRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "liked": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     }
                 },
@@ -14525,13 +15284,19 @@ const docTemplate = `{
                 "type": "object"
             },
             "UpdateRatingAndLikeRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "liked": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "rating": {
-                        "example": 5,
+                        "examples": [
+                            5
+                        ],
+                        "format": "int64",
                         "maximum": 5,
                         "minimum": 0,
                         "type": "integer"
@@ -14540,9 +15305,13 @@ const docTemplate = `{
                 "type": "object"
             },
             "UpdateRatingRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "rating": {
-                        "example": 5,
+                        "examples": [
+                            5
+                        ],
+                        "format": "int64",
                         "maximum": 5,
                         "minimum": 0,
                         "type": "integer"
@@ -16416,40 +17185,40 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Maximum number of results (max 100)",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
                             "default": 20,
+                            "description": "Maximum number of results (max 100)",
+                            "format": "int64",
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Number of results to skip for pagination",
+                        "explode": false,
                         "in": "query",
                         "name": "offset",
                         "schema": {
                             "default": 0,
+                            "description": "Number of results to skip for pagination",
+                            "format": "int64",
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Optional repository UUID filter",
+                        "explode": false,
                         "in": "query",
                         "name": "repository_id",
                         "schema": {
+                            "description": "Optional repository UUID filter",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -16508,20 +17277,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/CreateAlbumRequestDTO",
-                                        "description": "Album creation data",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/CreateAlbumRequestDTO"
                             }
                         }
                     },
-                    "description": "Album creation data",
                     "required": true
                 },
                 "responses": {
@@ -16587,19 +17346,12 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Album ID",
+                            "format": "int32",
                             "type": "integer"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -16681,27 +17433,23 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Album ID",
+                            "format": "int32",
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Optional repository UUID filter",
+                        "explode": false,
                         "in": "query",
                         "name": "repository_id",
                         "schema": {
+                            "description": "Optional repository UUID filter",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -16753,6 +17501,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Album ID",
+                            "format": "int32",
                             "type": "integer"
                         }
                     }
@@ -16761,20 +17511,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/UpdateAlbumRequestDTO",
-                                        "description": "Album update data",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/UpdateAlbumRequestDTO"
                             }
                         }
                     },
-                    "description": "Album update data",
                     "required": true
                 },
                 "responses": {
@@ -16860,27 +17600,23 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Album ID",
+                            "format": "int32",
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Optional repository UUID filter",
+                        "explode": false,
                         "in": "query",
                         "name": "repository_id",
                         "schema": {
+                            "description": "Optional repository UUID filter",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -16944,6 +17680,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Album ID",
+                            "format": "int32",
                             "type": "integer"
                         }
                     },
@@ -16953,19 +17691,12 @@ const docTemplate = `{
                         "name": "assetId",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -17017,6 +17748,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Album ID",
+                            "format": "int32",
                             "type": "integer"
                         }
                     },
@@ -17026,6 +17759,8 @@ const docTemplate = `{
                         "name": "assetId",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -17034,20 +17769,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/AddAssetToAlbumRequestDTO",
-                                        "description": "Asset position in album",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/AddAssetToAlbumRequestDTO"
                             }
                         }
-                    },
-                    "description": "Asset position in album"
+                    }
                 },
                 "responses": {
                     "200": {
@@ -17112,6 +17837,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Album ID",
+                            "format": "int32",
                             "type": "integer"
                         }
                     },
@@ -17121,6 +17848,8 @@ const docTemplate = `{
                         "name": "assetId",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -17129,20 +17858,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/UpdateAssetPositionRequestDTO",
-                                        "description": "New position data",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/UpdateAssetPositionRequestDTO"
                             }
                         }
                     },
-                    "description": "New position data",
                     "required": true
                 },
                 "responses": {
@@ -17198,19 +17917,12 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Album ID",
+                            "format": "int32",
                             "type": "integer"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -17363,24 +18075,25 @@ const docTemplate = `{
         "/api/v1/assets/accept-retention": {
             "post": {
                 "description": "Lift the hold on the selected Assets' trashed files, or on every held file of one Repository in the caller's scope. The files then follow the configured retention counted from this acceptance; nothing is deleted now. Requires explicit confirmation.",
+                "parameters": [
+                    {
+                        "description": "Journal request ID of the action",
+                        "in": "header",
+                        "name": "Idempotency-Key",
+                        "schema": {
+                            "description": "Journal request ID of the action",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/AssetPurgeRequestDTO",
-                                        "description": "Selection or Repository, confirmed",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/AssetPurgeRequestDTO"
                             }
                         }
                     },
-                    "description": "Selection or Repository, confirmed",
                     "required": true
                 },
                 "responses": {
@@ -17720,20 +18433,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/AssetSelectionDTO",
-                                        "description": "Selected Assets",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/AssetSelectionDTO"
                             }
                         }
                     },
-                    "description": "Selected Assets",
                     "required": true
                 },
                 "responses": {
@@ -17797,24 +18500,25 @@ const docTemplate = `{
         "/api/v1/assets/delete-permanently": {
             "post": {
                 "description": "Permanently unlink selected trashed files and purge their entries. Requires explicit confirmation.",
+                "parameters": [
+                    {
+                        "description": "Journal request ID of the action",
+                        "in": "header",
+                        "name": "Idempotency-Key",
+                        "schema": {
+                            "description": "Journal request ID of the action",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/AssetPurgeRequestDTO",
-                                        "description": "Lifecycle request",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/AssetPurgeRequestDTO"
                             }
                         }
                     },
-                    "description": "Lifecycle request",
                     "required": true
                 },
                 "responses": {
@@ -18002,24 +18706,25 @@ const docTemplate = `{
         "/api/v1/assets/empty-trash": {
             "post": {
                 "description": "Empty the authenticated owner scope or one administrator-selected Repository. Preserves copies outside the scope.",
+                "parameters": [
+                    {
+                        "description": "Journal request ID of the action",
+                        "in": "header",
+                        "name": "Idempotency-Key",
+                        "schema": {
+                            "description": "Journal request ID of the action",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/AssetPurgeRequestDTO",
-                                        "description": "Lifecycle request",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/AssetPurgeRequestDTO"
                             }
                         }
                     },
-                    "description": "Lifecycle request",
                     "required": true
                 },
                 "responses": {
@@ -18934,24 +19639,25 @@ const docTemplate = `{
         "/api/v1/assets/remove-missing": {
             "post": {
                 "description": "Remove missing entries of a selection or one Repository. No files are touched; metadata is lost if no entry remains.",
+                "parameters": [
+                    {
+                        "description": "Journal request ID of the action",
+                        "in": "header",
+                        "name": "Idempotency-Key",
+                        "schema": {
+                            "description": "Journal request ID of the action",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/AssetPurgeRequestDTO",
-                                        "description": "Lifecycle request",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/AssetPurgeRequestDTO"
                             }
                         }
                     },
-                    "description": "Lifecycle request",
                     "required": true
                 },
                 "responses": {
@@ -19035,24 +19741,25 @@ const docTemplate = `{
         "/api/v1/assets/restore": {
             "post": {
                 "description": "Restore selected trashed files without overwriting. Reports each renamed destination.",
+                "parameters": [
+                    {
+                        "description": "Journal request ID of the action",
+                        "in": "header",
+                        "name": "Idempotency-Key",
+                        "schema": {
+                            "description": "Journal request ID of the action",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/AssetSelectionDTO",
-                                        "description": "Lifecycle request",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/AssetSelectionDTO"
                             }
                         }
                     },
-                    "description": "Lifecycle request",
                     "required": true
                 },
                 "responses": {
@@ -19465,18 +20172,23 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Search query (substring match)",
+                        "explode": false,
                         "in": "query",
                         "name": "q",
                         "schema": {
+                            "description": "Search query (substring match)",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Max results",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
                             "default": 20,
+                            "description": "Max results",
+                            "format": "int64",
                             "type": "integer"
                         }
                     }
@@ -19573,24 +20285,25 @@ const docTemplate = `{
         "/api/v1/assets/trash": {
             "post": {
                 "description": "Move all present files of the selection into their Repository trash. Preflight applies to the whole selection.",
+                "parameters": [
+                    {
+                        "description": "Journal request ID of the action",
+                        "in": "header",
+                        "name": "Idempotency-Key",
+                        "schema": {
+                            "description": "Journal request ID of the action",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/AssetSelectionDTO",
-                                        "description": "Lifecycle request",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/AssetSelectionDTO"
                             }
                         }
                     },
-                    "description": "Lifecycle request",
                     "required": true
                 },
                 "responses": {
@@ -19687,9 +20400,12 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Limit to one Repository",
+                        "explode": false,
                         "in": "query",
                         "name": "repository_id",
                         "schema": {
+                            "description": "Limit to one Repository",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -19778,24 +20494,28 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Asset ID (UUID format)",
-                        "example": "\"550e8400-e29b-41d4-a716-446655440000\"",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Journal request ID of the action",
+                        "in": "header",
+                        "name": "Idempotency-Key",
+                        "schema": {
+                            "description": "Journal request ID of the action",
                             "type": "string"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -19858,78 +20578,85 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Asset ID (UUID format)",
-                        "example": "\"550e8400-e29b-41d4-a716-446655440000\"",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "format": "uuid",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Include thumbnails",
+                        "explode": false,
                         "in": "query",
                         "name": "include_thumbnails",
                         "schema": {
                             "default": true,
+                            "description": "Include thumbnails",
                             "type": "boolean"
                         }
                     },
                     {
                         "description": "Include tags",
+                        "explode": false,
                         "in": "query",
                         "name": "include_tags",
                         "schema": {
                             "default": true,
+                            "description": "Include tags",
                             "type": "boolean"
                         }
                     },
                     {
                         "description": "Include albums",
+                        "explode": false,
                         "in": "query",
                         "name": "include_albums",
                         "schema": {
                             "default": true,
+                            "description": "Include albums",
                             "type": "boolean"
                         }
                     },
                     {
                         "description": "Include species predictions",
+                        "explode": false,
                         "in": "query",
                         "name": "include_species",
                         "schema": {
                             "default": true,
+                            "description": "Include species predictions",
                             "type": "boolean"
                         }
                     },
                     {
                         "description": "Include OCR Text Recognition results",
+                        "explode": false,
                         "in": "query",
                         "name": "include_ocr",
                         "schema": {
                             "default": false,
+                            "description": "Include OCR Text Recognition results",
                             "type": "boolean"
                         }
                     },
                     {
                         "description": "Include Person Recognition results",
+                        "explode": false,
                         "in": "query",
                         "name": "include_faces",
                         "schema": {
                             "default": false,
+                            "description": "Include Person Recognition results",
                             "type": "boolean"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -19972,11 +20699,15 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Asset ID (UUID format)",
-                        "example": "\"550e8400-e29b-41d4-a716-446655440000\"",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -19985,13 +20716,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/UpdateAssetRequestDTO",
-                                "description": "Asset metadata",
-                                "summary": "data"
+                                "$ref": "#/components/schemas/UpdateAssetRequestDTO"
                             }
                         }
                     },
-                    "description": "Asset metadata",
                     "required": true
                 },
                 "responses": {
@@ -20042,19 +20770,15 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -20087,11 +20811,6 @@ const docTemplate = `{
                         "description": "Failed to retrieve asset albums"
                     }
                 },
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
                 "summary": "Get albums containing asset",
                 "tags": [
                     "albums"
@@ -20104,34 +20823,33 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Asset ID (UUID format)",
-                        "example": "\"550e8400-e29b-41d4-a716-446655440000\"",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "format": "uuid",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Album ID",
-                        "example": 123,
                         "in": "path",
                         "name": "albumId",
                         "required": true,
                         "schema": {
+                            "description": "Album ID",
+                            "examples": [
+                                123
+                            ],
+                            "format": "int32",
                             "type": "integer"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -20272,11 +20990,16 @@ const docTemplate = `{
             "get": {
                 "parameters": [
                     {
-                        "description": "Asset ID",
+                        "description": "Asset ID (UUID format)",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -20344,11 +21067,16 @@ const docTemplate = `{
                 "description": "Update the description metadata of an asset",
                 "parameters": [
                     {
-                        "description": "Asset ID",
+                        "description": "Asset ID (UUID format)",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -20357,13 +21085,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/UpdateDescriptionRequestDTO",
-                                "description": "Description data",
-                                "summary": "description"
+                                "$ref": "#/components/schemas/UpdateDescriptionRequestDTO"
                             }
                         }
                     },
-                    "description": "Description data",
                     "required": true
                 },
                 "responses": {
@@ -20420,24 +21145,19 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Asset ID (UUID format)",
-                        "example": "\"550e8400-e29b-41d4-a716-446655440000\"",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -20639,11 +21359,16 @@ const docTemplate = `{
                 "description": "Update the like/favorite status of a specific asset",
                 "parameters": [
                     {
-                        "description": "Asset ID",
+                        "description": "Asset ID (UUID format)",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -20652,13 +21377,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/UpdateLikeRequestDTO",
-                                "description": "Like data",
-                                "summary": "like"
+                                "$ref": "#/components/schemas/UpdateLikeRequestDTO"
                             }
                         }
                     },
-                    "description": "Like data",
                     "required": true
                 },
                 "responses": {
@@ -20841,11 +21563,16 @@ const docTemplate = `{
                 "description": "Update the rating (0-5) of a specific asset",
                 "parameters": [
                     {
-                        "description": "Asset ID",
+                        "description": "Asset ID (UUID format)",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -20854,13 +21581,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/UpdateRatingRequestDTO",
-                                "description": "Rating data",
-                                "summary": "rating"
+                                "$ref": "#/components/schemas/UpdateRatingRequestDTO"
                             }
                         }
                     },
-                    "description": "Rating data",
                     "required": true
                 },
                 "responses": {
@@ -20916,11 +21640,16 @@ const docTemplate = `{
                 "description": "Update both the rating (0-5) and like/favorite status of a specific asset",
                 "parameters": [
                     {
-                        "description": "Asset ID",
+                        "description": "Asset ID (UUID format)",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -20929,13 +21658,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/UpdateRatingAndLikeRequestDTO",
-                                "description": "Rating and like data",
-                                "summary": "data"
+                                "$ref": "#/components/schemas/UpdateRatingAndLikeRequestDTO"
                             }
                         }
                     },
-                    "description": "Rating and like data",
                     "required": true
                 },
                 "responses": {
@@ -20991,11 +21717,16 @@ const docTemplate = `{
                 "description": "Request catalog-owned analysis, derivative, transcode, and enrichment stages for an asset. Progress is reported from the receipt and desired/applied catalog state.",
                 "parameters": [
                     {
-                        "description": "Asset ID",
+                        "description": "Asset ID (UUID format)",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -21004,13 +21735,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/ReprocessAssetRequestDTO",
-                                "description": "Reprocessing tasks (optional)",
-                                "summary": "data"
+                                "$ref": "#/components/schemas/ReprocessAssetRequestDTO"
                             }
                         }
-                    },
-                    "description": "Reprocessing tasks (optional)"
+                    }
                 },
                 "responses": {
                     "200": {
@@ -21076,24 +21804,28 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Asset ID (UUID format)",
-                        "example": "\"550e8400-e29b-41d4-a716-446655440000\"",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "format": "uuid",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Journal request ID of the action",
+                        "in": "header",
+                        "name": "Idempotency-Key",
+                        "schema": {
+                            "description": "Journal request ID of the action",
                             "type": "string"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -21158,24 +21890,19 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Asset ID (UUID format)",
-                        "example": "\"550e8400-e29b-41d4-a716-446655440000\"",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -21238,11 +21965,15 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Asset ID (UUID format)",
-                        "example": "\"550e8400-e29b-41d4-a716-446655440000\"",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -21251,13 +21982,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/LumilioSidecarV1DTO",
-                                "description": "Sidecar payload",
-                                "summary": "data"
+                                "$ref": "#/components/schemas/LumilioSidecarV1DTO"
                             }
                         }
                     },
-                    "description": "Sidecar payload",
                     "required": true
                 },
                 "responses": {
@@ -21404,11 +22132,16 @@ const docTemplate = `{
                 "description": "Get all tags (manual and AI-generated) attached to an asset",
                 "parameters": [
                     {
-                        "description": "Asset ID",
+                        "description": "Asset ID (UUID format)",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -21454,11 +22187,16 @@ const docTemplate = `{
                 "description": "Resolve (creating if needed) a tag by name and link it to the asset with the manual source",
                 "parameters": [
                     {
-                        "description": "Asset ID",
+                        "description": "Asset ID (UUID format)",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -21467,20 +22205,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/AddAssetTagRequestDTO",
-                                        "description": "Tag to add",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/AddAssetTagRequestDTO"
                             }
                         }
                     },
-                    "description": "Tag to add",
                     "required": true
                 },
                 "responses": {
@@ -21526,11 +22254,16 @@ const docTemplate = `{
                 "description": "Unlink a tag from an asset by tag ID",
                 "parameters": [
                     {
-                        "description": "Asset ID",
+                        "description": "Asset ID (UUID format)",
                         "in": "path",
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID (UUID format)",
+                            "examples": [
+                                "550e8400-e29b-41d4-a716-446655440000"
+                            ],
+                            "format": "uuid",
                             "type": "string"
                         }
                     },
@@ -21540,6 +22273,8 @@ const docTemplate = `{
                         "name": "tagId",
                         "required": true,
                         "schema": {
+                            "description": "Tag ID",
+                            "format": "int64",
                             "type": "integer"
                         }
                     }
@@ -30024,9 +30759,12 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Optional repository UUID filter",
+                        "explode": false,
                         "in": "query",
                         "name": "repository_id",
                         "schema": {
+                            "description": "Optional repository UUID filter",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -30075,18 +30813,25 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Number of results to return",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
                             "default": 20,
+                            "description": "Number of results to return",
+                            "format": "int32",
+                            "minimum": 1,
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Optional repository UUID filter",
+                        "explode": false,
                         "in": "query",
                         "name": "repository_id",
                         "schema": {
+                            "description": "Optional repository UUID filter",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -30135,41 +30880,58 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Calendar year (e.g. 2024)",
+                        "explode": false,
                         "in": "query",
                         "name": "year",
                         "schema": {
+                            "description": "Calendar year (e.g. 2024)",
+                            "format": "int64",
+                            "maximum": 2200,
+                            "minimum": 1900,
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Start date in YYYY-MM-DD (must be used with end_date)",
+                        "explode": false,
                         "in": "query",
                         "name": "start_date",
                         "schema": {
+                            "description": "Start date in YYYY-MM-DD (must be used with end_date)",
                             "type": "string"
                         }
                     },
                     {
                         "description": "End date in YYYY-MM-DD, inclusive (must be used with start_date)",
+                        "explode": false,
                         "in": "query",
                         "name": "end_date",
                         "schema": {
+                            "description": "End date in YYYY-MM-DD, inclusive (must be used with start_date)",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Deprecated fallback: number of days to look back (used only when year/start_date/end_date are absent)",
+                        "explode": false,
                         "in": "query",
                         "name": "days",
                         "schema": {
+                            "description": "Deprecated fallback: number of days to look back (used only when year/start_date/end_date are absent)",
+                            "format": "int64",
+                            "maximum": 36500,
+                            "minimum": 1,
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Optional repository UUID filter",
+                        "explode": false,
                         "in": "query",
                         "name": "repository_id",
                         "schema": {
+                            "description": "Optional repository UUID filter",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -30218,9 +30980,12 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Optional repository UUID filter",
+                        "explode": false,
                         "in": "query",
                         "name": "repository_id",
                         "schema": {
+                            "description": "Optional repository UUID filter",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -30269,10 +31034,12 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Distribution type: hourly or monthly",
+                        "explode": false,
                         "in": "query",
                         "name": "type",
                         "schema": {
                             "default": "hourly",
+                            "description": "Distribution type: hourly or monthly",
                             "enum": [
                                 "hourly",
                                 "monthly"
@@ -30282,9 +31049,12 @@ const docTemplate = `{
                     },
                     {
                         "description": "Optional repository UUID filter",
+                        "explode": false,
                         "in": "query",
                         "name": "repository_id",
                         "schema": {
+                            "description": "Optional repository UUID filter",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
