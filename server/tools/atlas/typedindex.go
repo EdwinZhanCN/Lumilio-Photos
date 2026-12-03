@@ -369,6 +369,28 @@ func (index *typedIndex) lookupFunc(key string) *types.Func {
 	return fn
 }
 
+// methodKeys returns the key of every method in the method set of a
+// receiver spelled "pkg/path.T" or "*pkg/path.T", or nil when the type does
+// not resolve.
+func (index *typedIndex) methodKeys(receiver string) []string {
+	named := index.lookupType(strings.TrimPrefix(receiver, "*"))
+	if named == nil {
+		return nil
+	}
+	var t types.Type = named
+	if strings.HasPrefix(receiver, "*") {
+		t = types.NewPointer(named)
+	}
+	methods := types.NewMethodSet(t)
+	keys := make([]string, 0, methods.Len())
+	for selection := range methods.Methods() {
+		if fn, ok := selection.Obj().(*types.Func); ok {
+			keys = append(keys, funcKey(fn))
+		}
+	}
+	return keys
+}
+
 // lookupType resolves "pkg/path.Name" to a named type.
 func (index *typedIndex) lookupType(key string) types.Type {
 	dot := strings.LastIndex(key, ".")

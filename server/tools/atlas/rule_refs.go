@@ -17,11 +17,23 @@ func (a *Atlas) ruleProblem(rule Rule, format string, args ...any) {
 	a.Problems = append(a.Problems, Problem{Where: "atlas.yaml", Rule: rule.ID, Message: fmt.Sprintf(format, args...)})
 }
 
-// resolveTargets validates function targets and returns them as a set.
+// resolveTargets validates function targets and returns them as a set. A
+// target "(T).*" or "(*T).*" stands for every method in the method set of
+// that receiver, such as every query of a generated query set.
 func (a *Atlas) resolveTargets(rule Rule, targets []string) map[string]bool {
 	index := a.typed()
 	set := map[string]bool{}
 	for _, target := range targets {
+		if receiver, ok := strings.CutSuffix(target, ").*"); ok && strings.HasPrefix(receiver, "(") {
+			methods := index.methodKeys(receiver[1:])
+			if len(methods) == 0 {
+				a.ruleProblem(rule, "target %s does not resolve to a type with methods", target)
+			}
+			for _, method := range methods {
+				set[method] = true
+			}
+			continue
+		}
 		fn := index.lookupFunc(target)
 		if fn == nil {
 			a.ruleProblem(rule, "target %s does not resolve to a function or method", target)
@@ -44,15 +56,15 @@ func (a *Atlas) callsFindings(rule Rule) []Finding {
 	var findings []Finding
 	for _, fn := range index.funcs {
 		for _, ref := range index.references(fn, fn.body) {
-			target, ok := index.matchesTarget(ref.callee, targets)
-			if !ok {
-				continue
-			}
 			allowed := len(config.Only) == 0 || inScope(config.Only, fn.pkg.dir, ref.file)
 			if allowed && len(config.Forbid) > 0 {
 				allowed = !inScope(config.Forbid, fn.pkg.dir, ref.file)
 			}
 			if allowed {
+				continue
+			}
+			target, ok := index.matchesTarget(ref.callee, targets)
+			if !ok {
 				continue
 			}
 			key := fn.key + " -> " + target

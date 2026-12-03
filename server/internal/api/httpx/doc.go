@@ -7,8 +7,9 @@
 // It owns what every operation shares:
 //
 //   - The Huma configuration ([Config]): no `$schema` field or `Link` header,
-//     no served spec or docs, package-free schema names, closed object
-//     schemas, and arrays that are never `null` in the contract.
+//     package-free schema names, closed object schemas, arrays that are
+//     never `null` in the contract, and the live spec and Swagger UI served
+//     at [OpenAPIPath] and [DocsPath].
 //   - Guards ([Guard]): the ordered gin middleware (setup gate, optional or
 //     required authentication, administrator, trusted session origin, Agent
 //     availability) that runs in front of an operation. The `api` root

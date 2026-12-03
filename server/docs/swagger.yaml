@@ -1,5 +1,25 @@
 components:
     schemas:
+        AboutBlankProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    maximum: 599
+                    minimum: 400
+                    type: integer
+                type:
+                    const: about:blank
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
         AddAssetTagRequestDTO:
             additionalProperties: false
             properties:
@@ -257,6 +277,42 @@ components:
             required:
                 - name
                 - count
+            type: object
+        AgentOperationFailedProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 500
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/agent/operation-failed
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        AgentOperationFailedProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/agent/operation-failed
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
             type: object
         AgentPinDTO:
             additionalProperties: false
@@ -1342,6 +1398,42 @@ components:
                 - limit
                 - offset
             type: object
+        AssetMissingProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/asset/missing
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        AssetMissingProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/asset/missing
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
         AssetOCRResultDTO:
             additionalProperties: false
             properties:
@@ -1389,6 +1481,42 @@ components:
             required:
                 - id
                 - text_content
+            type: object
+        AssetOfflineProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/asset/offline
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        AssetOfflineProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/asset/offline
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
             type: object
         AssetPurgeRequestDTO:
             additionalProperties: false
@@ -1643,6 +1771,42 @@ components:
                 - asset_ids
                 - count
             type: object
+        AssetTrashedProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/asset/trashed
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        AssetTrashedProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/asset/trashed
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
         AssetTypesResponseDTO:
             additionalProperties: false
             properties:
@@ -1747,6 +1911,230 @@ components:
                     format: int64
                     type: integer
             type: object
+        AuthAuthenticationRequiredProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 401
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/auth/authentication-required
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        AuthAuthenticationRequiredProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/auth/authentication-required
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
+        AuthInvalidCredentialsProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 401
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/auth/invalid-credentials
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        AuthInvalidCredentialsProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/auth/invalid-credentials
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
+        AuthMfaInvalidProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 401
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/auth/mfa-invalid
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        AuthMfaInvalidProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/auth/mfa-invalid
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
+        AuthPasskeyUnavailableProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 400
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/auth/passkey-unavailable
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        AuthPasskeyUnavailableProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/auth/passkey-unavailable
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
+        AuthPermissionDeniedProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 403
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/auth/permission-denied
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        AuthPermissionDeniedProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/auth/permission-denied
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
+        AuthRateLimitedProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retry_after_seconds:
+                    minimum: 1
+                    type: integer
+                status:
+                    const: 429
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/auth/rate-limited
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - retry_after_seconds
+                - status
+                - type
+            type: object
+        AuthRateLimitedProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retry_after_seconds:
+                    minimum: 1
+                    type: integer
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/auth/rate-limited
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - retry_after_seconds
+                - type
+            type: object
         AuthResponseDTO:
             additionalProperties: false
             properties:
@@ -1776,6 +2164,78 @@ components:
             required:
                 - requires_mfa
                 - requires_password_change
+            type: object
+        AuthSessionExpiredProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 401
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/auth/session-expired
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        AuthSessionExpiredProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/auth/session-expired
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
+        AuthUntrustedOriginProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 403
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/auth/untrusted-origin
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        AuthUntrustedOriginProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/auth/untrusted-origin
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
             type: object
         AutoDetectStacksResponseDTO:
             additionalProperties: false
@@ -1842,6 +2302,42 @@ components:
                     type: array
             required:
                 - backups
+            type: object
+        BackupRestoreFailedProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 500
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/backup/restore-failed
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        BackupRestoreFailedProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/backup/restore-failed
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
             type: object
         BackupSettingsDTO:
             additionalProperties: false
@@ -1912,6 +2408,42 @@ components:
                     type: object
             required:
                 - credential_id
+            type: object
+        BootstrapAppNotInitializedProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/bootstrap/app-not-initialized
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        BootstrapAppNotInitializedProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/bootstrap/app-not-initialized
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
             type: object
         BrowseItemDTO:
             additionalProperties: false
@@ -2229,6 +2761,42 @@ components:
                 - status
                 - created_at
                 - updated_at
+            type: object
+        CloudImportFailedProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 500
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/cloud/import-failed
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        CloudImportFailedProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/cloud/import-failed
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
             type: object
         CloudImportRunDTO:
             additionalProperties: false
@@ -4463,6 +5031,42 @@ components:
                 - matched_count
                 - rejected_count
             type: object
+        LumenImageSemanticAnalysisUnavailableProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 503
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        LumenImageSemanticAnalysisUnavailableProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
         LumenNodeRuntimeDTO:
             additionalProperties: false
             properties:
@@ -4880,6 +5484,78 @@ components:
                 - has_jpeg
                 - has_edited
                 - has_live_motion
+            type: object
+        MediaImageEmbeddingMissingProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/media/image-embedding-missing
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        MediaImageEmbeddingMissingProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/media/image-embedding-missing
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
+        MediaInvalidRequestProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 422
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/media/invalid-request
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        MediaInvalidRequestProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/media/invalid-request
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
             type: object
         MediaItemByAssetResponseDTO:
             additionalProperties: false
@@ -6249,6 +6925,190 @@ components:
             required:
                 - status
             type: object
+        ProblemReference:
+            discriminator:
+                mapping:
+                    https://lumilio.org/problems/agent/operation-failed: '#/components/schemas/AgentOperationFailedProblemReference'
+                    https://lumilio.org/problems/asset/missing: '#/components/schemas/AssetMissingProblemReference'
+                    https://lumilio.org/problems/asset/offline: '#/components/schemas/AssetOfflineProblemReference'
+                    https://lumilio.org/problems/asset/trashed: '#/components/schemas/AssetTrashedProblemReference'
+                    https://lumilio.org/problems/auth/authentication-required: '#/components/schemas/AuthAuthenticationRequiredProblemReference'
+                    https://lumilio.org/problems/auth/invalid-credentials: '#/components/schemas/AuthInvalidCredentialsProblemReference'
+                    https://lumilio.org/problems/auth/mfa-invalid: '#/components/schemas/AuthMfaInvalidProblemReference'
+                    https://lumilio.org/problems/auth/passkey-unavailable: '#/components/schemas/AuthPasskeyUnavailableProblemReference'
+                    https://lumilio.org/problems/auth/permission-denied: '#/components/schemas/AuthPermissionDeniedProblemReference'
+                    https://lumilio.org/problems/auth/rate-limited: '#/components/schemas/AuthRateLimitedProblemReference'
+                    https://lumilio.org/problems/auth/session-expired: '#/components/schemas/AuthSessionExpiredProblemReference'
+                    https://lumilio.org/problems/auth/untrusted-origin: '#/components/schemas/AuthUntrustedOriginProblemReference'
+                    https://lumilio.org/problems/backup/restore-failed: '#/components/schemas/BackupRestoreFailedProblemReference'
+                    https://lumilio.org/problems/bootstrap/app-not-initialized: '#/components/schemas/BootstrapAppNotInitializedProblemReference'
+                    https://lumilio.org/problems/cloud/import-failed: '#/components/schemas/CloudImportFailedProblemReference'
+                    https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable: '#/components/schemas/LumenImageSemanticAnalysisUnavailableProblemReference'
+                    https://lumilio.org/problems/media/image-embedding-missing: '#/components/schemas/MediaImageEmbeddingMissingProblemReference'
+                    https://lumilio.org/problems/media/invalid-request: '#/components/schemas/MediaInvalidRequestProblemReference'
+                    https://lumilio.org/problems/repository/busy: '#/components/schemas/RepositoryBusyProblemReference'
+                    https://lumilio.org/problems/repository/conflict: '#/components/schemas/RepositoryConflictProblemReference'
+                    https://lumilio.org/problems/repository/scan-failed: '#/components/schemas/RepositoryScanFailedProblemReference'
+                    https://lumilio.org/problems/repository/scan-incomplete: '#/components/schemas/RepositoryScanIncompleteProblemReference'
+                    https://lumilio.org/problems/repository/unavailable: '#/components/schemas/RepositoryUnavailableProblemReference'
+                    https://lumilio.org/problems/service/unavailable: '#/components/schemas/ServiceUnavailableProblemReference'
+                    https://lumilio.org/problems/storage/action-unavailable: '#/components/schemas/StorageActionUnavailableProblemReference'
+                    https://lumilio.org/problems/storage/assessment-stale: '#/components/schemas/StorageAssessmentStaleProblemReference'
+                    https://lumilio.org/problems/storage/busy: '#/components/schemas/StorageBusyProblemReference'
+                    https://lumilio.org/problems/storage/confirmation-required: '#/components/schemas/StorageConfirmationRequiredProblemReference'
+                    https://lumilio.org/problems/storage/host-action-expired: '#/components/schemas/StorageHostActionExpiredProblemReference'
+                    https://lumilio.org/problems/storage/host-action-failed: '#/components/schemas/StorageHostActionFailedProblemReference'
+                    https://lumilio.org/problems/storage/identity-mismatch: '#/components/schemas/StorageIdentityMismatchProblemReference'
+                    https://lumilio.org/problems/storage/layout-obstructed: '#/components/schemas/StorageLayoutObstructedProblemReference'
+                    https://lumilio.org/problems/storage/materialization-required: '#/components/schemas/StorageMaterializationRequiredProblemReference'
+                    https://lumilio.org/problems/storage/name-collision: '#/components/schemas/StorageNameCollisionProblemReference'
+                    https://lumilio.org/problems/storage/not-a-mounted-volume: '#/components/schemas/StorageNotAMountedVolumeProblemReference'
+                    https://lumilio.org/problems/storage/observation-unknown: '#/components/schemas/StorageObservationUnknownProblemReference'
+                    https://lumilio.org/problems/storage/original-online: '#/components/schemas/StorageOriginalOnlineProblemReference'
+                    https://lumilio.org/problems/storage/ownership-unavailable: '#/components/schemas/StorageOwnershipUnavailableProblemReference'
+                    https://lumilio.org/problems/storage/permission-denied: '#/components/schemas/StoragePermissionDeniedProblemReference'
+                    https://lumilio.org/problems/storage/recovery-required: '#/components/schemas/StorageRecoveryRequiredProblemReference'
+                    https://lumilio.org/problems/storage/unsupported-filesystem: '#/components/schemas/StorageUnsupportedFilesystemProblemReference'
+                    https://lumilio.org/problems/storage/volume-unqualified: '#/components/schemas/StorageVolumeUnqualifiedProblemReference'
+                    https://lumilio.org/problems/upload/processing-failed: '#/components/schemas/UploadProcessingFailedProblemReference'
+                propertyName: type
+            oneOf:
+                - $ref: '#/components/schemas/AgentOperationFailedProblemReference'
+                - $ref: '#/components/schemas/AssetMissingProblemReference'
+                - $ref: '#/components/schemas/AssetOfflineProblemReference'
+                - $ref: '#/components/schemas/AssetTrashedProblemReference'
+                - $ref: '#/components/schemas/AuthAuthenticationRequiredProblemReference'
+                - $ref: '#/components/schemas/AuthInvalidCredentialsProblemReference'
+                - $ref: '#/components/schemas/AuthMfaInvalidProblemReference'
+                - $ref: '#/components/schemas/AuthPasskeyUnavailableProblemReference'
+                - $ref: '#/components/schemas/AuthPermissionDeniedProblemReference'
+                - $ref: '#/components/schemas/AuthRateLimitedProblemReference'
+                - $ref: '#/components/schemas/AuthSessionExpiredProblemReference'
+                - $ref: '#/components/schemas/AuthUntrustedOriginProblemReference'
+                - $ref: '#/components/schemas/BackupRestoreFailedProblemReference'
+                - $ref: '#/components/schemas/BootstrapAppNotInitializedProblemReference'
+                - $ref: '#/components/schemas/CloudImportFailedProblemReference'
+                - $ref: '#/components/schemas/LumenImageSemanticAnalysisUnavailableProblemReference'
+                - $ref: '#/components/schemas/MediaImageEmbeddingMissingProblemReference'
+                - $ref: '#/components/schemas/MediaInvalidRequestProblemReference'
+                - $ref: '#/components/schemas/RepositoryBusyProblemReference'
+                - $ref: '#/components/schemas/RepositoryConflictProblemReference'
+                - $ref: '#/components/schemas/RepositoryScanFailedProblemReference'
+                - $ref: '#/components/schemas/RepositoryScanIncompleteProblemReference'
+                - $ref: '#/components/schemas/RepositoryUnavailableProblemReference'
+                - $ref: '#/components/schemas/ServiceUnavailableProblemReference'
+                - $ref: '#/components/schemas/StorageActionUnavailableProblemReference'
+                - $ref: '#/components/schemas/StorageAssessmentStaleProblemReference'
+                - $ref: '#/components/schemas/StorageBusyProblemReference'
+                - $ref: '#/components/schemas/StorageConfirmationRequiredProblemReference'
+                - $ref: '#/components/schemas/StorageHostActionExpiredProblemReference'
+                - $ref: '#/components/schemas/StorageHostActionFailedProblemReference'
+                - $ref: '#/components/schemas/StorageIdentityMismatchProblemReference'
+                - $ref: '#/components/schemas/StorageLayoutObstructedProblemReference'
+                - $ref: '#/components/schemas/StorageMaterializationRequiredProblemReference'
+                - $ref: '#/components/schemas/StorageNameCollisionProblemReference'
+                - $ref: '#/components/schemas/StorageNotAMountedVolumeProblemReference'
+                - $ref: '#/components/schemas/StorageObservationUnknownProblemReference'
+                - $ref: '#/components/schemas/StorageOriginalOnlineProblemReference'
+                - $ref: '#/components/schemas/StorageOwnershipUnavailableProblemReference'
+                - $ref: '#/components/schemas/StoragePermissionDeniedProblemReference'
+                - $ref: '#/components/schemas/StorageRecoveryRequiredProblemReference'
+                - $ref: '#/components/schemas/StorageUnsupportedFilesystemProblemReference'
+                - $ref: '#/components/schemas/StorageVolumeUnqualifiedProblemReference'
+                - $ref: '#/components/schemas/UploadProcessingFailedProblemReference'
+        ProblemResponse:
+            discriminator:
+                mapping:
+                    about:blank: '#/components/schemas/AboutBlankProblem'
+                    https://lumilio.org/problems/agent/operation-failed: '#/components/schemas/AgentOperationFailedProblem'
+                    https://lumilio.org/problems/asset/missing: '#/components/schemas/AssetMissingProblem'
+                    https://lumilio.org/problems/asset/offline: '#/components/schemas/AssetOfflineProblem'
+                    https://lumilio.org/problems/asset/trashed: '#/components/schemas/AssetTrashedProblem'
+                    https://lumilio.org/problems/auth/authentication-required: '#/components/schemas/AuthAuthenticationRequiredProblem'
+                    https://lumilio.org/problems/auth/invalid-credentials: '#/components/schemas/AuthInvalidCredentialsProblem'
+                    https://lumilio.org/problems/auth/mfa-invalid: '#/components/schemas/AuthMfaInvalidProblem'
+                    https://lumilio.org/problems/auth/passkey-unavailable: '#/components/schemas/AuthPasskeyUnavailableProblem'
+                    https://lumilio.org/problems/auth/permission-denied: '#/components/schemas/AuthPermissionDeniedProblem'
+                    https://lumilio.org/problems/auth/rate-limited: '#/components/schemas/AuthRateLimitedProblem'
+                    https://lumilio.org/problems/auth/session-expired: '#/components/schemas/AuthSessionExpiredProblem'
+                    https://lumilio.org/problems/auth/untrusted-origin: '#/components/schemas/AuthUntrustedOriginProblem'
+                    https://lumilio.org/problems/backup/restore-failed: '#/components/schemas/BackupRestoreFailedProblem'
+                    https://lumilio.org/problems/bootstrap/app-not-initialized: '#/components/schemas/BootstrapAppNotInitializedProblem'
+                    https://lumilio.org/problems/cloud/import-failed: '#/components/schemas/CloudImportFailedProblem'
+                    https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable: '#/components/schemas/LumenImageSemanticAnalysisUnavailableProblem'
+                    https://lumilio.org/problems/media/image-embedding-missing: '#/components/schemas/MediaImageEmbeddingMissingProblem'
+                    https://lumilio.org/problems/media/invalid-request: '#/components/schemas/MediaInvalidRequestProblem'
+                    https://lumilio.org/problems/repository/busy: '#/components/schemas/RepositoryBusyProblem'
+                    https://lumilio.org/problems/repository/conflict: '#/components/schemas/RepositoryConflictProblem'
+                    https://lumilio.org/problems/repository/scan-failed: '#/components/schemas/RepositoryScanFailedProblem'
+                    https://lumilio.org/problems/repository/scan-incomplete: '#/components/schemas/RepositoryScanIncompleteProblem'
+                    https://lumilio.org/problems/repository/unavailable: '#/components/schemas/RepositoryUnavailableProblem'
+                    https://lumilio.org/problems/service/unavailable: '#/components/schemas/ServiceUnavailableProblem'
+                    https://lumilio.org/problems/storage/action-unavailable: '#/components/schemas/StorageActionUnavailableProblem'
+                    https://lumilio.org/problems/storage/assessment-stale: '#/components/schemas/StorageAssessmentStaleProblem'
+                    https://lumilio.org/problems/storage/busy: '#/components/schemas/StorageBusyProblem'
+                    https://lumilio.org/problems/storage/confirmation-required: '#/components/schemas/StorageConfirmationRequiredProblem'
+                    https://lumilio.org/problems/storage/host-action-expired: '#/components/schemas/StorageHostActionExpiredProblem'
+                    https://lumilio.org/problems/storage/host-action-failed: '#/components/schemas/StorageHostActionFailedProblem'
+                    https://lumilio.org/problems/storage/identity-mismatch: '#/components/schemas/StorageIdentityMismatchProblem'
+                    https://lumilio.org/problems/storage/layout-obstructed: '#/components/schemas/StorageLayoutObstructedProblem'
+                    https://lumilio.org/problems/storage/materialization-required: '#/components/schemas/StorageMaterializationRequiredProblem'
+                    https://lumilio.org/problems/storage/name-collision: '#/components/schemas/StorageNameCollisionProblem'
+                    https://lumilio.org/problems/storage/not-a-mounted-volume: '#/components/schemas/StorageNotAMountedVolumeProblem'
+                    https://lumilio.org/problems/storage/observation-unknown: '#/components/schemas/StorageObservationUnknownProblem'
+                    https://lumilio.org/problems/storage/original-online: '#/components/schemas/StorageOriginalOnlineProblem'
+                    https://lumilio.org/problems/storage/ownership-unavailable: '#/components/schemas/StorageOwnershipUnavailableProblem'
+                    https://lumilio.org/problems/storage/permission-denied: '#/components/schemas/StoragePermissionDeniedProblem'
+                    https://lumilio.org/problems/storage/recovery-required: '#/components/schemas/StorageRecoveryRequiredProblem'
+                    https://lumilio.org/problems/storage/unsupported-filesystem: '#/components/schemas/StorageUnsupportedFilesystemProblem'
+                    https://lumilio.org/problems/storage/volume-unqualified: '#/components/schemas/StorageVolumeUnqualifiedProblem'
+                    https://lumilio.org/problems/upload/processing-failed: '#/components/schemas/UploadProcessingFailedProblem'
+                propertyName: type
+            oneOf:
+                - $ref: '#/components/schemas/AboutBlankProblem'
+                - $ref: '#/components/schemas/AgentOperationFailedProblem'
+                - $ref: '#/components/schemas/AssetMissingProblem'
+                - $ref: '#/components/schemas/AssetOfflineProblem'
+                - $ref: '#/components/schemas/AssetTrashedProblem'
+                - $ref: '#/components/schemas/AuthAuthenticationRequiredProblem'
+                - $ref: '#/components/schemas/AuthInvalidCredentialsProblem'
+                - $ref: '#/components/schemas/AuthMfaInvalidProblem'
+                - $ref: '#/components/schemas/AuthPasskeyUnavailableProblem'
+                - $ref: '#/components/schemas/AuthPermissionDeniedProblem'
+                - $ref: '#/components/schemas/AuthRateLimitedProblem'
+                - $ref: '#/components/schemas/AuthSessionExpiredProblem'
+                - $ref: '#/components/schemas/AuthUntrustedOriginProblem'
+                - $ref: '#/components/schemas/BackupRestoreFailedProblem'
+                - $ref: '#/components/schemas/BootstrapAppNotInitializedProblem'
+                - $ref: '#/components/schemas/CloudImportFailedProblem'
+                - $ref: '#/components/schemas/LumenImageSemanticAnalysisUnavailableProblem'
+                - $ref: '#/components/schemas/MediaImageEmbeddingMissingProblem'
+                - $ref: '#/components/schemas/MediaInvalidRequestProblem'
+                - $ref: '#/components/schemas/RepositoryBusyProblem'
+                - $ref: '#/components/schemas/RepositoryConflictProblem'
+                - $ref: '#/components/schemas/RepositoryScanFailedProblem'
+                - $ref: '#/components/schemas/RepositoryScanIncompleteProblem'
+                - $ref: '#/components/schemas/RepositoryUnavailableProblem'
+                - $ref: '#/components/schemas/ServiceUnavailableProblem'
+                - $ref: '#/components/schemas/StorageActionUnavailableProblem'
+                - $ref: '#/components/schemas/StorageAssessmentStaleProblem'
+                - $ref: '#/components/schemas/StorageBusyProblem'
+                - $ref: '#/components/schemas/StorageConfirmationRequiredProblem'
+                - $ref: '#/components/schemas/StorageHostActionExpiredProblem'
+                - $ref: '#/components/schemas/StorageHostActionFailedProblem'
+                - $ref: '#/components/schemas/StorageIdentityMismatchProblem'
+                - $ref: '#/components/schemas/StorageLayoutObstructedProblem'
+                - $ref: '#/components/schemas/StorageMaterializationRequiredProblem'
+                - $ref: '#/components/schemas/StorageNameCollisionProblem'
+                - $ref: '#/components/schemas/StorageNotAMountedVolumeProblem'
+                - $ref: '#/components/schemas/StorageObservationUnknownProblem'
+                - $ref: '#/components/schemas/StorageOriginalOnlineProblem'
+                - $ref: '#/components/schemas/StorageOwnershipUnavailableProblem'
+                - $ref: '#/components/schemas/StoragePermissionDeniedProblem'
+                - $ref: '#/components/schemas/StorageRecoveryRequiredProblem'
+                - $ref: '#/components/schemas/StorageUnsupportedFilesystemProblem'
+                - $ref: '#/components/schemas/StorageVolumeUnqualifiedProblem'
+                - $ref: '#/components/schemas/UploadProcessingFailedProblem'
         ProgressSummaryDTO:
             additionalProperties: false
             properties:
@@ -6504,6 +7364,29 @@ components:
                 - running_jobs
                 - attention_jobs
             type: object
+        RateLimitedProblemResponse:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retry_after_seconds:
+                    minimum: 1
+                    type: integer
+                status:
+                    const: 429
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/auth/rate-limited
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - retry_after_seconds
+                - status
+                - type
+            type: object
         RebuildAlbumBioClipResponseDTO:
             additionalProperties: false
             properties:
@@ -6741,6 +7624,42 @@ components:
                 - action
                 - blockers
             type: object
+        RepositoryBusyProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 503
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/repository/busy
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        RepositoryBusyProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/repository/busy
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
         RepositoryCandidateDTO:
             additionalProperties: false
             properties:
@@ -6796,6 +7715,41 @@ components:
                 - can_open
                 - capacity_known
             type: object
+        RepositoryCandidateProblemResponse:
+            discriminator:
+                mapping:
+                    https://lumilio.org/problems/repository/conflict: '#/components/schemas/RepositoryConflictProblem'
+                    https://lumilio.org/problems/storage/action-unavailable: '#/components/schemas/StorageActionUnavailableProblem'
+                    https://lumilio.org/problems/storage/assessment-stale: '#/components/schemas/StorageAssessmentStaleProblem'
+                    https://lumilio.org/problems/storage/busy: '#/components/schemas/StorageBusyProblem'
+                    https://lumilio.org/problems/storage/confirmation-required: '#/components/schemas/StorageConfirmationRequiredProblem'
+                    https://lumilio.org/problems/storage/identity-mismatch: '#/components/schemas/StorageIdentityMismatchProblem'
+                    https://lumilio.org/problems/storage/materialization-required: '#/components/schemas/StorageMaterializationRequiredProblem'
+                    https://lumilio.org/problems/storage/name-collision: '#/components/schemas/StorageNameCollisionProblem'
+                    https://lumilio.org/problems/storage/not-a-mounted-volume: '#/components/schemas/StorageNotAMountedVolumeProblem'
+                    https://lumilio.org/problems/storage/observation-unknown: '#/components/schemas/StorageObservationUnknownProblem'
+                    https://lumilio.org/problems/storage/original-online: '#/components/schemas/StorageOriginalOnlineProblem'
+                    https://lumilio.org/problems/storage/ownership-unavailable: '#/components/schemas/StorageOwnershipUnavailableProblem'
+                    https://lumilio.org/problems/storage/permission-denied: '#/components/schemas/StoragePermissionDeniedProblem'
+                    https://lumilio.org/problems/storage/unsupported-filesystem: '#/components/schemas/StorageUnsupportedFilesystemProblem'
+                    https://lumilio.org/problems/storage/volume-unqualified: '#/components/schemas/StorageVolumeUnqualifiedProblem'
+                propertyName: type
+            oneOf:
+                - $ref: '#/components/schemas/RepositoryConflictProblem'
+                - $ref: '#/components/schemas/StorageConfirmationRequiredProblem'
+                - $ref: '#/components/schemas/StorageAssessmentStaleProblem'
+                - $ref: '#/components/schemas/StorageUnsupportedFilesystemProblem'
+                - $ref: '#/components/schemas/StorageNotAMountedVolumeProblem'
+                - $ref: '#/components/schemas/StorageObservationUnknownProblem'
+                - $ref: '#/components/schemas/StoragePermissionDeniedProblem'
+                - $ref: '#/components/schemas/StorageMaterializationRequiredProblem'
+                - $ref: '#/components/schemas/StorageActionUnavailableProblem'
+                - $ref: '#/components/schemas/StorageBusyProblem'
+                - $ref: '#/components/schemas/StorageOwnershipUnavailableProblem'
+                - $ref: '#/components/schemas/StorageIdentityMismatchProblem'
+                - $ref: '#/components/schemas/StorageOriginalOnlineProblem'
+                - $ref: '#/components/schemas/StorageVolumeUnqualifiedProblem'
+                - $ref: '#/components/schemas/StorageNameCollisionProblem'
         RepositoryCloudSourceDTO:
             additionalProperties: false
             properties:
@@ -6852,6 +7806,128 @@ components:
                 - sources
                 - enabled
             type: object
+        RepositoryCommandProblemResponse:
+            discriminator:
+                mapping:
+                    https://lumilio.org/problems/storage/action-unavailable: '#/components/schemas/StorageActionUnavailableProblem'
+                    https://lumilio.org/problems/storage/busy: '#/components/schemas/StorageBusyProblem'
+                    https://lumilio.org/problems/storage/identity-mismatch: '#/components/schemas/StorageIdentityMismatchProblem'
+                    https://lumilio.org/problems/storage/name-collision: '#/components/schemas/StorageNameCollisionProblem'
+                    https://lumilio.org/problems/storage/original-online: '#/components/schemas/StorageOriginalOnlineProblem'
+                    https://lumilio.org/problems/storage/ownership-unavailable: '#/components/schemas/StorageOwnershipUnavailableProblem'
+                    https://lumilio.org/problems/storage/volume-unqualified: '#/components/schemas/StorageVolumeUnqualifiedProblem'
+                propertyName: type
+            oneOf:
+                - $ref: '#/components/schemas/StorageActionUnavailableProblem'
+                - $ref: '#/components/schemas/StorageBusyProblem'
+                - $ref: '#/components/schemas/StorageOwnershipUnavailableProblem'
+                - $ref: '#/components/schemas/StorageIdentityMismatchProblem'
+                - $ref: '#/components/schemas/StorageOriginalOnlineProblem'
+                - $ref: '#/components/schemas/StorageVolumeUnqualifiedProblem'
+                - $ref: '#/components/schemas/StorageNameCollisionProblem'
+        RepositoryConflictProblem:
+            additionalProperties: false
+            properties:
+                actions:
+                    items:
+                        type: string
+                    type: array
+                conflict_type:
+                    type: string
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                repository_id:
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/repository/conflict
+                    format: uri
+                    type: string
+            required:
+                - conflict_type
+                - instance
+                - status
+                - type
+            type: object
+        RepositoryConflictProblemReference:
+            additionalProperties: false
+            properties:
+                actions:
+                    items:
+                        type: string
+                    type: array
+                conflict_type:
+                    type: string
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                repository_id:
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/repository/conflict
+                    format: uri
+                    type: string
+            required:
+                - conflict_type
+                - instance
+                - type
+            type: object
+        RepositoryConflictProblemResponse:
+            additionalProperties: false
+            properties:
+                actions:
+                    items:
+                        type: string
+                    type: array
+                conflict_type:
+                    type: string
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                repository_id:
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/repository/conflict
+                    format: uri
+                    type: string
+            required:
+                - conflict_type
+                - instance
+                - status
+                - type
+            type: object
+        RepositoryCreateProblemResponse:
+            discriminator:
+                mapping:
+                    https://lumilio.org/problems/repository/conflict: '#/components/schemas/RepositoryConflictProblem'
+                    https://lumilio.org/problems/storage/assessment-stale: '#/components/schemas/StorageAssessmentStaleProblem'
+                    https://lumilio.org/problems/storage/confirmation-required: '#/components/schemas/StorageConfirmationRequiredProblem'
+                    https://lumilio.org/problems/storage/materialization-required: '#/components/schemas/StorageMaterializationRequiredProblem'
+                    https://lumilio.org/problems/storage/not-a-mounted-volume: '#/components/schemas/StorageNotAMountedVolumeProblem'
+                    https://lumilio.org/problems/storage/observation-unknown: '#/components/schemas/StorageObservationUnknownProblem'
+                    https://lumilio.org/problems/storage/permission-denied: '#/components/schemas/StoragePermissionDeniedProblem'
+                    https://lumilio.org/problems/storage/unsupported-filesystem: '#/components/schemas/StorageUnsupportedFilesystemProblem'
+                propertyName: type
+            oneOf:
+                - $ref: '#/components/schemas/RepositoryConflictProblem'
+                - $ref: '#/components/schemas/StorageConfirmationRequiredProblem'
+                - $ref: '#/components/schemas/StorageAssessmentStaleProblem'
+                - $ref: '#/components/schemas/StorageUnsupportedFilesystemProblem'
+                - $ref: '#/components/schemas/StorageNotAMountedVolumeProblem'
+                - $ref: '#/components/schemas/StorageObservationUnknownProblem'
+                - $ref: '#/components/schemas/StoragePermissionDeniedProblem'
+                - $ref: '#/components/schemas/StorageMaterializationRequiredProblem'
         RepositoryDTO:
             additionalProperties: false
             properties:
@@ -7191,6 +8267,78 @@ components:
                 - private_state_found
                 - files_preserved
             type: object
+        RepositoryScanFailedProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 500
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/repository/scan-failed
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        RepositoryScanFailedProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/repository/scan-failed
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
+        RepositoryScanIncompleteProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 500
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/repository/scan-incomplete
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        RepositoryScanIncompleteProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/repository/scan-incomplete
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
         RepositoryScanQueuedDTO:
             additionalProperties: false
             properties:
@@ -7366,6 +8514,42 @@ components:
                     type: array
             required:
                 - scans
+            type: object
+        RepositoryUnavailableProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 503
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/repository/unavailable
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        RepositoryUnavailableProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/repository/unavailable
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
             type: object
         ReprocessAssetRequestDTO:
             additionalProperties: false
@@ -7846,6 +9030,42 @@ components:
             required:
                 - security_token
                 - expires_at
+            type: object
+        ServiceUnavailableProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 503
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/service/unavailable
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        ServiceUnavailableProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/service/unavailable
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
             type: object
         SessionProgressDTO:
             additionalProperties: false
@@ -8478,6 +9698,66 @@ components:
                 credential_id:
                     type: string
             type: object
+        StorageActionUnavailableProblem:
+            additionalProperties: false
+            properties:
+                action:
+                    type: string
+                alternatives:
+                    items:
+                        type: string
+                    type: array
+                blockers:
+                    items:
+                        type: string
+                    type: array
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/storage/action-unavailable
+                    format: uri
+                    type: string
+            required:
+                - action
+                - blockers
+                - instance
+                - status
+                - type
+            type: object
+        StorageActionUnavailableProblemReference:
+            additionalProperties: false
+            properties:
+                action:
+                    type: string
+                alternatives:
+                    items:
+                        type: string
+                    type: array
+                blockers:
+                    items:
+                        type: string
+                    type: array
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/storage/action-unavailable
+                    format: uri
+                    type: string
+            required:
+                - action
+                - blockers
+                - instance
+                - type
+            type: object
         StorageAssessmentDTO:
             additionalProperties: false
             properties:
@@ -8577,6 +9857,78 @@ components:
             required:
                 - intent
             type: object
+        StorageAssessmentStaleProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/storage/assessment-stale
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        StorageAssessmentStaleProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/storage/assessment-stale
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
+        StorageBusyProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/storage/busy
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        StorageBusyProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/storage/busy
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
         StorageCapacityGroupDTO:
             additionalProperties: false
             properties:
@@ -8608,6 +9960,58 @@ components:
                 - id
                 - grouping_known
                 - capacity_known
+            type: object
+        StorageConfirmationRequiredProblem:
+            additionalProperties: false
+            properties:
+                assessment_token:
+                    type: string
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                risks:
+                    items:
+                        type: string
+                    type: array
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/storage/confirmation-required
+                    format: uri
+                    type: string
+            required:
+                - assessment_token
+                - instance
+                - risks
+                - status
+                - type
+            type: object
+        StorageConfirmationRequiredProblemReference:
+            additionalProperties: false
+            properties:
+                assessment_token:
+                    type: string
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                risks:
+                    items:
+                        type: string
+                    type: array
+                type:
+                    const: https://lumilio.org/problems/storage/confirmation-required
+                    format: uri
+                    type: string
+            required:
+                - assessment_token
+                - instance
+                - risks
+                - type
             type: object
         StorageDiagnosticDTO:
             additionalProperties: false
@@ -8728,6 +10132,150 @@ components:
                 - generated_at
                 - items
             type: object
+        StorageHostActionExpiredProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/storage/host-action-expired
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        StorageHostActionExpiredProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/storage/host-action-expired
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
+        StorageHostActionFailedProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 500
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/storage/host-action-failed
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        StorageHostActionFailedProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/storage/host-action-failed
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
+        StorageIdentityMismatchProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/storage/identity-mismatch
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        StorageIdentityMismatchProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/storage/identity-mismatch
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
+        StorageLayoutObstructedProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/storage/layout-obstructed
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        StorageLayoutObstructedProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/storage/layout-obstructed
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
         StorageLocationRemovalImpactDTO:
             additionalProperties: false
             properties:
@@ -8830,6 +10378,306 @@ components:
                 - repository_count
                 - actions
                 - unavailable_actions
+            type: object
+        StorageMaterializationRequiredProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/storage/materialization-required
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        StorageMaterializationRequiredProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/storage/materialization-required
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
+        StorageNameCollisionProblem:
+            additionalProperties: false
+            properties:
+                collision_count:
+                    minimum: 1
+                    type: integer
+                collisions:
+                    type: string
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/storage/name-collision
+                    format: uri
+                    type: string
+            required:
+                - collision_count
+                - instance
+                - status
+                - type
+            type: object
+        StorageNameCollisionProblemReference:
+            additionalProperties: false
+            properties:
+                collision_count:
+                    minimum: 1
+                    type: integer
+                collisions:
+                    type: string
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/storage/name-collision
+                    format: uri
+                    type: string
+            required:
+                - collision_count
+                - instance
+                - type
+            type: object
+        StorageNotAMountedVolumeProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/storage/not-a-mounted-volume
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        StorageNotAMountedVolumeProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/storage/not-a-mounted-volume
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
+        StorageObservationUnknownProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/storage/observation-unknown
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        StorageObservationUnknownProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/storage/observation-unknown
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
+        StorageOriginalOnlineProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/storage/original-online
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        StorageOriginalOnlineProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/storage/original-online
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
+        StorageOwnershipUnavailableProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/storage/ownership-unavailable
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        StorageOwnershipUnavailableProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/storage/ownership-unavailable
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
+        StoragePermissionDeniedProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/storage/permission-denied
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        StoragePermissionDeniedProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/storage/permission-denied
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
+        StorageRecoveryRequiredProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/storage/recovery-required
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        StorageRecoveryRequiredProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/storage/recovery-required
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
             type: object
         StorageRepositoryVerificationSummaryDTO:
             additionalProperties: false
@@ -9020,6 +10868,42 @@ components:
             required:
                 - targets
             type: object
+        StorageUnsupportedFilesystemProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/storage/unsupported-filesystem
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        StorageUnsupportedFilesystemProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/storage/unsupported-filesystem
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
         StorageViewResponseDTO:
             additionalProperties: false
             properties:
@@ -9043,6 +10927,42 @@ components:
                 - repositories
                 - capacity_groups
                 - observed_at
+            type: object
+        StorageVolumeUnqualifiedProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/storage/volume-unqualified
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        StorageVolumeUnqualifiedProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/storage/volume-unqualified
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
             type: object
         StudioCanvasBackgroundDTO:
             additionalProperties: false
@@ -10138,6 +12058,42 @@ components:
                 - duplicate
                 - candidate
             type: object
+        UploadProcessingFailedProblem:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                status:
+                    const: 500
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/upload/processing-failed
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - status
+                - type
+            type: object
+        UploadProcessingFailedProblemReference:
+            additionalProperties: false
+            properties:
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                retryable:
+                    type: boolean
+                type:
+                    const: https://lumilio.org/problems/upload/processing-failed
+                    format: uri
+                    type: string
+            required:
+                - instance
+                - type
+            type: object
         UploadProgressResponseDTO:
             additionalProperties: false
             properties:
@@ -10360,1998 +12316,12 @@ components:
                     format: double
                     type: number
             type: object
-        AboutBlankProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    maximum: 599
-                    minimum: 400
-                    type: integer
-                type:
-                    const: about:blank
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        AgentOperationFailedProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 500
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/agent/operation-failed
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        AgentOperationFailedProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/agent/operation-failed
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        AssetMissingProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/asset/missing
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        AssetMissingProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/asset/missing
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        AssetOfflineProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/asset/offline
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        AssetOfflineProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/asset/offline
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        AssetTrashedProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/asset/trashed
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        AssetTrashedProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/asset/trashed
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        AuthAuthenticationRequiredProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 401
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/auth/authentication-required
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        AuthAuthenticationRequiredProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/auth/authentication-required
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        AuthInvalidCredentialsProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 401
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/auth/invalid-credentials
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        AuthInvalidCredentialsProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/auth/invalid-credentials
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        AuthMfaInvalidProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 401
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/auth/mfa-invalid
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        AuthMfaInvalidProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/auth/mfa-invalid
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        AuthPasskeyUnavailableProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 400
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/auth/passkey-unavailable
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        AuthPasskeyUnavailableProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/auth/passkey-unavailable
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        AuthPermissionDeniedProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 403
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/auth/permission-denied
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        AuthPermissionDeniedProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/auth/permission-denied
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        AuthRateLimitedProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retry_after_seconds:
-                    minimum: 1
-                    type: integer
-                status:
-                    const: 429
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/auth/rate-limited
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - retry_after_seconds
-                - status
-                - type
-            type: object
-        AuthRateLimitedProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retry_after_seconds:
-                    minimum: 1
-                    type: integer
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/auth/rate-limited
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - retry_after_seconds
-                - type
-            type: object
-        AuthSessionExpiredProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 401
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/auth/session-expired
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        AuthSessionExpiredProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/auth/session-expired
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        AuthUntrustedOriginProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 403
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/auth/untrusted-origin
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        AuthUntrustedOriginProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/auth/untrusted-origin
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        BackupRestoreFailedProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 500
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/backup/restore-failed
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        BackupRestoreFailedProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/backup/restore-failed
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        BootstrapAppNotInitializedProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/bootstrap/app-not-initialized
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        BootstrapAppNotInitializedProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/bootstrap/app-not-initialized
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        CloudImportFailedProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 500
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/cloud/import-failed
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        CloudImportFailedProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/cloud/import-failed
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        LumenImageSemanticAnalysisUnavailableProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 503
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        LumenImageSemanticAnalysisUnavailableProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        MediaImageEmbeddingMissingProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/media/image-embedding-missing
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        MediaImageEmbeddingMissingProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/media/image-embedding-missing
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        MediaInvalidRequestProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 422
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/media/invalid-request
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        MediaInvalidRequestProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/media/invalid-request
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        RepositoryBusyProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 503
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/repository/busy
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        RepositoryBusyProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/repository/busy
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        RepositoryConflictProblem:
-            additionalProperties: false
-            properties:
-                actions:
-                    items:
-                        type: string
-                    type: array
-                conflict_type:
-                    type: string
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                repository_id:
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/repository/conflict
-                    format: uri
-                    type: string
-            required:
-                - conflict_type
-                - instance
-                - status
-                - type
-            type: object
-        RepositoryConflictProblemReference:
-            additionalProperties: false
-            properties:
-                actions:
-                    items:
-                        type: string
-                    type: array
-                conflict_type:
-                    type: string
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                repository_id:
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/repository/conflict
-                    format: uri
-                    type: string
-            required:
-                - conflict_type
-                - instance
-                - type
-            type: object
-        RepositoryScanFailedProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 500
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/repository/scan-failed
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        RepositoryScanFailedProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/repository/scan-failed
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        RepositoryScanIncompleteProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 500
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/repository/scan-incomplete
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        RepositoryScanIncompleteProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/repository/scan-incomplete
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        RepositoryUnavailableProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 503
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/repository/unavailable
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        RepositoryUnavailableProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/repository/unavailable
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        ServiceUnavailableProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 503
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/service/unavailable
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        ServiceUnavailableProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/service/unavailable
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        StorageActionUnavailableProblem:
-            additionalProperties: false
-            properties:
-                action:
-                    type: string
-                alternatives:
-                    items:
-                        type: string
-                    type: array
-                blockers:
-                    items:
-                        type: string
-                    type: array
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/storage/action-unavailable
-                    format: uri
-                    type: string
-            required:
-                - action
-                - blockers
-                - instance
-                - status
-                - type
-            type: object
-        StorageActionUnavailableProblemReference:
-            additionalProperties: false
-            properties:
-                action:
-                    type: string
-                alternatives:
-                    items:
-                        type: string
-                    type: array
-                blockers:
-                    items:
-                        type: string
-                    type: array
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/storage/action-unavailable
-                    format: uri
-                    type: string
-            required:
-                - action
-                - blockers
-                - instance
-                - type
-            type: object
-        StorageAssessmentStaleProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/storage/assessment-stale
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        StorageAssessmentStaleProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/storage/assessment-stale
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        StorageBusyProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/storage/busy
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        StorageBusyProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/storage/busy
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        StorageConfirmationRequiredProblem:
-            additionalProperties: false
-            properties:
-                assessment_token:
-                    type: string
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                risks:
-                    items:
-                        type: string
-                    type: array
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/storage/confirmation-required
-                    format: uri
-                    type: string
-            required:
-                - assessment_token
-                - instance
-                - risks
-                - status
-                - type
-            type: object
-        StorageConfirmationRequiredProblemReference:
-            additionalProperties: false
-            properties:
-                assessment_token:
-                    type: string
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                risks:
-                    items:
-                        type: string
-                    type: array
-                type:
-                    const: https://lumilio.org/problems/storage/confirmation-required
-                    format: uri
-                    type: string
-            required:
-                - assessment_token
-                - instance
-                - risks
-                - type
-            type: object
-        StorageHostActionExpiredProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/storage/host-action-expired
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        StorageHostActionExpiredProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/storage/host-action-expired
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        StorageHostActionFailedProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 500
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/storage/host-action-failed
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        StorageHostActionFailedProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/storage/host-action-failed
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        StorageIdentityMismatchProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/storage/identity-mismatch
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        StorageIdentityMismatchProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/storage/identity-mismatch
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        StorageLayoutObstructedProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/storage/layout-obstructed
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        StorageLayoutObstructedProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/storage/layout-obstructed
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        StorageMaterializationRequiredProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/storage/materialization-required
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        StorageMaterializationRequiredProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/storage/materialization-required
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        StorageNameCollisionProblem:
-            additionalProperties: false
-            properties:
-                collision_count:
-                    minimum: 1
-                    type: integer
-                collisions:
-                    type: string
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/storage/name-collision
-                    format: uri
-                    type: string
-            required:
-                - collision_count
-                - instance
-                - status
-                - type
-            type: object
-        StorageNameCollisionProblemReference:
-            additionalProperties: false
-            properties:
-                collision_count:
-                    minimum: 1
-                    type: integer
-                collisions:
-                    type: string
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/storage/name-collision
-                    format: uri
-                    type: string
-            required:
-                - collision_count
-                - instance
-                - type
-            type: object
-        StorageNotAMountedVolumeProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/storage/not-a-mounted-volume
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        StorageNotAMountedVolumeProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/storage/not-a-mounted-volume
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        StorageObservationUnknownProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/storage/observation-unknown
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        StorageObservationUnknownProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/storage/observation-unknown
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        StorageOriginalOnlineProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/storage/original-online
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        StorageOriginalOnlineProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/storage/original-online
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        StorageOwnershipUnavailableProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/storage/ownership-unavailable
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        StorageOwnershipUnavailableProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/storage/ownership-unavailable
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        StoragePermissionDeniedProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/storage/permission-denied
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        StoragePermissionDeniedProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/storage/permission-denied
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        StorageRecoveryRequiredProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/storage/recovery-required
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        StorageRecoveryRequiredProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/storage/recovery-required
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        StorageUnsupportedFilesystemProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/storage/unsupported-filesystem
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        StorageUnsupportedFilesystemProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/storage/unsupported-filesystem
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        StorageVolumeUnqualifiedProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/storage/volume-unqualified
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        StorageVolumeUnqualifiedProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/storage/volume-unqualified
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        UploadProcessingFailedProblem:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                status:
-                    const: 500
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/upload/processing-failed
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - status
-                - type
-            type: object
-        UploadProcessingFailedProblemReference:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retryable:
-                    type: boolean
-                type:
-                    const: https://lumilio.org/problems/upload/processing-failed
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - type
-            type: object
-        ProblemResponse:
-            discriminator:
-                mapping:
-                    about:blank: '#/components/schemas/AboutBlankProblem'
-                    https://lumilio.org/problems/agent/operation-failed: '#/components/schemas/AgentOperationFailedProblem'
-                    https://lumilio.org/problems/asset/missing: '#/components/schemas/AssetMissingProblem'
-                    https://lumilio.org/problems/asset/offline: '#/components/schemas/AssetOfflineProblem'
-                    https://lumilio.org/problems/asset/trashed: '#/components/schemas/AssetTrashedProblem'
-                    https://lumilio.org/problems/auth/authentication-required: '#/components/schemas/AuthAuthenticationRequiredProblem'
-                    https://lumilio.org/problems/auth/invalid-credentials: '#/components/schemas/AuthInvalidCredentialsProblem'
-                    https://lumilio.org/problems/auth/mfa-invalid: '#/components/schemas/AuthMfaInvalidProblem'
-                    https://lumilio.org/problems/auth/passkey-unavailable: '#/components/schemas/AuthPasskeyUnavailableProblem'
-                    https://lumilio.org/problems/auth/permission-denied: '#/components/schemas/AuthPermissionDeniedProblem'
-                    https://lumilio.org/problems/auth/rate-limited: '#/components/schemas/AuthRateLimitedProblem'
-                    https://lumilio.org/problems/auth/session-expired: '#/components/schemas/AuthSessionExpiredProblem'
-                    https://lumilio.org/problems/auth/untrusted-origin: '#/components/schemas/AuthUntrustedOriginProblem'
-                    https://lumilio.org/problems/backup/restore-failed: '#/components/schemas/BackupRestoreFailedProblem'
-                    https://lumilio.org/problems/bootstrap/app-not-initialized: '#/components/schemas/BootstrapAppNotInitializedProblem'
-                    https://lumilio.org/problems/cloud/import-failed: '#/components/schemas/CloudImportFailedProblem'
-                    https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable: '#/components/schemas/LumenImageSemanticAnalysisUnavailableProblem'
-                    https://lumilio.org/problems/media/image-embedding-missing: '#/components/schemas/MediaImageEmbeddingMissingProblem'
-                    https://lumilio.org/problems/media/invalid-request: '#/components/schemas/MediaInvalidRequestProblem'
-                    https://lumilio.org/problems/repository/busy: '#/components/schemas/RepositoryBusyProblem'
-                    https://lumilio.org/problems/repository/conflict: '#/components/schemas/RepositoryConflictProblem'
-                    https://lumilio.org/problems/repository/scan-failed: '#/components/schemas/RepositoryScanFailedProblem'
-                    https://lumilio.org/problems/repository/scan-incomplete: '#/components/schemas/RepositoryScanIncompleteProblem'
-                    https://lumilio.org/problems/repository/unavailable: '#/components/schemas/RepositoryUnavailableProblem'
-                    https://lumilio.org/problems/service/unavailable: '#/components/schemas/ServiceUnavailableProblem'
-                    https://lumilio.org/problems/storage/action-unavailable: '#/components/schemas/StorageActionUnavailableProblem'
-                    https://lumilio.org/problems/storage/assessment-stale: '#/components/schemas/StorageAssessmentStaleProblem'
-                    https://lumilio.org/problems/storage/busy: '#/components/schemas/StorageBusyProblem'
-                    https://lumilio.org/problems/storage/confirmation-required: '#/components/schemas/StorageConfirmationRequiredProblem'
-                    https://lumilio.org/problems/storage/host-action-expired: '#/components/schemas/StorageHostActionExpiredProblem'
-                    https://lumilio.org/problems/storage/host-action-failed: '#/components/schemas/StorageHostActionFailedProblem'
-                    https://lumilio.org/problems/storage/identity-mismatch: '#/components/schemas/StorageIdentityMismatchProblem'
-                    https://lumilio.org/problems/storage/layout-obstructed: '#/components/schemas/StorageLayoutObstructedProblem'
-                    https://lumilio.org/problems/storage/materialization-required: '#/components/schemas/StorageMaterializationRequiredProblem'
-                    https://lumilio.org/problems/storage/name-collision: '#/components/schemas/StorageNameCollisionProblem'
-                    https://lumilio.org/problems/storage/not-a-mounted-volume: '#/components/schemas/StorageNotAMountedVolumeProblem'
-                    https://lumilio.org/problems/storage/observation-unknown: '#/components/schemas/StorageObservationUnknownProblem'
-                    https://lumilio.org/problems/storage/original-online: '#/components/schemas/StorageOriginalOnlineProblem'
-                    https://lumilio.org/problems/storage/ownership-unavailable: '#/components/schemas/StorageOwnershipUnavailableProblem'
-                    https://lumilio.org/problems/storage/permission-denied: '#/components/schemas/StoragePermissionDeniedProblem'
-                    https://lumilio.org/problems/storage/recovery-required: '#/components/schemas/StorageRecoveryRequiredProblem'
-                    https://lumilio.org/problems/storage/unsupported-filesystem: '#/components/schemas/StorageUnsupportedFilesystemProblem'
-                    https://lumilio.org/problems/storage/volume-unqualified: '#/components/schemas/StorageVolumeUnqualifiedProblem'
-                    https://lumilio.org/problems/upload/processing-failed: '#/components/schemas/UploadProcessingFailedProblem'
-                propertyName: type
-            oneOf:
-                - $ref: '#/components/schemas/AboutBlankProblem'
-                - $ref: '#/components/schemas/AgentOperationFailedProblem'
-                - $ref: '#/components/schemas/AssetMissingProblem'
-                - $ref: '#/components/schemas/AssetOfflineProblem'
-                - $ref: '#/components/schemas/AssetTrashedProblem'
-                - $ref: '#/components/schemas/AuthAuthenticationRequiredProblem'
-                - $ref: '#/components/schemas/AuthInvalidCredentialsProblem'
-                - $ref: '#/components/schemas/AuthMfaInvalidProblem'
-                - $ref: '#/components/schemas/AuthPasskeyUnavailableProblem'
-                - $ref: '#/components/schemas/AuthPermissionDeniedProblem'
-                - $ref: '#/components/schemas/AuthRateLimitedProblem'
-                - $ref: '#/components/schemas/AuthSessionExpiredProblem'
-                - $ref: '#/components/schemas/AuthUntrustedOriginProblem'
-                - $ref: '#/components/schemas/BackupRestoreFailedProblem'
-                - $ref: '#/components/schemas/BootstrapAppNotInitializedProblem'
-                - $ref: '#/components/schemas/CloudImportFailedProblem'
-                - $ref: '#/components/schemas/LumenImageSemanticAnalysisUnavailableProblem'
-                - $ref: '#/components/schemas/MediaImageEmbeddingMissingProblem'
-                - $ref: '#/components/schemas/MediaInvalidRequestProblem'
-                - $ref: '#/components/schemas/RepositoryBusyProblem'
-                - $ref: '#/components/schemas/RepositoryConflictProblem'
-                - $ref: '#/components/schemas/RepositoryScanFailedProblem'
-                - $ref: '#/components/schemas/RepositoryScanIncompleteProblem'
-                - $ref: '#/components/schemas/RepositoryUnavailableProblem'
-                - $ref: '#/components/schemas/ServiceUnavailableProblem'
-                - $ref: '#/components/schemas/StorageActionUnavailableProblem'
-                - $ref: '#/components/schemas/StorageAssessmentStaleProblem'
-                - $ref: '#/components/schemas/StorageBusyProblem'
-                - $ref: '#/components/schemas/StorageConfirmationRequiredProblem'
-                - $ref: '#/components/schemas/StorageHostActionExpiredProblem'
-                - $ref: '#/components/schemas/StorageHostActionFailedProblem'
-                - $ref: '#/components/schemas/StorageIdentityMismatchProblem'
-                - $ref: '#/components/schemas/StorageLayoutObstructedProblem'
-                - $ref: '#/components/schemas/StorageMaterializationRequiredProblem'
-                - $ref: '#/components/schemas/StorageNameCollisionProblem'
-                - $ref: '#/components/schemas/StorageNotAMountedVolumeProblem'
-                - $ref: '#/components/schemas/StorageObservationUnknownProblem'
-                - $ref: '#/components/schemas/StorageOriginalOnlineProblem'
-                - $ref: '#/components/schemas/StorageOwnershipUnavailableProblem'
-                - $ref: '#/components/schemas/StoragePermissionDeniedProblem'
-                - $ref: '#/components/schemas/StorageRecoveryRequiredProblem'
-                - $ref: '#/components/schemas/StorageUnsupportedFilesystemProblem'
-                - $ref: '#/components/schemas/StorageVolumeUnqualifiedProblem'
-                - $ref: '#/components/schemas/UploadProcessingFailedProblem'
-        ProblemReference:
-            discriminator:
-                mapping:
-                    https://lumilio.org/problems/agent/operation-failed: '#/components/schemas/AgentOperationFailedProblemReference'
-                    https://lumilio.org/problems/asset/missing: '#/components/schemas/AssetMissingProblemReference'
-                    https://lumilio.org/problems/asset/offline: '#/components/schemas/AssetOfflineProblemReference'
-                    https://lumilio.org/problems/asset/trashed: '#/components/schemas/AssetTrashedProblemReference'
-                    https://lumilio.org/problems/auth/authentication-required: '#/components/schemas/AuthAuthenticationRequiredProblemReference'
-                    https://lumilio.org/problems/auth/invalid-credentials: '#/components/schemas/AuthInvalidCredentialsProblemReference'
-                    https://lumilio.org/problems/auth/mfa-invalid: '#/components/schemas/AuthMfaInvalidProblemReference'
-                    https://lumilio.org/problems/auth/passkey-unavailable: '#/components/schemas/AuthPasskeyUnavailableProblemReference'
-                    https://lumilio.org/problems/auth/permission-denied: '#/components/schemas/AuthPermissionDeniedProblemReference'
-                    https://lumilio.org/problems/auth/rate-limited: '#/components/schemas/AuthRateLimitedProblemReference'
-                    https://lumilio.org/problems/auth/session-expired: '#/components/schemas/AuthSessionExpiredProblemReference'
-                    https://lumilio.org/problems/auth/untrusted-origin: '#/components/schemas/AuthUntrustedOriginProblemReference'
-                    https://lumilio.org/problems/backup/restore-failed: '#/components/schemas/BackupRestoreFailedProblemReference'
-                    https://lumilio.org/problems/bootstrap/app-not-initialized: '#/components/schemas/BootstrapAppNotInitializedProblemReference'
-                    https://lumilio.org/problems/cloud/import-failed: '#/components/schemas/CloudImportFailedProblemReference'
-                    https://lumilio.org/problems/lumen/image-semantic-analysis-unavailable: '#/components/schemas/LumenImageSemanticAnalysisUnavailableProblemReference'
-                    https://lumilio.org/problems/media/image-embedding-missing: '#/components/schemas/MediaImageEmbeddingMissingProblemReference'
-                    https://lumilio.org/problems/media/invalid-request: '#/components/schemas/MediaInvalidRequestProblemReference'
-                    https://lumilio.org/problems/repository/busy: '#/components/schemas/RepositoryBusyProblemReference'
-                    https://lumilio.org/problems/repository/conflict: '#/components/schemas/RepositoryConflictProblemReference'
-                    https://lumilio.org/problems/repository/scan-failed: '#/components/schemas/RepositoryScanFailedProblemReference'
-                    https://lumilio.org/problems/repository/scan-incomplete: '#/components/schemas/RepositoryScanIncompleteProblemReference'
-                    https://lumilio.org/problems/repository/unavailable: '#/components/schemas/RepositoryUnavailableProblemReference'
-                    https://lumilio.org/problems/service/unavailable: '#/components/schemas/ServiceUnavailableProblemReference'
-                    https://lumilio.org/problems/storage/action-unavailable: '#/components/schemas/StorageActionUnavailableProblemReference'
-                    https://lumilio.org/problems/storage/assessment-stale: '#/components/schemas/StorageAssessmentStaleProblemReference'
-                    https://lumilio.org/problems/storage/busy: '#/components/schemas/StorageBusyProblemReference'
-                    https://lumilio.org/problems/storage/confirmation-required: '#/components/schemas/StorageConfirmationRequiredProblemReference'
-                    https://lumilio.org/problems/storage/host-action-expired: '#/components/schemas/StorageHostActionExpiredProblemReference'
-                    https://lumilio.org/problems/storage/host-action-failed: '#/components/schemas/StorageHostActionFailedProblemReference'
-                    https://lumilio.org/problems/storage/identity-mismatch: '#/components/schemas/StorageIdentityMismatchProblemReference'
-                    https://lumilio.org/problems/storage/layout-obstructed: '#/components/schemas/StorageLayoutObstructedProblemReference'
-                    https://lumilio.org/problems/storage/materialization-required: '#/components/schemas/StorageMaterializationRequiredProblemReference'
-                    https://lumilio.org/problems/storage/name-collision: '#/components/schemas/StorageNameCollisionProblemReference'
-                    https://lumilio.org/problems/storage/not-a-mounted-volume: '#/components/schemas/StorageNotAMountedVolumeProblemReference'
-                    https://lumilio.org/problems/storage/observation-unknown: '#/components/schemas/StorageObservationUnknownProblemReference'
-                    https://lumilio.org/problems/storage/original-online: '#/components/schemas/StorageOriginalOnlineProblemReference'
-                    https://lumilio.org/problems/storage/ownership-unavailable: '#/components/schemas/StorageOwnershipUnavailableProblemReference'
-                    https://lumilio.org/problems/storage/permission-denied: '#/components/schemas/StoragePermissionDeniedProblemReference'
-                    https://lumilio.org/problems/storage/recovery-required: '#/components/schemas/StorageRecoveryRequiredProblemReference'
-                    https://lumilio.org/problems/storage/unsupported-filesystem: '#/components/schemas/StorageUnsupportedFilesystemProblemReference'
-                    https://lumilio.org/problems/storage/volume-unqualified: '#/components/schemas/StorageVolumeUnqualifiedProblemReference'
-                    https://lumilio.org/problems/upload/processing-failed: '#/components/schemas/UploadProcessingFailedProblemReference'
-                propertyName: type
-            oneOf:
-                - $ref: '#/components/schemas/AgentOperationFailedProblemReference'
-                - $ref: '#/components/schemas/AssetMissingProblemReference'
-                - $ref: '#/components/schemas/AssetOfflineProblemReference'
-                - $ref: '#/components/schemas/AssetTrashedProblemReference'
-                - $ref: '#/components/schemas/AuthAuthenticationRequiredProblemReference'
-                - $ref: '#/components/schemas/AuthInvalidCredentialsProblemReference'
-                - $ref: '#/components/schemas/AuthMfaInvalidProblemReference'
-                - $ref: '#/components/schemas/AuthPasskeyUnavailableProblemReference'
-                - $ref: '#/components/schemas/AuthPermissionDeniedProblemReference'
-                - $ref: '#/components/schemas/AuthRateLimitedProblemReference'
-                - $ref: '#/components/schemas/AuthSessionExpiredProblemReference'
-                - $ref: '#/components/schemas/AuthUntrustedOriginProblemReference'
-                - $ref: '#/components/schemas/BackupRestoreFailedProblemReference'
-                - $ref: '#/components/schemas/BootstrapAppNotInitializedProblemReference'
-                - $ref: '#/components/schemas/CloudImportFailedProblemReference'
-                - $ref: '#/components/schemas/LumenImageSemanticAnalysisUnavailableProblemReference'
-                - $ref: '#/components/schemas/MediaImageEmbeddingMissingProblemReference'
-                - $ref: '#/components/schemas/MediaInvalidRequestProblemReference'
-                - $ref: '#/components/schemas/RepositoryBusyProblemReference'
-                - $ref: '#/components/schemas/RepositoryConflictProblemReference'
-                - $ref: '#/components/schemas/RepositoryScanFailedProblemReference'
-                - $ref: '#/components/schemas/RepositoryScanIncompleteProblemReference'
-                - $ref: '#/components/schemas/RepositoryUnavailableProblemReference'
-                - $ref: '#/components/schemas/ServiceUnavailableProblemReference'
-                - $ref: '#/components/schemas/StorageActionUnavailableProblemReference'
-                - $ref: '#/components/schemas/StorageAssessmentStaleProblemReference'
-                - $ref: '#/components/schemas/StorageBusyProblemReference'
-                - $ref: '#/components/schemas/StorageConfirmationRequiredProblemReference'
-                - $ref: '#/components/schemas/StorageHostActionExpiredProblemReference'
-                - $ref: '#/components/schemas/StorageHostActionFailedProblemReference'
-                - $ref: '#/components/schemas/StorageIdentityMismatchProblemReference'
-                - $ref: '#/components/schemas/StorageLayoutObstructedProblemReference'
-                - $ref: '#/components/schemas/StorageMaterializationRequiredProblemReference'
-                - $ref: '#/components/schemas/StorageNameCollisionProblemReference'
-                - $ref: '#/components/schemas/StorageNotAMountedVolumeProblemReference'
-                - $ref: '#/components/schemas/StorageObservationUnknownProblemReference'
-                - $ref: '#/components/schemas/StorageOriginalOnlineProblemReference'
-                - $ref: '#/components/schemas/StorageOwnershipUnavailableProblemReference'
-                - $ref: '#/components/schemas/StoragePermissionDeniedProblemReference'
-                - $ref: '#/components/schemas/StorageRecoveryRequiredProblemReference'
-                - $ref: '#/components/schemas/StorageUnsupportedFilesystemProblemReference'
-                - $ref: '#/components/schemas/StorageVolumeUnqualifiedProblemReference'
-                - $ref: '#/components/schemas/UploadProcessingFailedProblemReference'
-        RateLimitedProblemResponse:
-            additionalProperties: false
-            properties:
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                retry_after_seconds:
-                    minimum: 1
-                    type: integer
-                status:
-                    const: 429
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/auth/rate-limited
-                    format: uri
-                    type: string
-            required:
-                - instance
-                - retry_after_seconds
-                - status
-                - type
-            type: object
-        RepositoryConflictProblemResponse:
-            additionalProperties: false
-            properties:
-                actions:
-                    items:
-                        type: string
-                    type: array
-                conflict_type:
-                    type: string
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                repository_id:
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/repository/conflict
-                    format: uri
-                    type: string
-            required:
-                - conflict_type
-                - instance
-                - status
-                - type
-            type: object
-        StorageConfirmationRequiredProblemResponse:
-            additionalProperties: false
-            properties:
-                assessment_token:
-                    type: string
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                risks:
-                    items:
-                        type: string
-                    type: array
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/storage/confirmation-required
-                    format: uri
-                    type: string
-            required:
-                - assessment_token
-                - instance
-                - risks
-                - status
-                - type
-            type: object
-        RepositoryCreateProblemResponse:
-            discriminator:
-                mapping:
-                    https://lumilio.org/problems/repository/conflict: '#/components/schemas/RepositoryConflictProblem'
-                    https://lumilio.org/problems/storage/assessment-stale: '#/components/schemas/StorageAssessmentStaleProblem'
-                    https://lumilio.org/problems/storage/confirmation-required: '#/components/schemas/StorageConfirmationRequiredProblem'
-                    https://lumilio.org/problems/storage/materialization-required: '#/components/schemas/StorageMaterializationRequiredProblem'
-                    https://lumilio.org/problems/storage/not-a-mounted-volume: '#/components/schemas/StorageNotAMountedVolumeProblem'
-                    https://lumilio.org/problems/storage/observation-unknown: '#/components/schemas/StorageObservationUnknownProblem'
-                    https://lumilio.org/problems/storage/permission-denied: '#/components/schemas/StoragePermissionDeniedProblem'
-                    https://lumilio.org/problems/storage/unsupported-filesystem: '#/components/schemas/StorageUnsupportedFilesystemProblem'
-                propertyName: type
-            oneOf:
-                - $ref: '#/components/schemas/RepositoryConflictProblem'
-                - $ref: '#/components/schemas/StorageConfirmationRequiredProblem'
-                - $ref: '#/components/schemas/StorageAssessmentStaleProblem'
-                - $ref: '#/components/schemas/StorageUnsupportedFilesystemProblem'
-                - $ref: '#/components/schemas/StorageNotAMountedVolumeProblem'
-                - $ref: '#/components/schemas/StorageObservationUnknownProblem'
-                - $ref: '#/components/schemas/StoragePermissionDeniedProblem'
-                - $ref: '#/components/schemas/StorageMaterializationRequiredProblem'
-        RepositoryCommandProblemResponse:
-            discriminator:
-                mapping:
-                    https://lumilio.org/problems/storage/action-unavailable: '#/components/schemas/StorageActionUnavailableProblem'
-                    https://lumilio.org/problems/storage/busy: '#/components/schemas/StorageBusyProblem'
-                    https://lumilio.org/problems/storage/identity-mismatch: '#/components/schemas/StorageIdentityMismatchProblem'
-                    https://lumilio.org/problems/storage/name-collision: '#/components/schemas/StorageNameCollisionProblem'
-                    https://lumilio.org/problems/storage/original-online: '#/components/schemas/StorageOriginalOnlineProblem'
-                    https://lumilio.org/problems/storage/ownership-unavailable: '#/components/schemas/StorageOwnershipUnavailableProblem'
-                    https://lumilio.org/problems/storage/volume-unqualified: '#/components/schemas/StorageVolumeUnqualifiedProblem'
-                propertyName: type
-            oneOf:
-                - $ref: '#/components/schemas/StorageActionUnavailableProblem'
-                - $ref: '#/components/schemas/StorageBusyProblem'
-                - $ref: '#/components/schemas/StorageOwnershipUnavailableProblem'
-                - $ref: '#/components/schemas/StorageIdentityMismatchProblem'
-                - $ref: '#/components/schemas/StorageOriginalOnlineProblem'
-                - $ref: '#/components/schemas/StorageVolumeUnqualifiedProblem'
-                - $ref: '#/components/schemas/StorageNameCollisionProblem'
-        RepositoryCandidateProblemResponse:
-            discriminator:
-                mapping:
-                    https://lumilio.org/problems/repository/conflict: '#/components/schemas/RepositoryConflictProblem'
-                    https://lumilio.org/problems/storage/action-unavailable: '#/components/schemas/StorageActionUnavailableProblem'
-                    https://lumilio.org/problems/storage/assessment-stale: '#/components/schemas/StorageAssessmentStaleProblem'
-                    https://lumilio.org/problems/storage/busy: '#/components/schemas/StorageBusyProblem'
-                    https://lumilio.org/problems/storage/confirmation-required: '#/components/schemas/StorageConfirmationRequiredProblem'
-                    https://lumilio.org/problems/storage/identity-mismatch: '#/components/schemas/StorageIdentityMismatchProblem'
-                    https://lumilio.org/problems/storage/materialization-required: '#/components/schemas/StorageMaterializationRequiredProblem'
-                    https://lumilio.org/problems/storage/name-collision: '#/components/schemas/StorageNameCollisionProblem'
-                    https://lumilio.org/problems/storage/not-a-mounted-volume: '#/components/schemas/StorageNotAMountedVolumeProblem'
-                    https://lumilio.org/problems/storage/observation-unknown: '#/components/schemas/StorageObservationUnknownProblem'
-                    https://lumilio.org/problems/storage/original-online: '#/components/schemas/StorageOriginalOnlineProblem'
-                    https://lumilio.org/problems/storage/ownership-unavailable: '#/components/schemas/StorageOwnershipUnavailableProblem'
-                    https://lumilio.org/problems/storage/permission-denied: '#/components/schemas/StoragePermissionDeniedProblem'
-                    https://lumilio.org/problems/storage/unsupported-filesystem: '#/components/schemas/StorageUnsupportedFilesystemProblem'
-                    https://lumilio.org/problems/storage/volume-unqualified: '#/components/schemas/StorageVolumeUnqualifiedProblem'
-                propertyName: type
-            oneOf:
-                - $ref: '#/components/schemas/RepositoryConflictProblem'
-                - $ref: '#/components/schemas/StorageConfirmationRequiredProblem'
-                - $ref: '#/components/schemas/StorageAssessmentStaleProblem'
-                - $ref: '#/components/schemas/StorageUnsupportedFilesystemProblem'
-                - $ref: '#/components/schemas/StorageNotAMountedVolumeProblem'
-                - $ref: '#/components/schemas/StorageObservationUnknownProblem'
-                - $ref: '#/components/schemas/StoragePermissionDeniedProblem'
-                - $ref: '#/components/schemas/StorageMaterializationRequiredProblem'
-                - $ref: '#/components/schemas/StorageActionUnavailableProblem'
-                - $ref: '#/components/schemas/StorageBusyProblem'
-                - $ref: '#/components/schemas/StorageOwnershipUnavailableProblem'
-                - $ref: '#/components/schemas/StorageIdentityMismatchProblem'
-                - $ref: '#/components/schemas/StorageOriginalOnlineProblem'
-                - $ref: '#/components/schemas/StorageVolumeUnqualifiedProblem'
-                - $ref: '#/components/schemas/StorageNameCollisionProblem'
     securitySchemes:
         BearerAuth:
             description: Type "Bearer" followed by a space and JWT token.
             in: header
             name: Authorization
             type: apiKey
-externalDocs:
-    description: ""
-    url: ""
 info:
     contact:
         name: API Support
@@ -13769,18 +13739,18 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/ProblemResponse'
                     description: Internal server error
-                "507":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Repository volume has insufficient space
                 "503":
                     content:
                         application/problem+json:
                             schema:
                                 $ref: '#/components/schemas/ProblemResponse'
                     description: 'Repository busy: a storage command holds the Repository; retry after Retry-After'
+                "507":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Repository volume has insufficient space
             summary: Upload a single asset
             tags:
                 - assets
@@ -23775,5 +23745,3 @@ paths:
             summary: Reset user access
             tags:
                 - users
-servers:
-    - url: localhost:6680/api/v1

@@ -16,6 +16,6 @@ if [ -f "${HOME}/.config/vite-plus/env" ]; then
 fi
 
 # Installs Go, Web, and docs dependencies; generates the development TOML
-# manifest under .local/dev/config/server.toml; installs the Swag CLI and the
-# repository commit hook. See CONTRIBUTING.md and taskfile.yml `setup`.
+# manifest under .local/dev/config/server.toml; installs the repository commit
+# hook. See CONTRIBUTING.md and taskfile.yml `setup`.
 task setup

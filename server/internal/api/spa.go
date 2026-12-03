@@ -16,15 +16,15 @@ import (
 // desktop build points webRoot at the bundled web build so http://localhost:6680
 // serves the full app in the system browser.
 //
-// Requests under /api and /swagger never fall back to the SPA, so their normal
-// 404 semantics are preserved.
+// Requests under /api (the operations, the live spec, and the API docs) never
+// fall back to the SPA, so their normal 404 semantics are preserved.
 func RegisterSPA(r *gin.Engine, webRoot string) {
 	webRoot = strings.TrimSpace(webRoot)
 	indexPath := filepath.Join(webRoot, "index.html")
 
 	r.NoRoute(func(c *gin.Context) {
 		p := c.Request.URL.Path
-		if p == "/api" || strings.HasPrefix(p, "/api/") || strings.HasPrefix(p, "/swagger") {
+		if p == "/api" || strings.HasPrefix(p, "/api/") {
 			WriteProblem(c, NotFound(os.ErrNotExist))
 			return
 		}

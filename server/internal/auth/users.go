@@ -64,6 +64,8 @@ type ResetAccessResult struct {
 type UserService interface {
 	GetUserByID(ctx context.Context, userID int) (UserResponse, error)
 	ListUsers(ctx context.Context, limit, offset int) (UserListResult, error)
+	// CountUsers counts every account, active or not.
+	CountUsers(ctx context.Context) (int64, error)
 	UpdateOwnProfile(ctx context.Context, userID int, input UpdateOwnProfileInput) (UserResponse, error)
 	AdminUpdateUser(ctx context.Context, actorUserID, targetUserID int, input AdminUpdateUserInput) (UserResponse, error)
 	ChangePassword(ctx context.Context, userID int, input ChangePasswordInput) error
@@ -92,6 +94,14 @@ func (s *userService) GetUserByID(ctx context.Context, userID int) (UserResponse
 	}
 
 	return ConvertUserToResponse(user), nil
+}
+
+func (s *userService) CountUsers(ctx context.Context) (int64, error) {
+	total, err := s.queries.CountUsers(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("count users: %w", err)
+	}
+	return total, nil
 }
 
 func (s *userService) ListUsers(ctx context.Context, limit, offset int) (UserListResult, error) {

@@ -33,7 +33,6 @@ docs:
 # Developer tooling and generated code are not part of the product map.
 exclude:
   - server/tools/**
-  - server/docs
   - desktop/cmd/**
   - desktop/internal/resources/cmd/**
   - server/internal/catalog/conformance/sqlcfixture/**
@@ -478,6 +477,31 @@ rules:
     why: hand-written SQL only shrinks; new SQL is a sqlc query unless it is chosen at run time, and lives with the tables its package owns
     budgets: { measure: sql, default: 0, except: [server/internal/catalog/**] }
 
+  # Database boundary rule 2: transport maps capability types, and the
+  # composition root only constructs; both may still name a catalog handle
+  # (server/app wires catalogtx readers, writers, and the query set into the
+  # capabilities), but neither runs a statement through one.
+  - id: transport-sql
+    why: transport and the composition root run no SQL; every query belongs to catalog, work, a capability, or ingest, so the transport maps capability types only
+    calls:
+      targets:
+        # Every generated query, and every catalogtx method that runs a
+        # statement or a transaction. Handle accessors (Reader.Statements)
+        # stay allowed: wiring passes a handle on, it does not run it.
+        - (*server/internal/catalog/repo.Queries).*
+        - (*server/internal/catalog/catalogtx.Reader).BeginTx
+        - (*server/internal/catalog/catalogtx.Reader).Snapshot
+        - (*server/internal/catalog/catalogtx.Reader).QueryContext
+        - (*server/internal/catalog/catalogtx.Reader).QueryRowContext
+        - (*server/internal/catalog/catalogtx.Writer).BeginTx
+        - (*server/internal/catalog/catalogtx.Writer).Transact
+        - (*server/internal/catalog/catalogtx.Writer).ExecContext
+        - (*server/internal/catalog/catalogtx.Writer).QueryContext
+        - (*server/internal/catalog/catalogtx.Writer).QueryRowContext
+        - (*server/internal/catalog/catalogtx.Tx).*
+        - (server/internal/catalog/catalogtx.Statements).*
+      forbid: [server/internal/api/**, server/app]
+
   - id: catalog-transactions
     why: one writer; every catalog transaction is named, admitted, and measured by catalogtx
     calls:
@@ -535,7 +559,6 @@ rules:
           - server/internal/ingest/queue
           - server/internal/work/jobs
           - server/internal/work/processing
-          - server/app/sqlite_diagnostics.go
         write: [server/internal/ingest/queue]
 
   # ------------------------------------------------------ asynchronous work
@@ -676,9 +699,8 @@ rules:
     why: one package spells the private tree, so .lumilio/ has one declared layout and every path in it one class
     literals:
       in: [server/**, desktop/**]
-      # server/docs is the generated OpenAPI document; server/tools are
-      # developer tools outside the Server.
-      except: [server/internal/storage/layout, server/docs, server/tools/**]
+      # server/tools are developer tools outside the Server.
+      except: [server/internal/storage/layout, server/tools/**]
       equal: [.lumilio]
       prefix: [.lumilio/, .lumilio-, .lumilio_]
       contains: [/.lumilio/]

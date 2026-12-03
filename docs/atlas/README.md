@@ -158,7 +158,9 @@ files are identical on every host.
 
 Targets name Go objects the way `go doc` would print them with full import
 paths: `pkg.Func`, `(*pkg.T).Method`, `(pkg.Iface).Method`, and types as
-`pkg.T` or `*pkg.T`. A target that does not resolve is a problem, so a rename
+`pkg.T` or `*pkg.T`. A function target `(*pkg.T).*` stands for every method
+in that receiver's method set, such as every query of the generated
+`*repo.Queries`. A target that does not resolve is a problem, so a rename
 cannot silently disable a rule. Scopes (`only`, `forbid`, `in`, `from`, table
 owners) are package directories, `dir/**` globs, or single files.
 

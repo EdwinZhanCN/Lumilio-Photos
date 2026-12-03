@@ -39,8 +39,11 @@ validators alone could not have prevented the splice.
 
 ## Guardrails added
 
-- [`TestServePinnedWebMediaKeepsRangesOnTheRepresentationPlaybackStartedWith`](../../server/internal/api/handler/media_paths_test.go)
+- [`TestWebMediaKeepsRangesOnTheRepresentationPlaybackStartedWith`](../../server/internal/api/assetmedia/assetmedia_test.go)
+  (named `TestServePinnedWebMediaKeepsRangesOnTheRepresentationPlaybackStartedWith`
+  in the deleted `api/handler` package until B11e)
   publishes the MP3 between range requests and requires the pinned original to
   keep serving, including past the MP3's length. It runs under `task server:test`.
-- All four web-media endpoints share `servePinnedWebMedia`, so a new web-media
-  route inherits the pinning instead of re-deriving the fallback.
+- All four web-media endpoints (video and audio, GET and HEAD) share
+  `registerWebMedia` in `api/assetmedia` (`servePinnedWebMedia` before B11e), so a new web-media route inherits the
+  pinning instead of re-deriving the fallback.

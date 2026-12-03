@@ -127,7 +127,7 @@ Run from `web/` (or use the stated root Task target):
 
 `task web:test` includes `web/src/lib/i18n/productTerminology.test.ts`.
 `task terminology:check` scans human-facing Web/Desktop text, docs, READMEs,
-API annotations, and generated API docs for retired product terms, and checks
+API operation docs, and generated API docs for retired product terms, and checks
 that every closed code set the API contract exposes (storage risks, action
 codes, blockers, candidate classes, recovery classes) has literal en/zh copy
 in its Web and Desktop presenters.

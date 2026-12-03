@@ -76,7 +76,7 @@
       "go:queue.assetMacroWorker.work": "ee151db46e97780a",
       "go:queue.continuationExecutor.JobSetStateIfRunningMany": "e4c9974c9dcaf914",
       "go:server/app.pipelineRuntime.analyze": "4d9d8ddb6b0ee596",
-      "go:server/app.run": "faf08c06c3ce37b7",
+      "go:server/app.run": "6f1573706d837ab0",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa"
     },
     "bootstrap": {
@@ -158,7 +158,7 @@
     },
     "system-context": {
       "go:api.NewRouter": "fa385b647864a045",
-      "go:api.RegisterSPA": "acbd734046d4f776",
+      "go:api.RegisterSPA": "059bfe5d245186c2",
       "go:bleveocr.Index": "86f49a74107230c4",
       "go:bleveocr.Writer": "f69667b775cd3fdb",
       "go:catalog.DB": "1222fe1b358cdc5a",
@@ -254,11 +254,11 @@
       "server/internal/lifecycle.collectAssetsTx executes non-constant SQL"
     ],
     "storage-reconciliation": [],
+    "transport-sql": [],
     "tx-purity": []
   },
   "ceilings": {
     "catalog-sql-sites": {
-      "server/app": 3,
       "server/internal/agent/core": 9,
       "server/internal/assets": 1,
       "server/internal/duplicates": 3,
@@ -277,7 +277,7 @@
       "server/internal/storage/trash": 1,
       "server/internal/work/jobs": 1,
       "server/internal/work/pipeline": 15,
-      "server/internal/work/processing": 16
+      "server/internal/work/processing": 18
     },
     "package-size": {
       "server/internal/storage": 14228

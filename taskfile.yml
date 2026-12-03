@@ -71,7 +71,6 @@ tasks:
       - task: dev:config
       - task: web:install
       - task: site:install
-      - task: tools:install
       - task: hooks:install
 
   dev:
@@ -364,11 +363,6 @@ tasks:
     cmds:
       - git config --local core.hooksPath .githooks
 
-  tools:install:
-    desc: Install the core development CLIs used by the default workflow
-    cmds:
-      - task: tools:swag
-
   wasm:setup:
     desc: Install the optional wasm-pack CLI for rebuilding browser WASM packages
     status:
@@ -391,17 +385,9 @@ tasks:
         wasm/blake3-wasm/pkg/blake3_wasm_bg.wasm.d.ts
         web/src/wasm/blake3/
 
-  tools:swag:
-    internal: true
-    status:
-      - command -v swag >/dev/null 2>&1
-    cmds:
-      - go install github.com/swaggo/swag/v2/cmd/swag@v2.0.0-rc5
-
   verify:generated:
     desc: Regenerate checked-in artifacts and fail if any of them drifted
     cmds:
-      - task: tools:install
       - task: dto
       - task: config:examples
       - task: web:docs

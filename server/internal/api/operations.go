@@ -51,8 +51,9 @@ type Operations struct {
 	Agent      agentapi.Deps
 }
 
-// RegisterOperations adds every Huma operation to api. With a zero
-// Operations it only records them, for the spec export.
+// RegisterOperations adds every Huma operation to api and finishes its
+// OpenAPI document (the Problem schemas of every error response). With a
+// zero Operations it only records them, for the spec export.
 func RegisterOperations(api huma.API, operations Operations) {
 	authapi.Register(api, operations.Auth)
 	systemapi.Register(api, operations.System)
@@ -74,4 +75,5 @@ func RegisterOperations(api huma.API, operations Operations) {
 	cloudapi.Register(api, operations.Cloud)
 	eventsapi.Register(api, operations.Events)
 	agentapi.Register(api, operations.Agent)
+	documentProblems(api.OpenAPI())
 }

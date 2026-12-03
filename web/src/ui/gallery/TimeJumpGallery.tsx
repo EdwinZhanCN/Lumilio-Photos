@@ -510,7 +510,7 @@ export function TimeJumpGallery() {
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-label text-fg-subtle">Library</span>
+            <span className="text-label text-fg-subtle">Archive</span>
             <SegmentedControl
               size="sm"
               aria-label="Archive density preset"

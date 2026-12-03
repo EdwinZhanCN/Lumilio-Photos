@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"server/config"
-	"server/docs" // Import docs for swaggo
 	"server/internal/agent/core"
 	"server/internal/agent/pins"
 	"server/internal/agent/ref"
@@ -80,8 +79,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
-	swaggerFiles "github.com/swaggo/files"
-	ginSwagger "github.com/swaggo/gin-swagger"
 	"go.uber.org/zap"
 )
 
@@ -873,14 +870,8 @@ func run(
 		appLogger.Warn("failed to recover interrupted cloud import runs", zap.Error(err))
 	}
 
-	// Initialize Swagger docs
-	docs.SwaggerInfo.Title = "Lumilio-Photos API"
-	docs.SwaggerInfo.Description = "Photo management system API with asset upload, processing, and organization features"
-	docs.SwaggerInfo.Version = "1.0"
-	docs.SwaggerInfo.Host = ""
-	docs.SwaggerInfo.BasePath = "/api/v1"
-
-	// Set up the router: the Huma operations behind their guards
+	// Set up the router: the Huma operations behind their guards, and the
+	// live OpenAPI document and API docs Huma serves beside them.
 	router := api.NewRouter(
 		authGuards,
 		api.RequireLLMAgentEnabled(settingsService),
@@ -971,9 +962,6 @@ func run(
 		},
 	)
 
-	// Add Swagger documentation endpoint
-	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
-
 	// Optionally serve the SPA bundle (desktop sets server.web_root; docker/web
 	// leave it empty and serve the bundle from a separate static server).
 	api.RegisterSPA(router, appConfig.ServerConfig.WebRoot)
@@ -1009,8 +997,8 @@ func run(
 				shutdownTransport(),
 			)
 		}
-		var users int
-		if err := database.Reader.Statements().QueryRowContext(ctx, "SELECT COUNT(*) FROM users").Scan(&users); err != nil {
+		users, err := userService.CountUsers(ctx)
+		if err != nil {
 			return errors.Join(
 				fmt.Errorf("users table unreadable after SQLite restore: %w", err),
 				shutdownTransport(),
@@ -1213,11 +1201,11 @@ func monitorSQLiteWriter(
 		intervalEndedAt := time.Now().UTC()
 		interval, intervalErr := database.TransactionIntervalReport()
 		diagnosticCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
-		catalogPipeline, catalogPipelineErr := readCatalogPipelineObservation(diagnosticCtx, database.Reader, intervalStartedAt, intervalEndedAt)
-		var macroQueue macroQueueObservation
+		catalogPipeline, catalogPipelineErr := processing.ReadCatalogPipeline(diagnosticCtx, database.Reader, intervalStartedAt, intervalEndedAt)
+		var macroQueue processing.MacroQueue
 		var macroQueueErr error
 		if queueDatabase != nil {
-			macroQueue, macroQueueErr = readMacroQueueObservation(diagnosticCtx, queueDatabase.Reader, intervalStartedAt, intervalEndedAt)
+			macroQueue, macroQueueErr = processing.ReadMacroQueue(diagnosticCtx, queueDatabase.Reader, intervalStartedAt, intervalEndedAt)
 		}
 		cancel()
 		current := database.WriterStats()

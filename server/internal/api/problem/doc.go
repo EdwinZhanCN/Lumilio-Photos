@@ -13,9 +13,10 @@
 // was accepted (upload and agent streams, scan, restore, cloud, native storage
 // tasks) persist a transport-neutral [Reference] instead.
 //
-// `task dto` runs tools/openapi (exact discriminator unions and
-// problem media types) and tools/problemcatalog (the published pages under
-// site/docs/public/problems). The package tests reject undocumented types
+// The OpenAPI document gets the exact discriminator unions and problem
+// media types from [server/internal/api.RegisterOperations], which the
+// Server serves and `task dto` exports; `task dto` also runs
+// tools/problemcatalog (the published pages under site/docs/public/problems). The package tests reject undocumented types
 // and catalog drift, and those of server/internal/api reject legacy
 // responders, direct non-success JSON, raw public error text, and
 // unregistered types.

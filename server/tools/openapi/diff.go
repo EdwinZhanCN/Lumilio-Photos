@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"reflect"
+	"regexp"
 	"sort"
 	"strings"
 )
@@ -119,9 +120,10 @@ func isIndex(segment string) bool {
 }
 
 // canonicalForms rewrites the spellings that mean the same contract to one
-// form on both sides: swag writes `uniqueItems: false`, an `explode` that a
-// scalar parameter ignores, and a request body as `oneOf` an untyped object
-// and its schema; the order of a `required` list carries no meaning.
+// form on both sides: swag, which wrote contracts before B11h, wrote
+// `uniqueItems: false`, an `explode` that a scalar parameter ignores, and a
+// request body as `oneOf` an untyped object and its schema; the order of a
+// `required` list carries no meaning.
 func canonicalForms(value any) any {
 	switch typed := value.(type) {
 	case map[string]any:
@@ -275,4 +277,15 @@ func compact(value any) string {
 		return string(data[:117]) + "..."
 	}
 	return string(data)
+}
+
+// packagePrefix is the Go package swag put before a type name ("dto." in
+// "dto.AssetDTO"), as a contract from before B9 still spells it. Schema
+// names are the Go type names alone.
+var packagePrefix = regexp.MustCompile(`^[a-z][a-z0-9_]*\.`)
+
+// bareSchemaName drops the package prefix: "dto.AssetDTO" is "AssetDTO"; a
+// name without one is returned unchanged.
+func bareSchemaName(name string) string {
+	return packagePrefix.ReplaceAllString(name, "")
 }
