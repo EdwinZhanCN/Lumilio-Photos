@@ -1,7 +1,7 @@
 # Server structure: capability packages and Atlas as the only architecture gate
 
 Status: active, created 2026-10-19; B1 done 2026-11-14 (#275), B2 done 2026-11-14 (#276); Phase B resumed after
-the storage plans: B3 done 2026-11-29 (#298), B4 done 2026-11-30 (#300), B5 done 2026-11-30 (#301), B6 done 2026-11-30 (#302), B7 done 2026-11-30 (#303), B8 done 2026-11-30 (#305; `internal/service` deleted); section-B8 full run done 2026-12-01 (#309, on OrbStack); B9 done 2026-12-01 (#310; schema names without package prefix, `tools/openapi`); B10 done 2026-12-03 (#312; `api/httpx`, Huma pilot of 15 operations); next B11a. Owner decisions
+the storage plans: B3 done 2026-11-29 (#298), B4 done 2026-11-30 (#300), B5 done 2026-11-30 (#301), B6 done 2026-11-30 (#302), B7 done 2026-11-30 (#303), B8 done 2026-11-30 (#305; `internal/service` deleted); section-B8 full run done 2026-12-01 (#309, on OrbStack); B9 done 2026-12-01 (#310; schema names without package prefix, `tools/openapi`); B10 done 2026-12-03 (#312; `api/httpx`, Huma pilot of 15 operations); B11a done 2026-12-03 (#314; `api/auth`, 28 operations); next B11b. Owner decisions
 (2026-10-19): the cleanest structure wins over a move-only refactor, so code,
 Go type names, and OpenAPI schema names may change; Atlas replaces
 `server/tools/architecturecheck`; Huma replaces swag, so the HTTP contract is
