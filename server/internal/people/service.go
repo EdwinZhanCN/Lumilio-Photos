@@ -36,18 +36,12 @@ const (
 type Service interface {
 	PlanFaceRecognition(ctx context.Context, assetID uuid.UUID, faces *homenative.Faces) (*FaceRecognitionPlan, error)
 	ApplyFaceResultsTx(ctx context.Context, tx *sql.Tx, assetID uuid.UUID, faces *homenative.Faces, crops *FaceCrops, plan *FaceRecognitionPlan, processingTimeMs int) error
-	GetFaceResults(ctx context.Context, assetID uuid.UUID) (*FaceResultWithItems, error)
-	SearchAssetsByFaceID(ctx context.Context, faceID string, limit, offset int) ([]repo.Asset, error)
-	SearchAssetsByFaceCluster(ctx context.Context, clusterID int32, limit, offset int) ([]repo.Asset, error)
 	DeleteFaceResults(ctx context.Context, assetID uuid.UUID) error
 	GetFaceStats(ctx context.Context) ([]FaceStats, error)
-	GetUnclusteredFaces(ctx context.Context, minConfidence float32, limit int) ([]repo.FaceItem, error)
-	FindSimilarFaces(ctx context.Context, embeddingVector []float32, faceID int32, minSimilarity float32, limit int) ([]SimilarFace, error)
-	UpdateFaceEmbedding(ctx context.Context, faceID int32, embedding []float32, modelID string) (*repo.FaceItem, error)
 	ConvertToJSONMetadata(ctx context.Context, assetID uuid.UUID) (*FaceResultMeta, error)
 	ListPeople(ctx context.Context, repositoryID uuid.NullUUID, ownerID *int32, includeHidden bool, limit, offset int) ([]Person, int64, error)
 	GetPerson(ctx context.Context, clusterID int32, repositoryID uuid.NullUUID, ownerID *int32) (*Person, error)
-	RenamePerson(ctx context.Context, clusterID int32, name string) (*repo.FaceCluster, error)
+	RenamePerson(ctx context.Context, clusterID int32, name string) error
 	RebuildFaceClusters(ctx context.Context, repositoryID uuid.NullUUID, ownerID *int32) (FaceClusterRebuildResult, error)
 	ListPersonFaces(ctx context.Context, clusterID int32, repositoryID uuid.NullUUID, ownerID *int32, limit, offset int) ([]PersonFace, int64, error)
 	GetPersonFaceCrop(ctx context.Context, clusterID, faceID int32, repositoryID uuid.NullUUID, ownerID *int32) (*PersonFaceCrop, error)
@@ -65,18 +59,6 @@ type Service interface {
 // whose members belong to different owners (violates the whole-entity
 // ownership rule), e.g. an admin merging two users' people.
 var ErrCrossOwner = errors.New("people belong to different owners")
-
-// FaceResultWithItems contains face results and detailed face items.
-type FaceResultWithItems struct {
-	Result *repo.FaceResult
-	Items  []repo.FaceItem
-}
-
-// SimilarFace represents a face with similarity score.
-type SimilarFace struct {
-	repo.FaceItem
-	Similarity float32
-}
 
 // Person is the service-level representation of a face cluster exposed as a person.
 type Person struct {
@@ -193,26 +175,34 @@ type FaceCrops struct {
 	Artifacts    []artifact.Identity
 }
 
+// OpenCropRepository opens the repository a face result's crops are
+// published in: the one of the asset's preferred active occurrence.
+type OpenCropRepository func(context.Context) (*storage.RepositoryFS, error)
+
 // PublishFaceCrops cuts every detected face out of the source image and
-// publishes it as an immutable faces artifact of the asset's content. It runs
+// publishes it as an immutable faces artifact of the asset's content in the
+// repository open opens, which it opens only when there is a face. It runs
 // before the catalog transaction: a crop whose result never commits is an
 // unreferenced artifact the artifact cleaner reclaims.
-func PublishFaceCrops(ctx context.Context, files *storage.RepositoryFSFactory, repository repo.Repository, contentID uuid.UUID, faces *homenative.Faces, imageData []byte) (*FaceCrops, error) {
+func PublishFaceCrops(ctx context.Context, repositoryID uuid.UUID, open OpenCropRepository, contentID uuid.UUID, faces *homenative.Faces, imageData []byte) (*FaceCrops, error) {
 	if faces == nil {
 		return nil, fmt.Errorf("face result payload is required")
 	}
-	if files == nil {
+	if open == nil {
 		return nil, fmt.Errorf("face repository filesystem is unavailable")
 	}
-	crops := &FaceCrops{RepositoryID: repository.RepoID, Artifacts: make([]artifact.Identity, 0, len(faces.Faces))}
+	crops := &FaceCrops{RepositoryID: repositoryID, Artifacts: make([]artifact.Identity, 0, len(faces.Faces))}
 	if len(faces.Faces) == 0 {
 		return crops, nil
 	}
-	repositoryFS, err := files.OpenContext(ctx, repository)
+	repositoryFS, err := open(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer repositoryFS.Close()
+	if repositoryFS.RepositoryID() != repositoryID {
+		return nil, fmt.Errorf("face crop repository %s opened as %s", repositoryID, repositoryFS.RepositoryID())
+	}
 	store, err := artifact.NewStore(repositoryFS)
 	if err != nil {
 		return nil, err
@@ -649,24 +639,6 @@ func clampFaceCropBounds(bbox *FaceBoundingBox, imageWidth, imageHeight int) (le
 	return left, top, width, height
 }
 
-// GetFaceResults gets face detection results for specified asset.
-func (s *faceService) GetFaceResults(ctx context.Context, assetID uuid.UUID) (*FaceResultWithItems, error) {
-	result, err := s.queries.GetFaceResultByAsset(ctx, assetID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get face result: %w", err)
-	}
-
-	items, err := s.queries.GetFaceItemsByAsset(ctx, assetID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get face items: %w", err)
-	}
-
-	return &FaceResultWithItems{
-		Result: &result,
-		Items:  items,
-	}, nil
-}
-
 // DeleteFaceResults deletes face results for specified asset and its cluster
 // memberships. The crops are artifacts: the artifact cleaner reclaims them
 // once no face item references them.
@@ -751,89 +723,6 @@ func (s *faceService) ConvertToJSONMetadata(ctx context.Context, assetID uuid.UU
 	}, nil
 }
 
-func (s *faceService) SearchAssetsByFaceID(ctx context.Context, faceID string, limit, offset int) ([]repo.Asset, error) {
-	return s.queries.SearchAssetsByFaceID(ctx, repo.SearchAssetsByFaceIDParams{
-		FaceID: &faceID,
-		Limit:  int64(limit),
-		Offset: int64(offset),
-	})
-}
-
-func (s *faceService) SearchAssetsByFaceCluster(ctx context.Context, clusterID int32, limit, offset int) ([]repo.Asset, error) {
-	return s.queries.SearchAssetsByFaceCluster(ctx, repo.SearchAssetsByFaceClusterParams{
-		ClusterID: clusterID,
-		Limit:     int64(limit),
-		Offset:    int64(offset),
-	})
-}
-
-func (s *faceService) GetUnclusteredFaces(ctx context.Context, minConfidence float32, limit int) ([]repo.FaceItem, error) {
-	return s.queries.GetUnclusteredFaces(ctx, repo.GetUnclusteredFacesParams{
-		Confidence: float64(minConfidence),
-		Limit:      int64(limit),
-	})
-}
-
-func (s *faceService) FindSimilarFaces(ctx context.Context, embeddingVector []float32, faceID int32, minSimilarity float32, limit int) ([]SimilarFace, error) {
-	rows, err := s.queries.GetSimilarFaces(ctx, repo.GetSimilarFacesParams{
-		EmbeddingQuery: dbtypes.NewVector(embeddingVector),
-		ID:             faceID,
-		MinSimilarity:  float64(minSimilarity),
-		Limit:          int64(limit),
-	})
-	if err != nil {
-		return nil, fmt.Errorf("failed to find similar faces: %w", err)
-	}
-
-	result := make([]SimilarFace, 0, len(rows))
-	for _, row := range rows {
-		result = append(result, SimilarFace{
-			FaceItem: repo.FaceItem{
-				ID:             row.ID,
-				AssetID:        row.AssetID,
-				FaceID:         row.FaceID,
-				BoundingBox:    row.BoundingBox,
-				Confidence:     row.Confidence,
-				AgeGroup:       row.AgeGroup,
-				Gender:         row.Gender,
-				Ethnicity:      row.Ethnicity,
-				Expression:     row.Expression,
-				FaceSize:       row.FaceSize,
-				CropFence:      row.CropFence,
-				CropVersion:    row.CropVersion,
-				CropName:       row.CropName,
-				Embedding:      row.Embedding,
-				EmbeddingModel: row.EmbeddingModel,
-				IsPrimary:      row.IsPrimary,
-				QualityScore:   row.QualityScore,
-				BlurScore:      row.BlurScore,
-				PoseAngles:     row.PoseAngles,
-				CreatedAt:      row.CreatedAt,
-			},
-			Similarity: float32(row.Similarity),
-		})
-	}
-
-	return result, nil
-}
-
-func (s *faceService) UpdateFaceEmbedding(ctx context.Context, faceID int32, embedding []float32, modelID string) (*repo.FaceItem, error) {
-	var embeddingVector dbtypes.Vector
-	if len(embedding) > 0 {
-		embeddingVector = dbtypes.NewVector(embedding)
-	}
-
-	item, err := s.queries.UpdateFaceItemEmbedding(ctx, repo.UpdateFaceItemEmbeddingParams{
-		ID:             faceID,
-		Embedding:      embeddingVector,
-		EmbeddingModel: &modelID,
-	})
-	if err != nil {
-		return nil, err
-	}
-	return &item, nil
-}
-
 func (s *faceService) ListPeople(ctx context.Context, repositoryID uuid.NullUUID, ownerID *int32, includeHidden bool, limit, offset int) ([]Person, int64, error) {
 	total, err := s.queries.CountPeopleScoped(ctx, repo.CountPeopleScopedParams{
 		RepositoryID:  repositoryID,
@@ -877,21 +766,19 @@ func (s *faceService) GetPerson(ctx context.Context, clusterID int32, repository
 	return &person, nil
 }
 
-func (s *faceService) RenamePerson(ctx context.Context, clusterID int32, name string) (*repo.FaceCluster, error) {
+func (s *faceService) RenamePerson(ctx context.Context, clusterID int32, name string) error {
 	trimmedName := strings.TrimSpace(name)
 	if trimmedName == "" {
-		return nil, fmt.Errorf("person name cannot be empty")
+		return fmt.Errorf("person name cannot be empty")
 	}
 
-	cluster, err := s.queries.RenameFaceCluster(ctx, repo.RenameFaceClusterParams{
+	if _, err := s.queries.RenameFaceCluster(ctx, repo.RenameFaceClusterParams{
 		ClusterID:   clusterID,
 		ClusterName: &trimmedName,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("rename face cluster: %w", err)
+	}); err != nil {
+		return fmt.Errorf("rename face cluster: %w", err)
 	}
-
-	return &cluster, nil
+	return nil
 }
 
 // authorizePerson applies the whole-entity ownership rule: nil ownerID
