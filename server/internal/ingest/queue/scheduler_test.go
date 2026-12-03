@@ -8,13 +8,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
-	"github.com/riverqueue/river"
 	"server/config"
 	"server/internal/catalog"
 	"server/internal/work/jobs"
 	"server/internal/work/pipeline"
 	"server/internal/work/qos"
+
+	"github.com/google/uuid"
+	"github.com/riverqueue/river"
 )
 
 func TestAssetJobArgsAreTypedAndRejectUnknownStages(t *testing.T) {

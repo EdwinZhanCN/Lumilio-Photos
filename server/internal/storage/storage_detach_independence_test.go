@@ -123,7 +123,7 @@ func TestRemoveRepositoryIgnoresParentStorageLocationFailure(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			failParentStorageLocationForTest(t, manager, rootPath, primary, failure)
+			failParentStorageLocationForTest(t, manager, rootPath, toRepository(primary), failure)
 
 			beforeChecksum, err := sha256FileHex(originalPath)
 			if err != nil {

@@ -12,7 +12,6 @@ import (
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/auth"
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/recovery"
 	"server/internal/storage/scan"
@@ -46,10 +45,10 @@ type RepositoryCounter interface {
 // ScanService queues, reads, and cancels Repository verifications.
 type ScanService interface {
 	RequestScan(ctx context.Context, repositoryID, trigger, requestedBy string) (scan.Receipt, error)
-	GetScan(ctx context.Context, repositoryID, scanID string) (repo.RepositoryScan, error)
-	GetLatestScan(ctx context.Context, repositoryID string) (repo.RepositoryScan, error)
-	ListScans(ctx context.Context, repositoryID string, limit, offset int32) ([]repo.RepositoryScan, error)
-	CancelScan(ctx context.Context, repositoryID, scanID string) (repo.RepositoryScan, error)
+	GetScan(ctx context.Context, repositoryID, scanID string) (scan.Run, error)
+	GetLatestScan(ctx context.Context, repositoryID string) (scan.Run, error)
+	ListScans(ctx context.Context, repositoryID string, limit, offset int32) ([]scan.Run, error)
+	CancelScan(ctx context.Context, repositoryID, scanID string) (scan.Run, error)
 }
 
 // RecoveryService is the private-recovery inventory the administrator's

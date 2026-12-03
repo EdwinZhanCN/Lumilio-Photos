@@ -90,24 +90,24 @@ type RepositoryManager interface {
 	// the repository-private state of a previous registration by class under a
 	// recovery receipt before inserting the catalog row and scheduling an
 	// authoritative initial scan.
-	OpenRepository(ctx context.Context, path string, defaultOwnerID *int32, role storagestate.RepoRole, request LifecycleRequest) (*repo.Repository, error)
+	OpenRepository(ctx context.Context, path string, defaultOwnerID *int32, role storagestate.RepoRole, request LifecycleRequest) (*Repository, error)
 	ListDefaultRepositoryCandidates(ctx context.Context) ([]RepositoryCandidate, error)
-	OpenDefaultRepositoryCandidate(ctx context.Context, directoryName string, defaultOwnerID *int32, request LifecycleRequest) (*repo.Repository, error)
-	ResolveDefaultRepositoryCandidate(ctx context.Context, directoryName, resolution string, defaultOwnerID *int32, request LifecycleRequest) (*repo.Repository, error)
+	OpenDefaultRepositoryCandidate(ctx context.Context, directoryName string, defaultOwnerID *int32, request LifecycleRequest) (*Repository, error)
+	ResolveDefaultRepositoryCandidate(ctx context.Context, directoryName, resolution string, defaultOwnerID *int32, request LifecycleRequest) (*Repository, error)
 
 	// Storage Locations are host-authorized repository containers. The default
 	// location comes from immutable config; external locations come only from a
 	// native Desktop grant, never an arbitrary shared-API path.
-	EnsureDefaultStorageLocation(ctx context.Context, path string, request ...LifecycleRequest) (*repo.StorageLocation, error)
-	AddStorageLocation(ctx context.Context, path, name string, request ...LifecycleRequest) (*repo.StorageLocation, error)
+	EnsureDefaultStorageLocation(ctx context.Context, path string, request ...LifecycleRequest) (*StorageLocation, error)
+	AddStorageLocation(ctx context.Context, path, name string, request ...LifecycleRequest) (*StorageLocation, error)
 	// ReconnectStorageLocation re-points an external Storage Location and its
 	// child Repositories at the tree carrying its identity; it never moves data.
-	ReconnectStorageLocation(ctx context.Context, id, path string, request ...LifecycleRequest) (*repo.StorageLocation, error)
+	ReconnectStorageLocation(ctx context.Context, id, path string, request ...LifecycleRequest) (*StorageLocation, error)
 	// StorageLocationActionPolicyFor derives the kind-aware Location policy
 	// (reconnect, detach) the storage view and the commands share.
-	StorageLocationActionPolicyFor(ctx context.Context, storageLocation repo.StorageLocation) (StorageLocationActionPolicy, error)
-	ListStorageLocations(ctx context.Context) ([]repo.StorageLocation, error)
-	GetStorageLocation(ctx context.Context, id string) (*repo.StorageLocation, error)
+	StorageLocationActionPolicyFor(ctx context.Context, storageLocation StorageLocation) (StorageLocationActionPolicy, error)
+	ListStorageLocations(ctx context.Context) ([]StorageLocation, error)
+	GetStorageLocation(ctx context.Context, id string) (*StorageLocation, error)
 	PreviewStorageLocationRemoval(ctx context.Context, id string) (StorageLocationRemovalImpact, error)
 	DeleteStorageLocation(ctx context.Context, id string, request ...LifecycleRequest) error
 	ReconcileStorageLocations(ctx context.Context) error
@@ -116,11 +116,11 @@ type RepositoryManager interface {
 	// the tree carrying its identity. Assets and Locations are untouched
 	// because repository node paths are relative graph projections; data is
 	// never moved.
-	ReconnectRepository(ctx context.Context, id string, newPath string, request ...LifecycleRequest) (*repo.Repository, error)
+	ReconnectRepository(ctx context.Context, id string, newPath string, request ...LifecycleRequest) (*Repository, error)
 
 	// RegisterRepositoryCopy registers a duplicated repository directory as an
 	// independent repository by minting a fresh UUID into its .lumiliorepo.
-	RegisterRepositoryCopy(ctx context.Context, path string, defaultOwnerID *int32, role storagestate.RepoRole, request ...LifecycleRequest) (*repo.Repository, error)
+	RegisterRepositoryCopy(ctx context.Context, path string, defaultOwnerID *int32, role storagestate.RepoRole, request ...LifecycleRequest) (*Repository, error)
 
 	// ReconcileAll re-checks every repository's recorded path against the
 	// .lumiliorepo actually on disk, updating reachability status and refreshing
@@ -151,14 +151,10 @@ type RepositoryManager interface {
 
 	// GetRepository returns the repository with the given UUID, or an error if
 	// the id is malformed or no such repository exists.
-	GetRepository(id string) (*repo.Repository, error)
-
-	// GetRepositoryByPath returns the repository registered at the given path
-	// (matched after cleaning to an absolute path), or an error if none is.
-	GetRepositoryByPath(path string) (*repo.Repository, error)
+	GetRepository(id string) (*Repository, error)
 
 	// ListRepositories returns all registered repositories.
-	ListRepositories() ([]*repo.Repository, error)
+	ListRepositories() ([]*Repository, error)
 
 	// HostOwnerID returns the initial administrator that represents ownership
 	// of this host. The primary repository pins the identity after bootstrap;
@@ -170,7 +166,7 @@ type RepositoryManager interface {
 	// result carries the journal receipt a retry with the same request ID
 	// receives again.
 	RenameRepository(ctx context.Context, id, name string, request ...LifecycleRequest) (*RepositoryRenameResult, error)
-	BeginRepositoryWork(ctx context.Context, id string, activity storagestate.RepositoryActivity) (*repo.Repository, func() error, error)
+	BeginRepositoryWork(ctx context.Context, id string, activity storagestate.RepositoryActivity) (*Repository, func() error, error)
 	ReadRepositorySidecar(ctx context.Context, repositoryID, assetID string) ([]byte, error)
 	WriteRepositorySidecar(ctx context.Context, repositoryID, assetID string, data []byte) error
 
@@ -180,7 +176,7 @@ type RepositoryManager interface {
 	RemoveRepository(ctx context.Context, id string, request ...LifecycleRequest) (LifecycleReceipt, error)
 	// RepositoryActionPolicyFor is the role-aware action policy for one
 	// registered Repository on current catalog facts.
-	RepositoryActionPolicyFor(ctx context.Context, repository repo.Repository) (RepositoryActionPolicy, error)
+	RepositoryActionPolicyFor(ctx context.Context, repository Repository) (RepositoryActionPolicy, error)
 
 	// GetRepositoryPath returns the absolute on-disk path of a repository.
 	// face/people depend on this via their own narrow interfaces.
@@ -192,10 +188,8 @@ type RepositoryManager interface {
 	UpdateRepositoryDefaults(ctx context.Context, defaults RepoDefaults) (RepoDefaults, error)
 
 	// Provisioning: CreateRepository enforces the primary-first / single-primary
-	// policy and path resolution; EnsurePrimaryRepository is its idempotent
-	// bootstrap helper for the mandatory primary repository.
+	// policy and path resolution.
 	CreateRepository(ctx context.Context, spec CreateRepositorySpec) (*CreateRepositoryResult, error)
-	EnsurePrimaryRepository(ctx context.Context, root string, ownerID *int32) (*repo.Repository, error)
 
 	// AssessCreateTarget reviews a create target read-only and mints the
 	// consent token a later CreateRepository acknowledgement is bound to.
@@ -366,7 +360,7 @@ func (rm *DefaultRepositoryManager) addRepository(ctx context.Context, path stri
 	}
 
 	// Check if repository is already registered
-	_, err = rm.GetRepositoryByPath(cleanPath)
+	_, err = rm.getRepositoryByPath(cleanPath)
 	if err == nil {
 		return nil, fmt.Errorf("repository at %s is already registered", cleanPath)
 	}
@@ -823,7 +817,14 @@ func cleanupRepositoryInitializationTarget(path string, targetCreated bool) erro
 	return errors.Join(cleanupErrors...)
 }
 
-func (rm *DefaultRepositoryManager) GetRepository(id string) (*repo.Repository, error) {
+func (rm *DefaultRepositoryManager) GetRepository(id string) (*Repository, error) {
+	row, err := rm.getRepository(id)
+	return toRepositoryRef(row), err
+}
+
+// getRepository is GetRepository's catalog row, for the lifecycle code
+// that works on rows.
+func (rm *DefaultRepositoryManager) getRepository(id string) (*repo.Repository, error) {
 	repoUUID, err := uuid.Parse(id)
 	if err != nil {
 		return nil, fmt.Errorf("invalid repository ID: %w", err)
@@ -837,7 +838,9 @@ func (rm *DefaultRepositoryManager) GetRepository(id string) (*repo.Repository, 
 	return &dbRepo, nil
 }
 
-func (rm *DefaultRepositoryManager) GetRepositoryByPath(path string) (*repo.Repository, error) {
+// getRepositoryByPath returns the repository registered at the given path
+// (matched after cleaning to an absolute path), or an error if none is.
+func (rm *DefaultRepositoryManager) getRepositoryByPath(path string) (*repo.Repository, error) {
 	cleanPath, err := CanonicalizeRepositoryPath(path)
 	if err != nil {
 		return nil, fmt.Errorf("invalid path: %w", err)
@@ -851,15 +854,15 @@ func (rm *DefaultRepositoryManager) GetRepositoryByPath(path string) (*repo.Repo
 	return &dbRepo, nil
 }
 
-func (rm *DefaultRepositoryManager) ListRepositories() ([]*repo.Repository, error) {
+func (rm *DefaultRepositoryManager) ListRepositories() ([]*Repository, error) {
 	repos, err := rm.queries.ListRepositories(context.Background())
 	if err != nil {
 		return nil, fmt.Errorf("failed to list repositories: %w", err)
 	}
 
-	result := make([]*repo.Repository, len(repos))
+	result := make([]*Repository, len(repos))
 	for i := range repos {
-		result[i] = &repos[i]
+		result[i] = toRepositoryRef(&repos[i])
 	}
 
 	return result, nil
@@ -1222,7 +1225,7 @@ func directoryTreeSize(root string) (int64, error) {
 //
 // Callers must invoke the returned release function after their catalog write
 // or queue-enqueue section.
-func (rm *DefaultRepositoryManager) BeginRepositoryWork(ctx context.Context, id string, activity storagestate.RepositoryActivity) (*repo.Repository, func() error, error) {
+func (rm *DefaultRepositoryManager) BeginRepositoryWork(ctx context.Context, id string, activity storagestate.RepositoryActivity) (*Repository, func() error, error) {
 	repositoryID, err := uuid.Parse(strings.TrimSpace(id))
 	if err != nil {
 		return nil, nil, fmt.Errorf("invalid repository ID: %w", err)
@@ -1249,7 +1252,7 @@ func (rm *DefaultRepositoryManager) BeginRepositoryWork(ctx context.Context, id 
 		})
 		return finishErr
 	}
-	return &started, release, nil
+	return toRepositoryRef(&started), release, nil
 }
 
 func (rm *DefaultRepositoryManager) WriteRepositorySidecar(ctx context.Context, repositoryID, assetID string, data []byte) error {
@@ -1273,7 +1276,7 @@ func (rm *DefaultRepositoryManager) WriteRepositorySidecar(ctx context.Context, 
 			RepoID: id, Activity: storagestate.RepositoryActivityProcessing, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 		})
 	}()
-	repositoryFS, err := rm.files.OpenContext(ctx, repository)
+	repositoryFS, err := rm.files.OpenContext(ctx, toRepository(repository))
 	if err != nil {
 		return err
 	}
@@ -1301,7 +1304,7 @@ func (rm *DefaultRepositoryManager) ReadRepositorySidecar(ctx context.Context, r
 	if err != nil {
 		return nil, err
 	}
-	repositoryFS, err := rm.files.OpenContext(ctx, repository)
+	repositoryFS, err := rm.files.OpenContext(ctx, toRepository(repository))
 	if err != nil {
 		return nil, err
 	}
@@ -1333,7 +1336,7 @@ func studioRecordPath(assetID string) (layout.Path, error) {
 // Storage Location status and marker are not consulted.
 // RepositoryRenameResult is the renamed row and the journal receipt.
 type RepositoryRenameResult struct {
-	Repository repo.Repository
+	Repository Repository
 	Receipt    LifecycleReceipt
 }
 
@@ -1416,7 +1419,7 @@ func (rm *DefaultRepositoryManager) RenameRepository(ctx context.Context, id, na
 			if err != nil {
 				return nil, err
 			}
-			return &RepositoryRenameResult{Repository: result, Receipt: receiptFor(operation, true)}, nil
+			return &RepositoryRenameResult{Repository: toRepository(result), Receipt: receiptFor(operation, true)}, nil
 		case lifecycleStatusRunning:
 			if err := rm.recoverRenameRepositoryOperation(ctx, operation); err != nil {
 				return nil, err
@@ -1429,7 +1432,7 @@ func (rm *DefaultRepositoryManager) RenameRepository(ctx context.Context, id, na
 			if err != nil {
 				return nil, err
 			}
-			return &RepositoryRenameResult{Repository: result, Receipt: receiptFor(recovered, true)}, nil
+			return &RepositoryRenameResult{Repository: toRepository(result), Receipt: receiptFor(recovered, true)}, nil
 		default:
 			return nil, lifecycleReplayError(operation)
 		}
@@ -1478,7 +1481,7 @@ func (rm *DefaultRepositoryManager) RenameRepository(ctx context.Context, id, na
 	if err != nil {
 		return nil, err
 	}
-	return &RepositoryRenameResult{Repository: renamed, Receipt: receiptFor(completed, false)}, nil
+	return &RepositoryRenameResult{Repository: toRepository(renamed), Receipt: receiptFor(completed, false)}, nil
 }
 
 func (rm *DefaultRepositoryManager) repoAudit(repoPath string) logging.RepositoryAuditLogger {

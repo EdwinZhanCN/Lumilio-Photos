@@ -272,7 +272,7 @@ func (r *EnrichmentRunner) runPHash(ctx context.Context, asset repo.Asset) (*Emb
 	if thumbnail.RepositoryID == uuid.Nil {
 		return nil, fmt.Errorf("small thumbnail has no repository")
 	}
-	repository, err := r.Reader.GetRepository(ctx, thumbnail.RepositoryID)
+	repository, err := storage.ReadRepository(ctx, r.Reader, thumbnail.RepositoryID)
 	if err != nil {
 		return nil, fmt.Errorf("get thumbnail repository: %w", err)
 	}
@@ -426,14 +426,11 @@ func (r *EnrichmentRunner) publishFaceCrops(ctx context.Context, args jobs.Enric
 	if err != nil {
 		return nil, fmt.Errorf("resolve face crop repository: %w", err)
 	}
-	repository, err := r.Reader.GetRepository(ctx, occurrence.RepositoryID)
+	repository, err := storage.ReadRepository(ctx, r.Reader, occurrence.RepositoryID)
 	if err != nil {
 		return nil, fmt.Errorf("resolve face crop repository: %w", err)
 	}
-	open := func(ctx context.Context) (*storage.RepositoryFS, error) {
-		return r.Files.OpenContext(ctx, repository)
-	}
-	return people.PublishFaceCrops(ctx, repository.RepoID, open, args.SourceFence, result, imageData)
+	return people.PublishFaceCrops(ctx, r.Files, repository, args.SourceFence, result, imageData)
 }
 
 func (r *EnrichmentRunner) runZeroShot(ctx context.Context, args jobs.EnrichAssetArgs, embedding indexing.PrimaryEmbedding) ([]indexing.AIGeneratedTag, error) {

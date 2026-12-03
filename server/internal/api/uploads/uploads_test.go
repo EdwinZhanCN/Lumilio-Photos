@@ -20,6 +20,7 @@ import (
 	"server/internal/ingest/upload"
 	"server/internal/media/hash"
 	"server/internal/storage"
+	"server/internal/storage/admission"
 	"server/internal/storage/storagestate"
 	"server/internal/storage/testfixture"
 
@@ -161,7 +162,7 @@ func TestUploadAdmissionFollowsTheRepositoryState(t *testing.T) {
 
 	paused := insertRepository(t, database, storagestate.RepositoryReachabilityActive, storagestate.RepositoryActivityPaused, "manual")
 	_, err := queriesOnly(database).ResolveRepository(t.Context(), paused)
-	require.ErrorIs(t, err, storage.ErrRepositoryUploadPaused)
+	require.ErrorIs(t, err, admission.ErrRepositoryUploadPaused)
 	require.Equal(t, http.StatusConflict, precheck(paused).Code)
 
 	scanning := insertRepository(t, database, storagestate.RepositoryReachabilityActive, storagestate.RepositoryActivityScanning, "")
@@ -173,7 +174,7 @@ func TestUploadAdmissionFollowsTheRepositoryState(t *testing.T) {
 	require.ErrorIs(t, err, storage.ErrRepositoryOffline)
 	require.Equal(t, http.StatusConflict, precheck(offline).Code)
 
-	require.True(t, storage.OpenOriginalAdmission(repo.Repository{
+	require.True(t, admission.OpenOriginal(storage.Repository{
 		Reachability: storagestate.RepositoryReachabilityActive,
 		Activity:     storagestate.RepositoryActivityPaused,
 		PauseReason:  "manual",

@@ -296,7 +296,7 @@ func receiptFor(operation repo.LifecycleOperation, replayed bool) LifecycleRecei
 
 // repositoryActionFacts projects a catalog row and its journal into policy
 // facts. It reads the catalog only.
-func (rm *DefaultRepositoryManager) repositoryActionFacts(ctx context.Context, repository repo.Repository) (RepositoryActionFacts, error) {
+func (rm *DefaultRepositoryManager) repositoryActionFacts(ctx context.Context, repository Repository) (RepositoryActionFacts, error) {
 	pending, err := rm.hasRunningLifecycleOperation(ctx, repository.RepoID.String())
 	if err != nil {
 		return RepositoryActionFacts{}, err
@@ -323,7 +323,7 @@ func (rm *DefaultRepositoryManager) hasRunningLifecycleOperation(ctx context.Con
 
 // RepositoryActionPolicyFor derives the policy for a registered Repository
 // from current catalog facts; the storage view publishes it per row.
-func (rm *DefaultRepositoryManager) RepositoryActionPolicyFor(ctx context.Context, repository repo.Repository) (RepositoryActionPolicy, error) {
+func (rm *DefaultRepositoryManager) RepositoryActionPolicyFor(ctx context.Context, repository Repository) (RepositoryActionPolicy, error) {
 	facts, err := rm.repositoryActionFacts(ctx, repository)
 	if err != nil {
 		return RepositoryActionPolicy{}, err
@@ -336,7 +336,7 @@ func (rm *DefaultRepositoryManager) RepositoryActionPolicyFor(ctx context.Contex
 // withheld. Callers pass the row they re-read after acquiring the lifecycle
 // mutex.
 func (rm *DefaultRepositoryManager) admitRepositoryAction(ctx context.Context, repository repo.Repository, action RepositoryAction) error {
-	policy, err := rm.RepositoryActionPolicyFor(ctx, repository)
+	policy, err := rm.RepositoryActionPolicyFor(ctx, toRepository(repository))
 	if err != nil {
 		return err
 	}

@@ -8,8 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
-	"github.com/google/uuid"
 	"server/config"
 	"server/internal/catalog"
 	"server/internal/catalog/catalogtx"
@@ -18,6 +16,9 @@ import (
 	"server/internal/search/bleveocr"
 	"server/internal/search/indexing"
 	"server/internal/work/jobs"
+
+	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
+	"github.com/google/uuid"
 )
 
 // The OCR index revision counts per Asset: every Asset's first OCR save is

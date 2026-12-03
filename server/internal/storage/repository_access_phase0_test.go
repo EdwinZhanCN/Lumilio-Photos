@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"server/internal/catalog/repo"
 	"server/internal/storage/storagestate"
 )
 
@@ -17,7 +16,7 @@ const handleOpenWait = time.Second
 
 // requireOpenAnswers opens a handle on the Repository and fails the test if
 // the open waited out its deadline, whether it was then granted or busy.
-func requireOpenAnswers(t *testing.T, files *RepositoryFSFactory, repository repo.Repository, path string) {
+func requireOpenAnswers(t *testing.T, files *RepositoryFSFactory, repository Repository, path string) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), handleOpenWait)
 	defer cancel()

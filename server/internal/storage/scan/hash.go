@@ -48,7 +48,7 @@ func (s *Scanner) HashTurn(ctx context.Context, repositoryID uuid.UUID, limit in
 		return result, err
 	}
 	result.HasMore = len(rows) == limit
-	repository, err := s.reader.GetRepository(ctx, repositoryID)
+	repository, err := storage.ReadRepository(ctx, s.reader, repositoryID)
 	if err != nil {
 		return result, err
 	}
@@ -129,7 +129,7 @@ func (s *Scanner) HashTurn(ctx context.Context, repositoryID uuid.UUID, limit in
 // and, once its content is proven, reads its sidecar through the same
 // handle, so the handle is closed before the hash commits through the
 // writer.
-func (s *Scanner) inspect(ctx context.Context, repository repo.Repository, repositoryPath layout.Path) (storage.FileObservation, *assetsidecar.Record, error) {
+func (s *Scanner) inspect(ctx context.Context, repository storage.Repository, repositoryPath layout.Path) (storage.FileObservation, *assetsidecar.Record, error) {
 	fsys, err := s.files.OpenContext(ctx, repository)
 	if err != nil {
 		return storage.FileObservation{}, nil, err

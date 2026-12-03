@@ -81,7 +81,7 @@ type actionFixture struct {
 	ctx     context.Context
 	manager *DefaultRepositoryManager
 	root    string
-	primary repo.Repository
+	primary Repository
 	seq     int
 }
 
@@ -95,10 +95,10 @@ func newActionFixture(t *testing.T) *actionFixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &actionFixture{t: t, ctx: ctx, manager: manager, root: root, primary: primary}
+	return &actionFixture{t: t, ctx: ctx, manager: manager, root: root, primary: toRepository(primary)}
 }
 
-func (f *actionFixture) regular(name string) repo.Repository {
+func (f *actionFixture) regular(name string) Repository {
 	f.t.Helper()
 	f.seq++
 	created, err := f.manager.CreateRepository(f.ctx, CreateRepositorySpec{
@@ -125,7 +125,7 @@ func (f *actionFixture) setFacts(id uuid.UUID, reachability storagestate.Reposit
 
 // plantRunningOperation journals a running operation against the Repository,
 // the state a crash leaves behind, and returns a function that ends it.
-func (f *actionFixture) plantRunningOperation(repository repo.Repository) func() {
+func (f *actionFixture) plantRunningOperation(repository Repository) func() {
 	f.t.Helper()
 	id := repository.RepoID.String()
 	operation, _, err := f.manager.beginLifecycleOperation(f.ctx, lifecycleBeginInput{
@@ -141,13 +141,13 @@ func (f *actionFixture) plantRunningOperation(repository repo.Repository) func()
 	}
 }
 
-func (f *actionFixture) row(id uuid.UUID) repo.Repository {
+func (f *actionFixture) row(id uuid.UUID) Repository {
 	f.t.Helper()
 	row, err := f.manager.queries.GetRepository(f.ctx, id)
 	if err != nil {
 		f.t.Fatal(err)
 	}
-	return row
+	return toRepository(row)
 }
 
 // Capability and command agreement over generated role, reachability,
@@ -163,19 +163,19 @@ func TestCommandsAgreeWithTheActionPolicy(t *testing.T) {
 	activities := []storagestate.RepositoryActivity{storagestate.RepositoryActivityIdle, storagestate.RepositoryActivityScanning}
 	type command struct {
 		action RepositoryAction
-		run    func(repo.Repository) error
+		run    func(Repository) error
 	}
 	destination := filepath.Join(t.TempDir(), "nowhere")
 	commands := []command{
-		{ActionRename, func(r repo.Repository) error {
+		{ActionRename, func(r Repository) error {
 			_, err := f.manager.RenameRepository(f.ctx, r.RepoID.String(), "Agreed", LifecycleRequest{RequestID: "agree-rename-" + uuid.NewString(), Actor: "test"})
 			return err
 		}},
-		{ActionDetach, func(r repo.Repository) error {
+		{ActionDetach, func(r Repository) error {
 			_, err := f.manager.RemoveRepository(f.ctx, r.RepoID.String(), LifecycleRequest{RequestID: "agree-detach-" + uuid.NewString(), Actor: "test"})
 			return err
 		}},
-		{ActionReconnect, func(r repo.Repository) error {
+		{ActionReconnect, func(r Repository) error {
 			_, err := f.manager.ReconnectRepository(f.ctx, r.RepoID.String(), destination, LifecycleRequest{RequestID: "agree-reconnect-" + uuid.NewString(), Actor: "test"})
 			return err
 		}},
@@ -187,7 +187,7 @@ func TestCommandsAgreeWithTheActionPolicy(t *testing.T) {
 					for _, cmd := range commands {
 						name := fmt.Sprintf("%s/%s/%s/pending=%t/%s", role, reachability, activity, pending, cmd.action)
 						t.Run(name, func(t *testing.T) {
-							var subject repo.Repository
+							var subject Repository
 							if role == storagestate.RepoRolePrimary {
 								subject = f.primary
 							} else {
@@ -263,7 +263,7 @@ func markerBytes(t *testing.T, path string) []byte {
 
 // moveRepositoryTree copies the marker and layout of a Repository to another
 // Location and removes the original, the external move a reconnect answers.
-func (f *actionFixture) moveRepositoryTree(repository repo.Repository, locationPath string) string {
+func (f *actionFixture) moveRepositoryTree(repository Repository, locationPath string) string {
 	f.t.Helper()
 	newPath := filepath.Join(locationPath, filepath.Base(repository.Path))
 	if err := os.MkdirAll(newPath, 0o755); err != nil {

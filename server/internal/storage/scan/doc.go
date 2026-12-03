@@ -4,7 +4,7 @@
 // repository-relative path, comparison path_key, parent_key, stat tuple,
 // state, and revision; files bind content and Asset IDs. Keys are derived
 // under the name comparison rule stored on the repository row
-// ([SemanticsOf]), the rule measured on the repository's own volume at
+// ([server/internal/storage.RepositoryVolumeRule]), the rule measured on the repository's own volume at
 // registration or reconnect, never the host's default; a reconnect onto a
 // volume with another rule rekeys the index before the repository leaves
 // maintenance (storage package, R11).
@@ -60,4 +60,8 @@
 // [ChangeWatchBackend] makes recursive hints replaceable; the default
 // [LocalChangeWatchBackend] uses the existing syncthing/notify policy. Losing
 // hints never proves absence; retries and full-scan authority remain unchanged.
+//
+// Other packages see a scan as a [Run] (its trigger, status, counters, and
+// UTC times, nil until set) and a recorded stat tuple as a [StatTuple]
+// compared with [SameTuple]; the generated catalog rows stay inside.
 package scan

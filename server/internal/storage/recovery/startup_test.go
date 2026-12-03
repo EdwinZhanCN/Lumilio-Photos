@@ -9,13 +9,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/layout"
 )
 
 // onDisk is where a private path of the repository lives.
-func onDisk(t *testing.T, repository *repo.Repository, p layout.Path) string {
+func onDisk(t *testing.T, repository *storage.Repository, p layout.Path) string {
 	t.Helper()
 	local, err := p.Local()
 	if err != nil {
@@ -24,7 +23,7 @@ func onDisk(t *testing.T, repository *repo.Repository, p layout.Path) string {
 	return filepath.Join(repository.Path, local)
 }
 
-func writePrivate(t *testing.T, repository *repo.Repository, p layout.Path, body string) {
+func writePrivate(t *testing.T, repository *storage.Repository, p layout.Path, body string) {
 	t.Helper()
 	target := onDisk(t, repository, p)
 	if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {

@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"server/internal/api/problem"
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/storagestate"
 
@@ -58,7 +57,7 @@ func TestSetupPrimaryRepositoryCreatesThePrimaryUntilSetupIsComplete(t *testing.
 func TestAdoptPrimaryRepositoryBindsTheReviewAndMapsRefusals(t *testing.T) {
 	hostOwner := int32(1)
 	repositoryID := uuid.New()
-	adopted := &repo.Repository{RepoID: repositoryID, Name: "Old Primary", Path: "/Volumes/Photos/primary", Role: storagestate.RepoRolePrimary, DefaultOwnerID: &hostOwner}
+	adopted := &storage.Repository{RepoID: repositoryID, Name: "Old Primary", Path: "/Volumes/Photos/primary", Role: storagestate.RepoRolePrimary, DefaultOwnerID: &hostOwner}
 	receipt := &storage.RecoveryReceipt{
 		ReceiptID: uuid.NewString(), Event: storage.RecoveryEventAdopt,
 		Trash: storage.RecoverySummary{Files: 2, Bytes: 10}, AssetSidecars: storage.RecoverySummary{Files: 5, Bytes: 900},

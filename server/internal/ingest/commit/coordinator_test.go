@@ -9,10 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
-	_ "github.com/mattn/go-sqlite3"
 	"server/internal/catalog/catalogtx"
 	"server/internal/work/pipeline"
+
+	"github.com/google/uuid"
+	_ "github.com/mattn/go-sqlite3"
 )
 
 func TestCoordinatorSnapshotUsesBoundedHistogramsAndReportsPressure(t *testing.T) {

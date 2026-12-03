@@ -13,7 +13,6 @@ import (
 	"github.com/riverqueue/river/rivertype"
 
 	"server/internal/catalog/catalogtx"
-	"server/internal/catalog/repo"
 	"server/internal/ingest/commit"
 	"server/internal/ingest/queue"
 	"server/internal/storage"
@@ -156,7 +155,7 @@ func newMacroArtifactStore(t *testing.T, repositoryID uuid.UUID) (*artifact.Stor
 	if err := configuration.SaveConfigToFile(root); err != nil {
 		t.Fatal(err)
 	}
-	repository := repo.Repository{
+	repository := storage.Repository{
 		RepoID: repositoryID, Path: root,
 		Reachability: storagestate.RepositoryReachabilityActive,
 		Activity:     storagestate.RepositoryActivityIdle,

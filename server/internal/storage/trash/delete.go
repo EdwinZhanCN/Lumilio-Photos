@@ -127,9 +127,9 @@ func (s *Service) Delete(ctx context.Context, request Request) (DeleteResult, er
 	}
 	defer releaseEntries()
 	repositoryIDs = uniqueIDs(repositoryIDs)
-	byEntry := map[uuid.UUID]repo.RepositoryEntry{}
+	byEntry := map[uuid.UUID]scan.StatTuple{}
 	for _, entry := range entries {
-		byEntry[entry.EntryID] = entry
+		byEntry[entry.EntryID] = scan.StatTuple{Size: entry.Size, MtimeNs: entry.MtimeNs, CtimeNs: entry.CtimeNs, FileID: entry.FileID}
 	}
 	if err := s.withRepositories(ctx, repositoryIDs, func(opened repositories) error {
 		for index, move := range payload.Moves {

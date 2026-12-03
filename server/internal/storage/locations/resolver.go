@@ -15,28 +15,31 @@ import (
 
 var ErrAssetUnavailable = errors.New("asset has no available present file")
 
-type Reader interface {
+// reader is the catalog reads a resolve needs; the catalog's reader-side
+// queries satisfy it.
+type reader interface {
 	ListPresentRepositoryEntriesForAsset(context.Context, uuid.NullUUID) ([]repo.RepositoryEntry, error)
 	GetRepository(context.Context, uuid.UUID) (repo.Repository, error)
 }
 
 type Resolver struct {
-	reader Reader
+	reader reader
 	files  *storage.RepositoryFSFactory
 }
 
-func NewResolver(reader Reader, files *storage.RepositoryFSFactory) *Resolver {
+func NewResolver(reader reader, files *storage.RepositoryFSFactory) *Resolver {
 	return &Resolver{reader: reader, files: files}
 }
 
-// OpenedMedia is one opened original. Entry is the scan index row the file
-// was resolved from; its stat tuple is what the catalog last proved.
+// OpenedMedia is one opened original in the Repository Catalog. entry is the
+// scan index row the file was resolved from; its stat tuple is what the
+// catalog last proved.
 type OpenedMedia struct {
 	File       *os.File
 	Repository *storage.RepositoryFS
-	Catalog    repo.Repository
-	Entry      repo.RepositoryEntry
+	Catalog    storage.Repository
 	Path       layout.Path
+	entry      repo.RepositoryEntry
 }
 
 func (opened *OpenedMedia) Close() error {
@@ -58,7 +61,7 @@ func (opened *OpenedMedia) Close() error {
 // MatchesCatalog reports whether a fresh observation of the opened file still
 // has the stat tuple the scan index recorded for it.
 func (opened *OpenedMedia) MatchesCatalog(observation storage.FileObservation) bool {
-	entry := opened.Entry
+	entry := opened.entry
 	return entry.Size == observation.Size && entry.MtimeNs == observation.ModTimeNS &&
 		equalInt64(entry.CtimeNs, observation.ChangeTimeNS) && equalString(entry.FileID, observation.FileIdentity)
 }
@@ -86,7 +89,7 @@ func (r *Resolver) OpenAsset(ctx context.Context, assetID uuid.UUID) (*OpenedMed
 			unavailable = errors.Join(unavailable, err)
 			continue
 		}
-		repository, err := r.reader.GetRepository(ctx, entry.RepositoryID)
+		repository, err := storage.ReadRepository(ctx, r.reader, entry.RepositoryID)
 		if err != nil {
 			unavailable = errors.Join(unavailable, err)
 			continue
@@ -102,7 +105,7 @@ func (r *Resolver) OpenAsset(ctx context.Context, assetID uuid.UUID) (*OpenedMed
 			unavailable = errors.Join(unavailable, err)
 			continue
 		}
-		return &OpenedMedia{File: file, Repository: repositoryFS, Catalog: repository, Entry: entry, Path: repositoryPath}, nil
+		return &OpenedMedia{File: file, Repository: repositoryFS, Catalog: repository, Path: repositoryPath, entry: entry}, nil
 	}
 	if unavailable != nil {
 		return nil, fmt.Errorf("%w: %w", ErrAssetUnavailable, unavailable)
@@ -121,7 +124,7 @@ func (r *Resolver) OpenPrivate(ctx context.Context, repositoryID uuid.UUID, repo
 	if r == nil || r.reader == nil || r.files == nil {
 		return nil, nil, ErrRepositoryUnresolved
 	}
-	repository, err := r.reader.GetRepository(ctx, repositoryID)
+	repository, err := storage.ReadRepository(ctx, r.reader, repositoryID)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%w: %w", ErrRepositoryUnresolved, err)
 	}

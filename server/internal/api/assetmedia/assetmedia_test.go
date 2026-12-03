@@ -16,7 +16,6 @@ import (
 	"server/internal/api/httpx"
 	"server/internal/assets"
 	"server/internal/auth"
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/artifact"
 	"server/internal/storage/layout"
@@ -60,7 +59,7 @@ func (f *fakeAssets) GetThumbnailByAssetIDAndSize(_ context.Context, id uuid.UUI
 // repositoryFiles opens the media of one repository on disk.
 type repositoryFiles struct {
 	factory    *storage.RepositoryFSFactory
-	repository repo.Repository
+	repository storage.Repository
 	paths      map[uuid.UUID]layout.Path
 }
 
@@ -125,7 +124,7 @@ func newFixture(t *testing.T) fixture {
 	config := repocfg.NewRepositoryConfig("media test")
 	config.ID = repositoryID.String()
 	require.NoError(t, config.SaveConfigToFile(dir))
-	repository := repo.Repository{RepoID: repositoryID, Path: dir, Reachability: storagestate.RepositoryReachabilityActive, Config: *config}
+	repository := storage.Repository{RepoID: repositoryID, Path: dir, Reachability: storagestate.RepositoryReachabilityActive, Config: *config}
 	return fixture{dir: dir, files: &repositoryFiles{factory: storage.NewRepositoryFSFactory(nil, nil), repository: repository, paths: map[uuid.UUID]layout.Path{}}}
 }
 

@@ -12,7 +12,6 @@ import (
 
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/recovery"
 	"server/internal/storage/storagestate"
@@ -151,7 +150,7 @@ func TestRepositoryRecoveryAnswersBusyWithRetryAfter(t *testing.T) {
 // registers Repositories is a 409.
 func TestDetachStorageLocationMapsBusyAndInUse(t *testing.T) {
 	locationID := uuid.New()
-	manager := &managerStub{locations: []repo.StorageLocation{{StorageLocationID: locationID, Kind: storagestate.StorageLocationKindExternal}}}
+	manager := &managerStub{locations: []storage.StorageLocation{{StorageLocationID: locationID, Kind: storagestate.StorageLocationKindExternal}}}
 	api := newTestAPI(t, Deps{Repositories: manager})
 	path := "/api/v1/storage/locations/" + locationID.String() + "/detach"
 

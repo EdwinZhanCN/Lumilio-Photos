@@ -222,7 +222,7 @@ func (sm *SessionManager) EndSession(ctx context.Context, sessionID string) bool
 // barrier refused the merge before it read a chunk, so the session stays as
 // it is for the retry. A session that cannot be assembled moves whole to
 // quarantine and ends.
-func (sm *SessionManager) SettleFailedMerge(ctx context.Context, staging storage.StagingManager, merger *ChunkMerger, repository repo.Repository, sessionID string, session uuid.UUID, cause error) bool {
+func (sm *SessionManager) SettleFailedMerge(ctx context.Context, staging storage.StagingManager, merger *ChunkMerger, repository storage.Repository, sessionID string, session uuid.UUID, cause error) bool {
 	if errors.Is(cause, storage.ErrRepositoryBusy) {
 		sm.UpdateSessionStatus(ctx, sessionID, "uploading")
 		return true
@@ -279,7 +279,7 @@ func (sm *SessionManager) CleanupExpiredSessions(ctx context.Context) int {
 // SweepStaging removes the repository's upload sessions idle for longer
 // than maxAge that nothing will finish: no live session owns them and no
 // pending staging commit still needs their file.
-func (sm *SessionManager) SweepStaging(ctx context.Context, staging storage.StagingManager, repository repo.Repository, maxAge time.Duration) error {
+func (sm *SessionManager) SweepStaging(ctx context.Context, staging storage.StagingManager, repository storage.Repository, maxAge time.Duration) error {
 	if sm.queries == nil {
 		return errors.New("upload session persistence unavailable")
 	}
@@ -368,7 +368,7 @@ func (sm *SessionManager) openRepository(ctx context.Context, repositoryID strin
 	if err != nil {
 		return nil, err
 	}
-	repository, err := sm.queries.GetRepository(ctx, id)
+	repository, err := storage.ReadRepository(ctx, sm.queries, id)
 	if err != nil {
 		return nil, err
 	}

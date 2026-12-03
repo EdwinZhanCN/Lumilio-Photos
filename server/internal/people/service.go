@@ -175,34 +175,27 @@ type FaceCrops struct {
 	Artifacts    []artifact.Identity
 }
 
-// OpenCropRepository opens the repository a face result's crops are
-// published in: the one of the asset's preferred active occurrence.
-type OpenCropRepository func(context.Context) (*storage.RepositoryFS, error)
-
 // PublishFaceCrops cuts every detected face out of the source image and
-// publishes it as an immutable faces artifact of the asset's content in the
-// repository open opens, which it opens only when there is a face. It runs
-// before the catalog transaction: a crop whose result never commits is an
-// unreferenced artifact the artifact cleaner reclaims.
-func PublishFaceCrops(ctx context.Context, repositoryID uuid.UUID, open OpenCropRepository, contentID uuid.UUID, faces *homenative.Faces, imageData []byte) (*FaceCrops, error) {
+// publishes it as an immutable faces artifact of the asset's content in
+// repository, which it opens only when there is a face. It runs before the
+// catalog transaction: a crop whose result never commits is an unreferenced
+// artifact the artifact cleaner reclaims.
+func PublishFaceCrops(ctx context.Context, files *storage.RepositoryFSFactory, repository storage.Repository, contentID uuid.UUID, faces *homenative.Faces, imageData []byte) (*FaceCrops, error) {
 	if faces == nil {
 		return nil, fmt.Errorf("face result payload is required")
 	}
-	if open == nil {
+	if files == nil {
 		return nil, fmt.Errorf("face repository filesystem is unavailable")
 	}
-	crops := &FaceCrops{RepositoryID: repositoryID, Artifacts: make([]artifact.Identity, 0, len(faces.Faces))}
+	crops := &FaceCrops{RepositoryID: repository.RepoID, Artifacts: make([]artifact.Identity, 0, len(faces.Faces))}
 	if len(faces.Faces) == 0 {
 		return crops, nil
 	}
-	repositoryFS, err := open(ctx)
+	repositoryFS, err := files.OpenContext(ctx, repository)
 	if err != nil {
 		return nil, err
 	}
 	defer repositoryFS.Close()
-	if repositoryFS.RepositoryID() != repositoryID {
-		return nil, fmt.Errorf("face crop repository %s opened as %s", repositoryID, repositoryFS.RepositoryID())
-	}
 	store, err := artifact.NewStore(repositoryFS)
 	if err != nil {
 		return nil, err

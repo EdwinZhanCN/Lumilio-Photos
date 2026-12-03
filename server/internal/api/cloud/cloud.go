@@ -14,6 +14,7 @@ import (
 	"server/internal/catalog/repo"
 	"server/internal/ingest/cloud"
 	"server/internal/storage"
+	"server/internal/storage/admission"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
@@ -548,10 +549,10 @@ func admissionFailure(ctx context.Context, err error) error {
 	switch {
 	case errors.Is(err, storage.ErrRepositoryOffline),
 		errors.Is(err, storage.ErrRepositoryBusy),
-		errors.Is(err, storage.ErrRepositoryIdentityError),
-		errors.Is(err, storage.ErrRepositoryRecoveryRequired),
-		errors.Is(err, storage.ErrRepositoryUploadPaused),
-		errors.Is(err, storage.ErrRepositoryUploadLowSpace),
+		errors.Is(err, admission.ErrRepositoryIdentityError),
+		errors.Is(err, admission.ErrRepositoryRecoveryRequired),
+		errors.Is(err, admission.ErrRepositoryUploadPaused),
+		errors.Is(err, admission.ErrRepositoryUploadLowSpace),
 		errors.Is(err, storage.ErrRepositoryReadOnly):
 		return httpx.Fail(ctx, problem.About(http.StatusConflict, err))
 	default:

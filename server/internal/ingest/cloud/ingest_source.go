@@ -7,7 +7,6 @@ import (
 	"io"
 
 	"server/internal/catalog/catalogtx"
-	"server/internal/catalog/repo"
 	"server/internal/ingest/sourcing"
 	"server/internal/storage"
 )
@@ -53,10 +52,10 @@ func (w *capacitySamplingWriter) Write(data []byte) (int, error) {
 // ImportStaging is the narrow private-workspace capability cloud downloads
 // need before handing a candidate to the materializer.
 type ImportStaging interface {
-	CreateStagingFile(ctx context.Context, repository repo.Repository, filename string) (*storage.StagingFile, *storage.RepositoryFile, error)
+	CreateStagingFile(ctx context.Context, repository storage.Repository, filename string) (*storage.StagingFile, *storage.RepositoryFile, error)
 	sourcing.StagingOpener
-	RemoveStagingFile(ctx context.Context, repository repo.Repository, stagingFile *storage.StagingFile) error
-	MoveStagingToFailed(ctx context.Context, repository repo.Repository, stagingFile *storage.StagingFile) error
+	RemoveStagingFile(ctx context.Context, repository storage.Repository, stagingFile *storage.StagingFile) error
+	MoveStagingToFailed(ctx context.Context, repository storage.Repository, stagingFile *storage.StagingFile) error
 }
 
 type RepositoryCapacityGuard interface {
@@ -67,7 +66,7 @@ type RepositoryCapacityGuard interface {
 type CloudImportSourceConfig struct {
 	Provider      CloudProvider
 	State         SyncStateStore
-	Repository    repo.Repository
+	Repository    storage.Repository
 	Staging       ImportStaging
 	OwnerID       *int32 // optional; when nil the materializer falls back to repository default
 	OnProgress    func(delta ImportProgressDelta)
@@ -82,7 +81,7 @@ type CloudImportSourceConfig struct {
 type CloudImportSource struct {
 	provider      CloudProvider
 	state         SyncStateStore
-	repository    repo.Repository
+	repository    storage.Repository
 	staging       ImportStaging
 	ownerID       *int32
 	onProgress    func(delta ImportProgressDelta)

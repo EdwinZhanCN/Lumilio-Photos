@@ -1,36 +1,36 @@
-package storage
+package admission
 
 import (
 	"reflect"
 	"testing"
 
-	"server/internal/catalog/repo"
+	"server/internal/storage"
 	"server/internal/storage/storagestate"
 )
 
 func TestOpenOriginalAdmissionIgnoresPauseAndWritePolicy(t *testing.T) {
-	paused := repo.Repository{
+	paused := storage.Repository{
 		Reachability: storagestate.RepositoryReachabilityActive,
 		Activity:     storagestate.RepositoryActivityPaused,
 		PauseReason:  "manual",
 	}
-	got := OpenOriginalAdmission(paused)
+	got := OpenOriginal(paused)
 	if !got.Allowed || len(got.Reasons) != 0 {
 		t.Fatalf("open original while paused = %+v, want allowed", got)
 	}
 
 	lowSpace := paused
 	lowSpace.PauseReason = "low_space"
-	got = OpenOriginalAdmission(lowSpace)
+	got = OpenOriginal(lowSpace)
 	if !got.Allowed || len(got.Reasons) != 0 {
 		t.Fatalf("open original while low_space = %+v, want allowed", got)
 	}
 
-	scanning := repo.Repository{
+	scanning := storage.Repository{
 		Reachability: storagestate.RepositoryReachabilityActive,
 		Activity:     storagestate.RepositoryActivityScanning,
 	}
-	got = OpenOriginalAdmission(scanning)
+	got = OpenOriginal(scanning)
 	if !got.Allowed {
 		t.Fatalf("open original while scanning = %+v, want allowed", got)
 	}
@@ -42,13 +42,13 @@ func TestOpenOriginalAdmissionUsesOwnReachability(t *testing.T) {
 		want         []string
 	}{
 		{storagestate.RepositoryReachabilityActive, nil},
-		{storagestate.RepositoryReachabilityOffline, []string{AdmissionOffline}},
-		{storagestate.RepositoryReachabilityIdentityError, []string{AdmissionIdentityError}},
-		{storagestate.RepositoryReachabilityRecoveryRequired, []string{AdmissionRecoveryRequired}},
-		{storagestate.RepositoryReachabilityMaintenance, []string{AdmissionBusy}},
+		{storagestate.RepositoryReachabilityOffline, []string{Offline}},
+		{storagestate.RepositoryReachabilityIdentityError, []string{IdentityError}},
+		{storagestate.RepositoryReachabilityRecoveryRequired, []string{RecoveryRequired}},
+		{storagestate.RepositoryReachabilityMaintenance, []string{Busy}},
 	}
 	for _, test := range cases {
-		got := OpenOriginalAdmission(repo.Repository{Reachability: test.reachability})
+		got := OpenOriginal(storage.Repository{Reachability: test.reachability})
 		if test.want == nil {
 			if !got.Allowed || len(got.Reasons) != 0 {
 				t.Fatalf("reachability %s = %+v, want allowed", test.reachability, got)
@@ -62,57 +62,57 @@ func TestOpenOriginalAdmissionUsesOwnReachability(t *testing.T) {
 }
 
 func TestUploadAdmissionKeepsPauseAndSpaceDistinctFromVerification(t *testing.T) {
-	scanning := repo.Repository{
+	scanning := storage.Repository{
 		Reachability: storagestate.RepositoryReachabilityActive,
 		Activity:     storagestate.RepositoryActivityScanning,
 	}
-	got := UploadAdmission(scanning, WriteFacts{})
+	got := Upload(scanning, WriteFacts{})
 	if !got.Allowed {
 		t.Fatalf("upload during verification = %+v, want allowed", got)
 	}
 
-	manual := repo.Repository{
+	manual := storage.Repository{
 		Reachability: storagestate.RepositoryReachabilityActive,
 		Activity:     storagestate.RepositoryActivityPaused,
 		PauseReason:  "manual",
 	}
-	got = UploadAdmission(manual, WriteFacts{})
-	if got.Allowed || !reflect.DeepEqual(got.Reasons, []string{AdmissionPaused}) {
+	got = Upload(manual, WriteFacts{})
+	if got.Allowed || !reflect.DeepEqual(got.Reasons, []string{Paused}) {
 		t.Fatalf("manual pause upload = %+v", got)
 	}
 
 	lowSpace := manual
 	lowSpace.PauseReason = "low_space"
-	got = UploadAdmission(lowSpace, WriteFacts{})
-	if got.Allowed || !reflect.DeepEqual(got.Reasons, []string{AdmissionLowSpace}) {
+	got = Upload(lowSpace, WriteFacts{})
+	if got.Allowed || !reflect.DeepEqual(got.Reasons, []string{LowSpace}) {
 		t.Fatalf("low_space pause upload = %+v", got)
 	}
 
-	offline := repo.Repository{Reachability: storagestate.RepositoryReachabilityOffline}
-	got = UploadAdmission(offline, WriteFacts{Known: true, Writable: false, SpaceKnown: true, LowSpace: true})
-	if got.Allowed || !reflect.DeepEqual(got.Reasons, []string{AdmissionOffline, AdmissionReadOnly, AdmissionLowSpace}) {
+	offline := storage.Repository{Reachability: storagestate.RepositoryReachabilityOffline}
+	got = Upload(offline, WriteFacts{Known: true, Writable: false, SpaceKnown: true, LowSpace: true})
+	if got.Allowed || !reflect.DeepEqual(got.Reasons, []string{Offline, ReadOnly, LowSpace}) {
 		t.Fatalf("offline unwritable low-space upload = %+v", got)
 	}
 }
 
 func TestUploadAdmissionUnknownWriteFactsDoNotInventReadOnly(t *testing.T) {
-	active := repo.Repository{
+	active := storage.Repository{
 		Reachability: storagestate.RepositoryReachabilityActive,
 		Activity:     storagestate.RepositoryActivityIdle,
 	}
-	got := UploadAdmission(active, WriteFacts{})
+	got := Upload(active, WriteFacts{})
 	if !got.Allowed || len(got.Reasons) != 0 {
 		t.Fatalf("catalog-only upload admission = %+v, want unrestricted", got)
 	}
 }
 
 func TestWriteFactsFromCapacityDistinguishesReadOnlyFromLowSpace(t *testing.T) {
-	empty := WriteFactsFromCapacity(CapacityDecision{})
+	empty := WriteFactsFromCapacity(storage.CapacityDecision{})
 	if empty != (WriteFacts{}) {
 		t.Fatalf("zero capacity decision = %+v, want empty write facts", empty)
 	}
 
-	readOnly := WriteFactsFromCapacity(CapacityDecision{
+	readOnly := WriteFactsFromCapacity(storage.CapacityDecision{
 		Allowed: false, CapacityKnown: true, Writable: false,
 		RepositoryID: "repo", RepositoryPath: "/tmp/repo",
 	})
@@ -120,7 +120,7 @@ func TestWriteFactsFromCapacityDistinguishesReadOnlyFromLowSpace(t *testing.T) {
 		t.Fatalf("read-only facts = %+v", readOnly)
 	}
 
-	lowSpace := WriteFactsFromCapacity(CapacityDecision{
+	lowSpace := WriteFactsFromCapacity(storage.CapacityDecision{
 		Allowed: false, CapacityKnown: true, Writable: true,
 		RepositoryID: "repo", RepositoryPath: "/tmp/repo",
 	})
@@ -128,7 +128,7 @@ func TestWriteFactsFromCapacityDistinguishesReadOnlyFromLowSpace(t *testing.T) {
 		t.Fatalf("low-space facts = %+v", lowSpace)
 	}
 
-	unknown := WriteFactsFromCapacity(CapacityDecision{
+	unknown := WriteFactsFromCapacity(storage.CapacityDecision{
 		Allowed: true, CapacityKnown: false, Writable: true,
 		RepositoryID: "repo", RepositoryPath: "/tmp/repo",
 	})

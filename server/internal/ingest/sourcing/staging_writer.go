@@ -5,13 +5,12 @@ import (
 	"errors"
 	"io"
 
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 )
 
 // StagingOpener reopens a staging file that was created earlier.
 type StagingOpener interface {
-	OpenStagingFile(ctx context.Context, repository repo.Repository, stagingFile *storage.StagingFile) (*storage.RepositoryFile, error)
+	OpenStagingFile(ctx context.Context, repository storage.Repository, stagingFile *storage.StagingFile) (*storage.RepositoryFile, error)
 }
 
 // StagingSegment is how much a [StagingWriter] buffers between writes.
@@ -28,7 +27,7 @@ const StagingSegment = 4 << 20
 type StagingWriter struct {
 	ctx        context.Context
 	staging    StagingOpener
-	repository repo.Repository
+	repository storage.Repository
 	file       *storage.StagingFile
 	buffer     []byte
 	written    int64
@@ -36,7 +35,7 @@ type StagingWriter struct {
 
 // NewStagingWriter appends to a staging file the caller created and closed.
 // buffer is the segment the writer fills; nil allocates [StagingSegment].
-func NewStagingWriter(ctx context.Context, staging StagingOpener, repository repo.Repository, file *storage.StagingFile, buffer []byte) *StagingWriter {
+func NewStagingWriter(ctx context.Context, staging StagingOpener, repository storage.Repository, file *storage.StagingFile, buffer []byte) *StagingWriter {
 	if cap(buffer) == 0 {
 		buffer = make([]byte, StagingSegment)
 	}

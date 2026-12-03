@@ -117,10 +117,7 @@ func TestRepositoryAccessStressNothingWaitsPastItsDeadline(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		open := func(ctx context.Context) (*storage.RepositoryFS, error) {
-			return s.files.OpenContext(ctx, repository)
-		}
-		crops, err := people.PublishFaceCrops(ctx, repository.RepoID, open, contentID, faces, source.Bytes())
+		crops, err := people.PublishFaceCrops(ctx, s.files, repository, contentID, faces, source.Bytes())
 		if err != nil {
 			return err
 		}
@@ -249,8 +246,8 @@ func newAccessStress(t *testing.T) *accessStress {
 	}
 }
 
-func (s *accessStress) repository(ctx context.Context) (repo.Repository, error) {
-	return s.db.ReaderQueries.GetRepository(ctx, s.id)
+func (s *accessStress) repository(ctx context.Context) (storage.Repository, error) {
+	return storage.ReadRepository(ctx, s.db.ReaderQueries, s.id)
 }
 
 func (s *accessStress) scanOnce(ctx context.Context) {

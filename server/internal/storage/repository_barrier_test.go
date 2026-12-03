@@ -17,7 +17,7 @@ import (
 
 // barrierTestRepository creates a regular Repository in the Default Storage
 // Location for a barrier test.
-func barrierTestRepository(t *testing.T, manager *DefaultRepositoryManager, directory string) repo.Repository {
+func barrierTestRepository(t *testing.T, manager *DefaultRepositoryManager, directory string) Repository {
 	t.Helper()
 	ctx := context.Background()
 	initializeDefaultStorageForTest(t, manager, filepath.Join(t.TempDir(), "default"))
@@ -257,7 +257,7 @@ func TestRecoveryReleasesTheMaintenanceOfAnInterruptedRemoval(t *testing.T) {
 	if row.Reachability == storagestate.RepositoryReachabilityMaintenance {
 		t.Fatalf("recovery left the interrupted removal's maintenance on the row: %s/%s", row.Reachability, row.Activity)
 	}
-	opened, err := manager.files.OpenContext(ctx, row)
+	opened, err := manager.files.OpenContext(ctx, toRepository(row))
 	if err != nil {
 		t.Fatalf("handle open after recovery: %v", err)
 	}

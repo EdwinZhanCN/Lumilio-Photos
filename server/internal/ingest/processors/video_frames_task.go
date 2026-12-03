@@ -10,6 +10,7 @@ import (
 	"server/internal/foundation/settings"
 	"server/internal/media/assetmeta"
 	"server/internal/media/imagesource"
+	"server/internal/storage"
 	"server/internal/storage/artifact"
 	"server/internal/work/pipeline"
 
@@ -103,7 +104,7 @@ func (ap *AssetProcessor) ProcessVideoFramesTask(ctx context.Context, args Video
 // readSemanticFrames decodes the frames to embed from the transcoded
 // web.mp4. The Repository handle is closed when the frames are in memory,
 // before the first frame waits for inference.
-func (ap *AssetProcessor) readSemanticFrames(ctx context.Context, repository repo.Repository, asset *repo.Asset, mlConfig settings.ML) ([]semanticFrame, error) {
+func (ap *AssetProcessor) readSemanticFrames(ctx context.Context, repository storage.Repository, asset *repo.Asset, mlConfig settings.ML) ([]semanticFrame, error) {
 	repositoryFS, err := ap.files.OpenContext(ctx, repository)
 	if err != nil {
 		return nil, err

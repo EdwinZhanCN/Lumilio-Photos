@@ -5,7 +5,6 @@ import (
 	"io"
 
 	"server/internal/catalog/catalogtx"
-	"server/internal/catalog/repo"
 	"server/internal/ingest/sourcing"
 	"server/internal/storage"
 )
@@ -16,7 +15,7 @@ import (
 // [sourcing.StagingWriter], so no Repository handle stays open while the
 // client is slow to send. A part that fails part-way is removed, and the
 // client may resend it.
-func StagePart(ctx context.Context, staging storage.StagingManager, repository repo.Repository, field *FileFieldInfo, filename string, part io.Reader, buffer []byte) (int64, error) {
+func StagePart(ctx context.Context, staging storage.StagingManager, repository storage.Repository, field *FileFieldInfo, filename string, part io.Reader, buffer []byte) (int64, error) {
 	var stagingFile *storage.StagingFile
 	var created *storage.RepositoryFile
 	var err error
@@ -45,7 +44,7 @@ func StagePart(ctx context.Context, staging storage.StagingManager, repository r
 }
 
 // removePart drops a partial part, even after the request context ended.
-func removePart(ctx context.Context, staging storage.StagingManager, repository repo.Repository, stagingFile *storage.StagingFile) {
+func removePart(ctx context.Context, staging storage.StagingManager, repository storage.Repository, stagingFile *storage.StagingFile) {
 	cleanup, cancel := catalogtx.CleanupContext(ctx)
 	defer cancel()
 	_ = staging.RemoveStagingFile(cleanup, repository, stagingFile)

@@ -9,7 +9,6 @@ import (
 
 	"github.com/google/uuid"
 
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 )
 
@@ -20,7 +19,7 @@ type quarantineRecorder struct {
 	quarantined []uuid.UUID
 }
 
-func (r *quarantineRecorder) QuarantineSession(_ context.Context, _ repo.Repository, session uuid.UUID) error {
+func (r *quarantineRecorder) QuarantineSession(_ context.Context, _ storage.Repository, session uuid.UUID) error {
 	r.quarantined = append(r.quarantined, session)
 	return nil
 }
@@ -32,7 +31,7 @@ func TestSettleFailedMergeKeepsABusySessionAndQuarantinesTheRest(t *testing.T) {
 	manager := NewSessionManager(time.Hour, nil, nil)
 	merger := NewChunkMerger(nil)
 	staging := &quarantineRecorder{}
-	repository := repo.Repository{RepoID: uuid.New()}
+	repository := storage.Repository{RepoID: uuid.New()}
 
 	busyID := uuid.New()
 	manager.CreateSession(ctx, busyID.String(), "busy.jpg", 10, 2, "image/jpeg", repository.RepoID.String(), "user")

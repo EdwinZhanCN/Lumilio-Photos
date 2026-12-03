@@ -13,6 +13,7 @@ import (
 	"server/internal/catalog"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage"
 	"server/internal/storage/pathsemantics"
 	"server/internal/storage/repocfg"
 	"server/internal/storage/rootcfg"
@@ -24,7 +25,7 @@ import (
 // Location; both markers are on disk.
 type CatalogRepository struct {
 	DB         *catalog.DB
-	Repository repo.Repository
+	Repository storage.Repository
 	OwnerID    int32
 }
 
@@ -85,12 +86,16 @@ func NewCatalogRepository(t testing.TB, name string) CatalogRepository {
 	if err != nil {
 		t.Fatal(err)
 	}
-	repository, err := database.Queries.CreateRepository(ctx, repo.CreateRepositoryParams{
+	created, err := database.Queries.CreateRepository(ctx, repo.CreateRepositoryParams{
 		RepoID: repositoryID, Name: name, Path: repositoryPath, Config: *repositoryConfig,
 		Role: storagestate.RepoRoleRegular, Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle,
 		CreatedAt: now, UpdatedAt: now, StorageLocationID: locationID, DefaultOwnerID: &owner.UserID,
 		PathCase: rule.Case, PathNormalization: rule.Normalization,
 	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	repository, err := storage.ReadRepository(ctx, database.Queries, created.RepoID)
 	if err != nil {
 		t.Fatal(err)
 	}

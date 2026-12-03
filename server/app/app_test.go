@@ -11,7 +11,6 @@ import (
 
 	"server/config"
 	"server/internal/catalog"
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/storagestate"
 
@@ -28,28 +27,28 @@ type fakeRiverStopper struct {
 }
 
 type fakeDefaultStorageRuntimeManager struct {
-	ensureStorageLocation *repo.StorageLocation
+	ensureStorageLocation *storage.StorageLocation
 	ensureErr             error
-	storageLocations      []repo.StorageLocation
+	storageLocations      []storage.StorageLocation
 	listErr               error
 }
 
-func (fake fakeDefaultStorageRuntimeManager) EnsureDefaultStorageLocation(context.Context, string, ...storage.LifecycleRequest) (*repo.StorageLocation, error) {
+func (fake fakeDefaultStorageRuntimeManager) EnsureDefaultStorageLocation(context.Context, string, ...storage.LifecycleRequest) (*storage.StorageLocation, error) {
 	return fake.ensureStorageLocation, fake.ensureErr
 }
 
-func (fake fakeDefaultStorageRuntimeManager) ListStorageLocations(context.Context) ([]repo.StorageLocation, error) {
+func (fake fakeDefaultStorageRuntimeManager) ListStorageLocations(context.Context) ([]storage.StorageLocation, error) {
 	return fake.storageLocations, fake.listErr
 }
 
 func TestDefaultStorageRecoveryKeepsRuntimeStartableInDegradedMode(t *testing.T) {
-	registered := repo.StorageLocation{
+	registered := storage.StorageLocation{
 		StorageLocationID: uuid.New(), Kind: storagestate.StorageLocationKindDefault,
 		Status: storagestate.StorageLocationStatusOffline, Path: "/missing/default",
 	}
 	startup, err := ensureDefaultStorageForRuntime(context.Background(), fakeDefaultStorageRuntimeManager{
 		ensureErr:        storage.ErrStorageLocationOffline,
-		storageLocations: []repo.StorageLocation{registered},
+		storageLocations: []storage.StorageLocation{registered},
 	}, registered.Path)
 	if err != nil {
 		t.Fatalf("registered default storage stopped runtime startup: %v", err)
@@ -62,7 +61,7 @@ func TestDefaultStorageRecoveryKeepsRuntimeStartableInDegradedMode(t *testing.T)
 	// runtime with its own reason; the marker is never replaced.
 	startup, err = ensureDefaultStorageForRuntime(context.Background(), fakeDefaultStorageRuntimeManager{
 		ensureErr:        storage.ErrStorageLocationInvalid,
-		storageLocations: []repo.StorageLocation{registered},
+		storageLocations: []storage.StorageLocation{registered},
 	}, registered.Path)
 	if err != nil || !startup.Degraded || startup.Location == nil || startup.Reason != defaultStorageReasonMarkerInvalid {
 		t.Fatalf("invalid registered marker = %+v err=%v", startup, err)
@@ -87,7 +86,7 @@ func TestDefaultStorageRecoveryKeepsRuntimeStartableInDegradedMode(t *testing.T)
 
 	startup, err = ensureDefaultStorageForRuntime(context.Background(), fakeDefaultStorageRuntimeManager{
 		ensureErr:        storage.ErrStorageLocationInvalid,
-		storageLocations: []repo.StorageLocation{registered},
+		storageLocations: []storage.StorageLocation{registered},
 	}, "/different/identity")
 	if err == nil || startup.Degraded || ClassifyStartupFailure(err).Code != StartupFailureDefaultStorageMigrationRejected {
 		t.Fatalf("invalid migration target = %v startup=%+v", err, startup)
@@ -100,13 +99,13 @@ func TestDefaultStorageRecoveryCanonicalizesOfflinePathAliases(t *testing.T) {
 	if err := os.Symlink(realParent, aliasParent); err != nil {
 		t.Skipf("filesystem does not permit symlink fixture: %v", err)
 	}
-	registered := repo.StorageLocation{
+	registered := storage.StorageLocation{
 		StorageLocationID: uuid.New(), Kind: storagestate.StorageLocationKindDefault,
 		Status: storagestate.StorageLocationStatusOffline, Path: filepath.Join(realParent, "offline-default"),
 	}
 	startup, err := ensureDefaultStorageForRuntime(context.Background(), fakeDefaultStorageRuntimeManager{
 		ensureErr:        storage.ErrStorageLocationOffline,
-		storageLocations: []repo.StorageLocation{registered},
+		storageLocations: []storage.StorageLocation{registered},
 	}, filepath.Join(aliasParent, "offline-default"))
 	if err != nil || !startup.Degraded || startup.Location == nil || startup.Location.StorageLocationID != registered.StorageLocationID {
 		t.Fatalf("canonical offline alias was not recognized: %+v err=%v", startup, err)

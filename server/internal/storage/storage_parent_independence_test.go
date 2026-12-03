@@ -22,7 +22,7 @@ func TestBeginRepositoryWorkIgnoresParentStorageLocationFailure(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			failParentStorageLocationForTest(t, manager, rootPath, repository, failure)
+			failParentStorageLocationForTest(t, manager, rootPath, toRepository(repository), failure)
 
 			started, release, err := manager.BeginRepositoryWork(
 				ctx, repository.RepoID.String(), storagestate.RepositoryActivityScanning,
@@ -57,7 +57,7 @@ func TestRenameRecoveryIgnoresParentStorageLocationFailure(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			failParentStorageLocationForTest(t, manager, rootPath, repository, failure)
+			failParentStorageLocationForTest(t, manager, rootPath, toRepository(repository), failure)
 
 			diskConfig, err := repocfg.LoadConfigFromFile(repository.Path)
 			if err != nil {

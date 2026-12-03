@@ -54,7 +54,13 @@ func (e *StorageLocationConflictError) Error() string {
 
 // EnsureDefaultStorageLocation initializes or reopens the configured default
 // Storage Location. The marker remains disk-authoritative for identity.
-func (rm *DefaultRepositoryManager) EnsureDefaultStorageLocation(ctx context.Context, path string, requests ...LifecycleRequest) (*repo.StorageLocation, error) {
+func (rm *DefaultRepositoryManager) EnsureDefaultStorageLocation(ctx context.Context, path string, requests ...LifecycleRequest) (*StorageLocation, error) {
+	row, err := rm.ensureDefaultStorageLocation(ctx, path, requests...)
+	return toStorageLocationRef(row), err
+}
+
+// ensureDefaultStorageLocation is EnsureDefaultStorageLocation over the catalog row.
+func (rm *DefaultRepositoryManager) ensureDefaultStorageLocation(ctx context.Context, path string, requests ...LifecycleRequest) (*repo.StorageLocation, error) {
 	cleanPath, err := CanonicalizeRepositoryPath(path)
 	if err != nil {
 		return nil, fmt.Errorf("canonicalize default storage location: %w", err)
@@ -452,7 +458,13 @@ func (rm *DefaultRepositoryManager) recoverFreshDefaultStorageOperation(ctx cont
 // AddStorageLocation registers a native-host-authorized directory as an
 // external Storage Location. The directory must already exist; the server never
 // turns a missing mount path into a new directory.
-func (rm *DefaultRepositoryManager) AddStorageLocation(ctx context.Context, path, name string, requests ...LifecycleRequest) (*repo.StorageLocation, error) {
+func (rm *DefaultRepositoryManager) AddStorageLocation(ctx context.Context, path, name string, requests ...LifecycleRequest) (*StorageLocation, error) {
+	row, err := rm.addStorageLocation(ctx, path, name, requests...)
+	return toStorageLocationRef(row), err
+}
+
+// addStorageLocation is AddStorageLocation over the catalog row.
+func (rm *DefaultRepositoryManager) addStorageLocation(ctx context.Context, path, name string, requests ...LifecycleRequest) (*repo.StorageLocation, error) {
 	cleanPath, err := rm.validateStorageLocationPath(path)
 	if err != nil {
 		return nil, err
@@ -558,7 +570,7 @@ func (rm *DefaultRepositoryManager) AddStorageLocation(ctx context.Context, path
 // identity after an external move or remount. The marker at the requested
 // path must carry the registered identity; this never rewrites or guesses
 // identity and never moves data.
-func (rm *DefaultRepositoryManager) ReconnectStorageLocation(ctx context.Context, id, path string, requests ...LifecycleRequest) (*repo.StorageLocation, error) {
+func (rm *DefaultRepositoryManager) ReconnectStorageLocation(ctx context.Context, id, path string, requests ...LifecycleRequest) (*StorageLocation, error) {
 	storageLocationID, err := uuid.Parse(strings.TrimSpace(id))
 	if err != nil {
 		return nil, fmt.Errorf("invalid storage location id: %w", err)
@@ -593,7 +605,7 @@ func (rm *DefaultRepositoryManager) ReconnectStorageLocation(ctx context.Context
 	// own, and a registered path that cannot be read admits nothing. A
 	// replay skips it; its row is already at the new path.
 	if !replaying && registered.Path != cleanPath {
-		if err := rm.admitStorageLocationAction(ctx, registered, LocationActionReconnect); err != nil {
+		if err := rm.admitStorageLocationAction(ctx, toStorageLocation(registered), LocationActionReconnect); err != nil {
 			var unavailable *StorageLocationActionUnavailableError
 			if errors.As(err, &unavailable) && len(unavailable.Blockers) == 1 && unavailable.Blockers[0] == BlockerOriginalAvailable {
 				return nil, fmt.Errorf("%w: %s", ErrStorageLocationOriginalOnline, registered.Path)
@@ -616,7 +628,7 @@ func (rm *DefaultRepositoryManager) ReconnectStorageLocation(ctx context.Context
 			return nil, err
 		}
 		storageLocation, err := rm.queries.GetStorageLocation(ctx, storageLocationID)
-		return &storageLocation, err
+		return toStorageLocationRef(&storageLocation), err
 	}
 	storageLocation, err := rm.reconnectStorageLocation(ctx, id, cleanPath, false)
 	if err != nil {
@@ -626,7 +638,7 @@ func (rm *DefaultRepositoryManager) ReconnectStorageLocation(ctx context.Context
 	if err := rm.completeLifecycleOperation(ctx, operation.OperationID, createStorageLocationOperationResult{StorageLocationID: storageLocationID.String()}); err != nil {
 		return nil, err
 	}
-	return storageLocation, nil
+	return toStorageLocationRef(storageLocation), nil
 }
 
 func (rm *DefaultRepositoryManager) reconnectStorageLocation(ctx context.Context, id, path string, allowDefault bool) (*repo.StorageLocation, error) {
@@ -976,10 +988,17 @@ func (rm *DefaultRepositoryManager) registerStorageLocation(
 // Startup and the portable background reconciler own disk inspection and
 // writes; a foreground list must remain available while SQLite's writer is
 // busy.
-func (rm *DefaultRepositoryManager) ListStorageLocations(ctx context.Context) ([]repo.StorageLocation, error) {
-	storageLocations, err := rm.readerQueries.ListStorageLocations(ctx)
+func (rm *DefaultRepositoryManager) ListStorageLocations(ctx context.Context) ([]StorageLocation, error) {
+	rows, err := rm.readerQueries.ListStorageLocations(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list storage locations: %w", err)
+	}
+	if rows == nil {
+		return nil, nil
+	}
+	storageLocations := make([]StorageLocation, len(rows))
+	for i, row := range rows {
+		storageLocations[i] = toStorageLocation(row)
 	}
 	return storageLocations, nil
 }
@@ -1017,15 +1036,16 @@ func (rm *DefaultRepositoryManager) ReconcileStorageLocations(ctx context.Contex
 	return nil
 }
 
-func (rm *DefaultRepositoryManager) GetStorageLocation(ctx context.Context, id string) (*repo.StorageLocation, error) {
+func (rm *DefaultRepositoryManager) GetStorageLocation(ctx context.Context, id string) (*StorageLocation, error) {
 	storageLocationID, err := uuid.Parse(strings.TrimSpace(id))
 	if err != nil {
 		return nil, fmt.Errorf("invalid storage location id: %w", err)
 	}
-	storageLocation, err := rm.queries.GetStorageLocation(ctx, storageLocationID)
+	row, err := rm.queries.GetStorageLocation(ctx, storageLocationID)
 	if err != nil {
 		return nil, err
 	}
+	storageLocation := toStorageLocation(row)
 	return &storageLocation, nil
 }
 

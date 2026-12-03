@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/layout"
 )
@@ -25,9 +24,10 @@ const (
 	StageTranscode   = "transcode"
 )
 
-// ThumbnailIdentity is the artifact a thumbnail row names.
-func ThumbnailIdentity(row repo.Thumbnail) Identity {
-	return Identity{SourceFence: row.ArtifactFence, Stage: StageDerivatives, PipelineVersion: row.ArtifactVersion, Name: row.ArtifactName}
+// ThumbnailIdentity is the artifact a thumbnail row names by its
+// artifact_fence, artifact_version, and artifact_name columns.
+func ThumbnailIdentity(fence, version, name string) Identity {
+	return Identity{SourceFence: fence, Stage: StageDerivatives, PipelineVersion: version, Name: name}
 }
 
 func (i Identity) validate() error {

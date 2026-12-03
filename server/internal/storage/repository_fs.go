@@ -106,7 +106,7 @@ func (f *RepositoryFSFactory) AccessCoordinator() *access.RepositoryAccessCoordi
 // HTTP request answers with the busy Problem. Otherwise the handle is counted
 // before the row is read, so a barrier entered after this point waits for the
 // handle to close before it changes the path the handle resolved.
-func (f *RepositoryFSFactory) OpenContext(ctx context.Context, repository repo.Repository) (*RepositoryFS, error) {
+func (f *RepositoryFSFactory) OpenContext(ctx context.Context, repository Repository) (*RepositoryFS, error) {
 	if f == nil || f.access == nil {
 		return nil, fmt.Errorf("%w: factory is unavailable", ErrRepositoryUnavailable)
 	}
@@ -131,7 +131,7 @@ func (f *RepositoryFSFactory) OpenContext(ctx context.Context, repository repo.R
 			release()
 			return nil, fmt.Errorf("%w: refresh repository location: %v", ErrRepositoryUnavailable, err)
 		}
-		repository = current
+		repository = toRepository(current)
 		if err := reachabilityAdmitsHandle(repository); err != nil {
 			release()
 			return nil, err
@@ -173,7 +173,7 @@ func (f *RepositoryFSFactory) OpenContext(ctx context.Context, repository repo.R
 // reachabilityAdmitsHandle refuses a handle on a row that is not active. A
 // row in maintenance is a barrier persisted by a lifecycle operation, the
 // same busy answer as the in-memory one; the other states are unavailable.
-func reachabilityAdmitsHandle(repository repo.Repository) error {
+func reachabilityAdmitsHandle(repository Repository) error {
 	switch repository.Reachability {
 	case storagestate.RepositoryReachabilityActive:
 		return nil

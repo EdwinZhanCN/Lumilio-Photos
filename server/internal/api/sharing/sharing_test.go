@@ -18,7 +18,6 @@ import (
 	"server/internal/api/problem"
 	"server/internal/assets"
 	"server/internal/auth"
-	"server/internal/catalog/repo"
 	"server/internal/sharing"
 	"server/internal/storage"
 	"server/internal/storage/artifact"
@@ -109,7 +108,7 @@ func (f *fakeAssets) QueryBrowseItems(_ context.Context, params assets.QueryAsse
 // fakeFiles serves one Repository on disk.
 type fakeFiles struct {
 	factory    *storage.RepositoryFSFactory
-	repository repo.Repository
+	repository storage.Repository
 	paths      map[uuid.UUID]layout.Path
 }
 
@@ -165,7 +164,7 @@ func newFixture(t *testing.T) *fixture {
 	config := repocfg.NewRepositoryConfig("share test")
 	config.ID = repositoryID.String()
 	require.NoError(t, config.SaveConfigToFile(root))
-	repository := repo.Repository{RepoID: repositoryID, Path: root, Reachability: storagestate.RepositoryReachabilityActive, Config: *config}
+	repository := storage.Repository{RepoID: repositoryID, Path: root, Reachability: storagestate.RepositoryReachabilityActive, Config: *config}
 
 	f := &fixture{original: bytes.Repeat([]byte("F"), 4096), thumb: []byte("thumbnail-bytes")}
 	f.audio = assets.Asset{AssetID: uuid.New(), ContentID: uuid.New(), Type: "AUDIO", OriginalFilename: "track.flac", MimeType: "audio/flac"}

@@ -122,7 +122,7 @@ func (rm *DefaultRepositoryManager) OpenDefaultRepositoryCandidate(
 	directoryName string,
 	defaultOwnerID *int32,
 	request LifecycleRequest,
-) (*repo.Repository, error) {
+) (*Repository, error) {
 	if err := ValidateRepositoryDirectoryName(directoryName); err != nil {
 		return nil, err
 	}
@@ -167,7 +167,7 @@ func (rm *DefaultRepositoryManager) ResolveDefaultRepositoryCandidate(
 	resolution string,
 	defaultOwnerID *int32,
 	request LifecycleRequest,
-) (*repo.Repository, error) {
+) (*Repository, error) {
 	if err := ValidateRepositoryDirectoryName(directoryName); err != nil {
 		return nil, err
 	}

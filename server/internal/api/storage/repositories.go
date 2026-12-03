@@ -9,7 +9,6 @@ import (
 
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/storagestate"
 
@@ -268,7 +267,7 @@ func toLifecycleReceiptDTO(receipt storage.LifecycleReceipt) LifecycleReceiptDTO
 	}
 }
 
-func toRepositoryDTO(repository *repo.Repository) RepositoryDTO {
+func toRepositoryDTO(repository *storage.Repository) RepositoryDTO {
 	if repository == nil {
 		return RepositoryDTO{}
 	}

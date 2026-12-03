@@ -47,7 +47,7 @@ func failParentStorageLocationForTest(
 	t *testing.T,
 	manager *DefaultRepositoryManager,
 	rootPath string,
-	repository repo.Repository,
+	repository Repository,
 	failure string,
 ) {
 	t.Helper()
@@ -117,7 +117,7 @@ func TestChildWritePathsIgnoreParentStorageLocationFailure(t *testing.T) {
 
 			renamedResult, err := manager.RenameRepository(ctx, repository.RepoID.String(), "Renamed Child",
 				LifecycleRequest{RequestID: "rename-parent-independent-" + failure, Actor: "test"})
-			var renamed *repo.Repository
+			var renamed *Repository
 			if renamedResult != nil {
 				renamed = &renamedResult.Repository
 			}

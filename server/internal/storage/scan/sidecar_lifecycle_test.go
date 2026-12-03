@@ -6,11 +6,12 @@ import (
 	"time"
 
 	"server/internal/catalog/repo"
+	"server/internal/storage"
 	"server/internal/storage/assetsidecar"
 )
 
 // hasSidecar reports whether an entry path has a sidecar on disk.
-func (f *fixture) hasSidecar(repository repo.Repository, relative string) bool {
+func (f *fixture) hasSidecar(repository storage.Repository, relative string) bool {
 	f.t.Helper()
 	_, err := os.Stat(f.sidecarPath(repository, relative))
 	if err != nil && !os.IsNotExist(err) {
@@ -21,7 +22,7 @@ func (f *fixture) hasSidecar(repository repo.Repository, relative string) bool {
 
 // rated indexes a new file, gives its Asset a rating in the catalog, and
 // drains, so the file has a published sidecar.
-func (f *fixture) rated(repository repo.Repository, relative, contents string, rating int) {
+func (f *fixture) rated(repository storage.Repository, relative, contents string, rating int) {
 	f.t.Helper()
 	f.write(repository, relative, contents)
 	f.indexAndHash(repository)
@@ -35,7 +36,7 @@ func (f *fixture) rated(repository repo.Repository, relative, contents string, r
 	}
 }
 
-func (f *fixture) sidecarRating(repository repo.Repository, relative string) int {
+func (f *fixture) sidecarRating(repository storage.Repository, relative string) int {
 	f.t.Helper()
 	record := f.sidecar(repository, relative)
 	if record.Rating == nil {

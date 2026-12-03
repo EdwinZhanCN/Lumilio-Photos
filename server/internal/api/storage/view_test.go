@@ -9,8 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"server/internal/catalog/dbtypes"
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/hostfs"
 	"server/internal/storage/recovery"
@@ -22,7 +20,7 @@ import (
 )
 
 func TestStorageTargetsJSONOmitsSensitiveFields(t *testing.T) {
-	manager := &managerStub{repositories: []*repo.Repository{{
+	manager := &managerStub{repositories: []*storage.Repository{{
 		RepoID: uuid.MustParse("550e8400-e29b-41d4-a716-446655440000"), Name: "Family Photos", Path: "/secret/path/primary",
 		Role: storagestate.RepoRolePrimary, StorageLocationID: uuid.MustParse("660e8400-e29b-41d4-a716-446655440001"),
 		Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle,
@@ -50,10 +48,10 @@ func (s countsStub) Counts(context.Context, uuid.UUID) (recovery.Counts, error) 
 
 type latestScanStub struct {
 	ScanService
-	scan repo.RepositoryScan
+	scan scan.Run
 }
 
-func (s latestScanStub) GetLatestScan(context.Context, string) (repo.RepositoryScan, error) {
+func (s latestScanStub) GetLatestScan(context.Context, string) (scan.Run, error) {
 	return s.scan, nil
 }
 
@@ -67,14 +65,14 @@ func TestStorageViewProjectsActionsCountsAndVerification(t *testing.T) {
 	defaultID, movedID, onlineID := uuid.New(), uuid.New(), uuid.New()
 	repositoryID, scanID := uuid.New(), uuid.New()
 	manager := &managerStub{
-		locations: []repo.StorageLocation{
+		locations: []storage.StorageLocation{
 			{StorageLocationID: defaultID, Name: "Default", Kind: storagestate.StorageLocationKindDefault, Status: storagestate.StorageLocationStatusActive},
 			{StorageLocationID: movedID, Name: "Moved", Kind: storagestate.StorageLocationKindExternal, Status: storagestate.StorageLocationStatusActive},
 			{StorageLocationID: onlineID, Name: "Online", Kind: storagestate.StorageLocationKindExternal, Status: storagestate.StorageLocationStatusActive},
 		},
 		original: map[uuid.UUID]storage.OriginalIdentityState{defaultID: storage.OriginalOnline, movedID: storage.OriginalAbsent, onlineID: storage.OriginalOnline},
 		children: map[uuid.UUID]int64{defaultID: 1, movedID: 2},
-		repositories: []*repo.Repository{{
+		repositories: []*storage.Repository{{
 			RepoID: repositoryID, Name: "Archive", Path: t.TempDir(), Role: storagestate.RepoRoleRegular, StorageLocationID: defaultID,
 			Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle,
 		}},
@@ -82,7 +80,7 @@ func TestStorageViewProjectsActionsCountsAndVerification(t *testing.T) {
 	api := newTestAPI(t, Deps{
 		Repositories: manager,
 		Counts:       countsStub{counts: recovery.Counts{Assets: 4, Missing: 1, Trash: 2, TrashBytes: 30, TrashHeldCount: 1}},
-		Scans:        latestScanStub{scan: repo.RepositoryScan{ScanID: scanID, Status: scan.StatusCompleted, Trigger: scan.TriggerManual}},
+		Scans:        latestScanStub{scan: scan.Run{ScanID: scanID, Status: scan.StatusCompleted, Trigger: scan.TriggerManual}},
 	})
 
 	recorder := api.Get("/api/v1/storage/view", asAdmin)
@@ -130,31 +128,31 @@ func TestStorageViewProjectsActionsCountsAndVerification(t *testing.T) {
 
 type scanServiceStub struct {
 	ScanService
-	cancelled                 repo.RepositoryScan
+	cancelled                 scan.Run
 	repositoryID, operationID string
 	limit, offset             int32
 }
 
-func (s *scanServiceStub) CancelScan(_ context.Context, repositoryID, operationID string) (repo.RepositoryScan, error) {
+func (s *scanServiceStub) CancelScan(_ context.Context, repositoryID, operationID string) (scan.Run, error) {
 	s.repositoryID, s.operationID = repositoryID, operationID
 	return s.cancelled, nil
 }
 
-func (s *scanServiceStub) ListScans(_ context.Context, _ string, limit, offset int32) ([]repo.RepositoryScan, error) {
+func (s *scanServiceStub) ListScans(_ context.Context, _ string, limit, offset int32) ([]scan.Run, error) {
 	s.limit, s.offset = limit, offset
 	return nil, nil
 }
 
-func (s *scanServiceStub) GetLatestScan(context.Context, string) (repo.RepositoryScan, error) {
-	return repo.RepositoryScan{}, sql.ErrNoRows
+func (s *scanServiceStub) GetLatestScan(context.Context, string) (scan.Run, error) {
+	return scan.Run{}, sql.ErrNoRows
 }
 
 func TestCancelRepositoryScanReturnsDurableCancellationState(t *testing.T) {
 	repositoryID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	operationID := uuid.MustParse("22222222-2222-2222-2222-222222222222")
-	stub := &scanServiceStub{cancelled: repo.RepositoryScan{
+	stub := &scanServiceStub{cancelled: scan.Run{
 		ScanID: operationID, RepositoryID: repositoryID, Trigger: scan.TriggerManual, Status: scan.StatusWalking,
-		CancellationRequested: 1, CreatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
+		CancellationRequested: true, CreatedAt: time.Now().UTC(),
 	}}
 	api := newTestAPI(t, Deps{Scans: stub})
 
@@ -179,11 +177,11 @@ func TestCancelRepositoryScanReturnsDurableCancellationState(t *testing.T) {
 func TestStorageDiagnosticsCarriesStorageEntitySemantics(t *testing.T) {
 	storageLocationID, repositoryID := uuid.New(), uuid.New()
 	manager := &managerStub{
-		locations: []repo.StorageLocation{{
+		locations: []storage.StorageLocation{{
 			StorageLocationID: storageLocationID, Name: "legacy default name", Path: t.TempDir(),
 			Kind: storagestate.StorageLocationKindDefault, Status: storagestate.StorageLocationStatusActive,
 		}},
-		repositories: []*repo.Repository{{
+		repositories: []*storage.Repository{{
 			RepoID: repositoryID, StorageLocationID: storageLocationID, Name: "legacy primary name", Path: t.TempDir(),
 			Role: storagestate.RepoRolePrimary, Reachability: storagestate.RepositoryReachabilityActive,
 		}},

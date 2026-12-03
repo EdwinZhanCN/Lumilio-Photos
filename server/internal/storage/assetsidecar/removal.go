@@ -22,7 +22,7 @@ import (
 // dropped and the file stays. Which paths are held is read
 // before any handle opens; then each Repository's handle is held only for
 // its removals. A busy or failing Repository defers its removals.
-func (d *Drainer) removeSidecars(ctx context.Context, limit int, repositories map[uuid.UUID]repo.Repository) ([]Removal, bool, error) {
+func (d *Drainer) removeSidecars(ctx context.Context, limit int, repositories map[uuid.UUID]storage.Repository) ([]Removal, bool, error) {
 	rows, err := d.queries.ListDueAssetSidecarRemovals(ctx, repo.ListDueAssetSidecarRemovalsParams{Now: time.Now().UnixMicro(), RowLimit: int64(limit) + 1})
 	if err != nil {
 		return nil, false, fmt.Errorf("list queued asset sidecar removals: %w", err)
@@ -69,7 +69,7 @@ func (d *Drainer) removeSidecars(ctx context.Context, limit int, repositories ma
 
 // removeInRepository removes the sidecars of one Repository through one
 // handle, closed before it returns.
-func (d *Drainer) removeInRepository(ctx context.Context, repository repo.Repository, removals []Removal) ([]Removal, error) {
+func (d *Drainer) removeInRepository(ctx context.Context, repository storage.Repository, removals []Removal) ([]Removal, error) {
 	files, err := d.files.OpenContext(ctx, repository)
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
@@ -103,13 +103,13 @@ func (d *Drainer) removeInRepository(ctx context.Context, repository repo.Reposi
 }
 
 // repository reads a Repository row once per pass.
-func (d *Drainer) repository(ctx context.Context, id uuid.UUID, repositories map[uuid.UUID]repo.Repository) (repo.Repository, error) {
+func (d *Drainer) repository(ctx context.Context, id uuid.UUID, repositories map[uuid.UUID]storage.Repository) (storage.Repository, error) {
 	if repository, ok := repositories[id]; ok {
 		return repository, nil
 	}
-	repository, err := d.queries.GetRepository(ctx, id)
+	repository, err := storage.ReadRepository(ctx, d.queries, id)
 	if err != nil {
-		return repo.Repository{}, fmt.Errorf("read repository %s: %w", id, err)
+		return storage.Repository{}, fmt.Errorf("read repository %s: %w", id, err)
 	}
 	repositories[id] = repository
 	return repository, nil
@@ -119,7 +119,7 @@ func (d *Drainer) repository(ctx context.Context, id uuid.UUID, repositories map
 // Repository, compared by the keys of the Repository's volume rule
 // (GetAssetSidecarPathHolders). A path the rule cannot key counts as held,
 // so the sidecar there stays.
-func (d *Drainer) holders(ctx context.Context, repository repo.Repository, path string, except uuid.UUID) (repo.GetAssetSidecarPathHoldersRow, error) {
+func (d *Drainer) holders(ctx context.Context, repository storage.Repository, path string, except uuid.UUID) (repo.GetAssetSidecarPathHoldersRow, error) {
 	unkeyed := repo.GetAssetSidecarPathHoldersRow{Occupied: 1, Held: 1}
 	rule := storage.RepositoryVolumeRule(repository)
 	key, err := rule.PathKey(path)

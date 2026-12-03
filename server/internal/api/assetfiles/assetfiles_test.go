@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/layout"
 	"server/internal/storage/locations"
@@ -22,7 +21,7 @@ import (
 
 type testResolver struct {
 	factory    *storage.RepositoryFSFactory
-	repository repo.Repository
+	repository storage.Repository
 	paths      map[uuid.UUID]layout.Path
 }
 
@@ -62,7 +61,7 @@ func TestWriteZipEntryUsesOriginalFilenames(t *testing.T) {
 	config := repocfg.NewRepositoryConfig("download test")
 	config.ID = repositoryID.String()
 	require.NoError(t, config.SaveConfigToFile(tempDir))
-	repository := repo.Repository{RepoID: repositoryID, Path: tempDir, Reachability: storagestate.RepositoryReachabilityActive, Config: *config}
+	repository := storage.Repository{RepoID: repositoryID, Path: tempDir, Reachability: storagestate.RepositoryReachabilityActive, Config: *config}
 	factory := storage.NewRepositoryFSFactory(nil, nil)
 	require.NoError(t, os.WriteFile(filepath.Join(tempDir, "first.bin"), []byte("first"), 0o644))
 	require.NoError(t, os.WriteFile(filepath.Join(tempDir, "second.bin"), []byte("second"), 0o644))

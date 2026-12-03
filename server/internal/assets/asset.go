@@ -134,6 +134,6 @@ func toThumbnailFile(row repo.Thumbnail) ThumbnailFile {
 		Size:         row.Size,
 		MimeType:     row.MimeType,
 		RepositoryID: row.RepositoryID,
-		Artifact:     artifact.ThumbnailIdentity(row),
+		Artifact:     artifact.ThumbnailIdentity(row.ArtifactFence, row.ArtifactVersion, row.ArtifactName),
 	}
 }

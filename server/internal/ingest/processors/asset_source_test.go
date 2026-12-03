@@ -77,12 +77,16 @@ func TestQueuedAssetSourceFallsThroughToCurrentExactLocation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	repository, err := catalog.Queries.CreateRepository(ctx, repo.CreateRepositoryParams{
+	created, err := catalog.Queries.CreateRepository(ctx, repo.CreateRepositoryParams{
 		RepoID: repositoryID, Name: "moved job", Path: repositoryPath, Config: *repositoryConfig,
 		Role: storagestate.RepoRoleRegular, Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle,
 		CreatedAt: now, UpdatedAt: now, StorageLocationID: storageLocationID, DefaultOwnerID: &owner.UserID,
 		PathCase: rule.Case, PathNormalization: rule.Normalization,
 	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	repository, err := storage.ReadRepository(ctx, catalog.Queries, created.RepoID)
 	if err != nil {
 		t.Fatal(err)
 	}

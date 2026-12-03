@@ -62,7 +62,7 @@ func (s *Scanner) BindKnownContent(ctx context.Context, known KnownContent) (Kno
 	// A file may land where an earlier catalog's file of the same bytes left
 	// its sidecar (an upload into an existing path after the catalog was
 	// lost): it is read on its own short handle before the transaction.
-	repository, err := s.reader.GetRepository(ctx, known.RepositoryID)
+	repository, err := storage.ReadRepository(ctx, s.reader, known.RepositoryID)
 	if err != nil {
 		return binding, err
 	}

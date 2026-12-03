@@ -13,7 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"server/internal/catalog/dbtypes"
-	"server/internal/catalog/repo"
+	"server/internal/storage"
 )
 
 func TestFirstScanIndexesTreeAndBindsAssets(t *testing.T) {
@@ -171,7 +171,7 @@ func TestMovesKeepAssetIDsAndAlbumsAndRemoveTheOldEntry(t *testing.T) {
 	other := f.addRepository("other")
 	moves := []struct {
 		name, from, to string
-		into           repo.Repository
+		into           storage.Repository
 	}{
 		{"file within the repository", "a.jpg", "sorted/a.jpg", f.primary},
 		{"directory within the repository", "album/b.jpg", "albums/2026/b.jpg", f.primary},

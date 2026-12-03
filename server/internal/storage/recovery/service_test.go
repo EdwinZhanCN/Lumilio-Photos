@@ -88,7 +88,7 @@ func newFixture(t *testing.T) *fixture {
 // openLeftover registers the P0 leftover-primary fixture as a regular
 // Repository of an external Storage Location, the way a user opens a tree
 // whose catalog is gone. seed runs before the open to add more private state.
-func (f *fixture) openLeftover(seed func(repository testfixture.Repository)) (*repo.Repository, testfixture.Repository) {
+func (f *fixture) openLeftover(seed func(repository testfixture.Repository)) (*storage.Repository, testfixture.Repository) {
 	f.t.Helper()
 	location, primary := testfixture.NewLeftoverPrimary(f.t)
 	if seed != nil {
@@ -106,7 +106,7 @@ func (f *fixture) openLeftover(seed func(repository testfixture.Repository)) (*r
 }
 
 // index scans and hashes a repository until every file is bound.
-func (f *fixture) index(repository *repo.Repository) {
+func (f *fixture) index(repository *storage.Repository) {
 	f.t.Helper()
 	requested, _, err := f.scanner.Request(f.ctx, repository.RepoID, scan.TriggerManual, "", "test", time.Time{})
 	if err != nil {
@@ -139,7 +139,7 @@ func (f *fixture) index(repository *repo.Repository) {
 	f.t.Fatal("hashing did not drain")
 }
 
-func (f *fixture) assetAt(repository *repo.Repository, relative string) uuid.UUID {
+func (f *fixture) assetAt(repository *storage.Repository, relative string) uuid.UUID {
 	f.t.Helper()
 	var id uuid.UUID
 	if err := f.database.ReaderSQL.QueryRowContext(f.ctx, `
@@ -159,7 +159,7 @@ func (f *fixture) auditCount(action string) int {
 	return count
 }
 
-func (f *fixture) trashHolds(repository *repo.Repository) (held, total int) {
+func (f *fixture) trashHolds(repository *storage.Repository) (held, total int) {
 	f.t.Helper()
 	if err := f.database.ReaderSQL.QueryRowContext(f.ctx, `
 		SELECT count(CASE WHEN trash_hold IS NOT NULL THEN 1 END), count(*) FROM repository_entries

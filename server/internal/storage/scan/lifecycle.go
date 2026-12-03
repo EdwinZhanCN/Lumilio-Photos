@@ -159,10 +159,21 @@ func (s *Scanner) CommitRestore(ctx context.Context, files []RestoredFile, also 
 	})
 }
 
+// StatTuple is the stat tuple an index entry recorded for a file: its size,
+// modification time, and, when known, change time and file ID.
+type StatTuple struct {
+	Size    int64
+	MtimeNs int64
+	CtimeNs *int64
+	FileID  *string
+}
+
 // SameTuple reports whether a file still has the stat tuple its entry
 // recorded, under the rule the walk uses to skip unchanged files.
-func SameTuple(row repo.RepositoryEntry, observation storage.FileObservation) bool {
-	return sameTuple(row, observation)
+func SameTuple(recorded StatTuple, observation storage.FileObservation) bool {
+	return recorded.Size == observation.Size && recorded.MtimeNs == observation.ModTimeNS &&
+		(recorded.CtimeNs == nil || equalInt64(recorded.CtimeNs, observation.ChangeTimeNS)) &&
+		(recorded.FileID == nil || equalString(recorded.FileID, observation.FileIdentity))
 }
 
 // TrashRecord is a trashed file described by its info sidecar, for
@@ -307,7 +318,7 @@ func (s *Scanner) AdoptTrash(ctx context.Context, repositoryID uuid.UUID, owner 
 // semanticsCache reads each repository's volume rule once per transaction
 // body, for commits that span repositories.
 type semanticsCache struct {
-	reader repositoryReader
+	reader *repo.Queries
 	rules  map[uuid.UUID]pathsemantics.Semantics
 }
 

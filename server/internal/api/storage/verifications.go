@@ -5,11 +5,9 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
-	"server/internal/catalog/repo"
 	"server/internal/storage/scan"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -143,17 +141,7 @@ func registerVerifications(api huma.API, deps Deps) {
 	})
 }
 
-func toRepositoryScanRunDTO(scanRun repo.RepositoryScan) RepositoryScanRunDTO {
-	var startedAt *time.Time
-	if scanRun.StartedAt.Valid {
-		t := scanRun.StartedAt.Time
-		startedAt = &t
-	}
-	var finishedAt *time.Time
-	if scanRun.FinishedAt.Valid {
-		t := scanRun.FinishedAt.Time
-		finishedAt = &t
-	}
+func toRepositoryScanRunDTO(scanRun scan.Run) RepositoryScanRunDTO {
 	var operationProblem *problem.Reference
 	switch scanRun.Status {
 	case scan.StatusFailed:
@@ -166,11 +154,11 @@ func toRepositoryScanRunDTO(scanRun repo.RepositoryScan) RepositoryScanRunDTO {
 	return RepositoryScanRunDTO{
 		OperationID: scanRun.ScanID.String(), RepositoryID: scanRun.RepositoryID.String(),
 		Mode: scanRun.Trigger, RequestedBy: scanRun.RequestedBy, ScopePath: scanRun.ScopePath,
-		Status: scanRun.Status, CreatedAt: scanRun.CreatedAt.Time, StartedAt: startedAt, FinishedAt: finishedAt,
+		Status: scanRun.Status, CreatedAt: scanRun.CreatedAt, StartedAt: scanRun.StartedAt, FinishedAt: scanRun.FinishedAt,
 		Seen: scanRun.Seen, NewEntries: scanRun.NewEntries, Changed: scanRun.Changed,
 		Hashed: scanRun.Hashed, BytesHashed: scanRun.BytesHashed, Missing: scanRun.Missing,
 		Restored: scanRun.Restored, Moved: scanRun.Moved, Deferred: scanRun.Deferred, Errors: scanRun.Errors,
-		CancellationRequested: scanRun.CancellationRequested != 0,
+		CancellationRequested: scanRun.CancellationRequested,
 		Problem:               operationProblem,
 	}
 }

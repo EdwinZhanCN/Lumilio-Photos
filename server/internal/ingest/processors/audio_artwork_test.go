@@ -11,8 +11,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/stretchr/testify/require"
 	"server/config"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestAudioArtworkExtractsEmbeddedImageAndAllowsMissingCover(t *testing.T) {

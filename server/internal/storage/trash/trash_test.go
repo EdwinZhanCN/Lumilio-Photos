@@ -110,7 +110,7 @@ func (f *fixture) userMetadata(assetID uuid.UUID) userMetadata {
 
 // attachUserMetadata gives an Asset a rating and like, an album, a user tag,
 // and one detected face assigned by hand to a named person.
-func (f *fixture) attachUserMetadata(assetID uuid.UUID, repository repo.Repository) {
+func (f *fixture) attachUserMetadata(assetID uuid.UUID, repository storage.Repository) {
 	f.t.Helper()
 	f.setRating(assetID, 5)
 	now := dbtypes.NewTimestamp(time.Now().UTC())

@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"server/internal/api/problem"
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/storagestate"
 
@@ -168,7 +167,7 @@ func TestAssessStorageTargetReturnsTheReviewWithoutAHostPath(t *testing.T) {
 
 func TestRenameRepositoryReturnsTheActionUnavailableProblemWithBlockers(t *testing.T) {
 	manager := &managerStub{
-		repository: &repo.Repository{RepoID: uuid.New(), Name: "Primary", Role: storagestate.RepoRolePrimary},
+		repository: &storage.Repository{RepoID: uuid.New(), Name: "Primary", Role: storagestate.RepoRolePrimary},
 		renameErr: &storage.RepositoryActionUnavailableError{
 			Action: storage.ActionRename, Blockers: []storage.RepositoryActionBlocker{storage.BlockerPrimaryProtected},
 			Alternatives: []storage.RepositoryActionAlternative{storage.AlternativeDefaultConfiguration},
@@ -215,7 +214,7 @@ func TestRepositoryCommandsReturnTypedBarrierIdentityAndOnlineProblems(t *testin
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			manager := &managerStub{
-				repository: &repo.Repository{RepoID: uuid.New(), Name: "Archive", Role: storagestate.RepoRoleRegular},
+				repository: &storage.Repository{RepoID: uuid.New(), Name: "Archive", Role: storagestate.RepoRoleRegular},
 				renameErr:  fmt.Errorf("wrapped: %w", tc.err), removeErr: fmt.Errorf("wrapped: %w", tc.err),
 			}
 			api := newTestAPI(t, Deps{Repositories: manager})
@@ -230,7 +229,7 @@ func TestRepositoryCommandsReturnTypedBarrierIdentityAndOnlineProblems(t *testin
 func TestDetachRepositoryReturnsItsReceiptAndReplaysAfterTheRowIsGone(t *testing.T) {
 	receipt := storage.LifecycleReceipt{OperationID: "op-1", RequestID: "req-1", Kind: "detach_repository", Status: "completed"}
 	manager := &managerStub{
-		repository: &repo.Repository{RepoID: uuid.New(), Name: "Archive", Role: storagestate.RepoRoleRegular},
+		repository: &storage.Repository{RepoID: uuid.New(), Name: "Archive", Role: storagestate.RepoRoleRegular},
 		receipt:    receipt,
 	}
 	api := newTestAPI(t, Deps{Repositories: manager})
@@ -255,7 +254,7 @@ func TestDetachRepositoryReturnsItsReceiptAndReplaysAfterTheRowIsGone(t *testing
 	require.Equal(t, http.StatusNotFound, api.Post("/api/v1/storage/repositories/x/detach", asAdmin, jsonBody(`{"confirmation_name":"Archive"}`)).Code)
 
 	// A wrong confirmation never reaches the command.
-	manager.repository = &repo.Repository{RepoID: uuid.New(), Name: "Archive", Role: storagestate.RepoRoleRegular}
+	manager.repository = &storage.Repository{RepoID: uuid.New(), Name: "Archive", Role: storagestate.RepoRoleRegular}
 	before := len(manager.removed)
 	wrong := api.Post("/api/v1/storage/repositories/x/detach", asAdmin, "Idempotency-Key: req-3", jsonBody(`{"confirmation_name":"Other"}`))
 	require.Equal(t, http.StatusBadRequest, wrong.Code)

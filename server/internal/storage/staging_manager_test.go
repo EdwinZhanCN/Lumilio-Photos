@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"server/internal/catalog/repo"
 	"server/internal/storage/access"
 	"server/internal/storage/layout"
 	"server/internal/storage/repocfg"
@@ -18,7 +17,7 @@ import (
 	"github.com/google/uuid"
 )
 
-func newStagingTestRepository(t *testing.T, strategy, duplicateMode string) (*DefaultStagingManager, repo.Repository) {
+func newStagingTestRepository(t *testing.T, strategy, duplicateMode string) (*DefaultStagingManager, Repository) {
 	t.Helper()
 	root := t.TempDir()
 	if err := NewDirectoryManager().CreateStructure(root); err != nil {
@@ -30,11 +29,11 @@ func newStagingTestRepository(t *testing.T, strategy, duplicateMode string) (*De
 	if err := config.SaveConfigToFile(root); err != nil {
 		t.Fatal(err)
 	}
-	repository := repo.Repository{RepoID: id, Path: root, Name: "Test", Reachability: storagestate.RepositoryReachabilityActive}
+	repository := Repository{RepoID: id, Path: root, Name: "Test", Reachability: storagestate.RepositoryReachabilityActive}
 	return NewStagingManager(NewRepositoryFSFactory(nil, nil)), repository
 }
 
-func createStagedContent(t *testing.T, manager *DefaultStagingManager, repository repo.Repository, filename, content string) *StagingFile {
+func createStagedContent(t *testing.T, manager *DefaultStagingManager, repository Repository, filename, content string) *StagingFile {
 	t.Helper()
 	staged, opened, err := manager.CreateStagingFile(context.Background(), repository, filename)
 	if err != nil {
@@ -194,7 +193,7 @@ func TestStagingHandleRejectsWrongRepository(t *testing.T) {
 }
 
 // writeSessionFile stages content as one file of an upload session.
-func writeSessionFile(t *testing.T, manager *DefaultStagingManager, repository repo.Repository, sessionID uuid.UUID, index int, content string) *StagingFile {
+func writeSessionFile(t *testing.T, manager *DefaultStagingManager, repository Repository, sessionID uuid.UUID, index int, content string) *StagingFile {
 	t.Helper()
 	staged, opened, err := manager.CreateSessionChunk(context.Background(), repository, sessionID, index)
 	if err != nil {

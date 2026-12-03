@@ -21,6 +21,7 @@ import (
 	"server/internal/ingest/cloud/icloud"
 	"server/internal/ingest/sourcing"
 	"server/internal/storage"
+	"server/internal/storage/admission"
 	"server/internal/storage/storagestate"
 )
 
@@ -545,11 +546,11 @@ func (s *cloudSyncService) StartRepositoryImport(ctx context.Context, input Star
 		return uuid.Nil, err
 	}
 
-	repository, err := s.queries.GetRepository(ctx, input.RepositoryID)
+	repository, err := storage.ReadRepository(ctx, s.queries, input.RepositoryID)
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if err := storage.CheckUploadAdmission(repository, storage.WriteFacts{}); err != nil {
+	if err := admission.CheckUpload(repository, admission.WriteFacts{}); err != nil {
 		return uuid.Nil, err
 	}
 
@@ -873,7 +874,7 @@ func (s *cloudSyncService) runImport(ctx context.Context, run repo.CloudImportRu
 		}
 	}()
 
-	repository, err := s.queries.GetRepository(ctx, repositoryID)
+	repository, err := storage.ReadRepository(ctx, s.queries, repositoryID)
 	if err != nil {
 		finish(ImportRunStatusFailed, fmt.Errorf("get repository: %w", err))
 		return

@@ -1,10 +1,10 @@
-package storage
+package admission
 
 import (
 	"errors"
 	"fmt"
 
-	"server/internal/catalog/repo"
+	"server/internal/storage"
 	"server/internal/storage/storagestate"
 )
 
@@ -23,18 +23,18 @@ var (
 // rechecks. Display summaries may pick one dominant reason; admission retains
 // every simultaneous condition.
 const (
-	AdmissionOffline          = "offline"
-	AdmissionIdentityError    = "identity_error"
-	AdmissionReadOnly         = "read_only"
-	AdmissionLowSpace         = "low_space"
-	AdmissionPaused           = "paused"
-	AdmissionBusy             = "busy"
-	AdmissionRecoveryRequired = "recovery_required"
+	Offline          = "offline"
+	IdentityError    = "identity_error"
+	ReadOnly         = "read_only"
+	LowSpace         = "low_space"
+	Paused           = "paused"
+	Busy             = "busy"
+	RecoveryRequired = "recovery_required"
 )
 
-// AdmissionDecision is the per-operation eligibility projection. An empty
+// Decision is the per-operation eligibility projection. An empty
 // Reasons slice means the operation is unrestricted.
-type AdmissionDecision struct {
+type Decision struct {
 	Allowed bool
 	Reasons []string
 }
@@ -49,60 +49,60 @@ type WriteFacts struct {
 	LowSpace   bool
 }
 
-// OpenOriginalAdmission admits opening an original from catalog reachability.
+// OpenOriginal admits opening an original from catalog reachability.
 // Location status, capacity, and manual write pause do not participate.
-func OpenOriginalAdmission(repository repo.Repository) AdmissionDecision {
-	return admissionFromReasons(openOriginalReasons(repository))
+func OpenOriginal(repository storage.Repository) Decision {
+	return fromReasons(openOriginalReasons(repository))
 }
 
-// UploadAdmission admits upload and cloud materialization. Verification
+// Upload admits upload and cloud materialization. Verification
 // activity does not refuse writes. Manual pause and space policy do.
-func UploadAdmission(repository repo.Repository, facts WriteFacts) AdmissionDecision {
+func Upload(repository storage.Repository, facts WriteFacts) Decision {
 	reasons := openOriginalReasons(repository)
 	if repository.Reachability == storagestate.RepositoryReachabilityActive &&
 		repository.Activity == storagestate.RepositoryActivityPaused {
 		switch repository.PauseReason {
 		case "manual":
-			reasons = append(reasons, AdmissionPaused)
+			reasons = append(reasons, Paused)
 		case "low_space":
-			reasons = append(reasons, AdmissionLowSpace)
+			reasons = append(reasons, LowSpace)
 		case "maintenance":
-			reasons = append(reasons, AdmissionBusy)
+			reasons = append(reasons, Busy)
 		default:
-			reasons = append(reasons, AdmissionPaused)
+			reasons = append(reasons, Paused)
 		}
 	}
 	if facts.Known && !facts.Writable {
-		reasons = appendReason(reasons, AdmissionReadOnly)
+		reasons = appendReason(reasons, ReadOnly)
 	}
 	if facts.SpaceKnown && facts.LowSpace {
-		reasons = appendReason(reasons, AdmissionLowSpace)
+		reasons = appendReason(reasons, LowSpace)
 	}
-	return admissionFromReasons(reasons)
+	return fromReasons(reasons)
 }
 
-func openOriginalReasons(repository repo.Repository) []string {
+func openOriginalReasons(repository storage.Repository) []string {
 	switch repository.Reachability {
 	case storagestate.RepositoryReachabilityActive:
 		return nil
 	case storagestate.RepositoryReachabilityOffline:
-		return []string{AdmissionOffline}
+		return []string{Offline}
 	case storagestate.RepositoryReachabilityIdentityError:
-		return []string{AdmissionIdentityError}
+		return []string{IdentityError}
 	case storagestate.RepositoryReachabilityRecoveryRequired:
-		return []string{AdmissionRecoveryRequired}
+		return []string{RecoveryRequired}
 	case storagestate.RepositoryReachabilityMaintenance:
-		return []string{AdmissionBusy}
+		return []string{Busy}
 	default:
-		return []string{AdmissionOffline}
+		return []string{Offline}
 	}
 }
 
-func admissionFromReasons(reasons []string) AdmissionDecision {
+func fromReasons(reasons []string) Decision {
 	if len(reasons) == 0 {
-		return AdmissionDecision{Allowed: true}
+		return Decision{Allowed: true}
 	}
-	return AdmissionDecision{Allowed: false, Reasons: reasons}
+	return Decision{Allowed: false, Reasons: reasons}
 }
 
 func appendReason(reasons []string, reason string) []string {
@@ -118,7 +118,7 @@ func appendReason(reasons []string, reason string) []string {
 // facts. Callers must not treat unknown capacity as low space. A zero decision
 // (lookup/parse failure) must not invent a read-only refusal. Read-only is not
 // low space even when the volume size is known.
-func WriteFactsFromCapacity(decision CapacityDecision) WriteFacts {
+func WriteFactsFromCapacity(decision storage.CapacityDecision) WriteFacts {
 	if decision.RepositoryID == "" && decision.RepositoryPath == "" {
 		return WriteFacts{}
 	}
@@ -130,31 +130,31 @@ func WriteFactsFromCapacity(decision CapacityDecision) WriteFacts {
 	}
 }
 
-// CheckUploadAdmission evaluates upload/cloud materialization admission and
+// CheckUpload evaluates upload/cloud materialization admission and
 // returns a stable sentinel error for HTTP and service boundaries.
-func CheckUploadAdmission(repository repo.Repository, facts WriteFacts) error {
-	decision := UploadAdmission(repository, facts)
+func CheckUpload(repository storage.Repository, facts WriteFacts) error {
+	decision := Upload(repository, facts)
 	if decision.Allowed {
 		return nil
 	}
 	name := repository.Name
 	for _, reason := range decision.Reasons {
 		switch reason {
-		case AdmissionOffline:
-			return fmt.Errorf("%w: %s", ErrRepositoryOffline, name)
-		case AdmissionIdentityError:
+		case Offline:
+			return fmt.Errorf("%w: %s", storage.ErrRepositoryOffline, name)
+		case IdentityError:
 			return fmt.Errorf("%w: %s", ErrRepositoryIdentityError, name)
-		case AdmissionRecoveryRequired:
+		case RecoveryRequired:
 			return fmt.Errorf("%w: %s", ErrRepositoryRecoveryRequired, name)
-		case AdmissionBusy:
-			return fmt.Errorf("%w: %s", ErrRepositoryBusy, name)
-		case AdmissionPaused:
+		case Busy:
+			return fmt.Errorf("%w: %s", storage.ErrRepositoryBusy, name)
+		case Paused:
 			return fmt.Errorf("%w: %s", ErrRepositoryUploadPaused, name)
-		case AdmissionLowSpace:
+		case LowSpace:
 			return fmt.Errorf("%w: %s", ErrRepositoryUploadLowSpace, name)
-		case AdmissionReadOnly:
-			return fmt.Errorf("%w: %s", ErrRepositoryReadOnly, name)
+		case ReadOnly:
+			return fmt.Errorf("%w: %s", storage.ErrRepositoryReadOnly, name)
 		}
 	}
-	return fmt.Errorf("%w: %s", ErrRepositoryOffline, name)
+	return fmt.Errorf("%w: %s", storage.ErrRepositoryOffline, name)
 }

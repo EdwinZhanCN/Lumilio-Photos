@@ -10,7 +10,6 @@ import (
 
 	"github.com/google/uuid"
 
-	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/artifact"
 	"server/internal/storage/layout"
@@ -132,7 +131,7 @@ func newCommitArtifactStore(t *testing.T, repositoryID uuid.UUID) (*artifact.Sto
 	if err := config.SaveConfigToFile(root); err != nil {
 		t.Fatal(err)
 	}
-	repository := repo.Repository{
+	repository := storage.Repository{
 		RepoID: repositoryID, Path: root,
 		Reachability: storagestate.RepositoryReachabilityActive,
 		Activity:     storagestate.RepositoryActivityIdle,
