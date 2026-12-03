@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"server/internal/api/assetquery"
-	"server/internal/api/dto"
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/assets"
@@ -74,20 +73,20 @@ func (f RepositoryFilter) id() *string {
 	return &id
 }
 
-func assetDTOs(rows []repo.Asset) []dto.AssetDTO {
-	dtos := make([]dto.AssetDTO, len(rows))
+func assetDTOs(rows []repo.Asset) []assetquery.AssetDTO {
+	dtos := make([]assetquery.AssetDTO, len(rows))
 	for i, row := range rows {
-		dtos[i] = dto.ToAssetDTO(row)
+		dtos[i] = assetquery.ToAssetDTO(row)
 	}
 	return dtos
 }
 
 type queryInput struct {
-	Body dto.AssetQueryRequestDTO
+	Body assetquery.AssetQueryRequestDTO
 }
 
 type queryOutput struct {
-	Body dto.QueryAssetsResponseDTO
+	Body assetquery.QueryAssetsResponseDTO
 }
 
 type timelineInput struct {
@@ -160,7 +159,7 @@ func registerQueries(api huma.API, deps Deps) {
 		if request.SearchType == "" {
 			request.SearchType = "filename"
 		}
-		params, err := assetquery.Build(request.Query, request.SearchType, request.SortBy, request.ViewerTimezone, request.StackMode, request.Filter, dto.PaginationDTO{Limit: 1, Offset: 0})
+		params, err := assetquery.Build(request.Query, request.SearchType, request.SortBy, request.ViewerTimezone, request.StackMode, request.Filter, assetquery.PaginationDTO{Limit: 1, Offset: 0})
 		if err != nil {
 			return nil, badRequest(ctx, err)
 		}

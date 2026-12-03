@@ -15,7 +15,6 @@ import (
 	"strings"
 
 	"server/internal/api/assetquery"
-	"server/internal/api/dto"
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/assets"
@@ -33,11 +32,11 @@ const (
 )
 
 type searchInput struct {
-	Body dto.SearchAssetsRequestDTO
+	Body assetquery.SearchAssetsRequestDTO
 }
 
 type searchOutput struct {
-	Body dto.SearchAssetsResponseDTO
+	Body assetquery.SearchAssetsResponseDTO
 }
 
 type searchByImageInput struct {
@@ -181,7 +180,7 @@ func registerSearch(api huma.API, deps Deps) {
 		if err != nil {
 			return nil, badRequest(ctx, err)
 		}
-		pagination := dto.PaginationDTO{
+		pagination := assetquery.PaginationDTO{
 			Limit:  formInt(request.PostFormValue("limit"), 20),
 			Offset: formInt(request.PostFormValue("offset"), 0),
 		}
@@ -286,14 +285,14 @@ func tooLarge(err error) bool {
 	return errors.As(err, &maxBytes)
 }
 
-func imageSearchFilter(raw string) (dto.AssetFilterDTO, error) {
+func imageSearchFilter(raw string) (assetquery.AssetFilterDTO, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
-		return dto.AssetFilterDTO{}, nil
+		return assetquery.AssetFilterDTO{}, nil
 	}
-	var filter dto.AssetFilterDTO
+	var filter assetquery.AssetFilterDTO
 	if err := json.Unmarshal([]byte(raw), &filter); err != nil {
-		return dto.AssetFilterDTO{}, err
+		return assetquery.AssetFilterDTO{}, err
 	}
 	return filter, nil
 }

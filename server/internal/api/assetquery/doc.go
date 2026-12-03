@@ -1,5 +1,6 @@
-// Package assetquery builds asset-wall browse queries and their responses,
-// for the gin handlers and the Huma operations alike: it imports neither.
+// Package assetquery holds the asset-wall wire types ([AssetDTO], the browse
+// and search requests and pages, and the stack previews) that several
+// transport packages share, and builds browse queries and their responses.
 //
 // [Build] turns a browse request (filter, sort, stack mode, viewer timezone,
 // page) into [server/internal/assets.QueryAssetsParams], reading date-only

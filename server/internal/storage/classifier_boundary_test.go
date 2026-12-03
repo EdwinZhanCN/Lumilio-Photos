@@ -24,10 +24,10 @@ var classifierFiles = map[string]bool{
 	"server/internal/storage/host_action.go":        true,
 }
 
-// transportTypeFiles hold the storage wire types, whose example tags may
+// transportTypeFile holds the storage wire types, whose example tags may
 // cite a risk code.
 func transportTypeFile(relative string) bool {
-	return strings.HasPrefix(relative, "server/internal/api/dto/") || relative == "server/internal/api/storage/types.go"
+	return relative == "server/internal/api/storage/types.go"
 }
 
 func storageClassifierViolation(relative, line string) bool {

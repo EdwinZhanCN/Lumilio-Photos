@@ -9,6 +9,8 @@ const event = {
   is_hidden: false,
   media_count: 2,
   displayable_count: 2,
+  canonical_media_count: 2,
+  projected_media_count: 2,
 } satisfies EventSummary;
 
 describe("Event presentation", () => {

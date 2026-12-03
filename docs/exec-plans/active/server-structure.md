@@ -522,8 +522,30 @@ What B10 settled for every B11 session (`api/system`, `api/places`, and
   (an empty value stays valid) and is checked in the handler. Boundary
   tests that scanned `api/dto` for wire types must also scan the transport
   package's `types.go` once the types move.
+- **What B11g added for later sessions.** `api/dto` and `api/handler` are
+  gone; the only gin routes left are the swag UI (`/swagger/*any`, B11h)
+  and the SPA fallback. `httpx.EventStreamOptions` adds response headers to
+  an event stream (`X-Accel-Buffering: no`) and an `Unsupported` callback
+  that releases work when the writer cannot flush (the Agent run is
+  cancelled). `api/agent` wraps it in a `sender` that keeps the gin-era
+  frames (`{}` for nil, the marshal-error frame, no write after the client
+  leaves). The SQL the transport ran moved into its capability:
+  `processing.Reader.Deliveries` with `ClampErrorSamples` (River queue
+  activity), and `event.Service` `ListIDs`, `UpdateUserState`,
+  `RequestRebuild`, `RebuildStatus`, `SetRebuildPaused`, `PendingRebuild`,
+  and `ShareSnapshot`. `api.RequireLLMAgentEnabled` and
+  `api.RequireAppInitialized` are gin middleware in the `api` root;
+  `CurrentUserKey` and `UserIDKey` are deleted (no reader was left).
+  `api/assetquery` owns the shared asset and stack DTOs, the music and
+  share DTOs moved to `api/music` and `api/sharing`. With every operation
+  on Huma, swag emits no schema, so `tools/openapi` creates
+  `components.schemas` before merging. A ref returned as a typed nil
+  `*ref.Error` must not be assigned to an `error` variable. Web helpers
+  that tolerated sparse objects take `Partial<DTO>` once the fields are
+  required.
 - **Atlas.** `huma-imports` and `gin-imports` confine the libraries; the
-  `gin-imports` exception list (`api/handler`) only shrinks.
+  `gin-imports` exception list only shrinks; since B11g it is the `api`
+  root, `api/httpx`, and `server/app`.
 
 ## Validation boundaries
 

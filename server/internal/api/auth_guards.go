@@ -12,14 +12,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// CurrentUserKey and UserIDKey are the gin context keys under which the
-// authentication guards store the signed-in user for the gin handlers that
-// have not moved to Huma; Huma operations read [httpx.Principal].
-const (
-	CurrentUserKey = "current_user"
-	UserIDKey      = "user_id"
-)
-
 // AccessTokenAuthenticator verifies a Bearer access token.
 type AccessTokenAuthenticator interface {
 	AuthenticateAccessToken(ctx context.Context, token string) (*auth.UserResponse, error)
@@ -99,7 +91,5 @@ func (g *AuthGuards) authenticate(c *gin.Context) (*auth.UserResponse, error) {
 }
 
 func setPrincipal(c *gin.Context, user *auth.UserResponse) {
-	c.Set(CurrentUserKey, user)
-	c.Set(UserIDKey, user.UserID)
 	c.Request = c.Request.WithContext(httpx.WithPrincipal(c.Request.Context(), user))
 }

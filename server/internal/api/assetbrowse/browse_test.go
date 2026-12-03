@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"server/internal/api/dto"
+	"server/internal/api/assetquery"
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/assets"
@@ -63,22 +63,22 @@ func problemType(t *testing.T, body []byte) string {
 	return details.Type
 }
 
-func queryAssetsRequest(stackMode string, filter dto.AssetFilterDTO) dto.AssetQueryRequestDTO {
-	return dto.AssetQueryRequestDTO{
+func queryAssetsRequest(stackMode string, filter assetquery.AssetFilterDTO) assetquery.AssetQueryRequestDTO {
+	return assetquery.AssetQueryRequestDTO{
 		SortBy:     "date_captured",
 		StackMode:  stackMode,
 		Filter:     filter,
-		Pagination: dto.PaginationDTO{Limit: 20, Offset: 0},
+		Pagination: assetquery.PaginationDTO{Limit: 20, Offset: 0},
 	}
 }
 
-func searchAssetsRequest(query string, filter dto.AssetFilterDTO) dto.SearchAssetsRequestDTO {
-	return dto.SearchAssetsRequestDTO{
+func searchAssetsRequest(query string, filter assetquery.AssetFilterDTO) assetquery.SearchAssetsRequestDTO {
+	return assetquery.SearchAssetsRequestDTO{
 		Query:           query,
 		SortBy:          "date_captured",
 		EnhancementMode: "auto",
 		Filter:          filter,
-		Pagination:      dto.PaginationDTO{Limit: 10, Offset: 0},
+		Pagination:      assetquery.PaginationDTO{Limit: 10, Offset: 0},
 	}
 }
 
@@ -230,13 +230,13 @@ func TestSearchAssetsReturnsDegradedResultsWithout503(t *testing.T) {
 		},
 	}
 
-	recorder := postJSON(t, "/api/v1/assets/search", dto.SearchAssetsRequestDTO{
+	recorder := postJSON(t, "/api/v1/assets/search", assetquery.SearchAssetsRequestDTO{
 		Query:      "sunset",
-		Pagination: dto.PaginationDTO{Limit: 20, Offset: 0},
+		Pagination: assetquery.PaginationDTO{Limit: 20, Offset: 0},
 	}, service)
 	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 
-	var response dto.SearchAssetsResponseDTO
+	var response assetquery.SearchAssetsResponseDTO
 	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &response))
 	require.Empty(t, response.TopItems)
 	require.Len(t, response.ResultItems, 1)
@@ -262,16 +262,16 @@ func TestSearchAssetsReturnsTopResultsAndResults(t *testing.T) {
 		},
 	}
 
-	recorder := postJSON(t, "/api/v1/assets/search", dto.SearchAssetsRequestDTO{
+	recorder := postJSON(t, "/api/v1/assets/search", assetquery.SearchAssetsRequestDTO{
 		Query:           "owl",
 		SortBy:          "date_captured",
 		ViewerTimezone:  "America/New_York",
 		EnhancementMode: "only",
-		Pagination:      dto.PaginationDTO{Limit: 10, Offset: 0},
+		Pagination:      assetquery.PaginationDTO{Limit: 10, Offset: 0},
 	}, service)
 	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 
-	var response dto.SearchAssetsResponseDTO
+	var response assetquery.SearchAssetsResponseDTO
 	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &response))
 	require.Len(t, response.TopItems, 1)
 	require.Len(t, response.ResultItems, 1)
@@ -296,19 +296,19 @@ func TestQueryAssetsClampsPaginationInsteadOfRejectingIt(t *testing.T) {
 }
 
 func TestQueryAssetsInvalidSortByReturnsBadRequest(t *testing.T) {
-	recorder := postJSON(t, "/api/v1/assets/list", dto.AssetQueryRequestDTO{
+	recorder := postJSON(t, "/api/v1/assets/list", assetquery.AssetQueryRequestDTO{
 		SortBy:     "album",
-		Pagination: dto.PaginationDTO{Limit: 20, Offset: 0},
+		Pagination: assetquery.PaginationDTO{Limit: 20, Offset: 0},
 	}, stubAssetService{})
 	require.Equal(t, http.StatusBadRequest, recorder.Code)
 }
 
 func TestSearchAssetsRejectsQueryAndSimilarTogether(t *testing.T) {
 	similar := "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
-	recorder := postJSON(t, "/api/v1/assets/search", dto.SearchAssetsRequestDTO{
+	recorder := postJSON(t, "/api/v1/assets/search", assetquery.SearchAssetsRequestDTO{
 		Query:            "sunset",
 		SimilarToAssetID: &similar,
-		Pagination:       dto.PaginationDTO{Limit: 20, Offset: 0},
+		Pagination:       assetquery.PaginationDTO{Limit: 20, Offset: 0},
 	}, stubAssetService{})
 	require.Equal(t, http.StatusBadRequest, recorder.Code)
 }
@@ -318,9 +318,9 @@ func TestSearchAssetsSimilarMissingAssetIs404(t *testing.T) {
 	service := stubAssetService{
 		getAssetFn: func(context.Context, uuid.UUID) (*repo.Asset, error) { return nil, sql.ErrNoRows },
 	}
-	recorder := postJSON(t, "/api/v1/assets/search", dto.SearchAssetsRequestDTO{
+	recorder := postJSON(t, "/api/v1/assets/search", assetquery.SearchAssetsRequestDTO{
 		SimilarToAssetID: &similar,
-		Pagination:       dto.PaginationDTO{Limit: 20, Offset: 0},
+		Pagination:       assetquery.PaginationDTO{Limit: 20, Offset: 0},
 	}, service)
 	require.Equal(t, http.StatusNotFound, recorder.Code)
 }
@@ -338,7 +338,7 @@ func TestSearchAssetsSimilarToAnotherOwnersAssetIs404(t *testing.T) {
 			return assets.SearchBrowseResult{}, nil
 		},
 	}
-	request := dto.SearchAssetsRequestDTO{SimilarToAssetID: &similar, Pagination: dto.PaginationDTO{Limit: 20}}
+	request := assetquery.SearchAssetsRequestDTO{SimilarToAssetID: &similar, Pagination: assetquery.PaginationDTO{Limit: 20}}
 	require.Equal(t, http.StatusNotFound, postJSON(t, "/api/v1/assets/search", request, service).Code)
 	require.Equal(t, http.StatusNotFound, postJSON(t, "/api/v1/assets/search", request, service, "Authorization: Bearer x").Code)
 	require.Equal(t, http.StatusOK, postJSON(t, "/api/v1/assets/search", request, service, "Authorization: admin").Code)
@@ -355,9 +355,9 @@ func TestSearchAssetsSimilarMissingEmbeddingIs409(t *testing.T) {
 			return assets.SearchBrowseResult{}, assets.ErrEmbeddingMissing
 		},
 	}
-	recorder := postJSON(t, "/api/v1/assets/search", dto.SearchAssetsRequestDTO{
+	recorder := postJSON(t, "/api/v1/assets/search", assetquery.SearchAssetsRequestDTO{
 		SimilarToAssetID: &similar,
-		Pagination:       dto.PaginationDTO{Limit: 20, Offset: 0},
+		Pagination:       assetquery.PaginationDTO{Limit: 20, Offset: 0},
 	}, service, "Authorization: Bearer x")
 	require.Equal(t, http.StatusConflict, recorder.Code, recorder.Body.String())
 	require.Equal(t, problem.ImageEmbeddingMissing.Type, problemType(t, recorder.Body.Bytes()))
@@ -372,9 +372,9 @@ func TestSearchAssetsSimilarUnavailableIs503(t *testing.T) {
 			return assets.SearchBrowseResult{}, indexing.ErrSemanticSearchUnavailable
 		},
 	}
-	recorder := postJSON(t, "/api/v1/assets/search", dto.SearchAssetsRequestDTO{
+	recorder := postJSON(t, "/api/v1/assets/search", assetquery.SearchAssetsRequestDTO{
 		SimilarToAssetID: &similar,
-		Pagination:       dto.PaginationDTO{Limit: 12, Offset: 0},
+		Pagination:       assetquery.PaginationDTO{Limit: 12, Offset: 0},
 	}, service)
 	require.Equal(t, http.StatusServiceUnavailable, recorder.Code)
 	require.Equal(t, problem.SemanticAnalysisUnavailable.Type, problemType(t, recorder.Body.Bytes()))
@@ -561,10 +561,10 @@ func TestQueryAssetsStackModeCollapsed_ReturnsStackRows(t *testing.T) {
 	}
 
 	recorder := postJSON(t, "/api/v1/assets/list",
-		queryAssetsRequest(assets.StackModeCollapsed, dto.AssetFilterDTO{}), service)
+		queryAssetsRequest(assets.StackModeCollapsed, assetquery.AssetFilterDTO{}), service)
 	require.Equal(t, http.StatusOK, recorder.Code)
 
-	var response dto.QueryAssetsResponseDTO
+	var response assetquery.QueryAssetsResponseDTO
 	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &response))
 	require.Len(t, response.Items, 1)
 
@@ -620,10 +620,10 @@ func TestQueryAssetsStackModeExpanded_ReturnsMediaItemRows(t *testing.T) {
 	}
 
 	recorder := postJSON(t, "/api/v1/assets/list",
-		queryAssetsRequest(assets.StackModeExpanded, dto.AssetFilterDTO{}), service)
+		queryAssetsRequest(assets.StackModeExpanded, assetquery.AssetFilterDTO{}), service)
 	require.Equal(t, http.StatusOK, recorder.Code)
 
-	var response dto.QueryAssetsResponseDTO
+	var response assetquery.QueryAssetsResponseDTO
 	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &response))
 	require.Len(t, response.Items, 2)
 
@@ -664,10 +664,10 @@ func TestQueryAssetsReturnsCompositionFactsForBadges(t *testing.T) {
 	}
 
 	recorder := postJSON(t, "/api/v1/assets/list",
-		queryAssetsRequest(assets.StackModeCollapsed, dto.AssetFilterDTO{}), service)
+		queryAssetsRequest(assets.StackModeCollapsed, assetquery.AssetFilterDTO{}), service)
 	require.Equal(t, http.StatusOK, recorder.Code)
 
-	var response dto.QueryAssetsResponseDTO
+	var response assetquery.QueryAssetsResponseDTO
 	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &response))
 	require.Len(t, response.Items, 1)
 	composition := response.Items[0].MediaItem.Composition
@@ -679,8 +679,8 @@ func TestQueryAssetsReturnsCompositionFactsForBadges(t *testing.T) {
 }
 
 func TestQueryAssetsAcceptsCompositionAndStackFilters(t *testing.T) {
-	composition := dto.MediaCompositionJPEGRAW
-	membership := dto.StackMembershipStacked
+	composition := assetquery.MediaCompositionJPEGRAW
+	membership := assetquery.StackMembershipStacked
 
 	var captured assets.QueryAssetsParams
 	service := stubAssetService{
@@ -690,9 +690,9 @@ func TestQueryAssetsAcceptsCompositionAndStackFilters(t *testing.T) {
 		},
 	}
 
-	recorder := postJSON(t, "/api/v1/assets/list", queryAssetsRequest(assets.StackModeCollapsed, dto.AssetFilterDTO{
-		MediaItem: &dto.MediaItemFilterDTO{Composition: &composition},
-		Stack:     &dto.StackFilterDTO{Membership: &membership, Kinds: []string{"burst", "manual"}},
+	recorder := postJSON(t, "/api/v1/assets/list", queryAssetsRequest(assets.StackModeCollapsed, assetquery.AssetFilterDTO{
+		MediaItem: &assetquery.MediaItemFilterDTO{Composition: &composition},
+		Stack:     &assetquery.StackFilterDTO{Membership: &membership, Kinds: []string{"burst", "manual"}},
 	}), service)
 
 	require.Equal(t, http.StatusOK, recorder.Code)
@@ -702,17 +702,17 @@ func TestQueryAssetsAcceptsCompositionAndStackFilters(t *testing.T) {
 }
 
 func TestQueryAssetsRejectsInvalidBrowseFilters(t *testing.T) {
-	unknownComposition := dto.MediaComposition("sidecar")
-	unknownMembership := dto.StackMembership("grouped")
-	unstacked := dto.StackMembershipUnstacked
+	unknownComposition := assetquery.MediaComposition("sidecar")
+	unknownMembership := assetquery.StackMembership("grouped")
+	unstacked := assetquery.StackMembershipUnstacked
 
-	cases := map[string]dto.AssetFilterDTO{
-		"unknown composition": {MediaItem: &dto.MediaItemFilterDTO{Composition: &unknownComposition}},
-		"unknown membership":  {Stack: &dto.StackFilterDTO{Membership: &unknownMembership}},
-		"unknown stack kind":  {Stack: &dto.StackFilterDTO{Kinds: []string{"panorama"}}},
+	cases := map[string]assetquery.AssetFilterDTO{
+		"unknown composition": {MediaItem: &assetquery.MediaItemFilterDTO{Composition: &unknownComposition}},
+		"unknown membership":  {Stack: &assetquery.StackFilterDTO{Membership: &unknownMembership}},
+		"unknown stack kind":  {Stack: &assetquery.StackFilterDTO{Kinds: []string{"panorama"}}},
 		// Kinds imply "stacked", so pairing them with unstacked can only ever
 		// return an empty, misleading page.
-		"unstacked with kinds": {Stack: &dto.StackFilterDTO{Membership: &unstacked, Kinds: []string{"burst"}}},
+		"unstacked with kinds": {Stack: &assetquery.StackFilterDTO{Membership: &unstacked, Kinds: []string{"burst"}}},
 	}
 
 	for name, filter := range cases {
@@ -735,7 +735,7 @@ func TestQueryAssetsInvalidStackModeReturnsBadRequest(t *testing.T) {
 	service := stubAssetService{}
 
 	recorder := postJSON(t, "/api/v1/assets/list",
-		queryAssetsRequest("fancy", dto.AssetFilterDTO{}), service)
+		queryAssetsRequest("fancy", assetquery.AssetFilterDTO{}), service)
 	require.Equal(t, http.StatusBadRequest, recorder.Code)
 }
 
@@ -760,10 +760,10 @@ func TestSearchAssetsReturnsFlatMediaItemRows(t *testing.T) {
 	}
 
 	recorder := postJSON(t, "/api/v1/assets/search",
-		searchAssetsRequest("sunset", dto.AssetFilterDTO{}), service)
+		searchAssetsRequest("sunset", assetquery.AssetFilterDTO{}), service)
 	require.Equal(t, http.StatusOK, recorder.Code)
 
-	var response dto.SearchAssetsResponseDTO
+	var response assetquery.SearchAssetsResponseDTO
 	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &response))
 
 	require.Len(t, response.TopItems, 1)
@@ -818,7 +818,7 @@ func TestSearchAssetsResponseOmitsStackMode(t *testing.T) {
 	}
 
 	recorder := postJSON(t, "/api/v1/assets/search",
-		searchAssetsRequest("sunset", dto.AssetFilterDTO{}), service)
+		searchAssetsRequest("sunset", assetquery.AssetFilterDTO{}), service)
 	require.Equal(t, http.StatusOK, recorder.Code)
 
 	var raw map[string]json.RawMessage
@@ -828,7 +828,7 @@ func TestSearchAssetsResponseOmitsStackMode(t *testing.T) {
 }
 
 func TestSearchAssetsRejectsInvalidBrowseFilters(t *testing.T) {
-	unstacked := dto.StackMembershipUnstacked
+	unstacked := assetquery.StackMembershipUnstacked
 	service := stubAssetService{
 		searchBrowseFn: func(context.Context, assets.SearchAssetsParams) (assets.SearchBrowseResult, error) {
 			t.Fatal("service must not be called for an invalid filter")
@@ -836,8 +836,8 @@ func TestSearchAssetsRejectsInvalidBrowseFilters(t *testing.T) {
 		},
 	}
 
-	recorder := postJSON(t, "/api/v1/assets/search", searchAssetsRequest("sunset", dto.AssetFilterDTO{
-		Stack: &dto.StackFilterDTO{Membership: &unstacked, Kinds: []string{"burst"}},
+	recorder := postJSON(t, "/api/v1/assets/search", searchAssetsRequest("sunset", assetquery.AssetFilterDTO{
+		Stack: &assetquery.StackFilterDTO{Membership: &unstacked, Kinds: []string{"burst"}},
 	}), service)
 	require.Equal(t, http.StatusBadRequest, recorder.Code)
 }

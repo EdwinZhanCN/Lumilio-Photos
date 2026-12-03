@@ -102,7 +102,7 @@ export function getErrorStateLabels(t: TFunction): Record<string, string> {
  */
 export type QueueStatus = "needsAttention" | "working" | "pendingWork" | "settled" | "idle";
 
-export function queueStatus(queue: QueueSummaryDTO): QueueStatus {
+export function queueStatus(queue: Partial<QueueSummaryDTO>): QueueStatus {
   if ((queue.attention_jobs ?? 0) > 0) return "needsAttention";
   if ((queue.remaining_jobs ?? 0) > 0) {
     return (queue.running_jobs ?? 0) > 0 ? "working" : "pendingWork";
@@ -131,7 +131,10 @@ export function queueStatusLabel(t: TFunction, status: QueueStatus): string {
  * detail that ordinary UI copy never uses, so this text is copied verbatim into
  * a report and is not localized.
  */
-export function buildDiagnosticText(queueName: string, sample: QueueErrorSampleDTO): string {
+export function buildDiagnosticText(
+  queueName: string,
+  sample: Partial<QueueErrorSampleDTO>,
+): string {
   return [
     `queue=${queueName}`,
     `job_id=${sample.job_id ?? ""}`,

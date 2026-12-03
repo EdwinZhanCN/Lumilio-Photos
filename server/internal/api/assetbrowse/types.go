@@ -3,7 +3,7 @@ package assetbrowse
 import (
 	"time"
 
-	"server/internal/api/dto"
+	"server/internal/api/assetquery"
 	"server/internal/catalog/dbtypes"
 )
 
@@ -51,20 +51,20 @@ type FolderListResponseDTO struct {
 
 // AssetListResponseDTO represents the response structure for asset listing
 type AssetListResponseDTO struct {
-	Assets []dto.AssetDTO `json:"assets"`
-	Total  *int           `json:"total,omitempty" example:"150"`
-	Limit  int            `json:"limit" example:"20"`
-	Offset int            `json:"offset" example:"0"`
+	Assets []assetquery.AssetDTO `json:"assets"`
+	Total  *int                  `json:"total,omitempty" example:"150"`
+	Limit  int                   `json:"limit" example:"20"`
+	Offset int                   `json:"offset" example:"0"`
 }
 
 // FeaturedAssetsResponseDTO represents curated featured photos for home/gallery use.
 type FeaturedAssetsResponseDTO struct {
-	Assets          []dto.AssetDTO `json:"assets"`
-	Count           int            `json:"count" example:"8"`
-	CandidateCount  int            `json:"candidate_count" example:"240"`
-	Seed            string         `json:"seed" example:"2026-02-10"`
-	Strategy        string         `json:"strategy" example:"weighted_aes_v1"`
-	GeneratedAtTime time.Time      `json:"generated_at_time" example:"2026-02-10T12:00:00Z"`
+	Assets          []assetquery.AssetDTO `json:"assets"`
+	Count           int                   `json:"count" example:"8"`
+	CandidateCount  int                   `json:"candidate_count" example:"240"`
+	Seed            string                `json:"seed" example:"2026-02-10"`
+	Strategy        string                `json:"strategy" example:"weighted_aes_v1"`
+	GeneratedAtTime time.Time             `json:"generated_at_time" example:"2026-02-10T12:00:00Z"`
 }
 
 // AssetMapPointDTO is one located photo: only what the map clusters and
@@ -102,12 +102,12 @@ type OptionsResponseDTO struct {
 // AssetTimelineRequestDTO requests monthly timeline buckets and offsets for the
 // current browse filter, sort order, stack mode, and viewer timezone.
 type AssetTimelineRequestDTO struct {
-	Query          string             `json:"query,omitempty" example:"sunset photo"`
-	SearchType     string             `json:"search_type,omitempty" example:"filename" enum:"filename,semantic"`
-	Filter         dto.AssetFilterDTO `json:"filter,omitempty"`
-	SortBy         string             `json:"sort_by,omitempty" example:"date_captured" enum:"recently_added,date_captured"`
-	ViewerTimezone string             `json:"viewer_timezone,omitempty" example:"America/New_York"`
-	StackMode      string             `json:"stack_mode,omitempty" example:"collapsed" enum:"collapsed,expanded"`
+	Query          string                    `json:"query,omitempty" example:"sunset photo"`
+	SearchType     string                    `json:"search_type,omitempty" example:"filename" enum:"filename,semantic"`
+	Filter         assetquery.AssetFilterDTO `json:"filter,omitempty"`
+	SortBy         string                    `json:"sort_by,omitempty" example:"date_captured" enum:"recently_added,date_captured"`
+	ViewerTimezone string                    `json:"viewer_timezone,omitempty" example:"America/New_York"`
+	StackMode      string                    `json:"stack_mode,omitempty" example:"collapsed" enum:"collapsed,expanded"`
 }
 
 // AssetTimelineBucketDTO summarizes one calendar month in the browse timeline.

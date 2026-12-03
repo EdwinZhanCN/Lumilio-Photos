@@ -7,7 +7,6 @@ import (
 	"os"
 
 	"server/internal/api/assetfiles"
-	"server/internal/api/dto"
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/assets"
@@ -45,7 +44,7 @@ type CreateShareLinkInput struct {
 
 // CreateShareLinkOutput is the new link and its raw token.
 type CreateShareLinkOutput struct {
-	Body dto.CreateShareLinkResponseDTO
+	Body CreateShareLinkResponseDTO
 }
 
 // ListShareLinksOutput is the signed-in user's share links.
@@ -66,7 +65,7 @@ type UpdateShareLinkInput struct {
 
 // ShareLinkOutput is one share link.
 type ShareLinkOutput struct {
-	Body dto.ShareLinkDTO
+	Body ShareLinkDTO
 }
 
 // SuccessOutput reports that an operation succeeded.
@@ -133,7 +132,7 @@ func registerLinks(api huma.API, deps Deps) {
 			}
 			return nil, err
 		}
-		return &CreateShareLinkOutput{Body: dto.CreateShareLinkResponseDTO{ShareLinkDTO: dto.ToShareLinkDTO(link), Token: rawToken}}, nil
+		return &CreateShareLinkOutput{Body: CreateShareLinkResponseDTO{ShareLinkDTO: ToShareLinkDTO(link), Token: rawToken}}, nil
 	})
 
 	httpx.Register(api, httpx.Operation{
@@ -153,9 +152,9 @@ func registerLinks(api huma.API, deps Deps) {
 		if err != nil {
 			return nil, err
 		}
-		items := make([]dto.ShareLinkDTO, 0, len(links))
+		items := make([]ShareLinkDTO, 0, len(links))
 		for _, link := range links {
-			items = append(items, dto.ToShareLinkDTO(link))
+			items = append(items, ToShareLinkDTO(link))
 		}
 		return &ListShareLinksOutput{Body: ListShareLinksResponseDTO{Items: items}}, nil
 	})
@@ -177,7 +176,7 @@ func registerLinks(api huma.API, deps Deps) {
 		if err != nil {
 			return nil, failLookup(ctx, err)
 		}
-		return &ShareLinkOutput{Body: dto.ToShareLinkDTO(link)}, nil
+		return &ShareLinkOutput{Body: ToShareLinkDTO(link)}, nil
 	})
 
 	httpx.Register(api, httpx.Operation{
@@ -207,7 +206,7 @@ func registerLinks(api huma.API, deps Deps) {
 		if err != nil {
 			return nil, failLookup(ctx, err)
 		}
-		return &ShareLinkOutput{Body: dto.ToShareLinkDTO(link)}, nil
+		return &ShareLinkOutput{Body: ToShareLinkDTO(link)}, nil
 	})
 
 	httpx.Register(api, httpx.Operation{
@@ -227,7 +226,7 @@ func registerLinks(api huma.API, deps Deps) {
 		if err != nil {
 			return nil, failLookup(ctx, err)
 		}
-		return &ShareLinkOutput{Body: dto.ToShareLinkDTO(link)}, nil
+		return &ShareLinkOutput{Body: ToShareLinkDTO(link)}, nil
 	})
 
 	httpx.Register(api, httpx.Operation{

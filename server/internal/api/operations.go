@@ -1,11 +1,14 @@
 package api
 
 import (
+	agentapi "server/internal/api/agent"
 	"server/internal/api/assetbrowse"
 	"server/internal/api/assetmedia"
 	assetsapi "server/internal/api/assets"
 	authapi "server/internal/api/auth"
+	cloudapi "server/internal/api/cloud"
 	duplicatesapi "server/internal/api/duplicates"
+	eventsapi "server/internal/api/events"
 	musicapi "server/internal/api/music"
 	peopleapi "server/internal/api/people"
 	placesapi "server/internal/api/places"
@@ -17,6 +20,7 @@ import (
 	systemapi "server/internal/api/system"
 	"server/internal/api/uploads"
 	"server/internal/duplicates"
+	"server/internal/ingest/cloud"
 	"server/internal/music"
 	"server/internal/places"
 	"server/internal/species"
@@ -42,6 +46,9 @@ type Operations struct {
 	Media      assetmedia.Deps
 	Assets     assetsapi.Deps
 	Storage    storageapi.Deps
+	Cloud      cloud.CloudSyncService
+	Events     eventsapi.Deps
+	Agent      agentapi.Deps
 }
 
 // RegisterOperations adds every Huma operation to api. With a zero
@@ -64,4 +71,7 @@ func RegisterOperations(api huma.API, operations Operations) {
 	assetmedia.Register(api, operations.Media)
 	assetsapi.Register(api, operations.Assets)
 	storageapi.Register(api, operations.Storage)
+	cloudapi.Register(api, operations.Cloud)
+	eventsapi.Register(api, operations.Events)
+	agentapi.Register(api, operations.Agent)
 }

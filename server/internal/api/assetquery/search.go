@@ -4,7 +4,6 @@ import (
 	"errors"
 	"strings"
 
-	"server/internal/api/dto"
 	"server/internal/assets"
 )
 
@@ -31,12 +30,12 @@ func RejectSearchStackMode(mode string) error {
 
 // SearchResponse is the page of a sectioned search: the top results with
 // how they were found, then the results.
-func SearchResponse(result assets.SearchBrowseResult, limit, offset int) dto.SearchAssetsResponseDTO {
+func SearchResponse(result assets.SearchBrowseResult, limit, offset int) SearchAssetsResponseDTO {
 	resultsTotalVisible := int(result.ResultsTotalVisible)
 	resultsTotalMediaItems := int(result.ResultsTotalMediaItems)
-	sources := make([]dto.SearchSourceMetaDTO, 0, len(result.TopResultsMeta.Sources))
+	sources := make([]SearchSourceMetaDTO, 0, len(result.TopResultsMeta.Sources))
 	for _, source := range result.TopResultsMeta.Sources {
-		sources = append(sources, dto.SearchSourceMetaDTO{
+		sources = append(sources, SearchSourceMetaDTO{
 			Type:           source.Type,
 			Weight:         source.Weight,
 			CandidateCount: source.CandidateCount,
@@ -44,22 +43,22 @@ func SearchResponse(result assets.SearchBrowseResult, limit, offset int) dto.Sea
 			Error:          source.Error,
 		})
 	}
-	debug := make([]dto.SearchDebugItemDTO, 0, len(result.TopResultsMeta.Debug))
+	debug := make([]SearchDebugItemDTO, 0, len(result.TopResultsMeta.Debug))
 	for _, item := range result.TopResultsMeta.Debug {
-		contributions := make(map[string]dto.SearchDebugContributionDTO, len(item.Contributions))
+		contributions := make(map[string]SearchDebugContributionDTO, len(item.Contributions))
 		for source, contribution := range item.Contributions {
-			contributions[source] = dto.SearchDebugContributionDTO{
+			contributions[source] = SearchDebugContributionDTO{
 				Rank:     contribution.Rank,
 				Weight:   contribution.Weight,
 				RRFScore: contribution.RRFScore,
 				RawScore: contribution.RawScore,
 			}
 		}
-		debug = append(debug, dto.SearchDebugItemDTO{AssetID: item.AssetID, Score: item.Score, Contributions: contributions})
+		debug = append(debug, SearchDebugItemDTO{AssetID: item.AssetID, Score: item.Score, Contributions: contributions})
 	}
-	return dto.SearchAssetsResponseDTO{
+	return SearchAssetsResponseDTO{
 		TopItems: BrowseItems(result.TopResults),
-		TopResultsMeta: dto.SearchTopResultsMetaDTO{
+		TopResultsMeta: SearchTopResultsMetaDTO{
 			Enabled:           result.TopResultsMeta.Enabled,
 			Degraded:          result.TopResultsMeta.Degraded,
 			Reason:            result.TopResultsMeta.Reason,

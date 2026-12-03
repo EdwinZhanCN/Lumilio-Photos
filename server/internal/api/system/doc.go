@@ -1,8 +1,10 @@
 // Package system is the HTTP transport of [server/internal/system] and
 // [server/internal/lumen]: health probes, first-run setup status and the
 // Primary Repository target review, system settings and the runtime-info
-// snapshot, the SQLite backups and their restores, and the public
-// capabilities and administrator Lumen diagnostics ([Register]). The setup
+// snapshot, the SQLite backups and their restores, the public capabilities
+// and administrator Lumen diagnostics, and the administrator Processing
+// stages, their items and retry, and River's delivery diagnostics
+// ([Register]). The setup
 // commands that create or adopt the Primary Repository are in
 // [server/internal/api/storage].
 //

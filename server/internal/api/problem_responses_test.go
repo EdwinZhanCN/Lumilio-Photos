@@ -58,12 +58,7 @@ func successJSONWrite(line string) bool {
 }
 
 func allowedPrivateErrorUse(relative, line string) bool {
-	if relative == "server/internal/api/problem/problem.go" && strings.Contains(line, "panic(") {
-		return true
-	}
-	// Upload-session manifests are private recovery state. The public progress
-	// DTO deliberately omits this diagnostic and exposes only the stable state.
-	return relative == "server/internal/api/handler/asset_upload_handler.go" && strings.Contains(line, "SetSessionError(")
+	return relative == "server/internal/api/problem/problem.go" && strings.Contains(line, "panic(")
 }
 
 // walkSource returns "path:line: text" for each line of the non-test Go

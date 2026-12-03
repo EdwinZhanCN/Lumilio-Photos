@@ -91,7 +91,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description Recent error samples per queue (default: 5, max: 20) */
+                    /** @description Recent error samples per queue; a negative value is 5 and one above 20 is 20 */
                     error_limit?: number;
                 };
                 header?: never;
@@ -135,15 +135,15 @@ export interface paths {
                 query: {
                     /** @description Item state */
                     state: "failed" | "queued";
-                    /** @description Page size (max 50) */
+                    /** @description Page size; a value outside 1–50 is 50 */
                     limit?: number;
                     /** @description Cursor from the previous page */
                     cursor?: string;
                 };
                 header?: never;
                 path: {
-                    /** @description Stage ID */
-                    stage: "import" | "scan" | "metadata" | "thumbnails" | "video" | "analysis" | "events" | "places" | "text_search" | "backup";
+                    /** @description Stage ID: import, scan, metadata, thumbnails, video, analysis, events, places, text_search, or backup; any other is not found */
+                    stage: string;
                 };
                 cookie?: never;
             };
@@ -186,8 +186,8 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    /** @description Stage ID */
-                    stage: "metadata" | "thumbnails" | "video" | "analysis" | "events" | "places" | "text_search";
+                    /** @description Stage ID: metadata, thumbnails, video, analysis, events, places, or text_search; import, scan, and backup are not retryable, and any other is not found */
+                    stage: string;
                 };
                 cookie?: never;
             };
@@ -230,7 +230,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Chat request */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["AgentChatRequest"];
@@ -290,7 +289,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancel Agent Chat */
+        /**
+         * Cancel Agent Chat
+         * @description Terminate exactly one run of the signed-in user. Missing, stale, and cross-user runs are all not found.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -298,7 +300,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Cancel request */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["AgentCancelRequest"];
@@ -369,7 +370,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Resume request */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["AgentResumeRequest"];
@@ -436,7 +436,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Agent Effect Status */
+        /**
+         * Get Agent Effect Status
+         * @description Reconcile one confirmation-gated mutation after a stream failure. Missing, expired, and cross-scope effects are all not found.
+         */
         get: {
             parameters: {
                 query: {
@@ -550,7 +553,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Pin request */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["CreateAgentPinRequest"];
@@ -599,6 +601,67 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent/pins/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Agent Pin Layout
+         * @description Persist the board grid placement for one or more pins. An entry whose pin_id is not a UUID is skipped.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateAgentPinLayoutRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SuccessResponse"];
+                    };
+                };
+                /** @description Invalid request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
         trace?: never;
     };
     "/api/v1/agent/pins/{id}": {
@@ -716,7 +779,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Pin update */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["UpdateAgentPinRequest"];
@@ -839,7 +901,7 @@ export interface paths {
         put?: never;
         /**
          * Query Agent Pin Assets
-         * @description Query a pinned widget with the same list/filter/sort semantics as the assets gallery. Snapshot-order hydration remains available through GET /agent/pins/{id}/assets.
+         * @description Query a pinned widget with the same list/filter/sort semantics as the assets gallery. Snapshot-order hydration remains available through GET /agent/pins/{id}/assets. A limit outside 1–100 is 20 and a negative offset 0.
          */
         post: {
             parameters: {
@@ -851,7 +913,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Query parameters */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["AssetQueryRequestDTO"];
@@ -931,7 +992,7 @@ export interface paths {
         put?: never;
         /**
          * Search Agent Pin Assets
-         * @description Search a pinned widget with optional top results enhancement and filename fallback, constrained to the pin's asset set.
+         * @description Search a pinned widget with optional top results enhancement and filename fallback, constrained to the pin's asset set. A limit outside 1–100 is 20 and a negative offset 0.
          */
         post: {
             parameters: {
@@ -943,7 +1004,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Search parameters */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["SearchAssetsRequestDTO"];
@@ -1003,68 +1063,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/agent/pins/layout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Update Agent Pin Layout
-         * @description Persist the board grid placement for one or more pins.
-         */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Layout updates */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["UpdateAgentPinLayoutRequest"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["SuccessResponse"];
-                    };
-                };
-                /** @description Invalid request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        trace?: never;
-    };
     "/api/v1/agent/refs/{id}": {
         parameters: {
             query?: never;
@@ -1078,9 +1076,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query: {
+                query?: {
                     /** @description Thread (conversation) the ref belongs to */
-                    thread_id: string;
+                    thread_id?: string;
                 };
                 header?: never;
                 path: {
@@ -1141,9 +1139,9 @@ export interface paths {
          */
         get: {
             parameters: {
-                query: {
+                query?: {
                     /** @description Thread (conversation) the ref belongs to */
-                    thread_id: string;
+                    thread_id?: string;
                     /** @description Page size (default 50, max 200) */
                     limit?: number;
                     /** @description Page offset (default 0) */
@@ -1205,9 +1203,9 @@ export interface paths {
         /** Hydrate music selection */
         get: {
             parameters: {
-                query: {
+                query?: {
                     /** @description Thread ID */
-                    thread_id: string;
+                    thread_id?: string;
                 };
                 header?: never;
                 path: {
@@ -1260,8 +1258,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description Quick-action mode */
-                    mode?: "review" | "organize" | "analyze" | "curate";
+                    /** @description Quick-action mode: review, organize, analyze, or curate; an empty or unknown mode returns the full toolset */
+                    mode?: string;
                 };
                 header?: never;
                 path?: never;
@@ -8625,7 +8623,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Cloud credential */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["CreateCloudCredentialRequest"];
@@ -8786,7 +8783,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Challenge inputs */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["VerifyCloudAuthChallengeRequest"];
@@ -8947,7 +8943,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Reconnect inputs */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["ReconnectCloudCredentialRequest"];
@@ -9699,6 +9694,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge Events */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EventMergeRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EventMutationResponseDTO"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/rebuild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rebuild Events */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EventRebuildRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EventRebuildAcceptedDTO"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/rebuild/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set Event rebuild state */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EventRebuildStateRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EventRebuildStatusDTO"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/events/rebuild/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Event rebuild status */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EventRebuildStatusDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/{id}": {
         parameters: {
             query?: never;
@@ -9749,7 +9900,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Event changes */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["EventPatchRequestDTO"];
@@ -9833,7 +9983,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Assets to add */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["EventAddMembersRequestDTO"];
@@ -9957,7 +10106,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Share options */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["EventShareRequestDTO"];
@@ -10001,7 +10149,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Split request */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["EventSplitRequestDTO"];
@@ -10019,165 +10166,6 @@ export interface paths {
                 };
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/events/merge": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Merge Events */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Merge request */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["EventMergeRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["EventMutationResponseDTO"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/events/rebuild": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Rebuild Events */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Rebuild options */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["EventRebuildRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description Accepted */
-                202: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["EventRebuildAcceptedDTO"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/events/rebuild/state": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Set Event rebuild state */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Rebuild state */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["EventRebuildStateRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["EventRebuildStatusDTO"];
-                    };
-                };
-            };
-        };
-        trace?: never;
-    };
-    "/api/v1/events/rebuild/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Event rebuild status */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["EventRebuildStatusDTO"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -13143,10 +13131,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Cloud source selection */
             requestBody?: {
                 content: {
-                    "application/json": Record<string, never> | components["schemas"]["StartRepositoryCloudImportRequest"];
+                    "application/json": components["schemas"]["StartRepositoryCloudImportRequest"];
                 };
             };
             responses: {
@@ -13226,7 +13213,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Cloud source */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["BindRepositoryCloudSourceRequest"];
@@ -17067,6 +17053,208 @@ export interface components {
             replayed: boolean;
             repository: components["schemas"]["RepositoryDTO"];
         };
+        AgentCancelRequest: {
+            /** Format: uuid */
+            run_id: string;
+            thread_id: string;
+        };
+        AgentCancelResponse: {
+            run_id: string;
+            /** @enum {string} */
+            status: "cancel_requested" | "cancelled" | "completed" | "failed";
+            thread_id: string;
+        };
+        AgentChatRequest: {
+            context?: components["schemas"]["ContextItem"][];
+            mentions?: components["schemas"]["MentionItem"][];
+            /** @enum {string} */
+            mode: "free" | "review" | "organize" | "analyze" | "curate";
+            query: string;
+            thread_id?: string;
+        };
+        AgentDateRangeDTO: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+        };
+        AgentEffectStatusResponse: {
+            effect_id: string;
+            receipt?: components["schemas"]["EffectReceipt"];
+            /** @enum {string} */
+            status: "pending" | "committed" | "rejected" | "cancelled" | "failed";
+        };
+        AgentFacetBucket: {
+            /** @example 2025-04 */
+            bucket: string;
+            /**
+             * Format: int64
+             * @example 12
+             */
+            count: number;
+        };
+        AgentMusicRefDTO: {
+            /** Format: int64 */
+            total: number;
+            tracks: components["schemas"]["MusicTrackDTO"][];
+            truncated: boolean;
+        };
+        AgentNameCountDTO: {
+            /**
+             * Format: int64
+             * @example 42
+             */
+            count: number;
+            /** @example Kyoto */
+            name: string;
+        };
+        AgentPinDTO: {
+            /**
+             * Format: int64
+             * @example 24
+             */
+            count: number;
+            /** Format: date-time */
+            created_at: string;
+            facets?: components["schemas"]["AgentRefFacetsDTO"];
+            fallback_reason?: string;
+            /** @enum {string} */
+            hydration_source?: "live_replay" | "frozen_snapshot" | "frozen_fallback";
+            /** Format: date-time */
+            last_successful_refresh_at?: string;
+            layout: components["schemas"]["AgentPinLayoutDTO"];
+            /**
+             * @example frozen
+             * @enum {string}
+             */
+            mode: "frozen" | "live";
+            /** @example 7d4df41e-9aa2-4d44-9a3d-111111111111 */
+            pin_id: string;
+            summary?: string;
+            /** @example Kyoto 2025 */
+            title: string;
+            truncated?: boolean;
+            /** @example cover_card */
+            widget: string;
+        };
+        AgentPinLayoutDTO: {
+            /**
+             * Format: int64
+             * @example 4
+             */
+            h?: number;
+            /**
+             * Format: int64
+             * @example 4
+             */
+            w?: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            x?: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            y?: number;
+        };
+        AgentPinLayoutItemDTO: {
+            /** Format: int64 */
+            h?: number;
+            pin_id: string;
+            /** Format: int64 */
+            w?: number;
+            /** Format: int64 */
+            x?: number;
+            /** Format: int64 */
+            y?: number;
+        };
+        AgentQualityStatsDTO: {
+            /**
+             * Format: double
+             * @example 5.1
+             */
+            p25: number;
+            /**
+             * Format: double
+             * @example 5.7
+             */
+            p50: number;
+            /**
+             * Format: double
+             * @example 6.3
+             */
+            p75: number;
+            /**
+             * Format: double
+             * @example 7
+             */
+            p90: number;
+            /**
+             * Format: int64
+             * @example 318
+             */
+            scored: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            unscored: number;
+        };
+        AgentRefAssetsDTO: {
+            assets: components["schemas"]["AssetDTO"][];
+            pagination: components["schemas"]["PaginationDTO"];
+            /**
+             * Format: int64
+             * @example 97
+             */
+            total: number;
+        };
+        AgentRefDTO: {
+            /**
+             * Format: int64
+             * @example 97
+             */
+            count: number;
+            /** Format: date-time */
+            created_at: string;
+            facets?: components["schemas"]["AgentRefFacetsDTO"];
+            /** @example combine */
+            op?: string;
+            /** @example r3_kyoto */
+            ref_id: string;
+            truncated?: boolean;
+        };
+        AgentRefFacetsDTO: {
+            cameras?: components["schemas"]["AgentNameCountDTO"][];
+            /** Format: int64 */
+            count: number;
+            date_range?: components["schemas"]["AgentDateRangeDTO"];
+            focal_lengths?: components["schemas"]["AgentNameCountDTO"][];
+            histogram?: components["schemas"]["AgentFacetBucket"][];
+            /**
+             * @example day
+             * @enum {string}
+             */
+            histogram_granularity?: "hour" | "day" | "month" | "year";
+            lenses?: components["schemas"]["AgentNameCountDTO"][];
+            /** Format: int64 */
+            liked_count?: number;
+            quality?: components["schemas"]["AgentQualityStatsDTO"];
+            rating_dist?: number[];
+            top_people?: components["schemas"]["AgentNameCountDTO"][];
+            top_places?: components["schemas"]["AgentNameCountDTO"][];
+            types?: {
+                [key: string]: number;
+            };
+        };
+        AgentResumeRequest: {
+            targets: {
+                [key: string]: unknown;
+            };
+            thread_id: string;
+        };
         AlbumAssetDTO: {
             /** Format: date-time */
             added_time?: string;
@@ -17150,6 +17338,43 @@ export interface components {
             asset_id: string;
             /** Format: int64 */
             count: number;
+        };
+        AssetDTO: {
+            asset_id: string;
+            /** Format: int32 */
+            capture_offset_minutes?: number;
+            content_id: string;
+            /** Format: double */
+            duration: number | null;
+            /** Format: int64 */
+            file_size?: number;
+            /** Format: double */
+            gps_latitude?: number;
+            /** Format: double */
+            gps_longitude?: number;
+            hash?: string;
+            /** Format: int32 */
+            height: number | null;
+            /** @enum {string} */
+            lifecycle_state: "active" | "missing" | "trashed";
+            liked?: boolean;
+            mime_type: string;
+            original_filename: string;
+            /** Format: int32 */
+            owner_id: number | null;
+            /** Format: int32 */
+            rating?: number;
+            species_predictions?: components["schemas"]["SpeciesPredictionMeta"][];
+            specific_metadata: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
+            stack?: components["schemas"]["StackPreviewDTO"];
+            status: components["schemas"]["AssetStatusDTO"];
+            /** Format: date-time */
+            taken_time?: string;
+            type: string;
+            /** Format: date-time */
+            upload_time: string;
+            /** Format: int32 */
+            width: number | null;
         };
         AssetDeleteImpactDTO: {
             /** Format: int64 */
@@ -17237,6 +17462,71 @@ export interface components {
             total_faces?: number;
             /** Format: date-time */
             updated_at?: string;
+        };
+        AssetFilterDTO: {
+            /**
+             * Format: int64
+             * @example 123
+             */
+            album_id?: number;
+            /** @example Canon EOS R5 */
+            camera_model?: string;
+            date?: components["schemas"]["DateRangeDTO"];
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            event_id?: string;
+            filename?: components["schemas"]["FilenameFilterDTO"];
+            /** @example inbox/2026/05 */
+            folder_path?: string;
+            /** @example true */
+            folder_recursive?: boolean;
+            /** @example EF 50mm f/1.8 */
+            lens?: string;
+            /**
+             * @example active
+             * @enum {string}
+             */
+            lifecycle_state?: "active" | "missing" | "trashed";
+            /** @example true */
+            liked?: boolean;
+            location?: components["schemas"]["LocationBBoxDTO"];
+            media_item?: components["schemas"]["MediaItemFilterDTO"];
+            /**
+             * Format: int32
+             * @example 123
+             */
+            owner_id?: number;
+            /**
+             * Format: int32
+             * @example 42
+             */
+            person_id?: number;
+            /** @example eyJuIjoia3lvdG8iLCJyIjoia3lvdG8iLCJjIjoiamFwYW4ifQ */
+            place_key?: string;
+            /**
+             * Format: int64
+             * @example 5
+             */
+            rating?: number;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id?: string;
+            stack?: components["schemas"]["StackFilterDTO"];
+            /** @example document */
+            tag_name?: string;
+            tag_names?: string[];
+            /** @example zeroshot */
+            tag_source?: string;
+            /**
+             * @example PHOTO
+             * @enum {string}
+             */
+            type?: "PHOTO" | "VIDEO" | "AUDIO";
+            /**
+             * @example [
+             *       "PHOTO",
+             *       "VIDEO"
+             *     ]
+             */
+            types?: string[];
         };
         AssetImpactRepositoryDTO: {
             id: string;
@@ -17398,6 +17688,29 @@ export interface components {
             confirm: boolean;
             repository_id?: string;
         };
+        AssetQueryRequestDTO: {
+            filter?: components["schemas"]["AssetFilterDTO"];
+            pagination?: components["schemas"]["PaginationDTO"];
+            /** @example sunset photo */
+            query?: string;
+            /**
+             * @example filename
+             * @enum {string}
+             */
+            search_type?: "filename" | "semantic";
+            /**
+             * @example date_captured
+             * @enum {string}
+             */
+            sort_by?: "recently_added" | "date_captured";
+            /**
+             * @example collapsed
+             * @enum {string}
+             */
+            stack_mode?: "collapsed" | "expanded";
+            /** @example America/New_York */
+            viewer_timezone?: string;
+        };
         AssetRestoredPathDTO: {
             asset_id: string;
             original_path: string;
@@ -17419,6 +17732,13 @@ export interface components {
             /** @example true */
             exists: boolean;
             sidecar: components["schemas"]["LumilioSidecarV1DTO"];
+        };
+        AssetStatusDTO: {
+            /**
+             * @example processing
+             * @enum {string}
+             */
+            state: "processing" | "completed" | "failed";
         };
         AssetTagDTO: {
             /** Format: double */
@@ -17492,6 +17812,59 @@ export interface components {
         AssetTypesResponseDTO: {
             types: ("PHOTO" | "VIDEO" | "AUDIO")[];
         };
+        AudioSpecificMetadata: {
+            /** @example Album Title */
+            album?: string;
+            /** @example John Doe */
+            album_artist?: string;
+            album_artist_ids?: string[];
+            album_artists?: string[];
+            /** @example John Doe */
+            artist?: string;
+            artist_ids?: string[];
+            artists?: string[];
+            /**
+             * Format: int64
+             * @example 128000
+             */
+            bitrate?: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            channels?: number;
+            /** @example AAC */
+            codec?: string;
+            compilation?: boolean;
+            /** @example Song Description */
+            description?: string;
+            /** Format: int64 */
+            disc_number?: number;
+            /** Format: int64 */
+            disc_total?: number;
+            edition?: string;
+            /** @example Pop */
+            genre?: string;
+            release_date?: string;
+            release_id?: string;
+            release_precision?: string;
+            /**
+             * Format: int64
+             * @example 44100
+             */
+            sample_rate?: number;
+            /** @example Song Title */
+            title?: string;
+            /** Format: int64 */
+            track_number?: number;
+            /** Format: int64 */
+            track_total?: number;
+            /**
+             * Format: int64
+             * @example 2023
+             */
+            year?: number;
+        };
         AuthResponseDTO: {
             bootstrap_admin?: boolean;
             csrfToken?: string;
@@ -17560,6 +17933,59 @@ export interface components {
             status?: string;
             success: boolean;
         };
+        BindRepositoryCloudSourceRequest: {
+            /** Format: uuid */
+            credential_id: string;
+            remote_scope?: {
+                [key: string]: string;
+            };
+        };
+        BrowseItemDTO: {
+            /**
+             * Format: int32
+             * @example 12500
+             */
+            best_ts_ms?: number;
+            /** @example media:550e8400-e29b-41d4-a716-446655440000 */
+            id: string;
+            media_item?: components["schemas"]["BrowseMediaItemDTO"];
+            stack?: components["schemas"]["BrowseStackDTO"];
+            /**
+             * @example media_item
+             * @enum {string}
+             */
+            type: "media_item" | "stack";
+        };
+        BrowseMediaItemDTO: {
+            composition: components["schemas"]["MediaCompositionDTO"];
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            media_item_id: string;
+            /**
+             * @example photo
+             * @enum {string}
+             */
+            media_kind: "photo" | "video" | "audio";
+            primary_asset: components["schemas"]["AssetDTO"];
+            stack?: components["schemas"]["StackPreviewDTO"];
+        };
+        BrowseStackDTO: {
+            cover: components["schemas"]["BrowseMediaItemDTO"];
+            matched_members?: components["schemas"]["BrowseStackMemberDTO"][];
+            members: components["schemas"]["BrowseStackMemberDTO"][];
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            stack_id: string;
+            /**
+             * @example burst
+             * @enum {string}
+             */
+            stack_kind: "burst" | "manual";
+        };
+        BrowseStackMemberDTO: {
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            media_item_id: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440001 */
+            primary_asset_id: string;
+        };
         BrowserCapabilitiesDTO: {
             /** @example http://192.168.1.20:6680 */
             current_origin: string;
@@ -17611,9 +18037,142 @@ export interface components {
             count: number;
             matches: components["schemas"]["ClassifierPreviewMatchDTO"][];
         };
+        CloudAuthChallengeDTO: {
+            /** @example cloudProvider.icloud.challenge.sms.description */
+            description: string;
+            fields: components["schemas"]["CloudProviderFieldDTO"][];
+            params?: {
+                [key: string]: string;
+            };
+            /** @example cloudProvider.icloud.challenge.sms.title */
+            title: string;
+            /** @example verification_code */
+            type: string;
+        };
+        CloudCredentialDTO: {
+            /** Format: date-time */
+            created_at: string;
+            /** @example Personal cloud account */
+            display_name: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            id: string;
+            /** @example u***r@example.com */
+            masked_identity: string;
+            /**
+             * Format: int32
+             * @example 123
+             */
+            owner_id: number;
+            /** @example icloud */
+            provider: string;
+            /** @example cloudProvider.icloud.title */
+            provider_title: string;
+            public_config?: {
+                [key: string]: string;
+            };
+            /** @example connected */
+            status: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        CloudImportRunDTO: {
+            /** Format: date-time */
+            created_at: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            credential_id: string;
+            /**
+             * Format: int64
+             * @example 80
+             */
+            downloaded_count: number;
+            /**
+             * Format: int64
+             * @example 5
+             */
+            failed_count: number;
+            /** Format: date-time */
+            finished_at?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            id: string;
+            /**
+             * Format: int64
+             * @example 75
+             */
+            imported_count: number;
+            /**
+             * Format: int32
+             * @example 123
+             */
+            owner_id: number;
+            problem?: components["schemas"]["ProblemReference"];
+            /** @example icloud */
+            provider: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id: string;
+            /**
+             * Format: int64
+             * @example 40
+             */
+            skipped_count: number;
+            /** Format: date-time */
+            started_at?: string;
+            /** @example running */
+            status: string;
+            /**
+             * Format: int64
+             * @example 120
+             */
+            total_seen: number;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        CloudProviderDTO: {
+            challenge_fields?: components["schemas"]["CloudProviderFieldDTO"][];
+            /** @example cloudProvider.icloud.description */
+            description: string;
+            form_fields: components["schemas"]["CloudProviderFieldDTO"][];
+            /** @example icloud */
+            id: string;
+            security_note?: string;
+            /** @example enabled */
+            status: string;
+            /** @example cloudProvider.icloud.title */
+            title: string;
+        };
+        CloudProviderFieldDTO: {
+            /** @example username */
+            autocomplete?: string;
+            help_text?: string;
+            /** @example cloudProvider.icloud.field.username */
+            label: string;
+            /** @example username */
+            name: string;
+            options?: components["schemas"]["Option"][];
+            /** @example you@example.com */
+            placeholder?: string;
+            /** @example true */
+            required: boolean;
+            /** @example email */
+            type: string;
+        };
         CompleteRequiredPasswordChangeRequestDTO: {
             new_password: string;
             password_change_token: string;
+        };
+        ContextItem: {
+            asset_ids?: string[];
+            label?: string;
+            type?: string;
+        };
+        CreateAgentPinRequest: {
+            layout?: components["schemas"]["AgentPinLayoutDTO"];
+            /** @enum {string} */
+            mode?: "frozen" | "live";
+            ref_id: string;
+            thread_id: string;
+            title?: string;
+            /** @example cover_card */
+            widget?: string;
         };
         CreateAlbumRequestDTO: {
             album_name: string;
@@ -17621,6 +18180,21 @@ export interface components {
             album_type?: string;
             cover_asset_id?: string | null;
             description?: string | null;
+        };
+        CreateCloudCredentialRequest: {
+            /** @example Personal cloud account */
+            display_name?: string;
+            inputs: {
+                [key: string]: string;
+            };
+            /** @example icloud */
+            provider: string;
+        };
+        CreateCloudCredentialResponse: {
+            /** @example connected */
+            auth_status: string;
+            challenge?: components["schemas"]["CloudAuthChallengeDTO"];
+            credential: components["schemas"]["CloudCredentialDTO"];
         };
         CreateHostActionRequestDTO: {
             /**
@@ -17703,6 +18277,35 @@ export interface components {
             source_ref?: string;
             title: string;
         };
+        CreateShareLinkResponseDTO: {
+            allow_download: boolean;
+            /** Format: int64 */
+            asset_count: number;
+            /** Format: date-time */
+            created_at: string;
+            description?: string;
+            /** Format: date-time */
+            expires_at: string;
+            include_originals: boolean;
+            /** Format: date-time */
+            last_viewed_at?: string;
+            /** Format: date-time */
+            revoked_at?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            share_id: string;
+            /** @enum {string} */
+            source_kind: "asset_snapshot" | "album" | "person" | "utility_query" | "pin";
+            source_ref?: string;
+            /** @enum {string} */
+            status: "active" | "revoked";
+            title: string;
+            /** @example 7yQhF3z9k2mN8pXeR5tVwL1sJ4bC6dA0 */
+            token: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int64 */
+            view_count: number;
+        };
         CreateUploadSessionRequestDTO: {
             client_fingerprint?: string;
             content_type?: string;
@@ -17713,6 +18316,29 @@ export interface components {
             total_chunks: number;
             /** Format: int64 */
             total_size: number;
+        };
+        DateRangeDTO: {
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            to?: string;
+        };
+        DeliveryStatsDTO: {
+            /** Format: int64 */
+            available: number;
+            /** Format: int64 */
+            cancelled: number;
+            /** Format: int64 */
+            completed: number;
+            /** Format: int64 */
+            discarded: number;
+            queues: components["schemas"]["QueueSummaryDTO"][];
+            /** Format: int64 */
+            retryable: number;
+            /** Format: int64 */
+            running: number;
+            /** Format: int64 */
+            scheduled: number;
         };
         DetachRepositoryResponseDTO: {
             /** @example true */
@@ -17884,9 +18510,152 @@ export interface components {
              */
             recoverable_bytes: number;
         };
+        EffectReceipt: {
+            /** Format: int64 */
+            album_id?: number;
+            already_committed?: boolean;
+            /** Format: int64 */
+            count: number;
+            effect_id: string;
+            message: string;
+            playlist_id?: string;
+            status: string;
+            tool_name: string;
+        };
         EnableTOTPRequestDTO: {
             code: string;
             setup_token: string;
+        };
+        EventAddMembersRequestDTO: {
+            asset_ids: string[];
+        };
+        EventAssetDTO: {
+            asset_id: string;
+            media_item_id: string;
+            /** Format: int64 */
+            position: number;
+        };
+        EventAssetsPageDTO: {
+            assets: components["schemas"]["EventAssetDTO"][];
+            next_cursor?: string;
+            /** Format: int64 */
+            omitted_members: number;
+        };
+        EventDetailDTO: {
+            algorithm_version: string;
+            /** Format: int64 */
+            canonical_media_count: number;
+            cover_asset_id?: string;
+            cover_media_item_id?: string;
+            /** Format: int64 */
+            displayable_count: number;
+            /** Format: int64 */
+            end_at: number;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            event_id: string;
+            is_hidden: boolean;
+            /** Format: int64 */
+            media_count: number;
+            pending_rebuild: boolean;
+            /** Format: int64 */
+            projected_media_count: number;
+            redirected_from?: string;
+            /** Format: int64 */
+            start_at: number;
+            timezone?: string;
+            title_override?: string;
+        };
+        EventListPageDTO: {
+            events: components["schemas"]["EventSummaryDTO"][];
+            next_cursor?: string;
+        };
+        EventMergeRequestDTO: {
+            event_ids: string[];
+            survivor_event_id: string;
+        };
+        EventMutationResponseDTO: {
+            event: components["schemas"]["EventSummaryDTO"];
+            pending_rebuild: boolean;
+        };
+        EventPatchRequestDTO: {
+            clear_cover_override?: boolean;
+            clear_title_override?: boolean;
+            cover_media_item_id?: string | null;
+            is_hidden?: boolean | null;
+            title_override?: string | null;
+        };
+        EventRebuildAcceptedDTO: {
+            /** Format: int32 */
+            owner_id: number;
+            /** Format: int64 */
+            requested_revision: number;
+            run_id: string;
+        };
+        EventRebuildRequestDTO: {
+            /** Format: int32 */
+            owner_id?: number | null;
+        };
+        EventRebuildStateRequestDTO: {
+            /** Format: int32 */
+            owner_id?: number | null;
+            paused?: boolean;
+        };
+        EventRebuildStatusDTO: {
+            algorithm_version: string;
+            initialized: boolean;
+            last_error_code?: string;
+            last_failure_run_id?: string;
+            last_success_run_id?: string;
+            paused: boolean;
+            pending: boolean;
+            /** Format: int64 */
+            pending_ranges: number;
+            /** Format: int64 */
+            published_revision: number;
+            queued_run_id?: string;
+            /** Format: int64 */
+            revision: number;
+            running_run_id?: string;
+            /** Format: int64 */
+            source_revision: number;
+        };
+        EventRelationsResponseDTO: {
+            complete: boolean;
+            relations: components["schemas"]["ResourceRelation"][];
+            source_version: string;
+        };
+        EventShareRequestDTO: {
+            allow_download?: boolean;
+            description?: string;
+            /** Format: int64 */
+            expires_in_days?: number;
+            include_originals?: boolean;
+            title: string;
+        };
+        EventSplitRequestDTO: {
+            before_media_item_id: string;
+        };
+        EventSummaryDTO: {
+            /** Format: int64 */
+            canonical_media_count: number;
+            cover_asset_id?: string;
+            cover_media_item_id?: string;
+            /** Format: int64 */
+            displayable_count: number;
+            /** Format: int64 */
+            end_at: number;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            event_id: string;
+            is_hidden: boolean;
+            /** Format: int64 */
+            media_count: number;
+            /** Format: int64 */
+            projected_media_count: number;
+            redirected_from?: string;
+            /** Format: int64 */
+            start_at: number;
+            timezone?: string;
+            title_override?: string;
         };
         FaceClusterRebuildResponseDTO: {
             algorithm: string;
@@ -17927,6 +18696,15 @@ export interface components {
             seed: string;
             /** @example weighted_aes_v1 */
             strategy: string;
+        };
+        FilenameFilterDTO: {
+            /**
+             * @example starts_with
+             * @enum {string}
+             */
+            operator?: "contains" | "matches" | "starts_with" | "ends_with";
+            /** @example IMG_ */
+            value?: string;
         };
         FocalLengthBucket: {
             /** Format: int64 */
@@ -18115,6 +18893,21 @@ export interface components {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             storage_location_id?: string;
         };
+        Item: {
+            asset_id?: string;
+            /** Format: int64 */
+            attempts?: number;
+            label: string;
+            /** @enum {string} */
+            reason_code?: "unsupported_media" | "processing_retry_exhausted" | "processing_failed";
+            subject_id: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ItemsPage: {
+            items: components["schemas"]["Item"][];
+            next_cursor?: string;
+        };
         LLMCapabilitiesDTO: {
             agent_enabled: boolean;
             /**
@@ -18193,6 +18986,12 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        ListCloudCredentialsResponse: {
+            credentials: components["schemas"]["CloudCredentialDTO"][];
+        };
+        ListCloudProvidersResponse: {
+            providers: components["schemas"]["CloudProviderDTO"][];
+        };
         ListDuplicateGroupsResponseDTO: {
             groups: components["schemas"]["DuplicateGroupDTO"][];
             /**
@@ -18246,6 +19045,28 @@ export interface components {
             /** Format: int64 */
             total: number;
             users: components["schemas"]["ManagedUserDTO"][];
+        };
+        LocationBBoxDTO: {
+            /**
+             * Format: double
+             * @example -122.3
+             */
+            east: number;
+            /**
+             * Format: double
+             * @example 37.9
+             */
+            north: number;
+            /**
+             * Format: double
+             * @example 37.7
+             */
+            south: number;
+            /**
+             * Format: double
+             * @example -122.5
+             */
+            west: number;
         };
         LocationClusterDTO: {
             /**
@@ -18532,6 +19353,21 @@ export interface components {
             user_id: number;
             username: string;
         };
+        MediaCompositionDTO: {
+            /**
+             * Format: int64
+             * @example 2
+             */
+            component_count: number;
+            /** @example false */
+            has_edited: boolean;
+            /** @example true */
+            has_jpeg: boolean;
+            /** @example false */
+            has_live_motion: boolean;
+            /** @example true */
+            has_raw: boolean;
+        };
         MediaItemByAssetResponseDTO: {
             asset_id: string;
             media_item: components["schemas"]["MediaItemDTO"];
@@ -18550,10 +19386,22 @@ export interface components {
             media_kind: "photo" | "video" | "audio" | "live_photo";
             primary_asset_id: string;
         };
+        MediaItemFilterDTO: {
+            /**
+             * @example jpeg_raw
+             * @enum {string}
+             */
+            composition?: "contains_raw" | "jpeg_raw" | "raw_unpaired" | "no_raw" | "live_photo";
+        };
         MediaTokenDTO: {
             /** Format: date-time */
             expires_at: string;
             token: string;
+        };
+        MentionItem: {
+            id?: string;
+            label?: string;
+            type?: string;
         };
         MergeDuplicateGroupRequestDTO: {
             /**
@@ -18700,6 +19548,14 @@ export interface components {
             /** Format: int64 */
             revision?: number;
         };
+        MusicCreditDTO: {
+            /** Format: uuid */
+            artist_id: string;
+            display_name: string;
+            /** Format: int64 */
+            position: number;
+            role: string;
+        };
         MusicDesignationRequestDTO: {
             /** @enum {string} */
             designation: "music" | "other";
@@ -18710,6 +19566,11 @@ export interface components {
             content?: string;
             /** Format: int64 */
             revision?: number;
+        };
+        MusicOverrideDTO: {
+            field: string;
+            present: boolean;
+            value?: string;
         };
         MusicPlaybackEntryDTO: {
             available: boolean;
@@ -18832,6 +19693,52 @@ export interface components {
             /** Format: int64 */
             revision?: number;
         };
+        MusicTrackDTO: {
+            album_artist_name: string;
+            /** Format: uuid */
+            album_id?: string;
+            album_title: string;
+            artist_name: string;
+            artists?: components["schemas"]["MusicCreditDTO"][];
+            compilation: boolean;
+            /** @enum {string} */
+            designation: "music" | "other";
+            /** Format: int64 */
+            disc_number?: number;
+            /** Format: int64 */
+            disc_total?: number;
+            /** Format: double */
+            duration?: number;
+            edition: string;
+            /** Format: int64 */
+            extracted_source_revision: number;
+            genre: string;
+            /** @enum {string} */
+            lifecycle_state: "active" | "missing" | "trashed";
+            liked: boolean;
+            mime_type: string;
+            original_filename: string;
+            overrides?: components["schemas"]["MusicOverrideDTO"][];
+            /** Format: int32 */
+            owner_id: number;
+            /** Format: int64 */
+            rating?: number;
+            release_date?: string;
+            release_identifier: string;
+            /** @enum {string} */
+            release_precision: "unknown" | "year" | "month" | "day";
+            /** Format: int64 */
+            revision: number;
+            /** Format: date-time */
+            taken_at?: string;
+            title: string;
+            /** Format: uuid */
+            track_id: string;
+            /** Format: int64 */
+            track_number?: number;
+            /** Format: int64 */
+            track_total?: number;
+        };
         MusicTrackPageDTO: {
             items: components["schemas"]["MusicTrackDTO"][];
             /** Format: int64 */
@@ -18882,9 +19789,41 @@ export interface components {
             /** @example family-archive */
             directory_name: string;
         };
+        Option: {
+            /** @example Global */
+            label: string;
+            /** @example com */
+            value: string;
+        };
         OptionsResponseDTO: {
             camera_models: string[];
             lenses: string[];
+        };
+        Overview: {
+            /** Format: int64 */
+            catalog_pending: number;
+            /** Format: int64 */
+            failed_media: number;
+            /** Format: date-time */
+            last_activity_at?: string;
+            /** Format: int64 */
+            media_in_progress: number;
+            /** Format: int64 */
+            media_total: number;
+            /** Format: int64 */
+            running: number;
+        };
+        PaginationDTO: {
+            /**
+             * Format: int64
+             * @example 20
+             */
+            limit?: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset?: number;
         };
         PasskeyCredentialSummaryDTO: {
             /** Format: date-time */
@@ -18983,6 +19922,23 @@ export interface components {
             representative_asset_id?: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        PhotoSpecificMetadata: {
+            camera_make?: string;
+            camera_model?: string;
+            content_identifier?: string;
+            description?: string;
+            /** Format: float */
+            exposure_compensation?: number;
+            exposure_time?: string;
+            /** Format: float */
+            f_number?: number;
+            /** Format: float */
+            focal_length?: number;
+            is_raw?: boolean;
+            /** Format: int64 */
+            iso_speed?: number;
+            lens_model?: string;
         };
         PlaceListResponseDTO: {
             /** @example true */
@@ -19102,6 +20058,80 @@ export interface components {
             include_originals: boolean;
             title: string;
         };
+        QueryAssetsResponseDTO: {
+            items?: components["schemas"]["BrowseItemDTO"][];
+            /**
+             * Format: int64
+             * @example 20
+             */
+            limit: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset: number;
+            /**
+             * @example collapsed
+             * @enum {string}
+             */
+            stack_mode?: "collapsed" | "expanded";
+            /**
+             * Format: int64
+             * @example 213
+             */
+            total_files?: number;
+            /**
+             * Format: int64
+             * @example 150
+             */
+            total_media_items?: number;
+            /**
+             * Format: int64
+             * @example 120
+             */
+            total_visible?: number;
+        };
+        QueueErrorSampleDTO: {
+            /** Format: int64 */
+            attempt: number;
+            /** Format: date-time */
+            attempted_at?: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finalized_at?: string;
+            /** Format: int64 */
+            job_id: number;
+            kind: string;
+            last_error: string;
+            /** Format: int64 */
+            max_attempts: number;
+            /** Format: date-time */
+            scheduled_at: string;
+            state: string;
+        };
+        QueueSummaryDTO: {
+            /** Format: int64 */
+            attention_jobs: number;
+            /** Format: int64 */
+            average_latency_ms?: number;
+            /** Format: int64 */
+            average_runtime_ms?: number;
+            error_samples?: components["schemas"]["QueueErrorSampleDTO"][];
+            /** Format: date-time */
+            latest_activity_at?: string;
+            name: string;
+            /** Format: date-time */
+            oldest_remaining_at?: string;
+            /** Format: int64 */
+            processed_jobs: number;
+            /** Format: int64 */
+            remaining_jobs: number;
+            /** Format: int64 */
+            running_jobs: number;
+            /** Format: int64 */
+            total_jobs: number;
+        };
         RebuildAlbumBioClipResponseDTO: {
             /** @example BioCLIP processing queued successfully */
             message: string;
@@ -19165,6 +20195,11 @@ export interface components {
             repository_id?: string;
             /** @example queued */
             status: string;
+        };
+        ReconnectCloudCredentialRequest: {
+            inputs?: {
+                [key: string]: string;
+            };
         };
         RecoveryCodesResponseDTO: {
             /** Format: date-time */
@@ -19237,6 +20272,33 @@ export interface components {
             /** Format: int64 */
             total_bytes?: number;
             writable: boolean;
+        };
+        RepositoryCloudSourceDTO: {
+            credential: components["schemas"]["CloudCredentialDTO"];
+            enabled: boolean;
+            last_import_run_id?: string;
+            latest_run?: components["schemas"]["CloudImportRunDTO"];
+            /** Format: int32 */
+            owner_id: number;
+            provider: string;
+            remote_scope?: {
+                [key: string]: string;
+            };
+        };
+        RepositoryCloudStatusDTO: {
+            credential?: components["schemas"]["CloudCredentialDTO"];
+            /** @example true */
+            enabled: boolean;
+            last_import_run_id?: string;
+            latest_run?: components["schemas"]["CloudImportRunDTO"];
+            /**
+             * Format: int32
+             * @example 123
+             */
+            owner_id?: number;
+            /** @example icloud */
+            provider?: string;
+            sources: components["schemas"]["RepositoryCloudSourceDTO"][];
         };
         RepositoryDTO: {
             /** @example idle */
@@ -19568,6 +20630,21 @@ export interface components {
              */
             resolution: "update_location" | "add_separate";
         };
+        ResourceRef: {
+            id: string;
+            kind: string;
+        };
+        ResourceRelation: {
+            /** Format: float */
+            confidence?: number;
+            facts: {
+                [key: string]: unknown;
+            };
+            from: components["schemas"]["ResourceRef"];
+            origin: string;
+            relation: string;
+            to: components["schemas"]["ResourceRef"];
+        };
         RestoreOperationDTO: {
             /** @example 20260711T020000.000000Z-library.sqlite3 */
             backup_name: string;
@@ -19583,6 +20660,13 @@ export interface components {
             status: "staged" | "restart_requested" | "installing" | "verifying" | "completed" | "rolling_back" | "rolled_back" | "failed";
             /** Format: date-time */
             updated_at: string;
+        };
+        RetryResult: {
+            /** Format: int64 */
+            accepted: number;
+            receipt_id?: string;
+            /** Format: int64 */
+            remaining: number;
         };
         RuntimeInfoDTO: {
             /** Format: date-time */
@@ -19614,6 +20698,105 @@ export interface components {
             storage_location: string;
             /** @example off */
             tls_mode: string;
+        };
+        SearchAssetsRequestDTO: {
+            debug?: boolean;
+            /**
+             * @example auto
+             * @enum {string}
+             */
+            enhancement_mode?: "auto" | "off" | "only";
+            filter?: components["schemas"]["AssetFilterDTO"];
+            pagination: components["schemas"]["PaginationDTO"];
+            /** @example red bird on branch */
+            query?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            similar_to_asset_id?: string;
+            /**
+             * @example date_captured
+             * @enum {string}
+             */
+            sort_by?: "recently_added" | "date_captured";
+            /**
+             * Format: int64
+             * @example 200
+             */
+            top_results_limit?: number;
+            /** @example America/New_York */
+            viewer_timezone?: string;
+        };
+        SearchAssetsResponseDTO: {
+            /**
+             * Format: int64
+             * @example 20
+             */
+            limit: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset: number;
+            result_items?: components["schemas"]["BrowseItemDTO"][];
+            /**
+             * Format: int64
+             * @example 150
+             */
+            results_total_media_items?: number;
+            /**
+             * Format: int64
+             * @example 120
+             */
+            results_total_visible?: number;
+            top_items?: components["schemas"]["BrowseItemDTO"][];
+            top_results_meta: components["schemas"]["SearchTopResultsMetaDTO"];
+        };
+        SearchDebugContributionDTO: {
+            /** Format: int64 */
+            rank: number;
+            /** Format: double */
+            raw_score: number;
+            /** Format: double */
+            rrf_score: number;
+            /** Format: double */
+            weight: number;
+        };
+        SearchDebugItemDTO: {
+            asset_id: string;
+            contributions: {
+                [key: string]: components["schemas"]["SearchDebugContributionDTO"];
+            };
+            /** Format: double */
+            score: number;
+        };
+        SearchSourceMetaDTO: {
+            /** Format: int64 */
+            candidate_count: number;
+            /** Format: int64 */
+            duration_ms: number;
+            error?: string;
+            type: string;
+            /** Format: double */
+            weight: number;
+        };
+        SearchTopResultsMetaDTO: {
+            /** Format: int64 */
+            candidate_count?: number;
+            /** Format: int64 */
+            candidate_pool_size?: number;
+            debug?: components["schemas"]["SearchDebugItemDTO"][];
+            degraded: boolean;
+            enabled: boolean;
+            /** @example runtime_unavailable */
+            reason?: string;
+            /**
+             * @example [
+             *       "embedding",
+             *       "ocr",
+             *       "place"
+             *     ]
+             */
+            source_types: string[];
+            sources?: components["schemas"]["SearchSourceMetaDTO"][];
         };
         SecurityVerificationRequestDTO: {
             code?: string;
@@ -19811,6 +20994,11 @@ export interface components {
             /** Format: int64 */
             view_count: number;
         };
+        SpeciesPredictionMeta: {
+            label: string;
+            /** Format: float */
+            score: number;
+        };
         SpeciesReferenceResponseDTO: {
             /** @example Barasingha */
             common_name?: string;
@@ -19859,6 +21047,14 @@ export interface components {
              */
             stack_kind?: "burst" | "manual";
         };
+        StackFilterDTO: {
+            kinds?: ("burst" | "manual")[];
+            /**
+             * @example stacked
+             * @enum {string}
+             */
+            membership?: "stacked" | "unstacked";
+        };
         StackMemberDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440001 */
             media_item_id: string;
@@ -19869,6 +21065,58 @@ export interface components {
             position: number;
             /** @example 550e8400-e29b-41d4-a716-446655440002 */
             primary_asset_id: string;
+        };
+        StackPreviewDTO: {
+            /** @example true */
+            stack_cover?: boolean;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            stack_id?: string;
+            /**
+             * @example burst
+             * @enum {string}
+             */
+            stack_kind?: "burst" | "manual";
+            /**
+             * Format: int64
+             * @example 3
+             */
+            stack_size?: number;
+        };
+        StageSummary: {
+            /** Format: int64 */
+            done?: number;
+            /** Format: int64 */
+            failed: number;
+            /** @enum {string} */
+            group: "media" | "catalog";
+            /** @enum {string} */
+            id: "import" | "scan" | "metadata" | "thumbnails" | "video" | "analysis" | "events" | "places" | "text_search" | "backup";
+            /** Format: date-time */
+            last_activity_at?: string;
+            /** Format: date-time */
+            oldest_queued_at?: string;
+            /** Format: int64 */
+            queued: number;
+            /** Format: int64 */
+            remaining: number;
+            retryable: boolean;
+            /** Format: int64 */
+            retrying: number;
+            /** Format: int64 */
+            running: number;
+            sources?: {
+                [key: string]: number;
+            };
+            /** @enum {string} */
+            status: "attention" | "working" | "retrying" | "waiting" | "idle";
+            /** @enum {string} */
+            unit: "files" | "repositories" | "updates" | "runs";
+        };
+        StartCloudImportResponse: {
+            run: components["schemas"]["CloudImportRunDTO"];
+        };
+        StartRepositoryCloudImportRequest: {
+            credential_id?: string;
         };
         StorageAssessmentDTO: {
             can_create: boolean;
@@ -20493,6 +21741,16 @@ export interface components {
              */
             width: number;
         };
+        SuccessResponse: {
+            /** @example Operation completed successfully */
+            message: string;
+        };
+        Summary: {
+            /** Format: date-time */
+            generated_at: string;
+            overview: components["schemas"]["Overview"];
+            stages: components["schemas"]["StageSummary"][];
+        };
         SystemSettingsDTO: {
             backup: components["schemas"]["BackupSettingsDTO"];
             geocoding: components["schemas"]["GeocodingSettingsDTO"];
@@ -20557,6 +21815,22 @@ export interface components {
         TimeDistributionResponse: {
             data: components["schemas"]["TimeBucket"][];
             type: string;
+        };
+        ToolInfoResponse: {
+            desc: string;
+            extra?: {
+                [key: string]: unknown;
+            };
+            name: string;
+        };
+        UpdateAgentPinLayoutRequest: {
+            layouts: components["schemas"]["AgentPinLayoutItemDTO"][];
+        };
+        UpdateAgentPinRequest: {
+            /** @example Kyoto 2025 */
+            title?: string;
+            /** @example number_card */
+            widget?: string;
         };
         UpdateAlbumRequestDTO: {
             album_name?: string | null;
@@ -20785,97 +22059,21 @@ export interface components {
         ValidateLLMSettingsResponseDTO: {
             valid: boolean;
         };
+        VerifyCloudAuthChallengeRequest: {
+            inputs: {
+                [key: string]: string;
+            };
+        };
+        VerifyCloudAuthChallengeResponse: {
+            /** @example connected */
+            auth_status: string;
+            credential: components["schemas"]["CloudCredentialDTO"];
+        };
         VerifyMFARequestDTO: {
             code: string;
             /** @enum {string} */
             method: "totp" | "recovery_code";
             mfa_token: string;
-        };
-        ProblemResponse: components["schemas"]["AboutBlankProblem"] | components["schemas"]["AgentOperationFailedProblem"] | components["schemas"]["AssetMissingProblem"] | components["schemas"]["AssetOfflineProblem"] | components["schemas"]["AssetTrashedProblem"] | components["schemas"]["AuthAuthenticationRequiredProblem"] | components["schemas"]["AuthInvalidCredentialsProblem"] | components["schemas"]["AuthMfaInvalidProblem"] | components["schemas"]["AuthPasskeyUnavailableProblem"] | components["schemas"]["AuthPermissionDeniedProblem"] | components["schemas"]["AuthRateLimitedProblem"] | components["schemas"]["AuthSessionExpiredProblem"] | components["schemas"]["AuthUntrustedOriginProblem"] | components["schemas"]["BackupRestoreFailedProblem"] | components["schemas"]["BootstrapAppNotInitializedProblem"] | components["schemas"]["CloudImportFailedProblem"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblem"] | components["schemas"]["MediaImageEmbeddingMissingProblem"] | components["schemas"]["MediaInvalidRequestProblem"] | components["schemas"]["RepositoryBusyProblem"] | components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["RepositoryScanFailedProblem"] | components["schemas"]["RepositoryScanIncompleteProblem"] | components["schemas"]["RepositoryUnavailableProblem"] | components["schemas"]["ServiceUnavailableProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageHostActionExpiredProblem"] | components["schemas"]["StorageHostActionFailedProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageLayoutObstructedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageNameCollisionProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageRecoveryRequiredProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["UploadProcessingFailedProblem"];
-        EffectReceipt: {
-            album_id?: number;
-            already_committed?: boolean;
-            count?: number;
-            effect_id?: string;
-            message?: string;
-            playlist_id?: string;
-            status?: string;
-            tool_name?: string;
-        };
-        AudioSpecificMetadata: {
-            /** @example Album Title */
-            album?: string;
-            /** @example John Doe */
-            album_artist?: string;
-            album_artist_ids?: string[];
-            album_artists?: string[];
-            /** @example John Doe */
-            artist?: string;
-            artist_ids?: string[];
-            artists?: string[];
-            /**
-             * Format: int64
-             * @example 128000
-             */
-            bitrate?: number;
-            /**
-             * Format: int64
-             * @example 2
-             */
-            channels?: number;
-            /** @example AAC */
-            codec?: string;
-            compilation?: boolean;
-            /** @example Song Description */
-            description?: string;
-            /** Format: int64 */
-            disc_number?: number;
-            /** Format: int64 */
-            disc_total?: number;
-            edition?: string;
-            /** @example Pop */
-            genre?: string;
-            release_date?: string;
-            release_id?: string;
-            release_precision?: string;
-            /**
-             * Format: int64
-             * @example 44100
-             */
-            sample_rate?: number;
-            /** @example Song Title */
-            title?: string;
-            /** Format: int64 */
-            track_number?: number;
-            /** Format: int64 */
-            track_total?: number;
-            /**
-             * Format: int64
-             * @example 2023
-             */
-            year?: number;
-        };
-        PhotoSpecificMetadata: {
-            camera_make?: string;
-            camera_model?: string;
-            content_identifier?: string;
-            description?: string;
-            /** Format: float */
-            exposure_compensation?: number;
-            exposure_time?: string;
-            /** Format: float */
-            f_number?: number;
-            /** Format: float */
-            focal_length?: number;
-            is_raw?: boolean;
-            /** Format: int64 */
-            iso_speed?: number;
-            lens_model?: string;
-        };
-        SpeciesPredictionMeta: {
-            label: string;
-            /** Format: float */
-            score: number;
         };
         VideoSpecificMetadata: {
             /**
@@ -20898,1075 +22096,6 @@ export interface components {
              */
             frame_rate?: number;
         };
-        AgentDateRangeDTO: {
-            from?: string;
-            to?: string;
-        };
-        AgentFacetBucket: {
-            /** @example 2025-04 */
-            bucket?: string;
-            /** @example 12 */
-            count?: number;
-        };
-        AgentMusicRefDTO: {
-            total?: number;
-            tracks?: components["schemas"]["MusicTrackDTO"][];
-            truncated?: boolean;
-        };
-        AgentNameCountDTO: {
-            /** @example 42 */
-            count?: number;
-            /** @example Kyoto */
-            name?: string;
-        };
-        AgentPinDTO: {
-            /** @example 24 */
-            count?: number;
-            created_at?: string;
-            facets?: components["schemas"]["AgentRefFacetsDTO"];
-            fallback_reason?: string;
-            /** @enum {string} */
-            hydration_source?: "live_replay" | "frozen_snapshot" | "frozen_fallback";
-            last_successful_refresh_at?: string;
-            layout?: components["schemas"]["AgentPinLayoutDTO"];
-            /**
-             * @example frozen
-             * @enum {string}
-             */
-            mode?: "frozen" | "live";
-            /** @example 7d4df41e-9aa2-4d44-9a3d-111111111111 */
-            pin_id?: string;
-            summary?: string;
-            /** @example Kyoto 2025 */
-            title?: string;
-            truncated?: boolean;
-            /** @example cover_card */
-            widget?: string;
-        };
-        AgentPinLayoutDTO: {
-            /** @example 4 */
-            h?: number;
-            /** @example 4 */
-            w?: number;
-            /** @example 0 */
-            x?: number;
-            /** @example 0 */
-            y?: number;
-        };
-        AgentPinLayoutItemDTO: {
-            h?: number;
-            pin_id: string;
-            w?: number;
-            x?: number;
-            y?: number;
-        };
-        AgentQualityStatsDTO: {
-            /** @example 5.1 */
-            p25?: number;
-            /** @example 5.7 */
-            p50?: number;
-            /** @example 6.3 */
-            p75?: number;
-            /** @example 7 */
-            p90?: number;
-            /** @example 318 */
-            scored?: number;
-            /** @example 2 */
-            unscored?: number;
-        };
-        AgentRefAssetsDTO: {
-            assets?: components["schemas"]["AssetDTO"][];
-            pagination?: components["schemas"]["PaginationDTO"];
-            /** @example 97 */
-            total?: number;
-        };
-        AgentRefDTO: {
-            /** @example 97 */
-            count?: number;
-            created_at?: string;
-            facets?: components["schemas"]["AgentRefFacetsDTO"];
-            /** @example combine */
-            op?: string;
-            /** @example r3_kyoto */
-            ref_id?: string;
-            truncated?: boolean;
-        };
-        AgentRefFacetsDTO: {
-            cameras?: components["schemas"]["AgentNameCountDTO"][];
-            count?: number;
-            date_range?: components["schemas"]["AgentDateRangeDTO"];
-            focal_lengths?: components["schemas"]["AgentNameCountDTO"][];
-            histogram?: components["schemas"]["AgentFacetBucket"][];
-            /**
-             * @example day
-             * @enum {string}
-             */
-            histogram_granularity?: "hour" | "day" | "month" | "year";
-            lenses?: components["schemas"]["AgentNameCountDTO"][];
-            liked_count?: number;
-            quality?: components["schemas"]["AgentQualityStatsDTO"];
-            rating_dist?: number[];
-            top_people?: components["schemas"]["AgentNameCountDTO"][];
-            top_places?: components["schemas"]["AgentNameCountDTO"][];
-            types?: {
-                [key: string]: number;
-            };
-        };
-        AssetDTO: {
-            asset_id: string;
-            /** Format: int32 */
-            capture_offset_minutes?: number;
-            content_id: string;
-            /** Format: double */
-            duration: number | null;
-            /** Format: int64 */
-            file_size?: number;
-            /** Format: double */
-            gps_latitude?: number;
-            /** Format: double */
-            gps_longitude?: number;
-            hash?: string;
-            /** Format: int32 */
-            height: number | null;
-            /** @enum {string} */
-            lifecycle_state: "active" | "missing" | "trashed";
-            liked?: boolean;
-            mime_type: string;
-            original_filename: string;
-            /** Format: int32 */
-            owner_id: number | null;
-            /** Format: int32 */
-            rating?: number;
-            species_predictions?: components["schemas"]["SpeciesPredictionMeta"][];
-            specific_metadata: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
-            stack?: components["schemas"]["StackPreviewDTO"];
-            status: components["schemas"]["AssetStatusDTO"];
-            /** Format: date-time */
-            taken_time?: string;
-            type: string;
-            /** Format: date-time */
-            upload_time: string;
-            /** Format: int32 */
-            width: number | null;
-        };
-        AssetFilterDTO: {
-            /**
-             * Format: int64
-             * @example 123
-             */
-            album_id?: number;
-            /** @example Canon EOS R5 */
-            camera_model?: string;
-            date?: components["schemas"]["DateRangeDTO"];
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            event_id?: string;
-            filename?: components["schemas"]["FilenameFilterDTO"];
-            /** @example inbox/2026/05 */
-            folder_path?: string;
-            /** @example true */
-            folder_recursive?: boolean;
-            /** @example EF 50mm f/1.8 */
-            lens?: string;
-            /**
-             * @example active
-             * @enum {string}
-             */
-            lifecycle_state?: "active" | "missing" | "trashed";
-            /** @example true */
-            liked?: boolean;
-            location?: components["schemas"]["LocationBBoxDTO"];
-            media_item?: components["schemas"]["MediaItemFilterDTO"];
-            /**
-             * Format: int32
-             * @example 123
-             */
-            owner_id?: number;
-            /**
-             * Format: int32
-             * @example 42
-             */
-            person_id?: number;
-            /** @example eyJuIjoia3lvdG8iLCJyIjoia3lvdG8iLCJjIjoiamFwYW4ifQ */
-            place_key?: string;
-            /**
-             * Format: int64
-             * @example 5
-             */
-            rating?: number;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
-            stack?: components["schemas"]["StackFilterDTO"];
-            /** @example document */
-            tag_name?: string;
-            tag_names?: string[];
-            /** @example zeroshot */
-            tag_source?: string;
-            /**
-             * @example PHOTO
-             * @enum {string}
-             */
-            type?: "PHOTO" | "VIDEO" | "AUDIO";
-            /**
-             * @example [
-             *       "PHOTO",
-             *       "VIDEO"
-             *     ]
-             */
-            types?: string[];
-        };
-        AssetQueryRequestDTO: {
-            filter?: components["schemas"]["AssetFilterDTO"];
-            pagination?: components["schemas"]["PaginationDTO"];
-            /** @example sunset photo */
-            query?: string;
-            /**
-             * @example filename
-             * @enum {string}
-             */
-            search_type?: "filename" | "semantic";
-            /**
-             * @example date_captured
-             * @enum {string}
-             */
-            sort_by?: "recently_added" | "date_captured";
-            /**
-             * @example collapsed
-             * @enum {string}
-             */
-            stack_mode?: "collapsed" | "expanded";
-            /** @example America/New_York */
-            viewer_timezone?: string;
-        };
-        AssetStatusDTO: {
-            /**
-             * @example processing
-             * @enum {string}
-             */
-            state: "processing" | "completed" | "failed";
-        };
-        BindRepositoryCloudSourceRequest: {
-            credential_id: string;
-            remote_scope?: {
-                [key: string]: string;
-            };
-        };
-        BrowseItemDTO: {
-            /**
-             * Format: int32
-             * @example 12500
-             */
-            best_ts_ms?: number;
-            /** @example media:550e8400-e29b-41d4-a716-446655440000 */
-            id: string;
-            media_item?: components["schemas"]["BrowseMediaItemDTO"];
-            stack?: components["schemas"]["BrowseStackDTO"];
-            /**
-             * @example media_item
-             * @enum {string}
-             */
-            type: "media_item" | "stack";
-        };
-        BrowseMediaItemDTO: {
-            composition: components["schemas"]["MediaCompositionDTO"];
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            media_item_id: string;
-            /**
-             * @example photo
-             * @enum {string}
-             */
-            media_kind: "photo" | "video" | "audio";
-            primary_asset: components["schemas"]["AssetDTO"];
-            stack?: components["schemas"]["StackPreviewDTO"];
-        };
-        BrowseStackDTO: {
-            cover: components["schemas"]["BrowseMediaItemDTO"];
-            matched_members?: components["schemas"]["BrowseStackMemberDTO"][];
-            members: components["schemas"]["BrowseStackMemberDTO"][];
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            stack_id: string;
-            /**
-             * @example burst
-             * @enum {string}
-             */
-            stack_kind: "burst" | "manual";
-        };
-        BrowseStackMemberDTO: {
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            media_item_id: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440001 */
-            primary_asset_id: string;
-        };
-        CloudAuthChallengeDTO: {
-            /** @example cloudProvider.icloud.challenge.sms.description */
-            description?: string;
-            fields?: components["schemas"]["CloudProviderFieldDTO"][];
-            params?: {
-                [key: string]: string;
-            };
-            /** @example cloudProvider.icloud.challenge.sms.title */
-            title?: string;
-            /** @example verification_code */
-            type?: string;
-        };
-        CloudCredentialDTO: {
-            created_at?: string;
-            /** @example Personal cloud account */
-            display_name?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            id?: string;
-            /** @example u***r@example.com */
-            masked_identity?: string;
-            /** @example 123 */
-            owner_id?: number;
-            /** @example icloud */
-            provider?: string;
-            /** @example cloudProvider.icloud.title */
-            provider_title?: string;
-            public_config?: {
-                [key: string]: string;
-            };
-            /** @example connected */
-            status?: string;
-            updated_at?: string;
-        };
-        CloudImportRunDTO: {
-            created_at?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            credential_id?: string;
-            /** @example 80 */
-            downloaded_count?: number;
-            /** @example 5 */
-            failed_count?: number;
-            finished_at?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            id?: string;
-            /** @example 75 */
-            imported_count?: number;
-            /** @example 123 */
-            owner_id?: number;
-            problem?: components["schemas"]["ProblemReference"];
-            /** @example icloud */
-            provider?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
-            /** @example 40 */
-            skipped_count?: number;
-            started_at?: string;
-            /** @example running */
-            status?: string;
-            /** @example 120 */
-            total_seen?: number;
-            updated_at?: string;
-        };
-        CloudProviderDTO: {
-            challenge_fields?: components["schemas"]["CloudProviderFieldDTO"][];
-            /** @example cloudProvider.icloud.description */
-            description?: string;
-            form_fields?: components["schemas"]["CloudProviderFieldDTO"][];
-            /** @example icloud */
-            id?: string;
-            security_note?: string;
-            /** @example enabled */
-            status?: string;
-            /** @example cloudProvider.icloud.title */
-            title?: string;
-        };
-        CloudProviderFieldDTO: {
-            /** @example username */
-            autocomplete?: string;
-            help_text?: string;
-            /** @example cloudProvider.icloud.field.username */
-            label?: string;
-            /** @example username */
-            name?: string;
-            options?: components["schemas"]["Option"][];
-            /** @example you@example.com */
-            placeholder?: string;
-            /** @example true */
-            required?: boolean;
-            /** @example email */
-            type?: string;
-        };
-        CreateAgentPinRequest: {
-            layout?: components["schemas"]["AgentPinLayoutDTO"];
-            /** @enum {string} */
-            mode?: "frozen" | "live";
-            ref_id: string;
-            thread_id: string;
-            title?: string;
-            /** @example cover_card */
-            widget?: string;
-        };
-        CreateCloudCredentialRequest: {
-            /** @example Personal cloud account */
-            display_name?: string;
-            inputs: {
-                [key: string]: string;
-            };
-            /** @example icloud */
-            provider: string;
-        };
-        CreateCloudCredentialResponse: {
-            /** @example connected */
-            auth_status?: string;
-            challenge?: components["schemas"]["CloudAuthChallengeDTO"];
-            credential?: components["schemas"]["CloudCredentialDTO"];
-        };
-        CreateShareLinkResponseDTO: {
-            allow_download: boolean;
-            /** Format: int64 */
-            asset_count: number;
-            /** Format: date-time */
-            created_at: string;
-            description?: string;
-            /** Format: date-time */
-            expires_at: string;
-            include_originals: boolean;
-            /** Format: date-time */
-            last_viewed_at?: string;
-            /** Format: date-time */
-            revoked_at?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            share_id: string;
-            /** @enum {string} */
-            source_kind: "asset_snapshot" | "album" | "person" | "utility_query" | "pin";
-            source_ref?: string;
-            /** @enum {string} */
-            status: "active" | "revoked";
-            title: string;
-            /** @example 7yQhF3z9k2mN8pXeR5tVwL1sJ4bC6dA0 */
-            token: string;
-            /** Format: date-time */
-            updated_at: string;
-            /** Format: int64 */
-            view_count: number;
-        };
-        DateRangeDTO: {
-            /** Format: date-time */
-            from?: string;
-            /** Format: date-time */
-            to?: string;
-        };
-        EventAddMembersRequestDTO: {
-            asset_ids: string[];
-        };
-        EventAssetDTO: {
-            asset_id?: string;
-            media_item_id?: string;
-            position?: number;
-        };
-        EventAssetsPageDTO: {
-            assets?: components["schemas"]["EventAssetDTO"][];
-            next_cursor?: string;
-            omitted_members?: number;
-        };
-        EventDetailDTO: {
-            algorithm_version?: string;
-            canonical_media_count?: number;
-            cover_asset_id?: string;
-            cover_media_item_id?: string;
-            displayable_count?: number;
-            end_at?: number;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            event_id?: string;
-            is_hidden?: boolean;
-            media_count?: number;
-            pending_rebuild?: boolean;
-            projected_media_count?: number;
-            redirected_from?: string;
-            start_at?: number;
-            timezone?: string;
-            title_override?: string;
-        };
-        EventListPageDTO: {
-            events?: components["schemas"]["EventSummaryDTO"][];
-            next_cursor?: string;
-        };
-        EventMergeRequestDTO: {
-            event_ids: string[];
-            survivor_event_id: string;
-        };
-        EventMutationResponseDTO: {
-            event?: components["schemas"]["EventSummaryDTO"];
-            pending_rebuild?: boolean;
-        };
-        EventPatchRequestDTO: {
-            clear_cover_override?: boolean;
-            clear_title_override?: boolean;
-            cover_media_item_id?: string;
-            is_hidden?: boolean;
-            title_override?: string;
-        };
-        EventRebuildAcceptedDTO: {
-            owner_id?: number;
-            requested_revision?: number;
-            run_id?: string;
-        };
-        EventRebuildRequestDTO: {
-            owner_id?: number;
-        };
-        EventRebuildStateRequestDTO: {
-            owner_id?: number;
-            paused?: boolean;
-        };
-        EventRebuildStatusDTO: {
-            algorithm_version?: string;
-            initialized?: boolean;
-            last_error_code?: string;
-            last_failure_run_id?: string;
-            last_success_run_id?: string;
-            paused?: boolean;
-            pending?: boolean;
-            pending_ranges?: number;
-            published_revision?: number;
-            queued_run_id?: string;
-            revision?: number;
-            running_run_id?: string;
-            source_revision?: number;
-        };
-        EventRelationsResponseDTO: {
-            complete?: boolean;
-            relations?: components["schemas"]["ResourceRelation"][];
-            source_version?: string;
-        };
-        EventShareRequestDTO: {
-            allow_download?: boolean;
-            description?: string;
-            expires_in_days?: number;
-            include_originals?: boolean;
-            title: string;
-        };
-        EventSplitRequestDTO: {
-            before_media_item_id: string;
-        };
-        EventSummaryDTO: {
-            canonical_media_count?: number;
-            cover_asset_id?: string;
-            cover_media_item_id?: string;
-            displayable_count?: number;
-            end_at?: number;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            event_id?: string;
-            is_hidden?: boolean;
-            media_count?: number;
-            projected_media_count?: number;
-            redirected_from?: string;
-            start_at?: number;
-            timezone?: string;
-            title_override?: string;
-        };
-        FilenameFilterDTO: {
-            /**
-             * @example starts_with
-             * @enum {string}
-             */
-            operator?: "contains" | "matches" | "starts_with" | "ends_with";
-            /** @example IMG_ */
-            value?: string;
-        };
-        ListCloudCredentialsResponse: {
-            credentials?: components["schemas"]["CloudCredentialDTO"][];
-        };
-        ListCloudProvidersResponse: {
-            providers?: components["schemas"]["CloudProviderDTO"][];
-        };
-        LocationBBoxDTO: {
-            /**
-             * Format: double
-             * @example -122.3
-             */
-            east: number;
-            /**
-             * Format: double
-             * @example 37.9
-             */
-            north: number;
-            /**
-             * Format: double
-             * @example 37.7
-             */
-            south: number;
-            /**
-             * Format: double
-             * @example -122.5
-             */
-            west: number;
-        };
-        /**
-         * @example jpeg_raw
-         * @enum {string}
-         */
-        MediaComposition: "contains_raw" | "jpeg_raw" | "raw_unpaired" | "no_raw" | "live_photo" | "contains_raw" | "jpeg_raw" | "raw_unpaired" | "no_raw" | "live_photo";
-        MediaCompositionDTO: {
-            /**
-             * Format: int64
-             * @example 2
-             */
-            component_count: number;
-            /** @example false */
-            has_edited: boolean;
-            /** @example true */
-            has_jpeg: boolean;
-            /** @example false */
-            has_live_motion: boolean;
-            /** @example true */
-            has_raw: boolean;
-        };
-        MediaItemFilterDTO: {
-            /**
-             * @example jpeg_raw
-             * @enum {string}
-             */
-            composition?: "contains_raw" | "jpeg_raw" | "raw_unpaired" | "no_raw" | "live_photo";
-        };
-        MusicCreditDTO: {
-            /** Format: uuid */
-            artist_id: string;
-            display_name: string;
-            /** Format: int64 */
-            position: number;
-            role: string;
-        };
-        MusicOverrideDTO: {
-            field: string;
-            present: boolean;
-            value?: string;
-        };
-        MusicTrackDTO: {
-            album_artist_name: string;
-            /** Format: uuid */
-            album_id?: string;
-            album_title: string;
-            artist_name: string;
-            artists?: components["schemas"]["MusicCreditDTO"][];
-            compilation: boolean;
-            /** @enum {string} */
-            designation: "music" | "other";
-            /** Format: int64 */
-            disc_number?: number;
-            /** Format: int64 */
-            disc_total?: number;
-            /** Format: double */
-            duration?: number;
-            edition: string;
-            /** Format: int64 */
-            extracted_source_revision: number;
-            genre: string;
-            /** @enum {string} */
-            lifecycle_state: "active" | "missing" | "trashed";
-            liked: boolean;
-            mime_type: string;
-            original_filename: string;
-            overrides?: components["schemas"]["MusicOverrideDTO"][];
-            /** Format: int32 */
-            owner_id: number;
-            /** Format: int64 */
-            rating?: number;
-            release_date?: string;
-            release_identifier: string;
-            /** @enum {string} */
-            release_precision: "unknown" | "year" | "month" | "day";
-            /** Format: int64 */
-            revision: number;
-            /** Format: date-time */
-            taken_at?: string;
-            title: string;
-            /** Format: uuid */
-            track_id: string;
-            /** Format: int64 */
-            track_number?: number;
-            /** Format: int64 */
-            track_total?: number;
-        };
-        Option: {
-            /** @example Global */
-            label?: string;
-            /** @example com */
-            value?: string;
-        };
-        PaginationDTO: {
-            /**
-             * Format: int64
-             * @example 20
-             */
-            limit?: number;
-            /**
-             * Format: int64
-             * @example 0
-             */
-            offset?: number;
-        };
-        QueryAssetsResponseDTO: {
-            items?: components["schemas"]["BrowseItemDTO"][];
-            /**
-             * Format: int64
-             * @example 20
-             */
-            limit: number;
-            /**
-             * Format: int64
-             * @example 0
-             */
-            offset: number;
-            /**
-             * @example collapsed
-             * @enum {string}
-             */
-            stack_mode?: "collapsed" | "expanded";
-            /**
-             * Format: int64
-             * @example 213
-             */
-            total_files?: number;
-            /**
-             * Format: int64
-             * @example 150
-             */
-            total_media_items?: number;
-            /**
-             * Format: int64
-             * @example 120
-             */
-            total_visible?: number;
-        };
-        ReconnectCloudCredentialRequest: {
-            inputs?: {
-                [key: string]: string;
-            };
-        };
-        RepositoryCloudSourceDTO: {
-            credential?: components["schemas"]["CloudCredentialDTO"];
-            enabled?: boolean;
-            last_import_run_id?: string;
-            latest_run?: components["schemas"]["CloudImportRunDTO"];
-            owner_id?: number;
-            provider?: string;
-            remote_scope?: {
-                [key: string]: string;
-            };
-        };
-        RepositoryCloudStatusDTO: {
-            credential?: components["schemas"]["CloudCredentialDTO"];
-            /** @example true */
-            enabled?: boolean;
-            last_import_run_id?: string;
-            latest_run?: components["schemas"]["CloudImportRunDTO"];
-            /** @example 123 */
-            owner_id?: number;
-            /** @example icloud */
-            provider?: string;
-            sources?: components["schemas"]["RepositoryCloudSourceDTO"][];
-        };
-        SearchAssetsRequestDTO: {
-            debug?: boolean;
-            /**
-             * @example auto
-             * @enum {string}
-             */
-            enhancement_mode?: "auto" | "off" | "only";
-            filter?: components["schemas"]["AssetFilterDTO"];
-            pagination: components["schemas"]["PaginationDTO"];
-            /** @example red bird on branch */
-            query?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            similar_to_asset_id?: string;
-            /**
-             * @example date_captured
-             * @enum {string}
-             */
-            sort_by?: "recently_added" | "date_captured";
-            /**
-             * Format: int64
-             * @example 200
-             */
-            top_results_limit?: number;
-            /** @example America/New_York */
-            viewer_timezone?: string;
-        };
-        SearchAssetsResponseDTO: {
-            /**
-             * Format: int64
-             * @example 20
-             */
-            limit: number;
-            /**
-             * Format: int64
-             * @example 0
-             */
-            offset: number;
-            result_items?: components["schemas"]["BrowseItemDTO"][];
-            /**
-             * Format: int64
-             * @example 150
-             */
-            results_total_media_items?: number;
-            /**
-             * Format: int64
-             * @example 120
-             */
-            results_total_visible?: number;
-            top_items?: components["schemas"]["BrowseItemDTO"][];
-            top_results_meta: components["schemas"]["SearchTopResultsMetaDTO"];
-        };
-        SearchDebugContributionDTO: {
-            /** Format: int64 */
-            rank: number;
-            /** Format: double */
-            raw_score: number;
-            /** Format: double */
-            rrf_score: number;
-            /** Format: double */
-            weight: number;
-        };
-        SearchDebugItemDTO: {
-            asset_id: string;
-            contributions: {
-                [key: string]: components["schemas"]["SearchDebugContributionDTO"];
-            };
-            /** Format: double */
-            score: number;
-        };
-        SearchSourceMetaDTO: {
-            /** Format: int64 */
-            candidate_count: number;
-            /** Format: int64 */
-            duration_ms: number;
-            error?: string;
-            type: string;
-            /** Format: double */
-            weight: number;
-        };
-        SearchTopResultsMetaDTO: {
-            /** Format: int64 */
-            candidate_count?: number;
-            /** Format: int64 */
-            candidate_pool_size?: number;
-            debug?: components["schemas"]["SearchDebugItemDTO"][];
-            degraded: boolean;
-            enabled: boolean;
-            /** @example runtime_unavailable */
-            reason?: string;
-            /**
-             * @example [
-             *       "embedding",
-             *       "ocr",
-             *       "place"
-             *     ]
-             */
-            source_types: string[];
-            sources?: components["schemas"]["SearchSourceMetaDTO"][];
-        };
-        StackFilterDTO: {
-            kinds?: ("burst" | "manual")[];
-            /**
-             * @example stacked
-             * @enum {string}
-             */
-            membership?: "stacked" | "unstacked";
-        };
-        /**
-         * @example stacked
-         * @enum {string}
-         */
-        StackMembership: "stacked" | "unstacked" | "stacked" | "unstacked";
-        StackPreviewDTO: {
-            /** @example true */
-            stack_cover?: boolean;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            stack_id?: string;
-            /**
-             * @example burst
-             * @enum {string}
-             */
-            stack_kind?: "burst" | "manual";
-            /**
-             * Format: int64
-             * @example 3
-             */
-            stack_size?: number;
-        };
-        StartCloudImportResponse: {
-            run?: components["schemas"]["CloudImportRunDTO"];
-        };
-        StartRepositoryCloudImportRequest: {
-            credential_id?: string;
-        };
-        UpdateAgentPinLayoutRequest: {
-            layouts: components["schemas"]["AgentPinLayoutItemDTO"][];
-        };
-        UpdateAgentPinRequest: {
-            /** @example Kyoto 2025 */
-            title?: string;
-            /** @example number_card */
-            widget?: string;
-        };
-        VerifyCloudAuthChallengeRequest: {
-            inputs: {
-                [key: string]: string;
-            };
-        };
-        VerifyCloudAuthChallengeResponse: {
-            /** @example connected */
-            auth_status?: string;
-            credential?: components["schemas"]["CloudCredentialDTO"];
-        };
-        ResourceRef: {
-            id?: string;
-            kind?: string;
-        };
-        ResourceRelation: {
-            confidence?: number;
-            facts?: {
-                [key: string]: unknown;
-            };
-            from?: components["schemas"]["ResourceRef"];
-            origin?: string;
-            relation?: string;
-            to?: components["schemas"]["ResourceRef"];
-        };
-        AgentCancelRequest: {
-            run_id: string;
-            thread_id: string;
-        };
-        AgentCancelResponse: {
-            run_id?: string;
-            /** @enum {string} */
-            status?: "cancel_requested" | "cancelled" | "completed" | "failed";
-            thread_id?: string;
-        };
-        AgentChatRequest: {
-            context?: components["schemas"]["ContextItem"][];
-            mentions?: components["schemas"]["MentionItem"][];
-            /** @enum {string} */
-            mode: "free" | "review" | "organize" | "analyze" | "curate";
-            query: string;
-            thread_id?: string;
-        };
-        AgentEffectStatusResponse: {
-            effect_id?: string;
-            receipt?: components["schemas"]["EffectReceipt"];
-            /** @enum {string} */
-            status?: "pending" | "committed" | "rejected" | "cancelled" | "failed";
-        };
-        AgentResumeRequest: {
-            targets: {
-                [key: string]: unknown;
-            };
-            thread_id: string;
-        };
-        DeliveryStatsDTO: {
-            available?: number;
-            cancelled?: number;
-            completed?: number;
-            discarded?: number;
-            queues?: components["schemas"]["QueueSummaryDTO"][];
-            retryable?: number;
-            running?: number;
-            scheduled?: number;
-        };
-        QueueErrorSampleDTO: {
-            attempt?: number;
-            attempted_at?: string;
-            created_at?: string;
-            finalized_at?: string;
-            job_id?: number;
-            kind?: string;
-            last_error?: string;
-            max_attempts?: number;
-            scheduled_at?: string;
-            state?: string;
-        };
-        QueueSummaryDTO: {
-            attention_jobs?: number;
-            average_latency_ms?: number;
-            average_runtime_ms?: number;
-            error_samples?: components["schemas"]["QueueErrorSampleDTO"][];
-            latest_activity_at?: string;
-            name?: string;
-            oldest_remaining_at?: string;
-            processed_jobs?: number;
-            remaining_jobs?: number;
-            running_jobs?: number;
-            total_jobs?: number;
-        };
-        ToolInfoResponse: {
-            desc?: string;
-            extra?: {
-                [key: string]: unknown;
-            };
-            name?: string;
-        };
-        SuccessResponse: {
-            /** @example Operation completed successfully */
-            message: string;
-        };
-        ContextItem: {
-            asset_ids?: string[];
-            label?: string;
-            type?: string;
-        };
-        MentionItem: {
-            id?: string;
-            label?: string;
-            type?: string;
-        };
-        /** @enum {string} */
-        Group: "media" | "catalog";
-        Item: {
-            asset_id?: string;
-            attempts?: number;
-            label?: string;
-            /** @enum {string} */
-            reason_code?: "unsupported_media" | "processing_retry_exhausted" | "processing_failed";
-            subject_id?: string;
-            updated_at?: string;
-        };
-        ItemsPage: {
-            items?: components["schemas"]["Item"][];
-            next_cursor?: string;
-        };
-        Overview: {
-            catalog_pending?: number;
-            failed_media?: number;
-            last_activity_at?: string;
-            media_in_progress?: number;
-            media_total?: number;
-            running?: number;
-        };
-        RetryResult: {
-            accepted?: number;
-            receipt_id?: string;
-            remaining?: number;
-        };
-        /** @enum {string} */
-        StageID: "import" | "scan" | "metadata" | "thumbnails" | "video" | "analysis" | "events" | "places" | "text_search" | "backup";
-        StageSummary: {
-            done?: number;
-            failed?: number;
-            group?: components["schemas"]["Group"];
-            id?: components["schemas"]["StageID"];
-            last_activity_at?: string;
-            oldest_queued_at?: string;
-            queued?: number;
-            remaining?: number;
-            retryable?: boolean;
-            retrying?: number;
-            running?: number;
-            sources?: {
-                [key: string]: number;
-            };
-            status?: components["schemas"]["Status"];
-            unit?: components["schemas"]["Unit"];
-        };
-        /** @enum {string} */
-        Status: "attention" | "working" | "retrying" | "waiting" | "idle";
-        Summary: {
-            generated_at?: string;
-            overview?: components["schemas"]["Overview"];
-            stages?: components["schemas"]["StageSummary"][];
-        };
-        /** @enum {string} */
-        Unit: "files" | "repositories" | "updates" | "runs";
         AboutBlankProblem: {
             /** Format: uri */
             instance: string;
@@ -22902,6 +23031,7 @@ export interface components {
              */
             type: "https://lumilio.org/problems/upload/processing-failed";
         };
+        ProblemResponse: components["schemas"]["AboutBlankProblem"] | components["schemas"]["AgentOperationFailedProblem"] | components["schemas"]["AssetMissingProblem"] | components["schemas"]["AssetOfflineProblem"] | components["schemas"]["AssetTrashedProblem"] | components["schemas"]["AuthAuthenticationRequiredProblem"] | components["schemas"]["AuthInvalidCredentialsProblem"] | components["schemas"]["AuthMfaInvalidProblem"] | components["schemas"]["AuthPasskeyUnavailableProblem"] | components["schemas"]["AuthPermissionDeniedProblem"] | components["schemas"]["AuthRateLimitedProblem"] | components["schemas"]["AuthSessionExpiredProblem"] | components["schemas"]["AuthUntrustedOriginProblem"] | components["schemas"]["BackupRestoreFailedProblem"] | components["schemas"]["BootstrapAppNotInitializedProblem"] | components["schemas"]["CloudImportFailedProblem"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblem"] | components["schemas"]["MediaImageEmbeddingMissingProblem"] | components["schemas"]["MediaInvalidRequestProblem"] | components["schemas"]["RepositoryBusyProblem"] | components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["RepositoryScanFailedProblem"] | components["schemas"]["RepositoryScanIncompleteProblem"] | components["schemas"]["RepositoryUnavailableProblem"] | components["schemas"]["ServiceUnavailableProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageHostActionExpiredProblem"] | components["schemas"]["StorageHostActionFailedProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageLayoutObstructedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageNameCollisionProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageRecoveryRequiredProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["UploadProcessingFailedProblem"];
         ProblemReference: components["schemas"]["AgentOperationFailedProblemReference"] | components["schemas"]["AssetMissingProblemReference"] | components["schemas"]["AssetOfflineProblemReference"] | components["schemas"]["AssetTrashedProblemReference"] | components["schemas"]["AuthAuthenticationRequiredProblemReference"] | components["schemas"]["AuthInvalidCredentialsProblemReference"] | components["schemas"]["AuthMfaInvalidProblemReference"] | components["schemas"]["AuthPasskeyUnavailableProblemReference"] | components["schemas"]["AuthPermissionDeniedProblemReference"] | components["schemas"]["AuthRateLimitedProblemReference"] | components["schemas"]["AuthSessionExpiredProblemReference"] | components["schemas"]["AuthUntrustedOriginProblemReference"] | components["schemas"]["BackupRestoreFailedProblemReference"] | components["schemas"]["BootstrapAppNotInitializedProblemReference"] | components["schemas"]["CloudImportFailedProblemReference"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblemReference"] | components["schemas"]["MediaImageEmbeddingMissingProblemReference"] | components["schemas"]["MediaInvalidRequestProblemReference"] | components["schemas"]["RepositoryBusyProblemReference"] | components["schemas"]["RepositoryConflictProblemReference"] | components["schemas"]["RepositoryScanFailedProblemReference"] | components["schemas"]["RepositoryScanIncompleteProblemReference"] | components["schemas"]["RepositoryUnavailableProblemReference"] | components["schemas"]["ServiceUnavailableProblemReference"] | components["schemas"]["StorageActionUnavailableProblemReference"] | components["schemas"]["StorageAssessmentStaleProblemReference"] | components["schemas"]["StorageBusyProblemReference"] | components["schemas"]["StorageConfirmationRequiredProblemReference"] | components["schemas"]["StorageHostActionExpiredProblemReference"] | components["schemas"]["StorageHostActionFailedProblemReference"] | components["schemas"]["StorageIdentityMismatchProblemReference"] | components["schemas"]["StorageLayoutObstructedProblemReference"] | components["schemas"]["StorageMaterializationRequiredProblemReference"] | components["schemas"]["StorageNameCollisionProblemReference"] | components["schemas"]["StorageNotAMountedVolumeProblemReference"] | components["schemas"]["StorageObservationUnknownProblemReference"] | components["schemas"]["StorageOriginalOnlineProblemReference"] | components["schemas"]["StorageOwnershipUnavailableProblemReference"] | components["schemas"]["StoragePermissionDeniedProblemReference"] | components["schemas"]["StorageRecoveryRequiredProblemReference"] | components["schemas"]["StorageUnsupportedFilesystemProblemReference"] | components["schemas"]["StorageVolumeUnqualifiedProblemReference"] | components["schemas"]["UploadProcessingFailedProblemReference"];
         RateLimitedProblemResponse: {
             /** Format: uri */

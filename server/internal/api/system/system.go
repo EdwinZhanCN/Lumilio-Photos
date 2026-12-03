@@ -3,6 +3,7 @@ package system
 import (
 	"server/internal/lumen"
 	"server/internal/system"
+	"server/internal/work/processing"
 
 	"github.com/danielgtaylor/huma/v2"
 )
@@ -22,6 +23,11 @@ type Deps struct {
 	// Backups lists, takes, downloads, deletes, and restores the SQLite
 	// snapshots.
 	Backups system.BackupService
+	// Processing reads the administrator Processing stages and River's
+	// delivery diagnostics; ProcessingRetry re-requests a stage's failures
+	// through the Catalog writer, and without it a retry is a 503.
+	Processing      *processing.Reader
+	ProcessingRetry *processing.Retrier
 }
 
 // Register adds the system operations to api.
@@ -30,5 +36,6 @@ func Register(api huma.API, deps Deps) {
 	registerSetup(api, deps)
 	registerSettings(api, deps)
 	registerBackups(api, deps)
+	registerProcessing(api, deps)
 	registerCapabilities(api, deps)
 }

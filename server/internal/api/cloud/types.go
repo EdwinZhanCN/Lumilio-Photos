@@ -1,4 +1,4 @@
-package dto
+package cloud
 
 import (
 	"time"
@@ -44,14 +44,14 @@ type ListCloudProvidersResponse struct {
 
 // CreateCloudCredentialRequest is the provider-neutral request body for creating a cloud credential.
 type CreateCloudCredentialRequest struct {
-	Provider    string            `json:"provider" binding:"required" example:"icloud"`
+	Provider    string            `json:"provider" minLength:"1" example:"icloud"`
 	DisplayName string            `json:"display_name,omitempty" example:"Personal cloud account"`
-	Inputs      map[string]string `json:"inputs" binding:"required"`
+	Inputs      map[string]string `json:"inputs"`
 }
 
 // VerifyCloudAuthChallengeRequest submits provider-specific challenge inputs.
 type VerifyCloudAuthChallengeRequest struct {
-	Inputs map[string]string `json:"inputs" binding:"required"`
+	Inputs map[string]string `json:"inputs"`
 }
 
 // ReconnectCloudCredentialRequest is the request for reconnecting a credential.
@@ -129,14 +129,14 @@ type StartCloudImportResponse struct {
 // BindRepositoryCloudSourceRequest binds one credential and provider-specific
 // remote scope to an existing repository.
 type BindRepositoryCloudSourceRequest struct {
-	CredentialID string            `json:"credential_id" binding:"required,uuid"`
+	CredentialID string            `json:"credential_id" minLength:"1" format:"uuid"`
 	RemoteScope  map[string]string `json:"remote_scope,omitempty"`
 }
 
 // StartRepositoryCloudImportRequest selects one source when a repository has
 // multiple cloud connections. It may be omitted only for a single source.
 type StartRepositoryCloudImportRequest struct {
-	CredentialID string `json:"credential_id,omitempty" binding:"omitempty,uuid"`
+	CredentialID string `json:"credential_id,omitempty"`
 }
 
 // RepositoryCloudSourceDTO describes one connection independently of all
@@ -145,7 +145,7 @@ type RepositoryCloudSourceDTO struct {
 	Provider      string             `json:"provider"`
 	OwnerID       int32              `json:"owner_id"`
 	Enabled       bool               `json:"enabled"`
-	RemoteScope   map[string]string  `json:"remote_scope"`
+	RemoteScope   map[string]string  `json:"remote_scope" required:"false"`
 	Credential    CloudCredentialDTO `json:"credential"`
 	LatestRun     *CloudImportRunDTO `json:"latest_run,omitempty"`
 	LastImportRun string             `json:"last_import_run_id,omitempty"`

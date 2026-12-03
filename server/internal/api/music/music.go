@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strings"
 
-	"server/internal/api/dto"
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/music"
@@ -160,7 +159,7 @@ type ListPlaybackEntriesInput struct {
 
 // TrackOutput is one track.
 type TrackOutput struct {
-	Body dto.MusicTrackDTO
+	Body MusicTrackDTO
 }
 
 // TrackPageOutput is one page of tracks.
@@ -270,7 +269,7 @@ func registerTracks(api huma.API, service music.Service) {
 			if err != nil {
 				return nil, fail(ctx, err)
 			}
-			result := MusicTrackPageDTO{Total: page.Total, Offset: page.Offset, Limit: page.Limit, Items: make([]dto.MusicTrackDTO, 0, len(page.Items))}
+			result := MusicTrackPageDTO{Total: page.Total, Offset: page.Offset, Limit: page.Limit, Items: make([]MusicTrackDTO, 0, len(page.Items))}
 			for _, track := range page.Items {
 				result.Items = append(result.Items, toTrackDTO(track))
 			}

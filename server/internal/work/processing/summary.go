@@ -25,10 +25,10 @@ const DoneRefreshInterval = time.Minute
 // StageSummary is one stage card. Every stage has the same shape; Done and
 // Sources are present only for per-file pipeline stages.
 type StageSummary struct {
-	ID             StageID          `json:"id"`
-	Group          Group            `json:"group"`
-	Unit           Unit             `json:"unit"`
-	Status         Status           `json:"status"`
+	ID             StageID          `json:"id" enum:"import,scan,metadata,thumbnails,video,analysis,events,places,text_search,backup"`
+	Group          Group            `json:"group" enum:"media,catalog"`
+	Unit           Unit             `json:"unit" enum:"files,repositories,updates,runs"`
+	Status         Status           `json:"status" enum:"attention,working,retrying,waiting,idle"`
 	Remaining      int64            `json:"remaining"`
 	Queued         int64            `json:"queued"`
 	Running        int64            `json:"running"`

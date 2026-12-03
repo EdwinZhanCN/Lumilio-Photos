@@ -28,7 +28,7 @@ function dateFormatter(locale: string | undefined, timeZone: string | undefined)
  * does not slip onto the next date. Empty when the Event has no start.
  */
 export function eventDateRange(
-  event: Pick<EventSummary, "start_at" | "end_at" | "timezone">,
+  event: Partial<Pick<EventSummary, "start_at" | "end_at" | "timezone">>,
   locale?: string,
 ): string {
   if (event.start_at === undefined) return "";
@@ -45,7 +45,7 @@ export function eventDateRange(
  * Never a generic word. `undated` is only for an Event with no start at all.
  */
 export function eventTitle(
-  event: Pick<EventSummary, "title_override" | "start_at" | "end_at" | "timezone">,
+  event: Partial<Pick<EventSummary, "title_override" | "start_at" | "end_at" | "timezone">>,
   locale: string | undefined,
   undated: string,
 ): string {

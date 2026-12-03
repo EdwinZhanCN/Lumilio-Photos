@@ -16,8 +16,8 @@ nodes:
     label: Lumilio chat (Web)
     anchor: ts:streamAgent
   - id: handler
-    label: AgentHandler
-    anchor: go:handler.AgentHandler
+    label: Agent operations (api/agent)
+    anchor: go:server/internal/api/agent.Register
   - id: service
     label: AgentService
     anchor: go:core.AgentService
@@ -45,6 +45,7 @@ steps:
     to: service
     label: AskAgent(thread, mode)
     anchor: go:core.AgentService.AskAgent
+    via: [go:agent.registerRuns]
   - from: service
     to: llm
     label: run with the mode's tool set, checkpointed per thread
@@ -91,6 +92,7 @@ steps:
     to: service
     label: ResumeAgent from the checkpoint
     anchor: go:core.AgentService.ResumeAgent
+    via: [go:agent.registerRuns]
   - block: alt
     label: approved
     steps:
