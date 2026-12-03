@@ -1,5 +1,6 @@
 import type { Route } from "playwright/test";
 import { test, expect } from "../fixtures/test";
+import { AgentIsland } from "../pages/agent.page";
 import { LoginPage } from "../pages/login.page";
 import { t } from "../support/i18n";
 
@@ -136,6 +137,9 @@ test("@agent-trust Lumilio Agent exposes scope and waits for an effect receipt",
             },
           },
         },
+        // The resumed turn answers after its receipt, as the runtime does, so
+        // the island settles on a trace that continues in the panel.
+        { event: "message", data: { output: "The album update is recorded." } },
         { event: "run_status", data: { run_id: "trust-run-2", status: "completed" } },
         { event: "done", data: {} },
       ),
@@ -143,40 +147,44 @@ test("@agent-trust Lumilio Agent exposes scope and waits for an effect receipt",
   });
 
   await new LoginPage(page).signIn(workspace.username, workspace.password);
-  await page.goto("/lumilio");
-  await expect(page.getByText(t("lumilio.dock.title"), { exact: true })).toBeVisible();
-  // `/lumilio` opens the panel on Pins; the quick actions live on the Chat tab.
-  await page.getByRole("tab", { name: t("lumilio.tabs.chat"), exact: true }).click();
+  const island = new AgentIsland(page);
+  await island.activate();
 
-  await page
-    .getByRole("button", {
-      name: new RegExp(`^${t("lumilio.quickActions.organize.label")}\\b`),
-    })
+  // The turn's scope is picked in the island: a `/` mode and an `@` mention.
+  const organize = t("lumilio.quickActions.organize.label");
+  const modes = await island.openPicker("/");
+  await modes
+    .getByRole("option")
+    .filter({ hasText: `/${organize}` })
     .click();
-  await page.getByRole("button", { name: t("lumilio.mention.mention"), exact: true }).click();
-  await page.getByRole("option", { name: t("lumilio.mention.album"), exact: true }).click();
-  await page.getByRole("option", { name: "Trust Review", exact: true }).click();
+  const mentions = await island.openPicker("@");
+  await mentions.getByRole("option").filter({ hasText: "Trust Review" }).click();
+  // Each piece of scope is shown before sending, and can be dropped.
+  await expect(island.button("lumilio.mention.remove", { label: organize })).toBeVisible();
+  await expect(island.button("lumilio.mention.remove", { label: "Trust Review" })).toBeVisible();
 
-  await page.locator("textarea").fill("Organize these safely");
-  await page.getByRole("button", { name: t("lumilio.input.send"), exact: true }).click();
+  await island.send("Organize these safely");
 
   await expect.poll(() => chatRequest?.mode).toBe("organize");
   expect(chatRequest?.mentions).toEqual([{ type: "album", id: "42", label: "Trust Review" }]);
-  await expect(
-    page.getByText(t("lumilio.quickActions.organize.label"), { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText("Trust Review", { exact: true })).toBeVisible();
-  await expect(page.getByText(t("lumilio.chat.confirmation.title"), { exact: true })).toBeVisible();
 
-  await page
-    .getByRole("button", { name: t("lumilio.chat.confirmation.confirm"), exact: true })
-    .click();
+  const confirm = island.button("lumilio.chat.confirmation.confirm");
+  await expect(confirm).toBeVisible();
+  await confirm.click();
   await resumeStarted;
-  await expect(
-    page.getByText(t("lumilio.chat.confirmation.applying"), { exact: true }),
-  ).toBeVisible();
+  // Until the receipt arrives the decision is submitted, the run is still
+  // working, and nothing claims success.
+  await expect(confirm).toHaveCount(0);
+  await expect(island.button("lumilio.input.stop")).toBeVisible();
   await expect(page.getByText("Added 2 photos to Trust Review.", { exact: true })).toHaveCount(0);
 
   releaseResume?.();
-  await expect(page.getByText("Added 2 photos to Trust Review.", { exact: true })).toBeVisible();
+  const panel = await island.openInPanel();
+  await expect(
+    panel.root.getByRole("status").getByText("Added 2 photos to Trust Review.", { exact: true }),
+  ).toBeVisible();
+  // The panel keeps the exact scope that turn was sent with.
+  const scope = panel.root.getByRole("group", { name: t("lumilio.turnScope.label"), exact: true });
+  await expect(scope.getByText(organize, { exact: true })).toBeVisible();
+  await expect(scope.getByText("Trust Review", { exact: true })).toBeVisible();
 });

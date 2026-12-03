@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "../fixtures/test";
+import { AgentIsland } from "../pages/agent.page";
 import { LoginPage } from "../pages/login.page";
 import { api, baseURL } from "../support/api";
 import { PLAYBACK_START_TIMEOUT, smokeAsset } from "../support/assets";
@@ -79,10 +80,15 @@ test("@agent-runtime music selection auditions, refines and saves after confirma
     )
       hydrationURL = response.url();
   });
-  await page.goto("/lumilio");
-  await page.locator("textarea").fill(agentScenarioPrompt({ name: "music" }));
-  await page.getByRole("button", { name: t("lumilio.input.send"), exact: true }).click();
-  const selection = page.getByRole("region", { name: t("music.agent.selection"), exact: true });
+  // The selection is asked for in the island and worked on in the panel.
+  const island = new AgentIsland(page);
+  await island.activate();
+  await island.send(agentScenarioPrompt({ name: "music" }));
+  const panel = await island.openInPanel();
+  const selection = panel.root.getByRole("region", {
+    name: t("music.agent.selection"),
+    exact: true,
+  });
   await expect(selection).toHaveCount(1);
   await expect(selection.getByRole("checkbox")).toHaveCount(3);
   const wrongThread = new URL(hydrationURL);
@@ -142,14 +148,12 @@ test("@agent-runtime music selection auditions, refines and saves after confirma
     .fill(title);
   await refined.getByRole("button", { name: t("music.agent.save"), exact: true }).click();
   await expect(
-    page.getByText(t("music.agent.confirmCreate_one", { title, count: 1 }), { exact: true }),
+    panel.root.getByText(t("music.agent.confirmCreate_one", { title, count: 1 }), { exact: true }),
   ).toBeVisible();
   const before = await api<PlaylistPage>("/api/v1/music/playlists", { token: workspace.token });
   expect(before.items?.find((playlist) => playlist.title === title)).toBeUndefined();
-  await page
-    .getByRole("button", { name: t("lumilio.chat.confirmation.confirm"), exact: true })
-    .click();
-  const open = page.getByRole("link", { name: t("music.agent.openPlaylist"), exact: true });
+  await panel.button("lumilio.chat.confirmation.confirm").click();
+  const open = panel.root.getByRole("link", { name: t("music.agent.openPlaylist"), exact: true });
   await expect(open).toBeVisible();
   const after = await api<PlaylistPage>("/api/v1/music/playlists", { token: workspace.token });
   const saved = after.items?.filter((playlist) => playlist.title === title) ?? [];
