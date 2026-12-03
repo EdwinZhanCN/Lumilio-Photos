@@ -30,7 +30,7 @@ import (
 type Deps struct {
 	Assets assets.Service
 	Albums albums.Service
-	Stats  *stats.Reader
+	Stats  stats.Reader
 	// Reprocessor requests pipeline stages for an Asset.
 	Reprocessor Reprocessor
 	// Locations opens an Asset's original, to find the repository that

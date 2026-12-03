@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"server/internal/catalog/repo"
 	"server/internal/media/assetmeta"
 )
 
@@ -30,7 +29,7 @@ type FeaturedSelectionOptions struct {
 }
 
 type featuredCandidate struct {
-	asset        repo.Asset
+	asset        Asset
 	assetID      string
 	weight       float64
 	aesKey       float64
@@ -43,9 +42,9 @@ type featuredCandidate struct {
 // 1) quality/recency weighting
 // 2) deterministic A-ES weighted sampling key
 // 3) diversity constraints with safe fallback filling.
-func SelectFeaturedPhotos(candidates []repo.Asset, options FeaturedSelectionOptions) []repo.Asset {
+func SelectFeaturedPhotos(candidates []Asset, options FeaturedSelectionOptions) []Asset {
 	if len(candidates) == 0 {
-		return []repo.Asset{}
+		return []Asset{}
 	}
 
 	count := options.Count
@@ -81,7 +80,7 @@ func SelectFeaturedPhotos(candidates []repo.Asset, options FeaturedSelectionOpti
 		seed = now.Format("2006-01-02")
 	}
 
-	uniq := make([]repo.Asset, 0, len(candidates))
+	uniq := make([]Asset, 0, len(candidates))
 	seen := make(map[string]struct{}, len(candidates))
 	for _, asset := range candidates {
 		id := assetUUIDString(asset)
@@ -96,7 +95,7 @@ func SelectFeaturedPhotos(candidates []repo.Asset, options FeaturedSelectionOpti
 	}
 
 	if len(uniq) == 0 {
-		return []repo.Asset{}
+		return []Asset{}
 	}
 	if count > len(uniq) {
 		count = len(uniq)
@@ -132,7 +131,7 @@ func SelectFeaturedPhotos(candidates []repo.Asset, options FeaturedSelectionOpti
 		return ranked[i].aesKey < ranked[j].aesKey
 	})
 
-	selected := make([]repo.Asset, 0, count)
+	selected := make([]Asset, 0, count)
 	selectedID := make(map[string]struct{}, count)
 	dayCount := map[string]int{}
 	cameraCount := map[string]int{}
@@ -186,7 +185,7 @@ func SelectFeaturedPhotos(candidates []repo.Asset, options FeaturedSelectionOpti
 }
 
 func computeFeatureWeight(
-	asset repo.Asset,
+	asset Asset,
 	meta assetmeta.PhotoSpecificMetadata,
 	now time.Time,
 ) float64 {
@@ -222,7 +221,7 @@ func computeFeatureWeight(
 	}
 
 	metadataRichness := 0.0
-	if asset.TakenTime.Valid {
+	if asset.TakenTime != nil {
 		metadataRichness += 0.20
 	}
 	if strings.TrimSpace(meta.CameraModel) != "" {
@@ -267,17 +266,17 @@ func deterministicUnit(seed, assetID string) float64 {
 	return u
 }
 
-func resolveTakenTime(asset repo.Asset) time.Time {
-	if asset.TakenTime.Valid {
-		return asset.TakenTime.Time.UTC()
+func resolveTakenTime(asset Asset) time.Time {
+	if asset.TakenTime != nil {
+		return asset.TakenTime.UTC()
 	}
-	if asset.UploadTime.Valid {
-		return asset.UploadTime.Time.UTC()
+	if !asset.UploadTime.IsZero() {
+		return asset.UploadTime.UTC()
 	}
 	return time.Time{}
 }
 
-func buildDayBucket(asset repo.Asset) string {
+func buildDayBucket(asset Asset) string {
 	t := resolveTakenTime(asset)
 	if t.IsZero() {
 		return ""
@@ -293,7 +292,7 @@ func buildCameraBucket(meta assetmeta.PhotoSpecificMetadata) string {
 	return strings.ToLower(camera)
 }
 
-func buildAspectBucket(asset repo.Asset) string {
+func buildAspectBucket(asset Asset) string {
 	if asset.Width == nil || asset.Height == nil || *asset.Width <= 0 || *asset.Height <= 0 {
 		return ""
 	}
@@ -308,7 +307,7 @@ func buildAspectBucket(asset repo.Asset) string {
 	}
 }
 
-func decodePhotoMetadata(asset repo.Asset) (assetmeta.PhotoSpecificMetadata, bool) {
+func decodePhotoMetadata(asset Asset) (assetmeta.PhotoSpecificMetadata, bool) {
 	if strings.ToUpper(asset.Type) != string(assetmeta.AssetTypePhoto) {
 		return assetmeta.PhotoSpecificMetadata{}, false
 	}
@@ -323,7 +322,7 @@ func decodePhotoMetadata(asset repo.Asset) (assetmeta.PhotoSpecificMetadata, boo
 	return meta, true
 }
 
-func assetUUIDString(asset repo.Asset) string {
+func assetUUIDString(asset Asset) string {
 	return asset.AssetID.String()
 }
 
@@ -342,12 +341,12 @@ func isFinite(v float64) bool {
 	return !math.IsNaN(v) && !math.IsInf(v, 0)
 }
 
-func hasValidGPS(asset repo.Asset) bool {
-	if asset.GpsLatitude == nil || asset.GpsLongitude == nil {
+func hasValidGPS(asset Asset) bool {
+	if asset.GPSLatitude == nil || asset.GPSLongitude == nil {
 		return false
 	}
-	lat := *asset.GpsLatitude
-	lng := *asset.GpsLongitude
+	lat := *asset.GPSLatitude
+	lng := *asset.GPSLongitude
 	if !isFinite(lat) || !isFinite(lng) {
 		return false
 	}

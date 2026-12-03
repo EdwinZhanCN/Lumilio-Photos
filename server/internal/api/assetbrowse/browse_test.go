@@ -17,7 +17,6 @@ import (
 	"server/internal/assets"
 	"server/internal/auth"
 	"server/internal/catalog/dbtypes"
-	"server/internal/catalog/repo"
 	"server/internal/media/assetmeta"
 	"server/internal/search/indexing"
 
@@ -85,31 +84,31 @@ func searchAssetsRequest(query string, filter assetquery.AssetFilterDTO) assetqu
 
 type stubAssetService struct {
 	assets.Service
-	queryFn         func(ctx context.Context, params assets.QueryAssetsParams) ([]repo.Asset, int64, error)
+	queryFn         func(ctx context.Context, params assets.QueryAssetsParams) ([]assets.Asset, int64, error)
 	searchFn        func(ctx context.Context, params assets.SearchAssetsParams) (assets.SearchAssetsResult, error)
 	queryBrowseFn   func(ctx context.Context, params assets.QueryAssetsParams) (assets.BrowseQueryResult, error)
 	queryTimelineFn func(ctx context.Context, params assets.QueryAssetsParams) (assets.TimelineResult, error)
 	searchBrowseFn  func(ctx context.Context, params assets.SearchAssetsParams) (assets.SearchBrowseResult, error)
-	getAssetFn      func(ctx context.Context, id uuid.UUID) (*repo.Asset, error)
+	getAssetFn      func(ctx context.Context, id uuid.UUID) (*assets.Asset, error)
 	mapPointsFn     func(ctx context.Context, params assets.QueryPhotoMapPointsParams) ([]assets.PhotoMapPoint, int64, error)
-	ratedFn         func(ctx context.Context, rating int, ownerID *int32, limit, offset int) ([]repo.Asset, error)
+	ratedFn         func(ctx context.Context, rating int, ownerID *int32, limit, offset int) ([]assets.Asset, error)
 }
 
-func (s stubAssetService) GetAsset(ctx context.Context, id uuid.UUID) (*repo.Asset, error) {
+func (s stubAssetService) GetAsset(ctx context.Context, id uuid.UUID) (*assets.Asset, error) {
 	if s.getAssetFn == nil {
 		return nil, sql.ErrNoRows
 	}
 	return s.getAssetFn(ctx, id)
 }
 
-func (s stubAssetService) GetAssetAny(ctx context.Context, id uuid.UUID) (*repo.Asset, error) {
+func (s stubAssetService) GetAssetAny(ctx context.Context, id uuid.UUID) (*assets.Asset, error) {
 	if s.getAssetFn == nil {
 		return nil, sql.ErrNoRows
 	}
 	return s.getAssetFn(ctx, id)
 }
 
-func (s stubAssetService) QueryAssets(ctx context.Context, params assets.QueryAssetsParams) ([]repo.Asset, int64, error) {
+func (s stubAssetService) QueryAssets(ctx context.Context, params assets.QueryAssetsParams) ([]assets.Asset, int64, error) {
 	return s.queryFn(ctx, params)
 }
 
@@ -137,7 +136,7 @@ func (s stubAssetService) QueryBrowseItems(ctx context.Context, params assets.Qu
 
 // testMediaItemBrowseItems models the plain case: one media item per asset,
 // with the asset as its own primary component.
-func testMediaItemBrowseItems(rows []repo.Asset) []assets.BrowseItem {
+func testMediaItemBrowseItems(rows []assets.Asset) []assets.BrowseItem {
 	items := make([]assets.BrowseItem, 0, len(rows))
 	for _, asset := range rows {
 		if asset.AssetID == uuid.Nil {
@@ -148,7 +147,7 @@ func testMediaItemBrowseItems(rows []repo.Asset) []assets.BrowseItem {
 	return items
 }
 
-func testMediaItemBrowseItem(asset repo.Asset) assets.BrowseItem {
+func testMediaItemBrowseItem(asset assets.Asset) assets.BrowseItem {
 	media := assets.BrowseMediaItem{
 		MediaItemID:    asset.AssetID,
 		MediaKind:      "photo",
@@ -188,18 +187,18 @@ func (s stubAssetService) SearchBrowseItems(ctx context.Context, params assets.S
 	}, nil
 }
 
-func testHandlerAsset(t *testing.T, rawID string, filename string) repo.Asset {
+func testHandlerAsset(t *testing.T, rawID string, filename string) assets.Asset {
 	t.Helper()
 
 	assetID, err := uuid.Parse(rawID)
 	require.NoError(t, err)
 
-	return repo.Asset{
+	return assets.Asset{
 		AssetID:          assetID,
 		Type:             "PHOTO",
 		OriginalFilename: filename,
 		MimeType:         "image/jpeg",
-		UploadTime:       dbtypes.NewTimestamp(time.Unix(1700000000, 0)),
+		UploadTime:       dbtypes.NewTimestamp(time.Unix(1700000000, 0)).Time,
 	}
 }
 
@@ -207,7 +206,7 @@ func (s stubAssetService) QueryPhotoMapPoints(ctx context.Context, params assets
 	return s.mapPointsFn(ctx, params)
 }
 
-func (s stubAssetService) GetAssetsByRating(ctx context.Context, rating int, ownerID *int32, limit, offset int) ([]repo.Asset, error) {
+func (s stubAssetService) GetAssetsByRating(ctx context.Context, rating int, ownerID *int32, limit, offset int) ([]assets.Asset, error) {
 	return s.ratedFn(ctx, rating, ownerID, limit, offset)
 }
 
@@ -218,14 +217,14 @@ func TestSearchAssetsReturnsDegradedResultsWithout503(t *testing.T) {
 			require.Equal(t, "sunset", params.Query)
 			require.Equal(t, assets.SearchEnhancementModeAuto, params.EnhancementMode)
 			return assets.SearchAssetsResult{
-				TopResults: []repo.Asset{},
+				TopResults: []assets.Asset{},
 				TopResultsMeta: assets.SearchTopResultsMeta{
 					Enabled:     true,
 					Degraded:    true,
 					Reason:      "runtime_unavailable",
 					SourceTypes: []string{"semantic"},
 				},
-				Results:      []repo.Asset{filenameResult},
+				Results:      []assets.Asset{filenameResult},
 				ResultsTotal: 1,
 			}, nil
 		},
@@ -255,9 +254,9 @@ func TestSearchAssetsReturnsTopResultsAndResults(t *testing.T) {
 			require.Equal(t, "America/New_York", params.ViewerTimeZone)
 			require.Equal(t, assets.SearchEnhancementModeOnly, params.EnhancementMode)
 			return assets.SearchAssetsResult{
-				TopResults:     []repo.Asset{topResult},
+				TopResults:     []assets.Asset{topResult},
 				TopResultsMeta: assets.SearchTopResultsMeta{Enabled: true, SourceTypes: []string{"semantic"}},
-				Results:        []repo.Asset{filenameResult},
+				Results:        []assets.Asset{filenameResult},
 				ResultsTotal:   1,
 			}, nil
 		},
@@ -317,7 +316,7 @@ func TestSearchAssetsRejectsQueryAndSimilarTogether(t *testing.T) {
 func TestSearchAssetsSimilarMissingAssetIs404(t *testing.T) {
 	similar := "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 	service := stubAssetService{
-		getAssetFn: func(context.Context, uuid.UUID) (*repo.Asset, error) { return nil, sql.ErrNoRows },
+		getAssetFn: func(context.Context, uuid.UUID) (*assets.Asset, error) { return nil, sql.ErrNoRows },
 	}
 	recorder := postJSON(t, "/api/v1/assets/search", assetquery.SearchAssetsRequestDTO{
 		SimilarToAssetID: &similar,
@@ -334,7 +333,7 @@ func TestSearchAssetsSimilarToAnotherOwnersAssetIs404(t *testing.T) {
 	queryAsset.OwnerID = &ownerID
 	similar := queryAsset.AssetID.String()
 	service := stubAssetService{
-		getAssetFn: func(context.Context, uuid.UUID) (*repo.Asset, error) { return &queryAsset, nil },
+		getAssetFn: func(context.Context, uuid.UUID) (*assets.Asset, error) { return &queryAsset, nil },
 		searchBrowseFn: func(context.Context, assets.SearchAssetsParams) (assets.SearchBrowseResult, error) {
 			return assets.SearchBrowseResult{}, nil
 		},
@@ -351,7 +350,7 @@ func TestSearchAssetsSimilarMissingEmbeddingIs409(t *testing.T) {
 	queryAsset.OwnerID = &ownerID
 	similar := queryAsset.AssetID.String()
 	service := stubAssetService{
-		getAssetFn: func(context.Context, uuid.UUID) (*repo.Asset, error) { return &queryAsset, nil },
+		getAssetFn: func(context.Context, uuid.UUID) (*assets.Asset, error) { return &queryAsset, nil },
 		searchBrowseFn: func(context.Context, assets.SearchAssetsParams) (assets.SearchBrowseResult, error) {
 			return assets.SearchBrowseResult{}, assets.ErrEmbeddingMissing
 		},
@@ -368,7 +367,7 @@ func TestSearchAssetsSimilarUnavailableIs503(t *testing.T) {
 	queryAsset := testHandlerAsset(t, "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", "query.jpg")
 	similar := queryAsset.AssetID.String()
 	service := stubAssetService{
-		getAssetFn: func(context.Context, uuid.UUID) (*repo.Asset, error) { return &queryAsset, nil },
+		getAssetFn: func(context.Context, uuid.UUID) (*assets.Asset, error) { return &queryAsset, nil },
 		searchBrowseFn: func(context.Context, assets.SearchAssetsParams) (assets.SearchBrowseResult, error) {
 			return assets.SearchBrowseResult{}, indexing.ErrSemanticSearchUnavailable
 		},
@@ -482,7 +481,7 @@ func TestMapPointsViewport(t *testing.T) {
 func TestRatingAndLikedClampTheirPage(t *testing.T) {
 	var limit, offset int
 	service := stubAssetService{
-		ratedFn: func(_ context.Context, rating int, _ *int32, l, o int) ([]repo.Asset, error) {
+		ratedFn: func(_ context.Context, rating int, _ *int32, l, o int) ([]assets.Asset, error) {
 			require.Equal(t, 4, rating)
 			limit, offset = l, o
 			return nil, nil

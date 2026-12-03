@@ -4,8 +4,11 @@
 // featured-photo selection, and library search orchestration.
 //
 // [Service] (built by [New]) is the asset API behind the HTTP handlers and
-// the Agent: queries ([QueryAssetsParams]), browse items that group
-// components into media items and stacks ([BrowseQueryResult]), and search
+// the Agent. It answers its own types, never catalog rows: an [Asset] as the
+// library shows it, a [Tag], and a thumbnail's [ThumbnailFile]; unexported
+// mappers build them from the rows. It serves queries
+// ([QueryAssetsParams]), browse items that group components into media
+// items and stacks ([BrowseQueryResult]), and search
 // ([SearchAssetsParams]), which fuses the retrievers in
 // [server/internal/search] and degrades to non-semantic results when
 // semantic search is unavailable. [Service.QueryBrowseItems] honours an

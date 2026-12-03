@@ -17,7 +17,7 @@ import (
 // content's size and hash and the relations the catalog aggregates for it.
 // A relation the catalog has none of, or cannot decode, is nil.
 type AssetDetail struct {
-	Asset              repo.Asset
+	Asset              Asset
 	FileSize           int64
 	ContentHash        string
 	SpeciesPredictions []species.SpeciesPredictionMeta
@@ -139,7 +139,7 @@ type faceItemAggregate struct {
 // empty aggregate is no relation rather than an error.
 func assetDetailFromRow(r repo.GetAssetWithRelationsRow) AssetDetail {
 	detail := AssetDetail{
-		Asset: repo.Asset{
+		Asset: Asset{
 			AssetID:              r.AssetID,
 			OwnerID:              r.OwnerID,
 			ContentID:            r.ContentID,
@@ -149,20 +149,16 @@ func assetDetailFromRow(r repo.GetAssetWithRelationsRow) AssetDetail {
 			Width:                r.Width,
 			Height:               r.Height,
 			Duration:             r.Duration,
-			UploadTime:           r.UploadTime,
-			TakenTime:            r.TakenTime,
+			UploadTime:           timeOrZero(r.UploadTime),
+			TakenTime:            timePointer(r.TakenTime),
 			CaptureOffsetMinutes: r.CaptureOffsetMinutes,
-			LifecycleState:       r.LifecycleState,
-			SpecificMetadata:     r.SpecificMetadata,
+			GPSLatitude:          r.GpsLatitude,
+			GPSLongitude:         r.GpsLongitude,
 			Rating:               r.Rating,
 			Liked:                r.Liked,
+			LifecycleState:       r.LifecycleState,
+			SpecificMetadata:     r.SpecificMetadata,
 			Status:               r.Status,
-			UpdatedAt:            r.UpdatedAt,
-			GpsLatitude:          r.GpsLatitude,
-			GpsLongitude:         r.GpsLongitude,
-			GpsGeohash5:          r.GpsGeohash5,
-			GpsGeohash7:          r.GpsGeohash7,
-			ExifRaw:              r.ExifRaw,
 		},
 		FileSize:    r.FileSize,
 		ContentHash: r.ContentHash,

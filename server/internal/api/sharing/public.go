@@ -18,7 +18,6 @@ import (
 	"server/internal/api/problem"
 	"server/internal/assets"
 	"server/internal/storage"
-	"server/internal/storage/artifact"
 	"server/internal/storage/locations"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -168,8 +167,8 @@ func registerPublic(api huma.API, deps Deps) {
 				height := int32(*asset.Height)
 				public.Height = &height
 			}
-			if asset.TakenTime.Valid {
-				taken := asset.TakenTime.Time
+			if asset.TakenTime != nil {
+				taken := *asset.TakenTime
 				public.TakenTime = &taken
 			}
 			items = append(items, public)
@@ -202,7 +201,7 @@ func registerPublic(api huma.API, deps Deps) {
 		if err != nil {
 			return nil, httpx.Fail(ctx, problem.About(http.StatusNotFound, err))
 		}
-		repositoryPath, err := artifact.ThumbnailIdentity(*thumbnail).Path()
+		repositoryPath, err := thumbnail.Artifact.Path()
 		if err != nil {
 			return nil, httpx.Fail(ctx, problem.About(http.StatusNotFound, err))
 		}
@@ -217,7 +216,7 @@ func registerPublic(api huma.API, deps Deps) {
 			}
 			return nil, err
 		}
-		return serveFile(ctx, repositoryFS, file, thumbnail.ArtifactName, http.Header{"Cache-Control": {mediaCache}})
+		return serveFile(ctx, repositoryFS, file, thumbnail.Artifact.Name, http.Header{"Cache-Control": {mediaCache}})
 	})
 
 	webMedia := func(assetType, suffix, contentType, summary, description, success, mediaType string) {

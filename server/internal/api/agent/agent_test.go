@@ -20,6 +20,7 @@ import (
 	"server/internal/api/assetquery"
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
+	"server/internal/assets"
 	"server/internal/auth"
 	"server/internal/catalog"
 	"server/internal/catalog/dbtypes"
@@ -310,7 +311,8 @@ func TestPinsAreOwnerScoped(t *testing.T) {
 }
 
 // A ref or pin page serves Assets in the asset wall's wire shape: the
-// Agent's Asset maps to exactly the DTO the wall builds from the same row.
+// Agent's Asset, converted to assets.Asset, maps to exactly the DTO the
+// wall builds from the same row.
 func TestToAssetDTOMatchesTheAssetWall(t *testing.T) {
 	owner := int32(3)
 	width, height, offset, rating := int64(4000), int64(3000), int64(540), int64(4)
@@ -345,9 +347,9 @@ func TestToAssetDTOMatchesTheAssetWall(t *testing.T) {
 				takenTime := row.TakenTime.Time
 				asset.TakenTime = &takenTime
 			}
-			want, err := json.Marshal(assetquery.ToAssetDTO(row))
+			want, err := json.Marshal(assetquery.RowToAssetDTO(row))
 			require.NoError(t, err)
-			got, err := json.Marshal(toAssetDTO(asset))
+			got, err := json.Marshal(assetquery.ToAssetDTO(assets.Asset(asset)))
 			require.NoError(t, err)
 			require.JSONEq(t, string(want), string(got))
 			require.Equal(t, string(want), string(got))

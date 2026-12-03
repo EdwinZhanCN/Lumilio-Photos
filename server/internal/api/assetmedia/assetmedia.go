@@ -22,11 +22,9 @@ import (
 	"server/internal/api/problem"
 	"server/internal/assets"
 	"server/internal/auth"
-	"server/internal/catalog/repo"
 	"server/internal/media/imagesource"
 	"server/internal/media/imaging"
 	"server/internal/storage"
-	"server/internal/storage/artifact"
 	"server/internal/storage/layout"
 	"server/internal/storage/locations"
 
@@ -105,7 +103,7 @@ type AssetMediaInput struct {
 // authorizedAsset loads the Asset raw names and checks the caller may read
 // its media: its owner or an administrator, signed in or presenting a media
 // token. An Asset without an owner is readable by anyone.
-func authorizedAsset(ctx context.Context, deps Deps, raw, mediaToken string) (*repo.Asset, error) {
+func authorizedAsset(ctx context.Context, deps Deps, raw, mediaToken string) (*assets.Asset, error) {
 	id, err := uuid.Parse(raw)
 	if err != nil {
 		return nil, httpx.Fail(ctx, problem.About(http.StatusBadRequest, err))
@@ -153,7 +151,7 @@ func ownerAccess(ctx context.Context, deps Deps, ownerID *int32, mediaToken stri
 
 // available answers an Asset whose original cannot be opened now with its
 // asset/offline, asset/trashed, or asset/missing Problem.
-func available(ctx context.Context, deps Deps, asset *repo.Asset) error {
+func available(ctx context.Context, deps Deps, asset *assets.Asset) error {
 	availability, err := deps.Assets.Availability(ctx, asset.AssetID, asset.LifecycleState)
 	if err != nil {
 		return err
@@ -234,7 +232,7 @@ func registerThumbnail(api huma.API, deps Deps, method string) {
 			log.Printf("Failed to retrieve thumbnail metadata: %v", err)
 			return nil, err
 		}
-		thumbnailPath, err := artifact.ThumbnailIdentity(*thumbnail).Path()
+		thumbnailPath, err := thumbnail.Artifact.Path()
 		if err != nil {
 			return nil, err
 		}
@@ -277,7 +275,7 @@ func registerThumbnail(api huma.API, deps Deps, method string) {
 				w.WriteHeader(http.StatusNotModified)
 			}), nil
 		}
-		return serveFile(repositoryFS, file, thumbnail.ArtifactName, info.ModTime(), header), nil
+		return serveFile(repositoryFS, file, thumbnail.Artifact.Name, info.ModTime(), header), nil
 	})
 }
 
@@ -541,7 +539,7 @@ func registerDownload(api huma.API, deps Deps) {
 		if len(input.Body.AssetIDs) == 0 {
 			return nil, httpx.Fail(ctx, problem.About(http.StatusBadRequest, errors.New("asset_ids is required")))
 		}
-		files := make([]repo.Asset, 0, len(input.Body.AssetIDs))
+		files := make([]assets.Asset, 0, len(input.Body.AssetIDs))
 		for _, raw := range input.Body.AssetIDs {
 			asset, err := authorizedAsset(ctx, deps, strings.TrimSpace(raw), input.MediaToken.MediaToken)
 			if err != nil {

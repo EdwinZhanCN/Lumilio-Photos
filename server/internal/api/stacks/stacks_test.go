@@ -10,7 +10,6 @@ import (
 	"server/internal/api/httpx"
 	"server/internal/assets"
 	"server/internal/auth"
-	"server/internal/catalog/repo"
 	"server/internal/stacks"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -25,16 +24,16 @@ type fakeAssets struct {
 	owners map[uuid.UUID]*int32
 }
 
-func (f fakeAssets) GetAsset(_ context.Context, id uuid.UUID) (*repo.Asset, error) {
+func (f fakeAssets) GetAsset(_ context.Context, id uuid.UUID) (*assets.Asset, error) {
 	return f.GetAssetAny(context.Background(), id)
 }
 
-func (f fakeAssets) GetAssetAny(_ context.Context, id uuid.UUID) (*repo.Asset, error) {
+func (f fakeAssets) GetAssetAny(_ context.Context, id uuid.UUID) (*assets.Asset, error) {
 	owner, ok := f.owners[id]
 	if !ok {
 		return nil, sql.ErrNoRows
 	}
-	return &repo.Asset{AssetID: id, OwnerID: owner}, nil
+	return &assets.Asset{AssetID: id, OwnerID: owner}, nil
 }
 
 type fakeStacks struct {

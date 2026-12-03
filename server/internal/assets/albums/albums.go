@@ -8,6 +8,7 @@ import (
 	"log"
 	"time"
 
+	"server/internal/assets"
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
@@ -67,7 +68,7 @@ type Membership struct {
 
 // Member is an Asset of an album, with its place in it.
 type Member struct {
-	Asset     repo.Asset
+	Asset     assets.Asset
 	Position  int32
 	AddedTime *time.Time
 }
@@ -268,31 +269,7 @@ func (s *service) GetAlbumAssets(ctx context.Context, albumID int32, repositoryI
 	items := make([]Member, 0, len(rows))
 	for _, row := range rows {
 		items = append(items, Member{
-			Asset: repo.Asset{
-				AssetID:              row.AssetID,
-				OwnerID:              row.OwnerID,
-				ContentID:            row.ContentID,
-				Type:                 row.Type,
-				OriginalFilename:     row.OriginalFilename,
-				MimeType:             row.MimeType,
-				Width:                row.Width,
-				Height:               row.Height,
-				Duration:             row.Duration,
-				UploadTime:           row.UploadTime,
-				TakenTime:            row.TakenTime,
-				CaptureOffsetMinutes: row.CaptureOffsetMinutes,
-				LifecycleState:       row.LifecycleState,
-				SpecificMetadata:     row.SpecificMetadata,
-				Rating:               row.Rating,
-				Liked:                row.Liked,
-				Status:               row.Status,
-				UpdatedAt:            row.UpdatedAt,
-				GpsLatitude:          row.GpsLatitude,
-				GpsLongitude:         row.GpsLongitude,
-				GpsGeohash5:          row.GpsGeohash5,
-				GpsGeohash7:          row.GpsGeohash7,
-				ExifRaw:              row.ExifRaw,
-			},
+			Asset:     memberAsset(row),
 			Position:  int32(row.Position),
 			AddedTime: optionalTime(row.AddedTime),
 		})
@@ -451,6 +428,36 @@ func toAlbum(album repo.Album) Album {
 // coveredSummary is album with count Assets, showing its chosen cover.
 func coveredSummary(album Album, count int64) Summary {
 	return Summary{Album: album, AssetCount: count, DisplayCoverAssetID: optionalUUIDString(album.CoverAssetID)}
+}
+
+// memberAsset maps an album row's Asset columns; a NULL upload time is the
+// zero time and a NULL capture time nil.
+func memberAsset(row repo.GetAlbumAssetsScopedRow) assets.Asset {
+	var uploadTime time.Time
+	if row.UploadTime.Valid {
+		uploadTime = row.UploadTime.Time
+	}
+	return assets.Asset{
+		AssetID:              row.AssetID,
+		OwnerID:              row.OwnerID,
+		ContentID:            row.ContentID,
+		Type:                 row.Type,
+		OriginalFilename:     row.OriginalFilename,
+		MimeType:             row.MimeType,
+		Width:                row.Width,
+		Height:               row.Height,
+		Duration:             row.Duration,
+		UploadTime:           uploadTime,
+		TakenTime:            optionalTime(row.TakenTime),
+		CaptureOffsetMinutes: row.CaptureOffsetMinutes,
+		GPSLatitude:          row.GpsLatitude,
+		GPSLongitude:         row.GpsLongitude,
+		Rating:               row.Rating,
+		Liked:                row.Liked,
+		LifecycleState:       row.LifecycleState,
+		SpecificMetadata:     row.SpecificMetadata,
+		Status:               row.Status,
+	}
 }
 
 func optionalTime(value dbtypes.Timestamp) *time.Time {

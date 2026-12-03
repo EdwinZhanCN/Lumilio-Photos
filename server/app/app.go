@@ -862,6 +862,11 @@ func run(
 	uploadService.StartCleanupTasks(ctx)
 	authGuards := api.NewAuthGuards(authService)
 	runtimeInfo := systemapi.NewRuntimeInfo(appConfig)
+	// Reprocessing runs while the Asset's repository admits processing work.
+	reprocessor := assets.NewReprocessor(database.Writer, assetLocationResolver, func(ctx context.Context, id string, activity storagestate.RepositoryActivity) (func() error, error) {
+		_, release, err := repoManager.BeginRepositoryWork(ctx, id, activity)
+		return release, err
+	})
 	// Initialize the Cloud Sync service
 	cloudSyncService := cloud.NewCloudSyncService(queries, sourceMaterializer, stagingManager, repoManager, appConfig.Auth.SecretKeyFile, appConfig.StorageConfig.CloudDir(), appLogger.Named("cloud_sync"))
 	// Reconcile import runs left "running"/"queued" by a previous crash/restart
@@ -941,7 +946,7 @@ func run(
 				Assets:             assetService,
 				Albums:             albums.New(queries, database.Writer, settingsService, lumenService),
 				Stats:              stats.New(queries),
-				Reprocessor:        assets.NewReprocessor(database.Writer, assetLocationResolver, repoManager),
+				Reprocessor:        reprocessor,
 				Locations:          assetLocationResolver,
 				Sidecars:           repoManager,
 				TrashRetentionDays: appConfig.RepositoryTrash.RetentionDays,

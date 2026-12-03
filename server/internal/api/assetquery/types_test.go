@@ -3,7 +3,7 @@ package assetquery
 import (
 	"testing"
 
-	"server/internal/catalog/repo"
+	"server/internal/assets"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -13,7 +13,7 @@ func TestToAssetDTOExposesLogicalContentIdentityWithoutLocationFields(t *testing
 	assetID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	contentID := uuid.MustParse("22222222-2222-2222-2222-222222222222")
 
-	got := ToAssetDTO(repo.Asset{
+	got := ToAssetDTO(assets.Asset{
 		AssetID:          assetID,
 		ContentID:        contentID,
 		Type:             "PHOTO",
@@ -31,14 +31,14 @@ func TestToAssetDTOExposesLogicalContentIdentityWithoutLocationFields(t *testing
 func TestToAssetDTOExposesTopLevelGPS(t *testing.T) {
 	latitude, longitude := 37.7749, -122.4194
 
-	got := ToAssetDTO(repo.Asset{
+	got := ToAssetDTO(assets.Asset{
 		AssetID:          uuid.New(),
 		ContentID:        uuid.New(),
 		Type:             "PHOTO",
 		OriginalFilename: "photo.jpg",
 		MimeType:         "image/jpeg",
-		GpsLatitude:      &latitude,
-		GpsLongitude:     &longitude,
+		GPSLatitude:      &latitude,
+		GPSLongitude:     &longitude,
 	})
 
 	require.Equal(t, &latitude, got.GPSLatitude)

@@ -35,11 +35,11 @@ import (
 // of thumbnails.
 type fakeAssets struct {
 	assets.Service
-	byID       map[uuid.UUID]*repo.Asset
-	thumbnails map[uuid.UUID]*repo.Thumbnail
+	byID       map[uuid.UUID]*assets.Asset
+	thumbnails map[uuid.UUID]assets.ThumbnailFile
 }
 
-func (f *fakeAssets) GetAssetAny(_ context.Context, id uuid.UUID) (*repo.Asset, error) {
+func (f *fakeAssets) GetAssetAny(_ context.Context, id uuid.UUID) (*assets.Asset, error) {
 	if asset, ok := f.byID[id]; ok {
 		return asset, nil
 	}
@@ -50,11 +50,11 @@ func (f *fakeAssets) Availability(context.Context, uuid.UUID, string) (assets.Av
 	return assets.Available, nil
 }
 
-func (f *fakeAssets) GetThumbnailByAssetIDAndSize(_ context.Context, id uuid.UUID, size string) (*repo.Thumbnail, error) {
+func (f *fakeAssets) GetThumbnailByAssetIDAndSize(_ context.Context, id uuid.UUID, size string) (assets.ThumbnailFile, error) {
 	if thumbnail, ok := f.thumbnails[id]; ok && thumbnail.Size == size {
 		return thumbnail, nil
 	}
-	return nil, sql.ErrNoRows
+	return assets.ThumbnailFile{}, sql.ErrNoRows
 }
 
 // repositoryFiles opens the media of one repository on disk.
@@ -130,7 +130,7 @@ func newFixture(t *testing.T) fixture {
 }
 
 // original writes name into the repository as asset's original.
-func (f fixture) original(t *testing.T, asset *repo.Asset, data []byte) {
+func (f fixture) original(t *testing.T, asset *assets.Asset, data []byte) {
 	t.Helper()
 	require.NoError(t, os.WriteFile(filepath.Join(f.dir, asset.OriginalFilename), data, 0o644))
 	mediaPath, err := layout.ParseMedia(asset.OriginalFilename)
@@ -178,9 +178,9 @@ func TestWebMediaKeepsRangesOnTheRepresentationPlaybackStartedWith(t *testing.T)
 	original := bytes.Repeat([]byte("F"), 4096)
 	transcoded := bytes.Repeat([]byte("M"), 1024)
 	f := newFixture(t)
-	asset := &repo.Asset{AssetID: uuid.New(), ContentID: uuid.New(), Type: "AUDIO", OriginalFilename: "track.flac", MimeType: "audio/flac", OwnerID: owner(7)}
+	asset := &assets.Asset{AssetID: uuid.New(), ContentID: uuid.New(), Type: "AUDIO", OriginalFilename: "track.flac", MimeType: "audio/flac", OwnerID: owner(7)}
 	f.original(t, asset, original)
-	api := newTestAPI(t, Deps{Assets: &fakeAssets{byID: map[uuid.UUID]*repo.Asset{asset.AssetID: asset}}, MediaTokens: mediaTokens{}, Files: f.files})
+	api := newTestAPI(t, Deps{Assets: &fakeAssets{byID: map[uuid.UUID]*assets.Asset{asset.AssetID: asset}}, MediaTokens: mediaTokens{}, Files: f.files})
 	base := "/api/v1/assets/" + asset.AssetID.String() + "/audio/web"
 
 	// Before the transcode exists the unpinned URL pins the original.
@@ -226,10 +226,10 @@ func TestWebMediaKeepsRangesOnTheRepresentationPlaybackStartedWith(t *testing.T)
 // presenting a media token; the refusals are the about:blank 401 and 403.
 func TestOriginalAdmitsTheOwnerBySessionOrMediaToken(t *testing.T) {
 	f := newFixture(t)
-	asset := &repo.Asset{AssetID: uuid.New(), ContentID: uuid.New(), Type: "PHOTO", OriginalFilename: "photo.jpg", MimeType: "image/jpeg", OwnerID: owner(7)}
+	asset := &assets.Asset{AssetID: uuid.New(), ContentID: uuid.New(), Type: "PHOTO", OriginalFilename: "photo.jpg", MimeType: "image/jpeg", OwnerID: owner(7)}
 	f.original(t, asset, []byte("0123456789"))
-	other := &repo.Asset{AssetID: uuid.New(), Type: "PHOTO", OriginalFilename: "other.jpg", MimeType: "image/jpeg", OwnerID: owner(8)}
-	api := newTestAPI(t, Deps{Assets: &fakeAssets{byID: map[uuid.UUID]*repo.Asset{asset.AssetID: asset, other.AssetID: other}}, MediaTokens: mediaTokens{}, Files: f.files})
+	other := &assets.Asset{AssetID: uuid.New(), Type: "PHOTO", OriginalFilename: "other.jpg", MimeType: "image/jpeg", OwnerID: owner(8)}
+	api := newTestAPI(t, Deps{Assets: &fakeAssets{byID: map[uuid.UUID]*assets.Asset{asset.AssetID: asset, other.AssetID: other}}, MediaTokens: mediaTokens{}, Files: f.files})
 	path := "/api/v1/assets/" + asset.AssetID.String() + "/original"
 
 	require.Equal(t, http.StatusUnauthorized, api.Get(path).Code)
@@ -255,12 +255,12 @@ func TestOriginalAdmitsTheOwnerBySessionOrMediaToken(t *testing.T) {
 // answered 304 without the file.
 func TestThumbnailAnswersAConditionalRequestWithNotModified(t *testing.T) {
 	f := newFixture(t)
-	asset := &repo.Asset{AssetID: uuid.New(), ContentID: uuid.New(), Type: "PHOTO", OriginalFilename: "photo.jpg"}
-	thumbnail := &repo.Thumbnail{AssetID: asset.AssetID, RepositoryID: f.files.repository.RepoID, Size: "medium", MimeType: "image/webp",
-		ArtifactFence: asset.ContentID.String(), ArtifactVersion: pipeline.AssetPipelineVersion, ArtifactName: "medium.webp"}
-	f.private(t, artifact.ThumbnailIdentity(*thumbnail), []byte("thumbnail"))
+	asset := &assets.Asset{AssetID: uuid.New(), ContentID: uuid.New(), Type: "PHOTO", OriginalFilename: "photo.jpg"}
+	thumbnail := assets.ThumbnailFile{AssetID: asset.AssetID, RepositoryID: f.files.repository.RepoID, Size: "medium", MimeType: "image/webp",
+		Artifact: artifact.Identity{SourceFence: asset.ContentID.String(), Stage: artifact.StageDerivatives, PipelineVersion: pipeline.AssetPipelineVersion, Name: "medium.webp"}}
+	f.private(t, thumbnail.Artifact, []byte("thumbnail"))
 	api := newTestAPI(t, Deps{
-		Assets: &fakeAssets{byID: map[uuid.UUID]*repo.Asset{asset.AssetID: asset}, thumbnails: map[uuid.UUID]*repo.Thumbnail{asset.AssetID: thumbnail}},
+		Assets: &fakeAssets{byID: map[uuid.UUID]*assets.Asset{asset.AssetID: asset}, thumbnails: map[uuid.UUID]assets.ThumbnailFile{asset.AssetID: thumbnail}},
 		Files:  f.files,
 	})
 	path := "/api/v1/assets/" + asset.AssetID.String() + "/thumbnail"
@@ -293,12 +293,12 @@ func TestDownloadRefusesAnEmptyOrInvalidSelection(t *testing.T) {
 // the caller may not read stops the download before anything is sent.
 func TestDownloadStreamsTheSelectedOriginals(t *testing.T) {
 	f := newFixture(t)
-	first := &repo.Asset{AssetID: uuid.New(), Type: "PHOTO", OriginalFilename: "a.jpg", OwnerID: owner(7)}
-	second := &repo.Asset{AssetID: uuid.New(), Type: "PHOTO", OriginalFilename: "b.jpg", OwnerID: owner(7)}
-	other := &repo.Asset{AssetID: uuid.New(), Type: "PHOTO", OriginalFilename: "c.jpg", OwnerID: owner(8)}
+	first := &assets.Asset{AssetID: uuid.New(), Type: "PHOTO", OriginalFilename: "a.jpg", OwnerID: owner(7)}
+	second := &assets.Asset{AssetID: uuid.New(), Type: "PHOTO", OriginalFilename: "b.jpg", OwnerID: owner(7)}
+	other := &assets.Asset{AssetID: uuid.New(), Type: "PHOTO", OriginalFilename: "c.jpg", OwnerID: owner(8)}
 	f.original(t, first, []byte("first"))
 	f.original(t, second, []byte("second"))
-	api := newTestAPI(t, Deps{Assets: &fakeAssets{byID: map[uuid.UUID]*repo.Asset{first.AssetID: first, second.AssetID: second, other.AssetID: other}}, Files: f.files})
+	api := newTestAPI(t, Deps{Assets: &fakeAssets{byID: map[uuid.UUID]*assets.Asset{first.AssetID: first, second.AssetID: second, other.AssetID: other}}, Files: f.files})
 
 	refused := api.Post("/api/v1/assets/download", "Authorization: Bearer x", map[string]any{"asset_ids": []string{first.AssetID.String(), other.AssetID.String()}})
 	require.Equal(t, http.StatusForbidden, refused.Code)
@@ -336,10 +336,10 @@ func (f *failingFiles) OpenPrivate(context.Context, uuid.UUID, layout.Path) (*st
 // retryable busy Problem, an offline one with the about:blank 409, and any
 // other failure to reach it with the 500.
 func TestThumbnailMapsAnUnreachableRepository(t *testing.T) {
-	asset := &repo.Asset{AssetID: uuid.New(), ContentID: uuid.New(), Type: "PHOTO"}
-	thumbnail := &repo.Thumbnail{AssetID: asset.AssetID, RepositoryID: uuid.New(), Size: "medium",
-		ArtifactFence: asset.ContentID.String(), ArtifactVersion: pipeline.AssetPipelineVersion, ArtifactName: "medium.webp"}
-	fake := &fakeAssets{byID: map[uuid.UUID]*repo.Asset{asset.AssetID: asset}, thumbnails: map[uuid.UUID]*repo.Thumbnail{asset.AssetID: thumbnail}}
+	asset := &assets.Asset{AssetID: uuid.New(), ContentID: uuid.New(), Type: "PHOTO"}
+	thumbnail := assets.ThumbnailFile{AssetID: asset.AssetID, RepositoryID: uuid.New(), Size: "medium",
+		Artifact: artifact.Identity{SourceFence: asset.ContentID.String(), Stage: artifact.StageDerivatives, PipelineVersion: pipeline.AssetPipelineVersion, Name: "medium.webp"}}
+	fake := &fakeAssets{byID: map[uuid.UUID]*assets.Asset{asset.AssetID: asset}, thumbnails: map[uuid.UUID]assets.ThumbnailFile{asset.AssetID: thumbnail}}
 	path := "/api/v1/assets/" + asset.AssetID.String() + "/thumbnail"
 	for _, tc := range []struct {
 		err    error

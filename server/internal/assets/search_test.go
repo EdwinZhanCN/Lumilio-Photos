@@ -187,7 +187,7 @@ func TestSearchAssets_FallsBackToFilenameWhenNoChannel(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Empty(t, result.TopResults)
-	require.Equal(t, []repo.Asset{filenameOnly}, result.Results)
+	require.Equal(t, []Asset{toAsset(filenameOnly)}, result.Results)
 	require.Equal(t, int64(1), result.ResultsTotal)
 	require.True(t, result.TopResultsMeta.Degraded)
 	require.Equal(t, semanticUnavailableReason, result.TopResultsMeta.Reason)

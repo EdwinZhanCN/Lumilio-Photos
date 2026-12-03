@@ -448,7 +448,7 @@ func memberAssets(ctx context.Context, service duplicates.Service, details []dup
 	loaded := service.MemberAssets(ctx, details)
 	assets := make(map[uuid.UUID]assetquery.AssetDTO, len(loaded))
 	for id, asset := range loaded {
-		assets[id] = assetquery.ToAssetDTO(asset)
+		assets[id] = assetquery.RowToAssetDTO(asset)
 	}
 	return assets
 }

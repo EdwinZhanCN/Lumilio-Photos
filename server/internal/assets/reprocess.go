@@ -32,11 +32,10 @@ type AssetLocator interface {
 	OpenAsset(ctx context.Context, assetID uuid.UUID) (*locations.OpenedMedia, error)
 }
 
-// RepositoryWork admits processing work on a repository; the release ends
-// it.
-type RepositoryWork interface {
-	BeginRepositoryWork(ctx context.Context, id string, activity storagestate.RepositoryActivity) (*repo.Repository, func() error, error)
-}
+// RepositoryWork admits processing work on the repository id; the release
+// it returns ends it. [server/internal/storage.RepositoryManager]'s
+// BeginRepositoryWork is the production one.
+type RepositoryWork func(ctx context.Context, id string, activity storagestate.RepositoryActivity) (release func() error, err error)
 
 // Reprocessor requests a new fenced asset-pipeline generation for an
 // Asset: the catalog-owned analysis, derivative, transcode, and enrichment
@@ -77,7 +76,7 @@ func (r *Reprocessor) Reprocess(ctx context.Context, assetID, contentID uuid.UUI
 		return uuid.Nil, err
 	}
 
-	_, releaseWork, err := r.repositories.BeginRepositoryWork(ctx, repositoryID.String(), storagestate.RepositoryActivityProcessing)
+	releaseWork, err := r.repositories(ctx, repositoryID.String(), storagestate.RepositoryActivityProcessing)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("%w: %w", ErrReprocessRefused, err)
 	}

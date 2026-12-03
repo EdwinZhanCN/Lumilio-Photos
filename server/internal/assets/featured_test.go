@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"server/internal/catalog/dbtypes"
-	"server/internal/catalog/repo"
 	"server/internal/media/assetmeta"
 
 	"github.com/google/uuid"
@@ -14,7 +13,7 @@ import (
 
 func TestSelectFeaturedPhotos_DeterministicWithSameSeed(t *testing.T) {
 	now := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
-	assets := make([]repo.Asset, 0, 20)
+	assets := make([]Asset, 0, 20)
 	for i := range 20 {
 		assets = append(assets, testPhotoAsset(testPhotoAssetInput{
 			Name:      fmt.Sprintf("asset-%d", i),
@@ -48,7 +47,7 @@ func TestSelectFeaturedPhotos_DeterministicWithSameSeed(t *testing.T) {
 
 func TestSelectFeaturedPhotos_DifferentSeedChangesSelection(t *testing.T) {
 	now := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
-	assets := make([]repo.Asset, 0, 24)
+	assets := make([]Asset, 0, 24)
 	for i := range 24 {
 		assets = append(assets, testPhotoAsset(testPhotoAssetInput{
 			Name:      fmt.Sprintf("asset-%d", i),
@@ -83,7 +82,7 @@ func TestSelectFeaturedPhotos_DeduplicatesByAssetID(t *testing.T) {
 		Camera:    "Nikon Z7",
 	})
 
-	assets := []repo.Asset{base, base, base}
+	assets := []Asset{base, base, base}
 	for i := range 5 {
 		assets = append(assets, testPhotoAsset(testPhotoAssetInput{
 			Name:      fmt.Sprintf("asset-%d", i),
@@ -110,7 +109,7 @@ func TestSelectFeaturedPhotos_DeduplicatesByAssetID(t *testing.T) {
 func TestSelectFeaturedPhotos_RespectsDayCapWhenPossible(t *testing.T) {
 	now := time.Date(2026, 2, 10, 12, 0, 0, 0, time.UTC)
 	targetDay := time.Date(2026, 2, 9, 10, 0, 0, 0, time.UTC)
-	assets := make([]repo.Asset, 0, 10)
+	assets := make([]Asset, 0, 10)
 
 	for i := range 6 {
 		assets = append(assets, testPhotoAsset(testPhotoAssetInput{
@@ -169,7 +168,7 @@ type testPhotoAssetInput struct {
 	Camera    string
 }
 
-func testPhotoAsset(in testPhotoAssetInput) repo.Asset {
+func testPhotoAsset(in testPhotoAssetInput) Asset {
 	id := uuid.NewSHA1(uuid.NameSpaceOID, []byte(in.Name))
 	photoMeta := assetmeta.PhotoSpecificMetadata{CameraModel: in.Camera}
 	meta, _ := assetmeta.MarshalMeta(photoMeta)
@@ -177,8 +176,9 @@ func testPhotoAsset(in testPhotoAssetInput) repo.Asset {
 	rating := int64(in.Rating)
 	width := int64(in.Width)
 	height := int64(in.Height)
+	taken := dbtypes.NewTimestamp(in.TakenTime).Time
 
-	return repo.Asset{
+	return Asset{
 		AssetID:          id,
 		Type:             string(assetmeta.AssetTypePhoto),
 		Width:            &width,
@@ -186,12 +186,12 @@ func testPhotoAsset(in testPhotoAssetInput) repo.Asset {
 		Rating:           &rating,
 		Liked:            in.Liked,
 		SpecificMetadata: meta,
-		TakenTime:        dbtypes.NewTimestamp(in.TakenTime),
-		UploadTime:       dbtypes.NewTimestamp(in.TakenTime.Add(2 * time.Hour)),
+		TakenTime:        &taken,
+		UploadTime:       dbtypes.NewTimestamp(in.TakenTime.Add(2 * time.Hour)).Time,
 	}
 }
 
-func assetIDs(assets []repo.Asset) []string {
+func assetIDs(assets []Asset) []string {
 	out := make([]string, 0, len(assets))
 	for _, a := range assets {
 		out = append(out, assetUUIDString(a))
