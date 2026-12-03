@@ -10,31 +10,46 @@ type Link = components["schemas"]["ShareLinkDTO"];
 const past = new Date(Date.now() - 86_400_000).toISOString();
 const future = new Date(Date.now() + 10 * 86_400_000).toISOString();
 
+function link(
+  fields: Pick<Link, "share_id" | "title" | "status" | "source_kind" | "asset_count"> &
+    Partial<Link>,
+): Link {
+  return {
+    allow_download: false,
+    include_originals: false,
+    created_at: past,
+    updated_at: past,
+    expires_at: future,
+    view_count: 0,
+    ...fields,
+  };
+}
+
 const links = [
-  {
+  link({
     share_id: "a",
     title: "Summer Trip",
     status: "active",
     source_kind: "album",
     asset_count: 12,
     expires_at: future,
-  },
-  {
+  }),
+  link({
     share_id: "b",
     title: "Old Trip",
     status: "active",
     source_kind: "album",
     asset_count: 3,
     expires_at: past,
-  },
-  {
+  }),
+  link({
     share_id: "c",
     title: "Gone Trip",
     status: "revoked",
     source_kind: "asset_snapshot",
     asset_count: 1,
-  },
-] satisfies Link[];
+  }),
+];
 
 function listLinks(items: Link[]) {
   worker.use(http.get("*/api/v1/share-links", () => HttpResponse.json({ items })));

@@ -66,16 +66,42 @@ export function formatMusicDuration(seconds?: number): string {
   return `${minutes}:${remaining.toString().padStart(2, "0")}`;
 }
 
+// musicTrack completes a track known only in part, such as one rebuilt from a
+// playback page, leaving every field it is not given at its empty value.
+export function musicTrack(fields: Partial<MusicTrack>): MusicTrack {
+  return {
+    track_id: "",
+    owner_id: 0,
+    title: "",
+    artist_name: "",
+    album_title: "",
+    album_artist_name: "",
+    designation: "music",
+    genre: "",
+    release_precision: "unknown",
+    edition: "",
+    release_identifier: "",
+    compilation: false,
+    extracted_source_revision: 0,
+    revision: 0,
+    original_filename: "",
+    liked: false,
+    mime_type: "",
+    lifecycle_state: "active",
+    ...fields,
+  };
+}
+
 export function playbackEntryToQueueItem(entry: MusicPlaybackEntry): MusicQueueItem | null {
   const id = entry.track_id;
   if (!id) {
     return {
-      track: {
-        track_id: undefined,
+      track: musicTrack({
         title: entry.saved_title,
-        artist_name: entry.track_artist,
-        album_title: entry.track_album,
-      },
+        artist_name: entry.track_artist ?? "",
+        album_title: entry.track_album ?? "",
+        lifecycle_state: "missing",
+      }),
       entryId: entry.source_entry_id ?? entry.entry_id,
       savedTitle: entry.saved_title,
       available: false,
@@ -83,18 +109,18 @@ export function playbackEntryToQueueItem(entry: MusicPlaybackEntry): MusicQueueI
   }
 
   return {
-    track: {
+    track: musicTrack({
       track_id: id,
       title: entry.track_title || entry.saved_title,
-      artist_name: entry.track_artist,
-      album_title: entry.track_album,
-      mime_type: entry.mime_type,
+      artist_name: entry.track_artist ?? "",
+      album_title: entry.track_album ?? "",
+      mime_type: entry.mime_type ?? "",
       duration: entry.duration,
       lifecycle_state: entry.available ? "active" : "missing",
-    },
+    }),
     entryId: entry.source_entry_id ?? entry.entry_id,
     savedTitle: entry.saved_title,
-    available: entry.available ?? false,
+    available: entry.available,
   };
 }
 

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"server/internal/api/assetfiles"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
@@ -20,13 +21,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 )
-
-func TestAssetAudioContentTypeUsesAssetMimeAndFilenameFallback(t *testing.T) {
-	require.Equal(t, "audio/flac", assetAudioContentType(&repo.Asset{MimeType: "audio/flac", OriginalFilename: "track.mp3"}))
-	require.Equal(t, "audio/mpeg", assetAudioContentType(&repo.Asset{OriginalFilename: "track.mp3"}))
-	require.Equal(t, "application/octet-stream", assetAudioContentType(&repo.Asset{OriginalFilename: "track.unknown"}))
-	require.Equal(t, "application/octet-stream", assetAudioContentType(nil))
-}
 
 // A media element keeps range-requesting the URL it started with. When the
 // transcoded MP3 is published mid-playback, a URL that silently switches from
@@ -58,11 +52,11 @@ func TestServePinnedWebMediaKeepsRangesOnTheRepresentationPlaybackStartedWith(t 
 		if rangeHeader != "" {
 			c.Request.Header.Set("Range", rangeHeader)
 		}
-		servePinnedWebMedia(c, resolver, asset, "_web.mp3", "public, max-age=86400", func(variant webMediaVariant) string {
-			if variant == webMediaVariantWeb {
+		servePinnedWebMedia(c, resolver, asset, "_web.mp3", "public, max-age=86400", func(variant assetfiles.Variant) string {
+			if variant == assetfiles.Web {
 				return "audio/mpeg"
 			}
-			return assetAudioContentType(asset)
+			return assetfiles.AudioContentType(asset.MimeType, asset.OriginalFilename)
 		})
 		return recorder
 	}

@@ -3550,6 +3550,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "CreateShareLinkRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "allow_download": {
                         "type": "boolean"
@@ -3558,14 +3559,16 @@ const docTemplate = `{
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "description": {
                         "type": "string"
                     },
                     "expires_in_days": {
-                        "example": 30,
+                        "examples": [
+                            30
+                        ],
+                        "format": "int64",
                         "maximum": 365,
                         "minimum": 1,
                         "type": "integer"
@@ -3587,43 +3590,52 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "title": {
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
                 "required": [
-                    "source_kind",
-                    "title"
+                    "title",
+                    "source_kind"
                 ],
                 "type": "object"
             },
             "CreateShareLinkResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "allow_download": {
                         "type": "boolean"
                     },
                     "asset_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "created_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "description": {
                         "type": "string"
                     },
                     "expires_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "include_originals": {
                         "type": "boolean"
                     },
                     "last_viewed_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "revoked_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "share_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "source_kind": {
@@ -3650,16 +3662,34 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "token": {
-                        "example": "7yQhF3z9k2mN8pXeR5tVwL1sJ4bC6dA0",
+                        "examples": [
+                            "7yQhF3z9k2mN8pXeR5tVwL1sJ4bC6dA0"
+                        ],
                         "type": "string"
                     },
                     "updated_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "view_count": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "token",
+                    "share_id",
+                    "title",
+                    "source_kind",
+                    "asset_count",
+                    "allow_download",
+                    "include_originals",
+                    "status",
+                    "expires_at",
+                    "created_at",
+                    "updated_at",
+                    "view_count"
+                ],
                 "type": "object"
             },
             "CreateUploadSessionRequestDTO": {
@@ -5220,15 +5250,18 @@ const docTemplate = `{
                 "type": "object"
             },
             "ListShareLinksResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "items": {
                         "items": {
                             "$ref": "#/components/schemas/ShareLinkDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "items"
+                ],
                 "type": "object"
             },
             "ListUsersResponseDTO": {
@@ -6445,28 +6478,30 @@ const docTemplate = `{
                 "type": "object"
             },
             "MusicAlbumAssignmentRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "album_id": {
-                        "format": "uuid",
+                        "description": "Album UUID; absent or an empty string clears the album",
                         "type": "string"
                     },
                     "revision": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
                 "type": "object"
             },
             "MusicAlbumCreateRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "artist_names": {
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "cover_asset_id": {
-                        "format": "uuid",
+                        "description": "Cover asset UUID; an empty string sets none",
                         "type": "string"
                     },
                     "edition": {
@@ -6479,6 +6514,7 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "title": {
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
@@ -6488,6 +6524,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "MusicAlbumDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "album_id": {
                         "format": "uuid",
@@ -6497,8 +6534,7 @@ const docTemplate = `{
                         "items": {
                             "$ref": "#/components/schemas/MusicCreditDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "cover_asset_id": {
                         "format": "uuid",
@@ -6511,6 +6547,7 @@ const docTemplate = `{
                         "type": "boolean"
                     },
                     "owner_id": {
+                        "format": "int32",
                         "type": "integer"
                     },
                     "release_date": {
@@ -6529,56 +6566,77 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "revision": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "title": {
                         "type": "string"
                     },
                     "track_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "tracks": {
                         "items": {
                             "$ref": "#/components/schemas/MusicTrackDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "favorite",
+                    "album_id",
+                    "owner_id",
+                    "title",
+                    "release_precision",
+                    "edition",
+                    "release_identifier",
+                    "revision",
+                    "track_count"
+                ],
                 "type": "object"
             },
             "MusicAlbumPageDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "items": {
                         "items": {
                             "$ref": "#/components/schemas/MusicAlbumDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "limit": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "offset": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "total": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "items",
+                    "total",
+                    "offset",
+                    "limit"
+                ],
                 "type": "object"
             },
             "MusicAlbumPatchRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "artist_names": {
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "cover_asset_id": {
-                        "format": "uuid",
+                        "description": "Cover asset UUID; an empty string clears the cover",
                         "type": "string"
                     },
                     "edition": {
@@ -6594,6 +6652,7 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "revision": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "title": {
@@ -6603,8 +6662,10 @@ const docTemplate = `{
                 "type": "object"
             },
             "MusicArtistDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "album_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "artist_id": {
@@ -6618,39 +6679,61 @@ const docTemplate = `{
                         "type": "boolean"
                     },
                     "owner_id": {
+                        "format": "int32",
                         "type": "integer"
                     },
                     "revision": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "track_count": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "favorite",
+                    "artist_id",
+                    "owner_id",
+                    "display_name",
+                    "revision",
+                    "track_count",
+                    "album_count"
+                ],
                 "type": "object"
             },
             "MusicArtistPageDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "items": {
                         "items": {
                             "$ref": "#/components/schemas/MusicArtistDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "limit": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "offset": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "total": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "items",
+                    "total",
+                    "offset",
+                    "limit"
+                ],
                 "type": "object"
             },
             "MusicArtistPatchRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "display_name": {
                         "minLength": 1,
@@ -6660,12 +6743,14 @@ const docTemplate = `{
                         "type": "boolean"
                     },
                     "revision": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
                 "type": "object"
             },
             "MusicCreditDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "artist_id": {
                         "format": "uuid",
@@ -6675,15 +6760,23 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "position": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "role": {
                         "type": "string"
                     }
                 },
+                "required": [
+                    "artist_id",
+                    "display_name",
+                    "position",
+                    "role"
+                ],
                 "type": "object"
             },
             "MusicDesignationRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "designation": {
                         "enum": [
@@ -6693,6 +6786,7 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "revision": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
@@ -6702,12 +6796,14 @@ const docTemplate = `{
                 "type": "object"
             },
             "MusicLyricsDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "content": {
                         "maxLength": 65536,
                         "type": "string"
                     },
                     "revision": {
+                        "format": "int64",
                         "minimum": 0,
                         "type": "integer"
                     }
@@ -6715,6 +6811,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "MusicOverrideDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "field": {
                         "type": "string"
@@ -6726,14 +6823,20 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "required": [
+                    "field",
+                    "present"
+                ],
                 "type": "object"
             },
             "MusicPlaybackEntryDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "available": {
                         "type": "boolean"
                     },
                     "duration": {
+                        "format": "double",
                         "type": "number"
                     },
                     "entry_id": {
@@ -6747,6 +6850,7 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "sequence": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "source_entry_id": {
@@ -6767,35 +6871,53 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "required": [
+                    "entry_id",
+                    "sequence",
+                    "saved_title",
+                    "available"
+                ],
                 "type": "object"
             },
             "MusicPlaybackPageDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "items": {
                         "items": {
                             "$ref": "#/components/schemas/MusicPlaybackEntryDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "limit": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "offset": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "total": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "items",
+                    "total",
+                    "offset",
+                    "limit"
+                ],
                 "type": "object"
             },
             "MusicPlaybackSessionDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "expires_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "owner_id": {
+                        "format": "int32",
                         "type": "integer"
                     },
                     "session_id": {
@@ -6809,24 +6931,35 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "source_revision": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "status": {
                         "type": "string"
                     },
                     "total_entries": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "session_id",
+                    "owner_id",
+                    "source_kind",
+                    "source_revision",
+                    "status",
+                    "expires_at",
+                    "total_entries"
+                ],
                 "type": "object"
             },
             "MusicPlaybackSourceRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "artist_id": {
                         "type": "string"
                     },
                     "id": {
-                        "format": "uuid",
                         "type": "string"
                     },
                     "kind": {
@@ -6845,12 +6978,6 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "sort": {
-                        "enum": [
-                            "title",
-                            "artist",
-                            "album",
-                            "track"
-                        ],
                         "type": "string"
                     }
                 },
@@ -6860,11 +6987,13 @@ const docTemplate = `{
                 "type": "object"
             },
             "MusicPlaylistCreateRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "description": {
                         "type": "string"
                     },
                     "title": {
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
@@ -6874,6 +7003,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "MusicPlaylistDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "cover_asset_id": {
                         "type": "string"
@@ -6882,9 +7012,11 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "entry_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "owner_id": {
+                        "format": "int32",
                         "type": "integer"
                     },
                     "playlist_id": {
@@ -6892,35 +7024,51 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "revision": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "title": {
                         "type": "string"
                     }
                 },
+                "required": [
+                    "playlist_id",
+                    "owner_id",
+                    "title",
+                    "description",
+                    "revision",
+                    "entry_count"
+                ],
                 "type": "object"
             },
             "MusicPlaylistEntriesResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "items": {
                         "items": {
                             "$ref": "#/components/schemas/MusicPlaylistEntryDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "revision": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "items",
+                    "revision"
+                ],
                 "type": "object"
             },
             "MusicPlaylistEntryCreateRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "idempotency_key": {
                         "type": "string"
                     },
                     "revision": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "saved_title": {
@@ -6928,6 +7076,7 @@ const docTemplate = `{
                     },
                     "track_id": {
                         "format": "uuid",
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
@@ -6937,6 +7086,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "MusicPlaylistEntryDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "available": {
                         "type": "boolean"
@@ -6953,6 +7103,7 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "position": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "saved_title": {
@@ -6966,15 +7117,25 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "required": [
+                    "entry_id",
+                    "playlist_id",
+                    "saved_title",
+                    "position",
+                    "available"
+                ],
                 "type": "object"
             },
             "MusicPlaylistEntryPositionDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "entry_id": {
                         "format": "uuid",
+                        "minLength": 1,
                         "type": "string"
                     },
                     "position": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
@@ -6984,35 +7145,47 @@ const docTemplate = `{
                 "type": "object"
             },
             "MusicPlaylistPageDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "items": {
                         "items": {
                             "$ref": "#/components/schemas/MusicPlaylistDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "limit": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "offset": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "total": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "items",
+                    "total",
+                    "offset",
+                    "limit"
+                ],
                 "type": "object"
             },
             "MusicPlaylistPatchRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "description": {
                         "type": "string"
                     },
                     "revision": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "title": {
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
@@ -7022,15 +7195,16 @@ const docTemplate = `{
                 "type": "object"
             },
             "MusicPlaylistReorderRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "entries": {
                         "items": {
                             "$ref": "#/components/schemas/MusicPlaylistEntryPositionDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "revision": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
@@ -7040,6 +7214,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "MusicTrackDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "album_artist_name": {
                         "type": "string"
@@ -7058,8 +7233,7 @@ const docTemplate = `{
                         "items": {
                             "$ref": "#/components/schemas/MusicCreditDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "compilation": {
                         "type": "boolean"
@@ -7072,18 +7246,22 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "disc_number": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "disc_total": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "duration": {
+                        "format": "double",
                         "type": "number"
                     },
                     "edition": {
                         "type": "string"
                     },
                     "extracted_source_revision": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "genre": {
@@ -7110,13 +7288,14 @@ const docTemplate = `{
                         "items": {
                             "$ref": "#/components/schemas/MusicOverrideDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "owner_id": {
+                        "format": "int32",
                         "type": "integer"
                     },
                     "rating": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "release_date": {
@@ -7135,9 +7314,11 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "revision": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "taken_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "title": {
@@ -7148,36 +7329,68 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "track_number": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "track_total": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "track_id",
+                    "owner_id",
+                    "designation",
+                    "title",
+                    "album_title",
+                    "artist_name",
+                    "album_artist_name",
+                    "genre",
+                    "release_precision",
+                    "edition",
+                    "release_identifier",
+                    "compilation",
+                    "extracted_source_revision",
+                    "revision",
+                    "original_filename",
+                    "mime_type",
+                    "lifecycle_state",
+                    "liked"
+                ],
                 "type": "object"
             },
             "MusicTrackPageDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "items": {
                         "items": {
                             "$ref": "#/components/schemas/MusicTrackDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "limit": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "offset": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "total": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "items",
+                    "total",
+                    "offset",
+                    "limit"
+                ],
                 "type": "object"
             },
             "MusicTrackPatchRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "album_artist_name": {
                         "type": "string"
@@ -7186,11 +7399,10 @@ const docTemplate = `{
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "album_id": {
-                        "format": "uuid",
+                        "description": "Album UUID; an empty string clears the album",
                         "type": "string"
                     },
                     "album_title": {
@@ -7203,8 +7415,7 @@ const docTemplate = `{
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "compilation": {
                         "type": "boolean"
@@ -7213,9 +7424,11 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "disc_number": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "disc_total": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "edition": {
@@ -7231,15 +7444,18 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "revision": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "title": {
                         "type": "string"
                     },
                     "track_number": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "track_total": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
@@ -8181,17 +8397,21 @@ const docTemplate = `{
                 "type": "object"
             },
             "PublicAssetDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "asset_id": {
                         "type": "string"
                     },
                     "duration": {
+                        "format": "double",
                         "type": "number"
                     },
                     "height": {
+                        "format": "int32",
                         "type": "integer"
                     },
                     "taken_time": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "type": {
@@ -8203,21 +8423,33 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "width": {
+                        "format": "int32",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "asset_id",
+                    "type"
+                ],
                 "type": "object"
             },
             "PublicShareAssetListRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "limit": {
-                        "example": 50,
+                        "examples": [
+                            50
+                        ],
+                        "format": "int64",
                         "maximum": 200,
                         "minimum": 1,
                         "type": "integer"
                     },
                     "offset": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
                         "minimum": 0,
                         "type": "integer"
                     }
@@ -8225,63 +8457,84 @@ const docTemplate = `{
                 "type": "object"
             },
             "PublicShareAssetListResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "items": {
                         "items": {
                             "$ref": "#/components/schemas/PublicAssetDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "limit": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "offset": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "total": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "items",
+                    "total",
+                    "limit",
+                    "offset"
+                ],
                 "type": "object"
             },
             "PublicShareDownloadRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "asset_ids": {
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
                 "type": "object"
             },
             "PublicShareMetadataDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "allow_download": {
                         "type": "boolean"
                     },
                     "asset_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "created_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "description": {
                         "type": "string"
                     },
                     "expires_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "include_originals": {
-                        "description": "IncludeOriginals tells the viewer whether per-asset original downloads\nare available (GetPublicShareOriginal requires both this and\nAllowDownload); it is a policy flag, not sensitive.",
+                        "description": "Whether per-asset original downloads are available; the original operation requires both this and allow_download. A policy flag, not sensitive.",
                         "type": "boolean"
                     },
                     "title": {
                         "type": "string"
                     }
                 },
+                "required": [
+                    "title",
+                    "asset_count",
+                    "allow_download",
+                    "include_originals",
+                    "expires_at",
+                    "created_at"
+                ],
                 "type": "object"
             },
             "QueryAssetsResponseDTO": {
@@ -10733,33 +10986,41 @@ const docTemplate = `{
                 "type": "object"
             },
             "ShareLinkDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "allow_download": {
                         "type": "boolean"
                     },
                     "asset_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "created_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "description": {
                         "type": "string"
                     },
                     "expires_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "include_originals": {
                         "type": "boolean"
                     },
                     "last_viewed_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "revoked_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "share_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "source_kind": {
@@ -10786,12 +11047,27 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "updated_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "view_count": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "share_id",
+                    "title",
+                    "source_kind",
+                    "asset_count",
+                    "allow_download",
+                    "include_originals",
+                    "status",
+                    "expires_at",
+                    "created_at",
+                    "updated_at",
+                    "view_count"
+                ],
                 "type": "object"
             },
             "SpeciesPredictionMeta": {
@@ -13612,6 +13888,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "UpdateShareLinkRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "allow_download": {
                         "type": "boolean"
@@ -13620,7 +13897,10 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "extend_days": {
-                        "example": 30,
+                        "examples": [
+                            30
+                        ],
+                        "format": "int64",
                         "maximum": 365,
                         "minimum": 1,
                         "type": "integer"
@@ -24470,33 +24750,48 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Search album title",
+                        "explode": false,
                         "in": "query",
                         "name": "query",
                         "schema": {
+                            "description": "Search album title",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Only favorite albums",
+                        "explode": false,
                         "in": "query",
                         "name": "favorites_only",
                         "schema": {
+                            "description": "Only favorite albums",
                             "type": "boolean"
                         }
                     },
                     {
                         "description": "Maximum number of results",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
+                            "default": 50,
+                            "description": "Maximum number of results",
+                            "format": "int64",
+                            "maximum": 200,
+                            "minimum": 1,
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Number of results to skip",
+                        "explode": false,
                         "in": "query",
                         "name": "offset",
                         "schema": {
+                            "default": 0,
+                            "description": "Number of results to skip",
+                            "format": "int64",
+                            "minimum": 0,
                             "type": "integer"
                         }
                     }
@@ -24528,20 +24823,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/MusicAlbumCreateRequestDTO",
-                                        "description": "Album data",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/MusicAlbumCreateRequestDTO"
                             }
                         }
                     },
-                    "description": "Album data",
                     "required": true
                 },
                 "responses": {
@@ -24576,6 +24861,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Album UUID",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -24610,6 +24897,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Album UUID",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -24618,20 +24907,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/MusicAlbumPatchRequestDTO",
-                                        "description": "Album changes",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/MusicAlbumPatchRequestDTO"
                             }
                         }
                     },
-                    "description": "Album changes",
                     "required": true
                 },
                 "responses": {
@@ -24672,33 +24951,48 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Only favorite artists",
+                        "explode": false,
                         "in": "query",
                         "name": "favorites_only",
                         "schema": {
+                            "description": "Only favorite artists",
                             "type": "boolean"
                         }
                     },
                     {
                         "description": "Search artist name",
+                        "explode": false,
                         "in": "query",
                         "name": "query",
                         "schema": {
+                            "description": "Search artist name",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Maximum number of results",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
+                            "default": 50,
+                            "description": "Maximum number of results",
+                            "format": "int64",
+                            "maximum": 200,
+                            "minimum": 1,
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Number of results to skip",
+                        "explode": false,
                         "in": "query",
                         "name": "offset",
                         "schema": {
+                            "default": 0,
+                            "description": "Number of results to skip",
+                            "format": "int64",
+                            "minimum": 0,
                             "type": "integer"
                         }
                     }
@@ -24735,6 +25029,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Artist UUID",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -24769,6 +25065,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Artist UUID",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -24777,20 +25075,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/MusicArtistPatchRequestDTO",
-                                        "description": "Artist changes",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/MusicArtistPatchRequestDTO"
                             }
                         }
                     },
-                    "description": "Artist changes",
                     "required": true
                 },
                 "responses": {
@@ -24822,20 +25110,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/MusicPlaybackSourceRequestDTO",
-                                        "description": "Playback source",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/MusicPlaybackSourceRequestDTO"
                             }
                         }
                     },
-                    "description": "Playback source",
                     "required": true
                 },
                 "responses": {
@@ -24880,6 +25158,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Session UUID",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -24909,22 +25189,35 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Session UUID",
+                            "format": "uuid",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Maximum number of results",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
+                            "default": 50,
+                            "description": "Maximum number of results",
+                            "format": "int64",
+                            "maximum": 200,
+                            "minimum": 1,
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Number of results to skip",
+                        "explode": false,
                         "in": "query",
                         "name": "offset",
                         "schema": {
+                            "default": 0,
+                            "description": "Number of results to skip",
+                            "format": "int64",
+                            "minimum": 0,
                             "type": "integer"
                         }
                     }
@@ -24967,17 +25260,28 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Maximum number of results",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
+                            "default": 50,
+                            "description": "Maximum number of results",
+                            "format": "int64",
+                            "maximum": 200,
+                            "minimum": 1,
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Number of results to skip",
+                        "explode": false,
                         "in": "query",
                         "name": "offset",
                         "schema": {
+                            "default": 0,
+                            "description": "Number of results to skip",
+                            "format": "int64",
+                            "minimum": 0,
                             "type": "integer"
                         }
                     }
@@ -25009,20 +25313,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/MusicPlaylistCreateRequestDTO",
-                                        "description": "Playlist data",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/MusicPlaylistCreateRequestDTO"
                             }
                         }
                     },
-                    "description": "Playlist data",
                     "required": true
                 },
                 "responses": {
@@ -25057,6 +25351,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Playlist UUID",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -25084,6 +25380,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Playlist UUID",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -25118,6 +25416,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Playlist UUID",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -25126,20 +25426,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/MusicPlaylistPatchRequestDTO",
-                                        "description": "Playlist changes",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/MusicPlaylistPatchRequestDTO"
                             }
                         }
                     },
-                    "description": "Playlist changes",
                     "required": true
                 },
                 "responses": {
@@ -25174,6 +25464,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Playlist UUID",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -25208,6 +25500,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Playlist UUID",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -25216,20 +25510,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/MusicPlaylistEntryCreateRequestDTO",
-                                        "description": "Entry data",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/MusicPlaylistEntryCreateRequestDTO"
                             }
                         }
                     },
-                    "description": "Entry data",
                     "required": true
                 },
                 "responses": {
@@ -25274,6 +25558,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Playlist UUID",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -25282,20 +25568,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/MusicPlaylistReorderRequestDTO",
-                                        "description": "Entry positions",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/MusicPlaylistReorderRequestDTO"
                             }
                         }
                     },
-                    "description": "Entry positions",
                     "required": true
                 },
                 "responses": {
@@ -25333,6 +25609,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Playlist UUID",
+                            "format": "uuid",
                             "type": "string"
                         }
                     },
@@ -25342,14 +25620,18 @@ const docTemplate = `{
                         "name": "entryId",
                         "required": true,
                         "schema": {
+                            "description": "Entry UUID",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Expected playlist revision",
+                        "explode": false,
                         "in": "query",
                         "name": "revision",
                         "schema": {
+                            "description": "Expected playlist revision",
+                            "format": "int64",
                             "type": "integer"
                         }
                     }
@@ -25375,49 +25657,68 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Search title, artist, album, or filename",
+                        "explode": false,
                         "in": "query",
                         "name": "query",
                         "schema": {
+                            "description": "Search title, artist, album, or filename",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Sort by title, artist, album, or track",
+                        "explode": false,
                         "in": "query",
                         "name": "sort",
                         "schema": {
+                            "description": "Sort by title, artist, album, or track",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Only liked tracks",
+                        "explode": false,
                         "in": "query",
                         "name": "liked_only",
                         "schema": {
+                            "description": "Only liked tracks",
                             "type": "boolean"
                         }
                     },
                     {
                         "description": "Filter by artist identity",
+                        "explode": false,
                         "in": "query",
                         "name": "artist_id",
                         "schema": {
+                            "description": "Filter by artist identity",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Maximum number of results",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
+                            "default": 50,
+                            "description": "Maximum number of results",
+                            "format": "int64",
+                            "maximum": 200,
+                            "minimum": 1,
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Number of results to skip",
+                        "explode": false,
                         "in": "query",
                         "name": "offset",
                         "schema": {
+                            "default": 0,
+                            "description": "Number of results to skip",
+                            "format": "int64",
+                            "minimum": 0,
                             "type": "integer"
                         }
                     }
@@ -25464,6 +25765,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Track UUID",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -25508,6 +25811,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Track UUID",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -25516,20 +25821,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/MusicTrackPatchRequestDTO",
-                                        "description": "Track changes",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/MusicTrackPatchRequestDTO"
                             }
                         }
                     },
-                    "description": "Track changes",
                     "required": true
                 },
                 "responses": {
@@ -25574,6 +25869,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Track UUID",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -25582,20 +25879,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/MusicAlbumAssignmentRequestDTO",
-                                        "description": "Album assignment",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/MusicAlbumAssignmentRequestDTO"
                             }
                         }
                     },
-                    "description": "Album assignment",
                     "required": true
                 },
                 "responses": {
@@ -25623,6 +25910,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Track UUID",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -25631,20 +25920,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/MusicDesignationRequestDTO",
-                                        "description": "Designation change",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/MusicDesignationRequestDTO"
                             }
                         }
                     },
-                    "description": "Designation change",
                     "required": true
                 },
                 "responses": {
@@ -25679,6 +25958,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Track UUID",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -25713,6 +25994,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Track UUID",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -25721,20 +26004,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/MusicLyricsDTO",
-                                        "description": "Local lyrics and expected revision",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/MusicLyricsDTO"
                             }
                         }
                     },
-                    "description": "Local lyrics and expected revision",
                     "required": true
                 },
                 "responses": {
@@ -25769,6 +26042,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Track UUID",
+                            "format": "uuid",
                             "type": "string"
                         }
                     }
@@ -26979,6 +27254,7 @@ const docTemplate = `{
                         "name": "token",
                         "required": true,
                         "schema": {
+                            "description": "Share token",
                             "type": "string"
                         }
                     }
@@ -26992,7 +27268,14 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "OK"
+                        "description": "OK",
+                        "headers": {
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "404": {
                         "content": {
@@ -27021,6 +27304,7 @@ const docTemplate = `{
                         "name": "token",
                         "required": true,
                         "schema": {
+                            "description": "Share token",
                             "type": "string"
                         }
                     }
@@ -27029,21 +27313,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/PublicShareAssetListRequestDTO",
-                                        "description": "Pagination",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/PublicShareAssetListRequestDTO"
                             }
                         }
-                    },
-                    "description": "Pagination",
-                    "required": true
+                    }
                 },
                 "responses": {
                     "200": {
@@ -27054,7 +27327,14 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "OK"
+                        "description": "OK",
+                        "headers": {
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "404": {
                         "content": {
@@ -27093,6 +27373,7 @@ const docTemplate = `{
                         "name": "token",
                         "required": true,
                         "schema": {
+                            "description": "Share token",
                             "type": "string"
                         }
                     },
@@ -27102,6 +27383,7 @@ const docTemplate = `{
                         "name": "assetId",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID",
                             "type": "string"
                         }
                     }
@@ -27111,7 +27393,9 @@ const docTemplate = `{
                         "content": {
                             "application/octet-stream": {
                                 "schema": {
-                                    "type": "file"
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
                                 }
                             }
                         },
@@ -27164,6 +27448,7 @@ const docTemplate = `{
                         "name": "token",
                         "required": true,
                         "schema": {
+                            "description": "Share token",
                             "type": "string"
                         }
                     },
@@ -27173,15 +27458,18 @@ const docTemplate = `{
                         "name": "assetId",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Thumbnail size",
+                        "explode": false,
                         "in": "query",
                         "name": "size",
                         "schema": {
                             "default": "medium",
+                            "description": "Thumbnail size",
                             "enum": [
                                 "small",
                                 "medium",
@@ -27196,7 +27484,9 @@ const docTemplate = `{
                         "content": {
                             "image/jpeg": {
                                 "schema": {
-                                    "type": "file"
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
                                 }
                             }
                         },
@@ -27239,6 +27529,7 @@ const docTemplate = `{
                         "name": "token",
                         "required": true,
                         "schema": {
+                            "description": "Share token",
                             "type": "string"
                         }
                     },
@@ -27248,14 +27539,17 @@ const docTemplate = `{
                         "name": "assetId",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Pinned representation; omitted, the request redirects to the currently available one",
+                        "explode": false,
                         "in": "query",
                         "name": "variant",
                         "schema": {
+                            "description": "Pinned representation; omitted, the request redirects to the currently available one",
                             "enum": [
                                 "web",
                                 "original"
@@ -27269,7 +27563,9 @@ const docTemplate = `{
                         "content": {
                             "audio/mpeg": {
                                 "schema": {
-                                    "type": "file"
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
                                 }
                             }
                         },
@@ -27315,6 +27611,7 @@ const docTemplate = `{
                         "name": "token",
                         "required": true,
                         "schema": {
+                            "description": "Share token",
                             "type": "string"
                         }
                     },
@@ -27324,14 +27621,17 @@ const docTemplate = `{
                         "name": "assetId",
                         "required": true,
                         "schema": {
+                            "description": "Asset ID",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Pinned representation; omitted, the request redirects to the currently available one",
+                        "explode": false,
                         "in": "query",
                         "name": "variant",
                         "schema": {
+                            "description": "Pinned representation; omitted, the request redirects to the currently available one",
                             "enum": [
                                 "web",
                                 "original"
@@ -27345,7 +27645,9 @@ const docTemplate = `{
                         "content": {
                             "video/mp4": {
                                 "schema": {
-                                    "type": "file"
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
                                 }
                             }
                         },
@@ -27391,6 +27693,7 @@ const docTemplate = `{
                         "name": "token",
                         "required": true,
                         "schema": {
+                            "description": "Share token",
                             "type": "string"
                         }
                     }
@@ -27399,27 +27702,19 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/PublicShareDownloadRequestDTO",
-                                        "description": "Optional asset ID subset",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/PublicShareDownloadRequestDTO"
                             }
                         }
-                    },
-                    "description": "Optional asset ID subset"
+                    }
                 },
                 "responses": {
                     "200": {
                         "content": {
                             "application/zip": {
                                 "schema": {
-                                    "type": "file"
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
                                 }
                             }
                         },
@@ -28605,20 +28900,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/CreateShareLinkRequestDTO",
-                                        "description": "Share link creation data",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/CreateShareLinkRequestDTO"
                             }
                         }
                     },
-                    "description": "Share link creation data",
                     "required": true
                 },
                 "responses": {
@@ -28684,6 +28969,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Share ID",
                             "type": "string"
                         }
                     }
@@ -28749,6 +29035,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Share ID",
                             "type": "string"
                         }
                     }
@@ -28804,6 +29091,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Share ID",
                             "type": "string"
                         }
                     }
@@ -28812,20 +29100,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/UpdateShareLinkRequestDTO",
-                                        "description": "Share link update",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/UpdateShareLinkRequestDTO"
                             }
                         }
                     },
-                    "description": "Share link update",
                     "required": true
                 },
                 "responses": {
@@ -28891,6 +29169,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Share ID",
                             "type": "string"
                         }
                     }

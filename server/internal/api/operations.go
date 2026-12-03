@@ -2,9 +2,12 @@ package api
 
 import (
 	authapi "server/internal/api/auth"
+	musicapi "server/internal/api/music"
 	placesapi "server/internal/api/places"
+	sharingapi "server/internal/api/sharing"
 	speciesapi "server/internal/api/species"
 	systemapi "server/internal/api/system"
+	"server/internal/music"
 	"server/internal/places"
 	"server/internal/species"
 
@@ -18,6 +21,8 @@ type Operations struct {
 	System  systemapi.Deps
 	Places  places.Service
 	Species species.ReferenceService
+	Music   music.Service
+	Sharing sharingapi.Deps
 }
 
 // RegisterOperations adds every Huma operation to api. With a zero
@@ -27,4 +32,6 @@ func RegisterOperations(api huma.API, operations Operations) {
 	systemapi.Register(api, operations.System)
 	placesapi.Register(api, operations.Places)
 	speciesapi.Register(api, operations.Species)
+	musicapi.Register(api, operations.Music)
+	sharingapi.Register(api, operations.Sharing)
 }

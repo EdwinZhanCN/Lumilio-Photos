@@ -10028,7 +10028,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Album data */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["MusicAlbumCreateRequestDTO"];
@@ -10099,7 +10098,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Album changes */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["MusicAlbumPatchRequestDTO"];
@@ -10220,7 +10218,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Artist changes */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["MusicArtistPatchRequestDTO"];
@@ -10257,7 +10254,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Playback source */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["MusicPlaybackSourceRequestDTO"];
@@ -10422,7 +10418,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Playlist data */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["MusicPlaylistCreateRequestDTO"];
@@ -10514,7 +10509,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Playlist changes */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["MusicPlaylistPatchRequestDTO"];
@@ -10577,7 +10571,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Entry data */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["MusicPlaylistEntryCreateRequestDTO"];
@@ -10604,6 +10597,56 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/music/playlists/{id}/entries/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reorder music playlist */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Playlist UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MusicPlaylistReorderRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10647,57 +10690,6 @@ export interface paths {
                 };
             };
         };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/music/playlists/{id}/entries/reorder": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Reorder music playlist */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Playlist UUID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            /** @description Entry positions */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["MusicPlaylistReorderRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description No Content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -10817,7 +10809,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Track changes */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["MusicTrackPatchRequestDTO"];
@@ -10865,7 +10856,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Album assignment */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["MusicAlbumAssignmentRequestDTO"];
@@ -10907,7 +10897,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Designation change */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["MusicDesignationRequestDTO"];
@@ -10974,7 +10963,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Local lyrics and expected revision */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["MusicLyricsDTO"];
@@ -12104,6 +12092,7 @@ export interface paths {
                 /** @description OK */
                 200: {
                     headers: {
+                        "Cache-Control"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -12123,6 +12112,71 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/shares/{token}/assets/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List public share assets
+         * @description Browse a public share's assets in date order. v1 is browse-only: no filter/search/sort.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Share token */
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PublicShareAssetListRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        "Cache-Control"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PublicShareAssetListResponseDTO"];
+                    };
+                };
+                /** @description Share not found or no longer available */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -12160,7 +12214,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/octet-stream": Record<string, never>;
+                        "application/octet-stream": string;
                     };
                 };
                 /** @description Original downloads are not enabled for this share */
@@ -12234,7 +12288,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "image/jpeg": Record<string, never>;
+                        "image/jpeg": string;
                     };
                 };
                 /** @description Not found */
@@ -12299,7 +12353,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "audio/mpeg": Record<string, never>;
+                        "audio/mpeg": string;
                     };
                 };
                 /** @description Temporary Redirect */
@@ -12371,7 +12425,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "video/mp4": Record<string, never>;
+                        "video/mp4": string;
                     };
                 };
                 /** @description Temporary Redirect */
@@ -12409,71 +12463,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/public/shares/{token}/assets/list": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * List public share assets
-         * @description Browse a public share's assets in date order. v1 is browse-only: no filter/search/sort.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Share token */
-                    token: string;
-                };
-                cookie?: never;
-            };
-            /** @description Pagination */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["PublicShareAssetListRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["PublicShareAssetListResponseDTO"];
-                    };
-                };
-                /** @description Share not found or no longer available */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/public/shares/{token}/download": {
         parameters: {
             query?: never;
@@ -12497,10 +12486,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Optional asset ID subset */
             requestBody?: {
                 content: {
-                    "application/json": Record<string, never> | components["schemas"]["PublicShareDownloadRequestDTO"];
+                    "application/json": components["schemas"]["PublicShareDownloadRequestDTO"];
                 };
             };
             responses: {
@@ -12510,7 +12498,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/zip": Record<string, never>;
+                        "application/zip": string;
                     };
                 };
                 /** @description Downloads are not enabled for this share */
@@ -13748,7 +13736,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Share link creation data */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["CreateShareLinkRequestDTO"];
@@ -13923,7 +13910,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Share link update */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["UpdateShareLinkRequestDTO"];
@@ -16539,6 +16525,21 @@ export interface components {
             new_password: string;
             password_change_token: string;
         };
+        CreateShareLinkRequestDTO: {
+            allow_download?: boolean;
+            asset_ids?: string[];
+            description?: string;
+            /**
+             * Format: int64
+             * @example 30
+             */
+            expires_in_days?: number;
+            include_originals?: boolean;
+            /** @enum {string} */
+            source_kind: "asset_snapshot" | "album" | "person" | "utility_query" | "pin";
+            source_ref?: string;
+            title: string;
+        };
         DisableTOTPRequestDTO: {
             security_token: string;
         };
@@ -16594,6 +16595,9 @@ export interface components {
             /** @example openai */
             provider: string;
             supported_providers: components["schemas"]["LLMProviderDescriptorDTO"][];
+        };
+        ListShareLinksResponseDTO: {
+            items: components["schemas"]["ShareLinkDTO"][];
         };
         ListUsersResponseDTO: {
             /** Format: int64 */
@@ -16851,6 +16855,259 @@ export interface components {
             expires_at: string;
             token: string;
         };
+        MusicAlbumAssignmentRequestDTO: {
+            /** @description Album UUID; absent or an empty string clears the album */
+            album_id?: string;
+            /** Format: int64 */
+            revision?: number;
+        };
+        MusicAlbumCreateRequestDTO: {
+            artist_names?: string[];
+            /** @description Cover asset UUID; an empty string sets none */
+            cover_asset_id?: string;
+            edition?: string;
+            release_date?: string;
+            release_precision?: string;
+            title: string;
+        };
+        MusicAlbumDTO: {
+            /** Format: uuid */
+            album_id: string;
+            artists?: components["schemas"]["MusicCreditDTO"][];
+            /** Format: uuid */
+            cover_asset_id?: string;
+            edition: string;
+            favorite: boolean;
+            /** Format: int32 */
+            owner_id: number;
+            release_date?: string;
+            release_identifier: string;
+            /** @enum {string} */
+            release_precision: "unknown" | "year" | "month" | "day";
+            /** Format: int64 */
+            revision: number;
+            title: string;
+            /** Format: int64 */
+            track_count: number;
+            tracks?: components["schemas"]["MusicTrackDTO"][];
+        };
+        MusicAlbumPageDTO: {
+            items: components["schemas"]["MusicAlbumDTO"][];
+            /** Format: int64 */
+            limit: number;
+            /** Format: int64 */
+            offset: number;
+            /** Format: int64 */
+            total: number;
+        };
+        MusicAlbumPatchRequestDTO: {
+            artist_names?: string[];
+            /** @description Cover asset UUID; an empty string clears the cover */
+            cover_asset_id?: string;
+            edition?: string;
+            favorite?: boolean;
+            release_date?: string;
+            release_precision?: string;
+            /** Format: int64 */
+            revision?: number;
+            title?: string;
+        };
+        MusicArtistDTO: {
+            /** Format: int64 */
+            album_count: number;
+            /** Format: uuid */
+            artist_id: string;
+            display_name: string;
+            favorite: boolean;
+            /** Format: int32 */
+            owner_id: number;
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            track_count: number;
+        };
+        MusicArtistPageDTO: {
+            items: components["schemas"]["MusicArtistDTO"][];
+            /** Format: int64 */
+            limit: number;
+            /** Format: int64 */
+            offset: number;
+            /** Format: int64 */
+            total: number;
+        };
+        MusicArtistPatchRequestDTO: {
+            display_name?: string;
+            favorite?: boolean;
+            /** Format: int64 */
+            revision?: number;
+        };
+        MusicDesignationRequestDTO: {
+            /** @enum {string} */
+            designation: "music" | "other";
+            /** Format: int64 */
+            revision?: number;
+        };
+        MusicLyricsDTO: {
+            content?: string;
+            /** Format: int64 */
+            revision?: number;
+        };
+        MusicPlaybackEntryDTO: {
+            available: boolean;
+            /** Format: double */
+            duration?: number;
+            /** Format: uuid */
+            entry_id: string;
+            mime_type?: string;
+            saved_title: string;
+            /** Format: int64 */
+            sequence: number;
+            /** Format: uuid */
+            source_entry_id?: string;
+            track_album?: string;
+            track_artist?: string;
+            /** Format: uuid */
+            track_id?: string;
+            track_title?: string;
+        };
+        MusicPlaybackPageDTO: {
+            items: components["schemas"]["MusicPlaybackEntryDTO"][];
+            /** Format: int64 */
+            limit: number;
+            /** Format: int64 */
+            offset: number;
+            /** Format: int64 */
+            total: number;
+        };
+        MusicPlaybackSessionDTO: {
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: int32 */
+            owner_id: number;
+            /** Format: uuid */
+            session_id: string;
+            source_id?: string;
+            source_kind: string;
+            /** Format: int64 */
+            source_revision: number;
+            status: string;
+            /** Format: int64 */
+            total_entries: number;
+        };
+        MusicPlaybackSourceRequestDTO: {
+            artist_id?: string;
+            id?: string;
+            /** @enum {string} */
+            kind: "query" | "album" | "playlist" | "liked";
+            liked_only?: boolean;
+            query?: string;
+            sort?: string;
+        };
+        MusicPlaylistCreateRequestDTO: {
+            description?: string;
+            title: string;
+        };
+        MusicPlaylistDTO: {
+            cover_asset_id?: string;
+            description: string;
+            /** Format: int64 */
+            entry_count: number;
+            /** Format: int32 */
+            owner_id: number;
+            /** Format: uuid */
+            playlist_id: string;
+            /** Format: int64 */
+            revision: number;
+            title: string;
+        };
+        MusicPlaylistEntriesResponseDTO: {
+            items: components["schemas"]["MusicPlaylistEntryDTO"][];
+            /** Format: int64 */
+            revision: number;
+        };
+        MusicPlaylistEntryCreateRequestDTO: {
+            idempotency_key?: string;
+            /** Format: int64 */
+            revision?: number;
+            saved_title?: string;
+            /** Format: uuid */
+            track_id: string;
+        };
+        MusicPlaylistEntryDTO: {
+            available: boolean;
+            /** Format: uuid */
+            entry_id: string;
+            idempotency_key?: string;
+            /** Format: uuid */
+            playlist_id: string;
+            /** Format: int64 */
+            position: number;
+            saved_title: string;
+            track?: components["schemas"]["MusicTrackDTO"];
+            /** Format: uuid */
+            track_id?: string;
+        };
+        MusicPlaylistEntryPositionDTO: {
+            /** Format: uuid */
+            entry_id: string;
+            /** Format: int64 */
+            position?: number;
+        };
+        MusicPlaylistPageDTO: {
+            items: components["schemas"]["MusicPlaylistDTO"][];
+            /** Format: int64 */
+            limit: number;
+            /** Format: int64 */
+            offset: number;
+            /** Format: int64 */
+            total: number;
+        };
+        MusicPlaylistPatchRequestDTO: {
+            description?: string;
+            /** Format: int64 */
+            revision?: number;
+            title: string;
+        };
+        MusicPlaylistReorderRequestDTO: {
+            entries: components["schemas"]["MusicPlaylistEntryPositionDTO"][];
+            /** Format: int64 */
+            revision?: number;
+        };
+        MusicTrackPageDTO: {
+            items: components["schemas"]["MusicTrackDTO"][];
+            /** Format: int64 */
+            limit: number;
+            /** Format: int64 */
+            offset: number;
+            /** Format: int64 */
+            total: number;
+        };
+        MusicTrackPatchRequestDTO: {
+            album_artist_name?: string;
+            album_artist_names?: string[];
+            /** @description Album UUID; an empty string clears the album */
+            album_id?: string;
+            album_title?: string;
+            artist_name?: string;
+            artist_names?: string[];
+            compilation?: boolean;
+            designation?: string;
+            /** Format: int64 */
+            disc_number?: number;
+            /** Format: int64 */
+            disc_total?: number;
+            edition?: string;
+            genre?: string;
+            release_date?: string;
+            release_precision?: string;
+            /** Format: int64 */
+            revision?: number;
+            title?: string;
+            /** Format: int64 */
+            track_number?: number;
+            /** Format: int64 */
+            track_total?: number;
+        };
         PasskeyCredentialSummaryDTO: {
             /** Format: date-time */
             created_at: string;
@@ -16948,6 +17205,56 @@ export interface components {
         ProbeResponse: {
             /** @example ok */
             status: string;
+        };
+        PublicAssetDTO: {
+            asset_id: string;
+            /** Format: double */
+            duration?: number;
+            /** Format: int32 */
+            height?: number;
+            /** Format: date-time */
+            taken_time?: string;
+            /** @enum {string} */
+            type: "PHOTO" | "VIDEO" | "AUDIO";
+            /** Format: int32 */
+            width?: number;
+        };
+        PublicShareAssetListRequestDTO: {
+            /**
+             * Format: int64
+             * @example 50
+             */
+            limit?: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset?: number;
+        };
+        PublicShareAssetListResponseDTO: {
+            items: components["schemas"]["PublicAssetDTO"][];
+            /** Format: int64 */
+            limit: number;
+            /** Format: int64 */
+            offset: number;
+            /** Format: int64 */
+            total: number;
+        };
+        PublicShareDownloadRequestDTO: {
+            asset_ids?: string[];
+        };
+        PublicShareMetadataDTO: {
+            allow_download: boolean;
+            /** Format: int64 */
+            asset_count: number;
+            /** Format: date-time */
+            created_at: string;
+            description?: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** @description Whether per-asset original downloads are available; the original operation requires both this and allow_download. A policy flag, not sensitive. */
+            include_originals: boolean;
+            title: string;
         };
         RebuildLocationClustersRequestDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
@@ -17100,6 +17407,33 @@ export interface components {
             /** @example active */
             runtime_state: string;
         };
+        ShareLinkDTO: {
+            allow_download: boolean;
+            /** Format: int64 */
+            asset_count: number;
+            /** Format: date-time */
+            created_at: string;
+            description?: string;
+            /** Format: date-time */
+            expires_at: string;
+            include_originals: boolean;
+            /** Format: date-time */
+            last_viewed_at?: string;
+            /** Format: date-time */
+            revoked_at?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            share_id: string;
+            /** @enum {string} */
+            source_kind: "asset_snapshot" | "album" | "person" | "utility_query" | "pin";
+            source_ref?: string;
+            /** @enum {string} */
+            status: "active" | "revoked";
+            title: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int64 */
+            view_count: number;
+        };
         SpeciesReferenceResponseDTO: {
             /** @example Barasingha */
             common_name?: string;
@@ -17190,6 +17524,17 @@ export interface components {
             avatar_asset_id?: string;
             /** @example Alex Chen */
             display_name?: string;
+        };
+        UpdateShareLinkRequestDTO: {
+            allow_download?: boolean;
+            description?: string;
+            /**
+             * Format: int64
+             * @example 30
+             */
+            extend_days?: number;
+            include_originals?: boolean;
+            title?: string;
         };
         UpdateSystemSettingsDTO: {
             backup?: components["schemas"]["UpdateBackupSettingsDTO"];
@@ -18242,39 +18587,34 @@ export interface components {
             acknowledged_risks?: string[];
             repository?: components["schemas"]["RepositoryDTO"];
         };
-        CreateShareLinkRequestDTO: {
-            allow_download?: boolean;
-            asset_ids?: string[];
+        CreateShareLinkResponseDTO: {
+            allow_download: boolean;
+            /** Format: int64 */
+            asset_count: number;
+            /** Format: date-time */
+            created_at: string;
             description?: string;
-            /** @example 30 */
-            expires_in_days?: number;
-            include_originals?: boolean;
+            /** Format: date-time */
+            expires_at: string;
+            include_originals: boolean;
+            /** Format: date-time */
+            last_viewed_at?: string;
+            /** Format: date-time */
+            revoked_at?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            share_id: string;
             /** @enum {string} */
             source_kind: "asset_snapshot" | "album" | "person" | "utility_query" | "pin";
             source_ref?: string;
+            /** @enum {string} */
+            status: "active" | "revoked";
             title: string;
-        };
-        CreateShareLinkResponseDTO: {
-            allow_download?: boolean;
-            asset_count?: number;
-            created_at?: string;
-            description?: string;
-            expires_at?: string;
-            include_originals?: boolean;
-            last_viewed_at?: string;
-            revoked_at?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            share_id?: string;
-            /** @enum {string} */
-            source_kind?: "asset_snapshot" | "album" | "person" | "utility_query" | "pin";
-            source_ref?: string;
-            /** @enum {string} */
-            status?: "active" | "revoked";
-            title?: string;
             /** @example 7yQhF3z9k2mN8pXeR5tVwL1sJ4bC6dA0 */
-            token?: string;
-            updated_at?: string;
-            view_count?: number;
+            token: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int64 */
+            view_count: number;
         };
         CreateUploadSessionRequestDTO: {
             client_fingerprint?: string;
@@ -18735,9 +19075,6 @@ export interface components {
         ListRepositoryCandidatesResponseDTO: {
             candidates?: components["schemas"]["RepositoryCandidateDTO"][];
         };
-        ListShareLinksResponseDTO: {
-            items?: components["schemas"]["ShareLinkDTO"][];
-        };
         LocationBBoxDTO: {
             /** @example -122.3 */
             east?: number;
@@ -18866,260 +19203,63 @@ export interface components {
         MoveFaceRequestDTO: {
             target_person_id: number;
         };
-        MusicAlbumAssignmentRequestDTO: {
-            /** Format: uuid */
-            album_id?: string;
-            revision?: number;
-        };
-        MusicAlbumCreateRequestDTO: {
-            artist_names?: string[];
-            /** Format: uuid */
-            cover_asset_id?: string;
-            edition?: string;
-            release_date?: string;
-            release_precision?: string;
-            title: string;
-        };
-        MusicAlbumDTO: {
-            /** Format: uuid */
-            album_id?: string;
-            artists?: components["schemas"]["MusicCreditDTO"][];
-            /** Format: uuid */
-            cover_asset_id?: string;
-            edition?: string;
-            favorite?: boolean;
-            owner_id?: number;
-            release_date?: string;
-            release_identifier?: string;
-            /** @enum {string} */
-            release_precision?: "unknown" | "year" | "month" | "day";
-            revision?: number;
-            title?: string;
-            track_count?: number;
-            tracks?: components["schemas"]["MusicTrackDTO"][];
-        };
-        MusicAlbumPageDTO: {
-            items?: components["schemas"]["MusicAlbumDTO"][];
-            limit?: number;
-            offset?: number;
-            total?: number;
-        };
-        MusicAlbumPatchRequestDTO: {
-            artist_names?: string[];
-            /** Format: uuid */
-            cover_asset_id?: string;
-            edition?: string;
-            favorite?: boolean;
-            release_date?: string;
-            release_precision?: string;
-            revision?: number;
-            title?: string;
-        };
-        MusicArtistDTO: {
-            album_count?: number;
-            /** Format: uuid */
-            artist_id?: string;
-            display_name?: string;
-            favorite?: boolean;
-            owner_id?: number;
-            revision?: number;
-            track_count?: number;
-        };
-        MusicArtistPageDTO: {
-            items?: components["schemas"]["MusicArtistDTO"][];
-            limit?: number;
-            offset?: number;
-            total?: number;
-        };
-        MusicArtistPatchRequestDTO: {
-            display_name?: string;
-            favorite?: boolean;
-            revision?: number;
-        };
         MusicCreditDTO: {
             /** Format: uuid */
-            artist_id?: string;
-            display_name?: string;
-            position?: number;
-            role?: string;
-        };
-        MusicDesignationRequestDTO: {
-            /** @enum {string} */
-            designation: "music" | "other";
-            revision?: number;
-        };
-        MusicLyricsDTO: {
-            content?: string;
-            revision?: number;
+            artist_id: string;
+            display_name: string;
+            /** Format: int64 */
+            position: number;
+            role: string;
         };
         MusicOverrideDTO: {
-            field?: string;
-            present?: boolean;
+            field: string;
+            present: boolean;
             value?: string;
         };
-        MusicPlaybackEntryDTO: {
-            available?: boolean;
-            duration?: number;
-            /** Format: uuid */
-            entry_id?: string;
-            mime_type?: string;
-            saved_title?: string;
-            sequence?: number;
-            /** Format: uuid */
-            source_entry_id?: string;
-            track_album?: string;
-            track_artist?: string;
-            /** Format: uuid */
-            track_id?: string;
-            track_title?: string;
-        };
-        MusicPlaybackPageDTO: {
-            items?: components["schemas"]["MusicPlaybackEntryDTO"][];
-            limit?: number;
-            offset?: number;
-            total?: number;
-        };
-        MusicPlaybackSessionDTO: {
-            expires_at?: string;
-            owner_id?: number;
-            /** Format: uuid */
-            session_id?: string;
-            source_id?: string;
-            source_kind?: string;
-            source_revision?: number;
-            status?: string;
-            total_entries?: number;
-        };
-        MusicPlaybackSourceRequestDTO: {
-            artist_id?: string;
-            /** Format: uuid */
-            id?: string;
-            /** @enum {string} */
-            kind: "query" | "album" | "playlist" | "liked";
-            liked_only?: boolean;
-            query?: string;
-            /** @enum {string} */
-            sort?: "title" | "artist" | "album" | "track";
-        };
-        MusicPlaylistCreateRequestDTO: {
-            description?: string;
-            title: string;
-        };
-        MusicPlaylistDTO: {
-            cover_asset_id?: string;
-            description?: string;
-            entry_count?: number;
-            owner_id?: number;
-            /** Format: uuid */
-            playlist_id?: string;
-            revision?: number;
-            title?: string;
-        };
-        MusicPlaylistEntriesResponseDTO: {
-            items?: components["schemas"]["MusicPlaylistEntryDTO"][];
-            revision?: number;
-        };
-        MusicPlaylistEntryCreateRequestDTO: {
-            idempotency_key?: string;
-            revision?: number;
-            saved_title?: string;
-            /** Format: uuid */
-            track_id: string;
-        };
-        MusicPlaylistEntryDTO: {
-            available?: boolean;
-            /** Format: uuid */
-            entry_id?: string;
-            idempotency_key?: string;
-            /** Format: uuid */
-            playlist_id?: string;
-            position?: number;
-            saved_title?: string;
-            track?: components["schemas"]["MusicTrackDTO"];
-            /** Format: uuid */
-            track_id?: string;
-        };
-        MusicPlaylistEntryPositionDTO: {
-            /** Format: uuid */
-            entry_id: string;
-            position?: number;
-        };
-        MusicPlaylistPageDTO: {
-            items?: components["schemas"]["MusicPlaylistDTO"][];
-            limit?: number;
-            offset?: number;
-            total?: number;
-        };
-        MusicPlaylistPatchRequestDTO: {
-            description?: string;
-            revision?: number;
-            title: string;
-        };
-        MusicPlaylistReorderRequestDTO: {
-            entries: components["schemas"]["MusicPlaylistEntryPositionDTO"][];
-            revision?: number;
-        };
         MusicTrackDTO: {
-            album_artist_name?: string;
+            album_artist_name: string;
             /** Format: uuid */
             album_id?: string;
-            album_title?: string;
-            artist_name?: string;
+            album_title: string;
+            artist_name: string;
             artists?: components["schemas"]["MusicCreditDTO"][];
-            compilation?: boolean;
+            compilation: boolean;
             /** @enum {string} */
-            designation?: "music" | "other";
+            designation: "music" | "other";
+            /** Format: int64 */
             disc_number?: number;
+            /** Format: int64 */
             disc_total?: number;
+            /** Format: double */
             duration?: number;
-            edition?: string;
-            extracted_source_revision?: number;
-            genre?: string;
+            edition: string;
+            /** Format: int64 */
+            extracted_source_revision: number;
+            genre: string;
             /** @enum {string} */
-            lifecycle_state?: "active" | "missing" | "trashed";
-            liked?: boolean;
-            mime_type?: string;
-            original_filename?: string;
+            lifecycle_state: "active" | "missing" | "trashed";
+            liked: boolean;
+            mime_type: string;
+            original_filename: string;
             overrides?: components["schemas"]["MusicOverrideDTO"][];
-            owner_id?: number;
+            /** Format: int32 */
+            owner_id: number;
+            /** Format: int64 */
             rating?: number;
             release_date?: string;
-            release_identifier?: string;
+            release_identifier: string;
             /** @enum {string} */
-            release_precision?: "unknown" | "year" | "month" | "day";
-            revision?: number;
+            release_precision: "unknown" | "year" | "month" | "day";
+            /** Format: int64 */
+            revision: number;
+            /** Format: date-time */
             taken_at?: string;
-            title?: string;
+            title: string;
             /** Format: uuid */
-            track_id?: string;
+            track_id: string;
+            /** Format: int64 */
             track_number?: number;
-            track_total?: number;
-        };
-        MusicTrackPageDTO: {
-            items?: components["schemas"]["MusicTrackDTO"][];
-            limit?: number;
-            offset?: number;
-            total?: number;
-        };
-        MusicTrackPatchRequestDTO: {
-            album_artist_name?: string;
-            album_artist_names?: string[];
-            /** Format: uuid */
-            album_id?: string;
-            album_title?: string;
-            artist_name?: string;
-            artist_names?: string[];
-            compilation?: boolean;
-            designation?: string;
-            disc_number?: number;
-            disc_total?: number;
-            edition?: string;
-            genre?: string;
-            release_date?: string;
-            release_precision?: string;
-            revision?: number;
-            title?: string;
-            track_number?: number;
+            /** Format: int64 */
             track_total?: number;
         };
         NativeHostCapabilityDTO: {
@@ -19211,44 +19351,6 @@ export interface components {
             failed_sessions?: number;
             overall_progress?: number;
             total_sessions?: number;
-        };
-        PublicAssetDTO: {
-            asset_id?: string;
-            duration?: number;
-            height?: number;
-            taken_time?: string;
-            /** @enum {string} */
-            type?: "PHOTO" | "VIDEO" | "AUDIO";
-            width?: number;
-        };
-        PublicShareAssetListRequestDTO: {
-            /** @example 50 */
-            limit?: number;
-            /** @example 0 */
-            offset?: number;
-        };
-        PublicShareAssetListResponseDTO: {
-            items?: components["schemas"]["PublicAssetDTO"][];
-            limit?: number;
-            offset?: number;
-            total?: number;
-        };
-        PublicShareDownloadRequestDTO: {
-            asset_ids?: string[];
-        };
-        PublicShareMetadataDTO: {
-            allow_download?: boolean;
-            asset_count?: number;
-            created_at?: string;
-            description?: string;
-            expires_at?: string;
-            /**
-             * @description IncludeOriginals tells the viewer whether per-asset original downloads
-             *     are available (GetPublicShareOriginal requires both this and
-             *     AllowDownload); it is a policy flag, not sensitive.
-             */
-            include_originals?: boolean;
-            title?: string;
         };
         QueryAssetsResponseDTO: {
             items?: components["schemas"]["BrowseItemDTO"][];
@@ -19821,26 +19923,6 @@ export interface components {
              * @enum {string}
              */
             storage_strategy?: "date" | "flat" | "cas";
-        };
-        ShareLinkDTO: {
-            allow_download?: boolean;
-            asset_count?: number;
-            created_at?: string;
-            description?: string;
-            expires_at?: string;
-            include_originals?: boolean;
-            last_viewed_at?: string;
-            revoked_at?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            share_id?: string;
-            /** @enum {string} */
-            source_kind?: "asset_snapshot" | "album" | "person" | "utility_query" | "pin";
-            source_ref?: string;
-            /** @enum {string} */
-            status?: "active" | "revoked";
-            title?: string;
-            updated_at?: string;
-            view_count?: number;
         };
         StackByAssetResponseDTO: {
             asset_id?: string;
@@ -20438,14 +20520,6 @@ export interface components {
         UpdateRatingRequestDTO: {
             /** @example 5 */
             rating?: number;
-        };
-        UpdateShareLinkRequestDTO: {
-            allow_download?: boolean;
-            description?: string;
-            /** @example 30 */
-            extend_days?: number;
-            include_originals?: boolean;
-            title?: string;
         };
         UploadConfigResponseDTO: {
             chunk_size?: number;

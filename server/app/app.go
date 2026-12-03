@@ -24,6 +24,7 @@ import (
 	"server/internal/api/handler"
 	"server/internal/api/httporigin"
 	"server/internal/api/servertransport"
+	sharingapi "server/internal/api/sharing"
 	systemapi "server/internal/api/system"
 	"server/internal/assets"
 	"server/internal/auth"
@@ -854,7 +855,6 @@ func run(
 	assetController.StartCleanupTasks(ctx)
 	authGuards := api.NewAuthGuards(authService)
 	albumController := handler.NewAlbumHandler(&albumService, queries, database.Writer, settingsService, lumenService)
-	musicController := handler.NewMusicHandler(musicService)
 	peopleController := handler.NewPeopleHandler(assetService, faceService, authService, repoManager, repositoryFiles)
 	queueController := handler.NewQueueHandler(queueDatabase.Reader, database.Reader)
 	queueController.SetRetryWriter(database.Writer)
@@ -878,8 +878,6 @@ func run(
 	hostActionController := handler.NewHostActionHandler(repoManager, controls.RepositoryManagerReady != nil)
 	duplicateController := handler.NewDuplicateHandler(duplicateService, queries)
 	eventController := handler.NewEventHandler(eventService, database.Writer, database.Reader, shareLinkService)
-	shareLinkController := handler.NewShareLinkHandler(shareLinkService, assetService, queries, repositoryFiles)
-	shareLinkController.SetLocationResolver(assetLocationResolver)
 
 	// Initialize Swagger docs
 	docs.SwaggerInfo.Title = "Lumilio-Photos API"
@@ -905,7 +903,6 @@ func run(
 		duplicateController,
 		eventController,
 		cloudController,
-		shareLinkController,
 		handler.RequireLLMAgentEnabled(settingsService),
 		handler.RequireAppInitialized(bootstrapService),
 		originPolicy,
@@ -928,8 +925,13 @@ func run(
 			},
 			Places:  locationService,
 			Species: speciesReferenceService,
+			Music:   musicService,
+			Sharing: sharingapi.Deps{
+				Shares: shareLinkService,
+				Assets: assetService,
+				Files:  assetLocationResolver,
+			},
 		},
-		musicController,
 	)
 
 	// Add Swagger documentation endpoint

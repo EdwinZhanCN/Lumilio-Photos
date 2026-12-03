@@ -1,7 +1,7 @@
 // Package handler implements the gin HTTP controllers that
 // [server/internal/api.NewRouter] still mounts: one handler type per domain
 // ([AssetHandler], [AlbumHandler], [StorageHandler],
-// [AgentHandler], [MusicHandler], [CloudHandler], and others). Each leaves
+// [AgentHandler], [CloudHandler], and others). Each leaves
 // for a Huma transport package under server/internal/api in its
 // server-structure B11 session; the package is deleted at B11h.
 //

@@ -39,7 +39,7 @@ flowchart TB
     n_domain -->|"1"| n_work
     n_duplicates -->|"1"| n_storage
     n_http -->|"2"| n_ingest
-    n_http -->|"1"| n_sharing
+    n_http -->|"2"| n_sharing
     n_ingest -->|"1"| n_assets
     n_ingest -->|"2"| n_people
     n_ingest -->|"1"| n_places
@@ -50,7 +50,7 @@ flowchart TB
     n_music -->|"2"| n_catalog
     n_people -->|"2"| n_storage
     n_places -->|"1"| n_system
-    n_runtime -->|"6"| n_http
+    n_runtime -->|"7"| n_http
     n_search -->|"1"| n_lumen
     n_search -->|"1"| n_system
     n_sharing -->|"1"| n_agent
@@ -123,7 +123,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `duplicates` → `media`: 1 package import(s), declared
 - `duplicates` → `storage`: 1 package import(s), declared
 - `http` → `agent`: 5 package import(s), declared
-- `http` → `assets`: 2 package import(s), declared
+- `http` → `assets`: 3 package import(s), declared
 - `http` → `auth`: 4 package import(s), declared
 - `http` → `catalog`: 3 package import(s), declared
 - `http` → `domain`: 2 package import(s), declared
@@ -132,16 +132,16 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `http` → `ingest`: 2 package import(s), declared
 - `http` → `lumen`: 2 package import(s), declared
 - `http` → `media`: 4 package import(s), declared
-- `http` → `music`: 1 package import(s), declared
+- `http` → `music`: 2 package import(s), declared
 - `http` → `people`: 2 package import(s), declared
 - `http` → `places`: 2 package import(s), declared
 - `http` → `search`: 2 package import(s), declared
-- `http` → `sharing`: 1 package import(s), declared
+- `http` → `sharing`: 2 package import(s), declared
 - `http` → `species`: 3 package import(s), declared
 - `http` → `stacks`: 1 package import(s), declared
-- `http` → `storage`: 10 package import(s), declared
+- `http` → `storage`: 17 package import(s), declared
 - `http` → `system`: 3 package import(s), declared
-- `http` → `work`: 3 package import(s), declared
+- `http` → `work`: 4 package import(s), declared
 - `ingest` → `assets`: 1 package import(s), declared
 - `ingest` → `catalog`: 10 package import(s), declared
 - `ingest` → `domain`: 1 package import(s), declared
@@ -174,7 +174,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `runtime` → `domain`: 1 package import(s), declared
 - `runtime` → `duplicates`: 1 package import(s), declared
 - `runtime` → `foundation`: 6 package import(s), declared
-- `runtime` → `http`: 6 package import(s), declared
+- `runtime` → `http`: 7 package import(s), declared
 - `runtime` → `ingest`: 5 package import(s), declared
 - `runtime` → `lumen`: 1 package import(s), declared
 - `runtime` → `media`: 1 package import(s), declared

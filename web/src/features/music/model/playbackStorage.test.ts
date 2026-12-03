@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
+import { musicTrack } from "./music";
 import { readPlayback, serializePlayback } from "./playbackStorage";
 
 describe("saved music playback", () => {
   it("restores duplicate entries, selection and position without persisting media URLs", () => {
     const raw = serializePlayback({
       queue: [
-        { track: { track_id: "a", title: "Track" }, available: true },
-        { track: { track_id: "a", title: "Track" }, available: true },
+        { track: musicTrack({ track_id: "a", title: "Track" }), available: true },
+        { track: musicTrack({ track_id: "a", title: "Track" }), available: true },
       ],
       currentIndex: 1,
       currentTime: 42,
