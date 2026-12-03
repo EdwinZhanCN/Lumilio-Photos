@@ -132,7 +132,7 @@ Uses: `foundation`, `catalog`, `work`, `storage`, `lumen`, `system`
 
 Logical media items and presentation stacks: RAW/JPEG pairs, edited iterations, live photos, bursts, and manual stacks, detected per owner and normalized after every membership change.
 
-Uses: `foundation`, `catalog`, `domain`, `duplicates`
+Uses: `foundation`, `media`, `catalog`, `domain`, `duplicates`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -152,7 +152,7 @@ Uses: `foundation`, `catalog`, `work`, `domain`, `storage`, `auth`
 
 Detected faces of an Asset, their published crops, and the face clusters shown as People: incremental recognition planned before the commit coordinator's transaction, HDBSCAN rebuilds, the owner-checked person corrections, and the manual assignments a re-detection carries over.
 
-Uses: `foundation`, `catalog`, `storage`
+Uses: `catalog`, `storage`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -162,7 +162,7 @@ Uses: `foundation`, `catalog`, `storage`
 
 Duplicate detection over exact content and perceptual hashes, one pending group per connected component and owner, and the merge that keeps one Asset, unions the chosen metadata onto it, and moves the rest into repository trash.
 
-Uses: `foundation`, `media`, `catalog`, `storage`
+Uses: `media`, `catalog`, `storage`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -189,6 +189,7 @@ Uses: `foundation`, `media`, `catalog`, `domain`
 | `server/internal/storage/repocfg` | Package repocfg defines a single repository's own configuration: the .lumiliorepo file and the catalog column that mirrors it. | [`server/internal/storage/repocfg/doc.go`](../../../server/internal/storage/repocfg/doc.go) |
 | `server/internal/storage/rootcfg` | Package rootcfg owns the portable .lumilioroot marker used to identify an authorized repository container independently from its current mount path. | [`server/internal/storage/rootcfg/doc.go`](../../../server/internal/storage/rootcfg/doc.go) |
 | `server/internal/storage/scan` | Package scan is the repository scan index (#222). | [`server/internal/storage/scan/doc.go`](../../../server/internal/storage/scan/doc.go) |
+| `server/internal/storage/storagestate` | Package storagestate is the vocabulary the catalog stores for Storage Locations and Repositories: a Repository's [RepoRole], its [RepositoryReachability] and [RepositoryActivity], and a Storage Location's [StorageLocationKind] and [StorageLocationStatus]. | [`server/internal/storage/storagestate/doc.go`](../../../server/internal/storage/storagestate/doc.go) |
 | `server/internal/storage/testfixture` | Package testfixture builds deterministic Storage Location and Repository trees for tests. | [`server/internal/storage/testfixture/doc.go`](../../../server/internal/storage/testfixture/doc.go) |
 | `server/internal/storage/trash` | Package trash moves deleted Assets' files into their repository's trash and back. | [`server/internal/storage/trash/doc.go`](../../../server/internal/storage/trash/doc.go) |
 
@@ -222,7 +223,7 @@ Uses: `catalog`
 
 The owner-scoped Music projection over audio Assets: tracks, releases, artists, field-level corrections, playlists, lyrics, and bounded playback snapshots, plus the transaction-scoped track sync the metadata commit calls.
 
-Uses: `foundation`, `catalog`
+Uses: `media`, `catalog`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -232,7 +233,7 @@ Uses: `foundation`, `catalog`
 
 Computed species predictions of an Asset, their transaction-scoped writer for the commit coordinator, and the iNaturalist reference shown beside a species.
 
-Uses: `foundation`, `catalog`
+Uses: `catalog`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
@@ -250,7 +251,7 @@ Uses: `foundation`, `catalog`
 
 ### Catalog (`catalog`)
 
-The embedded SQLite catalog and its QueueDB sibling: the single-writer runtime, named transactions, sqlc queries, the Vec1 vector index, SQLite file URIs, migrations, verified backups, and the driver conformance tests. The catalog is product truth.
+The embedded SQLite catalog and its QueueDB sibling: the single-writer runtime, named transactions, sqlc queries and their column codecs, the Vec1 vector index, SQLite file URIs, migrations, verified backups, and the driver conformance tests. The catalog is product truth.
 
 Uses: `foundation`, `media`
 
@@ -260,6 +261,7 @@ Uses: `foundation`, `media`
 | `server/internal/catalog/backup` | Package backup creates, validates, retains, and restores consistent SQLite catalog snapshots. | [`server/internal/catalog/backup/doc.go`](../../../server/internal/catalog/backup/doc.go) |
 | `server/internal/catalog/catalogtx` | Package catalogtx is the closed application transaction capability for the catalog. | [`server/internal/catalog/catalogtx/doc.go`](../../../server/internal/catalog/catalogtx/doc.go) |
 | `server/internal/catalog/conformance` | Package conformance contains the isolated SQLite compatibility proof used before the production database runtime is migrated. | [`server/internal/catalog/conformance/doc.go`](../../../server/internal/catalog/conformance/doc.go) |
+| `server/internal/catalog/dbtypes` | Package dbtypes holds the catalog's column codecs: how a Go value is stored in a SQLite column and read back. | [`server/internal/catalog/dbtypes/doc.go`](../../../server/internal/catalog/dbtypes/doc.go) |
 | `server/internal/catalog/repo` | Package repo is the sqlc-generated query layer over the catalog baseline (server/migrations/000001_storage_baseline.up.sql), plus a few hand-written helpers for query plans and model extensions. | [`server/internal/catalog/repo/doc.go`](../../../server/internal/catalog/repo/doc.go) |
 | `server/internal/catalog/sqliteuri` | Package sqliteuri builds cross-platform SQLite file URIs. | [`server/internal/catalog/sqliteuri/doc.go`](../../../server/internal/catalog/sqliteuri/doc.go) |
 | `server/internal/catalog/vec1ext` | Package vec1ext statically registers the vendored SQLite Vec1 extension. | [`server/internal/catalog/vec1ext/doc.go`](../../../server/internal/catalog/vec1ext/doc.go) |
@@ -278,12 +280,13 @@ Uses: `foundation`, `media`
 
 ### Media utilities (`media`)
 
-Stateless file and media mechanics: content hashing, EXIF extraction, libvips imaging, LibRaw decoding, perceptual hashes, and geohash. Pure functions over bytes and paths; no catalog access.
+Stateless file and media mechanics: content hashing, EXIF extraction, libvips imaging, LibRaw decoding, perceptual hashes, and geohash, plus the Asset vocabulary (type, per-type metadata, stack kind) that extraction produces and every layer above shares. Pure functions over bytes and paths; no catalog access.
 
 Uses: `foundation`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
+| `server/internal/media/assetmeta` | Package assetmeta is the vocabulary of an Asset's media: its [AssetType] (photo, video, audio) and the per-type metadata extraction produces ([PhotoSpecificMetadata], [VideoSpecificMetadata], [AudioSpecificMetadata]) plus the [CommonMetadata] that lands in indexed columns. | [`server/internal/media/assetmeta/doc.go`](../../../server/internal/media/assetmeta/doc.go) |
 | `server/internal/media/exif` | Package exif extracts photo, video, and audio metadata by streaming file bytes through an external exiftool process. | [`server/internal/media/exif/doc.go`](../../../server/internal/media/exif/doc.go) |
 | `server/internal/media/file` | Package file classifies media files: it maps filenames and MIME types to a catalog Asset type ([DetermineAssetType], [DetermineAssetTypeWithFilename]), owns the supported-extension registry ([IsSupported], [GetSupportedExtensions]), and validates uploads ([ValidateFile]). | [`server/internal/media/file/doc.go`](../../../server/internal/media/file/doc.go) |
 | `server/internal/media/geohash` | Package geohash encodes coordinates as geohash strings with [Encode]. | [`server/internal/media/geohash/doc.go`](../../../server/internal/media/geohash/doc.go) |
@@ -295,12 +298,11 @@ Uses: `foundation`
 
 ### Foundation (`foundation`)
 
-Dependency-free primitives every layer may use: the strict TOML configuration loader, runtime-mutable settings types, logging, version, catalog value types, secret sealing, memory and process helpers, and the owner-only filesystem policy. Nothing here knows about Assets, repositories, or HTTP.
+Dependency-free primitives every layer may use: the strict TOML configuration loader, runtime-mutable settings types, logging, version, secret sealing, memory and process helpers, and the owner-only filesystem policy. Nothing here knows about Assets, repositories, or HTTP.
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
 | `server/config` | Package config is the strict runtime-immutable configuration boundary. | [`server/config/doc.go`](../../../server/config/doc.go) |
-| `server/internal/catalog/dbtypes` | Package dbtypes holds the value types the catalog persists in JSON and text columns: [AssetType], per-type metadata ([PhotoSpecificMetadata], [VideoSpecificMetadata], [AudioSpecificMetadata]), ML result payloads (faces, OCR, classification), [StackKind], vectors, and nullable collection types. | [`server/internal/catalog/dbtypes/doc.go`](../../../server/internal/catalog/dbtypes/doc.go) |
 | `server/internal/foundation/fsprivacy` | Package fsprivacy applies owner-only filesystem access policies using the native mechanism of the host operating system. | [`server/internal/foundation/fsprivacy/doc.go`](../../../server/internal/foundation/fsprivacy/doc.go) |
 | `server/internal/foundation/logging` | Package logging builds the process logger. | [`server/internal/foundation/logging/doc.go`](../../../server/internal/foundation/logging/doc.go) |
 | `server/internal/foundation/memory` | Package memory adapts upload behaviour to host memory. | [`server/internal/foundation/memory/doc.go`](../../../server/internal/foundation/memory/doc.go) |

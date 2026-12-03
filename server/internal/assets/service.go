@@ -16,6 +16,7 @@ import (
 	"server/internal/catalog/repo"
 	"server/internal/event"
 	"server/internal/lumen"
+	"server/internal/media/assetmeta"
 	"server/internal/media/geohash"
 	"server/internal/music"
 	aggregatesearch "server/internal/search"
@@ -81,8 +82,8 @@ type Service interface {
 	// GetContent reads what the catalog knows of an Asset's bytes.
 	GetContent(ctx context.Context, contentID uuid.UUID) (Content, error)
 
-	UpdateAssetMetadata(ctx context.Context, id uuid.UUID, metadata dbtypes.SpecificMetadata) error
-	UpdateAssetExtractedMetadata(ctx context.Context, id uuid.UUID, metadata dbtypes.SpecificMetadata, common dbtypes.CommonMetadata, exifRaw json.RawMessage) error
+	UpdateAssetMetadata(ctx context.Context, id uuid.UUID, metadata assetmeta.SpecificMetadata) error
+	UpdateAssetExtractedMetadata(ctx context.Context, id uuid.UUID, metadata assetmeta.SpecificMetadata, common assetmeta.CommonMetadata, exifRaw json.RawMessage) error
 
 	// Rating management methods
 	UpdateAssetRating(ctx context.Context, id uuid.UUID, rating int) error
@@ -496,17 +497,17 @@ func (s *assetService) DetectDuplicates(ctx context.Context, hash string) ([]rep
 // UpdateAssetMetadata replaces type-specific metadata from the public API. The
 // decode/re-encode step is intentionally destructive: unknown and retired JSON
 // fields are discarded instead of being carried forward.
-func (s *assetService) UpdateAssetMetadata(ctx context.Context, id uuid.UUID, metadata dbtypes.SpecificMetadata) error {
+func (s *assetService) UpdateAssetMetadata(ctx context.Context, id uuid.UUID, metadata assetmeta.SpecificMetadata) error {
 	asset, err := s.readQueries.GetAssetByID(ctx, id)
 	if err != nil {
 		return fmt.Errorf("get asset for metadata update: %w", err)
 	}
 
-	typed, err := metadata.UnmarshalByType(dbtypes.AssetType(asset.Type))
+	typed, err := metadata.UnmarshalByType(assetmeta.AssetType(asset.Type))
 	if err != nil {
 		return fmt.Errorf("decode %s specific metadata: %w", asset.Type, err)
 	}
-	normalized, err := dbtypes.MarshalMeta(typed)
+	normalized, err := assetmeta.MarshalMeta(typed)
 	if err != nil {
 		return fmt.Errorf("encode %s specific metadata: %w", asset.Type, err)
 	}
@@ -517,7 +518,7 @@ func (s *assetService) UpdateAssetMetadata(ctx context.Context, id uuid.UUID, me
 	})
 }
 
-func (s *assetService) UpdateAssetExtractedMetadata(ctx context.Context, id uuid.UUID, metadata dbtypes.SpecificMetadata, common dbtypes.CommonMetadata, exifRaw json.RawMessage) error {
+func (s *assetService) UpdateAssetExtractedMetadata(ctx context.Context, id uuid.UUID, metadata assetmeta.SpecificMetadata, common assetmeta.CommonMetadata, exifRaw json.RawMessage) error {
 	tx, err := s.writer.BeginTx(ctx, catalogtx.OperationAssetMetadataPublish, nil)
 	if err != nil {
 		return fmt.Errorf("begin metadata update transaction: %w", err)
@@ -541,8 +542,8 @@ func ApplyAssetExtractedMetadataTx(
 	tx *sql.Tx,
 	queries *repo.Queries,
 	id uuid.UUID,
-	metadata dbtypes.SpecificMetadata,
-	common dbtypes.CommonMetadata,
+	metadata assetmeta.SpecificMetadata,
+	common assetmeta.CommonMetadata,
 	exifRaw json.RawMessage,
 	componentRelation string,
 ) error {
@@ -616,7 +617,7 @@ func ApplyAssetExtractedMetadataTx(
 // an empty one, across re-extraction; an extracted description follows the
 // file, so a caption rewritten by another tool shows up after an in-place
 // edit.
-func preserveSpecificMetadataDescription(existing, incoming dbtypes.SpecificMetadata) (dbtypes.SpecificMetadata, error) {
+func preserveSpecificMetadataDescription(existing, incoming assetmeta.SpecificMetadata) (assetmeta.SpecificMetadata, error) {
 	var existingObject map[string]json.RawMessage
 	if len(existing) == 0 || json.Unmarshal(existing, &existingObject) != nil {
 		return incoming, nil
@@ -639,7 +640,7 @@ func preserveSpecificMetadataDescription(existing, incoming dbtypes.SpecificMeta
 	incomingObject["description"] = description
 	incomingObject["description_edited"] = json.RawMessage("true")
 	encoded, err := json.Marshal(incomingObject)
-	return dbtypes.SpecificMetadata(encoded), err
+	return assetmeta.SpecificMetadata(encoded), err
 }
 
 func hasStoredExifRaw(raw dbtypes.JSON) bool {
@@ -647,7 +648,7 @@ func hasStoredExifRaw(raw dbtypes.JSON) bool {
 	return trimmed != "" && trimmed != "null" && trimmed != "{}"
 }
 
-func prepareImportedCommonMetadata(asset repo.Asset, common dbtypes.CommonMetadata) (dbtypes.CommonMetadata, bool) {
+func prepareImportedCommonMetadata(asset repo.Asset, common assetmeta.CommonMetadata) (assetmeta.CommonMetadata, bool) {
 	firstExtraction := !hasStoredExifRaw(asset.ExifRaw)
 	if !firstExtraction || common.Rating == nil || *common.Rating < 1 || *common.Rating > 5 || (asset.Rating != nil && *asset.Rating != 0) {
 		common.Rating = nil

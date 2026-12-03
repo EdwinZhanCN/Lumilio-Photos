@@ -12,9 +12,9 @@ import (
 
 	"server/config"
 	"server/internal/catalog"
-	"server/internal/catalog/dbtypes"
 	"server/internal/storage"
 	"server/internal/storage/access"
+	"server/internal/storage/storagestate"
 	"server/internal/storage/testfixture"
 
 	"go.uber.org/zap"
@@ -96,7 +96,7 @@ func TestSetupPrimaryReviewClassifiesEveryTargetState(t *testing.T) {
 			t.Fatal(err)
 		}
 		adopted, err := manager.GetRepository(primary.Config.ID)
-		if err != nil || adopted.Role != dbtypes.RepoRolePrimary {
+		if err != nil || adopted.Role != storagestate.RepoRolePrimary {
 			t.Fatalf("adopted primary = %+v err=%v", adopted, err)
 		}
 		original := fixtureRead(t, primary.Path, testfixture.OriginalPath)
@@ -140,7 +140,7 @@ func TestSetupPrimaryReviewClassifiesEveryTargetState(t *testing.T) {
 			t.Fatalf("adopting unmarked files = %v, want a stale-assessment refusal (no identity was reviewed)", err)
 		}
 		if _, err := manager.CreateRepository(ctx, storage.CreateRepositorySpec{
-			RequestID: "create-over-unmarked", Actor: "web:user:1", Name: "Primary", Role: dbtypes.RepoRolePrimary,
+			RequestID: "create-over-unmarked", Actor: "web:user:1", Name: "Primary", Role: storagestate.RepoRolePrimary,
 			AssessmentToken: review.Token, AcknowledgedRisks: storage.RiskCodes(review.Risks),
 		}); err == nil {
 			t.Fatal("setup created a primary over unmarked files")
@@ -208,7 +208,7 @@ func TestSetupPrimaryReviewClassifiesEveryTargetState(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if after.State != storage.SetupPrimaryRegistered || after.Adoptable() || after.Existing.RegisteredRole != dbtypes.RepoRolePrimary || after.Existing.RegisteredPath != canonicalPath(t, primary.Path) {
+		if after.State != storage.SetupPrimaryRegistered || after.Adoptable() || after.Existing.RegisteredRole != storagestate.RepoRolePrimary || after.Existing.RegisteredPath != canonicalPath(t, primary.Path) {
 			t.Fatalf("registered review = %+v existing=%+v", after.State, after.Existing)
 		}
 	})

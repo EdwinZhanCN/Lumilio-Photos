@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 )
 
 func TestStorageRuntimeStatusDegradesOnlyForMissingBootstrapAnchors(t *testing.T) {
@@ -23,7 +23,7 @@ func TestStorageRuntimeStatusDegradesOnlyForMissingBootstrapAnchors(t *testing.T
 
 	regular, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "create-ordinary", Actor: "test", Name: "Ordinary",
-		DirectoryName: "ordinary", Role: dbtypes.RepoRoleRegular,
+		DirectoryName: "ordinary", Role: storagestate.RepoRoleRegular,
 		StorageLocationID: defaultStorageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
@@ -119,14 +119,14 @@ func TestReconnectStorageLocationIsAllOrNothing(t *testing.T) {
 	externalPath = external.Path
 	first, err := createAcknowledgedForTest(t, manager, CreateRepositorySpec{
 		RequestID: "external-first", Actor: "test", Name: "First", DirectoryName: "first",
-		Role: dbtypes.RepoRoleRegular, StorageLocationID: external.StorageLocationID.String(),
+		Role: storagestate.RepoRoleRegular, StorageLocationID: external.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	second, err := createAcknowledgedForTest(t, manager, CreateRepositorySpec{
 		RequestID: "external-second", Actor: "test", Name: "Second", DirectoryName: "second",
-		Role: dbtypes.RepoRoleRegular, StorageLocationID: external.StorageLocationID.String(),
+		Role: storagestate.RepoRoleRegular, StorageLocationID: external.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)

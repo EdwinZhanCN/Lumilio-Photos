@@ -18,6 +18,7 @@ import (
 	"server/internal/duplicates"
 	"server/internal/event"
 	"server/internal/foundation/logging"
+	"server/internal/media/assetmeta"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -28,7 +29,7 @@ var ErrAssetAlreadyStacked = errors.New("media item already belongs to a stack")
 
 type StackInfo struct {
 	StackID     uuid.UUID
-	Kind        dbtypes.StackKind
+	Kind        assetmeta.StackKind
 	MemberCount int64
 	Members     []StackMemberInfo
 }
@@ -332,13 +333,13 @@ func runLivePhotoConsistencyWithQueries(ctx context.Context, tx *sql.Tx, queries
 			order = append(order, key)
 		}
 		switch row.AssetType {
-		case string(dbtypes.AssetTypePhoto):
+		case string(assetmeta.AssetTypePhoto):
 			if pair.photoID != uuid.Nil {
 				pair.ambiguous = true
 				continue
 			}
 			pair.photoID = row.AssetID
-		case string(dbtypes.AssetTypeVideo):
+		case string(assetmeta.AssetTypeVideo):
 			if pair.videoID != uuid.Nil {
 				pair.ambiguous = true
 				continue
@@ -717,7 +718,7 @@ func persistBurstClusterTx(ctx context.Context, tx *sql.Tx, qtx *repo.Queries, c
 		StackID:          stackID,
 		OwnerID:          cluster.Members[0].OwnerID,
 		RepositoryID:     cluster.Members[0].RepositoryID,
-		StackKind:        string(dbtypes.StackKindBurst),
+		StackKind:        string(assetmeta.StackKindBurst),
 		CoverMediaItemID: uuid.NullUUID{UUID: cluster.Members[0].MediaItemID, Valid: true},
 		GroupKey:         &cluster.GroupKey,
 		CreatedAt:        now,
@@ -784,7 +785,7 @@ func (s *stackService) CreateManualStack(ctx context.Context, assetIDs []uuid.UU
 		StackID:          stackID,
 		OwnerID:          items[0].OwnerID,
 		RepositoryID:     items[0].RepositoryID,
-		StackKind:        string(dbtypes.StackKindManual),
+		StackKind:        string(assetmeta.StackKindManual),
 		CoverMediaItemID: uuid.NullUUID{UUID: items[0].MediaItemID, Valid: true},
 		CreatedAt:        now,
 		UpdatedAt:        now,
@@ -924,12 +925,12 @@ func (s *stackService) MatchLivePhotoStack(ctx context.Context, assetID uuid.UUI
 	var photoID, videoID uuid.UUID
 	for _, row := range rows {
 		switch row.Type {
-		case string(dbtypes.AssetTypePhoto):
+		case string(assetmeta.AssetTypePhoto):
 			if photoID != uuid.Nil {
 				return nil
 			}
 			photoID = row.AssetID
-		case string(dbtypes.AssetTypeVideo):
+		case string(assetmeta.AssetTypeVideo):
 			if videoID != uuid.Nil {
 				return nil
 			}
@@ -1037,7 +1038,7 @@ func (s *stackService) buildStackInfo(ctx context.Context, stackID uuid.UUID, in
 	if err != nil || len(kinds) != 1 {
 		return nil, ErrStackNotFound
 	}
-	info := &StackInfo{StackID: stackID, Kind: dbtypes.StackKind(kinds[0].StackKind), Members: []StackMemberInfo{}}
+	info := &StackInfo{StackID: stackID, Kind: assetmeta.StackKind(kinds[0].StackKind), Members: []StackMemberInfo{}}
 	appendMember := func(mediaItemID uuid.UUID, assetID uuid.NullUUID, position int64) {
 		info.Members = append(info.Members, StackMemberInfo{
 			MediaItemID: mediaItemID,

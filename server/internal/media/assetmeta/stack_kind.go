@@ -1,4 +1,4 @@
-package dbtypes
+package assetmeta
 
 import "fmt"
 

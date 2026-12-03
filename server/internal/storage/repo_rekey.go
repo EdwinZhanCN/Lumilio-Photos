@@ -10,6 +10,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage/pathsemantics"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -215,10 +216,10 @@ func (rm *DefaultRepositoryManager) finishVolumeRekey(ctx context.Context, repos
 	if err != nil {
 		return err
 	}
-	if repository.Reachability == dbtypes.RepositoryReachabilityMaintenance {
+	if repository.Reachability == storagestate.RepositoryReachabilityMaintenance {
 		if _, err := rm.queries.EndRepositoryMaintenance(ctx, repo.EndRepositoryMaintenanceParams{
-			RepoID: repositoryID, Reachability: dbtypes.RepositoryReachabilityActive,
-			Activity: dbtypes.RepositoryActivityIdle, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
+			RepoID: repositoryID, Reachability: storagestate.RepositoryReachabilityActive,
+			Activity: storagestate.RepositoryActivityIdle, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 		}); err != nil {
 			return fmt.Errorf("leave rekey maintenance: %w", err)
 		}
@@ -239,7 +240,7 @@ func (rm *DefaultRepositoryManager) finishStorageLocationRekeys(ctx context.Cont
 		return fmt.Errorf("list Storage Location children for rekey: %w", err)
 	}
 	for _, repository := range repositories {
-		if repository.StorageLocationID != storageLocationID || repository.Reachability != dbtypes.RepositoryReachabilityMaintenance {
+		if repository.StorageLocationID != storageLocationID || repository.Reachability != storagestate.RepositoryReachabilityMaintenance {
 			continue
 		}
 		if err := rm.finishVolumeRekey(ctx, repository.RepoID); err != nil {

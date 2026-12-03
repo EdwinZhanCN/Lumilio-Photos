@@ -1,7 +1,7 @@
 # Server structure: capability packages and Atlas as the only architecture gate
 
 Status: active, created 2026-10-19; B1 done 2026-11-14 (#275), B2 done 2026-11-14 (#276); Phase B resumed after
-the storage plans: B3 done 2026-11-29 (#298), B4 done 2026-11-30 (#300), B5 done 2026-11-30 (#301), B6 done 2026-11-30 (#302), B7 done 2026-11-30 (#303), B8 done 2026-11-30 (#305; `internal/service` deleted); section-B8 full run done 2026-12-01 (#309, on OrbStack); B9 done 2026-12-01 (#310; schema names without package prefix, `tools/openapi`); B10 done 2026-12-03 (#312; `api/httpx`, Huma pilot of 15 operations); B11a done 2026-12-03 (#314; `api/auth`, 28 operations); B11b done 2026-12-03 (#315; `api/music`, `api/sharing`, 40 operations, `httpx.Stream`, `api/assetfiles`); B11c done 2026-12-03 (#316; `api/people`, `api/stacks`, `api/duplicates`, `api/search`, 28 operations, `api/assetquery`); B11d done 2026-12-03 (#318; `api/assets` JSON, 42 operations, `assets/albums`, `assets/stats`); B11e done 2026-12-03 (#319; `api/assetbrowse`, `api/assetmedia`, `api/uploads`, 31 operations, `ingest/upload.Service`, `httpx.RequestBody`, `httpx.EventStream`); B11f done 2026-12-03 (#320; `api/storage`, backups in `api/system`, 38 operations, `httpx.JSONStream`, `recovery.Service.Counts`); B11g done (#322; `api/cloud`, `api/events`, `api/agent`, queue in `api/system`, 50 operations, `api/dto` and `api/handler` deleted, `httpx.EventStreamOptions`); B11h done (#323; swag deleted, Huma serves `/api/openapi.json` and `/api/docs`, Atlas `transport-sql`); B12 done (#324; host filesystem facts and all storage platform code → `storage/hostfs`); next B13. Owner decisions
+the storage plans: B3 done 2026-11-29 (#298), B4 done 2026-11-30 (#300), B5 done 2026-11-30 (#301), B6 done 2026-11-30 (#302), B7 done 2026-11-30 (#303), B8 done 2026-11-30 (#305; `internal/service` deleted); section-B8 full run done 2026-12-01 (#309, on OrbStack); B9 done 2026-12-01 (#310; schema names without package prefix, `tools/openapi`); B10 done 2026-12-03 (#312; `api/httpx`, Huma pilot of 15 operations); B11a done 2026-12-03 (#314; `api/auth`, 28 operations); B11b done 2026-12-03 (#315; `api/music`, `api/sharing`, 40 operations, `httpx.Stream`, `api/assetfiles`); B11c done 2026-12-03 (#316; `api/people`, `api/stacks`, `api/duplicates`, `api/search`, 28 operations, `api/assetquery`); B11d done 2026-12-03 (#318; `api/assets` JSON, 42 operations, `assets/albums`, `assets/stats`); B11e done 2026-12-03 (#319; `api/assetbrowse`, `api/assetmedia`, `api/uploads`, 31 operations, `ingest/upload.Service`, `httpx.RequestBody`, `httpx.EventStream`); B11f done 2026-12-03 (#320; `api/storage`, backups in `api/system`, 38 operations, `httpx.JSONStream`, `recovery.Service.Counts`); B11g done (#322; `api/cloud`, `api/events`, `api/agent`, queue in `api/system`, 50 operations, `api/dto` and `api/handler` deleted, `httpx.EventStreamOptions`); B11h done (#323; swag deleted, Huma serves `/api/openapi.json` and `/api/docs`, Atlas `transport-sql`); B12 done (#324; host filesystem facts and all storage platform code → `storage/hostfs`); B13a done (#325; `dbtypes` split, Atlas rules `catalog-repo-leaves` and `capability-rows`); next B13b (`sharing`). Owner decisions
 (2026-10-19): the cleanest structure wins over a move-only refactor, so code,
 Go type names, and OpenAPI schema names may change; Atlas replaces
 `server/tools/architecturecheck`; Huma replaces swag, so the HTTP contract is
@@ -157,12 +157,14 @@ they are.
      `search/filter_sql.go`).
   5. `catalog/repo` imports only `catalog/dbtypes` and leaf packages that
      import no other `server` package; this one rule replaces the
-     per-package `exceptions` in `atlas.yaml` (B13).
+     per-package `exceptions` in `atlas.yaml` (B13). B13a made it the Atlas
+     rule `catalog-repo-leaves`, where a leaf reaches nothing beyond its own
+     group and `foundation` (see "B13 sessions").
 - **Directory is group.** From B1 on, a Server package's Atlas group is
-  derived from its path; `//atlas:group` directives are removed in A1. One
-  exception until B13: `catalog/dbtypes` stays in `foundation`, because
-  `media/exif` and `media/file` import it and `catalog/repo` imports
-  `media/file`; the B13 split ends it.
+  derived from its path; `//atlas:group` directives are removed in A1. The
+  one exception, `catalog/dbtypes` in `foundation`, ended at B13a: the
+  vocabulary `media/exif` and `media/file` needed moved to `media/assetmeta`,
+  and `catalog` matches `server/internal/catalog/**`.
 - **Docs travel with code.** A moved package keeps its `doc.go`; Atlas view
   anchors, `docs/architecture.md`, the `CLAUDE.md` repository map, and skills
   that name moved paths are updated in the same PR. Stale views are re-read
@@ -592,6 +594,100 @@ What B10 settled for every B11 session (`api/system`, `api/places`, and
 - **Atlas.** `huma-imports` and `gin-imports` confine the libraries; the
   `gin-imports` exception list only shrinks; since B11g it is the `api`
   root, `api/httpx`, and `server/app`.
+
+## B13 sessions (measured 2026-12-03, B13a)
+
+B13a split `dbtypes` and landed rules 3 and 5 as Atlas rules.
+
+- **Split.** `catalog/dbtypes` keeps the column codecs (`Timestamp`,
+  `JSON`, `UUIDs`, `Strings`, `Vector`, the `…JSONParam` encoders). The
+  vocabulary moved to its owner, keeping every Go type name, so no OpenAPI
+  schema name, JSON shape, or stored value changed:
+  `media/assetmeta` (new leaf: `AssetType`, `SpecificMetadata`, the
+  photo/video/audio metadata, `CommonMetadata`, `MarshalMeta`,
+  `StackKind`); `storage/storagestate` (new leaf: `RepoRole`,
+  `RepositoryReachability`, `RepositoryActivity`, `StorageLocationKind`,
+  `StorageLocationStatus`); the face payloads to `people`, the OCR
+  `BoundingBox` to `search/indexing`, `SpeciesPredictionMeta` to
+  `species`. A type `catalog/repo` names goes to a leaf (it cannot import a
+  capability root); a type only capabilities use goes to the owner's
+  package. The asset vocabulary sits under `media`, not `assets`, because
+  `media/exif` and `media/file` produce it and `media` is below `catalog`;
+  `StackKind` joined it because `assets` and the Agent read it and `stacks`
+  writes it, so a `stacks` package would have added two capability edges.
+  Dead code went with the split: `FaceDemographics`, `FaceClusterMeta`,
+  `SerializeJSON`, `DeserializeJSON`, `OCRTextItemMeta`, `Position`,
+  `ClassifyResultMeta`, `ClassificationMeta`, `ClassifyStats`,
+  `repo.Asset.SetPhotoMetadata`, and the storage root's `uniqueStrings`.
+  New group edges: `music → media` and `stacks → media` (both downward,
+  for `assetmeta`); `people`, `species`, `music`, and `duplicates` no
+  longer use `foundation`.
+- **Rule 5** is `catalog-repo-leaves` (`leaf_imports`): every module
+  `catalog/repo` imports must reach nothing beyond its own group and
+  `foundation`, and such an import needs no `uses` entry. "Imports no other
+  `server` package" read literally would exclude `storage/repocfg`
+  (→ `storage/marker` → `storage/layout` → `foundation/fsprivacy`),
+  `storage/pathsemantics` (→ `layout`), and `media/file` (→ `assetmeta`),
+  none of which can reach a capability; the group-local reading keeps the
+  guarantee (no capability, nothing that imports `catalog`) without moving
+  storage marker I/O. The Atlas `exceptions:` mechanism is deleted, so
+  `atlas.yaml` cannot list one again.
+- **Rule 3** is `capability-rows` (`budgets`, measure `exported-types`):
+  per package, the exported functions, methods, struct fields, interface
+  methods, variables, and type declarations whose types name a
+  `catalog/repo` type other than the query handles (`Queries`, `Querier`,
+  `DBTX`), which the `…Tx` writers take by design and rule 2 already lets
+  wiring name. Scope: every package of the capability groups (`agent`,
+  `assets`, `auth`, `duplicates`, `event`, `lifecycle`, `llm`, `lumen`,
+  `music`, `people`, `places`, `search`, `sharing`, `species`, `stacks`,
+  `storage`, `system`), not only roots: the Agent has no root package, and
+  public subpackages (`assets/stats`, `search/indexing`, `storage/scan`)
+  hand rows to other groups exactly as a root would. `storage/testfixture`
+  is excepted (it builds rows for tests); a capability's future
+  `internal/` packages get an `except` entry. `catalog`, `work`, `ingest`,
+  and the transport are not capabilities: `catalog` owns the rows, `work`
+  is catalog-owned vocabulary, `ingest` writes rows by design, and rule 2
+  covers `api/` and `server/app`.
+
+Ceilings at B13a (165 mentions): `storage` 78 (root 65, `scan` 7,
+`locations` 4, `artifact` 1, `recovery` 1), `assets` 28 (root 22, `stats`
+5, `albums` 1), `agent` 21 (`core` 17, `pins` 4), `sharing` 10, `people`
+9, `species` 6, `search` 5 (root 3, `indexing` 2), `duplicates` 4,
+`auth` 2, `stacks` 1 (`repo.StackRelation`, hand-written vocabulary in
+`catalog/repo`), `system` 1; every other capability package is at zero.
+
+Order of the remaining sessions, consumers before producers along the
+capability graph, so that when a capability's PR lands every capability
+that reads its rows already speaks its own types and only unexported
+mappers and transport code change:
+
+| Session | Capability | Mentions |
+| --- | --- | --- |
+| B13b | `sharing` | 10 |
+| B13c | `agent` | 21 |
+| B13d | `assets` | 28 |
+| B13e | `search` | 5 |
+| B13f | `people` | 9 |
+| B13g | `species` | 6 |
+| B13h | `stacks` (moves `StackRelation` and `InitialMediaRelation` out of `catalog/repo`) | 1 |
+| B13i | `duplicates` | 4 |
+| B13j | `system` | 1 |
+| B13k | `auth` | 2 |
+| B13l | `storage` (after B12) | 78 |
+| B13m | Rule 2's import clause | — |
+
+B13j and B13k are small enough to share one PR if the owner prefers. B13m
+turns "nothing under `api/` and in `server/app` imports `catalog/repo`" into
+an import rule once every ceiling is zero. Today `api/` imports `repo` in
+ten production files, all for row types the capabilities above still
+export (`repo.Asset`, `Repository`, `RepositoryScan`, `ShareLink`,
+`AgentPin`), plus `repo.CloudCredential` and `CloudImportRun` from
+`ingest/cloud`, which rule 3 does not cover, so B13m maps those too.
+`server/app` names `*repo.Queries` in wiring (the `scan.Config.Activate`
+closure, `initMLServices`) and storage rows in `app.go` and
+`repository_control.go`; B13m passes the handle without naming its type
+(a named function type in `scan`, the catalog's own accessor) and maps the
+rows once `storage` speaks its own types.
 
 ## Validation boundaries
 

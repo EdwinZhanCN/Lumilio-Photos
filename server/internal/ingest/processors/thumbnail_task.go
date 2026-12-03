@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"server/internal/catalog/dbtypes"
+	"server/internal/media/assetmeta"
 	"server/internal/media/imagesource"
 	"server/internal/media/imaging"
 )
@@ -22,7 +22,7 @@ import (
 type PreparedThumbnail struct {
 	assetID         uuid.UUID
 	sourceContentID uuid.UUID
-	assetType       dbtypes.AssetType
+	assetType       assetmeta.AssetType
 	videoInfo       *VideoInfo
 	pipelineVersion string
 	frame           []byte
@@ -30,7 +30,7 @@ type PreparedThumbnail struct {
 	outputs         map[string][]byte
 }
 
-func (work *PreparedThumbnail) MediaType() dbtypes.AssetType {
+func (work *PreparedThumbnail) MediaType() assetmeta.AssetType {
 	if work == nil {
 		return ""
 	}
@@ -50,9 +50,9 @@ func (ap *AssetProcessor) LoadThumbnailTask(ctx context.Context, args ThumbnailA
 	defer source.Close()
 	work := &PreparedThumbnail{
 		assetID: source.asset.AssetID, sourceContentID: source.asset.ContentID,
-		assetType: dbtypes.AssetType(source.asset.Type), pipelineVersion: args.PipelineVersion,
+		assetType: assetmeta.AssetType(source.asset.Type), pipelineVersion: args.PipelineVersion,
 	}
-	if work.assetType == dbtypes.AssetTypeVideo {
+	if work.assetType == assetmeta.AssetTypeVideo {
 		work.videoInfo, err = ap.getVideoInfo(source.localPath)
 		if err != nil {
 			return nil, err
@@ -76,7 +76,7 @@ func (ap *AssetProcessor) ComputeThumbnailCodec(ctx context.Context, work *Prepa
 	}
 	defer source.Close()
 	switch work.assetType {
-	case dbtypes.AssetTypePhoto:
+	case assetmeta.AssetTypePhoto:
 		reader, err := imagesource.OpenPhoto(ctx, source.localPath, source.asset.OriginalFilename)
 		if err != nil {
 			return fmt.Errorf("open photo source: %w", err)
@@ -84,7 +84,7 @@ func (ap *AssetProcessor) ComputeThumbnailCodec(ctx context.Context, work *Prepa
 		defer reader.Close()
 		work.outputs, err = thumbnailBuffers(reader)
 		return err
-	case dbtypes.AssetTypeVideo:
+	case assetmeta.AssetTypeVideo:
 		framePath, err := ap.extractVideoThumbnailFrame(ctx, source.asset, source.localPath, work.videoInfo)
 		if err != nil {
 			return err
@@ -92,7 +92,7 @@ func (ap *AssetProcessor) ComputeThumbnailCodec(ctx context.Context, work *Prepa
 		defer os.Remove(framePath)
 		work.frame, err = os.ReadFile(framePath)
 		return err
-	case dbtypes.AssetTypeAudio:
+	case assetmeta.AssetTypeAudio:
 		work.waveform, err = ap.computeWaveform(ctx, source.asset, source.localPath)
 		if err != nil {
 			return err
@@ -107,7 +107,7 @@ func (ap *AssetProcessor) ComputeThumbnailCodec(ctx context.Context, work *Prepa
 // ComputeThumbnailScale runs libvips for video frames and audio artwork under
 // its own ImageCodec reservation. Waveforms remain separate PNG artifacts.
 func (ap *AssetProcessor) ComputeThumbnailScale(_ context.Context, work *PreparedThumbnail) error {
-	if work == nil || len(work.frame) == 0 || (work.assetType != dbtypes.AssetTypeVideo && work.assetType != dbtypes.AssetTypeAudio) {
+	if work == nil || len(work.frame) == 0 || (work.assetType != assetmeta.AssetTypeVideo && work.assetType != assetmeta.AssetTypeAudio) {
 		return nil
 	}
 	outputs, err := thumbnailBuffers(bytes.NewReader(work.frame))
@@ -151,7 +151,7 @@ func (ap *AssetProcessor) PublishThumbnailTask(ctx context.Context, work *Prepar
 		return DerivativeResult{}, err
 	}
 	defer source.Close()
-	if work.assetType == dbtypes.AssetTypeAudio && len(work.waveform) > 0 {
+	if work.assetType == assetmeta.AssetTypeAudio && len(work.waveform) > 0 {
 		if work.outputs == nil {
 			work.outputs = make(map[string][]byte)
 		}

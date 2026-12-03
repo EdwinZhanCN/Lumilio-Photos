@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"server/internal/api/assetquery"
-	"server/internal/catalog/dbtypes"
+	"server/internal/media/assetmeta"
 )
 
 // TagSummaryDTO summarizes one tag's usage across the caller's accessible
@@ -90,7 +90,7 @@ type AssetMapPointListResponseDTO struct {
 
 // AssetTypesResponseDTO represents the response structure for asset types
 type AssetTypesResponseDTO struct {
-	Types []dbtypes.AssetType `json:"types" enum:"PHOTO,VIDEO,AUDIO"`
+	Types []assetmeta.AssetType `json:"types" enum:"PHOTO,VIDEO,AUDIO"`
 }
 
 // OptionsResponseDTO represents the response for filter options

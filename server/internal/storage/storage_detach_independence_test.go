@@ -11,6 +11,7 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/storage/layout"
+	"server/internal/storage/storagestate"
 )
 
 func TestRemoveOfflineRepositoryClearsCatalogWithoutDiskPrerequisite(t *testing.T) {
@@ -24,7 +25,7 @@ func TestRemoveOfflineRepositoryClearsCatalogWithoutDiskPrerequisite(t *testing.
 	}
 	created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "offline-detach-create", Actor: "test", Name: "Offline Archive",
-		DirectoryName: "offline-archive", Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		DirectoryName: "offline-archive", Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -46,7 +47,7 @@ func TestRemoveOfflineRepositoryClearsCatalogWithoutDiskPrerequisite(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	if offline.Reachability != dbtypes.RepositoryReachabilityOffline {
+	if offline.Reachability != storagestate.RepositoryReachabilityOffline {
 		t.Fatalf("reachability = %q, want offline", offline.Reachability)
 	}
 	if _, err := manager.RemoveRepository(ctx, created.Repository.RepoID.String(), LifecycleRequest{
@@ -70,7 +71,7 @@ func TestRemoveOfflineRepositoryClearsStaleActivity(t *testing.T) {
 	}
 	created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "offline-stale-activity-create", Actor: "test", Name: "Stale Activity Archive",
-		DirectoryName: "stale-activity", Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		DirectoryName: "stale-activity", Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -108,7 +109,7 @@ func TestRemoveRepositoryIgnoresParentStorageLocationFailure(t *testing.T) {
 			}
 			created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 				RequestID: "detach-parent-" + failure, Actor: "test", Name: "Detach " + failure,
-				DirectoryName: "detach-" + failure, Role: dbtypes.RepoRoleRegular,
+				DirectoryName: "detach-" + failure, Role: storagestate.RepoRoleRegular,
 				StorageLocationID: defaultStorageLocation.StorageLocationID.String(),
 			})
 			if err != nil {
@@ -152,7 +153,7 @@ func TestPreviewRepositoryRemovalSucceedsWhenRepositoryPathIsGone(t *testing.T) 
 	}
 	created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "preview-missing-path", Actor: "test", Name: "Missing Path Archive",
-		DirectoryName: "missing-path", Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		DirectoryName: "missing-path", Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -183,7 +184,7 @@ func TestBeginRepositoryWorkIgnoresParentStorageLocationMutationLease(t *testing
 	}
 	created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "begin-work-storageLocation-mutation", Actor: "test", Name: "Sibling Work",
-		DirectoryName: "sibling-work", Role: dbtypes.RepoRoleRegular, StorageLocationID: defaultStorageLocation.StorageLocationID.String(),
+		DirectoryName: "sibling-work", Role: storagestate.RepoRoleRegular, StorageLocationID: defaultStorageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -194,19 +195,19 @@ func TestBeginRepositoryWorkIgnoresParentStorageLocationMutationLease(t *testing
 	}
 	defer releaseStorageLocationMutation()
 	started, release, err := manager.BeginRepositoryWork(
-		ctx, created.Repository.RepoID.String(), dbtypes.RepositoryActivityScanning,
+		ctx, created.Repository.RepoID.String(), storagestate.RepositoryActivityScanning,
 	)
 	if err != nil {
 		t.Fatalf("BeginRepositoryWork denied by storageLocation mutation lease: %v", err)
 	}
-	if started.Activity != dbtypes.RepositoryActivityScanning {
+	if started.Activity != storagestate.RepositoryActivityScanning {
 		t.Fatalf("started work = %+v", started)
 	}
 	if err := release(); err != nil {
 		t.Fatal(err)
 	}
 	idle, err := manager.queries.GetRepository(ctx, created.Repository.RepoID)
-	if err != nil || idle.Activity != dbtypes.RepositoryActivityIdle {
+	if err != nil || idle.Activity != storagestate.RepositoryActivityIdle {
 		t.Fatalf("repository after release = %+v, err = %v", idle, err)
 	}
 }
@@ -278,7 +279,7 @@ func TestDeleteExternalStorageLocationStillBlocksRegisteredChild(t *testing.T) {
 	}
 	if _, err := createAcknowledgedForTest(t, manager, CreateRepositorySpec{
 		RequestID: "external-child", Actor: "test", Name: "Child Repo",
-		DirectoryName: "child-repo", Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		DirectoryName: "child-repo", Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	}); err != nil {
 		t.Fatal(err)
 	}

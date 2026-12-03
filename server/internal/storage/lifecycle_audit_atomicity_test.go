@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"server/internal/catalog/dbtypes"
+	"server/internal/storage/storagestate"
 )
 
 func TestRemovalMutationsRollbackWhenLifecycleAuditInsertFails(t *testing.T) {
@@ -28,7 +28,7 @@ func TestRemovalMutationsRollbackWhenLifecycleAuditInsertFails(t *testing.T) {
 				}
 				created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 					RequestID: "audit-remove-create", Actor: "test", Name: "Audit Remove", DirectoryName: "audit-remove",
-					Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+					Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 				})
 				if err != nil {
 					return "", err

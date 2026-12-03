@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"time"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage/hostfs"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -27,10 +27,10 @@ func (rm *DefaultRepositoryManager) OpenRepository(
 	ctx context.Context,
 	path string,
 	defaultOwnerID *int32,
-	role dbtypes.RepoRole,
+	role storagestate.RepoRole,
 	request LifecycleRequest,
 ) (*repo.Repository, error) {
-	if normalizeRepoRole(role) == dbtypes.RepoRolePrimary {
+	if normalizeRepoRole(role) == storagestate.RepoRolePrimary {
 		return nil, fmt.Errorf("%w: an existing repository cannot become the primary repository", ErrPathNotAllowed)
 	}
 	cleanPath, err := CanonicalizeRepositoryPath(path)
@@ -67,7 +67,7 @@ func (rm *DefaultRepositoryManager) OpenRepository(
 		RequestID: request.RequestID,
 		Kind:      lifecycleKindOpenRepository,
 		Payload: openRepositoryOperationPayload{
-			Path: cleanPath, StorageLocationID: storageLocationID.String(), OwnerID: defaultOwnerID, Role: dbtypes.RepoRoleRegular, RiskConfirmation: request.RiskConfirmation,
+			Path: cleanPath, StorageLocationID: storageLocationID.String(), OwnerID: defaultOwnerID, Role: storagestate.RepoRoleRegular, RiskConfirmation: request.RiskConfirmation,
 		},
 		Actor:          request.Actor,
 		ActorUserID:    request.ActorUserID,
@@ -146,7 +146,7 @@ func (rm *DefaultRepositoryManager) OpenRepository(
 		return nil, rollback(fmt.Errorf("persist open-repository filesystem phase: %w", err))
 	}
 
-	databaseRepository, err := rm.addRepository(ctx, cleanPath, defaultOwnerID, dbtypes.RepoRoleRegular, storageLocationID)
+	databaseRepository, err := rm.addRepository(ctx, cleanPath, defaultOwnerID, storagestate.RepoRoleRegular, storageLocationID)
 	if err != nil {
 		return nil, rollback(err)
 	}

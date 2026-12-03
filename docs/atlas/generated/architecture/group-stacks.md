@@ -21,6 +21,7 @@ flowchart LR
         n_out_domain[/"Domain semantics"/]
         n_out_duplicates[/"Duplicates"/]
         n_out_foundation[/"Foundation"/]
+        n_out_media[/"Media utilities"/]
     end
     n_in_http -.-> n_g_Stacks
     n_in_ingest -.-> n_g_Stacks
@@ -29,8 +30,9 @@ flowchart LR
     n_g_Stacks -.-> n_out_domain
     n_g_Stacks -.-> n_out_duplicates
     n_g_Stacks -.-> n_out_foundation
+    n_g_Stacks -.-> n_out_media
     classDef external stroke-dasharray:4 3
-    class n_in_http,n_in_ingest,n_in_runtime,n_out_catalog,n_out_domain,n_out_duplicates,n_out_foundation external
+    class n_in_http,n_in_ingest,n_in_runtime,n_out_catalog,n_out_domain,n_out_duplicates,n_out_foundation,n_out_media external
 ```
 
 ## Elements
@@ -45,3 +47,4 @@ flowchart LR
 | Domain semantics |  | `group:domain` |
 | Duplicates |  | `group:duplicates` |
 | Foundation |  | `group:foundation` |
+| Media utilities |  | `group:media` |

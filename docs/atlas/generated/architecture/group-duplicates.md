@@ -18,7 +18,6 @@ flowchart LR
     end
     subgraph n_g_Depends_on["Depends on"]
         n_out_catalog[/"Catalog"/]
-        n_out_foundation[/"Foundation"/]
         n_out_media[/"Media utilities"/]
         n_out_storage[/"Storage"/]
     end
@@ -26,11 +25,10 @@ flowchart LR
     n_in_runtime -.-> n_g_Duplicates
     n_in_stacks -.-> n_g_Duplicates
     n_g_Duplicates -.-> n_out_catalog
-    n_g_Duplicates -.-> n_out_foundation
     n_g_Duplicates -.-> n_out_media
     n_g_Duplicates -.-> n_out_storage
     classDef external stroke-dasharray:4 3
-    class n_in_http,n_in_runtime,n_in_stacks,n_out_catalog,n_out_foundation,n_out_media,n_out_storage external
+    class n_in_http,n_in_runtime,n_in_stacks,n_out_catalog,n_out_media,n_out_storage external
 ```
 
 ## Elements
@@ -42,6 +40,5 @@ flowchart LR
 | Stacks |  | `group:stacks` |
 | duplicates | Package duplicates finds and resolves duplicate Assets within a repository. | `mod:server/internal/duplicates` [`server/internal/duplicates/doc.go`](../../../../server/internal/duplicates/doc.go) |
 | Catalog |  | `group:catalog` |
-| Foundation |  | `group:foundation` |
 | Media utilities |  | `group:media` |
 | Storage |  | `group:storage` |

@@ -15,6 +15,7 @@ import (
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/media/assetmeta"
 )
 
 const (
@@ -572,8 +573,8 @@ func hasOverride(overrides []repo.MusicTrackOverride, field string) bool {
 	return false
 }
 
-func effectiveAudioMetadata(metadata dbtypes.SpecificMetadata, filename string) (musicTrackValues, []string, []string, []string, []string, string, error) {
-	parsed := dbtypes.AudioSpecificMetadata{}
+func effectiveAudioMetadata(metadata assetmeta.SpecificMetadata, filename string) (musicTrackValues, []string, []string, []string, []string, string, error) {
+	parsed := assetmeta.AudioSpecificMetadata{}
 	if len(metadata) > 0 {
 		var err error
 		parsed, err = metadata.UnmarshalAudio()
@@ -746,7 +747,7 @@ func replaceAlbumArtistsTx(ctx context.Context, q *repo.Queries, ownerID int32, 
 // SyncTrackFromAssetTx is called by the metadata commit coordinator. It
 // is intentionally transaction-scoped so extracted facts, effective values,
 // and searchable credits become visible together.
-func SyncTrackFromAssetTx(ctx context.Context, tx *sql.Tx, q *repo.Queries, trackID uuid.UUID, metadata dbtypes.SpecificMetadata) error {
+func SyncTrackFromAssetTx(ctx context.Context, tx *sql.Tx, q *repo.Queries, trackID uuid.UUID, metadata assetmeta.SpecificMetadata) error {
 	if tx == nil || q == nil || trackID == uuid.Nil {
 		return errors.New("music metadata sync requires transaction, queries, and asset")
 	}
@@ -762,7 +763,7 @@ func SyncTrackFromAssetTx(ctx context.Context, tx *sql.Tx, q *repo.Queries, trac
 	if err != nil {
 		return err
 	}
-	if asset.Type != string(dbtypes.AssetTypeAudio) || asset.OwnerID == nil {
+	if asset.Type != string(assetmeta.AssetTypeAudio) || asset.OwnerID == nil {
 		return nil
 	}
 	ownerID := *asset.OwnerID

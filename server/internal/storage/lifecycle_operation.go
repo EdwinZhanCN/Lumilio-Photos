@@ -18,6 +18,7 @@ import (
 	"server/internal/catalog/repo"
 	"server/internal/storage/repocfg"
 	"server/internal/storage/rootcfg"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 )
@@ -86,13 +87,13 @@ type lifecycleBeginInput struct {
 }
 
 type createRepositoryOperationPayload struct {
-	Name              string           `json:"name"`
-	Path              string           `json:"path"`
-	StorageLocationID string           `json:"storage_location_id"`
-	Role              dbtypes.RepoRole `json:"role"`
-	OwnerID           *int32           `json:"owner_id,omitempty"`
-	StorageStrategy   string           `json:"storage_strategy"`
-	DuplicateHandling string           `json:"duplicate_handling"`
+	Name              string                `json:"name"`
+	Path              string                `json:"path"`
+	StorageLocationID string                `json:"storage_location_id"`
+	Role              storagestate.RepoRole `json:"role"`
+	OwnerID           *int32                `json:"owner_id,omitempty"`
+	StorageStrategy   string                `json:"storage_strategy"`
+	DuplicateHandling string                `json:"duplicate_handling"`
 	// AcknowledgedRisks are the risk codes the actor acknowledged against
 	// the assessment token; they are part of payload equality.
 	AcknowledgedRisks []string `json:"acknowledged_risks,omitempty"`
@@ -108,9 +109,9 @@ type createRepositoryOperationResult struct {
 }
 
 type createStorageLocationOperationPayload struct {
-	Path string                      `json:"path"`
-	Name string                      `json:"name"`
-	Kind dbtypes.StorageLocationKind `json:"kind"`
+	Path string                           `json:"path"`
+	Name string                           `json:"name"`
+	Kind storagestate.StorageLocationKind `json:"kind"`
 }
 
 type createStorageLocationRollbackData struct {
@@ -123,11 +124,11 @@ type createStorageLocationOperationResult struct {
 }
 
 type registerRepositoryCopyOperationPayload struct {
-	Path              string           `json:"path"`
-	StorageLocationID string           `json:"storage_location_id"`
-	OwnerID           *int32           `json:"owner_id,omitempty"`
-	Role              dbtypes.RepoRole `json:"role"`
-	RiskConfirmation  bool             `json:"risk_confirmation"`
+	Path              string                `json:"path"`
+	StorageLocationID string                `json:"storage_location_id"`
+	OwnerID           *int32                `json:"owner_id,omitempty"`
+	Role              storagestate.RepoRole `json:"role"`
+	RiskConfirmation  bool                  `json:"risk_confirmation"`
 }
 
 // registerRepositoryCopyRollbackData is the journaled rollback plan of an
@@ -145,11 +146,11 @@ type registerRepositoryCopyOperationResult struct {
 }
 
 type openRepositoryOperationPayload struct {
-	Path              string           `json:"path"`
-	StorageLocationID string           `json:"storage_location_id"`
-	OwnerID           *int32           `json:"owner_id,omitempty"`
-	Role              dbtypes.RepoRole `json:"role"`
-	RiskConfirmation  bool             `json:"risk_confirmation"`
+	Path              string                `json:"path"`
+	StorageLocationID string                `json:"storage_location_id"`
+	OwnerID           *int32                `json:"owner_id,omitempty"`
+	Role              storagestate.RepoRole `json:"role"`
+	RiskConfirmation  bool                  `json:"risk_confirmation"`
 }
 
 type openRepositoryOperationResult struct {
@@ -765,12 +766,12 @@ func (rm *DefaultRepositoryManager) recoverReconnectRepositoryOperation(ctx cont
 // barrier died with the process; the row is returned to active and idle,
 // and startup reconciliation then records the reachability it finds on disk.
 func (rm *DefaultRepositoryManager) releaseOrphanedRepositoryMaintenance(ctx context.Context, current repo.Repository) error {
-	if current.Reachability != dbtypes.RepositoryReachabilityMaintenance {
+	if current.Reachability != storagestate.RepositoryReachabilityMaintenance {
 		return nil
 	}
 	if _, err := rm.queries.EndRepositoryMaintenance(ctx, repo.EndRepositoryMaintenanceParams{
-		RepoID: current.RepoID, Reachability: dbtypes.RepositoryReachabilityActive,
-		Activity: dbtypes.RepositoryActivityIdle, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
+		RepoID: current.RepoID, Reachability: storagestate.RepositoryReachabilityActive,
+		Activity: storagestate.RepositoryActivityIdle, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 	}); err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return fmt.Errorf("release interrupted repository maintenance: %w", err)
 	}
@@ -845,9 +846,9 @@ func (rm *DefaultRepositoryManager) recoverSwitchDefaultStorageOperation(ctx con
 		// A process crash may have persisted the maintenance barrier before the
 		// atomic path transaction. Release that orphaned barrier under the
 		// lifecycle journal, then replay the fully validating relocation.
-		if storageLocation.Status == dbtypes.StorageLocationStatusMaintenance {
+		if storageLocation.Status == storagestate.StorageLocationStatusMaintenance {
 			_, _ = rm.queries.UpdateStorageLocationFromDisk(ctx, repo.UpdateStorageLocationFromDiskParams{
-				StorageLocationID: storageLocationID, Name: storageLocation.Name, Status: dbtypes.StorageLocationStatusActive,
+				StorageLocationID: storageLocationID, Name: storageLocation.Name, Status: storagestate.StorageLocationStatusActive,
 				UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 			})
 			repositories, listErr := rm.queries.ListRepositories(ctx)
@@ -855,10 +856,10 @@ func (rm *DefaultRepositoryManager) recoverSwitchDefaultStorageOperation(ctx con
 				return listErr
 			}
 			for _, repository := range repositories {
-				if repository.StorageLocationID == storageLocationID && repository.Reachability == dbtypes.RepositoryReachabilityMaintenance {
+				if repository.StorageLocationID == storageLocationID && repository.Reachability == storagestate.RepositoryReachabilityMaintenance {
 					_, _ = rm.queries.EndRepositoryMaintenance(ctx, repo.EndRepositoryMaintenanceParams{
-						RepoID: repository.RepoID, Reachability: dbtypes.RepositoryReachabilityActive,
-						Activity: dbtypes.RepositoryActivityIdle, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
+						RepoID: repository.RepoID, Reachability: storagestate.RepositoryReachabilityActive,
+						Activity: storagestate.RepositoryActivityIdle, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 					})
 				}
 			}

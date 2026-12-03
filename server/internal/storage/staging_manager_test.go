@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage/access"
 	"server/internal/storage/layout"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 )
@@ -30,7 +30,7 @@ func newStagingTestRepository(t *testing.T, strategy, duplicateMode string) (*De
 	if err := config.SaveConfigToFile(root); err != nil {
 		t.Fatal(err)
 	}
-	repository := repo.Repository{RepoID: id, Path: root, Name: "Test", Reachability: dbtypes.RepositoryReachabilityActive}
+	repository := repo.Repository{RepoID: id, Path: root, Name: "Test", Reachability: storagestate.RepositoryReachabilityActive}
 	return NewStagingManager(NewRepositoryFSFactory(nil, nil)), repository
 }
 

@@ -17,6 +17,7 @@ import (
 	"server/internal/storage"
 	"server/internal/storage/repocfg"
 	"server/internal/storage/scan"
+	"server/internal/storage/storagestate"
 )
 
 type memorySourceReader struct {
@@ -145,7 +146,7 @@ func newMaterializerFixture(t *testing.T, strategy string, filename string, payl
 		RepoID:       repoID,
 		Name:         "Test",
 		Path:         root,
-		Reachability: dbtypes.RepositoryReachabilityActive,
+		Reachability: storagestate.RepositoryReachabilityActive,
 	}
 	files := storage.NewRepositoryFSFactory(nil, nil)
 	stagingManager := storage.NewStagingManager(files)

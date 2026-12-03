@@ -12,6 +12,7 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/storagestate"
 )
 
 // barrierTestRepository creates a regular Repository in the Default Storage
@@ -26,7 +27,7 @@ func barrierTestRepository(t *testing.T, manager *DefaultRepositoryManager, dire
 	}
 	created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "barrier-" + directory, Actor: "test", Name: directory, DirectoryName: directory,
-		Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -40,7 +41,7 @@ func waitForCatalogMaintenance(t *testing.T, manager *DefaultRepositoryManager, 
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
 		row, err := manager.queries.GetRepository(context.Background(), id)
-		if err == nil && row.Reachability == dbtypes.RepositoryReachabilityMaintenance {
+		if err == nil && row.Reachability == storagestate.RepositoryReachabilityMaintenance {
 			return
 		}
 		time.Sleep(2 * time.Millisecond)
@@ -119,7 +120,7 @@ func TestRemoveRepositoryIsBusyAtItsDrainDeadlineAndHandsTheBarrierBack(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
-	if row.Reachability != dbtypes.RepositoryReachabilityActive || row.Activity != dbtypes.RepositoryActivityIdle {
+	if row.Reachability != storagestate.RepositoryReachabilityActive || row.Activity != storagestate.RepositoryActivityIdle {
 		t.Fatalf("row after a busy removal = %s/%s, want active/idle", row.Reachability, row.Activity)
 	}
 	operation, err := manager.queries.GetLifecycleOperationByRequestID(context.Background(), "busy-remove")
@@ -182,7 +183,7 @@ func TestReconnectRepositoryDrainsOpenHandlesBeforeItMovesTheRow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if row.Path != newPath || row.Reachability != dbtypes.RepositoryReachabilityActive {
+	if row.Path != newPath || row.Reachability != storagestate.RepositoryReachabilityActive {
 		t.Fatalf("row after reconnect = %s %s, want %s active", row.Path, row.Reachability, newPath)
 	}
 }
@@ -253,7 +254,7 @@ func TestRecoveryReleasesTheMaintenanceOfAnInterruptedRemoval(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if row.Reachability == dbtypes.RepositoryReachabilityMaintenance {
+	if row.Reachability == storagestate.RepositoryReachabilityMaintenance {
 		t.Fatalf("recovery left the interrupted removal's maintenance on the row: %s/%s", row.Reachability, row.Activity)
 	}
 	opened, err := manager.files.OpenContext(ctx, row)
@@ -282,7 +283,7 @@ func TestRecoveryReleasesMaintenanceNoJournalOwns(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if row.Reachability == dbtypes.RepositoryReachabilityMaintenance {
+	if row.Reachability == storagestate.RepositoryReachabilityMaintenance {
 		t.Fatal("recovery left a maintenance row no journal owns")
 	}
 }

@@ -10,10 +10,10 @@ import (
 	"sort"
 	"strings"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage/hostfs"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 )
 
 const (
@@ -130,7 +130,7 @@ func (rm *DefaultRepositoryManager) OpenDefaultRepositoryCandidate(
 	if err != nil {
 		return nil, fmt.Errorf("load default Storage Location: %w", err)
 	}
-	path, err := resolveRepositoryCreatePath(storageLocation.Path, directoryName, dbtypes.RepoRoleRegular)
+	path, err := resolveRepositoryCreatePath(storageLocation.Path, directoryName, storagestate.RepoRoleRegular)
 	if err != nil {
 		return nil, err
 	}
@@ -138,7 +138,7 @@ func (rm *DefaultRepositoryManager) OpenDefaultRepositoryCandidate(
 	if err != nil {
 		return nil, err
 	}
-	return rm.OpenRepository(ctx, path, defaultOwnerID, dbtypes.RepoRoleRegular, request)
+	return rm.OpenRepository(ctx, path, defaultOwnerID, storagestate.RepoRoleRegular, request)
 }
 
 // admitCandidateTarget is the candidate journeys' consent gate: the same
@@ -175,7 +175,7 @@ func (rm *DefaultRepositoryManager) ResolveDefaultRepositoryCandidate(
 	if err != nil {
 		return nil, fmt.Errorf("load default Storage Location: %w", err)
 	}
-	path, err := resolveRepositoryCreatePath(storageLocation.Path, directoryName, dbtypes.RepoRoleRegular)
+	path, err := resolveRepositoryCreatePath(storageLocation.Path, directoryName, storagestate.RepoRoleRegular)
 	if err != nil {
 		return nil, err
 	}
@@ -204,7 +204,7 @@ func (rm *DefaultRepositoryManager) ResolveDefaultRepositoryCandidate(
 		}
 		return updated, nil
 	case "add_separate":
-		return rm.RegisterRepositoryCopy(ctx, path, defaultOwnerID, dbtypes.RepoRoleRegular, request)
+		return rm.RegisterRepositoryCopy(ctx, path, defaultOwnerID, storagestate.RepoRoleRegular, request)
 	default:
 		return nil, fmt.Errorf("unsupported repository candidate resolution %q", resolution)
 	}

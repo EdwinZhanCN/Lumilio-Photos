@@ -14,6 +14,7 @@ import (
 	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/access"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -44,13 +45,13 @@ func TestStartRepositoryImportRejectsOfflineDestination(t *testing.T) {
 	}
 	created, err := manager.CreateRepository(ctx, storage.CreateRepositorySpec{
 		RequestID: "cloud-admission-create", Actor: "test", Name: "Cloud target",
-		DirectoryName: "cloud-target", Role: dbtypes.RepoRolePrimary, StorageLocationID: root.StorageLocationID.String(),
+		DirectoryName: "cloud-target", Role: storagestate.RepoRolePrimary, StorageLocationID: root.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := catalog.Queries.UpdateRepositoryReachability(ctx, repo.UpdateRepositoryReachabilityParams{
-		RepoID: created.Repository.RepoID, Reachability: dbtypes.RepositoryReachabilityOffline,
+		RepoID: created.Repository.RepoID, Reachability: storagestate.RepositoryReachabilityOffline,
 		UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 	}); err != nil {
 		t.Fatal(err)

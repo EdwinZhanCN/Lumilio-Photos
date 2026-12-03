@@ -13,6 +13,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage/pathsemantics"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 )
@@ -150,7 +151,7 @@ func TestReconnectRefusesADestinationThatCannotTellIndexedNamesApart(t *testing.
 		t.Fatalf("collision names destination %s", collision.Destination)
 	}
 	row, err := manager.GetRepository(repository.RepoID.String())
-	if err != nil || row.Path != repository.Path || row.Reachability != dbtypes.RepositoryReachabilityActive || !RepositoryVolumeRule(*row).Equal(RepositoryVolumeRule(repository)) {
+	if err != nil || row.Path != repository.Path || row.Reachability != storagestate.RepositoryReachabilityActive || !RepositoryVolumeRule(*row).Equal(RepositoryVolumeRule(repository)) {
 		t.Fatalf("refused reconnect changed the row: %#v err=%v", row, err)
 	}
 	after := listEntries(t, manager, repository.RepoID)
@@ -211,7 +212,7 @@ func TestReconnectRekeysTheIndexForTheDestinationVolume(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if reconnected.Path != newPath || reconnected.Reachability != dbtypes.RepositoryReachabilityActive || reconnected.Activity != dbtypes.RepositoryActivityIdle || !RepositoryVolumeRule(*reconnected).Equal(insensitiveNFC) {
+	if reconnected.Path != newPath || reconnected.Reachability != storagestate.RepositoryReachabilityActive || reconnected.Activity != storagestate.RepositoryActivityIdle || !RepositoryVolumeRule(*reconnected).Equal(insensitiveNFC) {
 		t.Fatalf("reconnected row = %#v", reconnected)
 	}
 	operation, err := manager.queries.GetLifecycleOperationByRequestID(ctx, request.RequestID)
@@ -299,7 +300,7 @@ func TestInterruptedRekeyIsFinishedByRecovery(t *testing.T) {
 	}
 	if _, err := manager.queries.UpdateRepositoryPathSemantics(ctx, repo.UpdateRepositoryPathSemanticsParams{
 		RepoID: repository.RepoID, Path: newPath, StorageLocationID: exfat.StorageLocationID,
-		Reachability: dbtypes.RepositoryReachabilityMaintenance,
+		Reachability: storagestate.RepositoryReachabilityMaintenance,
 		PathCase:     insensitiveNFC.Case, PathNormalization: insensitiveNFC.Normalization, UpdatedAt: now,
 	}); err != nil {
 		t.Fatal(err)
@@ -316,7 +317,7 @@ func TestInterruptedRekeyIsFinishedByRecovery(t *testing.T) {
 
 	// Until recovery runs, the repository is in maintenance: no scan, upload,
 	// or Trash command can key against a half-rebuilt index.
-	if row, err := manager.GetRepository(repository.RepoID.String()); err != nil || row.Reachability != dbtypes.RepositoryReachabilityMaintenance {
+	if row, err := manager.GetRepository(repository.RepoID.String()); err != nil || row.Reachability != storagestate.RepositoryReachabilityMaintenance {
 		t.Fatalf("interrupted rekey left reachability %s err=%v", row.Reachability, err)
 	}
 	if err := manager.RecoverLifecycleOperations(ctx); err != nil {
@@ -327,7 +328,7 @@ func TestInterruptedRekeyIsFinishedByRecovery(t *testing.T) {
 		t.Fatalf("interrupted rekey after recovery = %#v err=%v", settled, err)
 	}
 	row, err := manager.GetRepository(repository.RepoID.String())
-	if err != nil || row.Reachability != dbtypes.RepositoryReachabilityActive || row.Activity != dbtypes.RepositoryActivityIdle || row.Path != newPath {
+	if err != nil || row.Reachability != storagestate.RepositoryReachabilityActive || row.Activity != storagestate.RepositoryActivityIdle || row.Path != newPath {
 		t.Fatalf("recovered row = %#v err=%v", row, err)
 	}
 	for relative, original := range before {
@@ -376,7 +377,7 @@ func TestReconnectRefusesAnUnqualifiedDestination(t *testing.T) {
 	if err := os.MkdirAll(stranger, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := manager.OpenRepository(ctx, stranger, nil, dbtypes.RepoRoleRegular, LifecycleRequest{RequestID: "open-mixed", Actor: "web:user:1"}); err == nil {
+	if _, err := manager.OpenRepository(ctx, stranger, nil, storagestate.RepoRoleRegular, LifecycleRequest{RequestID: "open-mixed", Actor: "web:user:1"}); err == nil {
 		t.Fatal("an unmarked tree on an unqualified volume was opened")
 	}
 }
@@ -409,11 +410,11 @@ func TestStorageLocationReconnectRekeysEveryChildOnTheNewVolume(t *testing.T) {
 	}
 	for _, repository := range []repo.Repository{alpha, beta} {
 		row, err := manager.GetRepository(repository.RepoID.String())
-		if err != nil || row.Path != repository.Path || row.Reachability != dbtypes.RepositoryReachabilityActive {
+		if err != nil || row.Path != repository.Path || row.Reachability != storagestate.RepositoryReachabilityActive {
 			t.Fatalf("refused Location reconnect changed %s: %#v err=%v", repository.Name, row, err)
 		}
 	}
-	if location, err := manager.queries.GetStorageLocation(ctx, disk.StorageLocationID); err != nil || location.Path != disk.Path || location.Status != dbtypes.StorageLocationStatusActive {
+	if location, err := manager.queries.GetStorageLocation(ctx, disk.StorageLocationID); err != nil || location.Path != disk.Path || location.Status != storagestate.StorageLocationStatusActive {
 		t.Fatalf("refused Location reconnect changed the Location: %#v err=%v", location, err)
 	}
 	if entries := listEntries(t, manager, beta.RepoID); entries["Pics/same.jpg"].PathKey != betaBefore["Pics/same.jpg"].PathKey {
@@ -426,7 +427,7 @@ func TestStorageLocationReconnectRekeysEveryChildOnTheNewVolume(t *testing.T) {
 		t.Fatal(err)
 	}
 	reconnected, err := manager.ReconnectStorageLocation(ctx, disk.StorageLocationID.String(), movedPath, LifecycleRequest{RequestID: "location-rekey", Actor: "web:user:1"})
-	if err != nil || reconnected.Path != canonicalMoved || reconnected.Status != dbtypes.StorageLocationStatusActive {
+	if err != nil || reconnected.Path != canonicalMoved || reconnected.Status != storagestate.StorageLocationStatusActive {
 		t.Fatalf("Location reconnect = %#v err=%v", reconnected, err)
 	}
 	for _, item := range []struct {
@@ -434,7 +435,7 @@ func TestStorageLocationReconnectRekeysEveryChildOnTheNewVolume(t *testing.T) {
 		before     map[string]repo.RepositoryEntry
 	}{{alpha, alphaBefore}, {beta, betaBefore}} {
 		row, err := manager.GetRepository(item.repository.RepoID.String())
-		if err != nil || row.Reachability != dbtypes.RepositoryReachabilityActive || !RepositoryVolumeRule(*row).Equal(insensitiveNFC) ||
+		if err != nil || row.Reachability != storagestate.RepositoryReachabilityActive || !RepositoryVolumeRule(*row).Equal(insensitiveNFC) ||
 			row.Path != filepath.Join(canonicalMoved, filepath.Base(item.repository.Path)) {
 			t.Fatalf("%s after Location rekey = %#v err=%v", item.repository.Name, row, err)
 		}

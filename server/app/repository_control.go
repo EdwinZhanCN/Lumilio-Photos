@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/hostfs"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 )
@@ -158,7 +158,7 @@ func (c *repositoryControl) AttachRepository(ctx context.Context, path string) (
 	if err != nil {
 		return RepositoryInfo{}, err
 	}
-	repository, err := c.manager.OpenRepository(ctx, path, ownerID, dbtypes.RepoRoleRegular,
+	repository, err := c.manager.OpenRepository(ctx, path, ownerID, storagestate.RepoRoleRegular,
 		desktopLifecycleRequest("", "native_directory_selection", false))
 	if err != nil {
 		var conflict *storage.RepositoryConflictError
@@ -192,7 +192,7 @@ func (c *repositoryControl) ResolveRepositoryConflict(ctx context.Context, actio
 			if len(requestIDs) > 0 {
 				requestID = requestIDs[0]
 			}
-			repository, err = c.manager.RegisterRepositoryCopy(ctx, path, ownerID, dbtypes.RepoRoleRegular,
+			repository, err = c.manager.RegisterRepositoryCopy(ctx, path, ownerID, storagestate.RepoRoleRegular,
 				desktopLifecycleRequest(requestID, "independent_identity", true))
 		}
 	default:

@@ -3,9 +3,9 @@
 // carries identity and version; [LocalSettings] holds the per-repository
 // behaviour (storage strategy, filename preservation, duplicate handling).
 //
-// The catalog stores it as a typed column; that sqlc mapping is the reviewed
-// exception that lets the catalog import a storage type. Shared marker
-// primitives remain within the Storage group.
+// The catalog stores it as a typed column, so this package is a leaf: it
+// reaches only the storage marker primitives and foundation, which the Atlas
+// rule catalog-repo-leaves checks for the sqlc package that imports it.
 //
 // [ReadMarker] distinguishes absent, denied, unknown, corrupt and unsupported
 // markers from compatible format 1.0. It validates complete portable identity

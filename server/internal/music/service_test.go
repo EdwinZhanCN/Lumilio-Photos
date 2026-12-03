@@ -3,14 +3,14 @@ package music
 import (
 	"testing"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/media/assetmeta"
 
 	"github.com/stretchr/testify/require"
 )
 
 func TestEffectiveAudioMetadataKeepsOrderedCreditsAndUsesFilenameFallback(t *testing.T) {
-	metadata := dbtypes.SpecificMetadata(`{
+	metadata := assetmeta.SpecificMetadata(`{
 		"artists":["A & B","Guest"],
 		"album_artists":["Release Artist"],
 		"artist_ids":["artist-a","artist-guest"],

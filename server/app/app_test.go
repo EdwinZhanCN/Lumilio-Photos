@@ -11,9 +11,9 @@ import (
 
 	"server/config"
 	"server/internal/catalog"
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 )
@@ -44,8 +44,8 @@ func (fake fakeDefaultStorageRuntimeManager) ListStorageLocations(context.Contex
 
 func TestDefaultStorageRecoveryKeepsRuntimeStartableInDegradedMode(t *testing.T) {
 	registered := repo.StorageLocation{
-		StorageLocationID: uuid.New(), Kind: dbtypes.StorageLocationKindDefault,
-		Status: dbtypes.StorageLocationStatusOffline, Path: "/missing/default",
+		StorageLocationID: uuid.New(), Kind: storagestate.StorageLocationKindDefault,
+		Status: storagestate.StorageLocationStatusOffline, Path: "/missing/default",
 	}
 	startup, err := ensureDefaultStorageForRuntime(context.Background(), fakeDefaultStorageRuntimeManager{
 		ensureErr:        storage.ErrStorageLocationOffline,
@@ -101,8 +101,8 @@ func TestDefaultStorageRecoveryCanonicalizesOfflinePathAliases(t *testing.T) {
 		t.Skipf("filesystem does not permit symlink fixture: %v", err)
 	}
 	registered := repo.StorageLocation{
-		StorageLocationID: uuid.New(), Kind: dbtypes.StorageLocationKindDefault,
-		Status: dbtypes.StorageLocationStatusOffline, Path: filepath.Join(realParent, "offline-default"),
+		StorageLocationID: uuid.New(), Kind: storagestate.StorageLocationKindDefault,
+		Status: storagestate.StorageLocationStatusOffline, Path: filepath.Join(realParent, "offline-default"),
 	}
 	startup, err := ensureDefaultStorageForRuntime(context.Background(), fakeDefaultStorageRuntimeManager{
 		ensureErr:        storage.ErrStorageLocationOffline,

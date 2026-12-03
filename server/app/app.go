@@ -41,7 +41,6 @@ import (
 	"server/internal/catalog"
 	dbbackup "server/internal/catalog/backup"
 	"server/internal/catalog/catalogtx"
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/duplicates"
 	"server/internal/event"
@@ -72,6 +71,7 @@ import (
 	"server/internal/storage/locations"
 	"server/internal/storage/recovery"
 	"server/internal/storage/scan"
+	"server/internal/storage/storagestate"
 	"server/internal/storage/trash"
 	"server/internal/system"
 	"server/internal/work/execution"
@@ -1125,7 +1125,7 @@ func ensureDefaultStorageForRuntime(ctx context.Context, manager defaultStorageR
 		return defaultStorageStartup{}, fmt.Errorf("verify degraded default Storage Location: %w", listErr)
 	}
 	for i := range storageLocations {
-		if storageLocations[i].Kind != dbtypes.StorageLocationKindDefault {
+		if storageLocations[i].Kind != storagestate.StorageLocationKindDefault {
 			continue
 		}
 		// A registered default failing at its unchanged configured path is a

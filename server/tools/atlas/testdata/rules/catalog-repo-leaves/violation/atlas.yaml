@@ -1,0 +1,14 @@
+# fx/catalog/repo imports a leaf of its own group, leaves of a higher group
+# (one through another leaf and the base group), and fx/owner/rich, which
+# reaches another group and so is not a leaf.
+goModules:
+  - { dir: fx, path: fx, side: server }
+groups:
+  - { id: base, title: Base, side: server, summary: Dependency-free primitives., match: ['fx/base/**'] }
+  - { id: catalog, title: Catalog, side: server, summary: The query layer., match: ['fx/catalog/**'], uses: [base] }
+  - { id: owner, title: Owner, side: server, summary: A capability and its vocabulary., match: ['fx/owner/**'], uses: [base, catalog, other] }
+  - { id: other, title: Other, side: server, summary: Another capability., match: ['fx/other/**'] }
+rules:
+  - id: catalog-repo-leaves
+    why: the query layer depends on no capability
+    leaf_imports: { from: [fx/catalog/repo], base: [base] }

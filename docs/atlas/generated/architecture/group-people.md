@@ -18,17 +18,15 @@ flowchart LR
     end
     subgraph n_g_Depends_on["Depends on"]
         n_out_catalog[/"Catalog"/]
-        n_out_foundation[/"Foundation"/]
         n_out_storage[/"Storage"/]
     end
     n_in_http -.-> n_g_People
     n_in_ingest -.-> n_g_People
     n_in_runtime -.-> n_g_People
     n_g_People -.-> n_out_catalog
-    n_g_People -.-> n_out_foundation
     n_g_People -.-> n_out_storage
     classDef external stroke-dasharray:4 3
-    class n_in_http,n_in_ingest,n_in_runtime,n_out_catalog,n_out_foundation,n_out_storage external
+    class n_in_http,n_in_ingest,n_in_runtime,n_out_catalog,n_out_storage external
 ```
 
 ## Elements
@@ -40,5 +38,4 @@ flowchart LR
 | Server runtime |  | `group:runtime` |
 | people | Package people is the face capability: detected faces of an Asset, their crops, and the face clusters a person sees as People. | `mod:server/internal/people` [`server/internal/people/doc.go`](../../../../server/internal/people/doc.go) |
 | Catalog |  | `group:catalog` |
-| Foundation |  | `group:foundation` |
 | Storage |  | `group:storage` |

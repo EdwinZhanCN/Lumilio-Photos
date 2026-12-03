@@ -1,4 +1,4 @@
-package dbtypes
+package people
 
 import (
 	"encoding/json"
@@ -125,40 +125,4 @@ type FaceStats struct {
 	MinProcessingTime int     `json:"min_processing_time_ms"`
 	MaxProcessingTime int     `json:"max_processing_time_ms"`
 	AvgProcessingTime float64 `json:"avg_processing_time_ms"`
-}
-
-// FaceDemographics 表示人脸人口统计学信息
-type FaceDemographics struct {
-	AgeGroup      string  `json:"age_group"`
-	Gender        string  `json:"gender"`
-	Ethnicity     string  `json:"ethnicity"`
-	Count         int     `json:"count"`
-	AvgConfidence float32 `json:"avg_confidence"`
-}
-
-// FaceClusterMeta 表示人脸聚类元数据
-type FaceClusterMeta struct {
-	ClusterID            int32     `json:"cluster_id"`
-	ClusterName          string    `json:"cluster_name"`
-	MemberCount          int       `json:"member_count"`
-	RepresentativeFaceID int32     `json:"representative_face_id"`
-	IsConfirmed          bool      `json:"is_confirmed"`
-	CreatedAt            time.Time `json:"created_at"`
-	UpdatedAt            time.Time `json:"updated_at"`
-}
-
-// SerializeJSON 通用的 JSON 序列化函数
-func SerializeJSON(data interface{}) ([]byte, error) {
-	if data == nil {
-		return nil, nil
-	}
-	return json.Marshal(data)
-}
-
-// DeserializeJSON 通用的 JSON 反序列化函数
-func DeserializeJSON(data []byte, target interface{}) error {
-	if len(data) == 0 {
-		return nil
-	}
-	return json.Unmarshal(data, target)
 }

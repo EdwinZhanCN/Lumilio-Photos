@@ -19,16 +19,14 @@ flowchart LR
     end
     subgraph n_g_Depends_on["Depends on"]
         n_out_catalog[/"Catalog"/]
-        n_out_foundation[/"Foundation"/]
     end
     n_in_assets -.-> n_g_Species
     n_in_http -.-> n_g_Species
     n_in_ingest -.-> n_g_Species
     n_in_runtime -.-> n_g_Species
     n_g_Species -.-> n_out_catalog
-    n_g_Species -.-> n_out_foundation
     classDef external stroke-dasharray:4 3
-    class n_in_assets,n_in_http,n_in_ingest,n_in_runtime,n_out_catalog,n_out_foundation external
+    class n_in_assets,n_in_http,n_in_ingest,n_in_runtime,n_out_catalog external
 ```
 
 ## Elements
@@ -41,4 +39,3 @@ flowchart LR
 | Server runtime |  | `group:runtime` |
 | species | Package species is the species capability: the computed species predictions of an Asset and the public reference shown beside a species. | `mod:server/internal/species` [`server/internal/species/doc.go`](../../../../server/internal/species/doc.go) |
 | Catalog |  | `group:catalog` |
-| Foundation |  | `group:foundation` |

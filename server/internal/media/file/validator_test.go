@@ -1,7 +1,7 @@
 package file
 
 import (
-	"server/internal/catalog/dbtypes"
+	"server/internal/media/assetmeta"
 	"strings"
 	"testing"
 )
@@ -14,7 +14,7 @@ func TestValidator_ValidateFile(t *testing.T) {
 		filename    string
 		contentType string
 		wantValid   bool
-		wantType    dbtypes.AssetType
+		wantType    assetmeta.AssetType
 		wantMime    string
 		wantIsRAW   bool
 		wantError   string
@@ -25,7 +25,7 @@ func TestValidator_ValidateFile(t *testing.T) {
 			filename:    "photo.jpg",
 			contentType: "image/jpeg",
 			wantValid:   true,
-			wantType:    dbtypes.AssetTypePhoto,
+			wantType:    assetmeta.AssetTypePhoto,
 			wantMime:    "image/jpeg",
 			wantIsRAW:   false,
 		},
@@ -34,7 +34,7 @@ func TestValidator_ValidateFile(t *testing.T) {
 			filename:    "image.png",
 			contentType: "image/png",
 			wantValid:   true,
-			wantType:    dbtypes.AssetTypePhoto,
+			wantType:    assetmeta.AssetTypePhoto,
 			wantMime:    "image/png",
 			wantIsRAW:   false,
 		},
@@ -43,7 +43,7 @@ func TestValidator_ValidateFile(t *testing.T) {
 			filename:    "photo.heic",
 			contentType: "image/heic",
 			wantValid:   true,
-			wantType:    dbtypes.AssetTypePhoto,
+			wantType:    assetmeta.AssetTypePhoto,
 			wantMime:    "image/heic",
 			wantIsRAW:   false,
 		},
@@ -53,7 +53,7 @@ func TestValidator_ValidateFile(t *testing.T) {
 			filename:    "IMG_1234.CR2",
 			contentType: "image/x-canon-cr2",
 			wantValid:   true,
-			wantType:    dbtypes.AssetTypePhoto,
+			wantType:    assetmeta.AssetTypePhoto,
 			wantMime:    "image/x-canon-cr2",
 			wantIsRAW:   true,
 		},
@@ -62,7 +62,7 @@ func TestValidator_ValidateFile(t *testing.T) {
 			filename:    "DSC_5678.nef",
 			contentType: "image/x-nikon-nef",
 			wantValid:   true,
-			wantType:    dbtypes.AssetTypePhoto,
+			wantType:    assetmeta.AssetTypePhoto,
 			wantMime:    "image/x-nikon-nef",
 			wantIsRAW:   true,
 		},
@@ -71,7 +71,7 @@ func TestValidator_ValidateFile(t *testing.T) {
 			filename:    "photo.arw",
 			contentType: "image/x-sony-arw",
 			wantValid:   true,
-			wantType:    dbtypes.AssetTypePhoto,
+			wantType:    assetmeta.AssetTypePhoto,
 			wantMime:    "image/x-sony-arw",
 			wantIsRAW:   true,
 		},
@@ -80,7 +80,7 @@ func TestValidator_ValidateFile(t *testing.T) {
 			filename:    "photo.dng",
 			contentType: "image/x-adobe-dng",
 			wantValid:   true,
-			wantType:    dbtypes.AssetTypePhoto,
+			wantType:    assetmeta.AssetTypePhoto,
 			wantMime:    "image/x-adobe-dng",
 			wantIsRAW:   true,
 		},
@@ -90,7 +90,7 @@ func TestValidator_ValidateFile(t *testing.T) {
 			filename:    "video.mp4",
 			contentType: "video/mp4",
 			wantValid:   true,
-			wantType:    dbtypes.AssetTypeVideo,
+			wantType:    assetmeta.AssetTypeVideo,
 			wantMime:    "video/mp4",
 			wantIsRAW:   false,
 		},
@@ -99,7 +99,7 @@ func TestValidator_ValidateFile(t *testing.T) {
 			filename:    "video.mov",
 			contentType: "video/quicktime",
 			wantValid:   true,
-			wantType:    dbtypes.AssetTypeVideo,
+			wantType:    assetmeta.AssetTypeVideo,
 			wantMime:    "video/quicktime",
 			wantIsRAW:   false,
 		},
@@ -108,7 +108,7 @@ func TestValidator_ValidateFile(t *testing.T) {
 			filename:    "video.mkv",
 			contentType: "video/x-matroska",
 			wantValid:   true,
-			wantType:    dbtypes.AssetTypeVideo,
+			wantType:    assetmeta.AssetTypeVideo,
 			wantMime:    "video/x-matroska",
 			wantIsRAW:   false,
 		},
@@ -118,7 +118,7 @@ func TestValidator_ValidateFile(t *testing.T) {
 			filename:    "song.mp3",
 			contentType: "audio/mpeg",
 			wantValid:   true,
-			wantType:    dbtypes.AssetTypeAudio,
+			wantType:    assetmeta.AssetTypeAudio,
 			wantMime:    "audio/mpeg",
 			wantIsRAW:   false,
 		},
@@ -127,7 +127,7 @@ func TestValidator_ValidateFile(t *testing.T) {
 			filename:    "song.flac",
 			contentType: "audio/flac",
 			wantValid:   true,
-			wantType:    dbtypes.AssetTypeAudio,
+			wantType:    assetmeta.AssetTypeAudio,
 			wantMime:    "audio/flac",
 			wantIsRAW:   false,
 		},
@@ -136,7 +136,7 @@ func TestValidator_ValidateFile(t *testing.T) {
 			filename:    "song.m4a",
 			contentType: "audio/mp4",
 			wantValid:   true,
-			wantType:    dbtypes.AssetTypeAudio,
+			wantType:    assetmeta.AssetTypeAudio,
 			wantMime:    "audio/mp4",
 			wantIsRAW:   false,
 		},
@@ -160,7 +160,7 @@ func TestValidator_ValidateFile(t *testing.T) {
 			filename:    "photo.jpg",
 			contentType: "video/mp4",
 			wantValid:   true,
-			wantType:    dbtypes.AssetTypePhoto,
+			wantType:    assetmeta.AssetTypePhoto,
 			wantMime:    "image/jpeg",
 			wantIsRAW:   false,
 		},
@@ -170,7 +170,7 @@ func TestValidator_ValidateFile(t *testing.T) {
 			filename:    "PHOTO.JPG",
 			contentType: "image/jpeg",
 			wantValid:   true,
-			wantType:    dbtypes.AssetTypePhoto,
+			wantType:    assetmeta.AssetTypePhoto,
 			wantMime:    "image/jpeg",
 			wantIsRAW:   false,
 		},
@@ -180,7 +180,7 @@ func TestValidator_ValidateFile(t *testing.T) {
 			filename:    "photo.jpg",
 			contentType: "",
 			wantValid:   true,
-			wantType:    dbtypes.AssetTypePhoto,
+			wantType:    assetmeta.AssetTypePhoto,
 			wantMime:    "image/jpeg",
 			wantIsRAW:   false,
 		},
@@ -219,7 +219,7 @@ func TestValidator_ResolveMedia(t *testing.T) {
 	tests := []struct {
 		name       string
 		filename   string
-		wantType   dbtypes.AssetType
+		wantType   assetmeta.AssetType
 		wantMime   string
 		wantIsRAW  bool
 		wantFormat string
@@ -228,28 +228,28 @@ func TestValidator_ResolveMedia(t *testing.T) {
 		{
 			name:      "JPEG",
 			filename:  "photo.jpg",
-			wantType:  dbtypes.AssetTypePhoto,
+			wantType:  assetmeta.AssetTypePhoto,
 			wantMime:  "image/jpeg",
 			wantIsRAW: false,
 		},
 		{
 			name:      "AVIF",
 			filename:  "photo.avif",
-			wantType:  dbtypes.AssetTypePhoto,
+			wantType:  assetmeta.AssetTypePhoto,
 			wantMime:  "image/avif",
 			wantIsRAW: false,
 		},
 		{
 			name:      "JXL",
 			filename:  "photo.jxl",
-			wantType:  dbtypes.AssetTypePhoto,
+			wantType:  assetmeta.AssetTypePhoto,
 			wantMime:  "image/jxl",
 			wantIsRAW: false,
 		},
 		{
 			name:       "RAW",
 			filename:   "photo.cr3",
-			wantType:   dbtypes.AssetTypePhoto,
+			wantType:   assetmeta.AssetTypePhoto,
 			wantMime:   "image/x-canon-cr3",
 			wantIsRAW:  true,
 			wantFormat: "CR3",
@@ -257,7 +257,7 @@ func TestValidator_ResolveMedia(t *testing.T) {
 		{
 			name:      "Video transport stream",
 			filename:  "clip.m2ts",
-			wantType:  dbtypes.AssetTypeVideo,
+			wantType:  assetmeta.AssetTypeVideo,
 			wantMime:  "video/mp2t",
 			wantIsRAW: false,
 		},
@@ -366,18 +366,18 @@ func TestValidator_GetAssetTypeByExtension(t *testing.T) {
 		name    string
 		ext     string
 		wantOk  bool
-		wantTyp dbtypes.AssetType
+		wantTyp assetmeta.AssetType
 	}{
-		{".jpg", ".jpg", true, dbtypes.AssetTypePhoto},
-		{".png", ".png", true, dbtypes.AssetTypePhoto},
-		{".avif", ".avif", true, dbtypes.AssetTypePhoto},
-		{".jxl", ".jxl", true, dbtypes.AssetTypePhoto},
-		{".cr2", ".cr2", true, dbtypes.AssetTypePhoto},
-		{".nef", ".nef", true, dbtypes.AssetTypePhoto},
-		{".mp4", ".mp4", true, dbtypes.AssetTypeVideo},
-		{".mov", ".mov", true, dbtypes.AssetTypeVideo},
-		{".mp3", ".mp3", true, dbtypes.AssetTypeAudio},
-		{".flac", ".flac", true, dbtypes.AssetTypeAudio},
+		{".jpg", ".jpg", true, assetmeta.AssetTypePhoto},
+		{".png", ".png", true, assetmeta.AssetTypePhoto},
+		{".avif", ".avif", true, assetmeta.AssetTypePhoto},
+		{".jxl", ".jxl", true, assetmeta.AssetTypePhoto},
+		{".cr2", ".cr2", true, assetmeta.AssetTypePhoto},
+		{".nef", ".nef", true, assetmeta.AssetTypePhoto},
+		{".mp4", ".mp4", true, assetmeta.AssetTypeVideo},
+		{".mov", ".mov", true, assetmeta.AssetTypeVideo},
+		{".mp3", ".mp3", true, assetmeta.AssetTypeAudio},
+		{".flac", ".flac", true, assetmeta.AssetTypeAudio},
 		{".pdf", ".pdf", false, ""},
 		{"empty", "", false, ""},
 	}
@@ -402,18 +402,18 @@ func TestValidator_GetAssetTypeByMimeType(t *testing.T) {
 		name     string
 		mimeType string
 		wantOk   bool
-		wantTyp  dbtypes.AssetType
+		wantTyp  assetmeta.AssetType
 	}{
-		{"JPEG", "image/jpeg", true, dbtypes.AssetTypePhoto},
-		{"PNG", "image/png", true, dbtypes.AssetTypePhoto},
-		{"Generic image", "image/something", true, dbtypes.AssetTypePhoto},
-		{"MP4 video", "video/mp4", true, dbtypes.AssetTypeVideo},
-		{"Generic video", "video/something", true, dbtypes.AssetTypeVideo},
-		{"MP3 audio", "audio/mpeg", true, dbtypes.AssetTypeAudio},
-		{"Generic audio", "audio/something", true, dbtypes.AssetTypeAudio},
+		{"JPEG", "image/jpeg", true, assetmeta.AssetTypePhoto},
+		{"PNG", "image/png", true, assetmeta.AssetTypePhoto},
+		{"Generic image", "image/something", true, assetmeta.AssetTypePhoto},
+		{"MP4 video", "video/mp4", true, assetmeta.AssetTypeVideo},
+		{"Generic video", "video/something", true, assetmeta.AssetTypeVideo},
+		{"MP3 audio", "audio/mpeg", true, assetmeta.AssetTypeAudio},
+		{"Generic audio", "audio/something", true, assetmeta.AssetTypeAudio},
 		{"PDF", "application/pdf", false, ""},
 		{"Empty", "", false, ""},
-		{"Whitespace", "  image/jpeg  ", true, dbtypes.AssetTypePhoto},
+		{"Whitespace", "  image/jpeg  ", true, assetmeta.AssetTypePhoto},
 	}
 
 	for _, tt := range tests {
@@ -436,17 +436,17 @@ func TestValidator_DetermineAssetType(t *testing.T) {
 		name        string
 		filename    string
 		contentType string
-		want        dbtypes.AssetType
+		want        assetmeta.AssetType
 	}{
-		{"Both provided", "photo.jpg", "image/jpeg", dbtypes.AssetTypePhoto},
-		{"Only filename", "photo.jpg", "", dbtypes.AssetTypePhoto},
-		{"Only content type", "", "image/jpeg", dbtypes.AssetTypePhoto},
-		{"Mismatched (prefers extension)", "photo.jpg", "video/mp4", dbtypes.AssetTypePhoto},
-		{"Video file", "movie.mp4", "video/mp4", dbtypes.AssetTypeVideo},
-		{"Audio file", "song.mp3", "audio/mpeg", dbtypes.AssetTypeAudio},
-		{"RAW file", "IMG_1234.CR2", "image/x-canon-cr2", dbtypes.AssetTypePhoto},
-		{"Neither provided (fallback)", "", "", dbtypes.AssetTypePhoto},
-		{"Unsupported extension (uses mime)", "file.unknown", "video/mp4", dbtypes.AssetTypeVideo},
+		{"Both provided", "photo.jpg", "image/jpeg", assetmeta.AssetTypePhoto},
+		{"Only filename", "photo.jpg", "", assetmeta.AssetTypePhoto},
+		{"Only content type", "", "image/jpeg", assetmeta.AssetTypePhoto},
+		{"Mismatched (prefers extension)", "photo.jpg", "video/mp4", assetmeta.AssetTypePhoto},
+		{"Video file", "movie.mp4", "video/mp4", assetmeta.AssetTypeVideo},
+		{"Audio file", "song.mp3", "audio/mpeg", assetmeta.AssetTypeAudio},
+		{"RAW file", "IMG_1234.CR2", "image/x-canon-cr2", assetmeta.AssetTypePhoto},
+		{"Neither provided (fallback)", "", "", assetmeta.AssetTypePhoto},
+		{"Unsupported extension (uses mime)", "file.unknown", "video/mp4", assetmeta.AssetTypeVideo},
 	}
 
 	for _, tt := range tests {
@@ -465,18 +465,18 @@ func TestValidator_IsValidMimeType(t *testing.T) {
 	tests := []struct {
 		name      string
 		mimeType  string
-		assetType dbtypes.AssetType
+		assetType assetmeta.AssetType
 		want      bool
 	}{
-		{"Valid photo MIME", "image/jpeg", dbtypes.AssetTypePhoto, true},
-		{"Valid video MIME", "video/mp4", dbtypes.AssetTypeVideo, true},
-		{"Valid audio MIME", "audio/mpeg", dbtypes.AssetTypeAudio, true},
-		{"Invalid photo MIME", "video/mp4", dbtypes.AssetTypePhoto, false},
-		{"Invalid video MIME", "image/jpeg", dbtypes.AssetTypeVideo, false},
-		{"Invalid audio MIME", "image/jpeg", dbtypes.AssetTypeAudio, false},
-		{"Generic image MIME", "image/unknown", dbtypes.AssetTypePhoto, true},
-		{"Generic video MIME", "video/unknown", dbtypes.AssetTypeVideo, true},
-		{"Generic audio MIME", "audio/unknown", dbtypes.AssetTypeAudio, true},
+		{"Valid photo MIME", "image/jpeg", assetmeta.AssetTypePhoto, true},
+		{"Valid video MIME", "video/mp4", assetmeta.AssetTypeVideo, true},
+		{"Valid audio MIME", "audio/mpeg", assetmeta.AssetTypeAudio, true},
+		{"Invalid photo MIME", "video/mp4", assetmeta.AssetTypePhoto, false},
+		{"Invalid video MIME", "image/jpeg", assetmeta.AssetTypeVideo, false},
+		{"Invalid audio MIME", "image/jpeg", assetmeta.AssetTypeAudio, false},
+		{"Generic image MIME", "image/unknown", assetmeta.AssetTypePhoto, true},
+		{"Generic video MIME", "video/unknown", assetmeta.AssetTypeVideo, true},
+		{"Generic audio MIME", "audio/unknown", assetmeta.AssetTypeAudio, true},
 	}
 
 	for _, tt := range tests {
@@ -579,25 +579,25 @@ func TestValidator_GetSupportedExtensionsByType(t *testing.T) {
 
 	tests := []struct {
 		name             string
-		assetType        dbtypes.AssetType
+		assetType        assetmeta.AssetType
 		shouldContain    []string
 		shouldNotContain []string
 	}{
 		{
 			name:             "Photo extensions",
-			assetType:        dbtypes.AssetTypePhoto,
+			assetType:        assetmeta.AssetTypePhoto,
 			shouldContain:    []string{".jpg", ".png", ".cr2", ".nef"},
 			shouldNotContain: []string{".mp4", ".mp3"},
 		},
 		{
 			name:             "Video extensions",
-			assetType:        dbtypes.AssetTypeVideo,
+			assetType:        assetmeta.AssetTypeVideo,
 			shouldContain:    []string{".mp4", ".mov", ".avi"},
 			shouldNotContain: []string{".jpg", ".mp3"},
 		},
 		{
 			name:             "Audio extensions",
-			assetType:        dbtypes.AssetTypeAudio,
+			assetType:        assetmeta.AssetTypeAudio,
 			shouldContain:    []string{".mp3", ".flac", ".wav"},
 			shouldNotContain: []string{".jpg", ".mp4"},
 		},
@@ -678,13 +678,13 @@ func TestDetermineAssetType(t *testing.T) {
 	tests := []struct {
 		name        string
 		contentType string
-		want        dbtypes.AssetType
+		want        assetmeta.AssetType
 	}{
-		{"Image JPEG", "image/jpeg", dbtypes.AssetTypePhoto},
-		{"Video MP4", "video/mp4", dbtypes.AssetTypeVideo},
-		{"Audio MP3", "audio/mpeg", dbtypes.AssetTypeAudio},
-		{"Unknown", "application/pdf", dbtypes.AssetTypePhoto}, // Fallback
-		{"Empty", "", dbtypes.AssetTypePhoto},                  // Fallback
+		{"Image JPEG", "image/jpeg", assetmeta.AssetTypePhoto},
+		{"Video MP4", "video/mp4", assetmeta.AssetTypeVideo},
+		{"Audio MP3", "audio/mpeg", assetmeta.AssetTypeAudio},
+		{"Unknown", "application/pdf", assetmeta.AssetTypePhoto}, // Fallback
+		{"Empty", "", assetmeta.AssetTypePhoto},                  // Fallback
 	}
 
 	for _, tt := range tests {

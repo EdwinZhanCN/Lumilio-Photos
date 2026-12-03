@@ -15,6 +15,7 @@ import (
 	"server/internal/catalog/repo"
 	"server/internal/storage/access"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -238,7 +239,7 @@ func (rm *DefaultRepositoryManager) reconnectRepository(ctx context.Context, id 
 	if err := rm.admitReconnect(ctx, *current); err != nil {
 		return nil, err
 	}
-	if current.Activity != dbtypes.RepositoryActivityIdle {
+	if current.Activity != storagestate.RepositoryActivityIdle {
 		// The policy admitted stale activity only because the original is
 		// positively unavailable; nothing can finish it, so it is cleared.
 		if _, err := rm.queries.FinishRepositoryActivity(ctx, repo.FinishRepositoryActivityParams{
@@ -250,7 +251,7 @@ func (rm *DefaultRepositoryManager) reconnectRepository(ctx context.Context, id 
 		if err != nil {
 			return nil, err
 		}
-		if current.Activity != dbtypes.RepositoryActivityIdle {
+		if current.Activity != storagestate.RepositoryActivityIdle {
 			return nil, fmt.Errorf("%w: repository activity is %s", ErrRepositoryBusy, current.Activity)
 		}
 	}
@@ -281,7 +282,7 @@ func (rm *DefaultRepositoryManager) reconnectRepository(ctx context.Context, id 
 		defer cancel()
 		_, _ = rm.queries.EndRepositoryMaintenance(cleanup, repo.EndRepositoryMaintenanceParams{
 			RepoID: repoUUID, Reachability: previousReachability,
-			Activity: dbtypes.RepositoryActivityIdle, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
+			Activity: storagestate.RepositoryActivityIdle, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 		})
 	}()
 	if err := barrier.DrainContext(ctx); err != nil {
@@ -346,7 +347,7 @@ func (rm *DefaultRepositoryManager) reconnectRepository(ctx context.Context, id 
 			RepoID:            repoUUID,
 			Path:              cleanPath,
 			StorageLocationID: storageLocationID,
-			Reachability:      dbtypes.RepositoryReachabilityMaintenance,
+			Reachability:      storagestate.RepositoryReachabilityMaintenance,
 			PathCase:          plan.To.Case,
 			PathNormalization: plan.To.Normalization,
 			UpdatedAt:         dbtypes.NewTimestamp(now),
@@ -358,13 +359,13 @@ func (rm *DefaultRepositoryManager) reconnectRepository(ctx context.Context, id 
 			RepoID:            repoUUID,
 			Path:              cleanPath,
 			StorageLocationID: storageLocationID,
-			Reachability:      dbtypes.RepositoryReachabilityMaintenance,
+			Reachability:      storagestate.RepositoryReachabilityMaintenance,
 			UpdatedAt:         dbtypes.NewTimestamp(now),
 		})
 		if err == nil {
 			dbRepo, err = queries.EndRepositoryMaintenance(ctx, repo.EndRepositoryMaintenanceParams{
-				RepoID: repoUUID, Reachability: dbtypes.RepositoryReachabilityActive,
-				Activity: dbtypes.RepositoryActivityIdle, UpdatedAt: dbtypes.NewTimestamp(now),
+				RepoID: repoUUID, Reachability: storagestate.RepositoryReachabilityActive,
+				Activity: storagestate.RepositoryActivityIdle, UpdatedAt: dbtypes.NewTimestamp(now),
 			})
 		}
 	}
@@ -463,8 +464,8 @@ func (rm *DefaultRepositoryManager) admitReconnect(ctx context.Context, current 
 	case OriginalInaccessible:
 		facts.OriginalInaccessible = true
 	case OriginalAbsent, OriginalIdentityDiffers:
-		if facts.Reachability == dbtypes.RepositoryReachabilityActive {
-			facts.Reachability = dbtypes.RepositoryReachabilityOffline
+		if facts.Reachability == storagestate.RepositoryReachabilityActive {
+			facts.Reachability = storagestate.RepositoryReachabilityOffline
 		}
 	}
 	verdict := DeriveRepositoryActions(facts).Verdict(ActionReconnect)
@@ -487,8 +488,8 @@ func (rm *DefaultRepositoryManager) admitReconnect(ctx context.Context, current 
 // independent repository by minting a fresh UUID into its .lumiliorepo. This is
 // the `git clone` answer to a same-ID conflict, and it turns a dead-end error
 // into an action the user can take.
-func (rm *DefaultRepositoryManager) RegisterRepositoryCopy(ctx context.Context, path string, defaultOwnerID *int32, role dbtypes.RepoRole, requests ...LifecycleRequest) (*repo.Repository, error) {
-	if normalizeRepoRole(role) == dbtypes.RepoRolePrimary {
+func (rm *DefaultRepositoryManager) RegisterRepositoryCopy(ctx context.Context, path string, defaultOwnerID *int32, role storagestate.RepoRole, requests ...LifecycleRequest) (*repo.Repository, error) {
+	if normalizeRepoRole(role) == storagestate.RepoRolePrimary {
 		return nil, fmt.Errorf("%w: primary repository cannot be registered as a copy", ErrPathNotAllowed)
 	}
 	cleanPath, err := CanonicalizeRepositoryPath(path)
@@ -506,7 +507,7 @@ func (rm *DefaultRepositoryManager) RegisterRepositoryCopy(ctx context.Context, 
 	if err != nil {
 		return nil, fmt.Errorf("invalid copied repository identity: %w", err)
 	}
-	if registered, lookupErr := rm.GetRepository(previousID); lookupErr == nil && registered.Role == dbtypes.RepoRolePrimary {
+	if registered, lookupErr := rm.GetRepository(previousID); lookupErr == nil && registered.Role == storagestate.RepoRolePrimary {
 		return nil, fmt.Errorf("%w: a copy of the primary repository cannot be registered as regular", ErrPathNotAllowed)
 	} else if lookupErr != nil && !errors.Is(lookupErr, sql.ErrNoRows) {
 		return nil, fmt.Errorf("check copied repository role: %w", lookupErr)

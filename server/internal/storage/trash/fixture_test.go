@@ -18,6 +18,7 @@ import (
 	"server/internal/storage/repocfg"
 	"server/internal/storage/rootcfg"
 	"server/internal/storage/scan"
+	"server/internal/storage/storagestate"
 )
 
 // fixture is a catalog, a Storage Location with repositories on disk, the
@@ -66,7 +67,7 @@ func newFixture(t *testing.T) *fixture {
 	now := dbtypes.NewTimestamp(time.Now().UTC())
 	if _, err := database.Queries.UpsertStorageLocation(ctx, repo.UpsertStorageLocationParams{
 		StorageLocationID: location, Name: "trash root", Path: root,
-		Kind: dbtypes.StorageLocationKindExternal, Status: dbtypes.StorageLocationStatusActive,
+		Kind: storagestate.StorageLocationKindExternal, Status: storagestate.StorageLocationStatusActive,
 		CreatedAt: now, UpdatedAt: now,
 	}); err != nil {
 		t.Fatal(err)
@@ -104,8 +105,8 @@ func (f *fixture) addRepository(name string) repo.Repository {
 	}
 	now := dbtypes.NewTimestamp(time.Now().UTC())
 	repository, err := f.database.Queries.CreateRepository(f.ctx, repo.CreateRepositoryParams{
-		RepoID: id, Name: name, Path: path, Config: *repositoryConfig, Role: dbtypes.RepoRoleRegular,
-		Reachability: dbtypes.RepositoryReachabilityActive, Activity: dbtypes.RepositoryActivityIdle,
+		RepoID: id, Name: name, Path: path, Config: *repositoryConfig, Role: storagestate.RepoRoleRegular,
+		Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle,
 		DefaultOwnerID: &f.owner, CreatedAt: now, UpdatedAt: now, StorageLocationID: f.location,
 		PathCase: rule.Case, PathNormalization: rule.Normalization,
 	})

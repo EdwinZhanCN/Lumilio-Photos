@@ -12,10 +12,10 @@ import (
 	"sort"
 	"strings"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage/hostfs"
 	"server/internal/storage/marker"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 )
@@ -75,7 +75,7 @@ type AssessCreateTargetRequest struct {
 type CreateTargetAssessment struct {
 	Intent              StorageIntent
 	StorageLocationID   uuid.UUID
-	StorageLocationKind dbtypes.StorageLocationKind
+	StorageLocationKind storagestate.StorageLocationKind
 	DirectoryName       string
 	// Path is the resolved target. It never leaves the Server.
 	Path       string
@@ -137,22 +137,22 @@ func (rm *DefaultRepositoryManager) AssessCreateTarget(ctx context.Context, requ
 	return rm.assessResolvedCreateTarget(ctx, request.Intent, location, directoryName, repoPath), nil
 }
 
-func createIntentRole(intent StorageIntent, directoryName string) (dbtypes.RepoRole, string, error) {
+func createIntentRole(intent StorageIntent, directoryName string) (storagestate.RepoRole, string, error) {
 	switch intent {
 	case IntentSetupPrimary:
-		return dbtypes.RepoRolePrimary, "primary", nil
+		return storagestate.RepoRolePrimary, "primary", nil
 	case IntentCreateRepository, IntentOpenRepository:
 		if err := ValidateRepositoryDirectoryName(directoryName); err != nil {
 			return "", "", err
 		}
-		return dbtypes.RepoRoleRegular, directoryName, nil
+		return storagestate.RepoRoleRegular, directoryName, nil
 	default:
 		return "", "", fmt.Errorf("%w: unknown storage intent %q", ErrPathNotAllowed, intent)
 	}
 }
 
-func createIntentForRole(role dbtypes.RepoRole) StorageIntent {
-	if normalizeRepoRole(role) == dbtypes.RepoRolePrimary {
+func createIntentForRole(role storagestate.RepoRole) StorageIntent {
+	if normalizeRepoRole(role) == storagestate.RepoRolePrimary {
 		return IntentSetupPrimary
 	}
 	return IntentCreateRepository
@@ -173,7 +173,7 @@ func (rm *DefaultRepositoryManager) assessResolvedCreateTarget(ctx context.Conte
 	if location != nil {
 		result.StorageLocationID = location.StorageLocationID
 		result.StorageLocationKind = location.Kind
-		nonDefault = location.Kind != dbtypes.StorageLocationKindDefault
+		nonDefault = location.Kind != storagestate.StorageLocationKindDefault
 	}
 	result.Assessment = AssessStorageTarget(ctx, rm.observerOrDefault(), repoPath, nonDefault, "")
 	result.Risks = append([]StorageRisk(nil), result.Assessment.Classification.Risks...)

@@ -18,6 +18,7 @@ import (
 	"server/internal/storage/hostfs"
 	"server/internal/storage/layout"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -73,7 +74,7 @@ func initializeDefaultStorageForTest(t *testing.T, manager *DefaultRepositoryMan
 	}
 	if _, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "test-primary:" + storageLocation.StorageLocationID.String(), Actor: "test",
-		Name: "Primary", DirectoryName: "primary", Role: dbtypes.RepoRolePrimary,
+		Name: "Primary", DirectoryName: "primary", Role: storagestate.RepoRolePrimary,
 		StorageLocationID: storageLocation.StorageLocationID.String(),
 	}); err != nil {
 		t.Fatal(err)
@@ -103,7 +104,7 @@ func TestRegisterRepositoryCopyRejectsPrimaryIdentityAsRegular(t *testing.T) {
 	if err := manager.dirManager.CreateStructure(copyPath); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := manager.RegisterRepositoryCopy(ctx, copyPath, nil, dbtypes.RepoRoleRegular); !errors.Is(err, ErrPathNotAllowed) {
+	if _, err := manager.RegisterRepositoryCopy(ctx, copyPath, nil, storagestate.RepoRoleRegular); !errors.Is(err, ErrPathNotAllowed) {
 		t.Fatalf("primary copy error = %v, want ErrPathNotAllowed", err)
 	}
 	loaded, err := repocfg.LoadConfigFromFile(copyPath)
@@ -132,7 +133,7 @@ func TestCreateRepositoryLifecycleRequestIsDurablyIdempotent(t *testing.T) {
 	}
 	spec := CreateRepositorySpec{
 		RequestID: "create-primary-1", Actor: "test:user:1", ActorUserID: &actor.UserID, HostInstanceID: "web-server-1",
-		Name: "Primary", DirectoryName: "primary", Role: dbtypes.RepoRolePrimary,
+		Name: "Primary", DirectoryName: "primary", Role: storagestate.RepoRolePrimary,
 		StorageLocationID: storageLocation.StorageLocationID.String(),
 	}
 	first, err := manager.CreateRepository(ctx, spec)
@@ -192,7 +193,7 @@ func TestCreateRepositoryRequiresAndAuditsStorageRiskConfirmation(t *testing.T) 
 	}
 	spec := CreateRepositorySpec{
 		RequestID: "risk-confirmation-create", Actor: "web:test-admin", Name: "Risk Archive",
-		DirectoryName: "risk-archive", Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		DirectoryName: "risk-archive", Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	}
 	var consent *StorageRiskConfirmationError
 	if _, err := manager.CreateRepository(ctx, spec); !errors.As(err, &consent) || !errors.Is(err, ErrRepositoryRiskConfirmationRequired) {
@@ -254,7 +255,7 @@ func TestRecoverLifecycleOperationsRollsBackUncommittedCreate(t *testing.T) {
 	operation, _, err := manager.beginLifecycleOperation(ctx, lifecycleBeginInput{
 		RequestID: "interrupted-create", Kind: lifecycleKindCreateRepository,
 		Payload: createRepositoryOperationPayload{
-			Name: "Interrupted", Path: target, StorageLocationID: uuid.NewString(), Role: dbtypes.RepoRoleRegular,
+			Name: "Interrupted", Path: target, StorageLocationID: uuid.NewString(), Role: storagestate.RepoRoleRegular,
 			StorageStrategy: "date", DuplicateHandling: "rename",
 		},
 		Actor: "web:admin", HostInstanceID: "web-server-recovery", TargetType: "repository", TargetID: &targetID,
@@ -375,7 +376,7 @@ func TestStorageLocationAndCopyRegistrationUseDurableJournal(t *testing.T) {
 
 	original, err := createAcknowledgedForTest(t, manager, CreateRepositorySpec{
 		RequestID: "create-copy-source", Actor: "test", Name: "Source", DirectoryName: "source",
-		Role: dbtypes.RepoRoleRegular, StorageLocationID: firstRoot.StorageLocationID.String(),
+		Role: storagestate.RepoRoleRegular, StorageLocationID: firstRoot.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -405,11 +406,11 @@ func TestStorageLocationAndCopyRegistrationUseDurableJournal(t *testing.T) {
 		return nil
 	})
 	copyRequest := LifecycleRequest{RequestID: "register-copy-1", Actor: "test"}
-	registered, err := manager.RegisterRepositoryCopy(ctx, copyPath, nil, dbtypes.RepoRoleRegular, copyRequest)
+	registered, err := manager.RegisterRepositoryCopy(ctx, copyPath, nil, storagestate.RepoRoleRegular, copyRequest)
 	if err != nil {
 		t.Fatal(err)
 	}
-	replayed, err := manager.RegisterRepositoryCopy(ctx, copyPath, nil, dbtypes.RepoRoleRegular, copyRequest)
+	replayed, err := manager.RegisterRepositoryCopy(ctx, copyPath, nil, storagestate.RepoRoleRegular, copyRequest)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -477,7 +478,7 @@ func TestRemoveRepositoryClearsCatalogAndPreservesFiles(t *testing.T) {
 	}
 	created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "remove-regular-create", Actor: "test", Name: "Removable Archive",
-		DirectoryName: "removable", Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		DirectoryName: "removable", Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -607,7 +608,7 @@ func TestRemoveRepositoryPreservesAssetsWithLocationsElsewhere(t *testing.T) {
 		t.Helper()
 		result, createErr := manager.CreateRepository(ctx, CreateRepositorySpec{
 			RequestID: "create-" + directory, Actor: "test", Name: name,
-			DirectoryName: directory, Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+			DirectoryName: directory, Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 		})
 		if createErr != nil {
 			t.Fatal(createErr)
@@ -784,7 +785,7 @@ func TestRemoveRepositoryHonorsContextWhileWaitingForLifecycleLeases(t *testing.
 	}
 	created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "remove-context-create", Actor: "test", Name: "Context Archive",
-		DirectoryName: "context-archive", Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		DirectoryName: "context-archive", Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -804,7 +805,7 @@ func TestRemoveRepositoryHonorsContextWhileWaitingForLifecycleLeases(t *testing.
 		t.Fatal(err)
 	}
 	if _, err := manager.queries.BeginRepositoryActivity(ctx, repo.BeginRepositoryActivityParams{
-		RepoID: created.Repository.RepoID, Activity: dbtypes.RepositoryActivityScanning,
+		RepoID: created.Repository.RepoID, Activity: storagestate.RepositoryActivityScanning,
 		UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 	}); err != nil {
 		t.Fatal(err)
@@ -813,7 +814,7 @@ func TestRemoveRepositoryHonorsContextWhileWaitingForLifecycleLeases(t *testing.
 		t.Fatalf("remove during running worker = %v, want ErrRepositoryBusy", err)
 	}
 	if _, err := manager.queries.FinishRepositoryActivity(ctx, repo.FinishRepositoryActivityParams{
-		RepoID: created.Repository.RepoID, Activity: dbtypes.RepositoryActivityScanning,
+		RepoID: created.Repository.RepoID, Activity: storagestate.RepositoryActivityScanning,
 		UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 	}); err != nil {
 		t.Fatal(err)
@@ -824,7 +825,7 @@ func TestRemoveRepositoryHonorsContextWhileWaitingForLifecycleLeases(t *testing.
 
 	detachedDuringRootMutation, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "remove-storageLocation-mutation-create", Actor: "test", Name: "Root Mutation Archive",
-		DirectoryName: "storageLocation-mutation-archive", Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		DirectoryName: "storageLocation-mutation-archive", Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)

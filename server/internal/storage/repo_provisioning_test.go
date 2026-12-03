@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 )
 
 func TestCreateRepositoryClassifiesAllExistingMarkerConflictsFromDisk(t *testing.T) {
@@ -32,7 +32,7 @@ func TestCreateRepositoryClassifiesAllExistingMarkerConflictsFromDisk(t *testing
 	}
 	_, err = manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "create-valid-existing", Actor: "test", Name: "Existing",
-		DirectoryName: "valid-existing", Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		DirectoryName: "valid-existing", Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	var existing *ExistingRepositoryFoundError
 	if !errors.As(err, &existing) || existing.RepositoryID != validMarker.ID {
@@ -48,7 +48,7 @@ func TestCreateRepositoryClassifiesAllExistingMarkerConflictsFromDisk(t *testing
 	}
 	_, err = manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "create-invalid-existing", Actor: "test", Name: "Invalid",
-		DirectoryName: "invalid-existing", Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		DirectoryName: "invalid-existing", Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	var invalid *RepositoryMarkerInvalidError
 	if !errors.As(err, &invalid) {
@@ -57,7 +57,7 @@ func TestCreateRepositoryClassifiesAllExistingMarkerConflictsFromDisk(t *testing
 
 	registered, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "create-conflict-source", Actor: "test", Name: "Source",
-		DirectoryName: "conflict-source", Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		DirectoryName: "conflict-source", Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -71,7 +71,7 @@ func TestCreateRepositoryClassifiesAllExistingMarkerConflictsFromDisk(t *testing
 	}
 	_, err = manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "create-registered-copy", Actor: "test", Name: "Copy",
-		DirectoryName: "registered-copy", Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		DirectoryName: "registered-copy", Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	var conflict *RepositoryConflictError
 	if !errors.As(err, &conflict) || len(conflict.Actions) != 1 || conflict.Actions[0] != "copy" {
@@ -82,7 +82,7 @@ func TestCreateRepositoryClassifiesAllExistingMarkerConflictsFromDisk(t *testing
 func TestResolveRepositoryCreatePathUsesExplicitStorageFolder(t *testing.T) {
 	storageLocation := canonicalTempDir(t)
 
-	got, err := resolveRepositoryCreatePath(storageLocation, "family-media", dbtypes.RepoRoleRegular)
+	got, err := resolveRepositoryCreatePath(storageLocation, "family-media", storagestate.RepoRoleRegular)
 	if err != nil {
 		t.Fatalf("resolveRepositoryCreatePath returned error: %v", err)
 	}
@@ -96,7 +96,7 @@ func TestResolveRepositoryCreatePathUsesExplicitStorageFolder(t *testing.T) {
 func TestResolveRepositoryCreatePathUsesPrimaryFolderForPrimaryRole(t *testing.T) {
 	storageLocation := canonicalTempDir(t)
 
-	got, err := resolveRepositoryCreatePath(storageLocation, "Library", dbtypes.RepoRolePrimary)
+	got, err := resolveRepositoryCreatePath(storageLocation, "Library", storagestate.RepoRolePrimary)
 	if err != nil {
 		t.Fatalf("resolveRepositoryCreatePath returned error: %v", err)
 	}
@@ -183,7 +183,7 @@ func TestResolveRepositoryCreatePathRejectsCaseInsensitiveSiblingConflict(t *tes
 		t.Fatalf("create sibling directory: %v", err)
 	}
 
-	_, err := resolveRepositoryCreatePath(storageLocation, "family media", dbtypes.RepoRoleRegular)
+	_, err := resolveRepositoryCreatePath(storageLocation, "family media", storagestate.RepoRoleRegular)
 	if !errors.Is(err, ErrRepositoryDirectoryConflict) {
 		t.Fatalf("resolveRepositoryCreatePath error = %v, want ErrRepositoryDirectoryConflict", err)
 	}

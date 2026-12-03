@@ -12,6 +12,7 @@ import (
 	"server/internal/agent/ref"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/media/assetmeta"
 
 	"github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/components/tool/utils"
@@ -225,7 +226,7 @@ func buildFilterParams(input *AssetFilterInput) (*repo.GetMediaItemRefsUnifiedPa
 			if kind == "" {
 				continue
 			}
-			if !dbtypes.StackKind(kind).Valid() {
+			if !assetmeta.StackKind(kind).Valid() {
 				return nil, ref.InvalidArgument(fmt.Sprintf("stack kind %q is not one of burst, manual", raw))
 			}
 			kinds = append(kinds, kind)

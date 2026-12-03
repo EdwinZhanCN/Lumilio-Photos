@@ -16,6 +16,7 @@ import (
 	"server/internal/storage/pathsemantics"
 	"server/internal/storage/repocfg"
 	"server/internal/storage/rootcfg"
+	"server/internal/storage/storagestate"
 )
 
 // CatalogRepository is a fresh, migrated catalog with one owner and one
@@ -65,7 +66,7 @@ func NewCatalogRepository(t testing.TB, name string) CatalogRepository {
 	now := dbtypes.NewTimestamp(time.Now().UTC())
 	if _, err := database.Queries.UpsertStorageLocation(ctx, repo.UpsertStorageLocationParams{
 		StorageLocationID: locationID, Name: name + " root", Path: root,
-		Kind: dbtypes.StorageLocationKindExternal, Status: dbtypes.StorageLocationStatusActive,
+		Kind: storagestate.StorageLocationKindExternal, Status: storagestate.StorageLocationStatusActive,
 		CreatedAt: now, UpdatedAt: now,
 	}); err != nil {
 		t.Fatal(err)
@@ -86,7 +87,7 @@ func NewCatalogRepository(t testing.TB, name string) CatalogRepository {
 	}
 	repository, err := database.Queries.CreateRepository(ctx, repo.CreateRepositoryParams{
 		RepoID: repositoryID, Name: name, Path: repositoryPath, Config: *repositoryConfig,
-		Role: dbtypes.RepoRoleRegular, Reachability: dbtypes.RepositoryReachabilityActive, Activity: dbtypes.RepositoryActivityIdle,
+		Role: storagestate.RepoRoleRegular, Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle,
 		CreatedAt: now, UpdatedAt: now, StorageLocationID: locationID, DefaultOwnerID: &owner.UserID,
 		PathCase: rule.Case, PathNormalization: rule.Normalization,
 	})

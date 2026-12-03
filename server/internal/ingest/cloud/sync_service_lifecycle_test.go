@@ -15,6 +15,7 @@ import (
 	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/access"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -91,7 +92,7 @@ func TestCloudImportCancelAndResumeKeepDurableReceipts(t *testing.T) {
 	}
 	created, err := manager.CreateRepository(ctx, storage.CreateRepositorySpec{
 		RequestID: "cloud-lifecycle-create", Actor: "test", Name: "Cloud target",
-		DirectoryName: "cloud-target", Role: dbtypes.RepoRolePrimary, StorageLocationID: root.StorageLocationID.String(),
+		DirectoryName: "cloud-target", Role: storagestate.RepoRolePrimary, StorageLocationID: root.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -231,7 +232,7 @@ func TestCloudImportCancelAndResumeKeepDurableReceipts(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := catalog.Queries.BeginRepositoryActivity(ctx, repo.BeginRepositoryActivityParams{
-		RepoID: created.Repository.RepoID, Activity: dbtypes.RepositoryActivityImporting,
+		RepoID: created.Repository.RepoID, Activity: storagestate.RepositoryActivityImporting,
 		UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 	}); err != nil {
 		t.Fatal(err)
@@ -242,7 +243,7 @@ func TestCloudImportCancelAndResumeKeepDurableReceipts(t *testing.T) {
 	waitForCloudRunStatus(t, catalog.Queries, staleQueued.RunID, ImportRunStatusInterrupted)
 	waitForCloudRunStatus(t, catalog.Queries, staleCancelling.RunID, "cancelled")
 	repositoryAfterRecovery, err := catalog.Queries.GetRepository(ctx, created.Repository.RepoID)
-	if err != nil || repositoryAfterRecovery.Activity != dbtypes.RepositoryActivityIdle {
+	if err != nil || repositoryAfterRecovery.Activity != storagestate.RepositoryActivityIdle {
 		t.Fatalf("repository after startup recovery = %+v, error = %v", repositoryAfterRecovery, err)
 	}
 }

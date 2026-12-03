@@ -11,6 +11,7 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/storagestate"
 
 	"go.uber.org/zap"
 )
@@ -35,7 +36,7 @@ func (rm *DefaultRepositoryManager) AcquireRuntimeStorageOwnership(ctx context.C
 	}
 	targets := make([]repo.Repository, 0, len(repositories))
 	for _, repository := range repositories {
-		if repository.Reachability == dbtypes.RepositoryReachabilityActive && existingDirectory(repository.Path) {
+		if repository.Reachability == storagestate.RepositoryReachabilityActive && existingDirectory(repository.Path) {
 			targets = append(targets, repository)
 		}
 	}
@@ -65,7 +66,7 @@ func (rm *DefaultRepositoryManager) tryClaimRuntimeRepository(ctx context.Contex
 		rm.logger.Warn("repository ownership unavailable",
 			zap.String("repository_id", repository.RepoID.String()), zap.Error(err))
 		if _, updateErr := rm.queries.UpdateRepositoryReachability(ctx, repo.UpdateRepositoryReachabilityParams{
-			RepoID: repository.RepoID, Reachability: dbtypes.RepositoryReachabilityOffline,
+			RepoID: repository.RepoID, Reachability: storagestate.RepositoryReachabilityOffline,
 			UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 		}); updateErr != nil {
 			return false, fmt.Errorf("record unavailable repository ownership: %w", updateErr)

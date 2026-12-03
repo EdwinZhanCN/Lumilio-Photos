@@ -15,6 +15,7 @@ import (
 	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/layout"
+	"server/internal/storage/storagestate"
 )
 
 const (
@@ -176,7 +177,7 @@ func (d *Drainer) publishAsset(ctx context.Context, row repo.ListDueAssetSidecar
 		if err != nil {
 			return Published{}, err
 		}
-		if repository.Reachability != dbtypes.RepositoryReachabilityActive {
+		if repository.Reachability != storagestate.RepositoryReachabilityActive {
 			continue
 		}
 		outcomes, retry, err := d.publishInRepository(ctx, repository, row, facts, pending[repositoryID])

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"server/internal/assets"
-	"server/internal/catalog/dbtypes"
+	"server/internal/media/assetmeta"
 )
 
 func normalizeAssetQuerySortBy(sortBy string) string {
@@ -92,7 +92,7 @@ func browseFilterFromDTO(filter AssetFilterDTO) (assets.MediaComposition, assets
 			if kind == "" {
 				continue
 			}
-			if !dbtypes.StackKind(kind).Valid() {
+			if !assetmeta.StackKind(kind).Valid() {
 				return "", "", nil, fmt.Errorf("unknown stack.kinds value: %q", kind)
 			}
 			kinds = append(kinds, kind)

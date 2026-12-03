@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"os"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/foundation/settings"
+	"server/internal/media/assetmeta"
 	"server/internal/media/imagesource"
 	"server/internal/storage/artifact"
 	"server/internal/work/pipeline"
@@ -51,7 +51,7 @@ func (ap *AssetProcessor) ProcessVideoFramesTask(ctx context.Context, args Video
 	if err != nil {
 		return VideoFramesResult{}, err
 	}
-	if dbtypes.AssetType(asset.Type) != dbtypes.AssetTypeVideo {
+	if assetmeta.AssetType(asset.Type) != assetmeta.AssetTypeVideo {
 		return VideoFramesResult{}, fmt.Errorf("asset %s is not a video: %s", asset.AssetID.String(), asset.Type)
 	}
 	frames, err := ap.readSemanticFrames(ctx, repository, asset, mlConfig)

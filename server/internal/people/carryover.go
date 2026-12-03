@@ -8,7 +8,6 @@ import (
 
 	"github.com/google/uuid"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 )
 
@@ -20,7 +19,7 @@ const manualFaceMatchIoU = 0.5
 // re-detection is about to replace.
 type manualFaceAssignment struct {
 	clusterID int32
-	box       dbtypes.FaceBoundingBox
+	box       FaceBoundingBox
 }
 
 func captureManualFaceAssignments(ctx context.Context, queries *repo.Queries, assetID uuid.UUID) ([]manualFaceAssignment, error) {
@@ -30,7 +29,7 @@ func captureManualFaceAssignments(ctx context.Context, queries *repo.Queries, as
 	}
 	assignments := make([]manualFaceAssignment, 0, len(rows))
 	for _, row := range rows {
-		var box dbtypes.FaceBoundingBox
+		var box FaceBoundingBox
 		if err := json.Unmarshal(row.BoundingBox, &box); err != nil {
 			continue
 		}
@@ -40,7 +39,7 @@ func captureManualFaceAssignments(ctx context.Context, queries *repo.Queries, as
 }
 
 // faceBoxIoU is the intersection over union of two face boxes.
-func faceBoxIoU(a, b dbtypes.FaceBoundingBox) float64 {
+func faceBoxIoU(a, b FaceBoundingBox) float64 {
 	width := min(a.X2, b.X2) - max(a.X1, b.X1)
 	height := min(a.Y2, b.Y2) - max(a.Y1, b.Y1)
 	if width <= 0 || height <= 0 {
@@ -70,9 +69,9 @@ func reapplyManualFaceAssignments(ctx context.Context, queries *repo.Queries, as
 		face       int
 		iou        float64
 	}
-	boxes := make([]*dbtypes.FaceBoundingBox, len(faces))
+	boxes := make([]*FaceBoundingBox, len(faces))
 	for index, face := range faces {
-		var box dbtypes.FaceBoundingBox
+		var box FaceBoundingBox
 		if json.Unmarshal(face.BoundingBox, &box) == nil {
 			boxes[index] = &box
 		}

@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 
 	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
@@ -28,7 +27,7 @@ func ApplyOCRResultsTx(ctx context.Context, tx *sql.Tx, queries *repo.Queries, a
 	}
 	items := make([]persistedOCRItem, 0, len(ocrResult.Regions))
 	for index, item := range ocrResult.Regions {
-		boundingBox := dbtypes.NewBoundingBox(item.Polygon)
+		boundingBox := NewBoundingBox(item.Polygon)
 		boundingBoxJSON, err := boundingBox.SerializeToJSON()
 		if err != nil {
 			return fmt.Errorf("failed to serialize bounding box for item %d: %w", index, err)

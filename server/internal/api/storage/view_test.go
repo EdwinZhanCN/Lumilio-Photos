@@ -15,6 +15,7 @@ import (
 	"server/internal/storage/hostfs"
 	"server/internal/storage/recovery"
 	"server/internal/storage/scan"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -23,8 +24,8 @@ import (
 func TestStorageTargetsJSONOmitsSensitiveFields(t *testing.T) {
 	manager := &managerStub{repositories: []*repo.Repository{{
 		RepoID: uuid.MustParse("550e8400-e29b-41d4-a716-446655440000"), Name: "Family Photos", Path: "/secret/path/primary",
-		Role: dbtypes.RepoRolePrimary, StorageLocationID: uuid.MustParse("660e8400-e29b-41d4-a716-446655440001"),
-		Reachability: dbtypes.RepositoryReachabilityActive, Activity: dbtypes.RepositoryActivityIdle,
+		Role: storagestate.RepoRolePrimary, StorageLocationID: uuid.MustParse("660e8400-e29b-41d4-a716-446655440001"),
+		Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle,
 	}}}
 	api := newTestAPI(t, Deps{Repositories: manager})
 
@@ -67,15 +68,15 @@ func TestStorageViewProjectsActionsCountsAndVerification(t *testing.T) {
 	repositoryID, scanID := uuid.New(), uuid.New()
 	manager := &managerStub{
 		locations: []repo.StorageLocation{
-			{StorageLocationID: defaultID, Name: "Default", Kind: dbtypes.StorageLocationKindDefault, Status: dbtypes.StorageLocationStatusActive},
-			{StorageLocationID: movedID, Name: "Moved", Kind: dbtypes.StorageLocationKindExternal, Status: dbtypes.StorageLocationStatusActive},
-			{StorageLocationID: onlineID, Name: "Online", Kind: dbtypes.StorageLocationKindExternal, Status: dbtypes.StorageLocationStatusActive},
+			{StorageLocationID: defaultID, Name: "Default", Kind: storagestate.StorageLocationKindDefault, Status: storagestate.StorageLocationStatusActive},
+			{StorageLocationID: movedID, Name: "Moved", Kind: storagestate.StorageLocationKindExternal, Status: storagestate.StorageLocationStatusActive},
+			{StorageLocationID: onlineID, Name: "Online", Kind: storagestate.StorageLocationKindExternal, Status: storagestate.StorageLocationStatusActive},
 		},
 		original: map[uuid.UUID]storage.OriginalIdentityState{defaultID: storage.OriginalOnline, movedID: storage.OriginalAbsent, onlineID: storage.OriginalOnline},
 		children: map[uuid.UUID]int64{defaultID: 1, movedID: 2},
 		repositories: []*repo.Repository{{
-			RepoID: repositoryID, Name: "Archive", Path: t.TempDir(), Role: dbtypes.RepoRoleRegular, StorageLocationID: defaultID,
-			Reachability: dbtypes.RepositoryReachabilityActive, Activity: dbtypes.RepositoryActivityIdle,
+			RepoID: repositoryID, Name: "Archive", Path: t.TempDir(), Role: storagestate.RepoRoleRegular, StorageLocationID: defaultID,
+			Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle,
 		}},
 	}
 	api := newTestAPI(t, Deps{
@@ -180,11 +181,11 @@ func TestStorageDiagnosticsCarriesStorageEntitySemantics(t *testing.T) {
 	manager := &managerStub{
 		locations: []repo.StorageLocation{{
 			StorageLocationID: storageLocationID, Name: "legacy default name", Path: t.TempDir(),
-			Kind: dbtypes.StorageLocationKindDefault, Status: dbtypes.StorageLocationStatusActive,
+			Kind: storagestate.StorageLocationKindDefault, Status: storagestate.StorageLocationStatusActive,
 		}},
 		repositories: []*repo.Repository{{
 			RepoID: repositoryID, StorageLocationID: storageLocationID, Name: "legacy primary name", Path: t.TempDir(),
-			Role: dbtypes.RepoRolePrimary, Reachability: dbtypes.RepositoryReachabilityActive,
+			Role: storagestate.RepoRolePrimary, Reachability: storagestate.RepositoryReachabilityActive,
 		}},
 	}
 	api := newTestAPI(t, Deps{Repositories: manager})

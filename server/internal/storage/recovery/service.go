@@ -18,11 +18,11 @@ import (
 	"go.uber.org/zap"
 
 	"server/internal/catalog/catalogtx"
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/layout"
 	"server/internal/storage/scan"
+	"server/internal/storage/storagestate"
 	"server/internal/storage/trash"
 )
 
@@ -224,7 +224,7 @@ func (s *Service) ReconcileAll(ctx context.Context) (ReconcileResult, error) {
 	}
 	var failures []error
 	for _, repository := range repositories {
-		if repository.Reachability != dbtypes.RepositoryReachabilityActive {
+		if repository.Reachability != storagestate.RepositoryReachabilityActive {
 			continue
 		}
 		one, err := s.Reconcile(ctx, repository.RepoID)
@@ -648,11 +648,11 @@ func (s *Service) open(ctx context.Context, repositoryID uuid.UUID) (*storage.Re
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrRepositoryOffline, err)
 	}
-	if repository.Reachability == dbtypes.RepositoryReachabilityMaintenance {
+	if repository.Reachability == storagestate.RepositoryReachabilityMaintenance {
 		// A storage command holds the barrier; the pass and the request retry.
 		return nil, fmt.Errorf("%w: %w: reachability is %s", ErrRepositoryOffline, storage.ErrRepositoryBusy, repository.Reachability)
 	}
-	if repository.Reachability != dbtypes.RepositoryReachabilityActive {
+	if repository.Reachability != storagestate.RepositoryReachabilityActive {
 		return nil, fmt.Errorf("%w: reachability is %s", ErrRepositoryOffline, repository.Reachability)
 	}
 	// The cause stays matchable: a busy refusal is answered as busy, not as

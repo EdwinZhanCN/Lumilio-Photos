@@ -13,8 +13,8 @@ import (
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/assets"
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/media/assetmeta"
 	"server/internal/search/indexing"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -495,8 +495,8 @@ func registerMetadata(api huma.API, deps Deps) {
 		Guards:      browseGuards,
 		Success:     "Asset types retrieved successfully",
 	}, func(context.Context, *struct{}) (*typesOutput, error) {
-		return &typesOutput{Body: AssetTypesResponseDTO{Types: []dbtypes.AssetType{
-			dbtypes.AssetTypePhoto, dbtypes.AssetTypeVideo, dbtypes.AssetTypeAudio,
+		return &typesOutput{Body: AssetTypesResponseDTO{Types: []assetmeta.AssetType{
+			assetmeta.AssetTypePhoto, assetmeta.AssetTypeVideo, assetmeta.AssetTypeAudio,
 		}}}, nil
 	})
 

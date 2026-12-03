@@ -1,0 +1,15 @@
+# fx/cap names generated rows in 7 exported declarations, over its ceiling of
+# 5; fx/fresh names one and has no ceiling.
+goModules:
+  - { dir: fx, path: fx, side: server }
+groups:
+  - { id: all, title: All, side: server, summary: Every fixture package., match: ['fx/**'] }
+rules:
+  - id: capability-rows
+    why: a capability's exported API never names a generated row
+    budgets:
+      measure: exported-types
+      default: 0
+      types: [fx/catalog/repo.*]
+      except_types: [fx/catalog/repo.Queries, fx/catalog/repo.Querier]
+      in: [fx/cap, fx/fresh]

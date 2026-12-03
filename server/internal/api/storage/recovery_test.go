@@ -12,10 +12,10 @@ import (
 
 	"server/internal/api/httpx"
 	"server/internal/api/problem"
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/recovery"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -151,7 +151,7 @@ func TestRepositoryRecoveryAnswersBusyWithRetryAfter(t *testing.T) {
 // registers Repositories is a 409.
 func TestDetachStorageLocationMapsBusyAndInUse(t *testing.T) {
 	locationID := uuid.New()
-	manager := &managerStub{locations: []repo.StorageLocation{{StorageLocationID: locationID, Kind: dbtypes.StorageLocationKindExternal}}}
+	manager := &managerStub{locations: []repo.StorageLocation{{StorageLocationID: locationID, Kind: storagestate.StorageLocationKindExternal}}}
 	api := newTestAPI(t, Deps{Repositories: manager})
 	path := "/api/v1/storage/locations/" + locationID.String() + "/detach"
 

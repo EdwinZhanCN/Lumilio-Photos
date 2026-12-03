@@ -40,11 +40,11 @@ type Service interface {
 	SearchAssetsByFaceID(ctx context.Context, faceID string, limit, offset int) ([]repo.Asset, error)
 	SearchAssetsByFaceCluster(ctx context.Context, clusterID int32, limit, offset int) ([]repo.Asset, error)
 	DeleteFaceResults(ctx context.Context, assetID uuid.UUID) error
-	GetFaceStats(ctx context.Context) ([]dbtypes.FaceStats, error)
+	GetFaceStats(ctx context.Context) ([]FaceStats, error)
 	GetUnclusteredFaces(ctx context.Context, minConfidence float32, limit int) ([]repo.FaceItem, error)
 	FindSimilarFaces(ctx context.Context, embeddingVector []float32, faceID int32, minSimilarity float32, limit int) ([]SimilarFace, error)
 	UpdateFaceEmbedding(ctx context.Context, faceID int32, embedding []float32, modelID string) (*repo.FaceItem, error)
-	ConvertToJSONMetadata(ctx context.Context, assetID uuid.UUID) (*dbtypes.FaceResultMeta, error)
+	ConvertToJSONMetadata(ctx context.Context, assetID uuid.UUID) (*FaceResultMeta, error)
 	ListPeople(ctx context.Context, repositoryID uuid.NullUUID, ownerID *int32, includeHidden bool, limit, offset int) ([]Person, int64, error)
 	GetPerson(ctx context.Context, clusterID int32, repositoryID uuid.NullUUID, ownerID *int32) (*Person, error)
 	RenamePerson(ctx context.Context, clusterID int32, name string) (*repo.FaceCluster, error)
@@ -390,15 +390,15 @@ func largestFaceIndex(faces []homenative.Face) int {
 	return bestIndex
 }
 
-func (s *faceService) convertLumenFaceToDBFace(lumenFace homenative.Face, index int) (*dbtypes.FaceItemMeta, error) {
+func (s *faceService) convertLumenFaceToDBFace(lumenFace homenative.Face, index int) (*FaceItemMeta, error) {
 	boundingBox, err := faceBoundingBox(lumenFace.Box)
 	if err != nil {
 		return nil, err
 	}
 
-	var landmarks *dbtypes.FaceLandmarks
+	var landmarks *FaceLandmarks
 	if len(lumenFace.Landmarks) > 0 {
-		landmarks = &dbtypes.FaceLandmarks{Points: make([]float32, 0, 2*len(lumenFace.Landmarks))}
+		landmarks = &FaceLandmarks{Points: make([]float32, 0, 2*len(lumenFace.Landmarks))}
 		for _, point := range lumenFace.Landmarks {
 			landmarks.Points = append(landmarks.Points, point[0], point[1])
 		}
@@ -406,7 +406,7 @@ func (s *faceService) convertLumenFaceToDBFace(lumenFace homenative.Face, index 
 
 	faceSize := int32(boundingBox.GetArea())
 
-	return &dbtypes.FaceItemMeta{
+	return &FaceItemMeta{
 		ID:          int32(index),
 		BoundingBox: boundingBox,
 		Confidence:  lumenFace.Confidence,
@@ -419,11 +419,11 @@ func (s *faceService) convertLumenFaceToDBFace(lumenFace homenative.Face, index 
 
 // faceBoundingBox converts a detected face's origin-and-size box into the
 // corner form the catalog stores.
-func faceBoundingBox(box homenative.Box) (*dbtypes.FaceBoundingBox, error) {
+func faceBoundingBox(box homenative.Box) (*FaceBoundingBox, error) {
 	if box.Width <= 0 || box.Height <= 0 {
 		return nil, fmt.Errorf("invalid bounding box %+v", box)
 	}
-	return &dbtypes.FaceBoundingBox{X1: box.X, Y1: box.Y, X2: box.X + box.Width, Y2: box.Y + box.Height}, nil
+	return &FaceBoundingBox{X1: box.X, Y1: box.Y, X2: box.X + box.Width, Y2: box.Y + box.Height}, nil
 }
 
 func (s *faceService) resolveAssetRepository(ctx context.Context, assetID uuid.UUID) (repo.Repository, *repo.Asset, error) {
@@ -578,7 +578,7 @@ func isClusterCandidate(item repo.FaceItem) bool {
 }
 
 // encodeFaceCrop uses the same display orientation as the inference tensor.
-func encodeFaceCrop(imageData []byte, bbox *dbtypes.FaceBoundingBox) ([]byte, error) {
+func encodeFaceCrop(imageData []byte, bbox *FaceBoundingBox) ([]byte, error) {
 	if bbox == nil {
 		return nil, fmt.Errorf("bounding box is required")
 	}
@@ -629,7 +629,7 @@ func encodeFaceCrop(imageData []byte, bbox *dbtypes.FaceBoundingBox) ([]byte, er
 	return cropBytes, nil
 }
 
-func clampFaceCropBounds(bbox *dbtypes.FaceBoundingBox, imageWidth, imageHeight int) (left int, top int, width int, height int) {
+func clampFaceCropBounds(bbox *FaceBoundingBox, imageWidth, imageHeight int) (left int, top int, width int, height int) {
 	faceWidth := bbox.GetWidth()
 	faceHeight := bbox.GetHeight()
 	paddingX := faceWidth * faceCropPaddingMultiplier
@@ -683,13 +683,13 @@ func (s *faceService) DeleteFaceResults(ctx context.Context, assetID uuid.UUID) 
 }
 
 // GetFaceStats gets face detection statistics.
-func (s *faceService) GetFaceStats(ctx context.Context) ([]dbtypes.FaceStats, error) {
+func (s *faceService) GetFaceStats(ctx context.Context) ([]FaceStats, error) {
 	stats, err := s.queries.GetFaceStatsByModel(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get face stats: %w", err)
 	}
 
-	result := make([]dbtypes.FaceStats, len(stats))
+	result := make([]FaceStats, len(stats))
 	for i, stat := range stats {
 		toSafeInt := func(v interface{}) int {
 			if v == nil {
@@ -707,7 +707,7 @@ func (s *faceService) GetFaceStats(ctx context.Context) ([]dbtypes.FaceStats, er
 			}
 		}
 
-		result[i] = dbtypes.FaceStats{
+		result[i] = FaceStats{
 			ModelID:           stat.ModelID,
 			TotalAssets:       int(stat.TotalAssets),
 			TotalFaces:        int(derefFloat64(stat.TotalFaces)),
@@ -722,7 +722,7 @@ func (s *faceService) GetFaceStats(ctx context.Context) ([]dbtypes.FaceStats, er
 }
 
 // ConvertToJSONMetadata converts face results to JSON metadata format.
-func (s *faceService) ConvertToJSONMetadata(ctx context.Context, assetID uuid.UUID) (*dbtypes.FaceResultMeta, error) {
+func (s *faceService) ConvertToJSONMetadata(ctx context.Context, assetID uuid.UUID) (*FaceResultMeta, error) {
 	result, err := s.queries.GetFaceResultByAsset(ctx, assetID)
 	if err != nil {
 		return nil, err
@@ -741,7 +741,7 @@ func (s *faceService) ConvertToJSONMetadata(ctx context.Context, assetID uuid.UU
 		processingTime = int(*result.ProcessingTimeMs)
 	}
 
-	return &dbtypes.FaceResultMeta{
+	return &FaceResultMeta{
 		HasFaces:       true,
 		TotalFaces:     int(result.TotalFaces),
 		HasPrimaryFace: len(items) > 0,

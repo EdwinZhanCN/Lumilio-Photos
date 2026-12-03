@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/storagestate"
 )
 
 // StorageLocationAction is one command an administrator may run against a
@@ -31,8 +31,8 @@ var StorageLocationActions = []StorageLocationAction{LocationActionReconnect, Lo
 // StorageLocationActionFacts are the facts the Location policy reads: the
 // catalog row, its journal, and one read-only look at the registered path.
 type StorageLocationActionFacts struct {
-	Kind            dbtypes.StorageLocationKind
-	Status          dbtypes.StorageLocationStatus
+	Kind            storagestate.StorageLocationKind
+	Status          storagestate.StorageLocationStatus
 	RepositoryCount int64
 	// PendingOperation is true while a journaled lifecycle operation that
 	// targets this Storage Location is running.
@@ -79,10 +79,10 @@ func DeriveStorageLocationActions(facts StorageLocationActionFacts) StorageLocat
 			verdict.Blockers = append(verdict.Blockers, blocker)
 			verdict.Alternatives = append(verdict.Alternatives, alternatives...)
 		}
-		if facts.Kind != dbtypes.StorageLocationKindExternal {
+		if facts.Kind != storagestate.StorageLocationKindExternal {
 			block(BlockerDefaultProtected, AlternativeDefaultConfiguration)
 		}
-		if facts.Status == dbtypes.StorageLocationStatusMaintenance {
+		if facts.Status == storagestate.StorageLocationStatusMaintenance {
 			block(BlockerMaintenance, AlternativeWaitForIdle)
 		}
 		if facts.PendingOperation {

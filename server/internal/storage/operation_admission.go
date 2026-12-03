@@ -4,8 +4,8 @@ import (
 	"errors"
 	"fmt"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/storage/storagestate"
 )
 
 var (
@@ -59,8 +59,8 @@ func OpenOriginalAdmission(repository repo.Repository) AdmissionDecision {
 // activity does not refuse writes. Manual pause and space policy do.
 func UploadAdmission(repository repo.Repository, facts WriteFacts) AdmissionDecision {
 	reasons := openOriginalReasons(repository)
-	if repository.Reachability == dbtypes.RepositoryReachabilityActive &&
-		repository.Activity == dbtypes.RepositoryActivityPaused {
+	if repository.Reachability == storagestate.RepositoryReachabilityActive &&
+		repository.Activity == storagestate.RepositoryActivityPaused {
 		switch repository.PauseReason {
 		case "manual":
 			reasons = append(reasons, AdmissionPaused)
@@ -83,15 +83,15 @@ func UploadAdmission(repository repo.Repository, facts WriteFacts) AdmissionDeci
 
 func openOriginalReasons(repository repo.Repository) []string {
 	switch repository.Reachability {
-	case dbtypes.RepositoryReachabilityActive:
+	case storagestate.RepositoryReachabilityActive:
 		return nil
-	case dbtypes.RepositoryReachabilityOffline:
+	case storagestate.RepositoryReachabilityOffline:
 		return []string{AdmissionOffline}
-	case dbtypes.RepositoryReachabilityIdentityError:
+	case storagestate.RepositoryReachabilityIdentityError:
 		return []string{AdmissionIdentityError}
-	case dbtypes.RepositoryReachabilityRecoveryRequired:
+	case storagestate.RepositoryReachabilityRecoveryRequired:
 		return []string{AdmissionRecoveryRequired}
-	case dbtypes.RepositoryReachabilityMaintenance:
+	case storagestate.RepositoryReachabilityMaintenance:
 		return []string{AdmissionBusy}
 	default:
 		return []string{AdmissionOffline}

@@ -3,7 +3,7 @@ package file
 import (
 	"fmt"
 	"path/filepath"
-	"server/internal/catalog/dbtypes"
+	"server/internal/media/assetmeta"
 	"strings"
 )
 
@@ -82,50 +82,50 @@ var (
 	}
 
 	// MIME type to asset type mapping
-	mimeTypeToAssetType = map[string]dbtypes.AssetType{
+	mimeTypeToAssetType = map[string]assetmeta.AssetType{
 		// Images
-		"image/jpeg":        dbtypes.AssetTypePhoto,
-		"image/jpg":         dbtypes.AssetTypePhoto,
-		"image/png":         dbtypes.AssetTypePhoto,
-		"image/webp":        dbtypes.AssetTypePhoto,
-		"image/gif":         dbtypes.AssetTypePhoto,
-		"image/bmp":         dbtypes.AssetTypePhoto,
-		"image/tiff":        dbtypes.AssetTypePhoto,
-		"image/heic":        dbtypes.AssetTypePhoto,
-		"image/heif":        dbtypes.AssetTypePhoto,
-		"image/avif":        dbtypes.AssetTypePhoto,
-		"image/jxl":         dbtypes.AssetTypePhoto,
-		"image/x-canon-cr2": dbtypes.AssetTypePhoto,
-		"image/x-canon-cr3": dbtypes.AssetTypePhoto,
-		"image/x-nikon-nef": dbtypes.AssetTypePhoto,
-		"image/x-sony-arw":  dbtypes.AssetTypePhoto,
-		"image/x-adobe-dng": dbtypes.AssetTypePhoto,
+		"image/jpeg":        assetmeta.AssetTypePhoto,
+		"image/jpg":         assetmeta.AssetTypePhoto,
+		"image/png":         assetmeta.AssetTypePhoto,
+		"image/webp":        assetmeta.AssetTypePhoto,
+		"image/gif":         assetmeta.AssetTypePhoto,
+		"image/bmp":         assetmeta.AssetTypePhoto,
+		"image/tiff":        assetmeta.AssetTypePhoto,
+		"image/heic":        assetmeta.AssetTypePhoto,
+		"image/heif":        assetmeta.AssetTypePhoto,
+		"image/avif":        assetmeta.AssetTypePhoto,
+		"image/jxl":         assetmeta.AssetTypePhoto,
+		"image/x-canon-cr2": assetmeta.AssetTypePhoto,
+		"image/x-canon-cr3": assetmeta.AssetTypePhoto,
+		"image/x-nikon-nef": assetmeta.AssetTypePhoto,
+		"image/x-sony-arw":  assetmeta.AssetTypePhoto,
+		"image/x-adobe-dng": assetmeta.AssetTypePhoto,
 
 		// Videos
-		"video/mp4":        dbtypes.AssetTypeVideo,
-		"video/quicktime":  dbtypes.AssetTypeVideo,
-		"video/x-msvideo":  dbtypes.AssetTypeVideo,
-		"video/x-matroska": dbtypes.AssetTypeVideo,
-		"video/webm":       dbtypes.AssetTypeVideo,
-		"video/x-flv":      dbtypes.AssetTypeVideo,
-		"video/x-ms-wmv":   dbtypes.AssetTypeVideo,
-		"video/mpeg":       dbtypes.AssetTypeVideo,
-		"video/3gpp":       dbtypes.AssetTypeVideo,
-		"video/ogg":        dbtypes.AssetTypeVideo,
+		"video/mp4":        assetmeta.AssetTypeVideo,
+		"video/quicktime":  assetmeta.AssetTypeVideo,
+		"video/x-msvideo":  assetmeta.AssetTypeVideo,
+		"video/x-matroska": assetmeta.AssetTypeVideo,
+		"video/webm":       assetmeta.AssetTypeVideo,
+		"video/x-flv":      assetmeta.AssetTypeVideo,
+		"video/x-ms-wmv":   assetmeta.AssetTypeVideo,
+		"video/mpeg":       assetmeta.AssetTypeVideo,
+		"video/3gpp":       assetmeta.AssetTypeVideo,
+		"video/ogg":        assetmeta.AssetTypeVideo,
 
 		// Audio
-		"audio/mpeg":     dbtypes.AssetTypeAudio,
-		"audio/mp3":      dbtypes.AssetTypeAudio,
-		"audio/aac":      dbtypes.AssetTypeAudio,
-		"audio/mp4":      dbtypes.AssetTypeAudio,
-		"audio/x-m4a":    dbtypes.AssetTypeAudio,
-		"audio/flac":     dbtypes.AssetTypeAudio,
-		"audio/wav":      dbtypes.AssetTypeAudio,
-		"audio/x-wav":    dbtypes.AssetTypeAudio,
-		"audio/ogg":      dbtypes.AssetTypeAudio,
-		"audio/x-aiff":   dbtypes.AssetTypeAudio,
-		"audio/x-ms-wma": dbtypes.AssetTypeAudio,
-		"audio/opus":     dbtypes.AssetTypeAudio,
+		"audio/mpeg":     assetmeta.AssetTypeAudio,
+		"audio/mp3":      assetmeta.AssetTypeAudio,
+		"audio/aac":      assetmeta.AssetTypeAudio,
+		"audio/mp4":      assetmeta.AssetTypeAudio,
+		"audio/x-m4a":    assetmeta.AssetTypeAudio,
+		"audio/flac":     assetmeta.AssetTypeAudio,
+		"audio/wav":      assetmeta.AssetTypeAudio,
+		"audio/x-wav":    assetmeta.AssetTypeAudio,
+		"audio/ogg":      assetmeta.AssetTypeAudio,
+		"audio/x-aiff":   assetmeta.AssetTypeAudio,
+		"audio/x-ms-wma": assetmeta.AssetTypeAudio,
+		"audio/opus":     assetmeta.AssetTypeAudio,
 	}
 
 	canonicalMimeByExtension = map[string]string{
@@ -207,7 +207,7 @@ func NewValidator() *Validator {
 
 // MediaInfo is the canonical media description derived from the filename.
 type MediaInfo struct {
-	AssetType dbtypes.AssetType
+	AssetType assetmeta.AssetType
 	Extension string
 	MimeType  string
 	IsRAW     bool
@@ -217,7 +217,7 @@ type MediaInfo struct {
 // ValidationResult contains the result of file validation
 type ValidationResult struct {
 	Valid       bool
-	AssetType   dbtypes.AssetType
+	AssetType   assetmeta.AssetType
 	Extension   string
 	MimeType    string
 	IsRAW       bool
@@ -293,24 +293,24 @@ func (v *Validator) IsSupportedExtension(ext string) bool {
 }
 
 // GetAssetTypeByExtension determines asset type from file extension
-func (v *Validator) GetAssetTypeByExtension(ext string) (dbtypes.AssetType, bool) {
+func (v *Validator) GetAssetTypeByExtension(ext string) (assetmeta.AssetType, bool) {
 	ext = normalizeExtension(ext)
 
 	if supportedPhotoExts[ext] || supportedRAWExts[ext] {
-		return dbtypes.AssetTypePhoto, true
+		return assetmeta.AssetTypePhoto, true
 	}
 	if supportedVideoExts[ext] {
-		return dbtypes.AssetTypeVideo, true
+		return assetmeta.AssetTypeVideo, true
 	}
 	if supportedAudioExts[ext] {
-		return dbtypes.AssetTypeAudio, true
+		return assetmeta.AssetTypeAudio, true
 	}
 
 	return "", false
 }
 
 // GetAssetTypeByMimeType determines asset type from MIME type
-func (v *Validator) GetAssetTypeByMimeType(mimeType string) (dbtypes.AssetType, bool) {
+func (v *Validator) GetAssetTypeByMimeType(mimeType string) (assetmeta.AssetType, bool) {
 	mimeType = strings.ToLower(strings.TrimSpace(mimeType))
 
 	// Try exact match first
@@ -320,13 +320,13 @@ func (v *Validator) GetAssetTypeByMimeType(mimeType string) (dbtypes.AssetType, 
 
 	// Fallback to prefix matching
 	if strings.HasPrefix(mimeType, "image/") {
-		return dbtypes.AssetTypePhoto, true
+		return assetmeta.AssetTypePhoto, true
 	}
 	if strings.HasPrefix(mimeType, "video/") {
-		return dbtypes.AssetTypeVideo, true
+		return assetmeta.AssetTypeVideo, true
 	}
 	if strings.HasPrefix(mimeType, "audio/") {
-		return dbtypes.AssetTypeAudio, true
+		return assetmeta.AssetTypeAudio, true
 	}
 
 	return "", false
@@ -334,7 +334,7 @@ func (v *Validator) GetAssetTypeByMimeType(mimeType string) (dbtypes.AssetType, 
 
 // DetermineAssetType determines asset type from both filename and content type
 // This is the main function that should be used throughout the application
-func (v *Validator) DetermineAssetType(filename, contentType string) dbtypes.AssetType {
+func (v *Validator) DetermineAssetType(filename, contentType string) assetmeta.AssetType {
 	// Prefer extension-based detection (more reliable)
 	if filename != "" {
 		if assetType, ok := v.GetAssetTypeByExtension(filepath.Ext(filename)); ok {
@@ -350,11 +350,11 @@ func (v *Validator) DetermineAssetType(filename, contentType string) dbtypes.Ass
 	}
 
 	// Default fallback to photo
-	return dbtypes.AssetTypePhoto
+	return assetmeta.AssetTypePhoto
 }
 
 // IsValidMimeType checks if a MIME type is valid for the given asset type
-func (v *Validator) IsValidMimeType(mimeType string, assetType dbtypes.AssetType) bool {
+func (v *Validator) IsValidMimeType(mimeType string, assetType assetmeta.AssetType) bool {
 	mimeType = strings.ToLower(strings.TrimSpace(mimeType))
 
 	// Check exact match
@@ -364,11 +364,11 @@ func (v *Validator) IsValidMimeType(mimeType string, assetType dbtypes.AssetType
 
 	// Check prefix match
 	switch assetType {
-	case dbtypes.AssetTypePhoto:
+	case assetmeta.AssetTypePhoto:
 		return strings.HasPrefix(mimeType, "image/")
-	case dbtypes.AssetTypeVideo:
+	case assetmeta.AssetTypeVideo:
 		return strings.HasPrefix(mimeType, "video/")
-	case dbtypes.AssetTypeAudio:
+	case assetmeta.AssetTypeAudio:
 		return strings.HasPrefix(mimeType, "audio/")
 	}
 
@@ -422,22 +422,22 @@ func (v *Validator) GetSupportedExtensions() []string {
 }
 
 // GetSupportedExtensionsByType returns supported extensions for a specific asset type
-func (v *Validator) GetSupportedExtensionsByType(assetType dbtypes.AssetType) []string {
+func (v *Validator) GetSupportedExtensionsByType(assetType assetmeta.AssetType) []string {
 	var extensions []string
 
 	switch assetType {
-	case dbtypes.AssetTypePhoto:
+	case assetmeta.AssetTypePhoto:
 		for ext := range supportedPhotoExts {
 			extensions = append(extensions, ext)
 		}
 		for ext := range supportedRAWExts {
 			extensions = append(extensions, ext)
 		}
-	case dbtypes.AssetTypeVideo:
+	case assetmeta.AssetTypeVideo:
 		for ext := range supportedVideoExts {
 			extensions = append(extensions, ext)
 		}
-	case dbtypes.AssetTypeAudio:
+	case assetmeta.AssetTypeAudio:
 		for ext := range supportedAudioExts {
 			extensions = append(extensions, ext)
 		}

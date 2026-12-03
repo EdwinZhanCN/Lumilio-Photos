@@ -34,6 +34,7 @@ var ruleKinds = []ruleKind{
 	{name: "constructs", set: func(r Rule) bool { return r.Constructs != nil }, eval: (*Atlas).constructsFindings},
 	{name: "forbid_types", set: func(r Rule) bool { return r.ForbidTypes != nil }, eval: (*Atlas).forbidTypesFindings},
 	{name: "forbid_imports", set: func(r Rule) bool { return r.ForbidImports != nil }, eval: (*Atlas).forbidImportsFindings},
+	{name: "leaf_imports", set: func(r Rule) bool { return r.LeafImports != nil }, eval: (*Atlas).leafImportsFindings},
 	{name: "static_sql", set: func(r Rule) bool { return r.StaticSQL }, eval: (*Atlas).staticSQLFindings},
 	{name: "tables", set: func(r Rule) bool { return r.Tables != nil }, eval: (*Atlas).tablesFindings},
 	{name: "tx_purity", set: func(r Rule) bool { return r.TxPurity != nil }, eval: (*Atlas).txPurityFindings},

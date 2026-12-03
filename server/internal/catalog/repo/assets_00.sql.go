@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"server/internal/catalog/dbtypes"
+	"server/internal/media/assetmeta"
 )
 
 const addAssetToAlbum = `-- name: AddAssetToAlbum :exec
@@ -200,20 +201,20 @@ RETURNING asset_id, owner_id, content_id, type, original_filename, mime_type, wi
 `
 
 type CreateAssetParams struct {
-	AssetID          uuid.UUID                `db:"asset_id" json:"asset_id"`
-	OwnerID          *int32                   `db:"owner_id" json:"owner_id"`
-	ContentID        uuid.UUID                `db:"content_id" json:"content_id"`
-	Type             string                   `db:"type" json:"type"`
-	OriginalFilename string                   `db:"original_filename" json:"original_filename"`
-	MimeType         string                   `db:"mime_type" json:"mime_type"`
-	Width            *int64                   `db:"width" json:"width"`
-	Height           *int64                   `db:"height" json:"height"`
-	Duration         *float64                 `db:"duration" json:"duration"`
-	TakenTime        dbtypes.Timestamp        `db:"taken_time" json:"taken_time"`
-	SpecificMetadata dbtypes.SpecificMetadata `db:"specific_metadata" json:"specific_metadata"`
-	Rating           *int64                   `db:"rating" json:"rating"`
-	Liked            bool                     `db:"liked" json:"liked"`
-	Status           dbtypes.JSON             `db:"status" json:"status"`
+	AssetID          uuid.UUID                  `db:"asset_id" json:"asset_id"`
+	OwnerID          *int32                     `db:"owner_id" json:"owner_id"`
+	ContentID        uuid.UUID                  `db:"content_id" json:"content_id"`
+	Type             string                     `db:"type" json:"type"`
+	OriginalFilename string                     `db:"original_filename" json:"original_filename"`
+	MimeType         string                     `db:"mime_type" json:"mime_type"`
+	Width            *int64                     `db:"width" json:"width"`
+	Height           *int64                     `db:"height" json:"height"`
+	Duration         *float64                   `db:"duration" json:"duration"`
+	TakenTime        dbtypes.Timestamp          `db:"taken_time" json:"taken_time"`
+	SpecificMetadata assetmeta.SpecificMetadata `db:"specific_metadata" json:"specific_metadata"`
+	Rating           *int64                     `db:"rating" json:"rating"`
+	Liked            bool                       `db:"liked" json:"liked"`
+	Status           dbtypes.JSON               `db:"status" json:"status"`
 }
 
 func (q *Queries) CreateAsset(ctx context.Context, arg CreateAssetParams) (Asset, error) {
@@ -1584,9 +1585,9 @@ RETURNING asset_id, owner_id, content_id, type, original_filename, mime_type, wi
 `
 
 type UpdateAssetParams struct {
-	AssetID          uuid.UUID                `db:"asset_id" json:"asset_id"`
-	OriginalFilename string                   `db:"original_filename" json:"original_filename"`
-	SpecificMetadata dbtypes.SpecificMetadata `db:"specific_metadata" json:"specific_metadata"`
+	AssetID          uuid.UUID                  `db:"asset_id" json:"asset_id"`
+	OriginalFilename string                     `db:"original_filename" json:"original_filename"`
+	SpecificMetadata assetmeta.SpecificMetadata `db:"specific_metadata" json:"specific_metadata"`
 }
 
 func (q *Queries) UpdateAsset(ctx context.Context, arg UpdateAssetParams) (Asset, error) {
@@ -1701,19 +1702,19 @@ WHERE asset_id = ?13
 `
 
 type UpdateAssetExtractedMetadataParams struct {
-	SpecificMetadata     dbtypes.SpecificMetadata `db:"specific_metadata" json:"specific_metadata"`
-	ExifRaw              dbtypes.JSON             `db:"exif_raw" json:"exif_raw"`
-	TakenTime            interface{}              `db:"taken_time" json:"taken_time"`
-	CaptureOffsetMinutes *int64                   `db:"capture_offset_minutes" json:"capture_offset_minutes"`
-	GpsLatitude          *float64                 `db:"gps_latitude" json:"gps_latitude"`
-	GpsLongitude         *float64                 `db:"gps_longitude" json:"gps_longitude"`
-	GpsGeohash5          *string                  `db:"gps_geohash_5" json:"gps_geohash_5"`
-	GpsGeohash7          *string                  `db:"gps_geohash_7" json:"gps_geohash_7"`
-	Width                *int64                   `db:"width" json:"width"`
-	Height               *int64                   `db:"height" json:"height"`
-	Duration             *float64                 `db:"duration" json:"duration"`
-	Rating               *int64                   `db:"rating" json:"rating"`
-	AssetID              uuid.UUID                `db:"asset_id" json:"asset_id"`
+	SpecificMetadata     assetmeta.SpecificMetadata `db:"specific_metadata" json:"specific_metadata"`
+	ExifRaw              dbtypes.JSON               `db:"exif_raw" json:"exif_raw"`
+	TakenTime            interface{}                `db:"taken_time" json:"taken_time"`
+	CaptureOffsetMinutes *int64                     `db:"capture_offset_minutes" json:"capture_offset_minutes"`
+	GpsLatitude          *float64                   `db:"gps_latitude" json:"gps_latitude"`
+	GpsLongitude         *float64                   `db:"gps_longitude" json:"gps_longitude"`
+	GpsGeohash5          *string                    `db:"gps_geohash_5" json:"gps_geohash_5"`
+	GpsGeohash7          *string                    `db:"gps_geohash_7" json:"gps_geohash_7"`
+	Width                *int64                     `db:"width" json:"width"`
+	Height               *int64                     `db:"height" json:"height"`
+	Duration             *float64                   `db:"duration" json:"duration"`
+	Rating               *int64                     `db:"rating" json:"rating"`
+	AssetID              uuid.UUID                  `db:"asset_id" json:"asset_id"`
 }
 
 func (q *Queries) UpdateAssetExtractedMetadata(ctx context.Context, arg UpdateAssetExtractedMetadataParams) error {
@@ -1758,8 +1759,8 @@ WHERE asset_id = ?1
 `
 
 type UpdateAssetMetadataParams struct {
-	AssetID          uuid.UUID                `db:"asset_id" json:"asset_id"`
-	SpecificMetadata dbtypes.SpecificMetadata `db:"specific_metadata" json:"specific_metadata"`
+	AssetID          uuid.UUID                  `db:"asset_id" json:"asset_id"`
+	SpecificMetadata assetmeta.SpecificMetadata `db:"specific_metadata" json:"specific_metadata"`
 }
 
 func (q *Queries) UpdateAssetMetadata(ctx context.Context, arg UpdateAssetMetadataParams) error {

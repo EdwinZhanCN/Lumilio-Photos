@@ -10,11 +10,11 @@ import (
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/storage"
 	"server/internal/storage/assetsidecar"
 	"server/internal/storage/layout"
 	"server/internal/storage/scan"
+	"server/internal/storage/storagestate"
 )
 
 // RebuildAll rebuilds the Trash of every reachable repository from its info
@@ -27,7 +27,7 @@ func (s *Service) RebuildAll(ctx context.Context) (int, error) {
 	total := 0
 	var failures []error
 	for _, repository := range repositories {
-		if repository.Reachability != dbtypes.RepositoryReachabilityActive {
+		if repository.Reachability != storagestate.RepositoryReachabilityActive {
 			continue
 		}
 		adopted, err := s.Rebuild(ctx, repository.RepoID)

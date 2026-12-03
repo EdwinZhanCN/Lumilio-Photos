@@ -12,9 +12,9 @@ import (
 	"github.com/google/uuid"
 
 	"server/config"
-	"server/internal/catalog/dbtypes"
 	"server/internal/foundation/settings"
 	"server/internal/foundation/testutil"
+	"server/internal/media/assetmeta"
 	"server/internal/media/imagesource"
 	"server/internal/storage"
 	"server/internal/storage/artifact"
@@ -53,7 +53,7 @@ func TestVideoFramesReleaseTheRepositoryWhileTheyWaitForInference(t *testing.T) 
 	database, repository, owner := fixture.DB, fixture.Repository, fixture.OwnerID
 	assetID := uuid.New()
 	occurrence, err := testutil.InsertAssetOccurrence(ctx, database.SQL, testutil.AssetOccurrenceParams{
-		AssetID: assetID, RepositoryID: repository.RepoID, OwnerID: owner, AssetType: string(dbtypes.AssetTypeVideo),
+		AssetID: assetID, RepositoryID: repository.RepoID, OwnerID: owner, AssetType: string(assetmeta.AssetTypeVideo),
 		Filename: "clip.mp4", NodeName: "clip.mp4", MIMEType: "video/mp4", FileSize: 1,
 	})
 	if err != nil {

@@ -11,14 +11,15 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/foundation/testutil"
+	"server/internal/media/assetmeta"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 )
 
 func TestPreserveSpecificMetadataDescriptionKeepsAUserEditEvenWhenEmpty(t *testing.T) {
-	existing := dbtypes.SpecificMetadata(`{"description":"","description_edited":true,"exposure":1}`)
-	incoming := dbtypes.SpecificMetadata(`{"description":"embedded","camera_model":"X-T5"}`)
+	existing := assetmeta.SpecificMetadata(`{"description":"","description_edited":true,"exposure":1}`)
+	incoming := assetmeta.SpecificMetadata(`{"description":"embedded","camera_model":"X-T5"}`)
 
 	merged, err := preserveSpecificMetadataDescription(existing, incoming)
 	require.NoError(t, err)
@@ -26,8 +27,8 @@ func TestPreserveSpecificMetadataDescriptionKeepsAUserEditEvenWhenEmpty(t *testi
 }
 
 func TestPreserveSpecificMetadataDescriptionFollowsAnExtractedCaption(t *testing.T) {
-	existing := dbtypes.SpecificMetadata(`{"description":"old caption","camera_model":"X-T5"}`)
-	incoming := dbtypes.SpecificMetadata(`{"description":"caption rewritten by another tool","camera_model":"X-T5"}`)
+	existing := assetmeta.SpecificMetadata(`{"description":"old caption","camera_model":"X-T5"}`)
+	incoming := assetmeta.SpecificMetadata(`{"description":"caption rewritten by another tool","camera_model":"X-T5"}`)
 
 	merged, err := preserveSpecificMetadataDescription(existing, incoming)
 	require.NoError(t, err)
@@ -35,8 +36,8 @@ func TestPreserveSpecificMetadataDescriptionFollowsAnExtractedCaption(t *testing
 }
 
 func TestPreserveSpecificMetadataDescriptionImportsWhenMissing(t *testing.T) {
-	existing := dbtypes.SpecificMetadata(`{"camera_model":"X-T5"}`)
-	incoming := dbtypes.SpecificMetadata(`{"description":"embedded","camera_model":"X-T5"}`)
+	existing := assetmeta.SpecificMetadata(`{"camera_model":"X-T5"}`)
+	incoming := assetmeta.SpecificMetadata(`{"description":"embedded","camera_model":"X-T5"}`)
 
 	merged, err := preserveSpecificMetadataDescription(existing, incoming)
 	require.NoError(t, err)
@@ -52,7 +53,7 @@ func TestHasStoredExifRaw(t *testing.T) {
 
 func TestPrepareImportedCommonMetadataOnlyImportsRatingAndKeywordsOnce(t *testing.T) {
 	rating := int32(4)
-	common := dbtypes.CommonMetadata{Rating: &rating, Keywords: []string{"Travel"}}
+	common := assetmeta.CommonMetadata{Rating: &rating, Keywords: []string{"Travel"}}
 
 	first, firstExtraction := prepareImportedCommonMetadata(repo.Asset{}, common)
 	require.True(t, firstExtraction)
@@ -71,7 +72,7 @@ func TestPrepareImportedCommonMetadataPreservesExistingUserRating(t *testing.T) 
 	embeddedRating := int32(4)
 	userRating := int64(5)
 
-	common, firstExtraction := prepareImportedCommonMetadata(repo.Asset{Rating: &userRating}, dbtypes.CommonMetadata{
+	common, firstExtraction := prepareImportedCommonMetadata(repo.Asset{Rating: &userRating}, assetmeta.CommonMetadata{
 		Rating: &embeddedRating,
 	})
 
@@ -149,7 +150,7 @@ func TestReextractedMetadataKeepsAUserEditedDescription(t *testing.T) {
 			t.Fatal(err)
 		}
 		if err := ApplyAssetExtractedMetadataTx(ctx, tx, database.Queries.WithTx(tx), assetID,
-			dbtypes.SpecificMetadata(`{"description":"caption rewritten by another tool"}`), dbtypes.CommonMetadata{}, nil, ""); err != nil {
+			assetmeta.SpecificMetadata(`{"description":"caption rewritten by another tool"}`), assetmeta.CommonMetadata{}, nil, ""); err != nil {
 			_ = tx.Rollback()
 			t.Fatal(err)
 		}

@@ -21,6 +21,7 @@ import (
 	filevalidator "server/internal/media/file"
 	"server/internal/media/hash"
 	"server/internal/storage"
+	"server/internal/storage/storagestate"
 	"server/internal/work/pipeline"
 
 	"github.com/google/uuid"
@@ -731,7 +732,7 @@ func (s *Service) cleanupOrphanedChunks(ctx context.Context) {
 	}
 	for _, repository := range repositories {
 		// An offline repository has no reachable work directory.
-		if repository.Reachability != dbtypes.RepositoryReachabilityActive {
+		if repository.Reachability != storagestate.RepositoryReachabilityActive {
 			continue
 		}
 		if err := s.sessions.SweepStaging(ctx, s.staging, *repository, time.Hour); err != nil {

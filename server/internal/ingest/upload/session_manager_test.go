@@ -16,6 +16,7 @@ import (
 	"server/internal/storage/pathsemantics"
 	"server/internal/storage/repocfg"
 	"server/internal/storage/rootcfg"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 )
@@ -51,7 +52,7 @@ func newPersistentSessionFixture(t *testing.T) (*catalog.DB, repo.Repository, *s
 	}
 	if _, err := catalog.Queries.UpsertStorageLocation(ctx, repo.UpsertStorageLocationParams{
 		StorageLocationID: storageLocationID, Name: "upload root", Path: filepath.Dir(repositoryPath),
-		Kind: dbtypes.StorageLocationKindExternal, Status: dbtypes.StorageLocationStatusActive,
+		Kind: storagestate.StorageLocationKindExternal, Status: storagestate.StorageLocationStatusActive,
 		CreatedAt: now, UpdatedAt: now,
 	}); err != nil {
 		t.Fatal(err)
@@ -62,7 +63,7 @@ func newPersistentSessionFixture(t *testing.T) (*catalog.DB, repo.Repository, *s
 	}
 	repository, err := catalog.Queries.CreateRepository(ctx, repo.CreateRepositoryParams{
 		RepoID: repositoryID, Name: "upload session", Path: repositoryPath, Config: *repositoryConfig,
-		Role: dbtypes.RepoRoleRegular, Reachability: dbtypes.RepositoryReachabilityActive, Activity: dbtypes.RepositoryActivityIdle,
+		Role: storagestate.RepoRoleRegular, Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle,
 		CreatedAt: now, UpdatedAt: now, StorageLocationID: storageLocationID,
 		PathCase: rule.Case, PathNormalization: rule.Normalization,
 	})

@@ -1,9 +1,10 @@
-package dbtypes
+package assetmeta
 
 import (
 	"database/sql/driver"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"time"
 )
 
@@ -29,19 +30,46 @@ func (at AssetType) Valid() bool {
 	return false
 }
 
+// SpecificMetadata is the assets.specific_metadata column: validated JSON
+// stored as SQLite TEXT, decoded by asset type.
 type SpecificMetadata json.RawMessage
 
+// Scan implements sql.Scanner.
 func (s *SpecificMetadata) Scan(src any) error {
-	var value JSON
-	if err := value.Scan(src); err != nil {
-		return err
+	if s == nil {
+		return fmt.Errorf("assetmeta.SpecificMetadata: nil receiver")
 	}
-	*s = SpecificMetadata(value)
+	if src == nil {
+		*s = nil
+		return nil
+	}
+
+	var value []byte
+	switch source := src.(type) {
+	case string:
+		value = []byte(source)
+	case []byte:
+		value = source
+	default:
+		return fmt.Errorf("assetmeta.SpecificMetadata: unsupported source %T", src)
+	}
+	if !json.Valid(value) {
+		return fmt.Errorf("assetmeta.SpecificMetadata: invalid JSON")
+	}
+	*s = append(SpecificMetadata(nil), value...)
 	return nil
 }
 
+// Value implements driver.Valuer and returns a string so the STRICT TEXT
+// column never receives a BLOB.
 func (s SpecificMetadata) Value() (driver.Value, error) {
-	return JSON(s).Value()
+	if s == nil {
+		return nil, nil
+	}
+	if !json.Valid(s) {
+		return nil, fmt.Errorf("assetmeta.SpecificMetadata: invalid JSON")
+	}
+	return string(s), nil
 }
 
 func (s *SpecificMetadata) UnmarshalJSON(b []byte) error {

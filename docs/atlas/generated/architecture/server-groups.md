@@ -4,7 +4,7 @@
 
 _architecture · source: `derived: docs/atlas/atlas.yaml + server imports`_
 
-Every Server group and the dependencies between them, derived from source. Arrows point from importer to imported and a label counts package-level imports. Edges implied by a longer path are hidden; red edges are undeclared in atlas.yaml and orange dashed edges are reviewed exceptions.
+Every Server group and the dependencies between them, derived from source. Arrows point from importer to imported and a label counts package-level imports. Edges implied by a longer path are hidden; red edges are undeclared in atlas.yaml and orange dashed edges are imports of leaf packages that a leaf_imports rule accepts.
 
 ```mermaid
 flowchart TB
@@ -33,10 +33,10 @@ flowchart TB
     n_agent -->|"3"| n_search
     n_assets -->|"1"| n_music
     n_assets -->|"4"| n_search
-    n_assets -->|"1"| n_species
-    n_auth -->|"2"| n_catalog
-    n_catalog -->|"1"| n_media
-    n_catalog -.->|"2"| n_storage
+    n_assets -->|"2"| n_species
+    n_auth -->|"3"| n_catalog
+    n_catalog -->|"2"| n_media
+    n_catalog -.->|"3"| n_storage
     n_domain -->|"1"| n_work
     n_duplicates -->|"1"| n_storage
     n_http -->|"3"| n_ingest
@@ -46,8 +46,8 @@ flowchart TB
     n_ingest -->|"1"| n_places
     n_ingest -->|"1"| n_stacks
     n_lumen -->|"1"| n_media
-    n_media -->|"3"| n_foundation
-    n_music -->|"2"| n_catalog
+    n_media -->|"1"| n_foundation
+    n_music -->|"3"| n_catalog
     n_people -->|"2"| n_storage
     n_places -->|"1"| n_system
     n_runtime -->|"16"| n_http
@@ -69,9 +69,9 @@ flowchart TB
 
 | Element | Description | Anchor |
 | --- | --- | --- |
-| Foundation | Dependency-free primitives every layer may use: the strict TOML configuration loader, runtime-mutable settings types, logging, version, catalog value types, secret sealing, memory and process helpers, and the owner-only filesystem policy. Nothing here knows about Assets, repositories, or HTTP. | `group:foundation` |
-| Media utilities | Stateless file and media mechanics: content hashing, EXIF extraction, libvips imaging, LibRaw decoding, perceptual hashes, and geohash. Pure functions over bytes and paths; no catalog access. | `group:media` |
-| Catalog | The embedded SQLite catalog and its QueueDB sibling: the single-writer runtime, named transactions, sqlc queries, the Vec1 vector index, SQLite file URIs, migrations, verified backups, and the driver conformance tests. The catalog is product truth. | `group:catalog` |
+| Foundation | Dependency-free primitives every layer may use: the strict TOML configuration loader, runtime-mutable settings types, logging, version, secret sealing, memory and process helpers, and the owner-only filesystem policy. Nothing here knows about Assets, repositories, or HTTP. | `group:foundation` |
+| Media utilities | Stateless file and media mechanics: content hashing, EXIF extraction, libvips imaging, LibRaw decoding, perceptual hashes, and geohash, plus the Asset vocabulary (type, per-type metadata, stack kind) that extraction produces and every layer above shares. Pure functions over bytes and paths; no catalog access. | `group:media` |
+| Catalog | The embedded SQLite catalog and its QueueDB sibling: the single-writer runtime, named transactions, sqlc queries and their column codecs, the Vec1 vector index, SQLite file URIs, migrations, verified backups, and the driver conformance tests. The catalog is product truth. | `group:catalog` |
 | Lumen ML client | The ML client: Photos ML tasks (semantic embeddings, species classification, face recognition, OCR) run on Home Native nodes that the Lumen SDK discovers, plus the disabled client a Server without ML uses and the discovery snapshot behind capabilities and diagnostics. | `group:lumen` |
 | Work contracts | Catalog-owned asynchronous work vocabulary: desired/applied pipeline contracts, the closed River macro-job catalog, work QoS classes, the process-wide execution governor, and the administrator processing read model. | `group:work` |
 | Music | The owner-scoped Music projection over audio Assets: tracks, releases, artists, field-level corrections, playlists, lyrics, and bounded playback snapshots, plus the transaction-scoped track sync the metadata commit calls. | `group:music` |
@@ -96,76 +96,74 @@ flowchart TB
 
 The diagram hides an edge when a longer path between the same groups already implies it (transitive reduction). This is the complete derived list.
 
-- `agent` → `catalog`: 6 package import(s), declared
+- `agent` → `catalog`: 11 package import(s), declared
 - `agent` → `domain`: 2 package import(s), declared
-- `agent` → `foundation`: 6 package import(s), declared
-- `agent` → `media`: 1 package import(s), declared
+- `agent` → `foundation`: 1 package import(s), declared
+- `agent` → `media`: 2 package import(s), declared
 - `agent` → `search`: 3 package import(s), declared
-- `assets` → `catalog`: 6 package import(s), declared
+- `assets` → `catalog`: 9 package import(s), declared
 - `assets` → `domain`: 1 package import(s), declared
-- `assets` → `foundation`: 4 package import(s), declared
+- `assets` → `foundation`: 1 package import(s), declared
 - `assets` → `lumen`: 2 package import(s), declared
-- `assets` → `media`: 2 package import(s), declared
+- `assets` → `media`: 4 package import(s), declared
 - `assets` → `music`: 1 package import(s), declared
 - `assets` → `search`: 4 package import(s), declared
-- `assets` → `species`: 1 package import(s), declared
-- `assets` → `storage`: 2 package import(s), declared
+- `assets` → `species`: 2 package import(s), declared
+- `assets` → `storage`: 3 package import(s), declared
 - `assets` → `work`: 3 package import(s), declared
-- `auth` → `catalog`: 2 package import(s), declared
-- `auth` → `foundation`: 3 package import(s), declared
-- `catalog` → `foundation`: 6 package import(s), declared
-- `catalog` → `media`: 1 package import(s), declared
-- `catalog` → `storage`: 2 package import(s), reviewed exception
+- `auth` → `catalog`: 3 package import(s), declared
+- `auth` → `foundation`: 2 package import(s), declared
+- `catalog` → `foundation`: 4 package import(s), declared
+- `catalog` → `media`: 2 package import(s), declared
+- `catalog` → `storage`: 3 package import(s), leaf imports
 - `domain` → `catalog`: 1 package import(s), declared
 - `domain` → `foundation`: 1 package import(s), declared
 - `domain` → `work`: 1 package import(s), declared
-- `duplicates` → `catalog`: 2 package import(s), declared
-- `duplicates` → `foundation`: 1 package import(s), declared
-- `duplicates` → `media`: 1 package import(s), declared
+- `duplicates` → `catalog`: 3 package import(s), declared
+- `duplicates` → `media`: 2 package import(s), declared
 - `duplicates` → `storage`: 1 package import(s), declared
 - `http` → `agent`: 4 package import(s), declared
 - `http` → `assets`: 10 package import(s), declared
 - `http` → `auth`: 11 package import(s), declared
-- `http` → `catalog`: 8 package import(s), declared
+- `http` → `catalog`: 11 package import(s), declared
 - `http` → `domain`: 1 package import(s), declared
 - `http` → `duplicates`: 2 package import(s), declared
-- `http` → `foundation`: 13 package import(s), declared
+- `http` → `foundation`: 7 package import(s), declared
 - `http` → `ingest`: 3 package import(s), declared
 - `http` → `lumen`: 1 package import(s), declared
-- `http` → `media`: 3 package import(s), declared
+- `http` → `media`: 6 package import(s), declared
 - `http` → `music`: 2 package import(s), declared
 - `http` → `people`: 1 package import(s), declared
 - `http` → `places`: 2 package import(s), declared
 - `http` → `search`: 5 package import(s), declared
 - `http` → `sharing`: 2 package import(s), declared
-- `http` → `species`: 2 package import(s), declared
+- `http` → `species`: 3 package import(s), declared
 - `http` → `stacks`: 1 package import(s), declared
-- `http` → `storage`: 25 package import(s), declared
+- `http` → `storage`: 26 package import(s), declared
 - `http` → `system`: 2 package import(s), declared
 - `http` → `work`: 2 package import(s), declared
 - `ingest` → `assets`: 1 package import(s), declared
-- `ingest` → `catalog`: 10 package import(s), declared
+- `ingest` → `catalog`: 16 package import(s), declared
 - `ingest` → `domain`: 1 package import(s), declared
-- `ingest` → `foundation`: 14 package import(s), declared
+- `ingest` → `foundation`: 8 package import(s), declared
 - `ingest` → `lumen`: 1 package import(s), declared
-- `ingest` → `media`: 10 package import(s), declared
+- `ingest` → `media`: 13 package import(s), declared
 - `ingest` → `people`: 2 package import(s), declared
 - `ingest` → `places`: 1 package import(s), declared
 - `ingest` → `search`: 2 package import(s), declared
-- `ingest` → `species`: 1 package import(s), declared
+- `ingest` → `species`: 2 package import(s), declared
 - `ingest` → `stacks`: 1 package import(s), declared
-- `ingest` → `storage`: 16 package import(s), declared
+- `ingest` → `storage`: 18 package import(s), declared
 - `ingest` → `work`: 8 package import(s), declared
 - `lumen` → `foundation`: 1 package import(s), declared
 - `lumen` → `media`: 1 package import(s), declared
-- `media` → `foundation`: 3 package import(s), declared
-- `music` → `catalog`: 2 package import(s), declared
-- `music` → `foundation`: 1 package import(s), declared
-- `people` → `catalog`: 2 package import(s), declared
-- `people` → `foundation`: 1 package import(s), declared
+- `media` → `foundation`: 1 package import(s), declared
+- `music` → `catalog`: 3 package import(s), declared
+- `music` → `media`: 1 package import(s), declared
+- `people` → `catalog`: 3 package import(s), declared
 - `people` → `storage`: 2 package import(s), declared
-- `places` → `catalog`: 2 package import(s), declared
-- `places` → `foundation`: 2 package import(s), declared
+- `places` → `catalog`: 3 package import(s), declared
+- `places` → `foundation`: 1 package import(s), declared
 - `places` → `system`: 1 package import(s), declared
 - `places` → `work`: 1 package import(s), declared
 - `runtime` → `agent`: 5 package import(s), declared
@@ -174,11 +172,11 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `runtime` → `catalog`: 4 package import(s), declared
 - `runtime` → `domain`: 1 package import(s), declared
 - `runtime` → `duplicates`: 1 package import(s), declared
-- `runtime` → `foundation`: 6 package import(s), declared
+- `runtime` → `foundation`: 5 package import(s), declared
 - `runtime` → `http`: 16 package import(s), declared
 - `runtime` → `ingest`: 6 package import(s), declared
 - `runtime` → `lumen`: 1 package import(s), declared
-- `runtime` → `media`: 1 package import(s), declared
+- `runtime` → `media`: 2 package import(s), declared
 - `runtime` → `music`: 1 package import(s), declared
 - `runtime` → `people`: 1 package import(s), declared
 - `runtime` → `places`: 1 package import(s), declared
@@ -186,28 +184,28 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `runtime` → `sharing`: 1 package import(s), declared
 - `runtime` → `species`: 1 package import(s), declared
 - `runtime` → `stacks`: 1 package import(s), declared
-- `runtime` → `storage`: 13 package import(s), declared
+- `runtime` → `storage`: 14 package import(s), declared
 - `runtime` → `system`: 1 package import(s), declared
 - `runtime` → `work`: 5 package import(s), declared
-- `search` → `catalog`: 8 package import(s), declared
-- `search` → `foundation`: 5 package import(s), declared
+- `search` → `catalog`: 11 package import(s), declared
+- `search` → `foundation`: 2 package import(s), declared
 - `search` → `lumen`: 1 package import(s), declared
 - `search` → `storage`: 1 package import(s), declared
 - `search` → `system`: 1 package import(s), declared
 - `search` → `work`: 2 package import(s), declared
 - `sharing` → `agent`: 1 package import(s), declared
 - `sharing` → `assets`: 1 package import(s), declared
-- `sharing` → `catalog`: 1 package import(s), declared
-- `sharing` → `foundation`: 2 package import(s), declared
+- `sharing` → `catalog`: 2 package import(s), declared
+- `sharing` → `foundation`: 1 package import(s), declared
 - `species` → `catalog`: 1 package import(s), declared
-- `species` → `foundation`: 1 package import(s), declared
-- `stacks` → `catalog`: 2 package import(s), declared
+- `stacks` → `catalog`: 3 package import(s), declared
 - `stacks` → `domain`: 1 package import(s), declared
 - `stacks` → `duplicates`: 1 package import(s), declared
-- `stacks` → `foundation`: 2 package import(s), declared
-- `storage` → `catalog`: 15 package import(s), declared
+- `stacks` → `foundation`: 1 package import(s), declared
+- `stacks` → `media`: 1 package import(s), declared
+- `storage` → `catalog`: 20 package import(s), declared
 - `storage` → `domain`: 3 package import(s), declared
-- `storage` → `foundation`: 11 package import(s), declared
+- `storage` → `foundation`: 5 package import(s), declared
 - `storage` → `media`: 3 package import(s), declared
 - `system` → `auth`: 1 package import(s), declared
 - `system` → `catalog`: 3 package import(s), declared

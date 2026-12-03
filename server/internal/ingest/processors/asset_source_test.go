@@ -23,6 +23,7 @@ import (
 	"server/internal/storage/repocfg"
 	"server/internal/storage/rootcfg"
 	"server/internal/storage/scan"
+	"server/internal/storage/storagestate"
 	"server/internal/storage/testfixture"
 
 	"github.com/google/uuid"
@@ -67,7 +68,7 @@ func TestQueuedAssetSourceFallsThroughToCurrentExactLocation(t *testing.T) {
 	}
 	if _, err := catalog.Queries.UpsertStorageLocation(ctx, repo.UpsertStorageLocationParams{
 		StorageLocationID: storageLocationID, Name: "processor root", Path: filepath.Dir(repositoryPath),
-		Kind: dbtypes.StorageLocationKindExternal, Status: dbtypes.StorageLocationStatusActive,
+		Kind: storagestate.StorageLocationKindExternal, Status: storagestate.StorageLocationStatusActive,
 		CreatedAt: now, UpdatedAt: now,
 	}); err != nil {
 		t.Fatal(err)
@@ -78,7 +79,7 @@ func TestQueuedAssetSourceFallsThroughToCurrentExactLocation(t *testing.T) {
 	}
 	repository, err := catalog.Queries.CreateRepository(ctx, repo.CreateRepositoryParams{
 		RepoID: repositoryID, Name: "moved job", Path: repositoryPath, Config: *repositoryConfig,
-		Role: dbtypes.RepoRoleRegular, Reachability: dbtypes.RepositoryReachabilityActive, Activity: dbtypes.RepositoryActivityIdle,
+		Role: storagestate.RepoRoleRegular, Reachability: storagestate.RepositoryReachabilityActive, Activity: storagestate.RepositoryActivityIdle,
 		CreatedAt: now, UpdatedAt: now, StorageLocationID: storageLocationID, DefaultOwnerID: &owner.UserID,
 		PathCase: rule.Case, PathNormalization: rule.Normalization,
 	})

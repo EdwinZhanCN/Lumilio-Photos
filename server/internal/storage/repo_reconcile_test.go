@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage/access"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -41,7 +41,7 @@ func writeRepositoryAt(t *testing.T, path string, id uuid.UUID) repo.Repository 
 	return repo.Repository{
 		RepoID:       id,
 		Path:         path,
-		Reachability: dbtypes.RepositoryReachabilityActive,
+		Reachability: storagestate.RepositoryReachabilityActive,
 	}
 }
 
@@ -52,7 +52,7 @@ func TestInspectRepositoryOnDiskReportsActiveWhenIDMatches(t *testing.T) {
 
 	status, config, _ := manager.inspectRepositoryOnDisk(row)
 
-	if status != dbtypes.RepositoryReachabilityActive {
+	if status != storagestate.RepositoryReachabilityActive {
 		t.Fatalf("status = %q, want active", status)
 	}
 	if config == nil || config.ID != id.String() {
@@ -67,12 +67,12 @@ func TestInspectRepositoryOnDiskReportsOfflineWhenPathMissing(t *testing.T) {
 	row := repo.Repository{
 		RepoID:       id,
 		Path:         filepath.Join(canonicalTempDir(t), "unplugged", "library"),
-		Reachability: dbtypes.RepositoryReachabilityActive,
+		Reachability: storagestate.RepositoryReachabilityActive,
 	}
 
 	status, config, _ := manager.inspectRepositoryOnDisk(row)
 
-	if status != dbtypes.RepositoryReachabilityOffline {
+	if status != storagestate.RepositoryReachabilityOffline {
 		t.Fatalf("status = %q, want offline", status)
 	}
 	if config != nil {
@@ -89,7 +89,7 @@ func TestInspectRepositoryOnDiskReportsErrorWhenIDDiffers(t *testing.T) {
 
 	status, config, _ := manager.inspectRepositoryOnDisk(row)
 
-	if status != dbtypes.RepositoryReachabilityIdentityError {
+	if status != storagestate.RepositoryReachabilityIdentityError {
 		t.Fatalf("status = %q, want identity_error", status)
 	}
 	if config != nil {
@@ -109,12 +109,12 @@ func TestInspectRepositoryOnDiskReportsErrorWhenConfigUnparseable(t *testing.T) 
 	row := repo.Repository{
 		RepoID:       uuid.New(),
 		Path:         dir,
-		Reachability: dbtypes.RepositoryReachabilityActive,
+		Reachability: storagestate.RepositoryReachabilityActive,
 	}
 
 	status, _, _ := manager.inspectRepositoryOnDisk(row)
 
-	if status != dbtypes.RepositoryReachabilityIdentityError {
+	if status != storagestate.RepositoryReachabilityIdentityError {
 		t.Fatalf("status = %q, want identity_error", status)
 	}
 }
@@ -127,16 +127,16 @@ func TestInspectRepositoryOnDiskRecoversFromOffline(t *testing.T) {
 	row := repo.Repository{
 		RepoID:       id,
 		Path:         path,
-		Reachability: dbtypes.RepositoryReachabilityOffline,
+		Reachability: storagestate.RepositoryReachabilityOffline,
 	}
 
-	if status, _, _ := manager.inspectRepositoryOnDisk(row); status != dbtypes.RepositoryReachabilityOffline {
+	if status, _, _ := manager.inspectRepositoryOnDisk(row); status != storagestate.RepositoryReachabilityOffline {
 		t.Fatalf("status = %q, want offline before remount", status)
 	}
 
 	writeRepositoryAt(t, path, id)
 
-	if status, _, _ := manager.inspectRepositoryOnDisk(row); status != dbtypes.RepositoryReachabilityActive {
+	if status, _, _ := manager.inspectRepositoryOnDisk(row); status != storagestate.RepositoryReachabilityActive {
 		t.Fatalf("status = %q, want active after remount", status)
 	}
 }
@@ -179,7 +179,7 @@ func TestReconcileRepositoryGivesUpOnABusyRepository(t *testing.T) {
 	manager, coordinator := reconcileLeaseTestManager(t)
 	id := uuid.New()
 	row := writeRepositoryAt(t, filepath.Join(canonicalTempDir(t), "library"), id)
-	row.Reachability = dbtypes.RepositoryReachabilityOffline
+	row.Reachability = storagestate.RepositoryReachabilityOffline
 
 	releaseLifecycle := acquireLifecycleForTest(t, coordinator, id)
 	ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
@@ -208,8 +208,8 @@ func TestReconcileRepositorySkipsMaintenance(t *testing.T) {
 	row := repo.Repository{
 		RepoID:       uuid.New(),
 		Path:         filepath.Join(canonicalTempDir(t), "gone"),
-		Reachability: dbtypes.RepositoryReachabilityMaintenance,
-		Activity:     dbtypes.RepositoryActivityPaused,
+		Reachability: storagestate.RepositoryReachabilityMaintenance,
+		Activity:     storagestate.RepositoryActivityPaused,
 	}
 
 	// queries is nil, so any attempt to write would panic.

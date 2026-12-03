@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"server/internal/api/httpx"
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/hostfs"
+	"server/internal/storage/storagestate"
 
 	"github.com/danielgtaylor/huma/v2"
 )
@@ -165,7 +165,7 @@ func repositoryView(ctx context.Context, deps Deps, repository repo.Repository) 
 		view.MissingCount, view.TrashCount, view.TrashBytes = counts.Missing, counts.Trash, counts.TrashBytes
 		view.TrashHeldCount = counts.TrashHeldCount
 	}
-	if deps.Recovery != nil && repository.Reachability == dbtypes.RepositoryReachabilityActive {
+	if deps.Recovery != nil && repository.Reachability == storagestate.RepositoryReachabilityActive {
 		// The inventory lives in the Repository's receipts; a Repository
 		// that cannot be read right now simply shows no pending items.
 		if inventory, err := deps.Recovery.Inventory(ctx, repository.RepoID); err == nil {
@@ -200,9 +200,9 @@ func admissionDecisionDTO(decision storage.AdmissionDecision) AdmissionDecisionD
 	return AdmissionDecisionDTO{Allowed: decision.Allowed, Reasons: reasons}
 }
 
-func targetRole(role dbtypes.RepoRole) string {
+func targetRole(role storagestate.RepoRole) string {
 	switch role {
-	case dbtypes.RepoRolePrimary:
+	case storagestate.RepoRolePrimary:
 		return "primary"
 	default:
 		return "regular"

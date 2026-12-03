@@ -6,32 +6,22 @@ import (
 	"strings"
 )
 
-// groupEdge aggregates package imports between two groups.
+// groupEdge aggregates package imports between two groups. Leaf counts the
+// imports a leaf_imports rule accepts without a declaration.
 type groupEdge struct {
 	From, To string
 	Count    int
 	Declared bool
-	Excepted int
+	Leaf     int
 }
 
 // checkGroups compares the declared group graph in atlas.yaml with the import
 // graph derived from source. Both directions must agree: an undeclared edge is
 // an architecture change that needs review (a finding of the group_uses rule),
-// and a declared edge nobody uses is a stale claim.
+// and a declared edge nobody uses is a stale claim. An import of a leaf by a
+// package a leaf_imports rule scopes is accepted undeclared; that rule
+// reports the imports that are not leaves.
 func (a *Atlas) checkGroups() []groupEdge {
-	exceptions := map[string]*Exception{}
-	usedExceptions := map[string]bool{}
-	for index := range a.Config.Exceptions {
-		exception := &a.Config.Exceptions[index]
-		key := exception.From + " -> " + exception.To
-		if strings.TrimSpace(exception.Reason) == "" {
-			a.problem("atlas.yaml", "exception %s needs a reason", key)
-		}
-		if a.Modules[exception.From] == nil || a.Modules[exception.To] == nil {
-			a.problem("atlas.yaml", "exception %s names an unknown module", key)
-		}
-		exceptions[key] = exception
-	}
 	declared := map[string]bool{}
 	for _, group := range a.Config.Groups {
 		for _, used := range group.Uses {
@@ -63,9 +53,8 @@ func (a *Atlas) checkGroups() []groupEdge {
 			edge.Count++
 			if !edge.Declared {
 				packageKey := module.ID + " -> " + other.ID
-				if exceptions[packageKey] != nil {
-					usedExceptions[packageKey] = true
-					edge.Excepted++
+				if a.leafImportAccepted(module.ID, other.ID) {
+					edge.Leaf++
 					continue
 				}
 				a.groupFindings = append(a.groupFindings, Finding{
@@ -80,11 +69,6 @@ func (a *Atlas) checkGroups() []groupEdge {
 		if edges[key] == nil {
 			from, to, _ := strings.Cut(key, " -> ")
 			a.problem("atlas.yaml", "group %s declares uses %s, but no package import needs it; remove the stale declaration", from, to)
-		}
-	}
-	for key := range exceptions {
-		if !usedExceptions[key] {
-			a.problem("atlas.yaml", "exception %s is no longer needed; delete it", key)
 		}
 	}
 	for _, group := range a.Config.Groups {

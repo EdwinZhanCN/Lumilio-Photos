@@ -45,16 +45,12 @@ groups:
     match:
       - server/config
       - server/internal/foundation/**
-      # The one package outside its group's directory: media and the catalog
-      # both use these value types, and the catalog uses media. B13 splits it
-      # into column codecs (catalog) and product vocabulary (leaf packages).
-      - server/internal/catalog/dbtypes
     summary: >-
       Dependency-free primitives every layer may use: the strict TOML
       configuration loader, runtime-mutable settings types, logging, version,
-      catalog value types, secret sealing, memory and process helpers, and the
-      owner-only filesystem policy. Nothing here knows about Assets,
-      repositories, or HTTP.
+      secret sealing, memory and process helpers, and the owner-only
+      filesystem policy. Nothing here knows about Assets, repositories, or
+      HTTP.
 
   - id: media
     title: Media utilities
@@ -63,30 +59,23 @@ groups:
     uses: [foundation]
     summary: >-
       Stateless file and media mechanics: content hashing, EXIF extraction,
-      libvips imaging, LibRaw decoding, perceptual hashes, and geohash. Pure
-      functions over bytes and paths; no catalog access.
+      libvips imaging, LibRaw decoding, perceptual hashes, and geohash, plus
+      the Asset vocabulary (type, per-type metadata, stack kind) that
+      extraction produces and every layer above shares.
+      Pure functions over bytes and paths; no catalog access.
 
   - id: catalog
     title: Catalog
     side: server
     match:
-      # Every package under server/internal/catalog except dbtypes (see
-      # foundation).
-      - server/internal/catalog
-      - server/internal/catalog/backup
-      - server/internal/catalog/catalogtx
-      - server/internal/catalog/conformance
-      - server/internal/catalog/repo
-      - server/internal/catalog/sqliteuri
-      - server/internal/catalog/vec1ext
-      - server/internal/catalog/vectorindex
+      - server/internal/catalog/**
       - server/migrations
     uses: [foundation, media]
     summary: >-
       The embedded SQLite catalog and its QueueDB sibling: the single-writer
-      runtime, named transactions, sqlc queries, the Vec1 vector index,
-      SQLite file URIs, migrations, verified backups, and the driver
-      conformance tests. The catalog is product truth.
+      runtime, named transactions, sqlc queries and their column codecs, the
+      Vec1 vector index, SQLite file URIs, migrations, verified backups, and
+      the driver conformance tests. The catalog is product truth.
 
   - id: work
     title: Work contracts
@@ -138,7 +127,7 @@ groups:
     title: Music
     side: server
     match: [server/internal/music/**]
-    uses: [foundation, catalog]
+    uses: [media, catalog]
     summary: >-
       The owner-scoped Music projection over audio Assets: tracks, releases,
       artists, field-level corrections, playlists, lyrics, and bounded
@@ -149,7 +138,7 @@ groups:
     title: Species
     side: server
     match: [server/internal/species/**]
-    uses: [foundation, catalog]
+    uses: [catalog]
     summary: >-
       Computed species predictions of an Asset, their transaction-scoped
       writer for the commit coordinator, and the iNaturalist reference shown
@@ -191,7 +180,7 @@ groups:
     title: People
     side: server
     match: [server/internal/people/**]
-    uses: [foundation, catalog, storage]
+    uses: [catalog, storage]
     summary: >-
       Detected faces of an Asset, their published crops, and the face
       clusters shown as People: incremental recognition planned before the
@@ -240,7 +229,7 @@ groups:
     title: Duplicates
     side: server
     match: [server/internal/duplicates/**]
-    uses: [foundation, media, catalog, storage]
+    uses: [media, catalog, storage]
     summary: >-
       Duplicate detection over exact content and perceptual hashes, one
       pending group per connected component and owner, and the merge that
@@ -251,7 +240,7 @@ groups:
     title: Stacks
     side: server
     match: [server/internal/stacks/**]
-    uses: [foundation, catalog, domain, duplicates]
+    uses: [foundation, media, catalog, domain, duplicates]
     summary: >-
       Logical media items and presentation stacks: RAW/JPEG pairs, edited
       iterations, live photos, bursts, and manual stacks, detected per owner
@@ -501,6 +490,52 @@ rules:
         - (*server/internal/catalog/catalogtx.Tx).*
         - (server/internal/catalog/catalogtx.Statements).*
       forbid: [server/internal/api/**, server/app]
+
+  # Database boundary rule 5: the sqlc rows may name product vocabulary that
+  # a capability owns (a Repository's role, an Asset's metadata), but only
+  # through leaves, which never reach back up to a capability. This rule
+  # replaces the per-package exceptions atlas.yaml once listed.
+  - id: catalog-repo-leaves
+    why: the generated query layer depends on no capability; it imports only column codecs and leaf packages, so a capability can import it without a cycle
+    leaf_imports:
+      from: [server/internal/catalog/repo]
+      base: [foundation]
+
+  # Database boundary rule 3: a capability's exported API speaks its own
+  # types; generated rows stay inside it, mapped in unexported functions.
+  # The query handles (Queries, Querier, DBTX) stay nameable: the commit
+  # coordinator hands a capability's Tx writers the transaction's query set.
+  # Every package's ceiling falls to zero in its B13 session.
+  - id: capability-rows
+    why: a capability's exported API never names a generated row, so a query change is not an API change
+    budgets:
+      measure: exported-types
+      default: 0
+      types: [server/internal/catalog/repo.*]
+      except_types:
+        - server/internal/catalog/repo.Queries
+        - server/internal/catalog/repo.Querier
+        - server/internal/catalog/repo.DBTX
+      in:
+        - server/internal/agent/**
+        - server/internal/assets/**
+        - server/internal/auth/**
+        - server/internal/duplicates/**
+        - server/internal/event/**
+        - server/internal/lifecycle/**
+        - server/internal/llm/**
+        - server/internal/lumen/**
+        - server/internal/music/**
+        - server/internal/people/**
+        - server/internal/places/**
+        - server/internal/search/**
+        - server/internal/sharing/**
+        - server/internal/species/**
+        - server/internal/stacks/**
+        - server/internal/storage/**
+        - server/internal/system/**
+      # Builds catalog rows for other packages' tests on purpose.
+      except: [server/internal/storage/testfixture]
 
   - id: catalog-transactions
     why: one writer; every catalog transaction is named, admitted, and measured by catalogtx
@@ -867,18 +902,3 @@ sql:
     - "*server/internal/catalog.queryRouter"
   triggers: [server/migrations/*.up.sql]
 
-exceptions:
-  - from: server/internal/catalog/repo
-    to: server/internal/storage/repocfg
-    reason: >-
-      sqlc maps the repositories.config column to repocfg.RepositoryConfig so
-      the catalog stores a typed per-repository configuration. repocfg is
-      dependency-free, so this cannot create a cycle.
-  - from: server/internal/catalog/repo
-    to: server/internal/storage/pathsemantics
-    reason: >-
-      sqlc maps repositories.path_case and path_normalization to the
-      pathsemantics CaseMode and Normalization types so the catalog stores the
-      measured volume name rule the scan index keys under, never a free
-      string. pathsemantics depends only on the standard library and
-      x/text, so this cannot create a cycle.

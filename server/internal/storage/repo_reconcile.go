@@ -10,6 +10,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -55,7 +56,7 @@ func (rm *DefaultRepositoryManager) ReconcileAll(ctx context.Context) error {
 const reconcileWait = 10 * time.Second
 
 func (rm *DefaultRepositoryManager) reconcileRepository(ctx context.Context, current repo.Repository) error {
-	if current.Reachability == dbtypes.RepositoryReachabilityMaintenance {
+	if current.Reachability == storagestate.RepositoryReachabilityMaintenance {
 		return nil
 	}
 	// The steady state changes nothing, so it is decided without the lifecycle
@@ -83,7 +84,7 @@ func (rm *DefaultRepositoryManager) reconcileRepository(ctx context.Context, cur
 	if err != nil {
 		return err
 	}
-	if current.Reachability == dbtypes.RepositoryReachabilityMaintenance {
+	if current.Reachability == storagestate.RepositoryReachabilityMaintenance {
 		return nil
 	}
 
@@ -93,7 +94,7 @@ func (rm *DefaultRepositoryManager) reconcileRepository(ctx context.Context, cur
 		return nil
 	}
 
-	if reachability == dbtypes.RepositoryReachabilityActive && config != nil {
+	if reachability == storagestate.RepositoryReachabilityActive && config != nil {
 		claimed, err := rm.tryClaimRuntimeRepository(ctx, current)
 		if err != nil || !claimed {
 			return err
@@ -135,11 +136,11 @@ func (rm *DefaultRepositoryManager) logUnreadableRepository(current repo.Reposit
 // reconcileLeavesRowUnchanged reports whether reconciliation would write
 // nothing: the disk agrees with the row's reachability, the config cache is
 // current, and this process already owns an active repository.
-func (rm *DefaultRepositoryManager) reconcileLeavesRowUnchanged(current repo.Repository, reachability dbtypes.RepositoryReachability, config *repocfg.RepositoryConfig) bool {
+func (rm *DefaultRepositoryManager) reconcileLeavesRowUnchanged(current repo.Repository, reachability storagestate.RepositoryReachability, config *repocfg.RepositoryConfig) bool {
 	if reachability != current.Reachability {
 		return false
 	}
-	if reachability != dbtypes.RepositoryReachabilityActive || config == nil {
+	if reachability != storagestate.RepositoryReachabilityActive || config == nil {
 		return true
 	}
 	return repositoryConfigCacheCurrent(current, config) && rm.holdsRuntimeOwnership("repository", current.Path)
@@ -166,23 +167,23 @@ func repositoryConfigCacheCurrent(current repo.Repository, config *repocfg.Repos
 // identity means error, which needs a human. A path that cannot be read at
 // all (permission denied, an unknown failure) decides nothing: known is
 // false and the caller keeps the current reachability.
-func (rm *DefaultRepositoryManager) inspectRepositoryOnDisk(current repo.Repository) (dbtypes.RepositoryReachability, *repocfg.RepositoryConfig, bool) {
+func (rm *DefaultRepositoryManager) inspectRepositoryOnDisk(current repo.Repository) (storagestate.RepositoryReachability, *repocfg.RepositoryConfig, bool) {
 	switch rm.repositoryOriginalState(current.Path, repositoryIDString(current.RepoID)) {
 	case OriginalAbsent:
-		return dbtypes.RepositoryReachabilityOffline, nil, true
+		return storagestate.RepositoryReachabilityOffline, nil, true
 	case OriginalIdentityDiffers:
-		return dbtypes.RepositoryReachabilityIdentityError, nil, true
+		return storagestate.RepositoryReachabilityIdentityError, nil, true
 	case OriginalInaccessible:
 		return current.Reachability, nil, false
 	}
 	config, err := rm.identities().LoadRepository(current.Path)
 	if err != nil {
-		return dbtypes.RepositoryReachabilityIdentityError, nil, true
+		return storagestate.RepositoryReachabilityIdentityError, nil, true
 	}
 	if config.ID != repositoryIDString(current.RepoID) {
-		return dbtypes.RepositoryReachabilityIdentityError, nil, true
+		return storagestate.RepositoryReachabilityIdentityError, nil, true
 	}
-	return dbtypes.RepositoryReachabilityActive, config, true
+	return storagestate.RepositoryReachabilityActive, config, true
 }
 
 func repositoryIDString(id uuid.UUID) string {

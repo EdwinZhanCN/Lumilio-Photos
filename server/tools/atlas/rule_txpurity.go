@@ -312,15 +312,21 @@ func (a *Atlas) budgetMeasure(rule Rule, dir string) (int, bool) {
 	if scope := rule.Budgets; (len(scope.In) > 0 && !inScope(scope.In, dir, "")) || inScope(scope.Except, dir, "") {
 		return 0, false
 	}
-	if rule.Budgets.Measure == "sql" {
+	switch rule.Budgets.Measure {
+	case "sql":
 		return a.sqlFacts().sites[dir], true
+	case "exported-types":
+		return len(a.exportedMentions(a.exportedTypesMatcher(rule, false), dir)), true
 	}
 	return a.Modules[dir].Lines, true
 }
 
 func budgetUnit(rule Rule) string {
-	if rule.Budgets.Measure == "sql" {
+	switch rule.Budgets.Measure {
+	case "sql":
 		return "hand-written SQL call sites"
+	case "exported-types":
+		return "exported declarations naming " + strings.Join(rule.Budgets.Types, ", ")
 	}
 	return "production lines"
 }
@@ -334,19 +340,27 @@ func (a *Atlas) budgetsFindings(rule Rule) []Finding {
 			a.ruleProblem(rule, "budgets needs a positive default")
 			return nil
 		}
-	case "sql":
+	case "sql", "exported-types":
 		if rule.Budgets.Default < 0 {
 			a.ruleProblem(rule, "budgets needs a default of zero or more")
 			return nil
 		}
 	default:
-		a.ruleProblem(rule, "budgets measure %q is neither lines nor sql", rule.Budgets.Measure)
+		a.ruleProblem(rule, "budgets measure %q is not lines, sql, or exported-types", rule.Budgets.Measure)
+		return nil
+	}
+	if (rule.Budgets.Measure == "exported-types") != (len(rule.Budgets.Types) > 0) || (len(rule.Budgets.ExceptTypes) > 0 && len(rule.Budgets.Types) == 0) {
+		a.ruleProblem(rule, "budgets types and except_types belong to, and are required by, measure exported-types")
 		return nil
 	}
 	ceilings := a.Ceilings[rule.ID]
 	advice := "split the package or move code out"
-	if rule.Budgets.Measure == "sql" {
+	switch rule.Budgets.Measure {
+	case "sql":
 		advice = "write a sqlc query, or move the SQL to the package that owns the table"
+	case "exported-types":
+		a.exportedTypesMatcher(rule, true) // reports types that do not resolve
+		advice = "map them to the package's own types in unexported functions"
 	}
 	var findings []Finding
 	for _, pkg := range a.goPackages {
@@ -359,7 +373,11 @@ func (a *Atlas) budgetsFindings(rule Rule) []Finding {
 			limit = ceiling
 		}
 		if measured > limit {
-			findings = append(findings, Finding{Key: pkg.dir, Where: pkg.dir, Message: fmt.Sprintf("has %d %s, over its ceiling of %d; %s", measured, budgetUnit(rule), limit, advice)})
+			message := fmt.Sprintf("has %d %s, over its ceiling of %d; %s", measured, budgetUnit(rule), limit, advice)
+			if rule.Budgets.Measure == "exported-types" {
+				message += ": " + strings.Join(a.exportedMentions(a.exportedTypesMatcher(rule, false), pkg.dir), ", ")
+			}
+			findings = append(findings, Finding{Key: pkg.dir, Where: pkg.dir, Message: message})
 		}
 	}
 	for _, dir := range sortedKeys(ceilings) {

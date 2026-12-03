@@ -19,6 +19,7 @@ import (
 	"server/internal/storage/marker"
 	"server/internal/storage/repocfg"
 	"server/internal/storage/rootcfg"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -117,7 +118,7 @@ func (rm *DefaultRepositoryManager) EnsureDefaultStorageLocation(ctx context.Con
 		RequestID: "ensure-default:" + uuid.NewSHA1(uuid.NameSpaceURL, []byte(cleanPath)).String(),
 		Kind:      lifecycleKindCreateStorageLocation,
 		Payload: createStorageLocationOperationPayload{
-			Path: cleanPath, Name: config.Name, Kind: dbtypes.StorageLocationKindDefault,
+			Path: cleanPath, Name: config.Name, Kind: storagestate.StorageLocationKindDefault,
 		},
 		Actor:        "server:bootstrap",
 		TargetType:   "storage_location",
@@ -155,7 +156,7 @@ func (rm *DefaultRepositoryManager) EnsureDefaultStorageLocation(ctx context.Con
 			return nil, err
 		}
 	}
-	registered, err := rm.registerStorageLocation(ctx, cleanPath, config, dbtypes.StorageLocationKindDefault, false)
+	registered, err := rm.registerStorageLocation(ctx, cleanPath, config, storagestate.StorageLocationKindDefault, false)
 	if err != nil {
 		if createdMarker {
 			_ = os.Remove(filepath.Join(cleanPath, rootcfg.FileName))
@@ -373,7 +374,7 @@ func (rm *DefaultRepositoryManager) replaceUnusedDefaultStorageLocation(ctx cont
 	if removed == 0 {
 		return fail(fmt.Errorf("%w: the registered default Storage Location is in use", ErrStorageLocationInvalid))
 	}
-	registered, err := rm.registerStorageLocation(ctx, newPath, config, dbtypes.StorageLocationKindDefault, false)
+	registered, err := rm.registerStorageLocation(ctx, newPath, config, storagestate.StorageLocationKindDefault, false)
 	if err != nil {
 		_ = rm.failLifecycleOperation(ctx, operation.OperationID, false, err, rollback)
 		return nil, err
@@ -431,7 +432,7 @@ func (rm *DefaultRepositoryManager) recoverFreshDefaultStorageOperation(ctx cont
 		if diskErr != nil || diskConfig.ID != newID.String() {
 			return fmt.Errorf("%w: fresh default Storage Location marker is missing at %s", ErrLifecycleRecoveryRequired, payload.NewPath)
 		}
-		if _, err := rm.registerStorageLocation(ctx, payload.NewPath, diskConfig, dbtypes.StorageLocationKindDefault, false); err != nil {
+		if _, err := rm.registerStorageLocation(ctx, payload.NewPath, diskConfig, storagestate.StorageLocationKindDefault, false); err != nil {
 			return fmt.Errorf("%w: roll forward fresh default Storage Location: %v", ErrLifecycleRecoveryRequired, err)
 		}
 		return complete()
@@ -478,7 +479,7 @@ func (rm *DefaultRepositoryManager) AddStorageLocation(ctx context.Context, path
 	operation, replay, err := rm.beginLifecycleOperation(ctx, lifecycleBeginInput{
 		RequestID: request.RequestID, Kind: lifecycleKindCreateStorageLocation,
 		Payload: createStorageLocationOperationPayload{
-			Path: cleanPath, Name: storageLocationName, Kind: dbtypes.StorageLocationKindExternal,
+			Path: cleanPath, Name: storageLocationName, Kind: storagestate.StorageLocationKindExternal,
 		},
 		Actor: request.Actor, ActorUserID: request.ActorUserID, HostInstanceID: request.HostInstanceID, TargetType: "storage_location", TargetID: &targetID,
 		RollbackData: createStorageLocationRollbackData{Path: cleanPath},
@@ -534,7 +535,7 @@ func (rm *DefaultRepositoryManager) AddStorageLocation(ctx context.Context, path
 			return failPrepared(err, false)
 		}
 	}
-	registered, err := rm.registerStorageLocation(ctx, cleanPath, config, dbtypes.StorageLocationKindExternal, false)
+	registered, err := rm.registerStorageLocation(ctx, cleanPath, config, storagestate.StorageLocationKindExternal, false)
 	if err != nil {
 		if createdMarker {
 			_ = os.Remove(filepath.Join(cleanPath, rootcfg.FileName))
@@ -637,7 +638,7 @@ func (rm *DefaultRepositoryManager) reconnectStorageLocation(ctx context.Context
 	if err != nil {
 		return nil, err
 	}
-	if registered.Kind != dbtypes.StorageLocationKindExternal && !allowDefault {
+	if registered.Kind != storagestate.StorageLocationKindExternal && !allowDefault {
 		return nil, ErrStorageLocationNotRemovable
 	}
 
@@ -760,7 +761,7 @@ func (rm *DefaultRepositoryManager) reconnectStorageLocation(ctx context.Context
 	now := dbtypes.NewTimestamp(time.Now().UTC())
 	if _, err := maintenanceQueries.UpdateStorageLocationFromDisk(ctx, repo.UpdateStorageLocationFromDiskParams{
 		StorageLocationID: storageLocationID, Name: registered.Name,
-		Status: dbtypes.StorageLocationStatusMaintenance, UpdatedAt: now,
+		Status: storagestate.StorageLocationStatusMaintenance, UpdatedAt: now,
 	}); err != nil {
 		_ = maintenanceTx.Rollback()
 		return nil, fmt.Errorf("enter Storage Location maintenance: %w", err)
@@ -828,13 +829,13 @@ func (rm *DefaultRepositoryManager) reconnectStorageLocation(ctx context.Context
 			// maintenance until its keys are rebuilt below.
 			updated, updateErr = queries.UpdateRepositoryPathSemantics(ctx, repo.UpdateRepositoryPathSemanticsParams{
 				RepoID: move.repository.RepoID, Path: move.path, StorageLocationID: storageLocationID,
-				Reachability: dbtypes.RepositoryReachabilityMaintenance,
+				Reachability: storagestate.RepositoryReachabilityMaintenance,
 				PathCase:     move.rekey.To.Case, PathNormalization: move.rekey.To.Normalization, UpdatedAt: now,
 			})
 		} else {
 			updated, updateErr = queries.UpdateRepositoryPath(ctx, repo.UpdateRepositoryPathParams{
 				RepoID: move.repository.RepoID, Path: move.path, StorageLocationID: storageLocationID,
-				Reachability: dbtypes.RepositoryReachabilityMaintenance, UpdatedAt: now,
+				Reachability: storagestate.RepositoryReachabilityMaintenance, UpdatedAt: now,
 			})
 		}
 		if updateErr != nil {
@@ -853,15 +854,15 @@ func (rm *DefaultRepositoryManager) reconnectStorageLocation(ctx context.Context
 			continue
 		}
 		if _, updateErr := queries.EndRepositoryMaintenance(ctx, repo.EndRepositoryMaintenanceParams{
-			RepoID: updated.RepoID, Reachability: dbtypes.RepositoryReachabilityActive,
-			Activity: dbtypes.RepositoryActivityIdle, UpdatedAt: now,
+			RepoID: updated.RepoID, Reachability: storagestate.RepositoryReachabilityActive,
+			Activity: storagestate.RepositoryActivityIdle, UpdatedAt: now,
 		}); updateErr != nil {
 			return nil, fmt.Errorf("leave relocated repository maintenance: %w", updateErr)
 		}
 	}
 	storageLocation, err := queries.UpsertStorageLocation(ctx, repo.UpsertStorageLocationParams{
 		StorageLocationID: storageLocationID, Name: config.Name, Path: cleanPath,
-		Kind: registered.Kind, Status: dbtypes.StorageLocationStatusActive,
+		Kind: registered.Kind, Status: storagestate.StorageLocationStatusActive,
 		MountFingerprint: hostfs.InspectPath(cleanPath).MountFingerprint,
 		CreatedAt:        registered.CreatedAt, UpdatedAt: now,
 	})
@@ -926,7 +927,7 @@ func (rm *DefaultRepositoryManager) registerStorageLocation(
 	ctx context.Context,
 	path string,
 	config *rootcfg.RootConfig,
-	kind dbtypes.StorageLocationKind,
+	kind storagestate.StorageLocationKind,
 	allowMove bool,
 ) (*repo.StorageLocation, error) {
 	storageLocationID, err := uuid.Parse(config.ID)
@@ -960,7 +961,7 @@ func (rm *DefaultRepositoryManager) registerStorageLocation(
 		Name:              config.Name,
 		Path:              path,
 		Kind:              kind,
-		Status:            dbtypes.StorageLocationStatusActive,
+		Status:            storagestate.StorageLocationStatusActive,
 		MountFingerprint:  hostfs.InspectPath(path).MountFingerprint,
 		CreatedAt:         dbtypes.NewTimestamp(createdAt),
 		UpdatedAt:         dbtypes.NewTimestamp(now),
@@ -989,17 +990,17 @@ func (rm *DefaultRepositoryManager) ReconcileStorageLocations(ctx context.Contex
 		return fmt.Errorf("list storage locations for reconcile: %w", err)
 	}
 	for _, storageLocation := range storageLocations {
-		if storageLocation.Status == dbtypes.StorageLocationStatusMaintenance {
+		if storageLocation.Status == storagestate.StorageLocationStatusMaintenance {
 			continue
 		}
-		status := dbtypes.StorageLocationStatusActive
+		status := storagestate.StorageLocationStatusActive
 		name := storageLocation.Name
 		if info, statErr := os.Stat(storageLocation.Path); statErr != nil || !info.IsDir() {
-			status = dbtypes.StorageLocationStatusOffline
+			status = storagestate.StorageLocationStatusOffline
 		} else if config, loadErr := rm.identities().LoadLocation(storageLocation.Path); loadErr != nil {
-			status = dbtypes.StorageLocationStatusError
+			status = storagestate.StorageLocationStatusError
 		} else if config.ID != storageLocation.StorageLocationID.String() {
-			status = dbtypes.StorageLocationStatusError
+			status = storagestate.StorageLocationStatusError
 		} else {
 			name = config.Name
 		}
@@ -1052,7 +1053,7 @@ func (rm *DefaultRepositoryManager) PreviewStorageLocationRemoval(ctx context.Co
 		return StorageLocationRemovalImpact{}, fmt.Errorf("count Storage Location operations: %w", err)
 	}
 	switch {
-	case storageLocation.Kind != dbtypes.StorageLocationKindExternal:
+	case storageLocation.Kind != storagestate.StorageLocationKindExternal:
 		impact.BlockingReason = "default_storage_location"
 	case impact.RepositoryCount != 0:
 		impact.BlockingReason = "registered_repositories"
@@ -1073,7 +1074,7 @@ func (rm *DefaultRepositoryManager) DeleteStorageLocation(ctx context.Context, i
 	if err != nil {
 		return err
 	}
-	if storageLocation.Kind != dbtypes.StorageLocationKindExternal {
+	if storageLocation.Kind != storagestate.StorageLocationKindExternal {
 		return ErrStorageLocationNotRemovable
 	}
 	coordinator := rm.files.AccessCoordinator()
@@ -1137,7 +1138,7 @@ func (rm *DefaultRepositoryManager) DeleteStorageLocation(ctx context.Context, i
 	return nil
 }
 
-func (rm *DefaultRepositoryManager) resolveStorageLocationForCreate(ctx context.Context, id string, role dbtypes.RepoRole) (*repo.StorageLocation, error) {
+func (rm *DefaultRepositoryManager) resolveStorageLocationForCreate(ctx context.Context, id string, role storagestate.RepoRole) (*repo.StorageLocation, error) {
 	var storageLocation repo.StorageLocation
 	var err error
 	if strings.TrimSpace(id) == "" {
@@ -1152,7 +1153,7 @@ func (rm *DefaultRepositoryManager) resolveStorageLocationForCreate(ctx context.
 	if err != nil {
 		return nil, fmt.Errorf("load storage location: %w", err)
 	}
-	if normalizeRepoRole(role) == dbtypes.RepoRolePrimary && storageLocation.Kind != dbtypes.StorageLocationKindDefault {
+	if normalizeRepoRole(role) == storagestate.RepoRolePrimary && storageLocation.Kind != storagestate.StorageLocationKindDefault {
 		return nil, fmt.Errorf("%w: primary repository must use the default storage location", ErrPathNotAllowed)
 	}
 	if err := validateRegisteredStorageLocationMarker(storageLocation); err != nil {

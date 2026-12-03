@@ -9,7 +9,9 @@ import (
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
+	"server/internal/media/assetmeta"
 	"server/internal/storage/locations"
+	"server/internal/storage/storagestate"
 	"server/internal/work/pipeline"
 	"server/internal/work/qos"
 
@@ -33,7 +35,7 @@ type AssetLocator interface {
 // RepositoryWork admits processing work on a repository; the release ends
 // it.
 type RepositoryWork interface {
-	BeginRepositoryWork(ctx context.Context, id string, activity dbtypes.RepositoryActivity) (*repo.Repository, func() error, error)
+	BeginRepositoryWork(ctx context.Context, id string, activity storagestate.RepositoryActivity) (*repo.Repository, func() error, error)
 }
 
 // Reprocessor requests a new fenced asset-pipeline generation for an
@@ -75,7 +77,7 @@ func (r *Reprocessor) Reprocess(ctx context.Context, assetID, contentID uuid.UUI
 		return uuid.Nil, err
 	}
 
-	_, releaseWork, err := r.repositories.BeginRepositoryWork(ctx, repositoryID.String(), dbtypes.RepositoryActivityProcessing)
+	_, releaseWork, err := r.repositories.BeginRepositoryWork(ctx, repositoryID.String(), storagestate.RepositoryActivityProcessing)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("%w: %w", ErrReprocessRefused, err)
 	}
@@ -90,7 +92,7 @@ func (r *Reprocessor) Reprocess(ctx context.Context, assetID, contentID uuid.UUI
 		return uuid.Nil, err
 	}
 	defer tx.Rollback()
-	requested := requestedAssetStages(stages, dbtypes.AssetType(assetType), len(stages) == 0 || full)
+	requested := requestedAssetStages(stages, assetmeta.AssetType(assetType), len(stages) == 0 || full)
 	receiptID := uuid.New()
 	if err := repo.New(tx.Raw()).CreateReprocessReceipt(ctx, repo.CreateReprocessReceiptParams{
 		ReceiptID: receiptID.String(),
@@ -112,7 +114,7 @@ func (r *Reprocessor) Reprocess(ctx context.Context, assetID, contentID uuid.UUI
 	return receiptID, nil
 }
 
-func requestedAssetStages(requested []string, assetType dbtypes.AssetType, full bool) []pipeline.Stage {
+func requestedAssetStages(requested []string, assetType assetmeta.AssetType, full bool) []pipeline.Stage {
 	if !full {
 		result := make([]pipeline.Stage, 0, len(requested))
 		for _, stage := range requested {
@@ -122,11 +124,11 @@ func requestedAssetStages(requested []string, assetType dbtypes.AssetType, full 
 	}
 	result := []pipeline.Stage{pipeline.StageAnalyze, pipeline.StageEnrich}
 	switch assetType {
-	case dbtypes.AssetTypePhoto:
+	case assetmeta.AssetTypePhoto:
 		return append(result, pipeline.StageDerivatives)
-	case dbtypes.AssetTypeVideo:
+	case assetmeta.AssetTypeVideo:
 		return append(result, pipeline.StageDerivatives, pipeline.StageTranscode)
-	case dbtypes.AssetTypeAudio:
+	case assetmeta.AssetTypeAudio:
 		return append(result, pipeline.StageTranscode)
 	}
 	return result

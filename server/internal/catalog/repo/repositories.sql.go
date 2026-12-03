@@ -12,6 +12,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/storage/pathsemantics"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 )
 
 const beginRepositoryActivity = `-- name: BeginRepositoryActivity :one
@@ -26,9 +27,9 @@ RETURNING repo_id, name, path, config, reachability, activity, pause_reason, las
 `
 
 type BeginRepositoryActivityParams struct {
-	RepoID    uuid.UUID                  `db:"repo_id" json:"repo_id"`
-	Activity  dbtypes.RepositoryActivity `db:"activity" json:"activity"`
-	UpdatedAt dbtypes.Timestamp          `db:"updated_at" json:"updated_at"`
+	RepoID    uuid.UUID                       `db:"repo_id" json:"repo_id"`
+	Activity  storagestate.RepositoryActivity `db:"activity" json:"activity"`
+	UpdatedAt dbtypes.Timestamp               `db:"updated_at" json:"updated_at"`
 }
 
 func (q *Queries) BeginRepositoryActivity(ctx context.Context, arg BeginRepositoryActivityParams) (Repository, error) {
@@ -127,19 +128,19 @@ INSERT INTO repositories (
 `
 
 type CreateRepositoryParams struct {
-	RepoID            uuid.UUID                      `db:"repo_id" json:"repo_id"`
-	Name              string                         `db:"name" json:"name"`
-	Path              string                         `db:"path" json:"path"`
-	Config            repocfg.RepositoryConfig       `db:"config" json:"config"`
-	Role              dbtypes.RepoRole               `db:"role" json:"role"`
-	Reachability      dbtypes.RepositoryReachability `db:"reachability" json:"reachability"`
-	Activity          dbtypes.RepositoryActivity     `db:"activity" json:"activity"`
-	DefaultOwnerID    *int32                         `db:"default_owner_id" json:"default_owner_id"`
-	CreatedAt         dbtypes.Timestamp              `db:"created_at" json:"created_at"`
-	UpdatedAt         dbtypes.Timestamp              `db:"updated_at" json:"updated_at"`
-	StorageLocationID uuid.UUID                      `db:"storage_location_id" json:"storage_location_id"`
-	PathCase          pathsemantics.CaseMode         `db:"path_case" json:"path_case"`
-	PathNormalization pathsemantics.Normalization    `db:"path_normalization" json:"path_normalization"`
+	RepoID            uuid.UUID                           `db:"repo_id" json:"repo_id"`
+	Name              string                              `db:"name" json:"name"`
+	Path              string                              `db:"path" json:"path"`
+	Config            repocfg.RepositoryConfig            `db:"config" json:"config"`
+	Role              storagestate.RepoRole               `db:"role" json:"role"`
+	Reachability      storagestate.RepositoryReachability `db:"reachability" json:"reachability"`
+	Activity          storagestate.RepositoryActivity     `db:"activity" json:"activity"`
+	DefaultOwnerID    *int32                              `db:"default_owner_id" json:"default_owner_id"`
+	CreatedAt         dbtypes.Timestamp                   `db:"created_at" json:"created_at"`
+	UpdatedAt         dbtypes.Timestamp                   `db:"updated_at" json:"updated_at"`
+	StorageLocationID uuid.UUID                           `db:"storage_location_id" json:"storage_location_id"`
+	PathCase          pathsemantics.CaseMode              `db:"path_case" json:"path_case"`
+	PathNormalization pathsemantics.Normalization         `db:"path_normalization" json:"path_normalization"`
 }
 
 func (q *Queries) CreateRepository(ctx context.Context, arg CreateRepositoryParams) (Repository, error) {
@@ -202,10 +203,10 @@ RETURNING repo_id, name, path, config, reachability, activity, pause_reason, las
 `
 
 type EndRepositoryMaintenanceParams struct {
-	RepoID       uuid.UUID                      `db:"repo_id" json:"repo_id"`
-	Reachability dbtypes.RepositoryReachability `db:"reachability" json:"reachability"`
-	Activity     dbtypes.RepositoryActivity     `db:"activity" json:"activity"`
-	UpdatedAt    dbtypes.Timestamp              `db:"updated_at" json:"updated_at"`
+	RepoID       uuid.UUID                           `db:"repo_id" json:"repo_id"`
+	Reachability storagestate.RepositoryReachability `db:"reachability" json:"reachability"`
+	Activity     storagestate.RepositoryActivity     `db:"activity" json:"activity"`
+	UpdatedAt    dbtypes.Timestamp                   `db:"updated_at" json:"updated_at"`
 }
 
 func (q *Queries) EndRepositoryMaintenance(ctx context.Context, arg EndRepositoryMaintenanceParams) (Repository, error) {
@@ -247,9 +248,9 @@ WHERE repo_id = ?1
 `
 
 type FinishRepositoryActivityParams struct {
-	RepoID    uuid.UUID                  `db:"repo_id" json:"repo_id"`
-	Activity  dbtypes.RepositoryActivity `db:"activity" json:"activity"`
-	UpdatedAt dbtypes.Timestamp          `db:"updated_at" json:"updated_at"`
+	RepoID    uuid.UUID                       `db:"repo_id" json:"repo_id"`
+	Activity  storagestate.RepositoryActivity `db:"activity" json:"activity"`
+	UpdatedAt dbtypes.Timestamp               `db:"updated_at" json:"updated_at"`
 }
 
 func (q *Queries) FinishRepositoryActivity(ctx context.Context, arg FinishRepositoryActivityParams) (int64, error) {
@@ -507,8 +508,8 @@ WHERE activity = ?1
 `
 
 type ResetRepositoriesByActivityParams struct {
-	Activity  dbtypes.RepositoryActivity `db:"activity" json:"activity"`
-	UpdatedAt dbtypes.Timestamp          `db:"updated_at" json:"updated_at"`
+	Activity  storagestate.RepositoryActivity `db:"activity" json:"activity"`
+	UpdatedAt dbtypes.Timestamp               `db:"updated_at" json:"updated_at"`
 }
 
 func (q *Queries) ResetRepositoriesByActivity(ctx context.Context, arg ResetRepositoriesByActivityParams) (int64, error) {
@@ -634,9 +635,9 @@ RETURNING repo_id, name, path, config, reachability, activity, pause_reason, las
 `
 
 type UpdateRepositoryActivityParams struct {
-	RepoID    uuid.UUID                  `db:"repo_id" json:"repo_id"`
-	Activity  dbtypes.RepositoryActivity `db:"activity" json:"activity"`
-	UpdatedAt dbtypes.Timestamp          `db:"updated_at" json:"updated_at"`
+	RepoID    uuid.UUID                       `db:"repo_id" json:"repo_id"`
+	Activity  storagestate.RepositoryActivity `db:"activity" json:"activity"`
+	UpdatedAt dbtypes.Timestamp               `db:"updated_at" json:"updated_at"`
 }
 
 func (q *Queries) UpdateRepositoryActivity(ctx context.Context, arg UpdateRepositoryActivityParams) (Repository, error) {
@@ -712,11 +713,11 @@ RETURNING repo_id, name, path, config, reachability, activity, pause_reason, las
 `
 
 type UpdateRepositoryPathParams struct {
-	RepoID            uuid.UUID                      `db:"repo_id" json:"repo_id"`
-	Path              string                         `db:"path" json:"path"`
-	StorageLocationID uuid.UUID                      `db:"storage_location_id" json:"storage_location_id"`
-	Reachability      dbtypes.RepositoryReachability `db:"reachability" json:"reachability"`
-	UpdatedAt         dbtypes.Timestamp              `db:"updated_at" json:"updated_at"`
+	RepoID            uuid.UUID                           `db:"repo_id" json:"repo_id"`
+	Path              string                              `db:"path" json:"path"`
+	StorageLocationID uuid.UUID                           `db:"storage_location_id" json:"storage_location_id"`
+	Reachability      storagestate.RepositoryReachability `db:"reachability" json:"reachability"`
+	UpdatedAt         dbtypes.Timestamp                   `db:"updated_at" json:"updated_at"`
 }
 
 func (q *Queries) UpdateRepositoryPath(ctx context.Context, arg UpdateRepositoryPathParams) (Repository, error) {
@@ -762,13 +763,13 @@ RETURNING repo_id, name, path, config, reachability, activity, pause_reason, las
 `
 
 type UpdateRepositoryPathSemanticsParams struct {
-	RepoID            uuid.UUID                      `db:"repo_id" json:"repo_id"`
-	Path              string                         `db:"path" json:"path"`
-	StorageLocationID uuid.UUID                      `db:"storage_location_id" json:"storage_location_id"`
-	Reachability      dbtypes.RepositoryReachability `db:"reachability" json:"reachability"`
-	PathCase          pathsemantics.CaseMode         `db:"path_case" json:"path_case"`
-	PathNormalization pathsemantics.Normalization    `db:"path_normalization" json:"path_normalization"`
-	UpdatedAt         dbtypes.Timestamp              `db:"updated_at" json:"updated_at"`
+	RepoID            uuid.UUID                           `db:"repo_id" json:"repo_id"`
+	Path              string                              `db:"path" json:"path"`
+	StorageLocationID uuid.UUID                           `db:"storage_location_id" json:"storage_location_id"`
+	Reachability      storagestate.RepositoryReachability `db:"reachability" json:"reachability"`
+	PathCase          pathsemantics.CaseMode              `db:"path_case" json:"path_case"`
+	PathNormalization pathsemantics.Normalization         `db:"path_normalization" json:"path_normalization"`
+	UpdatedAt         dbtypes.Timestamp                   `db:"updated_at" json:"updated_at"`
 }
 
 // A reconnect onto a volume with another name rule: the path moves and the
@@ -816,9 +817,9 @@ RETURNING repo_id, name, path, config, reachability, activity, pause_reason, las
 `
 
 type UpdateRepositoryReachabilityParams struct {
-	RepoID       uuid.UUID                      `db:"repo_id" json:"repo_id"`
-	Reachability dbtypes.RepositoryReachability `db:"reachability" json:"reachability"`
-	UpdatedAt    dbtypes.Timestamp              `db:"updated_at" json:"updated_at"`
+	RepoID       uuid.UUID                           `db:"repo_id" json:"repo_id"`
+	Reachability storagestate.RepositoryReachability `db:"reachability" json:"reachability"`
+	UpdatedAt    dbtypes.Timestamp                   `db:"updated_at" json:"updated_at"`
 }
 
 func (q *Queries) UpdateRepositoryReachability(ctx context.Context, arg UpdateRepositoryReachabilityParams) (Repository, error) {

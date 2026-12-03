@@ -13,6 +13,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage/hostfs"
+	"server/internal/storage/storagestate"
 
 	"go.uber.org/zap"
 )
@@ -82,7 +83,7 @@ func TestEnsureDefaultStorageLocationSwitchesOnlyToMovedIdentityWithFixedPrimary
 	}
 	primary, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "default-move-primary", Actor: "test", Name: "Primary",
-		DirectoryName: "primary", Role: dbtypes.RepoRolePrimary, StorageLocationID: storageLocation.StorageLocationID.String(),
+		DirectoryName: "primary", Role: storagestate.RepoRolePrimary, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -188,7 +189,7 @@ func TestRecoverLifecycleOperationsRollsForwardInterruptedRootRelocate(t *testin
 	}
 	created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "recovery-storageLocation-child", Actor: "test", Name: "Child", DirectoryName: "child",
-		Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 		AssessmentToken: review.Token, AcknowledgedRisks: RiskCodes(review.Risks),
 	})
 	if err != nil {
@@ -213,7 +214,7 @@ func TestRecoverLifecycleOperationsRollsForwardInterruptedRootRelocate(t *testin
 	}
 	now := dbtypes.NewTimestamp(time.Now().UTC())
 	if _, err := manager.queries.UpdateStorageLocationFromDisk(ctx, repo.UpdateStorageLocationFromDiskParams{
-		StorageLocationID: storageLocation.StorageLocationID, Name: storageLocation.Name, Status: dbtypes.StorageLocationStatusMaintenance, UpdatedAt: now,
+		StorageLocationID: storageLocation.StorageLocationID, Name: storageLocation.Name, Status: storagestate.StorageLocationStatusMaintenance, UpdatedAt: now,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -240,7 +241,7 @@ func TestRecoverLifecycleOperationsRollsForwardInterruptedRootRelocate(t *testin
 		t.Fatalf("recovery with second-instance new-path lock = %v", blockedErr)
 	}
 	stillMaintenance, err := restarted.queries.GetStorageLocation(ctx, storageLocation.StorageLocationID)
-	if err != nil || stillMaintenance.Status != dbtypes.StorageLocationStatusMaintenance || stillMaintenance.Path != storageLocation.Path {
+	if err != nil || stillMaintenance.Status != storagestate.StorageLocationStatusMaintenance || stillMaintenance.Path != storageLocation.Path {
 		t.Fatalf("blocked recovery mutated storageLocation = %#v, err=%v", stillMaintenance, err)
 	}
 	if err := competingProcess.Process.Kill(); err != nil {
@@ -252,7 +253,7 @@ func TestRecoverLifecycleOperationsRollsForwardInterruptedRootRelocate(t *testin
 	}
 	recoveredRoot, _ := restarted.queries.GetStorageLocation(ctx, storageLocation.StorageLocationID)
 	recoveredChild, _ := restarted.queries.GetRepository(ctx, created.Repository.RepoID)
-	if recoveredRoot.Path != canonicalNewPath || recoveredRoot.Status != dbtypes.StorageLocationStatusActive || recoveredChild.Path != filepath.Join(canonicalNewPath, "child") || recoveredChild.Reachability != dbtypes.RepositoryReachabilityActive {
+	if recoveredRoot.Path != canonicalNewPath || recoveredRoot.Status != storagestate.StorageLocationStatusActive || recoveredChild.Path != filepath.Join(canonicalNewPath, "child") || recoveredChild.Reachability != storagestate.RepositoryReachabilityActive {
 		t.Fatalf("recovered relocate: storageLocation=%#v child=%#v", recoveredRoot, recoveredChild)
 	}
 	recoveredOperation, err := restarted.queries.GetLifecycleOperation(ctx, operation.OperationID)

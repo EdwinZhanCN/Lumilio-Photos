@@ -3,7 +3,7 @@ package assetquery
 import (
 	"github.com/google/uuid"
 
-	"server/internal/catalog/dbtypes"
+	"server/internal/media/assetmeta"
 )
 
 // StackPreviewDTO is a lightweight stack info suitable for asset list responses.
@@ -15,7 +15,7 @@ type StackPreviewDTO struct {
 }
 
 // ToStackPreviewDTO converts stack info to a preview DTO.
-func ToStackPreviewDTO(stackID *uuid.UUID, stackKind dbtypes.StackKind, isCover bool, size *int) StackPreviewDTO {
+func ToStackPreviewDTO(stackID *uuid.UUID, stackKind assetmeta.StackKind, isCover bool, size *int) StackPreviewDTO {
 	preview := StackPreviewDTO{
 		StackKind:  string(stackKind),
 		StackCover: isCover,

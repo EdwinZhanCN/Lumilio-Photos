@@ -2,7 +2,7 @@ package exif
 
 import (
 	"encoding/json"
-	"server/internal/catalog/dbtypes"
+	"server/internal/media/assetmeta"
 	"testing"
 	"time"
 
@@ -46,7 +46,7 @@ func TestParseCommonMetadataPreservesZeroGPSCoordinates(t *testing.T) {
 	metadata := parseCommonMetadata(map[string]string{
 		"GPSLatitude":  "0",
 		"GPSLongitude": "0",
-	}, nil, dbtypes.AssetTypePhoto)
+	}, nil, assetmeta.AssetTypePhoto)
 
 	require.NotNil(t, metadata.GPSLatitude)
 	require.NotNil(t, metadata.GPSLongitude)
@@ -82,7 +82,7 @@ func TestParseCommonMetadataExtractsRatingKeywordsAndOrientedDimensions(t *testi
 		"ImageWidth":  "4032 pixels",
 		"ImageHeight": "3024",
 		"Orientation": "Rotate 90 CW",
-	}, raw, dbtypes.AssetTypePhoto)
+	}, raw, assetmeta.AssetTypePhoto)
 
 	require.NotNil(t, metadata.Rating)
 	require.Equal(t, int32(4), *metadata.Rating)
@@ -95,7 +95,7 @@ func TestParseCommonMetadataExtractsRatingKeywordsAndOrientedDimensions(t *testi
 
 func TestParseCommonMetadataRejectsNonStarRatings(t *testing.T) {
 	for _, rating := range []string{"-1", "0", "3.5", "6", "invalid"} {
-		metadata := parseCommonMetadata(map[string]string{"Rating": rating}, nil, dbtypes.AssetTypePhoto)
+		metadata := parseCommonMetadata(map[string]string{"Rating": rating}, nil, assetmeta.AssetTypePhoto)
 		require.Nil(t, metadata.Rating, rating)
 	}
 }

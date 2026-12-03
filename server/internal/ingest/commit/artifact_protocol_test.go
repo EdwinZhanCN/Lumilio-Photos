@@ -10,12 +10,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/artifact"
 	"server/internal/storage/layout"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 )
 
 func TestArtifactCatalogFailureWithholdsACKAndCommittedRetryIsNoop(t *testing.T) {
@@ -134,8 +134,8 @@ func newCommitArtifactStore(t *testing.T, repositoryID uuid.UUID) (*artifact.Sto
 	}
 	repository := repo.Repository{
 		RepoID: repositoryID, Path: root,
-		Reachability: dbtypes.RepositoryReachabilityActive,
-		Activity:     dbtypes.RepositoryActivityIdle,
+		Reachability: storagestate.RepositoryReachabilityActive,
+		Activity:     storagestate.RepositoryActivityIdle,
 		Config:       *config,
 	}
 	files, err := storage.NewRepositoryFSFactory(nil, nil).OpenContext(context.Background(), repository)

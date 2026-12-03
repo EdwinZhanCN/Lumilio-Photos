@@ -25,6 +25,7 @@ import (
 	"server/internal/storage/marker"
 	"server/internal/storage/pathsemantics"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -54,7 +55,7 @@ type RepositoryRemovalImpact struct {
 type StorageLocationRemovalImpact struct {
 	StorageLocationID    string
 	StorageLocationName  string
-	Kind                 dbtypes.StorageLocationKind
+	Kind                 storagestate.StorageLocationKind
 	RepositoryCount      int64
 	ActiveOperationCount int64
 	CanRemove            bool
@@ -89,7 +90,7 @@ type RepositoryManager interface {
 	// the repository-private state of a previous registration by class under a
 	// recovery receipt before inserting the catalog row and scheduling an
 	// authoritative initial scan.
-	OpenRepository(ctx context.Context, path string, defaultOwnerID *int32, role dbtypes.RepoRole, request LifecycleRequest) (*repo.Repository, error)
+	OpenRepository(ctx context.Context, path string, defaultOwnerID *int32, role storagestate.RepoRole, request LifecycleRequest) (*repo.Repository, error)
 	ListDefaultRepositoryCandidates(ctx context.Context) ([]RepositoryCandidate, error)
 	OpenDefaultRepositoryCandidate(ctx context.Context, directoryName string, defaultOwnerID *int32, request LifecycleRequest) (*repo.Repository, error)
 	ResolveDefaultRepositoryCandidate(ctx context.Context, directoryName, resolution string, defaultOwnerID *int32, request LifecycleRequest) (*repo.Repository, error)
@@ -119,7 +120,7 @@ type RepositoryManager interface {
 
 	// RegisterRepositoryCopy registers a duplicated repository directory as an
 	// independent repository by minting a fresh UUID into its .lumiliorepo.
-	RegisterRepositoryCopy(ctx context.Context, path string, defaultOwnerID *int32, role dbtypes.RepoRole, request ...LifecycleRequest) (*repo.Repository, error)
+	RegisterRepositoryCopy(ctx context.Context, path string, defaultOwnerID *int32, role storagestate.RepoRole, request ...LifecycleRequest) (*repo.Repository, error)
 
 	// ReconcileAll re-checks every repository's recorded path against the
 	// .lumiliorepo actually on disk, updating reachability status and refreshing
@@ -169,7 +170,7 @@ type RepositoryManager interface {
 	// result carries the journal receipt a retry with the same request ID
 	// receives again.
 	RenameRepository(ctx context.Context, id, name string, request ...LifecycleRequest) (*RepositoryRenameResult, error)
-	BeginRepositoryWork(ctx context.Context, id string, activity dbtypes.RepositoryActivity) (*repo.Repository, func() error, error)
+	BeginRepositoryWork(ctx context.Context, id string, activity storagestate.RepositoryActivity) (*repo.Repository, func() error, error)
 	ReadRepositorySidecar(ctx context.Context, repositoryID, assetID string) ([]byte, error)
 	WriteRepositorySidecar(ctx context.Context, repositoryID, assetID string, data []byte) error
 
@@ -341,7 +342,7 @@ func (rm *DefaultRepositoryManager) HostOwnerID(ctx context.Context) (*int32, er
 // callers (open, register-copy, adopt-primary) hold the Storage Location's
 // lifecycle mutex shared and the Repository's lifecycle mutex already: the
 // mutexes are not reentrant, so it never takes them itself.
-func (rm *DefaultRepositoryManager) addRepository(ctx context.Context, path string, defaultOwnerID *int32, role dbtypes.RepoRole, storageLocationID ...uuid.UUID) (*repo.Repository, error) {
+func (rm *DefaultRepositoryManager) addRepository(ctx context.Context, path string, defaultOwnerID *int32, role storagestate.RepoRole, storageLocationID ...uuid.UUID) (*repo.Repository, error) {
 	// Clean and validate path
 	cleanPath, err := CanonicalizeRepositoryPath(path)
 	if err != nil {
@@ -415,8 +416,8 @@ func (rm *DefaultRepositoryManager) addRepository(ctx context.Context, path stri
 		Path:              cleanPath,
 		Config:            *config,
 		Role:              normalizeRepoRole(role),
-		Reachability:      dbtypes.RepositoryReachabilityActive,
-		Activity:          dbtypes.RepositoryActivityIdle,
+		Reachability:      storagestate.RepositoryReachabilityActive,
+		Activity:          storagestate.RepositoryActivityIdle,
 		DefaultOwnerID:    defaultOwnerID,
 		CreatedAt:         dbtypes.NewTimestamp(config.CreatedAt),
 		UpdatedAt:         dbtypes.NewTimestamp(now),
@@ -610,7 +611,7 @@ func (rm *DefaultRepositoryManager) initializeRepository(
 	path string,
 	config repocfg.RepositoryConfig,
 	defaultOwnerID *int32,
-	role dbtypes.RepoRole,
+	role storagestate.RepoRole,
 	operation *repo.LifecycleOperation,
 	storageLocationID ...uuid.UUID,
 ) (*repo.Repository, error) {
@@ -722,8 +723,8 @@ func (rm *DefaultRepositoryManager) initializeRepository(
 		Path:              cleanPath,
 		Config:            config,
 		Role:              normalizeRepoRole(role),
-		Reachability:      dbtypes.RepositoryReachabilityActive,
-		Activity:          dbtypes.RepositoryActivityIdle,
+		Reachability:      storagestate.RepositoryReachabilityActive,
+		Activity:          storagestate.RepositoryActivityIdle,
 		DefaultOwnerID:    defaultOwnerID,
 		CreatedAt:         dbtypes.NewTimestamp(config.CreatedAt),
 		UpdatedAt:         dbtypes.NewTimestamp(now),
@@ -959,7 +960,7 @@ func (rm *DefaultRepositoryManager) RemoveRepository(ctx context.Context, id str
 	if err := rm.admitRepositoryAction(ctx, existing, ActionDetach); err != nil {
 		return LifecycleReceipt{}, err
 	}
-	if existing.Activity != dbtypes.RepositoryActivityIdle {
+	if existing.Activity != storagestate.RepositoryActivityIdle {
 		// The policy admitted stale activity only because the original is
 		// positively unavailable; nothing can finish it, so it is cleared.
 		if _, err := rm.queries.FinishRepositoryActivity(ctx, repo.FinishRepositoryActivityParams{
@@ -971,7 +972,7 @@ func (rm *DefaultRepositoryManager) RemoveRepository(ctx context.Context, id str
 		if err != nil {
 			return LifecycleReceipt{}, err
 		}
-		if existing.Activity != dbtypes.RepositoryActivityIdle {
+		if existing.Activity != storagestate.RepositoryActivityIdle {
 			return LifecycleReceipt{}, fmt.Errorf("%w: repository activity is %s", ErrRepositoryBusy, existing.Activity)
 		}
 	}
@@ -1185,9 +1186,9 @@ func firstLifecycleRequest(requests []LifecycleRequest) LifecycleRequest {
 	return requests[0]
 }
 
-func repositoryReachabilityAllowsStaleActivityDetach(reachability dbtypes.RepositoryReachability) bool {
-	return reachability == dbtypes.RepositoryReachabilityOffline ||
-		reachability == dbtypes.RepositoryReachabilityIdentityError
+func repositoryReachabilityAllowsStaleActivityDetach(reachability storagestate.RepositoryReachability) bool {
+	return reachability == storagestate.RepositoryReachabilityOffline ||
+		reachability == storagestate.RepositoryReachabilityIdentityError
 }
 
 func directoryTreeSize(root string) (int64, error) {
@@ -1221,7 +1222,7 @@ func directoryTreeSize(root string) (int64, error) {
 //
 // Callers must invoke the returned release function after their catalog write
 // or queue-enqueue section.
-func (rm *DefaultRepositoryManager) BeginRepositoryWork(ctx context.Context, id string, activity dbtypes.RepositoryActivity) (*repo.Repository, func() error, error) {
+func (rm *DefaultRepositoryManager) BeginRepositoryWork(ctx context.Context, id string, activity storagestate.RepositoryActivity) (*repo.Repository, func() error, error) {
 	repositoryID, err := uuid.Parse(strings.TrimSpace(id))
 	if err != nil {
 		return nil, nil, fmt.Errorf("invalid repository ID: %w", err)
@@ -1257,7 +1258,7 @@ func (rm *DefaultRepositoryManager) WriteRepositorySidecar(ctx context.Context, 
 		return err
 	}
 	repository, err := rm.queries.BeginRepositoryActivity(ctx, repo.BeginRepositoryActivityParams{
-		RepoID: id, Activity: dbtypes.RepositoryActivityProcessing, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
+		RepoID: id, Activity: storagestate.RepositoryActivityProcessing, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 	})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -1269,7 +1270,7 @@ func (rm *DefaultRepositoryManager) WriteRepositorySidecar(ctx context.Context, 
 		cleanup, cancel := catalogtx.CleanupContext(ctx)
 		defer cancel()
 		_, _ = rm.queries.FinishRepositoryActivity(cleanup, repo.FinishRepositoryActivityParams{
-			RepoID: id, Activity: dbtypes.RepositoryActivityProcessing, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
+			RepoID: id, Activity: storagestate.RepositoryActivityProcessing, UpdatedAt: dbtypes.NewTimestamp(time.Now().UTC()),
 		})
 	}()
 	repositoryFS, err := rm.files.OpenContext(ctx, repository)
@@ -1534,12 +1535,12 @@ func (rm *DefaultRepositoryManager) enterMaintenance(repositoryIDs ...uuid.UUID)
 	return rm.files.AccessCoordinator().EnterMaintenance(repositoryIDs...)
 }
 
-func normalizeRepoRole(role dbtypes.RepoRole) dbtypes.RepoRole {
+func normalizeRepoRole(role storagestate.RepoRole) storagestate.RepoRole {
 	switch role {
-	case dbtypes.RepoRolePrimary:
-		return dbtypes.RepoRolePrimary
+	case storagestate.RepoRolePrimary:
+		return storagestate.RepoRolePrimary
 	default:
-		return dbtypes.RepoRoleRegular
+		return storagestate.RepoRoleRegular
 	}
 }
 
@@ -1552,7 +1553,7 @@ func (rm *DefaultRepositoryManager) GetRepositoryPath(repoID string) (string, er
 	// Same reason as the media read path: a caller handed an unreachable path
 	// can only produce a bare I/O error, which cannot be told apart from missing
 	// data.
-	if repository.Reachability != dbtypes.RepositoryReachabilityActive {
+	if repository.Reachability != storagestate.RepositoryReachabilityActive {
 		return "", fmt.Errorf("%w: %s", ErrRepositoryOffline, repository.Name)
 	}
 	return repository.Path, nil

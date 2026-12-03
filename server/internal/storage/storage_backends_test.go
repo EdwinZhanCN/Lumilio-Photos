@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage/hostfs"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -62,7 +62,7 @@ func TestRootedOpenUsesInstalledIdentityDetector(t *testing.T) {
 	factory := NewRepositoryFSFactory(nil, nil)
 	rejection := errors.New("alternative identity refused")
 	factory.SetIdentityDetector(rejectingIdentity{err: rejection})
-	opened, err := factory.OpenContext(context.Background(), repo.Repository{RepoID: uuid.MustParse(config.ID), Path: path, Reachability: dbtypes.RepositoryReachabilityActive})
+	opened, err := factory.OpenContext(context.Background(), repo.Repository{RepoID: uuid.MustParse(config.ID), Path: path, Reachability: storagestate.RepositoryReachabilityActive})
 	if opened != nil || !errors.Is(err, rejection) {
 		t.Fatalf("open=%v err=%v", opened, err)
 	}

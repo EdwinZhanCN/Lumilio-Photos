@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"server/internal/catalog/dbtypes"
+	"server/internal/storage/storagestate"
 )
 
 const deleteExternalStorageLocation = `-- name: DeleteExternalStorageLocation :execrows
@@ -157,10 +158,10 @@ RETURNING storage_location_id, name, path, kind, status, mount_fingerprint, crea
 `
 
 type UpdateStorageLocationFromDiskParams struct {
-	StorageLocationID uuid.UUID                     `db:"storage_location_id" json:"storage_location_id"`
-	Name              string                        `db:"name" json:"name"`
-	Status            dbtypes.StorageLocationStatus `db:"status" json:"status"`
-	UpdatedAt         dbtypes.Timestamp             `db:"updated_at" json:"updated_at"`
+	StorageLocationID uuid.UUID                          `db:"storage_location_id" json:"storage_location_id"`
+	Name              string                             `db:"name" json:"name"`
+	Status            storagestate.StorageLocationStatus `db:"status" json:"status"`
+	UpdatedAt         dbtypes.Timestamp                  `db:"updated_at" json:"updated_at"`
 }
 
 func (q *Queries) UpdateStorageLocationFromDisk(ctx context.Context, arg UpdateStorageLocationFromDiskParams) (StorageLocation, error) {
@@ -240,14 +241,14 @@ RETURNING storage_location_id, name, path, kind, status, mount_fingerprint, crea
 `
 
 type UpsertStorageLocationParams struct {
-	StorageLocationID uuid.UUID                     `db:"storage_location_id" json:"storage_location_id"`
-	Name              string                        `db:"name" json:"name"`
-	Path              string                        `db:"path" json:"path"`
-	Kind              dbtypes.StorageLocationKind   `db:"kind" json:"kind"`
-	Status            dbtypes.StorageLocationStatus `db:"status" json:"status"`
-	MountFingerprint  string                        `db:"mount_fingerprint" json:"mount_fingerprint"`
-	CreatedAt         dbtypes.Timestamp             `db:"created_at" json:"created_at"`
-	UpdatedAt         dbtypes.Timestamp             `db:"updated_at" json:"updated_at"`
+	StorageLocationID uuid.UUID                          `db:"storage_location_id" json:"storage_location_id"`
+	Name              string                             `db:"name" json:"name"`
+	Path              string                             `db:"path" json:"path"`
+	Kind              storagestate.StorageLocationKind   `db:"kind" json:"kind"`
+	Status            storagestate.StorageLocationStatus `db:"status" json:"status"`
+	MountFingerprint  string                             `db:"mount_fingerprint" json:"mount_fingerprint"`
+	CreatedAt         dbtypes.Timestamp                  `db:"created_at" json:"created_at"`
+	UpdatedAt         dbtypes.Timestamp                  `db:"updated_at" json:"updated_at"`
 }
 
 func (q *Queries) UpsertStorageLocation(ctx context.Context, arg UpsertStorageLocationParams) (StorageLocation, error) {

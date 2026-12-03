@@ -9,12 +9,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage"
 	"server/internal/storage/layout"
 	"server/internal/storage/locations"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -62,7 +62,7 @@ func TestWriteZipEntryUsesOriginalFilenames(t *testing.T) {
 	config := repocfg.NewRepositoryConfig("download test")
 	config.ID = repositoryID.String()
 	require.NoError(t, config.SaveConfigToFile(tempDir))
-	repository := repo.Repository{RepoID: repositoryID, Path: tempDir, Reachability: dbtypes.RepositoryReachabilityActive, Config: *config}
+	repository := repo.Repository{RepoID: repositoryID, Path: tempDir, Reachability: storagestate.RepositoryReachabilityActive, Config: *config}
 	factory := storage.NewRepositoryFSFactory(nil, nil)
 	require.NoError(t, os.WriteFile(filepath.Join(tempDir, "first.bin"), []byte("first"), 0o644))
 	require.NoError(t, os.WriteFile(filepath.Join(tempDir, "second.bin"), []byte("second"), 0o644))

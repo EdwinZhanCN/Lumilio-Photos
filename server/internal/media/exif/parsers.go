@@ -2,7 +2,7 @@ package exif
 
 import (
 	"encoding/json"
-	"server/internal/catalog/dbtypes"
+	"server/internal/media/assetmeta"
 	"strconv"
 	"strings"
 	"time"
@@ -212,8 +212,8 @@ var (
 )
 
 // parsePhotoMetadata parses raw EXIF data into PhotoSpecificMetadata
-func parsePhotoMetadata(rawData map[string]string) *dbtypes.PhotoSpecificMetadata {
-	metadata := &dbtypes.PhotoSpecificMetadata{}
+func parsePhotoMetadata(rawData map[string]string) *assetmeta.PhotoSpecificMetadata {
+	metadata := &assetmeta.PhotoSpecificMetadata{}
 
 	metadata.CameraMake = firstNormalizedString(rawData, []string{"Make", "Manufacturer"})
 
@@ -312,11 +312,11 @@ func parsePhotoMetadata(rawData map[string]string) *dbtypes.PhotoSpecificMetadat
 	return metadata
 }
 
-func parseCommonMetadata(rawData map[string]string, rawJSON json.RawMessage, assetType dbtypes.AssetType) dbtypes.CommonMetadata {
-	common := dbtypes.CommonMetadata{}
+func parseCommonMetadata(rawData map[string]string, rawJSON json.RawMessage, assetType assetmeta.AssetType) assetmeta.CommonMetadata {
+	common := assetmeta.CommonMetadata{}
 
 	switch assetType {
-	case dbtypes.AssetTypePhoto:
+	case assetmeta.AssetTypePhoto:
 		common.TakenTime, common.CaptureOffsetMinutes = parseCaptureTimestamp(rawData, []captureTimePair{
 			{TimeField: "SubSecDateTimeOriginal", OffsetFields: []string{"OffsetTimeOriginal", "OffsetTime", "TimeZoneOffset"}},
 			{TimeField: "DateTimeOriginal", OffsetFields: []string{"OffsetTimeOriginal", "OffsetTime", "TimeZoneOffset"}},
@@ -324,7 +324,7 @@ func parseCommonMetadata(rawData map[string]string, rawJSON json.RawMessage, ass
 			{TimeField: "DateTime", OffsetFields: []string{"OffsetTime", "TimeZoneOffset"}},
 		}, takenTimeFields)
 		common.Width, common.Height = parsePhotoDimensions(rawData)
-	case dbtypes.AssetTypeVideo:
+	case assetmeta.AssetTypeVideo:
 		common.TakenTime, common.CaptureOffsetMinutes = parseCaptureTimestamp(rawData, []captureTimePair{
 			{TimeField: "CreationDate", OffsetFields: []string{"TimeZone", "TimeZoneOffset"}},
 			{TimeField: "SubSecDateTimeOriginal", OffsetFields: []string{"OffsetTimeOriginal", "OffsetTime", "TimeZoneOffset"}},
@@ -333,7 +333,7 @@ func parseCommonMetadata(rawData map[string]string, rawJSON json.RawMessage, ass
 			{TimeField: "MediaCreateDate", OffsetFields: []string{"OffsetTime", "TimeZone", "TimeZoneOffset"}},
 			{TimeField: "TrackCreateDate", OffsetFields: []string{"OffsetTime", "TimeZone", "TimeZoneOffset"}},
 		}, recordedTimeFields)
-	case dbtypes.AssetTypeAudio:
+	case assetmeta.AssetTypeAudio:
 		common.TakenTime, common.CaptureOffsetMinutes = parseCaptureTimestamp(rawData, []captureTimePair{
 			{TimeField: "CreationDate", OffsetFields: []string{"TimeZone", "TimeZoneOffset", "OffsetTime"}},
 			{TimeField: "CreateDate", OffsetFields: []string{"TimeZone", "TimeZoneOffset", "OffsetTime"}},
@@ -549,8 +549,8 @@ func correctDimensionsByOrientation(width, height int, orientation string) (int,
 }
 
 // parseVideoMetadata parses raw EXIF data into VideoSpecificMetadata
-func parseVideoMetadata(rawData map[string]string) *dbtypes.VideoSpecificMetadata {
-	metadata := &dbtypes.VideoSpecificMetadata{}
+func parseVideoMetadata(rawData map[string]string) *assetmeta.VideoSpecificMetadata {
+	metadata := &assetmeta.VideoSpecificMetadata{}
 
 	// Parse Codec using priority-based field list
 	for _, field := range videoCodecFields {
@@ -624,12 +624,12 @@ func extractContentIdentifier(rawData map[string]string) string {
 }
 
 // parseAudioMetadata parses raw EXIF data into AudioSpecificMetadata
-func parseAudioMetadata(rawData map[string]string) *dbtypes.AudioSpecificMetadata {
+func parseAudioMetadata(rawData map[string]string) *assetmeta.AudioSpecificMetadata {
 	return parseAudioMetadataWithRaw(rawData, nil)
 }
 
-func parseAudioMetadataWithRaw(rawData map[string]string, rawJSON json.RawMessage) *dbtypes.AudioSpecificMetadata {
-	metadata := &dbtypes.AudioSpecificMetadata{}
+func parseAudioMetadataWithRaw(rawData map[string]string, rawJSON json.RawMessage) *assetmeta.AudioSpecificMetadata {
+	metadata := &assetmeta.AudioSpecificMetadata{}
 
 	// Parse Codec using priority-based field list
 	for _, field := range audioCodecFields {

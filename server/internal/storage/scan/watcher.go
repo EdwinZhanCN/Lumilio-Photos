@@ -13,9 +13,9 @@ import (
 	"github.com/syncthing/notify"
 	"go.uber.org/zap"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/storage/layout"
+	"server/internal/storage/storagestate"
 )
 
 // Watcher turns filesystem events into scan requests. It is only a hint:
@@ -140,7 +140,7 @@ func (w *Watcher) reconcile(ctx context.Context) {
 	}
 	wanted := make(map[uuid.UUID]string, len(repositories))
 	for _, repository := range repositories {
-		if repository.Reachability == dbtypes.RepositoryReachabilityActive {
+		if repository.Reachability == storagestate.RepositoryReachabilityActive {
 			wanted[repository.RepoID] = repository.Path
 		}
 	}

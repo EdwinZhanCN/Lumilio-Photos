@@ -13,13 +13,13 @@ import (
 	"strings"
 	"testing"
 
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/media/imaging"
 	"server/internal/storage"
 	"server/internal/storage/artifact"
 	"server/internal/storage/layout"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 
 	"github.com/davidbyttow/govips/v2/vips"
 	"github.com/edwinzhancn/lumen-sdk/pkg/homenative"
@@ -37,7 +37,7 @@ func TestFaceCropUsesDisplayCoordinates(t *testing.T) {
 	src := append(append(append([]byte{}, b.Bytes()[:2]...), segment...), b.Bytes()[2:]...)
 	// This face exists in the lower half of the displayed portrait, outside
 	// the unrotated landscape's height. No crop can succeed before orientation.
-	out, err := encodeFaceCrop(src, &dbtypes.FaceBoundingBox{X1: 10, Y1: 55, X2: 30, Y2: 75})
+	out, err := encodeFaceCrop(src, &FaceBoundingBox{X1: 10, Y1: 55, X2: 30, Y2: 75})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +52,7 @@ func TestFaceCropUsesDisplayCoordinates(t *testing.T) {
 	if crop.Width() <= 0 || crop.Height() <= 0 || crop.Height() > 80 {
 		t.Fatal("invalid crop size")
 	}
-	for _, bbox := range []*dbtypes.FaceBoundingBox{nil, {X1: float32(math.NaN()), Y1: 0, X2: 10, Y2: 10}, {X1: 5, Y1: 5, X2: 4, Y2: 10}, {X1: 200, Y1: 200, X2: 210, Y2: 210}} {
+	for _, bbox := range []*FaceBoundingBox{nil, {X1: float32(math.NaN()), Y1: 0, X2: 10, Y2: 10}, {X1: 5, Y1: 5, X2: 4, Y2: 10}, {X1: 200, Y1: 200, X2: 210, Y2: 210}} {
 		if _, err := encodeFaceCrop(src, bbox); err == nil {
 			t.Fatalf("invalid bounds accepted: %+v", bbox)
 		}
@@ -72,7 +72,7 @@ func TestPublishFaceCropsWritesFacesArtifacts(t *testing.T) {
 	if err := layout.Init(repositoryPath); err != nil {
 		t.Fatal(err)
 	}
-	repository := repo.Repository{RepoID: uuid.New(), Path: repositoryPath, Reachability: dbtypes.RepositoryReachabilityActive}
+	repository := repo.Repository{RepoID: uuid.New(), Path: repositoryPath, Reachability: storagestate.RepositoryReachabilityActive}
 	marker := repocfg.NewRepositoryConfig("Faces")
 	marker.ID = repository.RepoID.String()
 	if err := marker.SaveConfigToFile(repositoryPath); err != nil {

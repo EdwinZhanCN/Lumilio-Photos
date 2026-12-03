@@ -1,19 +1,17 @@
 package main
 
 // Config is docs/atlas/atlas.yaml: the human-owned half of the architecture
-// map. It names groups, the groups each may depend on, the reviewed
-// package-level exceptions, and the rules the code must obey. Everything else
-// is derived from source.
+// map. It names groups, the groups each may depend on, and the rules the
+// code must obey. Everything else is derived from source.
 type Config struct {
-	GitHub     string      `yaml:"github"`
-	Branch     string      `yaml:"branch"`
-	GoModules  []GoModule  `yaml:"goModules"`
-	Exclude    []string    `yaml:"exclude"`
-	Groups     []Group     `yaml:"groups"`
-	Exceptions []Exception `yaml:"exceptions"`
-	Rules      []Rule      `yaml:"rules"`
-	SQL        SQLConfig   `yaml:"sql"`
-	Docs       []string    `yaml:"docs"`
+	GitHub    string     `yaml:"github"`
+	Branch    string     `yaml:"branch"`
+	GoModules []GoModule `yaml:"goModules"`
+	Exclude   []string   `yaml:"exclude"`
+	Groups    []Group    `yaml:"groups"`
+	Rules     []Rule     `yaml:"rules"`
+	SQL       SQLConfig  `yaml:"sql"`
+	Docs      []string   `yaml:"docs"`
 	// Invariants names the enforcement of every cross-cutting invariant.
 	Invariants InvariantRegistry `yaml:"invariants"`
 	// UndocumentedRoutes are real routes deliberately absent from OpenAPI,
@@ -39,14 +37,6 @@ type Group struct {
 	Match   []string `yaml:"match" json:"match,omitempty"`
 }
 
-// Exception is a reviewed package-level edge that crosses an undeclared group
-// boundary. Reason is mandatory so the debt stays explained.
-type Exception struct {
-	From   string `yaml:"from"`
-	To     string `yaml:"to"`
-	Reason string `yaml:"reason"`
-}
-
 // Rule is one architecture rule. ID names it in findings, baselines, and
 // fixtures (server/tools/atlas/testdata/rules/<id>); Why names the invariant
 // it protects. Exactly one kind field is set; rules.go maps each kind to its
@@ -55,8 +45,8 @@ type Rule struct {
 	ID  string `yaml:"id" json:"id"`
 	Why string `yaml:"why" json:"why"`
 
-	// GroupUses checks every import between groups against groups[].uses
-	// and the reviewed exceptions.
+	// GroupUses checks every import between groups against groups[].uses;
+	// an import a LeafImports rule accepts needs no declaration.
 	GroupUses bool `yaml:"group_uses" json:"groupUses,omitempty"`
 	// Calls limits who may refer to the target functions and methods.
 	Calls *CallsRule `yaml:"calls" json:"calls,omitempty"`
@@ -66,6 +56,8 @@ type Rule struct {
 	ForbidTypes *ForbidTypesRule `yaml:"forbid_types" json:"forbidTypes,omitempty"`
 	// ForbidImports keeps packages or files in scope from importing paths.
 	ForbidImports *ForbidImportsRule `yaml:"forbid_imports" json:"forbidImports,omitempty"`
+	// LeafImports lets packages in scope import only leaves.
+	LeafImports *LeafImportsRule `yaml:"leaf_imports" json:"leafImports,omitempty"`
 	// StaticSQL requires every SQL statement handed to an executor to be a
 	// constant, so the tables rules see every statement.
 	StaticSQL bool `yaml:"static_sql" json:"staticSql,omitempty"`
@@ -150,6 +142,17 @@ type ForbidImportsRule struct {
 	Imports []string `yaml:"imports" json:"imports"`
 }
 
+// LeafImportsRule: every module a package in From imports must be a leaf: a
+// module whose imports, followed through every module they reach, stay in
+// the leaf's own group and the Base groups. Such an import is accepted by
+// the group_uses rule without a `uses` declaration, so a lower layer can
+// name a type a higher group owns (the sqlc rows naming a Repository's
+// role) without depending on that group's code, and without a cycle.
+type LeafImportsRule struct {
+	From []string `yaml:"from" json:"from"`
+	Base []string `yaml:"base" json:"base"`
+}
+
 // TableAccess lists, per operation, the scopes that may perform it. An
 // operation that is not listed is unrestricted. write covers insert,
 // update, and delete unless one of them is listed itself. A scope entry
@@ -180,15 +183,21 @@ type TxPurityRule struct {
 
 // BudgetsRule: a package whose measure exceeds Default (or its recorded
 // ceiling) is a finding. Ceilings live in atlas.lock.json and only fall.
-// Measure is "lines" (production lines, the default) or "sql" (hand-written
+// Measure is "lines" (production lines, the default), "sql" (hand-written
 // SQL call sites: every call to a sql.executors method outside the sqlc
-// package, whether its SQL is a constant or not). In and Except scope the
-// rule to package directories; an empty In means every package.
+// package, whether its SQL is a constant or not), or "exported-types"
+// (exported declarations whose types name one of Types and not one of
+// ExceptTypes). In and Except scope the rule to package directories; an
+// empty In means every package.
 type BudgetsRule struct {
 	Default int      `yaml:"default" json:"default"`
 	Measure string   `yaml:"measure" json:"measure,omitempty"`
 	In      []string `yaml:"in" json:"in,omitempty"`
 	Except  []string `yaml:"except" json:"except,omitempty"`
+	// Types and ExceptTypes are named types (pkg.T) or every named type a
+	// package declares (pkg.*); only measure exported-types reads them.
+	Types       []string `yaml:"types" json:"types,omitempty"`
+	ExceptTypes []string `yaml:"except_types" json:"exceptTypes,omitempty"`
 }
 
 // Finding is one violation of a rule. Key identifies it by symbols, never by

@@ -13,6 +13,7 @@ import (
 	"server/internal/catalog/repo"
 	"server/internal/storage/hostfs"
 	"server/internal/storage/repocfg"
+	"server/internal/storage/storagestate"
 )
 
 func TestListDefaultRepositoryCandidatesClassifiesDirectChildren(t *testing.T) {
@@ -91,7 +92,7 @@ func TestResolveDefaultRepositoryCandidateSupportsMovedOriginalAndSeparateCopy(t
 	}
 	created, err := manager.CreateRepository(ctx, CreateRepositorySpec{
 		RequestID: "candidate-original", Actor: "test", Name: "Archive",
-		DirectoryName: "archive", Role: dbtypes.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
+		DirectoryName: "archive", Role: storagestate.RepoRoleRegular, StorageLocationID: storageLocation.StorageLocationID.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
