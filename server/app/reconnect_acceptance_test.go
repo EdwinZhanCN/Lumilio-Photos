@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"server/internal/api/dto"
+	storageapi "server/internal/api/storage"
 	"server/internal/storage"
 )
 
@@ -95,7 +95,7 @@ func (h *reconnectHarness) externalDisk(name string) StorageLocationInfo {
 // Location through the reviewed create journey.
 func (h *reconnectHarness) createIn(location StorageLocationInfo, name, directory string) blackboxRepository {
 	h.t.Helper()
-	var review dto.StorageAssessmentDTO
+	var review storageapi.StorageAssessmentDTO
 	h.mustJSON(http.MethodPost, "/api/v1/storage/assessments", map[string]any{
 		"intent": "create_repository", "storage_location_id": location.ID, "directory_name": directory,
 	}, &review)
@@ -123,9 +123,9 @@ func canonicalDir(t testing.TB, path string) string {
 }
 
 // nativeTask starts a task from the Web side and returns it.
-func (h *reconnectHarness) nativeTask(body map[string]any) dto.HostActionDTO {
+func (h *reconnectHarness) nativeTask(body map[string]any) storageapi.HostActionDTO {
 	h.t.Helper()
-	var task dto.HostActionDTO
+	var task storageapi.HostActionDTO
 	h.mustJSON(http.MethodPost, "/api/v1/storage/native-tasks", body, &task)
 	if task.ID == "" || task.Status != "pending" {
 		h.t.Fatalf("created native task = %+v", task)
@@ -136,7 +136,7 @@ func (h *reconnectHarness) nativeTask(body map[string]any) dto.HostActionDTO {
 // approve is the Desktop half: the host picks a folder for the pending task
 // and executes it in process, then the Web half answers a risk review with
 // the exact codes it was shown. It returns the task as the Web reads it.
-func (h *reconnectHarness) approve(task dto.HostActionDTO, selectedPath string) dto.HostActionDTO {
+func (h *reconnectHarness) approve(task storageapi.HostActionDTO, selectedPath string) storageapi.HostActionDTO {
 	h.t.Helper()
 	ctx := context.Background()
 	pending, err := h.control.ListPendingHostActions(ctx)
@@ -171,21 +171,21 @@ func (h *reconnectHarness) approve(task dto.HostActionDTO, selectedPath string) 
 	return current
 }
 
-func (h *reconnectHarness) task(id string) dto.HostActionDTO {
+func (h *reconnectHarness) task(id string) storageapi.HostActionDTO {
 	h.t.Helper()
-	var task dto.HostActionDTO
+	var task storageapi.HostActionDTO
 	h.mustJSON(http.MethodGet, "/api/v1/storage/native-tasks/"+id, nil, &task)
 	return task
 }
 
-func (h *reconnectHarness) view() dto.StorageViewResponseDTO {
+func (h *reconnectHarness) view() storageapi.StorageViewResponseDTO {
 	h.t.Helper()
-	var view dto.StorageViewResponseDTO
+	var view storageapi.StorageViewResponseDTO
 	h.mustJSON(http.MethodGet, "/api/v1/storage/view", nil, &view)
 	return view
 }
 
-func (h *reconnectHarness) viewRepository(id string) dto.StorageRepositoryViewDTO {
+func (h *reconnectHarness) viewRepository(id string) storageapi.StorageRepositoryViewDTO {
 	h.t.Helper()
 	for _, row := range h.view().Repositories {
 		if row.ID == id {
@@ -193,10 +193,10 @@ func (h *reconnectHarness) viewRepository(id string) dto.StorageRepositoryViewDT
 		}
 	}
 	h.t.Fatalf("repository %s is not in the storage view", id)
-	return dto.StorageRepositoryViewDTO{}
+	return storageapi.StorageRepositoryViewDTO{}
 }
 
-func (h *reconnectHarness) viewLocation(id string) dto.StorageLocationViewDTO {
+func (h *reconnectHarness) viewLocation(id string) storageapi.StorageLocationViewDTO {
 	h.t.Helper()
 	for _, row := range h.view().StorageLocations {
 		if row.ID == id {
@@ -204,7 +204,7 @@ func (h *reconnectHarness) viewLocation(id string) dto.StorageLocationViewDTO {
 		}
 	}
 	h.t.Fatalf("storage location %s is not in the storage view", id)
-	return dto.StorageLocationViewDTO{}
+	return storageapi.StorageLocationViewDTO{}
 }
 
 // repositoryPath reads the registered path from the catalog through the
@@ -307,7 +307,7 @@ func sameHashes(a, b map[string]string) bool {
 	return true
 }
 
-func problemType(task dto.HostActionDTO) string {
+func problemType(task storageapi.HostActionDTO) string {
 	if task.Problem == nil {
 		return ""
 	}

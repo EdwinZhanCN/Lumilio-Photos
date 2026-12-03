@@ -18,7 +18,7 @@ func candidateRiskViolation(relative, line string) bool {
 		return strings.Contains(code, "RiskWarnings") || strings.Contains(code, "!request.RiskConfirmation")
 	case relative == "server/internal/storage/repo_manager.go":
 		return strings.Contains(code, "RiskWarnings")
-	case strings.HasPrefix(relative, "server/internal/api/dto/"):
+	case transportTypeFile(relative):
 		return strings.Contains(code, `json:"risk_confirmation`)
 	default:
 		return false
@@ -38,7 +38,7 @@ func TestCandidatesCarryNoCreateRisks(t *testing.T) {
 		{"server/internal/storage/repository_candidates.go", `		candidate.RiskWarnings = repositoryCandidateRiskWarnings(storageLocation, path, pathInfo)`, true},
 		{"server/internal/storage/repository_candidates.go", `	if len(warnings) > 0 && !request.RiskConfirmation {`, true},
 		{"server/internal/storage/repo_manager.go", `	RiskWarnings   []string`, true},
-		{"server/internal/api/dto/repository_scan_dto.go", "	RiskConfirmation bool `json:\"risk_confirmation,omitempty\"`", true},
+		{"server/internal/api/storage/types.go", "	RiskConfirmation bool `json:\"risk_confirmation,omitempty\"`", true},
 		{"server/internal/storage/repository_candidates.go", `	request, err = rm.admitCandidateTarget(ctx, request, lifecycleKindOpenRepository, &storageLocation, directoryName, path)`, false},
 		{"server/internal/storage/repository_candidates.go", `	request.RiskConfirmation = len(acknowledged) > 0`, false},
 		{"server/internal/storage/host_action.go", `	RiskWarnings []string ` + "`json:\"risk_warnings,omitempty\"`", false},

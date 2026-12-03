@@ -55,56 +55,6 @@ type AgentControllerInterface interface {
 	DeletePin(c *gin.Context)       // DELETE /agent/pins/:id - Remove a board widget
 }
 
-type SettingsControllerInterface interface {
-	ListBackups(c *gin.Context)
-	CreateBackup(c *gin.Context)
-	DownloadBackup(c *gin.Context)
-	DeleteBackup(c *gin.Context)
-	RestoreBackup(c *gin.Context)
-	GetRestoreOperation(c *gin.Context)
-	GetLatestRestoreOperation(c *gin.Context)
-}
-
-type StorageControllerInterface interface {
-	GetStorageTargets(c *gin.Context)     // GET /storage/targets - Authenticated storage selectors
-	GetStorageView(c *gin.Context)        // GET /storage/view - Admin storage read model
-	GetRepositoryRecovery(c *gin.Context) // GET /storage/repositories/:id/recovery - Private-recovery inventory
-	ExportRecoveryItem(c *gin.Context)    // GET /storage/repositories/:id/recovery/items/:item/content - Export preserved bytes
-	DeleteRecoveryItem(c *gin.Context)    // DELETE /storage/repositories/:id/recovery/items/:item - Explicit removal
-}
-
-type RepositoryScanControllerInterface interface {
-	CreatePrimaryRepository(c *gin.Context) // POST /setup/primary-repository - Initial primary during setup
-	AdoptPrimaryRepository(c *gin.Context)  // POST /setup/primary-repository/adopt - Adopt the leftover primary during setup
-	CreateRepository(c *gin.Context)
-	AssessStorageTarget(c *gin.Context) // POST /storage/assessments - Read-only create target review
-	ListRepositoryCandidates(c *gin.Context)
-	OpenRepositoryCandidate(c *gin.Context)
-	ResolveRepositoryCandidate(c *gin.Context)
-	ListLifecycleAudit(c *gin.Context)
-	GetStorageDiagnostics(c *gin.Context)
-	DownloadStorageSupportBundle(c *gin.Context)
-	PostLocationDetachImpact(c *gin.Context)
-	DetachLocation(c *gin.Context)
-	PostRepositoryDetachImpact(c *gin.Context)
-	RenameRepository(c *gin.Context)
-	DetachRepository(c *gin.Context)
-	QueueRepositoryScan(c *gin.Context)
-	GetRepositoryScan(c *gin.Context)
-	GetLatestRepositoryScan(c *gin.Context)
-	ListRepositoryScans(c *gin.Context)
-	CancelRepositoryScan(c *gin.Context)
-}
-
-type HostActionControllerInterface interface {
-	GetNativeHostCapability(c *gin.Context)
-	ListHostActions(c *gin.Context)
-	CreateHostAction(c *gin.Context)
-	GetHostAction(c *gin.Context)
-	ResolveHostAction(c *gin.Context)
-	CancelHostAction(c *gin.Context)
-}
-
 type EventControllerInterface interface {
 	ListEvents(c *gin.Context)
 	GetEvent(c *gin.Context)
@@ -145,10 +95,6 @@ func NewRouter(
 	authController AuthGuardsInterface,
 	queueController QueueControllerInterface,
 	agentController AgentControllerInterface,
-	settingsController SettingsControllerInterface,
-	storageController StorageControllerInterface,
-	repositoryScanController RepositoryScanControllerInterface,
-	hostActionController HostActionControllerInterface,
 	eventController EventControllerInterface,
 	cloudController CloudControllerInterface,
 	agentAvailabilityMiddleware gin.HandlerFunc,
@@ -186,67 +132,6 @@ func NewRouter(
 	// V1 API routes
 	v1 := api.Group("/v1")
 	{
-		// Zero-config first-run setup. Both primary commands are reachable to
-		// the authenticated administrator before readiness, which is exactly
-		// when they are needed (the status and target review are in
-		// api/system).
-		setup := v1.Group("/setup")
-		{
-			setup.POST("/primary-repository", authController.AuthMiddleware(), repositoryScanController.CreatePrimaryRepository)
-			setup.POST("/primary-repository/adopt", authController.AuthMiddleware(), authController.RequireAdmin(), repositoryScanController.AdoptPrimaryRepository)
-		}
-
-		settings := v1.Group("/settings")
-		settings.Use(authController.AuthMiddleware(), authController.RequireAdmin(), appInitializedMiddleware)
-		{
-			settings.GET("/backups", settingsController.ListBackups)
-			settings.POST("/backups", settingsController.CreateBackup)
-			settings.GET("/backups/:name/download", settingsController.DownloadBackup)
-			settings.DELETE("/backups/:name", settingsController.DeleteBackup)
-			settings.POST("/backups/:name/restore", settingsController.RestoreBackup)
-			settings.GET("/backup-restores/latest", settingsController.GetLatestRestoreOperation)
-			settings.GET("/backup-restores/:id", settingsController.GetRestoreOperation)
-		}
-
-		storageRoutes := v1.Group("/storage")
-		storageRoutes.Use(authController.AuthMiddleware())
-		{
-			storageRoutes.GET("/targets", appInitializedMiddleware, storageController.GetStorageTargets)
-
-			storageAdmin := storageRoutes.Group("")
-			storageAdmin.Use(authController.RequireAdmin())
-			{
-				storageAdmin.GET("/view", appInitializedMiddleware, storageController.GetStorageView)
-				storageAdmin.POST("/repositories", repositoryScanController.CreateRepository)
-				storageAdmin.POST("/assessments", repositoryScanController.AssessStorageTarget)
-				storageAdmin.POST("/repositories/:id/rename", appInitializedMiddleware, repositoryScanController.RenameRepository)
-				storageAdmin.POST("/repositories/:id/detach-impact", appInitializedMiddleware, repositoryScanController.PostRepositoryDetachImpact)
-				storageAdmin.POST("/repositories/:id/detach", appInitializedMiddleware, repositoryScanController.DetachRepository)
-				storageAdmin.POST("/repositories/:id/verifications", appInitializedMiddleware, repositoryScanController.QueueRepositoryScan)
-				storageAdmin.GET("/repositories/:id/verifications/latest", appInitializedMiddleware, repositoryScanController.GetLatestRepositoryScan)
-				storageAdmin.GET("/repositories/:id/verifications/:operation_id", appInitializedMiddleware, repositoryScanController.GetRepositoryScan)
-				storageAdmin.POST("/repositories/:id/verifications/:operation_id/cancel", appInitializedMiddleware, repositoryScanController.CancelRepositoryScan)
-				storageAdmin.GET("/repositories/:id/verifications", appInitializedMiddleware, repositoryScanController.ListRepositoryScans)
-				storageAdmin.GET("/repositories/:id/recovery", appInitializedMiddleware, storageController.GetRepositoryRecovery)
-				storageAdmin.GET("/repositories/:id/recovery/items/:item/content", appInitializedMiddleware, storageController.ExportRecoveryItem)
-				storageAdmin.DELETE("/repositories/:id/recovery/items/:item", appInitializedMiddleware, storageController.DeleteRecoveryItem)
-				storageAdmin.POST("/locations/:id/detach-impact", appInitializedMiddleware, repositoryScanController.PostLocationDetachImpact)
-				storageAdmin.POST("/locations/:id/detach", appInitializedMiddleware, repositoryScanController.DetachLocation)
-				storageAdmin.GET("/candidates", appInitializedMiddleware, repositoryScanController.ListRepositoryCandidates)
-				storageAdmin.POST("/candidates/open", appInitializedMiddleware, repositoryScanController.OpenRepositoryCandidate)
-				storageAdmin.POST("/candidates/resolve", appInitializedMiddleware, repositoryScanController.ResolveRepositoryCandidate)
-				storageAdmin.GET("/native-capability", appInitializedMiddleware, hostActionController.GetNativeHostCapability)
-				storageAdmin.GET("/native-tasks", appInitializedMiddleware, hostActionController.ListHostActions)
-				storageAdmin.POST("/native-tasks", appInitializedMiddleware, hostActionController.CreateHostAction)
-				storageAdmin.GET("/native-tasks/:id", appInitializedMiddleware, hostActionController.GetHostAction)
-				storageAdmin.POST("/native-tasks/:id/resolve", appInitializedMiddleware, hostActionController.ResolveHostAction)
-				storageAdmin.POST("/native-tasks/:id/cancel", appInitializedMiddleware, hostActionController.CancelHostAction)
-				storageAdmin.GET("/diagnostics", appInitializedMiddleware, repositoryScanController.GetStorageDiagnostics)
-				storageAdmin.GET("/support-bundle", appInitializedMiddleware, repositoryScanController.DownloadStorageSupportBundle)
-				storageAdmin.GET("/audit", appInitializedMiddleware, repositoryScanController.ListLifecycleAudit)
-			}
-		}
-
 		repositories := v1.Group("/repositories")
 		repositories.Use(authController.AuthMiddleware(), authController.RequireAdmin(), appInitializedMiddleware)
 		{

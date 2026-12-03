@@ -12,6 +12,7 @@ import (
 	assetsapi "server/internal/api/assets"
 	"server/internal/api/dto"
 	"server/internal/api/problem"
+	storageapi "server/internal/api/storage"
 
 	"github.com/stretchr/testify/require"
 )
@@ -50,7 +51,7 @@ func TestAssetLifecycleAPI(t *testing.T) {
 	}
 	assertProblem("/api/v1/assets/"+id+"/availability", problem.AssetTrashed)
 	assertProblem("/api/v1/assets/"+id+"/original", problem.AssetTrashed)
-	var view dto.StorageViewResponseDTO
+	var view storageapi.StorageViewResponseDTO
 	s.mustJSON(http.MethodGet, "/api/v1/storage/view", nil, &view)
 	for _, repository := range view.Repositories {
 		if repository.ID == s.primary.ID {

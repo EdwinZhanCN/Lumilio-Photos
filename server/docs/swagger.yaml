@@ -47,6 +47,75 @@ components:
                         - alex
                     type: string
             type: object
+        AdmissionDecisionDTO:
+            additionalProperties: false
+            properties:
+                allowed:
+                    examples:
+                        - true
+                    type: boolean
+                reasons:
+                    examples:
+                        - - offline
+                          - paused
+                    items:
+                        type: string
+                    type: array
+            required:
+                - allowed
+                - reasons
+            type: object
+        AdoptPrimaryRepositoryRequestDTO:
+            additionalProperties: false
+            properties:
+                acknowledged_risks:
+                    examples:
+                        - - removable_storage
+                    items:
+                        type: string
+                    type: array
+                assessment_token:
+                    examples:
+                        - v1.0123456789abcdef
+                    minLength: 1
+                    type: string
+                expected_repository_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    minLength: 1
+                    type: string
+            required:
+                - expected_repository_id
+                - assessment_token
+            type: object
+        AdoptPrimaryRepositoryResponseDTO:
+            additionalProperties: false
+            properties:
+                acknowledged_risks:
+                    items:
+                        type: string
+                    type: array
+                layout_repaired:
+                    examples:
+                        - - .lumilio
+                    items:
+                        type: string
+                    type: array
+                recovery:
+                    $ref: '#/components/schemas/SetupPrimaryRecoveryDTO'
+                recovery_receipt_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                replayed:
+                    type: boolean
+                repository:
+                    $ref: '#/components/schemas/RepositoryDTO'
+            required:
+                - repository
+                - acknowledged_risks
+                - replayed
+            type: object
         AlbumAssetDTO:
             additionalProperties: false
             properties:
@@ -989,6 +1058,49 @@ components:
             required:
                 - years
             type: object
+        BackupEntryDTO:
+            additionalProperties: false
+            properties:
+                app_version:
+                    examples:
+                        - 1.2.3
+                    type: string
+                created_at:
+                    format: date-time
+                    type: string
+                name:
+                    examples:
+                        - 20260711T020000.000000Z-library.sqlite3
+                    type: string
+                restore_point:
+                    type: boolean
+                size_bytes:
+                    examples:
+                        - 1048576
+                    format: int64
+                    type: integer
+                sqlite_version:
+                    examples:
+                        - 3.50.4
+                    type: string
+            required:
+                - name
+                - size_bytes
+                - created_at
+                - app_version
+                - sqlite_version
+                - restore_point
+            type: object
+        BackupListDTO:
+            additionalProperties: false
+            properties:
+                backups:
+                    items:
+                        $ref: '#/components/schemas/BackupEntryDTO'
+                    type: array
+            required:
+                - backups
+            type: object
         BackupSettingsDTO:
             additionalProperties: false
             properties:
@@ -1214,6 +1326,52 @@ components:
             required:
                 - album_name
             type: object
+        CreateHostActionRequestDTO:
+            additionalProperties: false
+            properties:
+                expected_version:
+                    examples:
+                        - 0
+                    format: int64
+                    minimum: 0
+                    type: integer
+                expires_in_seconds:
+                    examples:
+                        - 600
+                    format: int64
+                    type: integer
+                kind:
+                    enum:
+                        - authorize_storage_location
+                        - open_repository
+                        - locate_storage_location
+                        - locate_repository
+                    examples:
+                        - open_repository
+                    type: string
+                name:
+                    examples:
+                        - External Archive
+                    type: string
+                purpose:
+                    examples:
+                        - Open an existing photo repository
+                    type: string
+                repository_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                session_id:
+                    examples:
+                        - web-session-4d4d
+                    type: string
+                storage_location_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+            required:
+                - kind
+            type: object
         CreateManualStackRequestDTO:
             additionalProperties: false
             properties:
@@ -1227,6 +1385,58 @@ components:
                     type: array
             required:
                 - asset_ids
+            type: object
+        CreateRepositoryRequestDTO:
+            additionalProperties: false
+            properties:
+                acknowledged_risks:
+                    examples:
+                        - - removable_storage
+                          - non_default_location
+                    items:
+                        type: string
+                    type: array
+                assessment_token:
+                    examples:
+                        - v1.0123456789abcdef
+                    type: string
+                directory_name:
+                    examples:
+                        - family-photos
+                    type: string
+                name:
+                    examples:
+                        - Family Photos
+                    minLength: 1
+                    type: string
+                role:
+                    examples:
+                        - regular
+                    type: string
+                storage_location_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                storage_strategy:
+                    examples:
+                        - date
+                    type: string
+            required:
+                - name
+            type: object
+        CreateRepositoryResponseDTO:
+            additionalProperties: false
+            properties:
+                acknowledged_risks:
+                    examples:
+                        - - removable_storage
+                    items:
+                        type: string
+                    type: array
+                repository:
+                    $ref: '#/components/schemas/RepositoryDTO'
+            required:
+                - repository
             type: object
         CreateShareLinkRequestDTO:
             additionalProperties: false
@@ -1291,6 +1501,19 @@ components:
                 - filename
                 - total_size
                 - total_chunks
+            type: object
+        DetachRepositoryResponseDTO:
+            additionalProperties: false
+            properties:
+                files_preserved:
+                    examples:
+                        - true
+                    type: boolean
+                operation:
+                    $ref: '#/components/schemas/LifecycleReceiptDTO'
+            required:
+                - operation
+                - files_preserved
             type: object
         DetectDuplicatesRequestDTO:
             additionalProperties: false
@@ -1853,6 +2076,164 @@ components:
                 - date
                 - count
             type: object
+        HostActionConflictDTO:
+            additionalProperties: false
+            properties:
+                allowed_resolutions:
+                    examples:
+                        - - add_separate
+                    items:
+                        type: string
+                    type: array
+                repository_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                risk_warnings:
+                    examples:
+                        - - removable_storage
+                    items:
+                        type: string
+                    type: array
+                storage_location_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                type:
+                    enum:
+                        - repository_identity
+                        - storage_location_identity
+                        - storage_risk
+                    examples:
+                        - repository_identity
+                    type: string
+            required:
+                - type
+            type: object
+        HostActionDTO:
+            additionalProperties: false
+            properties:
+                actor:
+                    examples:
+                        - web:user:1
+                    type: string
+                completed_at:
+                    format: date-time
+                    type: string
+                created_at:
+                    format: date-time
+                    type: string
+                expected_version:
+                    format: int64
+                    minimum: 0
+                    type: integer
+                expires_at:
+                    format: date-time
+                    type: string
+                id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                kind:
+                    examples:
+                        - open_repository
+                    type: string
+                name:
+                    examples:
+                        - External Archive
+                    type: string
+                problem:
+                    $ref: '#/components/schemas/ProblemReference'
+                purpose:
+                    examples:
+                        - Open an existing photo repository
+                    type: string
+                refusal:
+                    $ref: '#/components/schemas/HostActionRefusalDTO'
+                repository_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                request_id:
+                    examples:
+                        - web-host-action-4d4d
+                    type: string
+                result:
+                    $ref: '#/components/schemas/HostActionResultDTO'
+                status:
+                    enum:
+                        - pending
+                        - running
+                        - needs_decision
+                        - succeeded
+                        - failed
+                        - cancelled
+                        - expired
+                    examples:
+                        - pending
+                    type: string
+                storage_location_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                updated_at:
+                    format: date-time
+                    type: string
+            required:
+                - id
+                - request_id
+                - kind
+                - actor
+                - status
+                - expires_at
+                - created_at
+                - updated_at
+            type: object
+        HostActionRefusalDTO:
+            additionalProperties: false
+            properties:
+                action:
+                    enum:
+                        - verify
+                        - rename
+                        - detach
+                        - reconnect
+                    examples:
+                        - reconnect
+                    type: string
+                alternatives:
+                    examples:
+                        - - default_configuration
+                    items:
+                        type: string
+                    type: array
+                blockers:
+                    examples:
+                        - - primary_protected
+                    items:
+                        type: string
+                    type: array
+            required:
+                - action
+            type: object
+        HostActionResultDTO:
+            additionalProperties: false
+            properties:
+                conflict:
+                    $ref: '#/components/schemas/HostActionConflictDTO'
+                name:
+                    examples:
+                        - External Archive
+                    type: string
+                repository_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                storage_location_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+            type: object
         LLMCapabilitiesDTO:
             additionalProperties: false
             properties:
@@ -1927,6 +2308,90 @@ components:
                 - api_key_configured
                 - supported_providers
             type: object
+        LifecycleAuditEventDTO:
+            additionalProperties: false
+            properties:
+                action:
+                    type: string
+                actor:
+                    type: string
+                actor_user_id:
+                    format: int32
+                    type: integer
+                confirmation_type:
+                    type: string
+                details:
+                    type: object
+                event_id:
+                    type: string
+                failure_stage:
+                    type: string
+                host_instance_id:
+                    type: string
+                new_path:
+                    type: string
+                occurred_at:
+                    format: date-time
+                    type: string
+                old_path:
+                    type: string
+                operation_id:
+                    type: string
+                request_id:
+                    type: string
+                result:
+                    type: string
+                source:
+                    type: string
+                target_id:
+                    type: string
+                target_type:
+                    type: string
+            required:
+                - event_id
+                - occurred_at
+                - actor
+                - action
+                - target_type
+                - source
+                - confirmation_type
+                - result
+            type: object
+        LifecycleReceiptDTO:
+            additionalProperties: false
+            properties:
+                kind:
+                    enum:
+                        - rename_repository
+                        - detach_repository
+                    examples:
+                        - rename_repository
+                    type: string
+                operation_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                replayed:
+                    examples:
+                        - false
+                    type: boolean
+                request_id:
+                    examples:
+                        - 3f0c2d2e-8d6d-4e4e-9b3a-8d2c7b1d9f10
+                    type: string
+                status:
+                    enum:
+                        - completed
+                    examples:
+                        - completed
+                    type: string
+            required:
+                - operation_id
+                - request_id
+                - kind
+                - status
+                - replayed
+            type: object
         ListAlbumsResponseDTO:
             additionalProperties: false
             properties:
@@ -1977,6 +2442,16 @@ components:
                 - limit
                 - offset
             type: object
+        ListLifecycleAuditEventsResponseDTO:
+            additionalProperties: false
+            properties:
+                events:
+                    items:
+                        $ref: '#/components/schemas/LifecycleAuditEventDTO'
+                    type: array
+            required:
+                - events
+            type: object
         ListPeopleResponseDTO:
             additionalProperties: false
             properties:
@@ -2020,6 +2495,16 @@ components:
                 - total
                 - limit
                 - offset
+            type: object
+        ListRepositoryCandidatesResponseDTO:
+            additionalProperties: false
+            properties:
+                candidates:
+                    items:
+                        $ref: '#/components/schemas/RepositoryCandidateDTO'
+                    type: array
+            required:
+                - candidates
             type: object
         ListShareLinksResponseDTO:
             additionalProperties: false
@@ -3374,6 +3859,35 @@ components:
                     format: int64
                     type: integer
             type: object
+        NativeHostCapabilityDTO:
+            additionalProperties: false
+            properties:
+                available:
+                    type: boolean
+            required:
+                - available
+            type: object
+        OpenRepositoryCandidateRequestDTO:
+            additionalProperties: false
+            properties:
+                acknowledged_risks:
+                    examples:
+                        - - mount_fingerprint_changed
+                    items:
+                        type: string
+                    type: array
+                assessment_token:
+                    examples:
+                        - v1.0123456789abcdef
+                    type: string
+                directory_name:
+                    examples:
+                        - family-archive
+                    minLength: 1
+                    type: string
+            required:
+                - directory_name
+            type: object
         OptionsResponseDTO:
             additionalProperties: false
             properties:
@@ -4007,6 +4521,178 @@ components:
                 - username
                 - password
             type: object
+        RemoveRepositoryRequestDTO:
+            additionalProperties: false
+            properties:
+                confirmation_name:
+                    examples:
+                        - Family Photos
+                    minLength: 1
+                    type: string
+            required:
+                - confirmation_name
+            type: object
+        RenameRepositoryRequestDTO:
+            additionalProperties: false
+            properties:
+                name:
+                    examples:
+                        - Family Archive
+                    minLength: 1
+                    type: string
+            required:
+                - name
+            type: object
+        RenameRepositoryResponseDTO:
+            additionalProperties: false
+            properties:
+                operation:
+                    $ref: '#/components/schemas/LifecycleReceiptDTO'
+                repository:
+                    $ref: '#/components/schemas/RepositoryDTO'
+            required:
+                - repository
+                - operation
+            type: object
+        RepositoryActionBlockDTO:
+            additionalProperties: false
+            properties:
+                action:
+                    enum:
+                        - verify
+                        - rename
+                        - detach
+                        - reconnect
+                    examples:
+                        - rename
+                    type: string
+                alternatives:
+                    examples:
+                        - - default_configuration
+                    items:
+                        type: string
+                    type: array
+                blockers:
+                    examples:
+                        - - primary_protected
+                    items:
+                        type: string
+                    type: array
+            required:
+                - action
+                - blockers
+            type: object
+        RepositoryCandidateDTO:
+            additionalProperties: false
+            properties:
+                allowed_resolutions:
+                    examples:
+                        - - update_location
+                          - add_separate
+                    items:
+                        type: string
+                    type: array
+                available_bytes:
+                    format: int64
+                    minimum: 0
+                    type: integer
+                can_create:
+                    type: boolean
+                can_open:
+                    type: boolean
+                capacity_known:
+                    type: boolean
+                classification:
+                    examples:
+                        - existing_repository
+                    type: string
+                directory_name:
+                    examples:
+                        - family-archive
+                    type: string
+                filesystem:
+                    type: string
+                mount_point:
+                    type: boolean
+                name:
+                    examples:
+                        - Family Archive
+                    type: string
+                repository_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                total_bytes:
+                    format: int64
+                    minimum: 0
+                    type: integer
+                writable:
+                    type: boolean
+            required:
+                - directory_name
+                - classification
+                - writable
+                - mount_point
+                - can_create
+                - can_open
+                - capacity_known
+            type: object
+        RepositoryDTO:
+            additionalProperties: false
+            properties:
+                activity:
+                    examples:
+                        - idle
+                    type: string
+                default_owner_id:
+                    format: int32
+                    type: integer
+                id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                is_primary:
+                    examples:
+                        - false
+                    type: boolean
+                local_settings:
+                    $ref: '#/components/schemas/RepositoryLocalSettings'
+                name:
+                    examples:
+                        - Family Photos
+                    type: string
+                path:
+                    examples:
+                        - /data/storage/Family Photos
+                    type: string
+                reachability:
+                    examples:
+                        - active
+                    type: string
+                role:
+                    examples:
+                        - regular
+                    type: string
+                storage_location_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                storage_strategy:
+                    examples:
+                        - date
+                    type: string
+            required:
+                - id
+                - name
+                - path
+                - role
+                - is_primary
+                - storage_location_id
+                - reachability
+                - activity
+                - storage_strategy
+                - local_settings
+            type: object
         RepositoryDefaultsDTO:
             additionalProperties: false
             properties:
@@ -4026,6 +4712,445 @@ components:
                 - storage_location
                 - strategy
                 - duplicate_handling
+            type: object
+        RepositoryLocalSettings:
+            additionalProperties: false
+            properties:
+                handle_duplicate_filenames:
+                    examples:
+                        - uuid
+                    type: string
+            required:
+                - handle_duplicate_filenames
+            type: object
+        RepositoryRecoveryDTO:
+            additionalProperties: false
+            properties:
+                items:
+                    items:
+                        $ref: '#/components/schemas/RepositoryRecoveryItemDTO'
+                    type: array
+                receipts:
+                    items:
+                        $ref: '#/components/schemas/RepositoryRecoveryReceiptDTO'
+                    type: array
+                repository_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                trash:
+                    $ref: '#/components/schemas/RepositoryRecoveryTrashDTO'
+                unreadable_receipts:
+                    items:
+                        type: string
+                    type: array
+            required:
+                - repository_id
+                - receipts
+                - items
+                - trash
+                - unreadable_receipts
+            type: object
+        RepositoryRecoveryItemDTO:
+            additionalProperties: false
+            properties:
+                actions:
+                    items:
+                        enum:
+                            - export
+                            - delete
+                        type: string
+                    type: array
+                asset_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                class:
+                    enum:
+                        - trash
+                        - studio
+                        - asset_sidecars
+                        - staging
+                        - temp
+                        - logs
+                        - derived
+                        - unknown
+                    examples:
+                        - staging
+                    type: string
+                detail:
+                    examples:
+                        - no present file in the Repository has the record's content
+                    type: string
+                disposition:
+                    enum:
+                        - preserved
+                        - moved
+                        - reassociated
+                        - ambiguous
+                        - unreadable
+                        - deleted
+                    examples:
+                        - moved
+                    type: string
+                id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                path:
+                    examples:
+                        - .lumilio/work/uploads/550e8400-e29b-41d4-a716-446655440000/upload.part
+                    type: string
+                present:
+                    examples:
+                        - true
+                    type: boolean
+                receipt_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                resolved_asset_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                resolved_at:
+                    format: date-time
+                    type: string
+                size:
+                    examples:
+                        - 1048576
+                    format: int64
+                    type: integer
+            required:
+                - id
+                - receipt_id
+                - class
+                - path
+                - size
+                - disposition
+                - present
+                - actions
+            type: object
+        RepositoryRecoveryReceiptDTO:
+            additionalProperties: false
+            properties:
+                actor:
+                    examples:
+                        - web:user:1
+                    type: string
+                asset_sidecar_files:
+                    examples:
+                        - 340
+                    format: int64
+                    type: integer
+                derived_files:
+                    examples:
+                        - 12
+                    format: int64
+                    type: integer
+                event:
+                    enum:
+                        - open
+                        - register_copy
+                        - adopt
+                        - startup
+                    examples:
+                        - open
+                    type: string
+                id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                items_truncated:
+                    examples:
+                        - 0
+                    format: int64
+                    type: integer
+                log_files:
+                    examples:
+                        - 2
+                    format: int64
+                    type: integer
+                recorded_at:
+                    format: date-time
+                    type: string
+                source_repository_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                trash_bytes:
+                    examples:
+                        - 4096
+                    format: int64
+                    type: integer
+                trash_files:
+                    examples:
+                        - 2
+                    format: int64
+                    type: integer
+            required:
+                - id
+                - event
+                - recorded_at
+                - trash_files
+                - trash_bytes
+                - asset_sidecar_files
+                - log_files
+                - derived_files
+            type: object
+        RepositoryRecoveryTrashDTO:
+            additionalProperties: false
+            properties:
+                held_bytes:
+                    examples:
+                        - 6291456
+                    format: int64
+                    type: integer
+                held_count:
+                    examples:
+                        - 3
+                    format: int64
+                    type: integer
+            required:
+                - held_count
+                - held_bytes
+            type: object
+        RepositoryRemovalImpactDTO:
+            additionalProperties: false
+            properties:
+                active_task_count:
+                    examples:
+                        - 0
+                    format: int64
+                    type: integer
+                album_count:
+                    examples:
+                        - 12
+                    format: int64
+                    type: integer
+                asset_count:
+                    examples:
+                        - 1240
+                    format: int64
+                    type: integer
+                catalog_media_bytes:
+                    examples:
+                        - 4294967296
+                    format: int64
+                    type: integer
+                cloud_import_count:
+                    examples:
+                        - 2
+                    format: int64
+                    type: integer
+                files_preserved:
+                    examples:
+                        - true
+                    type: boolean
+                private_state_bytes:
+                    examples:
+                        - 1048576
+                    format: int64
+                    type: integer
+                private_state_found:
+                    examples:
+                        - true
+                    type: boolean
+                repository_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                repository_name:
+                    examples:
+                        - Family Photos
+                    type: string
+            required:
+                - repository_id
+                - repository_name
+                - asset_count
+                - catalog_media_bytes
+                - album_count
+                - active_task_count
+                - cloud_import_count
+                - private_state_bytes
+                - private_state_found
+                - files_preserved
+            type: object
+        RepositoryScanQueuedDTO:
+            additionalProperties: false
+            properties:
+                coalesced:
+                    examples:
+                        - false
+                    type: boolean
+                inserted:
+                    examples:
+                        - true
+                    type: boolean
+                mode:
+                    enum:
+                        - manual
+                        - periodic
+                        - watcher
+                        - startup
+                        - settle
+                    examples:
+                        - manual
+                    type: string
+                operation_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                repository_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                status:
+                    examples:
+                        - queued
+                    type: string
+            required:
+                - operation_id
+                - repository_id
+                - mode
+                - status
+                - inserted
+                - coalesced
+            type: object
+        RepositoryScanRunDTO:
+            additionalProperties: false
+            properties:
+                bytes_hashed:
+                    examples:
+                        - 524288
+                    format: int64
+                    type: integer
+                cancellation_requested:
+                    examples:
+                        - false
+                    type: boolean
+                changed:
+                    examples:
+                        - 3
+                    format: int64
+                    type: integer
+                created_at:
+                    format: date-time
+                    type: string
+                deferred:
+                    examples:
+                        - 0
+                    format: int64
+                    type: integer
+                errors:
+                    examples:
+                        - 0
+                    format: int64
+                    type: integer
+                finished_at:
+                    format: date-time
+                    type: string
+                hashed:
+                    examples:
+                        - 15
+                    format: int64
+                    type: integer
+                missing:
+                    examples:
+                        - 1
+                    format: int64
+                    type: integer
+                mode:
+                    enum:
+                        - manual
+                        - periodic
+                        - watcher
+                        - startup
+                        - settle
+                    examples:
+                        - manual
+                    type: string
+                moved:
+                    examples:
+                        - 2
+                    format: int64
+                    type: integer
+                new_entries:
+                    examples:
+                        - 12
+                    format: int64
+                    type: integer
+                operation_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                problem:
+                    $ref: '#/components/schemas/ProblemReference'
+                repository_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                requested_by:
+                    examples:
+                        - edwin
+                    type: string
+                restored:
+                    examples:
+                        - 0
+                    format: int64
+                    type: integer
+                scope_path:
+                    examples:
+                        - ""
+                    type: string
+                seen:
+                    examples:
+                        - 1200
+                    format: int64
+                    type: integer
+                started_at:
+                    format: date-time
+                    type: string
+                status:
+                    enum:
+                        - queued
+                        - walking
+                        - sweeping
+                        - completed
+                        - offline
+                        - failed
+                        - cancelled
+                    examples:
+                        - completed
+                    type: string
+            required:
+                - operation_id
+                - repository_id
+                - mode
+                - scope_path
+                - status
+                - created_at
+                - seen
+                - new_entries
+                - changed
+                - hashed
+                - bytes_hashed
+                - missing
+                - restored
+                - moved
+                - deferred
+                - errors
+                - cancellation_requested
+            type: object
+        RepositoryScanRunListDTO:
+            additionalProperties: false
+            properties:
+                scans:
+                    items:
+                        $ref: '#/components/schemas/RepositoryScanRunDTO'
+                    type: array
+            required:
+                - scans
             type: object
         ReprocessAssetRequestDTO:
             additionalProperties: false
@@ -4081,6 +5206,97 @@ components:
                 - temporary_password
                 - cleared_passkeys
                 - cleared_totp
+            type: object
+        ResolveHostActionRequestDTO:
+            additionalProperties: false
+            properties:
+                acknowledged_risks:
+                    examples:
+                        - - removable_storage
+                    items:
+                        type: string
+                    type: array
+                resolution:
+                    enum:
+                        - update_location
+                        - add_separate
+                        - confirm_risk
+                    examples:
+                        - add_separate
+                    type: string
+            required:
+                - resolution
+            type: object
+        ResolveRepositoryCandidateRequestDTO:
+            additionalProperties: false
+            properties:
+                acknowledged_risks:
+                    examples:
+                        - - mount_fingerprint_changed
+                    items:
+                        type: string
+                    type: array
+                assessment_token:
+                    examples:
+                        - v1.0123456789abcdef
+                    type: string
+                directory_name:
+                    examples:
+                        - family-archive
+                    minLength: 1
+                    type: string
+                resolution:
+                    enum:
+                        - update_location
+                        - add_separate
+                    examples:
+                        - update_location
+                    type: string
+            required:
+                - directory_name
+                - resolution
+            type: object
+        RestoreOperationDTO:
+            additionalProperties: false
+            properties:
+                backup_name:
+                    examples:
+                        - 20260711T020000.000000Z-library.sqlite3
+                    type: string
+                completed_at:
+                    format: date-time
+                    type: string
+                id:
+                    examples:
+                        - d62cbbf3-f564-458b-86ca-0f6d10fcd8d4
+                    type: string
+                problem:
+                    $ref: '#/components/schemas/ProblemReference'
+                requested_at:
+                    format: date-time
+                    type: string
+                restore_point:
+                    type: string
+                status:
+                    enum:
+                        - staged
+                        - restart_requested
+                        - installing
+                        - verifying
+                        - completed
+                        - rolling_back
+                        - rolled_back
+                        - failed
+                    type: string
+                updated_at:
+                    format: date-time
+                    type: string
+            required:
+                - id
+                - backup_name
+                - status
+                - requested_at
+                - updated_at
             type: object
         RuntimeInfoDTO:
             additionalProperties: false
@@ -4316,6 +5532,90 @@ components:
                     type: string
             required:
                 - repository_id
+            type: object
+        SetupPrimaryRecoveryDTO:
+            additionalProperties: false
+            properties:
+                asset_sidecar_files:
+                    examples:
+                        - 340
+                    format: int64
+                    type: integer
+                derived_files:
+                    examples:
+                        - 12
+                    format: int64
+                    type: integer
+                log_files:
+                    examples:
+                        - 2
+                    format: int64
+                    type: integer
+                receipts:
+                    examples:
+                        - 0
+                    format: int64
+                    type: integer
+                staging_files:
+                    examples:
+                        - 2
+                    format: int64
+                    type: integer
+                studio_records:
+                    examples:
+                        - 1
+                    format: int64
+                    type: integer
+                trash_bytes:
+                    examples:
+                        - 4096
+                    format: int64
+                    type: integer
+                trash_files:
+                    examples:
+                        - 2
+                    format: int64
+                    type: integer
+                unknown_files:
+                    examples:
+                        - 1
+                    format: int64
+                    type: integer
+            required:
+                - trash_files
+                - trash_bytes
+                - studio_records
+                - asset_sidecar_files
+                - staging_files
+                - unknown_files
+                - log_files
+                - derived_files
+                - receipts
+            type: object
+        SetupPrimaryRepositoryRequestDTO:
+            additionalProperties: false
+            properties:
+                acknowledged_risks:
+                    examples:
+                        - - removable_storage
+                    items:
+                        type: string
+                    type: array
+                assessment_token:
+                    examples:
+                        - v1.0123456789abcdef
+                    type: string
+                name:
+                    examples:
+                        - Primary Repository
+                    minLength: 1
+                    type: string
+                storage_strategy:
+                    examples:
+                        - date
+                    type: string
+            required:
+                - name
             type: object
         SetupPrimaryReviewDTO:
             additionalProperties: false
@@ -4583,6 +5883,572 @@ components:
                 - media_item_id
                 - primary_asset_id
                 - position
+            type: object
+        StorageAssessmentDTO:
+            additionalProperties: false
+            properties:
+                can_create:
+                    type: boolean
+                directory_name:
+                    examples:
+                        - family-photos
+                    type: string
+                existing_repository_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                intent:
+                    enum:
+                        - create_repository
+                        - setup_primary
+                        - open_repository
+                    examples:
+                        - create_repository
+                    type: string
+                marker_state:
+                    enum:
+                        - valid
+                        - absent
+                        - permission_denied
+                        - unknown
+                        - corrupt
+                        - unsupported_version
+                    examples:
+                        - absent
+                    type: string
+                problem:
+                    examples:
+                        - storage/unsupported-filesystem
+                    type: string
+                risks:
+                    examples:
+                        - - removable_storage
+                          - non_default_location
+                    items:
+                        type: string
+                    type: array
+                storage_location_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                storage_location_kind:
+                    enum:
+                        - default
+                        - external
+                    examples:
+                        - external
+                    type: string
+                support:
+                    enum:
+                        - supported
+                        - unsupported
+                        - unknown
+                    examples:
+                        - supported
+                    type: string
+                token:
+                    examples:
+                        - v1.0123456789abcdef
+                    type: string
+            required:
+                - token
+                - intent
+                - storage_location_id
+                - storage_location_kind
+                - directory_name
+                - support
+                - risks
+                - can_create
+                - marker_state
+            type: object
+        StorageAssessmentRequestDTO:
+            additionalProperties: false
+            properties:
+                directory_name:
+                    examples:
+                        - family-photos
+                    type: string
+                intent:
+                    enum:
+                        - create_repository
+                        - setup_primary
+                        - open_repository
+                    examples:
+                        - create_repository
+                    type: string
+                storage_location_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+            required:
+                - intent
+            type: object
+        StorageCapacityGroupDTO:
+            additionalProperties: false
+            properties:
+                available_bytes:
+                    examples:
+                        - 500000000000
+                    format: int64
+                    minimum: 0
+                    type: integer
+                capacity_known:
+                    examples:
+                        - true
+                    type: boolean
+                grouping_known:
+                    examples:
+                        - true
+                    type: boolean
+                id:
+                    examples:
+                        - "0"
+                    type: string
+                total_bytes:
+                    examples:
+                        - 1000000000000
+                    format: int64
+                    minimum: 0
+                    type: integer
+            required:
+                - id
+                - grouping_known
+                - capacity_known
+            type: object
+        StorageDiagnosticDTO:
+            additionalProperties: false
+            properties:
+                available_bytes:
+                    format: int64
+                    minimum: 0
+                    type: integer
+                canonical_path:
+                    type: string
+                capacity_known:
+                    type: boolean
+                case_behavior_known:
+                    type: boolean
+                case_sensitive:
+                    type: boolean
+                cloud_sync_provider:
+                    type: string
+                device:
+                    type: string
+                effective_gid:
+                    type: string
+                effective_uid:
+                    type: string
+                filesystem:
+                    type: string
+                inode:
+                    format: int64
+                    minimum: 0
+                    type: integer
+                kind:
+                    enum:
+                        - default
+                        - external
+                    examples:
+                        - default
+                    type: string
+                last_coordination:
+                    format: date-time
+                    type: string
+                lock_holder:
+                    type: string
+                marker_uuid:
+                    type: string
+                mount_fingerprint:
+                    type: string
+                mount_fingerprint_changed:
+                    type: boolean
+                mount_id:
+                    type: string
+                mount_source:
+                    type: string
+                name:
+                    type: string
+                network_filesystem:
+                    type: boolean
+                parent_target_id:
+                    type: string
+                path:
+                    type: string
+                reachability:
+                    type: string
+                registered_mount_fingerprint:
+                    type: string
+                removable_likely:
+                    type: boolean
+                role:
+                    enum:
+                        - primary
+                        - regular
+                    examples:
+                        - primary
+                    type: string
+                safety_margin_bytes:
+                    format: int64
+                    minimum: 0
+                    type: integer
+                target_id:
+                    type: string
+                target_type:
+                    type: string
+                total_bytes:
+                    format: int64
+                    minimum: 0
+                    type: integer
+                writable:
+                    type: boolean
+                writable_budget_bytes:
+                    format: int64
+                    minimum: 0
+                    type: integer
+            required:
+                - target_type
+                - target_id
+                - name
+                - path
+                - canonical_path
+                - reachability
+                - writable
+                - capacity_known
+                - case_behavior_known
+                - case_sensitive
+                - mount_fingerprint_changed
+                - network_filesystem
+                - removable_likely
+            type: object
+        StorageDiagnosticsResponseDTO:
+            additionalProperties: false
+            properties:
+                generated_at:
+                    format: date-time
+                    type: string
+                items:
+                    items:
+                        $ref: '#/components/schemas/StorageDiagnosticDTO'
+                    type: array
+            required:
+                - generated_at
+                - items
+            type: object
+        StorageLocationRemovalImpactDTO:
+            additionalProperties: false
+            properties:
+                active_operation_count:
+                    examples:
+                        - 0
+                    format: int64
+                    type: integer
+                blocking_reason:
+                    examples:
+                        - registered_repositories
+                    type: string
+                can_remove:
+                    type: boolean
+                files_preserved:
+                    examples:
+                        - true
+                    type: boolean
+                kind:
+                    enum:
+                        - default
+                        - external
+                    examples:
+                        - external
+                    type: string
+                repository_count:
+                    examples:
+                        - 0
+                    format: int64
+                    type: integer
+                storage_location_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                storage_location_name:
+                    examples:
+                        - External Archive
+                    type: string
+            required:
+                - storage_location_id
+                - storage_location_name
+                - kind
+                - repository_count
+                - active_operation_count
+                - can_remove
+                - files_preserved
+            type: object
+        StorageLocationViewDTO:
+            additionalProperties: false
+            properties:
+                actions:
+                    examples:
+                        - - reconnect
+                    items:
+                        enum:
+                            - reconnect
+                            - detach
+                        type: string
+                    type: array
+                blocking_reason:
+                    examples:
+                        - registered_repositories
+                    type: string
+                can_remove:
+                    type: boolean
+                files_preserved:
+                    examples:
+                        - true
+                    type: boolean
+                id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                kind:
+                    enum:
+                        - default
+                        - external
+                    examples:
+                        - default
+                    type: string
+                name:
+                    examples:
+                        - Default Storage
+                    type: string
+                repository_count:
+                    examples:
+                        - 2
+                    format: int64
+                    type: integer
+                unavailable_actions:
+                    items:
+                        $ref: '#/components/schemas/RepositoryActionBlockDTO'
+                    type: array
+            required:
+                - id
+                - name
+                - kind
+                - can_remove
+                - files_preserved
+                - repository_count
+                - actions
+                - unavailable_actions
+            type: object
+        StorageRepositoryVerificationSummaryDTO:
+            additionalProperties: false
+            properties:
+                mode:
+                    examples:
+                        - manual
+                    type: string
+                operation_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                status:
+                    examples:
+                        - completed
+                    type: string
+            type: object
+        StorageRepositoryViewDTO:
+            additionalProperties: false
+            properties:
+                actions:
+                    examples:
+                        - - verify
+                          - rename
+                          - detach
+                    items:
+                        enum:
+                            - verify
+                            - rename
+                            - detach
+                            - reconnect
+                        type: string
+                    type: array
+                activity:
+                    examples:
+                        - idle
+                    type: string
+                asset_count:
+                    examples:
+                        - 1240
+                    format: int64
+                    type: integer
+                capacity_group_id:
+                    examples:
+                        - "0"
+                    type: string
+                filesystem:
+                    examples:
+                        - ext4
+                    type: string
+                id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                missing_count:
+                    format: int64
+                    type: integer
+                mount_path:
+                    examples:
+                        - /data/storage
+                    type: string
+                name:
+                    examples:
+                        - Family Photos
+                    type: string
+                reachability:
+                    examples:
+                        - active
+                    type: string
+                recovery_item_count:
+                    format: int64
+                    type: integer
+                role:
+                    enum:
+                        - primary
+                        - regular
+                    examples:
+                        - regular
+                    type: string
+                storage_location_id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                trash_bytes:
+                    format: int64
+                    type: integer
+                trash_count:
+                    format: int64
+                    type: integer
+                trash_held_count:
+                    format: int64
+                    type: integer
+                unavailable_actions:
+                    items:
+                        $ref: '#/components/schemas/RepositoryActionBlockDTO'
+                    type: array
+                verification:
+                    $ref: '#/components/schemas/StorageRepositoryVerificationSummaryDTO'
+                write_policy:
+                    $ref: '#/components/schemas/StorageRepositoryWritePolicyDTO'
+            required:
+                - id
+                - name
+                - role
+                - reachability
+                - write_policy
+                - activity
+                - missing_count
+                - trash_count
+                - trash_bytes
+                - trash_held_count
+                - recovery_item_count
+                - actions
+                - unavailable_actions
+            type: object
+        StorageRepositoryWritePolicyDTO:
+            additionalProperties: false
+            properties:
+                activity:
+                    examples:
+                        - idle
+                    type: string
+                pause_reason:
+                    examples:
+                        - manual
+                    type: string
+            required:
+                - activity
+            type: object
+        StorageSupportBundleDTO:
+            additionalProperties: false
+            properties:
+                audit_events:
+                    items:
+                        $ref: '#/components/schemas/LifecycleAuditEventDTO'
+                    type: array
+                diagnostics:
+                    items:
+                        $ref: '#/components/schemas/StorageDiagnosticDTO'
+                    type: array
+                generated_at:
+                    format: date-time
+                    type: string
+                paths_redacted:
+                    type: boolean
+            required:
+                - generated_at
+                - paths_redacted
+                - diagnostics
+                - audit_events
+            type: object
+        StorageTargetDTO:
+            additionalProperties: false
+            properties:
+                id:
+                    examples:
+                        - 550e8400-e29b-41d4-a716-446655440000
+                    type: string
+                name:
+                    examples:
+                        - Family Photos
+                    type: string
+                read:
+                    $ref: '#/components/schemas/AdmissionDecisionDTO'
+                role:
+                    enum:
+                        - primary
+                        - regular
+                    examples:
+                        - regular
+                    type: string
+                upload:
+                    $ref: '#/components/schemas/AdmissionDecisionDTO'
+            required:
+                - id
+                - name
+                - role
+                - read
+                - upload
+            type: object
+        StorageTargetsResponseDTO:
+            additionalProperties: false
+            properties:
+                targets:
+                    items:
+                        $ref: '#/components/schemas/StorageTargetDTO'
+                    type: array
+            required:
+                - targets
+            type: object
+        StorageViewResponseDTO:
+            additionalProperties: false
+            properties:
+                capacity_groups:
+                    items:
+                        $ref: '#/components/schemas/StorageCapacityGroupDTO'
+                    type: array
+                observed_at:
+                    format: date-time
+                    type: string
+                repositories:
+                    items:
+                        $ref: '#/components/schemas/StorageRepositoryViewDTO'
+                    type: array
+                storage_locations:
+                    items:
+                        $ref: '#/components/schemas/StorageLocationViewDTO'
+                    type: array
+            required:
+                - storage_locations
+                - repositories
+                - capacity_groups
+                - observed_at
             type: object
         StudioCanvasBackgroundDTO:
             additionalProperties: false
@@ -5875,109 +7741,6 @@ components:
                 - $ref: '#/components/schemas/StorageUnsupportedFilesystemProblem'
                 - $ref: '#/components/schemas/StorageVolumeUnqualifiedProblem'
                 - $ref: '#/components/schemas/UploadProcessingFailedProblem'
-        RepositoryCandidateProblemResponse:
-            discriminator:
-                mapping:
-                    https://lumilio.org/problems/repository/conflict: '#/components/schemas/RepositoryConflictProblem'
-                    https://lumilio.org/problems/storage/action-unavailable: '#/components/schemas/StorageActionUnavailableProblem'
-                    https://lumilio.org/problems/storage/assessment-stale: '#/components/schemas/StorageAssessmentStaleProblem'
-                    https://lumilio.org/problems/storage/busy: '#/components/schemas/StorageBusyProblem'
-                    https://lumilio.org/problems/storage/confirmation-required: '#/components/schemas/StorageConfirmationRequiredProblem'
-                    https://lumilio.org/problems/storage/identity-mismatch: '#/components/schemas/StorageIdentityMismatchProblem'
-                    https://lumilio.org/problems/storage/materialization-required: '#/components/schemas/StorageMaterializationRequiredProblem'
-                    https://lumilio.org/problems/storage/name-collision: '#/components/schemas/StorageNameCollisionProblem'
-                    https://lumilio.org/problems/storage/not-a-mounted-volume: '#/components/schemas/StorageNotAMountedVolumeProblem'
-                    https://lumilio.org/problems/storage/observation-unknown: '#/components/schemas/StorageObservationUnknownProblem'
-                    https://lumilio.org/problems/storage/original-online: '#/components/schemas/StorageOriginalOnlineProblem'
-                    https://lumilio.org/problems/storage/ownership-unavailable: '#/components/schemas/StorageOwnershipUnavailableProblem'
-                    https://lumilio.org/problems/storage/permission-denied: '#/components/schemas/StoragePermissionDeniedProblem'
-                    https://lumilio.org/problems/storage/unsupported-filesystem: '#/components/schemas/StorageUnsupportedFilesystemProblem'
-                    https://lumilio.org/problems/storage/volume-unqualified: '#/components/schemas/StorageVolumeUnqualifiedProblem'
-                propertyName: type
-            oneOf:
-                - $ref: '#/components/schemas/RepositoryConflictProblem'
-                - $ref: '#/components/schemas/StorageConfirmationRequiredProblem'
-                - $ref: '#/components/schemas/StorageAssessmentStaleProblem'
-                - $ref: '#/components/schemas/StorageUnsupportedFilesystemProblem'
-                - $ref: '#/components/schemas/StorageNotAMountedVolumeProblem'
-                - $ref: '#/components/schemas/StorageObservationUnknownProblem'
-                - $ref: '#/components/schemas/StoragePermissionDeniedProblem'
-                - $ref: '#/components/schemas/StorageMaterializationRequiredProblem'
-                - $ref: '#/components/schemas/StorageActionUnavailableProblem'
-                - $ref: '#/components/schemas/StorageBusyProblem'
-                - $ref: '#/components/schemas/StorageOwnershipUnavailableProblem'
-                - $ref: '#/components/schemas/StorageIdentityMismatchProblem'
-                - $ref: '#/components/schemas/StorageOriginalOnlineProblem'
-                - $ref: '#/components/schemas/StorageVolumeUnqualifiedProblem'
-                - $ref: '#/components/schemas/StorageNameCollisionProblem'
-        RepositoryCommandProblemResponse:
-            discriminator:
-                mapping:
-                    https://lumilio.org/problems/storage/action-unavailable: '#/components/schemas/StorageActionUnavailableProblem'
-                    https://lumilio.org/problems/storage/busy: '#/components/schemas/StorageBusyProblem'
-                    https://lumilio.org/problems/storage/identity-mismatch: '#/components/schemas/StorageIdentityMismatchProblem'
-                    https://lumilio.org/problems/storage/name-collision: '#/components/schemas/StorageNameCollisionProblem'
-                    https://lumilio.org/problems/storage/original-online: '#/components/schemas/StorageOriginalOnlineProblem'
-                    https://lumilio.org/problems/storage/ownership-unavailable: '#/components/schemas/StorageOwnershipUnavailableProblem'
-                    https://lumilio.org/problems/storage/volume-unqualified: '#/components/schemas/StorageVolumeUnqualifiedProblem'
-                propertyName: type
-            oneOf:
-                - $ref: '#/components/schemas/StorageActionUnavailableProblem'
-                - $ref: '#/components/schemas/StorageBusyProblem'
-                - $ref: '#/components/schemas/StorageOwnershipUnavailableProblem'
-                - $ref: '#/components/schemas/StorageIdentityMismatchProblem'
-                - $ref: '#/components/schemas/StorageOriginalOnlineProblem'
-                - $ref: '#/components/schemas/StorageVolumeUnqualifiedProblem'
-                - $ref: '#/components/schemas/StorageNameCollisionProblem'
-        RepositoryConflictProblemResponse:
-            additionalProperties: false
-            properties:
-                actions:
-                    items:
-                        type: string
-                    type: array
-                conflict_type:
-                    type: string
-                instance:
-                    format: uri
-                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
-                    type: string
-                repository_id:
-                    type: string
-                status:
-                    const: 409
-                    type: integer
-                type:
-                    const: https://lumilio.org/problems/repository/conflict
-                    format: uri
-                    type: string
-            required:
-                - conflict_type
-                - instance
-                - status
-                - type
-            type: object
-        RepositoryCreateProblemResponse:
-            discriminator:
-                mapping:
-                    https://lumilio.org/problems/repository/conflict: '#/components/schemas/RepositoryConflictProblem'
-                    https://lumilio.org/problems/storage/assessment-stale: '#/components/schemas/StorageAssessmentStaleProblem'
-                    https://lumilio.org/problems/storage/confirmation-required: '#/components/schemas/StorageConfirmationRequiredProblem'
-                    https://lumilio.org/problems/storage/materialization-required: '#/components/schemas/StorageMaterializationRequiredProblem'
-                    https://lumilio.org/problems/storage/not-a-mounted-volume: '#/components/schemas/StorageNotAMountedVolumeProblem'
-                    https://lumilio.org/problems/storage/observation-unknown: '#/components/schemas/StorageObservationUnknownProblem'
-                    https://lumilio.org/problems/storage/permission-denied: '#/components/schemas/StoragePermissionDeniedProblem'
-                    https://lumilio.org/problems/storage/unsupported-filesystem: '#/components/schemas/StorageUnsupportedFilesystemProblem'
-                propertyName: type
-            oneOf:
-                - $ref: '#/components/schemas/RepositoryConflictProblem'
-                - $ref: '#/components/schemas/StorageConfirmationRequiredProblem'
-                - $ref: '#/components/schemas/StorageAssessmentStaleProblem'
-                - $ref: '#/components/schemas/StorageUnsupportedFilesystemProblem'
-                - $ref: '#/components/schemas/StorageNotAMountedVolumeProblem'
-                - $ref: '#/components/schemas/StorageObservationUnknownProblem'
-                - $ref: '#/components/schemas/StoragePermissionDeniedProblem'
-                - $ref: '#/components/schemas/StorageMaterializationRequiredProblem'
         EffectReceipt:
             properties:
                 album_id:
@@ -6160,66 +7923,6 @@ components:
                         - 30
                     format: double
                     type: number
-            type: object
-        AdmissionDecisionDTO:
-            properties:
-                allowed:
-                    example: true
-                    type: boolean
-                reasons:
-                    example:
-                        - offline
-                        - paused
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-            type: object
-        AdoptPrimaryRepositoryRequestDTO:
-            properties:
-                acknowledged_risks:
-                    example:
-                        - removable_storage
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-                assessment_token:
-                    example: v1.0123456789abcdef
-                    type: string
-                expected_repository_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-            required:
-                - assessment_token
-                - expected_repository_id
-            type: object
-        AdoptPrimaryRepositoryResponseDTO:
-            properties:
-                acknowledged_risks:
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-                layout_repaired:
-                    example:
-                        - .lumilio
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-                recovery:
-                    $ref: '#/components/schemas/SetupPrimaryRecoveryDTO'
-                recovery_receipt_id:
-                    description: |-
-                        RecoveryReceiptID names the adopt receipt; empty when the tree carried
-                        no private state.
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                replayed:
-                    type: boolean
-                repository:
-                    $ref: '#/components/schemas/RepositoryDTO'
             type: object
         AgentDateRangeDTO:
             properties:
@@ -6686,33 +8389,6 @@ components:
             required:
                 - state
             type: object
-        BackupEntryDTO:
-            properties:
-                app_version:
-                    example: 1.2.3
-                    type: string
-                created_at:
-                    type: string
-                name:
-                    example: 20260711T020000.000000Z-library.sqlite3
-                    type: string
-                restore_point:
-                    type: boolean
-                size_bytes:
-                    example: 1048576
-                    type: integer
-                sqlite_version:
-                    example: 3.50.4
-                    type: string
-            type: object
-        BackupListDTO:
-            properties:
-                backups:
-                    items:
-                        $ref: '#/components/schemas/BackupEntryDTO'
-                    type: array
-                    uniqueItems: false
-            type: object
         BindRepositoryCloudSourceRequest:
             properties:
                 credential_id:
@@ -7025,110 +8701,6 @@ components:
                 credential:
                     $ref: '#/components/schemas/CloudCredentialDTO'
             type: object
-        CreateHostActionRequestDTO:
-            properties:
-                expected_version:
-                    example: 0
-                    type: integer
-                expires_in_seconds:
-                    example: 600
-                    type: integer
-                kind:
-                    enum:
-                        - authorize_storage_location
-                        - open_repository
-                        - locate_storage_location
-                        - locate_repository
-                    example: open_repository
-                    type: string
-                name:
-                    example: External Archive
-                    type: string
-                purpose:
-                    example: Open an existing photo repository
-                    type: string
-                repository_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                session_id:
-                    example: web-session-4d4d
-                    type: string
-                storage_location_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-            required:
-                - kind
-            type: object
-        CreateRepositoryRequestDTO:
-            properties:
-                acknowledged_risks:
-                    description: |-
-                        AcknowledgedRisks lists every risk code the administrator acknowledged
-                        against AssessmentToken. All risks the assessment reported must appear.
-                    example:
-                        - removable_storage
-                        - non_default_location
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-                assessment_token:
-                    description: |-
-                        AssessmentToken is the token returned by the create assessment (or by a
-                        storage/confirmation-required Problem) for this exact target. It is
-                        required whenever the target carries risks.
-                    example: v1.0123456789abcdef
-                    type: string
-                directory_name:
-                    description: |-
-                        DirectoryName is the single direct-child folder segment below the selected
-                        Storage Location. It is required for regular repositories and omitted for
-                        the primary repository, whose folder is always "primary".
-                    example: family-photos
-                    type: string
-                name:
-                    description: |-
-                        Name is the mutable repository display name and is independent of its
-                        stable on-disk folder.
-                    example: Family Photos
-                    type: string
-                role:
-                    enum:
-                        - primary
-                        - regular
-                    example: regular
-                    type: string
-                storage_location_id:
-                    description: |-
-                        StorageLocationID identifies a registered Storage Location. Empty selects the
-                        configured default location. Clients never submit an arbitrary root path.
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                storage_strategy:
-                    enum:
-                        - date
-                        - flat
-                        - cas
-                    example: date
-                    type: string
-            required:
-                - name
-            type: object
-        CreateRepositoryResponseDTO:
-            properties:
-                acknowledged_risks:
-                    description: |-
-                        AcknowledgedRisks are the risk codes the administrator acknowledged for
-                        this placement; empty when the target carried none.
-                    example:
-                        - removable_storage
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-                repository:
-                    $ref: '#/components/schemas/RepositoryDTO'
-            type: object
         CreateShareLinkResponseDTO:
             additionalProperties: false
             properties:
@@ -7207,14 +8779,6 @@ components:
                 to:
                     format: date-time
                     type: string
-            type: object
-        DetachRepositoryResponseDTO:
-            properties:
-                files_preserved:
-                    example: true
-                    type: boolean
-                operation:
-                    $ref: '#/components/schemas/LifecycleReceiptDTO'
             type: object
         EventAddMembersRequestDTO:
             properties:
@@ -7457,189 +9021,6 @@ components:
                         - IMG_
                     type: string
             type: object
-        HostActionConflictDTO:
-            properties:
-                allowed_resolutions:
-                    example:
-                        - add_separate
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-                repository_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                risk_warnings:
-                    example:
-                        - removable_storage
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-                storage_location_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                type:
-                    enum:
-                        - repository_identity
-                        - storage_location_identity
-                        - storage_risk
-                    example: repository_identity
-                    type: string
-            type: object
-        HostActionDTO:
-            properties:
-                actor:
-                    example: web:user:1
-                    type: string
-                completed_at:
-                    type: string
-                created_at:
-                    type: string
-                expected_version:
-                    type: integer
-                expires_at:
-                    type: string
-                id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                kind:
-                    example: open_repository
-                    type: string
-                name:
-                    example: External Archive
-                    type: string
-                problem:
-                    $ref: '#/components/schemas/ProblemReference'
-                purpose:
-                    example: Open an existing photo repository
-                    type: string
-                refusal:
-                    $ref: '#/components/schemas/HostActionRefusalDTO'
-                repository_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                request_id:
-                    example: web-host-action-4d4d
-                    type: string
-                result:
-                    $ref: '#/components/schemas/HostActionResultDTO'
-                status:
-                    enum:
-                        - pending
-                        - running
-                        - needs_decision
-                        - succeeded
-                        - failed
-                        - cancelled
-                        - expired
-                    example: pending
-                    type: string
-                storage_location_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                updated_at:
-                    type: string
-            type: object
-        HostActionRefusalDTO:
-            properties:
-                action:
-                    enum:
-                        - verify
-                        - rename
-                        - detach
-                        - reconnect
-                    example: reconnect
-                    type: string
-                alternatives:
-                    example:
-                        - default_configuration
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-                blockers:
-                    example:
-                        - primary_protected
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-            type: object
-        HostActionResultDTO:
-            properties:
-                conflict:
-                    $ref: '#/components/schemas/HostActionConflictDTO'
-                name:
-                    example: External Archive
-                    type: string
-                repository_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                storage_location_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-            type: object
-        LifecycleAuditEventDTO:
-            properties:
-                action:
-                    type: string
-                actor:
-                    type: string
-                actor_user_id:
-                    type: integer
-                confirmation_type:
-                    type: string
-                details:
-                    type: object
-                event_id:
-                    type: string
-                failure_stage:
-                    type: string
-                host_instance_id:
-                    type: string
-                new_path:
-                    type: string
-                occurred_at:
-                    type: string
-                old_path:
-                    type: string
-                operation_id:
-                    type: string
-                request_id:
-                    type: string
-                result:
-                    type: string
-                source:
-                    type: string
-                target_id:
-                    type: string
-                target_type:
-                    type: string
-            type: object
-        LifecycleReceiptDTO:
-            properties:
-                kind:
-                    enum:
-                        - rename_repository
-                        - detach_repository
-                    example: rename_repository
-                    type: string
-                operation_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                replayed:
-                    example: false
-                    type: boolean
-                request_id:
-                    example: 3f0c2d2e-8d6d-4e4e-9b3a-8d2c7b1d9f10
-                    type: string
-                status:
-                    enum:
-                        - completed
-                    example: completed
-                    type: string
-            type: object
         ListCloudCredentialsResponse:
             properties:
                 credentials:
@@ -7653,22 +9034,6 @@ components:
                 providers:
                     items:
                         $ref: '#/components/schemas/CloudProviderDTO'
-                    type: array
-                    uniqueItems: false
-            type: object
-        ListLifecycleAuditEventsResponseDTO:
-            properties:
-                events:
-                    items:
-                        $ref: '#/components/schemas/LifecycleAuditEventDTO'
-                    type: array
-                    uniqueItems: false
-            type: object
-        ListRepositoryCandidatesResponseDTO:
-            properties:
-                candidates:
-                    items:
-                        $ref: '#/components/schemas/RepositoryCandidateDTO'
                     type: array
                     uniqueItems: false
             type: object
@@ -7907,36 +9272,6 @@ components:
                 - lifecycle_state
                 - liked
             type: object
-        NativeHostCapabilityDTO:
-            properties:
-                available:
-                    type: boolean
-            type: object
-        OpenRepositoryCandidateRequestDTO:
-            properties:
-                acknowledged_risks:
-                    example:
-                        - mount_fingerprint_changed
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-                assessment_token:
-                    description: |-
-                        AssessmentToken and AcknowledgedRisks bind the administrator's risk
-                        acknowledgement to the open_repository assessment of this exact
-                        folder; without them a risky folder answers storage/confirmation-required.
-                    example: v1.0123456789abcdef
-                    type: string
-                directory_name:
-                    description: |-
-                        DirectoryName is a portable direct-child folder segment below the
-                        configured default Storage Location, never an arbitrary host path.
-                    example: family-archive
-                    type: string
-            required:
-                - directory_name
-            type: object
         Option:
             properties:
                 label:
@@ -8013,94 +9348,6 @@ components:
                         type: string
                     type: object
             type: object
-        RemoveRepositoryRequestDTO:
-            properties:
-                confirmation_name:
-                    description: ConfirmationName must exactly match the current repository display name.
-                    example: Family Photos
-                    type: string
-            required:
-                - confirmation_name
-            type: object
-        RenameRepositoryRequestDTO:
-            properties:
-                name:
-                    example: Family Archive
-                    type: string
-            required:
-                - name
-            type: object
-        RenameRepositoryResponseDTO:
-            properties:
-                operation:
-                    $ref: '#/components/schemas/LifecycleReceiptDTO'
-                repository:
-                    $ref: '#/components/schemas/RepositoryDTO'
-            type: object
-        RepositoryActionBlockDTO:
-            properties:
-                action:
-                    enum:
-                        - verify
-                        - rename
-                        - detach
-                        - reconnect
-                    example: rename
-                    type: string
-                alternatives:
-                    example:
-                        - default_configuration
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-                blockers:
-                    example:
-                        - primary_protected
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-            type: object
-        RepositoryCandidateDTO:
-            properties:
-                allowed_resolutions:
-                    example:
-                        - update_location
-                        - add_separate
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-                available_bytes:
-                    type: integer
-                can_create:
-                    type: boolean
-                can_open:
-                    type: boolean
-                capacity_known:
-                    type: boolean
-                classification:
-                    example: existing_repository
-                    type: string
-                directory_name:
-                    example: family-archive
-                    type: string
-                filesystem:
-                    type: string
-                mount_point:
-                    type: boolean
-                name:
-                    example: Family Archive
-                    type: string
-                repository_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                total_bytes:
-                    type: integer
-                writable:
-                    type: boolean
-            type: object
         RepositoryCloudSourceDTO:
             properties:
                 credential:
@@ -8142,404 +9389,6 @@ components:
                         $ref: '#/components/schemas/RepositoryCloudSourceDTO'
                     type: array
                     uniqueItems: false
-            type: object
-        RepositoryDTO:
-            properties:
-                activity:
-                    example: idle
-                    type: string
-                default_owner_id:
-                    type: integer
-                id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                is_primary:
-                    example: false
-                    type: boolean
-                local_settings:
-                    $ref: '#/components/schemas/RepositoryLocalSettings'
-                name:
-                    example: Family Photos
-                    type: string
-                path:
-                    example: /data/storage/Family Photos
-                    type: string
-                reachability:
-                    example: active
-                    type: string
-                role:
-                    example: regular
-                    type: string
-                storage_location_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                storage_strategy:
-                    example: date
-                    type: string
-            type: object
-        RepositoryLocalSettings:
-            properties:
-                handle_duplicate_filenames:
-                    example: uuid
-                    type: string
-            type: object
-        RepositoryRecoveryDTO:
-            properties:
-                items:
-                    items:
-                        $ref: '#/components/schemas/RepositoryRecoveryItemDTO'
-                    type: array
-                    uniqueItems: false
-                receipts:
-                    items:
-                        $ref: '#/components/schemas/RepositoryRecoveryReceiptDTO'
-                    type: array
-                    uniqueItems: false
-                repository_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                trash:
-                    $ref: '#/components/schemas/RepositoryRecoveryTrashDTO'
-                unreadable_receipts:
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-            type: object
-        RepositoryRecoveryItemDTO:
-            properties:
-                actions:
-                    description: Actions are the explicit decisions available for this item.
-                    items:
-                        enum:
-                            - export
-                            - delete
-                        type: string
-                    type: array
-                    uniqueItems: false
-                asset_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                class:
-                    enum:
-                        - trash
-                        - studio
-                        - asset_sidecars
-                        - staging
-                        - temp
-                        - logs
-                        - derived
-                        - unknown
-                    example: staging
-                    type: string
-                detail:
-                    example: no present file in the Repository has the record's content
-                    type: string
-                disposition:
-                    description: |-
-                        Disposition is what became of the item: preserved or moved bytes await
-                        a decision; reassociated is a Studio record attached to its proven
-                        Asset; ambiguous and unreadable records stay for review or export;
-                        deleted was removed explicitly.
-                    enum:
-                        - preserved
-                        - moved
-                        - reassociated
-                        - ambiguous
-                        - unreadable
-                        - deleted
-                    example: moved
-                    type: string
-                id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                path:
-                    example: .lumilio/work/uploads/550e8400-e29b-41d4-a716-446655440000/upload.part
-                    type: string
-                present:
-                    example: true
-                    type: boolean
-                receipt_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                resolved_asset_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                resolved_at:
-                    type: string
-                size:
-                    example: 1048576
-                    type: integer
-            type: object
-        RepositoryRecoveryReceiptDTO:
-            properties:
-                actor:
-                    example: web:user:1
-                    type: string
-                asset_sidecar_files:
-                    example: 340
-                    type: integer
-                derived_files:
-                    example: 12
-                    type: integer
-                event:
-                    enum:
-                        - open
-                        - register_copy
-                        - adopt
-                        - startup
-                    example: open
-                    type: string
-                id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                items_truncated:
-                    example: 0
-                    type: integer
-                log_files:
-                    example: 2
-                    type: integer
-                recorded_at:
-                    type: string
-                source_repository_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                trash_bytes:
-                    example: 4096
-                    type: integer
-                trash_files:
-                    example: 2
-                    type: integer
-            type: object
-        RepositoryRecoveryTrashDTO:
-            properties:
-                held_bytes:
-                    example: 6291456
-                    type: integer
-                held_count:
-                    example: 3
-                    type: integer
-            type: object
-        RepositoryRemovalImpactDTO:
-            properties:
-                active_task_count:
-                    example: 0
-                    type: integer
-                album_count:
-                    example: 12
-                    type: integer
-                asset_count:
-                    example: 1240
-                    type: integer
-                catalog_media_bytes:
-                    example: 4294967296
-                    type: integer
-                cloud_import_count:
-                    example: 2
-                    type: integer
-                files_preserved:
-                    example: true
-                    type: boolean
-                private_state_bytes:
-                    example: 1048576
-                    type: integer
-                private_state_found:
-                    example: true
-                    type: boolean
-                repository_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                repository_name:
-                    example: Family Photos
-                    type: string
-            type: object
-        RepositoryScanQueuedDTO:
-            properties:
-                coalesced:
-                    example: false
-                    type: boolean
-                inserted:
-                    example: true
-                    type: boolean
-                mode:
-                    description: 'Mode is the scan trigger: manual, periodic, watcher, startup, or settle.'
-                    enum:
-                        - manual
-                        - periodic
-                        - watcher
-                        - startup
-                        - settle
-                    example: manual
-                    type: string
-                operation_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                repository_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                status:
-                    example: queued
-                    type: string
-            type: object
-        RepositoryScanRunDTO:
-            properties:
-                bytes_hashed:
-                    example: 524288
-                    type: integer
-                cancellation_requested:
-                    example: false
-                    type: boolean
-                changed:
-                    example: 3
-                    type: integer
-                created_at:
-                    type: string
-                deferred:
-                    example: 0
-                    type: integer
-                errors:
-                    example: 0
-                    type: integer
-                finished_at:
-                    type: string
-                hashed:
-                    example: 15
-                    type: integer
-                missing:
-                    example: 1
-                    type: integer
-                mode:
-                    description: 'Mode is the scan trigger: manual, periodic, watcher, startup, or settle.'
-                    enum:
-                        - manual
-                        - periodic
-                        - watcher
-                        - startup
-                        - settle
-                    example: manual
-                    type: string
-                moved:
-                    example: 2
-                    type: integer
-                new_entries:
-                    example: 12
-                    type: integer
-                operation_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                problem:
-                    $ref: '#/components/schemas/ProblemReference'
-                repository_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                requested_by:
-                    example: edwin
-                    type: string
-                restored:
-                    example: 0
-                    type: integer
-                scope_path:
-                    description: ScopePath is the scanned subtree; empty means the whole repository.
-                    example: ""
-                    type: string
-                seen:
-                    example: 1200
-                    type: integer
-                started_at:
-                    type: string
-                status:
-                    enum:
-                        - queued
-                        - walking
-                        - sweeping
-                        - completed
-                        - offline
-                        - failed
-                        - cancelled
-                    example: completed
-                    type: string
-            type: object
-        RepositoryScanRunListDTO:
-            properties:
-                scans:
-                    items:
-                        $ref: '#/components/schemas/RepositoryScanRunDTO'
-                    type: array
-                    uniqueItems: false
-            type: object
-        ResolveHostActionRequestDTO:
-            properties:
-                acknowledged_risks:
-                    example:
-                        - removable_storage
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-                resolution:
-                    enum:
-                        - update_location
-                        - add_separate
-                        - confirm_risk
-                    example: add_separate
-                    type: string
-            required:
-                - resolution
-            type: object
-        ResolveRepositoryCandidateRequestDTO:
-            properties:
-                acknowledged_risks:
-                    example:
-                        - mount_fingerprint_changed
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-                assessment_token:
-                    example: v1.0123456789abcdef
-                    type: string
-                directory_name:
-                    example: family-archive
-                    type: string
-                resolution:
-                    enum:
-                        - update_location
-                        - add_separate
-                    example: update_location
-                    type: string
-            required:
-                - directory_name
-                - resolution
-            type: object
-        RestoreOperationDTO:
-            properties:
-                backup_name:
-                    example: 20260711T020000.000000Z-library.sqlite3
-                    type: string
-                completed_at:
-                    type: string
-                id:
-                    example: d62cbbf3-f564-458b-86ca-0f6d10fcd8d4
-                    type: string
-                problem:
-                    $ref: '#/components/schemas/ProblemReference'
-                requested_at:
-                    type: string
-                restore_point:
-                    type: string
-                status:
-                    enum:
-                        - staged
-                        - restart_requested
-                        - installing
-                        - verifying
-                        - completed
-                        - rolling_back
-                        - rolled_back
-                        - failed
-                    type: string
-                updated_at:
-                    type: string
             type: object
         SearchAssetsRequestDTO:
             additionalProperties: false
@@ -8723,94 +9572,6 @@ components:
                 - degraded
                 - source_types
             type: object
-        SetupPrimaryRecoveryDTO:
-            additionalProperties: false
-            properties:
-                asset_sidecar_files:
-                    examples:
-                        - 340
-                    format: int64
-                    type: integer
-                derived_files:
-                    examples:
-                        - 12
-                    format: int64
-                    type: integer
-                log_files:
-                    examples:
-                        - 2
-                    format: int64
-                    type: integer
-                receipts:
-                    examples:
-                        - 0
-                    format: int64
-                    type: integer
-                staging_files:
-                    examples:
-                        - 2
-                    format: int64
-                    type: integer
-                studio_records:
-                    examples:
-                        - 1
-                    format: int64
-                    type: integer
-                trash_bytes:
-                    examples:
-                        - 4096
-                    format: int64
-                    type: integer
-                trash_files:
-                    examples:
-                        - 2
-                    format: int64
-                    type: integer
-                unknown_files:
-                    examples:
-                        - 1
-                    format: int64
-                    type: integer
-            required:
-                - trash_files
-                - trash_bytes
-                - studio_records
-                - asset_sidecar_files
-                - staging_files
-                - unknown_files
-                - log_files
-                - derived_files
-                - receipts
-            type: object
-        SetupPrimaryRepositoryRequestDTO:
-            properties:
-                acknowledged_risks:
-                    example:
-                        - removable_storage
-                    items:
-                        type: string
-                    type: array
-                    uniqueItems: false
-                assessment_token:
-                    description: |-
-                        AssessmentToken and AcknowledgedRisks mirror CreateRepositoryRequestDTO;
-                        the token comes from the setup status assessment or a
-                        storage/confirmation-required Problem.
-                    example: v1.0123456789abcdef
-                    type: string
-                name:
-                    example: Primary Repository
-                    type: string
-                storage_strategy:
-                    enum:
-                        - date
-                        - flat
-                        - cas
-                    example: date
-                    type: string
-            required:
-                - name
-            type: object
         StackFilterDTO:
             additionalProperties: false
             properties:
@@ -8873,458 +9634,6 @@ components:
             properties:
                 credential_id:
                     type: string
-            type: object
-        StorageAssessmentDTO:
-            additionalProperties: false
-            properties:
-                can_create:
-                    type: boolean
-                directory_name:
-                    examples:
-                        - family-photos
-                    type: string
-                existing_repository_id:
-                    examples:
-                        - 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                intent:
-                    enum:
-                        - create_repository
-                        - setup_primary
-                        - open_repository
-                    examples:
-                        - create_repository
-                    type: string
-                marker_state:
-                    enum:
-                        - valid
-                        - absent
-                        - permission_denied
-                        - unknown
-                        - corrupt
-                        - unsupported_version
-                    examples:
-                        - absent
-                    type: string
-                problem:
-                    examples:
-                        - storage/unsupported-filesystem
-                    type: string
-                risks:
-                    examples:
-                        - - removable_storage
-                          - non_default_location
-                    items:
-                        type: string
-                    type: array
-                storage_location_id:
-                    examples:
-                        - 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                storage_location_kind:
-                    enum:
-                        - default
-                        - external
-                    examples:
-                        - external
-                    type: string
-                support:
-                    enum:
-                        - supported
-                        - unsupported
-                        - unknown
-                    examples:
-                        - supported
-                    type: string
-                token:
-                    examples:
-                        - v1.0123456789abcdef
-                    type: string
-            required:
-                - token
-                - intent
-                - storage_location_id
-                - storage_location_kind
-                - directory_name
-                - support
-                - risks
-                - can_create
-                - marker_state
-            type: object
-        StorageAssessmentRequestDTO:
-            properties:
-                directory_name:
-                    description: DirectoryName is the direct-child folder for create_repository and open_repository; ignored for setup_primary.
-                    example: family-photos
-                    type: string
-                intent:
-                    description: |-
-                        Intent is the command the review is for: create_repository and
-                        setup_primary review a create target, open_repository an existing
-                        direct child of the Default Storage Location (the candidate journeys).
-                    enum:
-                        - create_repository
-                        - setup_primary
-                        - open_repository
-                    example: create_repository
-                    type: string
-                storage_location_id:
-                    description: |-
-                        StorageLocationID identifies a registered Storage Location. Empty selects
-                        the configured default; setup_primary and open_repository always use the default.
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-            required:
-                - intent
-            type: object
-        StorageCapacityGroupDTO:
-            properties:
-                available_bytes:
-                    example: 500000000000
-                    type: integer
-                capacity_known:
-                    example: true
-                    type: boolean
-                grouping_known:
-                    example: true
-                    type: boolean
-                id:
-                    example: "0"
-                    type: string
-                total_bytes:
-                    example: 1000000000000
-                    type: integer
-            type: object
-        StorageDiagnosticDTO:
-            properties:
-                available_bytes:
-                    type: integer
-                canonical_path:
-                    type: string
-                capacity_known:
-                    type: boolean
-                case_behavior_known:
-                    type: boolean
-                case_sensitive:
-                    type: boolean
-                cloud_sync_provider:
-                    type: string
-                device:
-                    type: string
-                effective_gid:
-                    type: string
-                effective_uid:
-                    type: string
-                filesystem:
-                    type: string
-                inode:
-                    type: integer
-                kind:
-                    enum:
-                        - default
-                        - external
-                    example: default
-                    type: string
-                last_coordination:
-                    type: string
-                lock_holder:
-                    type: string
-                marker_uuid:
-                    type: string
-                mount_fingerprint:
-                    type: string
-                mount_fingerprint_changed:
-                    type: boolean
-                mount_id:
-                    type: string
-                mount_source:
-                    type: string
-                name:
-                    type: string
-                network_filesystem:
-                    type: boolean
-                parent_target_id:
-                    type: string
-                path:
-                    type: string
-                reachability:
-                    type: string
-                registered_mount_fingerprint:
-                    type: string
-                removable_likely:
-                    type: boolean
-                role:
-                    enum:
-                        - primary
-                        - regular
-                    example: primary
-                    type: string
-                safety_margin_bytes:
-                    type: integer
-                target_id:
-                    type: string
-                target_type:
-                    type: string
-                total_bytes:
-                    type: integer
-                writable:
-                    type: boolean
-                writable_budget_bytes:
-                    type: integer
-            type: object
-        StorageDiagnosticsResponseDTO:
-            properties:
-                generated_at:
-                    type: string
-                items:
-                    items:
-                        $ref: '#/components/schemas/StorageDiagnosticDTO'
-                    type: array
-                    uniqueItems: false
-            type: object
-        StorageLocationRemovalImpactDTO:
-            properties:
-                active_operation_count:
-                    example: 0
-                    type: integer
-                blocking_reason:
-                    example: registered_repositories
-                    type: string
-                can_remove:
-                    type: boolean
-                files_preserved:
-                    example: true
-                    type: boolean
-                kind:
-                    enum:
-                        - default
-                        - external
-                    example: external
-                    type: string
-                repository_count:
-                    example: 0
-                    type: integer
-                storage_location_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                storage_location_name:
-                    example: External Archive
-                    type: string
-            type: object
-        StorageLocationViewDTO:
-            properties:
-                actions:
-                    description: |-
-                        Actions are the Location commands the policy admits on the current
-                        facts (reconnect needs a positively unavailable original; detach needs
-                        an empty external Location); UnavailableActions explain the withheld
-                        ones with the shared blocker vocabulary. Menus render from these and
-                        never invent a protected action.
-                    example:
-                        - reconnect
-                    items:
-                        enum:
-                            - reconnect
-                            - detach
-                        type: string
-                    type: array
-                    uniqueItems: false
-                blocking_reason:
-                    example: registered_repositories
-                    type: string
-                can_remove:
-                    type: boolean
-                files_preserved:
-                    example: true
-                    type: boolean
-                id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                kind:
-                    enum:
-                        - default
-                        - external
-                    example: default
-                    type: string
-                name:
-                    example: Default Storage
-                    type: string
-                repository_count:
-                    example: 2
-                    type: integer
-                unavailable_actions:
-                    items:
-                        $ref: '#/components/schemas/RepositoryActionBlockDTO'
-                    type: array
-                    uniqueItems: false
-            type: object
-        StorageRepositoryVerificationSummaryDTO:
-            properties:
-                mode:
-                    example: manual
-                    type: string
-                operation_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                status:
-                    example: completed
-                    type: string
-            type: object
-        StorageRepositoryViewDTO:
-            properties:
-                actions:
-                    description: |-
-                        Actions are the row commands the role-aware policy admits on the
-                        current facts; UnavailableActions explain the withheld ones. Menus
-                        render from these and never invent a protected action.
-                    example:
-                        - verify
-                        - rename
-                        - detach
-                    items:
-                        enum:
-                            - verify
-                            - rename
-                            - detach
-                            - reconnect
-                        type: string
-                    type: array
-                    uniqueItems: false
-                activity:
-                    example: idle
-                    type: string
-                asset_count:
-                    example: 1240
-                    type: integer
-                capacity_group_id:
-                    example: "0"
-                    type: string
-                filesystem:
-                    example: ext4
-                    type: string
-                id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                missing_count:
-                    type: integer
-                mount_path:
-                    description: |-
-                        MountPath is the directory where the backing filesystem is mounted on
-                        the host running the Server: "/", "/Volumes/Backup", "/volume1", or a
-                        Windows drive root such as "C:". It names the storage an operator
-                        recognizes. It is raw host data and is never localized by the Server.
-                        Empty when the mount could not be resolved.
-                    example: /data/storage
-                    type: string
-                name:
-                    example: Family Photos
-                    type: string
-                reachability:
-                    example: active
-                    type: string
-                recovery_item_count:
-                    type: integer
-                role:
-                    enum:
-                        - primary
-                        - regular
-                    example: regular
-                    type: string
-                storage_location_id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                trash_bytes:
-                    type: integer
-                trash_count:
-                    type: integer
-                trash_held_count:
-                    description: |-
-                        TrashHeldCount is how many trashed files are inherited and held out of
-                        automatic expiry; RecoveryItemCount is how many preserved private files
-                        still await a decision in the Repository's recovery inventory.
-                    type: integer
-                unavailable_actions:
-                    items:
-                        $ref: '#/components/schemas/RepositoryActionBlockDTO'
-                    type: array
-                    uniqueItems: false
-                verification:
-                    $ref: '#/components/schemas/StorageRepositoryVerificationSummaryDTO'
-                write_policy:
-                    $ref: '#/components/schemas/StorageRepositoryWritePolicyDTO'
-            type: object
-        StorageRepositoryWritePolicyDTO:
-            properties:
-                activity:
-                    example: idle
-                    type: string
-                pause_reason:
-                    example: manual
-                    type: string
-            type: object
-        StorageSupportBundleDTO:
-            properties:
-                audit_events:
-                    items:
-                        $ref: '#/components/schemas/LifecycleAuditEventDTO'
-                    type: array
-                    uniqueItems: false
-                diagnostics:
-                    items:
-                        $ref: '#/components/schemas/StorageDiagnosticDTO'
-                    type: array
-                    uniqueItems: false
-                generated_at:
-                    type: string
-                paths_redacted:
-                    type: boolean
-            type: object
-        StorageTargetDTO:
-            properties:
-                id:
-                    example: 550e8400-e29b-41d4-a716-446655440000
-                    type: string
-                name:
-                    example: Family Photos
-                    type: string
-                read:
-                    $ref: '#/components/schemas/AdmissionDecisionDTO'
-                role:
-                    enum:
-                        - primary
-                        - regular
-                    example: regular
-                    type: string
-                upload:
-                    $ref: '#/components/schemas/AdmissionDecisionDTO'
-            type: object
-        StorageTargetsResponseDTO:
-            properties:
-                targets:
-                    items:
-                        $ref: '#/components/schemas/StorageTargetDTO'
-                    type: array
-                    uniqueItems: false
-            type: object
-        StorageViewResponseDTO:
-            properties:
-                capacity_groups:
-                    items:
-                        $ref: '#/components/schemas/StorageCapacityGroupDTO'
-                    type: array
-                    uniqueItems: false
-                observed_at:
-                    type: string
-                repositories:
-                    items:
-                        $ref: '#/components/schemas/StorageRepositoryViewDTO'
-                    type: array
-                    uniqueItems: false
-                storage_locations:
-                    items:
-                        $ref: '#/components/schemas/StorageLocationViewDTO'
-                    type: array
-                    uniqueItems: false
             type: object
         UpdateAgentPinLayoutRequest:
             properties:
@@ -11493,6 +11802,34 @@ components:
                 - status
                 - type
             type: object
+        RepositoryConflictProblemResponse:
+            additionalProperties: false
+            properties:
+                actions:
+                    items:
+                        type: string
+                    type: array
+                conflict_type:
+                    type: string
+                instance:
+                    format: uri
+                    pattern: ^urn:lumilio:problem:[0-9a-f]{32}$
+                    type: string
+                repository_id:
+                    type: string
+                status:
+                    const: 409
+                    type: integer
+                type:
+                    const: https://lumilio.org/problems/repository/conflict
+                    format: uri
+                    type: string
+            required:
+                - conflict_type
+                - instance
+                - status
+                - type
+            type: object
         StorageConfirmationRequiredProblemResponse:
             additionalProperties: false
             properties:
@@ -11520,6 +11857,81 @@ components:
                 - status
                 - type
             type: object
+        RepositoryCreateProblemResponse:
+            discriminator:
+                mapping:
+                    https://lumilio.org/problems/repository/conflict: '#/components/schemas/RepositoryConflictProblem'
+                    https://lumilio.org/problems/storage/assessment-stale: '#/components/schemas/StorageAssessmentStaleProblem'
+                    https://lumilio.org/problems/storage/confirmation-required: '#/components/schemas/StorageConfirmationRequiredProblem'
+                    https://lumilio.org/problems/storage/materialization-required: '#/components/schemas/StorageMaterializationRequiredProblem'
+                    https://lumilio.org/problems/storage/not-a-mounted-volume: '#/components/schemas/StorageNotAMountedVolumeProblem'
+                    https://lumilio.org/problems/storage/observation-unknown: '#/components/schemas/StorageObservationUnknownProblem'
+                    https://lumilio.org/problems/storage/permission-denied: '#/components/schemas/StoragePermissionDeniedProblem'
+                    https://lumilio.org/problems/storage/unsupported-filesystem: '#/components/schemas/StorageUnsupportedFilesystemProblem'
+                propertyName: type
+            oneOf:
+                - $ref: '#/components/schemas/RepositoryConflictProblem'
+                - $ref: '#/components/schemas/StorageConfirmationRequiredProblem'
+                - $ref: '#/components/schemas/StorageAssessmentStaleProblem'
+                - $ref: '#/components/schemas/StorageUnsupportedFilesystemProblem'
+                - $ref: '#/components/schemas/StorageNotAMountedVolumeProblem'
+                - $ref: '#/components/schemas/StorageObservationUnknownProblem'
+                - $ref: '#/components/schemas/StoragePermissionDeniedProblem'
+                - $ref: '#/components/schemas/StorageMaterializationRequiredProblem'
+        RepositoryCommandProblemResponse:
+            discriminator:
+                mapping:
+                    https://lumilio.org/problems/storage/action-unavailable: '#/components/schemas/StorageActionUnavailableProblem'
+                    https://lumilio.org/problems/storage/busy: '#/components/schemas/StorageBusyProblem'
+                    https://lumilio.org/problems/storage/identity-mismatch: '#/components/schemas/StorageIdentityMismatchProblem'
+                    https://lumilio.org/problems/storage/name-collision: '#/components/schemas/StorageNameCollisionProblem'
+                    https://lumilio.org/problems/storage/original-online: '#/components/schemas/StorageOriginalOnlineProblem'
+                    https://lumilio.org/problems/storage/ownership-unavailable: '#/components/schemas/StorageOwnershipUnavailableProblem'
+                    https://lumilio.org/problems/storage/volume-unqualified: '#/components/schemas/StorageVolumeUnqualifiedProblem'
+                propertyName: type
+            oneOf:
+                - $ref: '#/components/schemas/StorageActionUnavailableProblem'
+                - $ref: '#/components/schemas/StorageBusyProblem'
+                - $ref: '#/components/schemas/StorageOwnershipUnavailableProblem'
+                - $ref: '#/components/schemas/StorageIdentityMismatchProblem'
+                - $ref: '#/components/schemas/StorageOriginalOnlineProblem'
+                - $ref: '#/components/schemas/StorageVolumeUnqualifiedProblem'
+                - $ref: '#/components/schemas/StorageNameCollisionProblem'
+        RepositoryCandidateProblemResponse:
+            discriminator:
+                mapping:
+                    https://lumilio.org/problems/repository/conflict: '#/components/schemas/RepositoryConflictProblem'
+                    https://lumilio.org/problems/storage/action-unavailable: '#/components/schemas/StorageActionUnavailableProblem'
+                    https://lumilio.org/problems/storage/assessment-stale: '#/components/schemas/StorageAssessmentStaleProblem'
+                    https://lumilio.org/problems/storage/busy: '#/components/schemas/StorageBusyProblem'
+                    https://lumilio.org/problems/storage/confirmation-required: '#/components/schemas/StorageConfirmationRequiredProblem'
+                    https://lumilio.org/problems/storage/identity-mismatch: '#/components/schemas/StorageIdentityMismatchProblem'
+                    https://lumilio.org/problems/storage/materialization-required: '#/components/schemas/StorageMaterializationRequiredProblem'
+                    https://lumilio.org/problems/storage/name-collision: '#/components/schemas/StorageNameCollisionProblem'
+                    https://lumilio.org/problems/storage/not-a-mounted-volume: '#/components/schemas/StorageNotAMountedVolumeProblem'
+                    https://lumilio.org/problems/storage/observation-unknown: '#/components/schemas/StorageObservationUnknownProblem'
+                    https://lumilio.org/problems/storage/original-online: '#/components/schemas/StorageOriginalOnlineProblem'
+                    https://lumilio.org/problems/storage/ownership-unavailable: '#/components/schemas/StorageOwnershipUnavailableProblem'
+                    https://lumilio.org/problems/storage/permission-denied: '#/components/schemas/StoragePermissionDeniedProblem'
+                    https://lumilio.org/problems/storage/unsupported-filesystem: '#/components/schemas/StorageUnsupportedFilesystemProblem'
+                    https://lumilio.org/problems/storage/volume-unqualified: '#/components/schemas/StorageVolumeUnqualifiedProblem'
+                propertyName: type
+            oneOf:
+                - $ref: '#/components/schemas/RepositoryConflictProblem'
+                - $ref: '#/components/schemas/StorageConfirmationRequiredProblem'
+                - $ref: '#/components/schemas/StorageAssessmentStaleProblem'
+                - $ref: '#/components/schemas/StorageUnsupportedFilesystemProblem'
+                - $ref: '#/components/schemas/StorageNotAMountedVolumeProblem'
+                - $ref: '#/components/schemas/StorageObservationUnknownProblem'
+                - $ref: '#/components/schemas/StoragePermissionDeniedProblem'
+                - $ref: '#/components/schemas/StorageMaterializationRequiredProblem'
+                - $ref: '#/components/schemas/StorageActionUnavailableProblem'
+                - $ref: '#/components/schemas/StorageBusyProblem'
+                - $ref: '#/components/schemas/StorageOwnershipUnavailableProblem'
+                - $ref: '#/components/schemas/StorageIdentityMismatchProblem'
+                - $ref: '#/components/schemas/StorageOriginalOnlineProblem'
+                - $ref: '#/components/schemas/StorageVolumeUnqualifiedProblem'
+                - $ref: '#/components/schemas/StorageNameCollisionProblem'
     securitySchemes:
         BearerAuth:
             description: Type "Bearer" followed by a space and JWT token.
@@ -20551,46 +20963,6 @@ paths:
             summary: Auto-detect stacks
             tags:
                 - repositories
-    /api/v1/settings/backup-restores/{id}:
-        get:
-            description: Return the latest durable phase for an accepted restore operation, including completion or successful rollback after a runtime restart.
-            parameters:
-                - description: Restore operation ID
-                  in: path
-                  name: id
-                  required: true
-                  schema:
-                    type: string
-            responses:
-                "200":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/RestoreOperationDTO'
-                    description: Restore operation
-                "401":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Unauthorized
-                "404":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Restore operation not found
-                "500":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: Restore operation could not be read
-            security:
-                - BearerAuth: []
-            summary: Get database restore operation
-            tags:
-                - settings
     /api/v1/settings/backup-restores/latest:
         get:
             description: Return the latest durable restore receipt, if one exists.
@@ -20622,6 +20994,47 @@ paths:
             security:
                 - BearerAuth: []
             summary: Get latest database restore operation
+            tags:
+                - settings
+    /api/v1/settings/backup-restores/{id}:
+        get:
+            description: Return the latest durable phase for an accepted restore operation, including completion or successful rollback after a runtime restart.
+            parameters:
+                - description: Restore operation ID
+                  in: path
+                  name: id
+                  required: true
+                  schema:
+                    description: Restore operation ID
+                    type: string
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RestoreOperationDTO'
+                    description: Restore operation
+                "401":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Unauthorized
+                "404":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Restore operation not found
+                "500":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: Restore operation could not be read
+            security:
+                - BearerAuth: []
+            summary: Get database restore operation
             tags:
                 - settings
     /api/v1/settings/backups:
@@ -20686,6 +21099,7 @@ paths:
                   name: name
                   required: true
                   schema:
+                    description: Backup file name
                     type: string
             responses:
                 "200":
@@ -20726,13 +21140,16 @@ paths:
                   name: name
                   required: true
                   schema:
+                    description: Backup file name
                     type: string
             responses:
                 "200":
                     content:
                         application/octet-stream:
                             schema:
-                                type: file
+                                contentMediaType: application/octet-stream
+                                format: binary
+                                type: string
                     description: Backup file
                 "400":
                     content:
@@ -20766,6 +21183,7 @@ paths:
                   name: name
                   required: true
                   schema:
+                    description: Backup file name
                     type: string
             responses:
                 "202":
@@ -20925,16 +21343,18 @@ paths:
     /api/v1/setup/primary-repository:
         post:
             description: Create the single primary repository when first-run setup has not completed. Returns 409 once setup is complete.
+            parameters:
+                - description: Stable request identifier
+                  in: header
+                  name: Idempotency-Key
+                  schema:
+                    description: Stable request identifier
+                    type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/SetupPrimaryRepositoryRequestDTO'
-                                  description: Primary repository
-                                  summary: request
-                description: Primary repository
+                            $ref: '#/components/schemas/SetupPrimaryRepositoryRequestDTO'
                 required: true
             responses:
                 "200":
@@ -20943,6 +21363,10 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/CreateRepositoryResponseDTO'
                     description: OK
+                    headers:
+                        Idempotency-Key:
+                            schema:
+                                type: string
                 "409":
                     content:
                         application/problem+json:
@@ -20957,16 +21381,18 @@ paths:
     /api/v1/setup/primary-repository/adopt:
         post:
             description: 'Explicitly register the compatible, unregistered Repository found at the Default Storage Location''s primary/ folder as this catalog''s Primary Repository, keeping its identity and originals. The command binds to the setup primary target review: the expected Repository identity, the assessment token, and every reported risk acknowledged. Private state (Trash, Studio records, asset sidecars, unfinished uploads, interrupted writes, unknown files) is preserved by class under a recovery receipt; the initial scan restores each Asset''s rating, liked flag, and user tags from its asset sidecar on proven content, while Albums, People, Events, and share links return only from a catalog backup. A missing layout is completed with empty directories only. Returns 409 once setup is complete, when the target is not adoptable, or with a typed storage refusal.'
+            parameters:
+                - description: Stable request identifier
+                  in: header
+                  name: Idempotency-Key
+                  schema:
+                    description: Stable request identifier
+                    type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/AdoptPrimaryRepositoryRequestDTO'
-                                  description: Adoption bound to the setup review
-                                  summary: request
-                description: Adoption bound to the setup review
+                            $ref: '#/components/schemas/AdoptPrimaryRepositoryRequestDTO'
                 required: true
             responses:
                 "200":
@@ -20975,6 +21401,10 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/AdoptPrimaryRepositoryResponseDTO'
                     description: OK
+                    headers:
+                        Idempotency-Key:
+                            schema:
+                                type: string
                 "400":
                     content:
                         application/problem+json:
@@ -21562,12 +21992,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/StorageAssessmentRequestDTO'
-                                  description: Create target
-                                  summary: request
-                description: Create target
+                            $ref: '#/components/schemas/StorageAssessmentRequestDTO'
                 required: true
             responses:
                 "200":
@@ -21615,15 +22040,37 @@ paths:
         get:
             parameters:
                 - description: Maximum events (1-200)
+                  explode: false
                   in: query
                   name: limit
                   schema:
+                    default: 100
+                    description: Maximum events (1-200)
+                    format: int64
                     type: integer
                 - description: Pagination offset
+                  explode: false
                   in: query
                   name: offset
                   schema:
+                    default: 0
+                    description: Pagination offset
+                    format: int64
                     type: integer
+                - description: Only events about this target type
+                  explode: false
+                  in: query
+                  name: target_type
+                  schema:
+                    description: Only events about this target type
+                    type: string
+                - description: Only events about this target
+                  explode: false
+                  in: query
+                  name: target_id
+                  schema:
+                    description: Only events about this target
+                    type: string
             responses:
                 "200":
                     content:
@@ -21659,17 +22106,13 @@ paths:
                   in: header
                   name: Idempotency-Key
                   schema:
+                    description: Stable request identifier
                     type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/OpenRepositoryCandidateRequestDTO'
-                                  description: Repository candidate
-                                  summary: request
-                description: Repository candidate
+                            $ref: '#/components/schemas/OpenRepositoryCandidateRequestDTO'
                 required: true
             responses:
                 "200":
@@ -21678,6 +22121,10 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/RepositoryDTO'
                     description: OK
+                    headers:
+                        Idempotency-Key:
+                            schema:
+                                type: string
                 "400":
                     content:
                         application/problem+json:
@@ -21703,17 +22150,13 @@ paths:
                   in: header
                   name: Idempotency-Key
                   schema:
+                    description: Stable request identifier
                     type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/ResolveRepositoryCandidateRequestDTO'
-                                  description: Repository candidate decision
-                                  summary: request
-                description: Repository candidate decision
+                            $ref: '#/components/schemas/ResolveRepositoryCandidateRequestDTO'
                 required: true
             responses:
                 "200":
@@ -21722,6 +22165,10 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/RepositoryDTO'
                     description: OK
+                    headers:
+                        Idempotency-Key:
+                            schema:
+                                type: string
                 "400":
                     content:
                         application/problem+json:
@@ -21762,6 +22209,13 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Storage Location UUID
+                    type: string
+                - description: Stable request identifier
+                  in: header
+                  name: Idempotency-Key
+                  schema:
+                    description: Stable request identifier
                     type: string
             responses:
                 "200":
@@ -21770,6 +22224,10 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/SuccessResponse'
                     description: OK
+                    headers:
+                        Idempotency-Key:
+                            schema:
+                                type: string
                 "503":
                     content:
                         application/problem+json:
@@ -21789,6 +22247,7 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Storage Location UUID
                     type: string
             responses:
                 "200":
@@ -21839,17 +22298,13 @@ paths:
                   in: header
                   name: Idempotency-Key
                   schema:
+                    description: Stable request identifier
                     type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/CreateHostActionRequestDTO'
-                                  description: Native host action
-                                  summary: request
-                description: Native host action
+                            $ref: '#/components/schemas/CreateHostActionRequestDTO'
                 required: true
             responses:
                 "200":
@@ -21858,6 +22313,10 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/HostActionDTO'
                     description: OK
+                    headers:
+                        Idempotency-Key:
+                            schema:
+                                type: string
                 "400":
                     content:
                         application/problem+json:
@@ -21883,6 +22342,7 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Host action ID
                     type: string
             responses:
                 "200":
@@ -21910,6 +22370,7 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Host action ID
                     type: string
             responses:
                 "200":
@@ -21931,23 +22392,20 @@ paths:
                 - host-actions
     /api/v1/storage/native-tasks/{id}/resolve:
         post:
+            description: Applies an explicit recovery decision after a native selection exposed an identity conflict.
             parameters:
                 - description: Host action ID
                   in: path
                   name: id
                   required: true
                   schema:
+                    description: Host action ID
                     type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/ResolveHostActionRequestDTO'
-                                  description: Recovery decision
-                                  summary: request
-                description: Recovery decision
+                            $ref: '#/components/schemas/ResolveHostActionRequestDTO'
                 required: true
             responses:
                 "200":
@@ -21976,16 +22434,18 @@ paths:
     /api/v1/storage/repositories:
         post:
             description: Create a repository in an explicit direct-child storage folder below a registered Storage Location. Empty storage_location_id selects the configured default. Existing .lumiliorepo targets are returned as structured recovery facts and are never opened implicitly.
+            parameters:
+                - description: Stable request identifier
+                  in: header
+                  name: Idempotency-Key
+                  schema:
+                    description: Stable request identifier
+                    type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/CreateRepositoryRequestDTO'
-                                  description: Repository name
-                                  summary: request
-                description: Repository name
+                            $ref: '#/components/schemas/CreateRepositoryRequestDTO'
                 required: true
             responses:
                 "200":
@@ -21994,6 +22454,10 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/CreateRepositoryResponseDTO'
                     description: Repository created successfully
+                    headers:
+                        Idempotency-Key:
+                            schema:
+                                type: string
                 "400":
                     content:
                         application/problem+json:
@@ -22038,17 +22502,19 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Repository UUID
+                    type: string
+                - description: Stable request identifier
+                  in: header
+                  name: Idempotency-Key
+                  schema:
+                    description: Stable request identifier
                     type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/RemoveRepositoryRequestDTO'
-                                  description: Exact repository-name confirmation
-                                  summary: request
-                description: Exact repository-name confirmation
+                            $ref: '#/components/schemas/RemoveRepositoryRequestDTO'
                 required: true
             responses:
                 "200":
@@ -22057,6 +22523,10 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/DetachRepositoryResponseDTO'
                     description: OK
+                    headers:
+                        Idempotency-Key:
+                            schema:
+                                type: string
                 "400":
                     content:
                         application/problem+json:
@@ -22088,6 +22558,7 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Repository UUID
                     type: string
             responses:
                 "200":
@@ -22110,6 +22581,7 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Repository UUID
                     type: string
             responses:
                 "200":
@@ -22162,12 +22634,20 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Repository UUID
                     type: string
                 - description: Recovery item UUID
                   in: path
                   name: item
                   required: true
                   schema:
+                    description: Recovery item UUID
+                    type: string
+                - description: Stable request identifier
+                  in: header
+                  name: Idempotency-Key
+                  schema:
+                    description: Stable request identifier
                     type: string
             responses:
                 "200":
@@ -22226,19 +22706,23 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Repository UUID
                     type: string
                 - description: Recovery item UUID
                   in: path
                   name: item
                   required: true
                   schema:
+                    description: Recovery item UUID
                     type: string
             responses:
                 "200":
                     content:
                         application/octet-stream:
                             schema:
-                                type: file
+                                contentMediaType: application/octet-stream
+                                format: binary
+                                type: string
                     description: OK
                 "400":
                     content:
@@ -22284,17 +22768,19 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Repository UUID
+                    type: string
+                - description: Stable request identifier
+                  in: header
+                  name: Idempotency-Key
+                  schema:
+                    description: Stable request identifier
                     type: string
             requestBody:
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - type: object
-                                - $ref: '#/components/schemas/RenameRepositoryRequestDTO'
-                                  description: New display name
-                                  summary: request
-                description: New display name
+                            $ref: '#/components/schemas/RenameRepositoryRequestDTO'
                 required: true
             responses:
                 "200":
@@ -22303,6 +22789,10 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/RenameRepositoryResponseDTO'
                     description: OK
+                    headers:
+                        Idempotency-Key:
+                            schema:
+                                type: string
                 "400":
                     content:
                         application/problem+json:
@@ -22335,18 +22825,25 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Repository UUID
                     type: string
                 - description: Limit
+                  explode: false
                   in: query
                   name: limit
                   schema:
                     default: 20
+                    description: Limit
+                    format: int32
                     type: integer
                 - description: Offset
+                  explode: false
                   in: query
                   name: offset
                   schema:
                     default: 0
+                    description: Offset
+                    format: int32
                     type: integer
             responses:
                 "200":
@@ -22368,12 +22865,8 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Repository UUID
                     type: string
-            requestBody:
-                content:
-                    application/json:
-                        schema:
-                            type: object
             responses:
                 "200":
                     content:
@@ -22404,6 +22897,35 @@ paths:
             summary: Queue repository scan
             tags:
                 - repositories
+    /api/v1/storage/repositories/{id}/verifications/latest:
+        get:
+            description: Return the latest scan run for a repository.
+            parameters:
+                - description: Repository UUID
+                  in: path
+                  name: id
+                  required: true
+                  schema:
+                    description: Repository UUID
+                    type: string
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RepositoryScanRunDTO'
+                    description: Latest repository scan retrieved successfully
+                "404":
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemResponse'
+                    description: No scan run found
+            security:
+                - BearerAuth: []
+            summary: Get latest repository scan
+            tags:
+                - repositories
     /api/v1/storage/repositories/{id}/verifications/{operation_id}:
         get:
             description: Return one durable Repository scan operation by immutable operation ID.
@@ -22413,12 +22935,14 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Repository UUID
                     type: string
                 - description: Scan operation UUID
                   in: path
                   name: operation_id
                   required: true
                   schema:
+                    description: Scan operation UUID
                     type: string
             responses:
                 "200":
@@ -22447,12 +22971,14 @@ paths:
                   name: id
                   required: true
                   schema:
+                    description: Repository UUID
                     type: string
                 - description: Scan operation UUID
                   in: path
                   name: operation_id
                   required: true
                   schema:
+                    description: Scan operation UUID
                     type: string
             responses:
                 "200":
@@ -22472,34 +22998,6 @@ paths:
             summary: Cancel repository scan operation
             tags:
                 - repositories
-    /api/v1/storage/repositories/{id}/verifications/latest:
-        get:
-            description: Return the latest scan run for a repository.
-            parameters:
-                - description: Repository UUID
-                  in: path
-                  name: id
-                  required: true
-                  schema:
-                    type: string
-            responses:
-                "200":
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/RepositoryScanRunDTO'
-                    description: Latest repository scan retrieved successfully
-                "404":
-                    content:
-                        application/problem+json:
-                            schema:
-                                $ref: '#/components/schemas/ProblemResponse'
-                    description: No scan run found
-            security:
-                - BearerAuth: []
-            summary: Get latest repository scan
-            tags:
-                - repositories
     /api/v1/storage/support-bundle:
         get:
             responses:
@@ -22509,6 +23007,10 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/StorageSupportBundleDTO'
                     description: OK
+                    headers:
+                        Content-Disposition:
+                            schema:
+                                type: string
             security:
                 - BearerAuth: []
             summary: Download a path-redacted storage support bundle

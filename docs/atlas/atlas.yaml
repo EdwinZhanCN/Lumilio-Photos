@@ -806,7 +806,7 @@ invariants:
     - title: Owner scope is explicit.
       enforced_by:
         - go:server/internal/api/handler.TestApplyAssetOwnershipScope_AdminEventQueryUsesCurrentOwner
-        - go:server/internal/api/handler.TestCreateRepositoryUsesHostOwnerNotActingAdmin
+        - go:server/internal/api/storage.TestCreateRepositoryUsesHostOwnerNotActingAdmin
         - go:server/internal/agent/core.TestAuthorizedLibraryReadOCRDocumentsIsOwnerScopedAndOrdered
     - title: Events contain photos and videos only.
       enforced_by:

@@ -50,7 +50,7 @@ of River deliveries. Current guardrails are:
 - [The scan index tests](../../server/internal/storage/scan/scan_test.go)
   prove queued requests coalesce, offline scans leave entries unchanged, and a
   marker removed before an absence commit prevents that commit.
-- [The scan API cancellation test](../../server/internal/api/handler/repository_scan_handler_test.go)
+- [The scan API cancellation test](../../server/internal/api/storage/view_test.go)
   checks the durable cancellation state returned by the public API.
 - These tests run under the existing [`server:test` task](../../taskfile.yml).
   The replacement architecture is described in

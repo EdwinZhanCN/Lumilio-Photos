@@ -19,6 +19,9 @@ type Deps struct {
 	// Default Storage Location; without it the operator edits the manifest.
 	NativeHost  bool
 	RuntimeInfo *RuntimeInfo
+	// Backups lists, takes, downloads, deletes, and restores the SQLite
+	// snapshots.
+	Backups system.BackupService
 }
 
 // Register adds the system operations to api.
@@ -26,5 +29,6 @@ func Register(api huma.API, deps Deps) {
 	registerHealth(api)
 	registerSetup(api, deps)
 	registerSettings(api, deps)
+	registerBackups(api, deps)
 	registerCapabilities(api, deps)
 }

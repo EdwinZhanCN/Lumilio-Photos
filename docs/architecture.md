@@ -215,4 +215,4 @@ so nothing waits for a claim.
   items touches no files. An Asset and its metadata disappear only after its
   last entry is gone. Explicit irreversible API actions require `confirm: true`;
   Repository-wide actions require an administrator. See
-  [HTTP lifecycle boundaries](../server/internal/api/handler/doc.go).
+  [HTTP lifecycle boundaries](../server/internal/api/assets/doc.go).

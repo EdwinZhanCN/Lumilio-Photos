@@ -3,7 +3,7 @@ package system
 import (
 	"time"
 
-	"server/internal/api/dto"
+	storageapi "server/internal/api/storage"
 	"server/internal/storage"
 	"server/internal/system"
 )
@@ -68,12 +68,12 @@ type SetupPrimaryReviewDTO struct {
 	State string `json:"state" example:"adoptable" enum:"creatable,adoptable,layout_repairable,registered,nonempty_unmarked,marker_invalid,marker_unsupported,unavailable"`
 	// Actions are the legal transitions; fresh_elsewhere is always listed
 	// before the Primary Repository exists.
-	Actions    []string                 `json:"actions" enum:"create,adopt,fresh_elsewhere"`
-	Assessment dto.StorageAssessmentDTO `json:"assessment"`
+	Actions    []string                        `json:"actions" enum:"create,adopt,fresh_elsewhere"`
+	Assessment storageapi.StorageAssessmentDTO `json:"assessment"`
 	// LayoutMissing lists the layout directories an adoption would add.
-	LayoutMissing []string                     `json:"layout_missing,omitempty" example:".lumilio"`
-	Existing      *SetupPrimaryExistingDTO     `json:"existing,omitempty"`
-	Recovery      *dto.SetupPrimaryRecoveryDTO `json:"recovery,omitempty"`
+	LayoutMissing []string                            `json:"layout_missing,omitempty" example:".lumilio"`
+	Existing      *SetupPrimaryExistingDTO            `json:"existing,omitempty"`
+	Recovery      *storageapi.SetupPrimaryRecoveryDTO `json:"recovery,omitempty"`
 }
 
 // SetupPrimaryTargetDTO is the authenticated administrator's setup review.
@@ -124,7 +124,7 @@ func toSetupPrimaryReviewDTO(review *storage.SetupPrimaryAssessment) SetupPrimar
 	result := SetupPrimaryReviewDTO{
 		State:         string(review.State),
 		Actions:       actions,
-		Assessment:    dto.ToStorageAssessmentDTO(review.CreateTargetAssessment),
+		Assessment:    storageapi.ToStorageAssessmentDTO(review.CreateTargetAssessment),
 		LayoutMissing: append([]string(nil), review.LayoutMissing...),
 	}
 	if review.Existing != nil {
@@ -139,7 +139,7 @@ func toSetupPrimaryReviewDTO(review *storage.SetupPrimaryAssessment) SetupPrimar
 		result.Existing = existing
 	}
 	if review.Recovery != nil {
-		result.Recovery = dto.ToSetupPrimaryRecoveryDTO(review.Recovery.Receipt, review.Recovery.Receipts)
+		result.Recovery = storageapi.ToSetupPrimaryRecoveryDTO(review.Recovery.Receipt, review.Recovery.Receipts)
 	}
 	return result
 }

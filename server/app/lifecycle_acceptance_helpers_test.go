@@ -12,7 +12,8 @@ import (
 	"time"
 
 	assetsapi "server/internal/api/assets"
-	"server/internal/api/dto"
+	storageapi "server/internal/api/storage"
+	systemapi "server/internal/api/system"
 )
 
 // Helpers shared by the #223 acceptance tests in this package. Each reads or
@@ -113,7 +114,7 @@ func (item blackboxBrowseItem) filename() string {
 // activeAssetCount is the Storage page's Asset count for a repository.
 func (s *blackboxServer) activeAssetCount(repository blackboxRepository) int64 {
 	s.t.Helper()
-	var view dto.StorageViewResponseDTO
+	var view storageapi.StorageViewResponseDTO
 	s.mustJSON(http.MethodGet, "/api/v1/storage/view", nil, &view)
 	for _, candidate := range view.Repositories {
 		if candidate.ID == repository.ID && candidate.AssetCount != nil {
@@ -207,7 +208,7 @@ func (s *blackboxServer) listTrashedAssets(repositoryID string) []blackboxAsset 
 func (s *blackboxServer) requestBackup() string {
 	s.t.Helper()
 	listBackups := func() map[string]bool {
-		var backups dto.BackupListDTO
+		var backups systemapi.BackupListDTO
 		s.mustJSON(http.MethodGet, "/api/v1/settings/backups", nil, &backups)
 		names := map[string]bool{}
 		for _, backup := range backups.Backups {
@@ -239,7 +240,7 @@ func (s *blackboxServer) requestBackup() string {
 // and waits for the operation to complete and the Repository to be idle.
 func (s *blackboxServer) restoreBackup(name string) {
 	s.t.Helper()
-	var operation dto.RestoreOperationDTO
+	var operation systemapi.RestoreOperationDTO
 	if _, err := s.try(http.MethodPost, "/api/v1/settings/backups/"+name+"/restore", nil, &operation); err != nil {
 		s.t.Fatal(err)
 	}
@@ -247,7 +248,7 @@ func (s *blackboxServer) restoreBackup(name string) {
 		s.t.Fatalf("restore accepted without an operation: %+v", operation)
 	}
 	if !waitFor(3*time.Minute, func() bool {
-		var latest dto.RestoreOperationDTO
+		var latest systemapi.RestoreOperationDTO
 		if _, err := s.try(http.MethodGet, "/api/v1/settings/backup-restores/latest", nil, &latest); err != nil {
 			return false
 		}

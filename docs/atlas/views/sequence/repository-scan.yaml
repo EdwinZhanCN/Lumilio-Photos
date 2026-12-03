@@ -15,8 +15,8 @@ nodes:
     label: Filesystem watcher
     anchor: go:scan.Watcher
   - id: api
-    label: RepositoryScanHandler
-    anchor: go:handler.RepositoryScanHandler
+    label: Storage verification operations
+    anchor: go:server/internal/api/storage.registerVerifications
   - id: scanner
     label: Scanner
     anchor: go:scan.Scanner

@@ -3,6 +3,7 @@ package httpx
 import (
 	"context"
 	"net/http"
+	"reflect"
 	"strconv"
 	"time"
 
@@ -36,6 +37,9 @@ type Operation struct {
 	// Stream lists the media types of a success body the operation writes
 	// itself ([Stream]); each is documented as a binary string.
 	Stream []string
+	// StreamJSON documents the success body of a [JSONStream] as the JSON
+	// schema of this value's type.
+	StreamJSON any
 	// Responses are further documented responses that carry no body, such
 	// as a redirect.
 	Responses []Response
@@ -74,7 +78,14 @@ type Response struct {
 // [Fail] did not raise is answered with the about:blank 500 and logged with
 // the request.
 func Register[I, O any](api huma.API, op Operation, handler func(context.Context, *I) (*O, error)) {
-	huma.Register(api, op.huma(), func(ctx context.Context, input *I) (*O, error) {
+	operation := op.huma()
+	if op.StreamJSON != nil {
+		schema := api.OpenAPI().Components.Schemas.Schema(reflect.TypeOf(op.StreamJSON), true, "")
+		operation.Responses[strconv.Itoa(operation.DefaultStatus)].Content = map[string]*huma.MediaType{
+			"application/json": {Schema: schema},
+		}
+	}
+	huma.Register(api, operation, func(ctx context.Context, input *I) (*O, error) {
 		output, err := handler(ctx, input)
 		if err != nil {
 			return nil, answer(ctx, err)

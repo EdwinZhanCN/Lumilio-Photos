@@ -27,6 +27,28 @@ func Stream(write func(w http.ResponseWriter, r *http.Request)) *huma.StreamResp
 	}}
 }
 
+// JSONStream is the success body of an operation that must act once its
+// answer has reached the client, such as a restore that restarts the runtime
+// right after accepting it: it writes value as JSON with status, flushes it
+// to the client, and then runs after. The operation documents the body
+// through [Operation.StreamJSON].
+func JSONStream(status int, value any, after func()) *huma.StreamResponse {
+	return Stream(func(w http.ResponseWriter, r *http.Request) {
+		body, err := json.Marshal(value)
+		if err != nil {
+			writeProblem(w, r, problem.About(http.StatusInternalServerError, err))
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		_, _ = w.Write(body)
+		if flusher, ok := w.(http.Flusher); ok {
+			flusher.Flush()
+		}
+		after()
+	})
+}
+
 // EventStream is the success body of an operation that answers with
 // server-sent events. run gets the request and send, which writes one event
 // whose data is value as JSON, flushes it, and reports whether the client

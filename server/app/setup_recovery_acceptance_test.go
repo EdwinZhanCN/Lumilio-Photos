@@ -16,7 +16,7 @@ import (
 	"github.com/google/uuid"
 
 	assetsapi "server/internal/api/assets"
-	"server/internal/api/dto"
+	storageapi "server/internal/api/storage"
 	systemapi "server/internal/api/system"
 	"server/internal/storage/testfixture"
 )
@@ -168,7 +168,7 @@ func TestLeftoverPrimaryIsAdoptedDuringSetup(t *testing.T) {
 	// The explicit Adopt, bound to the review.
 	server.extraHeaders = map[string]string{"Idempotency-Key": "adopt-" + uuid.NewString()}
 	acknowledged, _ := json.Marshal(review.Assessment.Risks)
-	var adopted dto.AdoptPrimaryRepositoryResponseDTO
+	var adopted storageapi.AdoptPrimaryRepositoryResponseDTO
 	server.mustJSON(http.MethodPost, "/api/v1/setup/primary-repository/adopt", map[string]any{
 		"expected_repository_id": leftover.Config.ID, "assessment_token": review.Assessment.Token,
 		"acknowledged_risks": json.RawMessage(acknowledged),
@@ -180,7 +180,7 @@ func TestLeftoverPrimaryIsAdoptedDuringSetup(t *testing.T) {
 	if adopted.Repository.DefaultOwnerID == nil {
 		t.Fatal("adoption assigned no owner")
 	}
-	var replayed dto.AdoptPrimaryRepositoryResponseDTO
+	var replayed storageapi.AdoptPrimaryRepositoryResponseDTO
 	server.mustJSON(http.MethodPost, "/api/v1/setup/primary-repository/adopt", map[string]any{
 		"expected_repository_id": leftover.Config.ID, "assessment_token": review.Assessment.Token,
 		"acknowledged_risks": json.RawMessage(acknowledged),
@@ -218,7 +218,7 @@ func TestLeftoverPrimaryIsAdoptedDuringSetup(t *testing.T) {
 	// the inherited Trash is held: the P4 recovery journey, from adoption.
 	repository := blackboxRepository{ID: adopted.Repository.ID, Name: adopted.Repository.Name, Path: adopted.Repository.Path}
 	recoveryPath := "/api/v1/storage/repositories/" + url.PathEscape(repository.ID) + "/recovery"
-	var inventory dto.RepositoryRecoveryDTO
+	var inventory storageapi.RepositoryRecoveryDTO
 	var original []blackboxAsset
 	if !waitFor(2*time.Minute, func() bool {
 		server.mustJSON(http.MethodGet, recoveryPath, nil, &inventory)

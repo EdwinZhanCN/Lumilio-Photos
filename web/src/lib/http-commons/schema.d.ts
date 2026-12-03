@@ -13292,6 +13292,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/backup-restores/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get latest database restore operation
+         * @description Return the latest durable restore receipt, if one exists.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Latest restore operation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RestoreOperationDTO"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description No restore operation exists */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Restore operation could not be read */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings/backup-restores/{id}": {
         parameters: {
             query?: never;
@@ -13334,72 +13400,6 @@ export interface paths {
                     };
                 };
                 /** @description Restore operation not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Restore operation could not be read */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/settings/backup-restores/latest": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get latest database restore operation
-         * @description Return the latest durable restore receipt, if one exists.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Latest restore operation */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["RestoreOperationDTO"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description No restore operation exists */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -13623,7 +13623,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/octet-stream": Record<string, never>;
+                        "application/octet-stream": string;
                     };
                 };
                 /** @description Invalid backup name */
@@ -13977,11 +13977,13 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Stable request identifier */
+                    "Idempotency-Key"?: string;
+                };
                 path?: never;
                 cookie?: never;
             };
-            /** @description Primary repository */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["SetupPrimaryRepositoryRequestDTO"];
@@ -13991,6 +13993,7 @@ export interface paths {
                 /** @description OK */
                 200: {
                     headers: {
+                        "Idempotency-Key"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -14030,11 +14033,13 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Stable request identifier */
+                    "Idempotency-Key"?: string;
+                };
                 path?: never;
                 cookie?: never;
             };
-            /** @description Adoption bound to the setup review */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["AdoptPrimaryRepositoryRequestDTO"];
@@ -14044,6 +14049,7 @@ export interface paths {
                 /** @description OK */
                 200: {
                     headers: {
+                        "Idempotency-Key"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -14945,7 +14951,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Create target */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["StorageAssessmentRequestDTO"];
@@ -15029,6 +15034,10 @@ export interface paths {
                     limit?: number;
                     /** @description Pagination offset */
                     offset?: number;
+                    /** @description Only events about this target type */
+                    target_type?: string;
+                    /** @description Only events about this target */
+                    target_id?: string;
                 };
                 header?: never;
                 path?: never;
@@ -15117,7 +15126,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Repository candidate */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["OpenRepositoryCandidateRequestDTO"];
@@ -15127,6 +15135,7 @@ export interface paths {
                 /** @description OK */
                 200: {
                     headers: {
+                        "Idempotency-Key"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -15182,7 +15191,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Repository candidate decision */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["ResolveRepositoryCandidateRequestDTO"];
@@ -15192,6 +15200,7 @@ export interface paths {
                 /** @description OK */
                 200: {
                     headers: {
+                        "Idempotency-Key"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -15276,7 +15285,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Stable request identifier */
+                    "Idempotency-Key"?: string;
+                };
                 path: {
                     /** @description Storage Location UUID */
                     id: string;
@@ -15288,6 +15300,7 @@ export interface paths {
                 /** @description OK */
                 200: {
                     headers: {
+                        "Idempotency-Key"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -15429,7 +15442,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Native host action */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["CreateHostActionRequestDTO"];
@@ -15439,6 +15451,7 @@ export interface paths {
                 /** @description OK */
                 200: {
                     headers: {
+                        "Idempotency-Key"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -15576,7 +15589,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Resolve native host action conflict */
+        /**
+         * Resolve native host action conflict
+         * @description Applies an explicit recovery decision after a native selection exposed an identity conflict.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -15587,7 +15603,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Recovery decision */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["ResolveHostActionRequestDTO"];
@@ -15645,11 +15660,13 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Stable request identifier */
+                    "Idempotency-Key"?: string;
+                };
                 path?: never;
                 cookie?: never;
             };
-            /** @description Repository name */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["CreateRepositoryRequestDTO"];
@@ -15659,6 +15676,7 @@ export interface paths {
                 /** @description Repository created successfully */
                 200: {
                     headers: {
+                        "Idempotency-Key"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -15734,14 +15752,16 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Stable request identifier */
+                    "Idempotency-Key"?: string;
+                };
                 path: {
                     /** @description Repository UUID */
                     id: string;
                 };
                 cookie?: never;
             };
-            /** @description Exact repository-name confirmation */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["RemoveRepositoryRequestDTO"];
@@ -15751,6 +15771,7 @@ export interface paths {
                 /** @description OK */
                 200: {
                     headers: {
+                        "Idempotency-Key"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -15935,7 +15956,10 @@ export interface paths {
         delete: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Stable request identifier */
+                    "Idempotency-Key"?: string;
+                };
                 path: {
                     /** @description Repository UUID */
                     id: string;
@@ -16047,7 +16071,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/octet-stream": Record<string, never>;
+                        "application/octet-stream": string;
                     };
                 };
                 /** @description Bad Request */
@@ -16121,14 +16145,16 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Stable request identifier */
+                    "Idempotency-Key"?: string;
+                };
                 path: {
                     /** @description Repository UUID */
                     id: string;
                 };
                 cookie?: never;
             };
-            /** @description New display name */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["RenameRepositoryRequestDTO"];
@@ -16138,6 +16164,7 @@ export interface paths {
                 /** @description OK */
                 200: {
                     headers: {
+                        "Idempotency-Key"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -16233,11 +16260,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Repository scan queued successfully */
                 200: {
@@ -16277,6 +16300,57 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/repositories/{id}/verifications/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get latest repository scan
+         * @description Return the latest scan run for a repository.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Repository UUID */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Latest repository scan retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepositoryScanRunDTO"];
+                    };
+                };
+                /** @description No scan run found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -16389,57 +16463,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/storage/repositories/{id}/verifications/latest": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get latest repository scan
-         * @description Return the latest scan run for a repository.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Repository UUID */
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Latest repository scan retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["RepositoryScanRunDTO"];
-                    };
-                };
-                /** @description No scan run found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/storage/support-bundle": {
         parameters: {
             query?: never;
@@ -16460,6 +16483,7 @@ export interface paths {
                 /** @description OK */
                 200: {
                     headers: {
+                        "Content-Disposition"?: string;
                         [name: string]: unknown;
                     };
                     content: {
@@ -17006,6 +17030,43 @@ export interface components {
             /** @example alex */
             username?: string;
         };
+        AdmissionDecisionDTO: {
+            /** @example true */
+            allowed: boolean;
+            /**
+             * @example [
+             *       "offline",
+             *       "paused"
+             *     ]
+             */
+            reasons: string[];
+        };
+        AdoptPrimaryRepositoryRequestDTO: {
+            /**
+             * @example [
+             *       "removable_storage"
+             *     ]
+             */
+            acknowledged_risks?: string[];
+            /** @example v1.0123456789abcdef */
+            assessment_token: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            expected_repository_id: string;
+        };
+        AdoptPrimaryRepositoryResponseDTO: {
+            acknowledged_risks: string[];
+            /**
+             * @example [
+             *       ".lumilio"
+             *     ]
+             */
+            layout_repaired?: string[];
+            recovery?: components["schemas"]["SetupPrimaryRecoveryDTO"];
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            recovery_receipt_id?: string;
+            replayed: boolean;
+            repository: components["schemas"]["RepositoryDTO"];
+        };
         AlbumAssetDTO: {
             /** Format: date-time */
             added_time?: string;
@@ -17452,6 +17513,25 @@ export interface components {
         AvailableYearsResponse: {
             years: number[];
         };
+        BackupEntryDTO: {
+            /** @example 1.2.3 */
+            app_version: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @example 20260711T020000.000000Z-library.sqlite3 */
+            name: string;
+            restore_point: boolean;
+            /**
+             * Format: int64
+             * @example 1048576
+             */
+            size_bytes: number;
+            /** @example 3.50.4 */
+            sqlite_version: string;
+        };
+        BackupListDTO: {
+            backups: components["schemas"]["BackupEntryDTO"][];
+        };
         BackupSettingsDTO: {
             enabled: boolean;
             /**
@@ -17542,6 +17622,33 @@ export interface components {
             cover_asset_id?: string | null;
             description?: string | null;
         };
+        CreateHostActionRequestDTO: {
+            /**
+             * Format: int64
+             * @example 0
+             */
+            expected_version?: number;
+            /**
+             * Format: int64
+             * @example 600
+             */
+            expires_in_seconds?: number;
+            /**
+             * @example open_repository
+             * @enum {string}
+             */
+            kind: "authorize_storage_location" | "open_repository" | "locate_storage_location" | "locate_repository";
+            /** @example External Archive */
+            name?: string;
+            /** @example Open an existing photo repository */
+            purpose?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id?: string;
+            /** @example web-session-4d4d */
+            session_id?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            storage_location_id?: string;
+        };
         CreateManualStackRequestDTO: {
             /**
              * @example [
@@ -17550,6 +17657,36 @@ export interface components {
              *     ]
              */
             asset_ids: string[];
+        };
+        CreateRepositoryRequestDTO: {
+            /**
+             * @example [
+             *       "removable_storage",
+             *       "non_default_location"
+             *     ]
+             */
+            acknowledged_risks?: string[];
+            /** @example v1.0123456789abcdef */
+            assessment_token?: string;
+            /** @example family-photos */
+            directory_name?: string;
+            /** @example Family Photos */
+            name: string;
+            /** @example regular */
+            role?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            storage_location_id?: string;
+            /** @example date */
+            storage_strategy?: string;
+        };
+        CreateRepositoryResponseDTO: {
+            /**
+             * @example [
+             *       "removable_storage"
+             *     ]
+             */
+            acknowledged_risks?: string[];
+            repository: components["schemas"]["RepositoryDTO"];
         };
         CreateShareLinkRequestDTO: {
             allow_download?: boolean;
@@ -17576,6 +17713,11 @@ export interface components {
             total_chunks: number;
             /** Format: int64 */
             total_size: number;
+        };
+        DetachRepositoryResponseDTO: {
+            /** @example true */
+            files_preserved: boolean;
+            operation: components["schemas"]["LifecycleReceiptDTO"];
         };
         DetectDuplicatesRequestDTO: {
             /**
@@ -17886,6 +18028,93 @@ export interface components {
             count: number;
             date: string;
         };
+        HostActionConflictDTO: {
+            /**
+             * @example [
+             *       "add_separate"
+             *     ]
+             */
+            allowed_resolutions?: string[];
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id?: string;
+            /**
+             * @example [
+             *       "removable_storage"
+             *     ]
+             */
+            risk_warnings?: string[];
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            storage_location_id?: string;
+            /**
+             * @example repository_identity
+             * @enum {string}
+             */
+            type: "repository_identity" | "storage_location_identity" | "storage_risk";
+        };
+        HostActionDTO: {
+            /** @example web:user:1 */
+            actor: string;
+            /** Format: date-time */
+            completed_at?: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: int64 */
+            expected_version?: number;
+            /** Format: date-time */
+            expires_at: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            id: string;
+            /** @example open_repository */
+            kind: string;
+            /** @example External Archive */
+            name?: string;
+            problem?: components["schemas"]["ProblemReference"];
+            /** @example Open an existing photo repository */
+            purpose?: string;
+            refusal?: components["schemas"]["HostActionRefusalDTO"];
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id?: string;
+            /** @example web-host-action-4d4d */
+            request_id: string;
+            result?: components["schemas"]["HostActionResultDTO"];
+            /**
+             * @example pending
+             * @enum {string}
+             */
+            status: "pending" | "running" | "needs_decision" | "succeeded" | "failed" | "cancelled" | "expired";
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            storage_location_id?: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        HostActionRefusalDTO: {
+            /**
+             * @example reconnect
+             * @enum {string}
+             */
+            action: "verify" | "rename" | "detach" | "reconnect";
+            /**
+             * @example [
+             *       "default_configuration"
+             *     ]
+             */
+            alternatives?: string[];
+            /**
+             * @example [
+             *       "primary_protected"
+             *     ]
+             */
+            blockers?: string[];
+        };
+        HostActionResultDTO: {
+            conflict?: components["schemas"]["HostActionConflictDTO"];
+            /** @example External Archive */
+            name?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            storage_location_id?: string;
+        };
         LLMCapabilitiesDTO: {
             agent_enabled: boolean;
             /**
@@ -17916,6 +18145,45 @@ export interface components {
             provider: string;
             supported_providers: components["schemas"]["LLMProviderDescriptorDTO"][];
         };
+        LifecycleAuditEventDTO: {
+            action: string;
+            actor: string;
+            /** Format: int32 */
+            actor_user_id?: number;
+            confirmation_type: string;
+            details?: Record<string, never>;
+            event_id: string;
+            failure_stage?: string;
+            host_instance_id?: string;
+            new_path?: string;
+            /** Format: date-time */
+            occurred_at: string;
+            old_path?: string;
+            operation_id?: string;
+            request_id?: string;
+            result: string;
+            source: string;
+            target_id?: string;
+            target_type: string;
+        };
+        LifecycleReceiptDTO: {
+            /**
+             * @example rename_repository
+             * @enum {string}
+             */
+            kind: "rename_repository" | "detach_repository";
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            operation_id: string;
+            /** @example false */
+            replayed: boolean;
+            /** @example 3f0c2d2e-8d6d-4e4e-9b3a-8d2c7b1d9f10 */
+            request_id: string;
+            /**
+             * @example completed
+             * @enum {string}
+             */
+            status: "completed";
+        };
         ListAlbumsResponseDTO: {
             albums: components["schemas"]["GetAlbumResponseDTO"][];
             /** Format: int64 */
@@ -17943,6 +18211,9 @@ export interface components {
              */
             total: number;
         };
+        ListLifecycleAuditEventsResponseDTO: {
+            events: components["schemas"]["LifecycleAuditEventDTO"][];
+        };
         ListPeopleResponseDTO: {
             /** Format: int64 */
             limit: number;
@@ -17960,6 +18231,9 @@ export interface components {
             offset: number;
             /** Format: int64 */
             total: number;
+        };
+        ListRepositoryCandidatesResponseDTO: {
+            candidates: components["schemas"]["RepositoryCandidateDTO"][];
         };
         ListShareLinksResponseDTO: {
             items: components["schemas"]["ShareLinkDTO"][];
@@ -18593,6 +18867,21 @@ export interface components {
             /** Format: int64 */
             track_total?: number;
         };
+        NativeHostCapabilityDTO: {
+            available: boolean;
+        };
+        OpenRepositoryCandidateRequestDTO: {
+            /**
+             * @example [
+             *       "mount_fingerprint_changed"
+             *     ]
+             */
+            acknowledged_risks?: string[];
+            /** @example v1.0123456789abcdef */
+            assessment_token?: string;
+            /** @example family-archive */
+            directory_name: string;
+        };
         OptionsResponseDTO: {
             camera_models: string[];
             lenses: string[];
@@ -18891,6 +19180,87 @@ export interface components {
             password: string;
             username: string;
         };
+        RemoveRepositoryRequestDTO: {
+            /** @example Family Photos */
+            confirmation_name: string;
+        };
+        RenameRepositoryRequestDTO: {
+            /** @example Family Archive */
+            name: string;
+        };
+        RenameRepositoryResponseDTO: {
+            operation: components["schemas"]["LifecycleReceiptDTO"];
+            repository: components["schemas"]["RepositoryDTO"];
+        };
+        RepositoryActionBlockDTO: {
+            /**
+             * @example rename
+             * @enum {string}
+             */
+            action: "verify" | "rename" | "detach" | "reconnect";
+            /**
+             * @example [
+             *       "default_configuration"
+             *     ]
+             */
+            alternatives?: string[];
+            /**
+             * @example [
+             *       "primary_protected"
+             *     ]
+             */
+            blockers: string[];
+        };
+        RepositoryCandidateDTO: {
+            /**
+             * @example [
+             *       "update_location",
+             *       "add_separate"
+             *     ]
+             */
+            allowed_resolutions?: string[];
+            /** Format: int64 */
+            available_bytes?: number;
+            can_create: boolean;
+            can_open: boolean;
+            capacity_known: boolean;
+            /** @example existing_repository */
+            classification: string;
+            /** @example family-archive */
+            directory_name: string;
+            filesystem?: string;
+            mount_point: boolean;
+            /** @example Family Archive */
+            name?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id?: string;
+            /** Format: int64 */
+            total_bytes?: number;
+            writable: boolean;
+        };
+        RepositoryDTO: {
+            /** @example idle */
+            activity: string;
+            /** Format: int32 */
+            default_owner_id?: number;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            id: string;
+            /** @example false */
+            is_primary: boolean;
+            local_settings: components["schemas"]["RepositoryLocalSettings"];
+            /** @example Family Photos */
+            name: string;
+            /** @example /data/storage/Family Photos */
+            path: string;
+            /** @example active */
+            reachability: string;
+            /** @example regular */
+            role: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            storage_location_id: string;
+            /** @example date */
+            storage_strategy: string;
+        };
         RepositoryDefaultsDTO: {
             /** @example rename */
             duplicate_handling: string;
@@ -18898,6 +19268,248 @@ export interface components {
             storage_location: string;
             /** @example date */
             strategy: string;
+        };
+        RepositoryLocalSettings: {
+            /** @example uuid */
+            handle_duplicate_filenames: string;
+        };
+        RepositoryRecoveryDTO: {
+            items: components["schemas"]["RepositoryRecoveryItemDTO"][];
+            receipts: components["schemas"]["RepositoryRecoveryReceiptDTO"][];
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id: string;
+            trash: components["schemas"]["RepositoryRecoveryTrashDTO"];
+            unreadable_receipts: string[];
+        };
+        RepositoryRecoveryItemDTO: {
+            actions: ("export" | "delete")[];
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            asset_id?: string;
+            /**
+             * @example staging
+             * @enum {string}
+             */
+            class: "trash" | "studio" | "asset_sidecars" | "staging" | "temp" | "logs" | "derived" | "unknown";
+            /** @example no present file in the Repository has the record's content */
+            detail?: string;
+            /**
+             * @example moved
+             * @enum {string}
+             */
+            disposition: "preserved" | "moved" | "reassociated" | "ambiguous" | "unreadable" | "deleted";
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            id: string;
+            /** @example .lumilio/work/uploads/550e8400-e29b-41d4-a716-446655440000/upload.part */
+            path: string;
+            /** @example true */
+            present: boolean;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            receipt_id: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            resolved_asset_id?: string;
+            /** Format: date-time */
+            resolved_at?: string;
+            /**
+             * Format: int64
+             * @example 1048576
+             */
+            size: number;
+        };
+        RepositoryRecoveryReceiptDTO: {
+            /** @example web:user:1 */
+            actor?: string;
+            /**
+             * Format: int64
+             * @example 340
+             */
+            asset_sidecar_files: number;
+            /**
+             * Format: int64
+             * @example 12
+             */
+            derived_files: number;
+            /**
+             * @example open
+             * @enum {string}
+             */
+            event: "open" | "register_copy" | "adopt" | "startup";
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            id: string;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            items_truncated?: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            log_files: number;
+            /** Format: date-time */
+            recorded_at: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            source_repository_id?: string;
+            /**
+             * Format: int64
+             * @example 4096
+             */
+            trash_bytes: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            trash_files: number;
+        };
+        RepositoryRecoveryTrashDTO: {
+            /**
+             * Format: int64
+             * @example 6291456
+             */
+            held_bytes: number;
+            /**
+             * Format: int64
+             * @example 3
+             */
+            held_count: number;
+        };
+        RepositoryRemovalImpactDTO: {
+            /**
+             * Format: int64
+             * @example 0
+             */
+            active_task_count: number;
+            /**
+             * Format: int64
+             * @example 12
+             */
+            album_count: number;
+            /**
+             * Format: int64
+             * @example 1240
+             */
+            asset_count: number;
+            /**
+             * Format: int64
+             * @example 4294967296
+             */
+            catalog_media_bytes: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            cloud_import_count: number;
+            /** @example true */
+            files_preserved: boolean;
+            /**
+             * Format: int64
+             * @example 1048576
+             */
+            private_state_bytes: number;
+            /** @example true */
+            private_state_found: boolean;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id: string;
+            /** @example Family Photos */
+            repository_name: string;
+        };
+        RepositoryScanQueuedDTO: {
+            /** @example false */
+            coalesced: boolean;
+            /** @example true */
+            inserted: boolean;
+            /**
+             * @example manual
+             * @enum {string}
+             */
+            mode: "manual" | "periodic" | "watcher" | "startup" | "settle";
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            operation_id: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id: string;
+            /** @example queued */
+            status: string;
+        };
+        RepositoryScanRunDTO: {
+            /**
+             * Format: int64
+             * @example 524288
+             */
+            bytes_hashed: number;
+            /** @example false */
+            cancellation_requested: boolean;
+            /**
+             * Format: int64
+             * @example 3
+             */
+            changed: number;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            deferred: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            errors: number;
+            /** Format: date-time */
+            finished_at?: string;
+            /**
+             * Format: int64
+             * @example 15
+             */
+            hashed: number;
+            /**
+             * Format: int64
+             * @example 1
+             */
+            missing: number;
+            /**
+             * @example manual
+             * @enum {string}
+             */
+            mode: "manual" | "periodic" | "watcher" | "startup" | "settle";
+            /**
+             * Format: int64
+             * @example 2
+             */
+            moved: number;
+            /**
+             * Format: int64
+             * @example 12
+             */
+            new_entries: number;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            operation_id: string;
+            problem?: components["schemas"]["ProblemReference"];
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id: string;
+            /** @example edwin */
+            requested_by?: string;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            restored: number;
+            /** @example  */
+            scope_path: string;
+            /**
+             * Format: int64
+             * @example 1200
+             */
+            seen: number;
+            /** Format: date-time */
+            started_at?: string;
+            /**
+             * @example completed
+             * @enum {string}
+             */
+            status: "queued" | "walking" | "sweeping" | "completed" | "offline" | "failed" | "cancelled";
+        };
+        RepositoryScanRunListDTO: {
+            scans: components["schemas"]["RepositoryScanRunDTO"][];
         };
         ReprocessAssetRequestDTO: {
             /** @example false */
@@ -18925,6 +19537,52 @@ export interface components {
             cleared_passkeys: boolean;
             cleared_totp: boolean;
             temporary_password: string;
+        };
+        ResolveHostActionRequestDTO: {
+            /**
+             * @example [
+             *       "removable_storage"
+             *     ]
+             */
+            acknowledged_risks?: string[];
+            /**
+             * @example add_separate
+             * @enum {string}
+             */
+            resolution: "update_location" | "add_separate" | "confirm_risk";
+        };
+        ResolveRepositoryCandidateRequestDTO: {
+            /**
+             * @example [
+             *       "mount_fingerprint_changed"
+             *     ]
+             */
+            acknowledged_risks?: string[];
+            /** @example v1.0123456789abcdef */
+            assessment_token?: string;
+            /** @example family-archive */
+            directory_name: string;
+            /**
+             * @example update_location
+             * @enum {string}
+             */
+            resolution: "update_location" | "add_separate";
+        };
+        RestoreOperationDTO: {
+            /** @example 20260711T020000.000000Z-library.sqlite3 */
+            backup_name: string;
+            /** Format: date-time */
+            completed_at?: string;
+            /** @example d62cbbf3-f564-458b-86ca-0f6d10fcd8d4 */
+            id: string;
+            problem?: components["schemas"]["ProblemReference"];
+            /** Format: date-time */
+            requested_at: string;
+            restore_point?: string;
+            /** @enum {string} */
+            status: "staged" | "restart_requested" | "installing" | "verifying" | "completed" | "rolling_back" | "rolled_back" | "failed";
+            /** Format: date-time */
+            updated_at: string;
         };
         RuntimeInfoDTO: {
             /** Format: date-time */
@@ -19030,6 +19688,67 @@ export interface components {
             registered_role?: "primary" | "regular";
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id: string;
+        };
+        SetupPrimaryRecoveryDTO: {
+            /**
+             * Format: int64
+             * @example 340
+             */
+            asset_sidecar_files: number;
+            /**
+             * Format: int64
+             * @example 12
+             */
+            derived_files: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            log_files: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            receipts: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            staging_files: number;
+            /**
+             * Format: int64
+             * @example 1
+             */
+            studio_records: number;
+            /**
+             * Format: int64
+             * @example 4096
+             */
+            trash_bytes: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            trash_files: number;
+            /**
+             * Format: int64
+             * @example 1
+             */
+            unknown_files: number;
+        };
+        SetupPrimaryRepositoryRequestDTO: {
+            /**
+             * @example [
+             *       "removable_storage"
+             *     ]
+             */
+            acknowledged_risks?: string[];
+            /** @example v1.0123456789abcdef */
+            assessment_token?: string;
+            /** @example Primary Repository */
+            name: string;
+            /** @example date */
+            storage_strategy?: string;
         };
         SetupPrimaryReviewDTO: {
             actions: ("create" | "adopt" | "fresh_elsewhere")[];
@@ -19150,6 +19869,276 @@ export interface components {
             position: number;
             /** @example 550e8400-e29b-41d4-a716-446655440002 */
             primary_asset_id: string;
+        };
+        StorageAssessmentDTO: {
+            can_create: boolean;
+            /** @example family-photos */
+            directory_name: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            existing_repository_id?: string;
+            /**
+             * @example create_repository
+             * @enum {string}
+             */
+            intent: "create_repository" | "setup_primary" | "open_repository";
+            /**
+             * @example absent
+             * @enum {string}
+             */
+            marker_state: "valid" | "absent" | "permission_denied" | "unknown" | "corrupt" | "unsupported_version";
+            /** @example storage/unsupported-filesystem */
+            problem?: string;
+            /**
+             * @example [
+             *       "removable_storage",
+             *       "non_default_location"
+             *     ]
+             */
+            risks: string[];
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            storage_location_id: string;
+            /**
+             * @example external
+             * @enum {string}
+             */
+            storage_location_kind: "default" | "external";
+            /**
+             * @example supported
+             * @enum {string}
+             */
+            support: "supported" | "unsupported" | "unknown";
+            /** @example v1.0123456789abcdef */
+            token: string;
+        };
+        StorageAssessmentRequestDTO: {
+            /** @example family-photos */
+            directory_name?: string;
+            /**
+             * @example create_repository
+             * @enum {string}
+             */
+            intent: "create_repository" | "setup_primary" | "open_repository";
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            storage_location_id?: string;
+        };
+        StorageCapacityGroupDTO: {
+            /**
+             * Format: int64
+             * @example 500000000000
+             */
+            available_bytes?: number;
+            /** @example true */
+            capacity_known: boolean;
+            /** @example true */
+            grouping_known: boolean;
+            /** @example 0 */
+            id: string;
+            /**
+             * Format: int64
+             * @example 1000000000000
+             */
+            total_bytes?: number;
+        };
+        StorageDiagnosticDTO: {
+            /** Format: int64 */
+            available_bytes?: number;
+            canonical_path: string;
+            capacity_known: boolean;
+            case_behavior_known: boolean;
+            case_sensitive: boolean;
+            cloud_sync_provider?: string;
+            device?: string;
+            effective_gid?: string;
+            effective_uid?: string;
+            filesystem?: string;
+            /** Format: int64 */
+            inode?: number;
+            /**
+             * @example default
+             * @enum {string}
+             */
+            kind?: "default" | "external";
+            /** Format: date-time */
+            last_coordination?: string;
+            lock_holder?: string;
+            marker_uuid?: string;
+            mount_fingerprint?: string;
+            mount_fingerprint_changed: boolean;
+            mount_id?: string;
+            mount_source?: string;
+            name: string;
+            network_filesystem: boolean;
+            parent_target_id?: string;
+            path: string;
+            reachability: string;
+            registered_mount_fingerprint?: string;
+            removable_likely: boolean;
+            /**
+             * @example primary
+             * @enum {string}
+             */
+            role?: "primary" | "regular";
+            /** Format: int64 */
+            safety_margin_bytes?: number;
+            target_id: string;
+            target_type: string;
+            /** Format: int64 */
+            total_bytes?: number;
+            writable: boolean;
+            /** Format: int64 */
+            writable_budget_bytes?: number;
+        };
+        StorageDiagnosticsResponseDTO: {
+            /** Format: date-time */
+            generated_at: string;
+            items: components["schemas"]["StorageDiagnosticDTO"][];
+        };
+        StorageLocationRemovalImpactDTO: {
+            /**
+             * Format: int64
+             * @example 0
+             */
+            active_operation_count: number;
+            /** @example registered_repositories */
+            blocking_reason?: string;
+            can_remove: boolean;
+            /** @example true */
+            files_preserved: boolean;
+            /**
+             * @example external
+             * @enum {string}
+             */
+            kind: "default" | "external";
+            /**
+             * Format: int64
+             * @example 0
+             */
+            repository_count: number;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            storage_location_id: string;
+            /** @example External Archive */
+            storage_location_name: string;
+        };
+        StorageLocationViewDTO: {
+            /**
+             * @example [
+             *       "reconnect"
+             *     ]
+             */
+            actions: ("reconnect" | "detach")[];
+            /** @example registered_repositories */
+            blocking_reason?: string;
+            can_remove: boolean;
+            /** @example true */
+            files_preserved: boolean;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            id: string;
+            /**
+             * @example default
+             * @enum {string}
+             */
+            kind: "default" | "external";
+            /** @example Default Storage */
+            name: string;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            repository_count: number;
+            unavailable_actions: components["schemas"]["RepositoryActionBlockDTO"][];
+        };
+        StorageRepositoryVerificationSummaryDTO: {
+            /** @example manual */
+            mode?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            operation_id?: string;
+            /** @example completed */
+            status?: string;
+        };
+        StorageRepositoryViewDTO: {
+            /**
+             * @example [
+             *       "verify",
+             *       "rename",
+             *       "detach"
+             *     ]
+             */
+            actions: ("verify" | "rename" | "detach" | "reconnect")[];
+            /** @example idle */
+            activity: string;
+            /**
+             * Format: int64
+             * @example 1240
+             */
+            asset_count?: number;
+            /** @example 0 */
+            capacity_group_id?: string;
+            /** @example ext4 */
+            filesystem?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            id: string;
+            /** Format: int64 */
+            missing_count: number;
+            /** @example /data/storage */
+            mount_path?: string;
+            /** @example Family Photos */
+            name: string;
+            /** @example active */
+            reachability: string;
+            /** Format: int64 */
+            recovery_item_count: number;
+            /**
+             * @example regular
+             * @enum {string}
+             */
+            role: "primary" | "regular";
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            storage_location_id?: string;
+            /** Format: int64 */
+            trash_bytes: number;
+            /** Format: int64 */
+            trash_count: number;
+            /** Format: int64 */
+            trash_held_count: number;
+            unavailable_actions: components["schemas"]["RepositoryActionBlockDTO"][];
+            verification?: components["schemas"]["StorageRepositoryVerificationSummaryDTO"];
+            write_policy: components["schemas"]["StorageRepositoryWritePolicyDTO"];
+        };
+        StorageRepositoryWritePolicyDTO: {
+            /** @example idle */
+            activity: string;
+            /** @example manual */
+            pause_reason?: string;
+        };
+        StorageSupportBundleDTO: {
+            audit_events: components["schemas"]["LifecycleAuditEventDTO"][];
+            diagnostics: components["schemas"]["StorageDiagnosticDTO"][];
+            /** Format: date-time */
+            generated_at: string;
+            paths_redacted: boolean;
+        };
+        StorageTargetDTO: {
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            id: string;
+            /** @example Family Photos */
+            name: string;
+            read: components["schemas"]["AdmissionDecisionDTO"];
+            /**
+             * @example regular
+             * @enum {string}
+             */
+            role: "primary" | "regular";
+            upload: components["schemas"]["AdmissionDecisionDTO"];
+        };
+        StorageTargetsResponseDTO: {
+            targets: components["schemas"]["StorageTargetDTO"][];
+        };
+        StorageViewResponseDTO: {
+            capacity_groups: components["schemas"]["StorageCapacityGroupDTO"][];
+            /** Format: date-time */
+            observed_at: string;
+            repositories: components["schemas"]["StorageRepositoryViewDTO"][];
+            storage_locations: components["schemas"]["StorageLocationViewDTO"][];
         };
         StudioCanvasBackgroundDTO: {
             /**
@@ -19803,23 +20792,6 @@ export interface components {
             mfa_token: string;
         };
         ProblemResponse: components["schemas"]["AboutBlankProblem"] | components["schemas"]["AgentOperationFailedProblem"] | components["schemas"]["AssetMissingProblem"] | components["schemas"]["AssetOfflineProblem"] | components["schemas"]["AssetTrashedProblem"] | components["schemas"]["AuthAuthenticationRequiredProblem"] | components["schemas"]["AuthInvalidCredentialsProblem"] | components["schemas"]["AuthMfaInvalidProblem"] | components["schemas"]["AuthPasskeyUnavailableProblem"] | components["schemas"]["AuthPermissionDeniedProblem"] | components["schemas"]["AuthRateLimitedProblem"] | components["schemas"]["AuthSessionExpiredProblem"] | components["schemas"]["AuthUntrustedOriginProblem"] | components["schemas"]["BackupRestoreFailedProblem"] | components["schemas"]["BootstrapAppNotInitializedProblem"] | components["schemas"]["CloudImportFailedProblem"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblem"] | components["schemas"]["MediaImageEmbeddingMissingProblem"] | components["schemas"]["MediaInvalidRequestProblem"] | components["schemas"]["RepositoryBusyProblem"] | components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["RepositoryScanFailedProblem"] | components["schemas"]["RepositoryScanIncompleteProblem"] | components["schemas"]["RepositoryUnavailableProblem"] | components["schemas"]["ServiceUnavailableProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageHostActionExpiredProblem"] | components["schemas"]["StorageHostActionFailedProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageLayoutObstructedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageNameCollisionProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageRecoveryRequiredProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["UploadProcessingFailedProblem"];
-        RepositoryCandidateProblemResponse: components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["StorageNameCollisionProblem"];
-        RepositoryCommandProblemResponse: components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["StorageNameCollisionProblem"];
-        RepositoryConflictProblemResponse: {
-            actions?: string[];
-            conflict_type: string;
-            /** Format: uri */
-            instance: string;
-            repository_id?: string;
-            /** @constant */
-            status: 409;
-            /**
-             * Format: uri
-             * @constant
-             */
-            type: "https://lumilio.org/problems/repository/conflict";
-        };
-        RepositoryCreateProblemResponse: components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"];
         EffectReceipt: {
             album_id?: number;
             already_committed?: boolean;
@@ -19925,47 +20897,6 @@ export interface components {
              * @example 30
              */
             frame_rate?: number;
-        };
-        AdmissionDecisionDTO: {
-            /** @example true */
-            allowed?: boolean;
-            /**
-             * @example [
-             *       "offline",
-             *       "paused"
-             *     ]
-             */
-            reasons?: string[];
-        };
-        AdoptPrimaryRepositoryRequestDTO: {
-            /**
-             * @example [
-             *       "removable_storage"
-             *     ]
-             */
-            acknowledged_risks?: string[];
-            /** @example v1.0123456789abcdef */
-            assessment_token: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            expected_repository_id: string;
-        };
-        AdoptPrimaryRepositoryResponseDTO: {
-            acknowledged_risks?: string[];
-            /**
-             * @example [
-             *       ".lumilio"
-             *     ]
-             */
-            layout_repaired?: string[];
-            recovery?: components["schemas"]["SetupPrimaryRecoveryDTO"];
-            /**
-             * @description RecoveryReceiptID names the adopt receipt; empty when the tree carried
-             *     no private state.
-             * @example 550e8400-e29b-41d4-a716-446655440000
-             */
-            recovery_receipt_id?: string;
-            replayed?: boolean;
-            repository?: components["schemas"]["RepositoryDTO"];
         };
         AgentDateRangeDTO: {
             from?: string;
@@ -20213,21 +21144,6 @@ export interface components {
              */
             state: "processing" | "completed" | "failed";
         };
-        BackupEntryDTO: {
-            /** @example 1.2.3 */
-            app_version?: string;
-            created_at?: string;
-            /** @example 20260711T020000.000000Z-library.sqlite3 */
-            name?: string;
-            restore_point?: boolean;
-            /** @example 1048576 */
-            size_bytes?: number;
-            /** @example 3.50.4 */
-            sqlite_version?: string;
-        };
-        BackupListDTO: {
-            backups?: components["schemas"]["BackupEntryDTO"][];
-        };
         BindRepositoryCloudSourceRequest: {
             credential_id: string;
             remote_scope?: {
@@ -20396,85 +21312,6 @@ export interface components {
             challenge?: components["schemas"]["CloudAuthChallengeDTO"];
             credential?: components["schemas"]["CloudCredentialDTO"];
         };
-        CreateHostActionRequestDTO: {
-            /** @example 0 */
-            expected_version?: number;
-            /** @example 600 */
-            expires_in_seconds?: number;
-            /**
-             * @example open_repository
-             * @enum {string}
-             */
-            kind: "authorize_storage_location" | "open_repository" | "locate_storage_location" | "locate_repository";
-            /** @example External Archive */
-            name?: string;
-            /** @example Open an existing photo repository */
-            purpose?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
-            /** @example web-session-4d4d */
-            session_id?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            storage_location_id?: string;
-        };
-        CreateRepositoryRequestDTO: {
-            /**
-             * @description AcknowledgedRisks lists every risk code the administrator acknowledged
-             *     against AssessmentToken. All risks the assessment reported must appear.
-             * @example [
-             *       "removable_storage",
-             *       "non_default_location"
-             *     ]
-             */
-            acknowledged_risks?: string[];
-            /**
-             * @description AssessmentToken is the token returned by the create assessment (or by a
-             *     storage/confirmation-required Problem) for this exact target. It is
-             *     required whenever the target carries risks.
-             * @example v1.0123456789abcdef
-             */
-            assessment_token?: string;
-            /**
-             * @description DirectoryName is the single direct-child folder segment below the selected
-             *     Storage Location. It is required for regular repositories and omitted for
-             *     the primary repository, whose folder is always "primary".
-             * @example family-photos
-             */
-            directory_name?: string;
-            /**
-             * @description Name is the mutable repository display name and is independent of its
-             *     stable on-disk folder.
-             * @example Family Photos
-             */
-            name: string;
-            /**
-             * @example regular
-             * @enum {string}
-             */
-            role?: "primary" | "regular";
-            /**
-             * @description StorageLocationID identifies a registered Storage Location. Empty selects the
-             *     configured default location. Clients never submit an arbitrary root path.
-             * @example 550e8400-e29b-41d4-a716-446655440000
-             */
-            storage_location_id?: string;
-            /**
-             * @example date
-             * @enum {string}
-             */
-            storage_strategy?: "date" | "flat" | "cas";
-        };
-        CreateRepositoryResponseDTO: {
-            /**
-             * @description AcknowledgedRisks are the risk codes the administrator acknowledged for
-             *     this placement; empty when the target carried none.
-             * @example [
-             *       "removable_storage"
-             *     ]
-             */
-            acknowledged_risks?: string[];
-            repository?: components["schemas"]["RepositoryDTO"];
-        };
         CreateShareLinkResponseDTO: {
             allow_download: boolean;
             /** Format: int64 */
@@ -20509,11 +21346,6 @@ export interface components {
             from?: string;
             /** Format: date-time */
             to?: string;
-        };
-        DetachRepositoryResponseDTO: {
-            /** @example true */
-            files_preserved?: boolean;
-            operation?: components["schemas"]["LifecycleReceiptDTO"];
         };
         EventAddMembersRequestDTO: {
             asset_ids: string[];
@@ -20632,136 +21464,11 @@ export interface components {
             /** @example IMG_ */
             value?: string;
         };
-        HostActionConflictDTO: {
-            /**
-             * @example [
-             *       "add_separate"
-             *     ]
-             */
-            allowed_resolutions?: string[];
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
-            /**
-             * @example [
-             *       "removable_storage"
-             *     ]
-             */
-            risk_warnings?: string[];
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            storage_location_id?: string;
-            /**
-             * @example repository_identity
-             * @enum {string}
-             */
-            type?: "repository_identity" | "storage_location_identity" | "storage_risk";
-        };
-        HostActionDTO: {
-            /** @example web:user:1 */
-            actor?: string;
-            completed_at?: string;
-            created_at?: string;
-            expected_version?: number;
-            expires_at?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            id?: string;
-            /** @example open_repository */
-            kind?: string;
-            /** @example External Archive */
-            name?: string;
-            problem?: components["schemas"]["ProblemReference"];
-            /** @example Open an existing photo repository */
-            purpose?: string;
-            refusal?: components["schemas"]["HostActionRefusalDTO"];
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
-            /** @example web-host-action-4d4d */
-            request_id?: string;
-            result?: components["schemas"]["HostActionResultDTO"];
-            /**
-             * @example pending
-             * @enum {string}
-             */
-            status?: "pending" | "running" | "needs_decision" | "succeeded" | "failed" | "cancelled" | "expired";
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            storage_location_id?: string;
-            updated_at?: string;
-        };
-        HostActionRefusalDTO: {
-            /**
-             * @example reconnect
-             * @enum {string}
-             */
-            action?: "verify" | "rename" | "detach" | "reconnect";
-            /**
-             * @example [
-             *       "default_configuration"
-             *     ]
-             */
-            alternatives?: string[];
-            /**
-             * @example [
-             *       "primary_protected"
-             *     ]
-             */
-            blockers?: string[];
-        };
-        HostActionResultDTO: {
-            conflict?: components["schemas"]["HostActionConflictDTO"];
-            /** @example External Archive */
-            name?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            storage_location_id?: string;
-        };
-        LifecycleAuditEventDTO: {
-            action?: string;
-            actor?: string;
-            actor_user_id?: number;
-            confirmation_type?: string;
-            details?: Record<string, never>;
-            event_id?: string;
-            failure_stage?: string;
-            host_instance_id?: string;
-            new_path?: string;
-            occurred_at?: string;
-            old_path?: string;
-            operation_id?: string;
-            request_id?: string;
-            result?: string;
-            source?: string;
-            target_id?: string;
-            target_type?: string;
-        };
-        LifecycleReceiptDTO: {
-            /**
-             * @example rename_repository
-             * @enum {string}
-             */
-            kind?: "rename_repository" | "detach_repository";
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            operation_id?: string;
-            /** @example false */
-            replayed?: boolean;
-            /** @example 3f0c2d2e-8d6d-4e4e-9b3a-8d2c7b1d9f10 */
-            request_id?: string;
-            /**
-             * @example completed
-             * @enum {string}
-             */
-            status?: "completed";
-        };
         ListCloudCredentialsResponse: {
             credentials?: components["schemas"]["CloudCredentialDTO"][];
         };
         ListCloudProvidersResponse: {
             providers?: components["schemas"]["CloudProviderDTO"][];
-        };
-        ListLifecycleAuditEventsResponseDTO: {
-            events?: components["schemas"]["LifecycleAuditEventDTO"][];
-        };
-        ListRepositoryCandidatesResponseDTO: {
-            candidates?: components["schemas"]["RepositoryCandidateDTO"][];
         };
         LocationBBoxDTO: {
             /**
@@ -20871,30 +21578,6 @@ export interface components {
             /** Format: int64 */
             track_total?: number;
         };
-        NativeHostCapabilityDTO: {
-            available?: boolean;
-        };
-        OpenRepositoryCandidateRequestDTO: {
-            /**
-             * @example [
-             *       "mount_fingerprint_changed"
-             *     ]
-             */
-            acknowledged_risks?: string[];
-            /**
-             * @description AssessmentToken and AcknowledgedRisks bind the administrator's risk
-             *     acknowledgement to the open_repository assessment of this exact
-             *     folder; without them a risky folder answers storage/confirmation-required.
-             * @example v1.0123456789abcdef
-             */
-            assessment_token?: string;
-            /**
-             * @description DirectoryName is a portable direct-child folder segment below the
-             *     configured default Storage Location, never an arbitrary host path.
-             * @example family-archive
-             */
-            directory_name: string;
-        };
         Option: {
             /** @example Global */
             label?: string;
@@ -20951,65 +21634,6 @@ export interface components {
                 [key: string]: string;
             };
         };
-        RemoveRepositoryRequestDTO: {
-            /**
-             * @description ConfirmationName must exactly match the current repository display name.
-             * @example Family Photos
-             */
-            confirmation_name: string;
-        };
-        RenameRepositoryRequestDTO: {
-            /** @example Family Archive */
-            name: string;
-        };
-        RenameRepositoryResponseDTO: {
-            operation?: components["schemas"]["LifecycleReceiptDTO"];
-            repository?: components["schemas"]["RepositoryDTO"];
-        };
-        RepositoryActionBlockDTO: {
-            /**
-             * @example rename
-             * @enum {string}
-             */
-            action?: "verify" | "rename" | "detach" | "reconnect";
-            /**
-             * @example [
-             *       "default_configuration"
-             *     ]
-             */
-            alternatives?: string[];
-            /**
-             * @example [
-             *       "primary_protected"
-             *     ]
-             */
-            blockers?: string[];
-        };
-        RepositoryCandidateDTO: {
-            /**
-             * @example [
-             *       "update_location",
-             *       "add_separate"
-             *     ]
-             */
-            allowed_resolutions?: string[];
-            available_bytes?: number;
-            can_create?: boolean;
-            can_open?: boolean;
-            capacity_known?: boolean;
-            /** @example existing_repository */
-            classification?: string;
-            /** @example family-archive */
-            directory_name?: string;
-            filesystem?: string;
-            mount_point?: boolean;
-            /** @example Family Archive */
-            name?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
-            total_bytes?: number;
-            writable?: boolean;
-        };
         RepositoryCloudSourceDTO: {
             credential?: components["schemas"]["CloudCredentialDTO"];
             enabled?: boolean;
@@ -21032,243 +21656,6 @@ export interface components {
             /** @example icloud */
             provider?: string;
             sources?: components["schemas"]["RepositoryCloudSourceDTO"][];
-        };
-        RepositoryDTO: {
-            /** @example idle */
-            activity?: string;
-            default_owner_id?: number;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            id?: string;
-            /** @example false */
-            is_primary?: boolean;
-            local_settings?: components["schemas"]["RepositoryLocalSettings"];
-            /** @example Family Photos */
-            name?: string;
-            /** @example /data/storage/Family Photos */
-            path?: string;
-            /** @example active */
-            reachability?: string;
-            /** @example regular */
-            role?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            storage_location_id?: string;
-            /** @example date */
-            storage_strategy?: string;
-        };
-        RepositoryLocalSettings: {
-            /** @example uuid */
-            handle_duplicate_filenames?: string;
-        };
-        RepositoryRecoveryDTO: {
-            items?: components["schemas"]["RepositoryRecoveryItemDTO"][];
-            receipts?: components["schemas"]["RepositoryRecoveryReceiptDTO"][];
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
-            trash?: components["schemas"]["RepositoryRecoveryTrashDTO"];
-            unreadable_receipts?: string[];
-        };
-        RepositoryRecoveryItemDTO: {
-            /** @description Actions are the explicit decisions available for this item. */
-            actions?: ("export" | "delete")[];
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            asset_id?: string;
-            /**
-             * @example staging
-             * @enum {string}
-             */
-            class?: "trash" | "studio" | "asset_sidecars" | "staging" | "temp" | "logs" | "derived" | "unknown";
-            /** @example no present file in the Repository has the record's content */
-            detail?: string;
-            /**
-             * @description Disposition is what became of the item: preserved or moved bytes await
-             *     a decision; reassociated is a Studio record attached to its proven
-             *     Asset; ambiguous and unreadable records stay for review or export;
-             *     deleted was removed explicitly.
-             * @example moved
-             * @enum {string}
-             */
-            disposition?: "preserved" | "moved" | "reassociated" | "ambiguous" | "unreadable" | "deleted";
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            id?: string;
-            /** @example .lumilio/work/uploads/550e8400-e29b-41d4-a716-446655440000/upload.part */
-            path?: string;
-            /** @example true */
-            present?: boolean;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            receipt_id?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            resolved_asset_id?: string;
-            resolved_at?: string;
-            /** @example 1048576 */
-            size?: number;
-        };
-        RepositoryRecoveryReceiptDTO: {
-            /** @example web:user:1 */
-            actor?: string;
-            /** @example 340 */
-            asset_sidecar_files?: number;
-            /** @example 12 */
-            derived_files?: number;
-            /**
-             * @example open
-             * @enum {string}
-             */
-            event?: "open" | "register_copy" | "adopt" | "startup";
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            id?: string;
-            /** @example 0 */
-            items_truncated?: number;
-            /** @example 2 */
-            log_files?: number;
-            recorded_at?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            source_repository_id?: string;
-            /** @example 4096 */
-            trash_bytes?: number;
-            /** @example 2 */
-            trash_files?: number;
-        };
-        RepositoryRecoveryTrashDTO: {
-            /** @example 6291456 */
-            held_bytes?: number;
-            /** @example 3 */
-            held_count?: number;
-        };
-        RepositoryRemovalImpactDTO: {
-            /** @example 0 */
-            active_task_count?: number;
-            /** @example 12 */
-            album_count?: number;
-            /** @example 1240 */
-            asset_count?: number;
-            /** @example 4294967296 */
-            catalog_media_bytes?: number;
-            /** @example 2 */
-            cloud_import_count?: number;
-            /** @example true */
-            files_preserved?: boolean;
-            /** @example 1048576 */
-            private_state_bytes?: number;
-            /** @example true */
-            private_state_found?: boolean;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
-            /** @example Family Photos */
-            repository_name?: string;
-        };
-        RepositoryScanQueuedDTO: {
-            /** @example false */
-            coalesced?: boolean;
-            /** @example true */
-            inserted?: boolean;
-            /**
-             * @description Mode is the scan trigger: manual, periodic, watcher, startup, or settle.
-             * @example manual
-             * @enum {string}
-             */
-            mode?: "manual" | "periodic" | "watcher" | "startup" | "settle";
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            operation_id?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
-            /** @example queued */
-            status?: string;
-        };
-        RepositoryScanRunDTO: {
-            /** @example 524288 */
-            bytes_hashed?: number;
-            /** @example false */
-            cancellation_requested?: boolean;
-            /** @example 3 */
-            changed?: number;
-            created_at?: string;
-            /** @example 0 */
-            deferred?: number;
-            /** @example 0 */
-            errors?: number;
-            finished_at?: string;
-            /** @example 15 */
-            hashed?: number;
-            /** @example 1 */
-            missing?: number;
-            /**
-             * @description Mode is the scan trigger: manual, periodic, watcher, startup, or settle.
-             * @example manual
-             * @enum {string}
-             */
-            mode?: "manual" | "periodic" | "watcher" | "startup" | "settle";
-            /** @example 2 */
-            moved?: number;
-            /** @example 12 */
-            new_entries?: number;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            operation_id?: string;
-            problem?: components["schemas"]["ProblemReference"];
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
-            /** @example edwin */
-            requested_by?: string;
-            /** @example 0 */
-            restored?: number;
-            /**
-             * @description ScopePath is the scanned subtree; empty means the whole repository.
-             * @example
-             */
-            scope_path?: string;
-            /** @example 1200 */
-            seen?: number;
-            started_at?: string;
-            /**
-             * @example completed
-             * @enum {string}
-             */
-            status?: "queued" | "walking" | "sweeping" | "completed" | "offline" | "failed" | "cancelled";
-        };
-        RepositoryScanRunListDTO: {
-            scans?: components["schemas"]["RepositoryScanRunDTO"][];
-        };
-        ResolveHostActionRequestDTO: {
-            /**
-             * @example [
-             *       "removable_storage"
-             *     ]
-             */
-            acknowledged_risks?: string[];
-            /**
-             * @example add_separate
-             * @enum {string}
-             */
-            resolution: "update_location" | "add_separate" | "confirm_risk";
-        };
-        ResolveRepositoryCandidateRequestDTO: {
-            /**
-             * @example [
-             *       "mount_fingerprint_changed"
-             *     ]
-             */
-            acknowledged_risks?: string[];
-            /** @example v1.0123456789abcdef */
-            assessment_token?: string;
-            /** @example family-archive */
-            directory_name: string;
-            /**
-             * @example update_location
-             * @enum {string}
-             */
-            resolution: "update_location" | "add_separate";
-        };
-        RestoreOperationDTO: {
-            /** @example 20260711T020000.000000Z-library.sqlite3 */
-            backup_name?: string;
-            completed_at?: string;
-            /** @example d62cbbf3-f564-458b-86ca-0f6d10fcd8d4 */
-            id?: string;
-            problem?: components["schemas"]["ProblemReference"];
-            requested_at?: string;
-            restore_point?: string;
-            /** @enum {string} */
-            status?: "staged" | "restart_requested" | "installing" | "verifying" | "completed" | "rolling_back" | "rolled_back" | "failed";
-            updated_at?: string;
         };
         SearchAssetsRequestDTO: {
             debug?: boolean;
@@ -21369,75 +21756,6 @@ export interface components {
             source_types: string[];
             sources?: components["schemas"]["SearchSourceMetaDTO"][];
         };
-        SetupPrimaryRecoveryDTO: {
-            /**
-             * Format: int64
-             * @example 340
-             */
-            asset_sidecar_files: number;
-            /**
-             * Format: int64
-             * @example 12
-             */
-            derived_files: number;
-            /**
-             * Format: int64
-             * @example 2
-             */
-            log_files: number;
-            /**
-             * Format: int64
-             * @example 0
-             */
-            receipts: number;
-            /**
-             * Format: int64
-             * @example 2
-             */
-            staging_files: number;
-            /**
-             * Format: int64
-             * @example 1
-             */
-            studio_records: number;
-            /**
-             * Format: int64
-             * @example 4096
-             */
-            trash_bytes: number;
-            /**
-             * Format: int64
-             * @example 2
-             */
-            trash_files: number;
-            /**
-             * Format: int64
-             * @example 1
-             */
-            unknown_files: number;
-        };
-        SetupPrimaryRepositoryRequestDTO: {
-            /**
-             * @example [
-             *       "removable_storage"
-             *     ]
-             */
-            acknowledged_risks?: string[];
-            /**
-             * @description AssessmentToken and AcknowledgedRisks mirror CreateRepositoryRequestDTO;
-             *     the token comes from the setup status assessment or a
-             *     storage/confirmation-required Problem.
-             * @example v1.0123456789abcdef
-             */
-            assessment_token?: string;
-            /** @example Primary Repository */
-            name: string;
-            /**
-             * @example date
-             * @enum {string}
-             */
-            storage_strategy?: "date" | "flat" | "cas";
-        };
         StackFilterDTO: {
             kinds?: ("burst" | "manual")[];
             /**
@@ -21472,274 +21790,6 @@ export interface components {
         };
         StartRepositoryCloudImportRequest: {
             credential_id?: string;
-        };
-        StorageAssessmentDTO: {
-            can_create: boolean;
-            /** @example family-photos */
-            directory_name: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            existing_repository_id?: string;
-            /**
-             * @example create_repository
-             * @enum {string}
-             */
-            intent: "create_repository" | "setup_primary" | "open_repository";
-            /**
-             * @example absent
-             * @enum {string}
-             */
-            marker_state: "valid" | "absent" | "permission_denied" | "unknown" | "corrupt" | "unsupported_version";
-            /** @example storage/unsupported-filesystem */
-            problem?: string;
-            /**
-             * @example [
-             *       "removable_storage",
-             *       "non_default_location"
-             *     ]
-             */
-            risks: string[];
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            storage_location_id: string;
-            /**
-             * @example external
-             * @enum {string}
-             */
-            storage_location_kind: "default" | "external";
-            /**
-             * @example supported
-             * @enum {string}
-             */
-            support: "supported" | "unsupported" | "unknown";
-            /** @example v1.0123456789abcdef */
-            token: string;
-        };
-        StorageAssessmentRequestDTO: {
-            /**
-             * @description DirectoryName is the direct-child folder for create_repository and open_repository; ignored for setup_primary.
-             * @example family-photos
-             */
-            directory_name?: string;
-            /**
-             * @description Intent is the command the review is for: create_repository and
-             *     setup_primary review a create target, open_repository an existing
-             *     direct child of the Default Storage Location (the candidate journeys).
-             * @example create_repository
-             * @enum {string}
-             */
-            intent: "create_repository" | "setup_primary" | "open_repository";
-            /**
-             * @description StorageLocationID identifies a registered Storage Location. Empty selects
-             *     the configured default; setup_primary and open_repository always use the default.
-             * @example 550e8400-e29b-41d4-a716-446655440000
-             */
-            storage_location_id?: string;
-        };
-        StorageCapacityGroupDTO: {
-            /** @example 500000000000 */
-            available_bytes?: number;
-            /** @example true */
-            capacity_known?: boolean;
-            /** @example true */
-            grouping_known?: boolean;
-            /** @example 0 */
-            id?: string;
-            /** @example 1000000000000 */
-            total_bytes?: number;
-        };
-        StorageDiagnosticDTO: {
-            available_bytes?: number;
-            canonical_path?: string;
-            capacity_known?: boolean;
-            case_behavior_known?: boolean;
-            case_sensitive?: boolean;
-            cloud_sync_provider?: string;
-            device?: string;
-            effective_gid?: string;
-            effective_uid?: string;
-            filesystem?: string;
-            inode?: number;
-            /**
-             * @example default
-             * @enum {string}
-             */
-            kind?: "default" | "external";
-            last_coordination?: string;
-            lock_holder?: string;
-            marker_uuid?: string;
-            mount_fingerprint?: string;
-            mount_fingerprint_changed?: boolean;
-            mount_id?: string;
-            mount_source?: string;
-            name?: string;
-            network_filesystem?: boolean;
-            parent_target_id?: string;
-            path?: string;
-            reachability?: string;
-            registered_mount_fingerprint?: string;
-            removable_likely?: boolean;
-            /**
-             * @example primary
-             * @enum {string}
-             */
-            role?: "primary" | "regular";
-            safety_margin_bytes?: number;
-            target_id?: string;
-            target_type?: string;
-            total_bytes?: number;
-            writable?: boolean;
-            writable_budget_bytes?: number;
-        };
-        StorageDiagnosticsResponseDTO: {
-            generated_at?: string;
-            items?: components["schemas"]["StorageDiagnosticDTO"][];
-        };
-        StorageLocationRemovalImpactDTO: {
-            /** @example 0 */
-            active_operation_count?: number;
-            /** @example registered_repositories */
-            blocking_reason?: string;
-            can_remove?: boolean;
-            /** @example true */
-            files_preserved?: boolean;
-            /**
-             * @example external
-             * @enum {string}
-             */
-            kind?: "default" | "external";
-            /** @example 0 */
-            repository_count?: number;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            storage_location_id?: string;
-            /** @example External Archive */
-            storage_location_name?: string;
-        };
-        StorageLocationViewDTO: {
-            /**
-             * @description Actions are the Location commands the policy admits on the current
-             *     facts (reconnect needs a positively unavailable original; detach needs
-             *     an empty external Location); UnavailableActions explain the withheld
-             *     ones with the shared blocker vocabulary. Menus render from these and
-             *     never invent a protected action.
-             * @example [
-             *       "reconnect"
-             *     ]
-             */
-            actions?: ("reconnect" | "detach")[];
-            /** @example registered_repositories */
-            blocking_reason?: string;
-            can_remove?: boolean;
-            /** @example true */
-            files_preserved?: boolean;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            id?: string;
-            /**
-             * @example default
-             * @enum {string}
-             */
-            kind?: "default" | "external";
-            /** @example Default Storage */
-            name?: string;
-            /** @example 2 */
-            repository_count?: number;
-            unavailable_actions?: components["schemas"]["RepositoryActionBlockDTO"][];
-        };
-        StorageRepositoryVerificationSummaryDTO: {
-            /** @example manual */
-            mode?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            operation_id?: string;
-            /** @example completed */
-            status?: string;
-        };
-        StorageRepositoryViewDTO: {
-            /**
-             * @description Actions are the row commands the role-aware policy admits on the
-             *     current facts; UnavailableActions explain the withheld ones. Menus
-             *     render from these and never invent a protected action.
-             * @example [
-             *       "verify",
-             *       "rename",
-             *       "detach"
-             *     ]
-             */
-            actions?: ("verify" | "rename" | "detach" | "reconnect")[];
-            /** @example idle */
-            activity?: string;
-            /** @example 1240 */
-            asset_count?: number;
-            /** @example 0 */
-            capacity_group_id?: string;
-            /** @example ext4 */
-            filesystem?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            id?: string;
-            missing_count?: number;
-            /**
-             * @description MountPath is the directory where the backing filesystem is mounted on
-             *     the host running the Server: "/", "/Volumes/Backup", "/volume1", or a
-             *     Windows drive root such as "C:". It names the storage an operator
-             *     recognizes. It is raw host data and is never localized by the Server.
-             *     Empty when the mount could not be resolved.
-             * @example /data/storage
-             */
-            mount_path?: string;
-            /** @example Family Photos */
-            name?: string;
-            /** @example active */
-            reachability?: string;
-            recovery_item_count?: number;
-            /**
-             * @example regular
-             * @enum {string}
-             */
-            role?: "primary" | "regular";
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            storage_location_id?: string;
-            trash_bytes?: number;
-            trash_count?: number;
-            /**
-             * @description TrashHeldCount is how many trashed files are inherited and held out of
-             *     automatic expiry; RecoveryItemCount is how many preserved private files
-             *     still await a decision in the Repository's recovery inventory.
-             */
-            trash_held_count?: number;
-            unavailable_actions?: components["schemas"]["RepositoryActionBlockDTO"][];
-            verification?: components["schemas"]["StorageRepositoryVerificationSummaryDTO"];
-            write_policy?: components["schemas"]["StorageRepositoryWritePolicyDTO"];
-        };
-        StorageRepositoryWritePolicyDTO: {
-            /** @example idle */
-            activity?: string;
-            /** @example manual */
-            pause_reason?: string;
-        };
-        StorageSupportBundleDTO: {
-            audit_events?: components["schemas"]["LifecycleAuditEventDTO"][];
-            diagnostics?: components["schemas"]["StorageDiagnosticDTO"][];
-            generated_at?: string;
-            paths_redacted?: boolean;
-        };
-        StorageTargetDTO: {
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            id?: string;
-            /** @example Family Photos */
-            name?: string;
-            read?: components["schemas"]["AdmissionDecisionDTO"];
-            /**
-             * @example regular
-             * @enum {string}
-             */
-            role?: "primary" | "regular";
-            upload?: components["schemas"]["AdmissionDecisionDTO"];
-        };
-        StorageTargetsResponseDTO: {
-            targets?: components["schemas"]["StorageTargetDTO"][];
-        };
-        StorageViewResponseDTO: {
-            capacity_groups?: components["schemas"]["StorageCapacityGroupDTO"][];
-            observed_at?: string;
-            repositories?: components["schemas"]["StorageRepositoryViewDTO"][];
-            storage_locations?: components["schemas"]["StorageLocationViewDTO"][];
         };
         UpdateAgentPinLayoutRequest: {
             layouts: components["schemas"]["AgentPinLayoutItemDTO"][];
@@ -22865,6 +22915,20 @@ export interface components {
              */
             type: "https://lumilio.org/problems/auth/rate-limited";
         };
+        RepositoryConflictProblemResponse: {
+            actions?: string[];
+            conflict_type: string;
+            /** Format: uri */
+            instance: string;
+            repository_id?: string;
+            /** @constant */
+            status: 409;
+            /**
+             * Format: uri
+             * @constant
+             */
+            type: "https://lumilio.org/problems/repository/conflict";
+        };
         StorageConfirmationRequiredProblemResponse: {
             assessment_token: string;
             /** Format: uri */
@@ -22878,6 +22942,9 @@ export interface components {
              */
             type: "https://lumilio.org/problems/storage/confirmation-required";
         };
+        RepositoryCreateProblemResponse: components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"];
+        RepositoryCommandProblemResponse: components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["StorageNameCollisionProblem"];
+        RepositoryCandidateProblemResponse: components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["StorageNameCollisionProblem"];
     };
     responses: never;
     parameters: never;

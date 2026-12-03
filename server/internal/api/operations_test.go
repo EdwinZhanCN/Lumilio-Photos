@@ -22,6 +22,10 @@ func TestOperationsKeepTheirGuards(t *testing.T) {
 		TO = httpx.TrustedOrigin
 	)
 	settings := []httpx.Guard{A, AD, I}
+	// The storage group authenticates, then its administrator subgroup
+	// checks the role, then each route but the two create commands (which
+	// first-run setup uses) checks the setup gate.
+	storage := []httpx.Guard{A, AD, I}
 	want := map[string][]httpx.Guard{
 		"GET /api/v1/health":                        nil,
 		"GET /api/v1/health/live":                   nil,
@@ -212,6 +216,45 @@ func TestOperationsKeepTheirGuards(t *testing.T) {
 		"HEAD /api/v1/assets/{id}/audio/web":         {I, OA},
 		"GET /api/v1/assets/{id}/thumbnail":          {I, OA},
 		"HEAD /api/v1/assets/{id}/thumbnail":         {I, OA},
+
+		"GET /api/v1/settings/backups":                                               settings,
+		"POST /api/v1/settings/backups":                                              settings,
+		"GET /api/v1/settings/backups/{name}/download":                               settings,
+		"DELETE /api/v1/settings/backups/{name}":                                     settings,
+		"POST /api/v1/settings/backups/{name}/restore":                               settings,
+		"GET /api/v1/settings/backup-restores/latest":                                settings,
+		"GET /api/v1/settings/backup-restores/{id}":                                  settings,
+		"POST /api/v1/setup/primary-repository":                                      {A},
+		"POST /api/v1/setup/primary-repository/adopt":                                {A, AD},
+		"GET /api/v1/storage/targets":                                                {A, I},
+		"POST /api/v1/storage/repositories":                                          {A, AD},
+		"POST /api/v1/storage/assessments":                                           {A, AD},
+		"GET /api/v1/storage/view":                                                   storage,
+		"POST /api/v1/storage/repositories/{id}/rename":                              storage,
+		"POST /api/v1/storage/repositories/{id}/detach-impact":                       storage,
+		"POST /api/v1/storage/repositories/{id}/detach":                              storage,
+		"POST /api/v1/storage/repositories/{id}/verifications":                       storage,
+		"GET /api/v1/storage/repositories/{id}/verifications/latest":                 storage,
+		"GET /api/v1/storage/repositories/{id}/verifications/{operation_id}":         storage,
+		"POST /api/v1/storage/repositories/{id}/verifications/{operation_id}/cancel": storage,
+		"GET /api/v1/storage/repositories/{id}/verifications":                        storage,
+		"GET /api/v1/storage/repositories/{id}/recovery":                             storage,
+		"GET /api/v1/storage/repositories/{id}/recovery/items/{item}/content":        storage,
+		"DELETE /api/v1/storage/repositories/{id}/recovery/items/{item}":             storage,
+		"POST /api/v1/storage/locations/{id}/detach-impact":                          storage,
+		"POST /api/v1/storage/locations/{id}/detach":                                 storage,
+		"GET /api/v1/storage/candidates":                                             storage,
+		"POST /api/v1/storage/candidates/open":                                       storage,
+		"POST /api/v1/storage/candidates/resolve":                                    storage,
+		"GET /api/v1/storage/native-capability":                                      storage,
+		"GET /api/v1/storage/native-tasks":                                           storage,
+		"POST /api/v1/storage/native-tasks":                                          storage,
+		"GET /api/v1/storage/native-tasks/{id}":                                      storage,
+		"POST /api/v1/storage/native-tasks/{id}/resolve":                             storage,
+		"POST /api/v1/storage/native-tasks/{id}/cancel":                              storage,
+		"GET /api/v1/storage/diagnostics":                                            storage,
+		"GET /api/v1/storage/support-bundle":                                         storage,
+		"GET /api/v1/storage/audit":                                                  storage,
 	}
 	spec := httpx.NewSpecAPI()
 	RegisterOperations(spec, Operations{})

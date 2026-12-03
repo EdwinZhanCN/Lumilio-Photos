@@ -103,77 +103,95 @@ const docTemplate = `{
                 "type": "object"
             },
             "AdmissionDecisionDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "allowed": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "reasons": {
-                        "example": [
-                            "offline",
-                            "paused"
+                        "examples": [
+                            [
+                                "offline",
+                                "paused"
+                            ]
                         ],
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "allowed",
+                    "reasons"
+                ],
                 "type": "object"
             },
             "AdoptPrimaryRepositoryRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "acknowledged_risks": {
-                        "example": [
-                            "removable_storage"
+                        "examples": [
+                            [
+                                "removable_storage"
+                            ]
                         ],
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "assessment_token": {
-                        "example": "v1.0123456789abcdef",
+                        "examples": [
+                            "v1.0123456789abcdef"
+                        ],
+                        "minLength": 1,
                         "type": "string"
                     },
                     "expected_repository_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
                 "required": [
-                    "assessment_token",
-                    "expected_repository_id"
+                    "expected_repository_id",
+                    "assessment_token"
                 ],
                 "type": "object"
             },
             "AdoptPrimaryRepositoryResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "acknowledged_risks": {
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "layout_repaired": {
-                        "example": [
-                            ".lumilio"
+                        "examples": [
+                            [
+                                ".lumilio"
+                            ]
                         ],
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "recovery": {
                         "$ref": "#/components/schemas/SetupPrimaryRecoveryDTO"
                     },
                     "recovery_receipt_id": {
-                        "description": "RecoveryReceiptID names the adopt receipt; empty when the tree carried\nno private state.",
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "replayed": {
@@ -183,6 +201,11 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/RepositoryDTO"
                     }
                 },
+                "required": [
+                    "repository",
+                    "acknowledged_risks",
+                    "replayed"
+                ],
                 "type": "object"
             },
             "AgentCancelRequest": {
@@ -3015,42 +3038,64 @@ const docTemplate = `{
                 "type": "object"
             },
             "BackupEntryDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "app_version": {
-                        "example": "1.2.3",
+                        "examples": [
+                            "1.2.3"
+                        ],
                         "type": "string"
                     },
                     "created_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "name": {
-                        "example": "20260711T020000.000000Z-library.sqlite3",
+                        "examples": [
+                            "20260711T020000.000000Z-library.sqlite3"
+                        ],
                         "type": "string"
                     },
                     "restore_point": {
                         "type": "boolean"
                     },
                     "size_bytes": {
-                        "example": 1048576,
+                        "examples": [
+                            1048576
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "sqlite_version": {
-                        "example": "3.50.4",
+                        "examples": [
+                            "3.50.4"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "name",
+                    "size_bytes",
+                    "created_at",
+                    "app_version",
+                    "sqlite_version",
+                    "restore_point"
+                ],
                 "type": "object"
             },
             "BackupListDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "backups": {
                         "items": {
                             "$ref": "#/components/schemas/BackupEntryDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "backups"
+                ],
                 "type": "object"
             },
             "BackupRestoreFailedProblem": {
@@ -3982,13 +4027,21 @@ const docTemplate = `{
                 "type": "object"
             },
             "CreateHostActionRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "expected_version": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
+                        "minimum": 0,
                         "type": "integer"
                     },
                     "expires_in_seconds": {
-                        "example": 600,
+                        "examples": [
+                            600
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "kind": {
@@ -3998,27 +4051,39 @@ const docTemplate = `{
                             "locate_storage_location",
                             "locate_repository"
                         ],
-                        "example": "open_repository",
+                        "examples": [
+                            "open_repository"
+                        ],
                         "type": "string"
                     },
                     "name": {
-                        "example": "External Archive",
+                        "examples": [
+                            "External Archive"
+                        ],
                         "type": "string"
                     },
                     "purpose": {
-                        "example": "Open an existing photo repository",
+                        "examples": [
+                            "Open an existing photo repository"
+                        ],
                         "type": "string"
                     },
                     "repository_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "session_id": {
-                        "example": "web-session-4d4d",
+                        "examples": [
+                            "web-session-4d4d"
+                        ],
                         "type": "string"
                     },
                     "storage_location_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     }
                 },
@@ -4050,54 +4115,55 @@ const docTemplate = `{
                 "type": "object"
             },
             "CreateRepositoryRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "acknowledged_risks": {
-                        "description": "AcknowledgedRisks lists every risk code the administrator acknowledged\nagainst AssessmentToken. All risks the assessment reported must appear.",
-                        "example": [
-                            "removable_storage",
-                            "non_default_location"
+                        "examples": [
+                            [
+                                "removable_storage",
+                                "non_default_location"
+                            ]
                         ],
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "assessment_token": {
-                        "description": "AssessmentToken is the token returned by the create assessment (or by a\nstorage/confirmation-required Problem) for this exact target. It is\nrequired whenever the target carries risks.",
-                        "example": "v1.0123456789abcdef",
+                        "examples": [
+                            "v1.0123456789abcdef"
+                        ],
                         "type": "string"
                     },
                     "directory_name": {
-                        "description": "DirectoryName is the single direct-child folder segment below the selected\nStorage Location. It is required for regular repositories and omitted for\nthe primary repository, whose folder is always \"primary\".",
-                        "example": "family-photos",
+                        "examples": [
+                            "family-photos"
+                        ],
                         "type": "string"
                     },
                     "name": {
-                        "description": "Name is the mutable repository display name and is independent of its\nstable on-disk folder.",
-                        "example": "Family Photos",
+                        "examples": [
+                            "Family Photos"
+                        ],
+                        "minLength": 1,
                         "type": "string"
                     },
                     "role": {
-                        "enum": [
-                            "primary",
+                        "examples": [
                             "regular"
                         ],
-                        "example": "regular",
                         "type": "string"
                     },
                     "storage_location_id": {
-                        "description": "StorageLocationID identifies a registered Storage Location. Empty selects the\nconfigured default location. Clients never submit an arbitrary root path.",
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "storage_strategy": {
-                        "enum": [
-                            "date",
-                            "flat",
-                            "cas"
+                        "examples": [
+                            "date"
                         ],
-                        "example": "date",
                         "type": "string"
                     }
                 },
@@ -4107,22 +4173,26 @@ const docTemplate = `{
                 "type": "object"
             },
             "CreateRepositoryResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "acknowledged_risks": {
-                        "description": "AcknowledgedRisks are the risk codes the administrator acknowledged for\nthis placement; empty when the target carried none.",
-                        "example": [
-                            "removable_storage"
+                        "examples": [
+                            [
+                                "removable_storage"
+                            ]
                         ],
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "repository": {
                         "$ref": "#/components/schemas/RepositoryDTO"
                     }
                 },
+                "required": [
+                    "repository"
+                ],
                 "type": "object"
             },
             "CreateShareLinkRequestDTO": {
@@ -4353,15 +4423,22 @@ const docTemplate = `{
                 "type": "object"
             },
             "DetachRepositoryResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "files_preserved": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "operation": {
                         "$ref": "#/components/schemas/LifecycleReceiptDTO"
                     }
                 },
+                "required": [
+                    "operation",
+                    "files_preserved"
+                ],
                 "type": "object"
             },
             "DetectDuplicatesRequestDTO": {
@@ -5549,33 +5626,40 @@ const docTemplate = `{
                 "type": "object"
             },
             "HostActionConflictDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "allowed_resolutions": {
-                        "example": [
-                            "add_separate"
+                        "examples": [
+                            [
+                                "add_separate"
+                            ]
                         ],
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "repository_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "risk_warnings": {
-                        "example": [
-                            "removable_storage"
+                        "examples": [
+                            [
+                                "removable_storage"
+                            ]
                         ],
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "storage_location_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "type": {
@@ -5584,58 +5668,83 @@ const docTemplate = `{
                             "storage_location_identity",
                             "storage_risk"
                         ],
-                        "example": "repository_identity",
+                        "examples": [
+                            "repository_identity"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "type"
+                ],
                 "type": "object"
             },
             "HostActionDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "actor": {
-                        "example": "web:user:1",
+                        "examples": [
+                            "web:user:1"
+                        ],
                         "type": "string"
                     },
                     "completed_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "created_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "expected_version": {
+                        "format": "int64",
+                        "minimum": 0,
                         "type": "integer"
                     },
                     "expires_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "kind": {
-                        "example": "open_repository",
+                        "examples": [
+                            "open_repository"
+                        ],
                         "type": "string"
                     },
                     "name": {
-                        "example": "External Archive",
+                        "examples": [
+                            "External Archive"
+                        ],
                         "type": "string"
                     },
                     "problem": {
                         "$ref": "#/components/schemas/ProblemReference"
                     },
                     "purpose": {
-                        "example": "Open an existing photo repository",
+                        "examples": [
+                            "Open an existing photo repository"
+                        ],
                         "type": "string"
                     },
                     "refusal": {
                         "$ref": "#/components/schemas/HostActionRefusalDTO"
                     },
                     "repository_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "request_id": {
-                        "example": "web-host-action-4d4d",
+                        "examples": [
+                            "web-host-action-4d4d"
+                        ],
                         "type": "string"
                     },
                     "result": {
@@ -5651,20 +5760,36 @@ const docTemplate = `{
                             "cancelled",
                             "expired"
                         ],
-                        "example": "pending",
+                        "examples": [
+                            "pending"
+                        ],
                         "type": "string"
                     },
                     "storage_location_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "updated_at": {
+                        "format": "date-time",
                         "type": "string"
                     }
                 },
+                "required": [
+                    "id",
+                    "request_id",
+                    "kind",
+                    "actor",
+                    "status",
+                    "expires_at",
+                    "created_at",
+                    "updated_at"
+                ],
                 "type": "object"
             },
             "HostActionRefusalDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "action": {
                         "enum": [
@@ -5673,47 +5798,61 @@ const docTemplate = `{
                             "detach",
                             "reconnect"
                         ],
-                        "example": "reconnect",
+                        "examples": [
+                            "reconnect"
+                        ],
                         "type": "string"
                     },
                     "alternatives": {
-                        "example": [
-                            "default_configuration"
+                        "examples": [
+                            [
+                                "default_configuration"
+                            ]
                         ],
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "blockers": {
-                        "example": [
-                            "primary_protected"
+                        "examples": [
+                            [
+                                "primary_protected"
+                            ]
                         ],
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "action"
+                ],
                 "type": "object"
             },
             "HostActionResultDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "conflict": {
                         "$ref": "#/components/schemas/HostActionConflictDTO"
                     },
                     "name": {
-                        "example": "External Archive",
+                        "examples": [
+                            "External Archive"
+                        ],
                         "type": "string"
                     },
                     "repository_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "storage_location_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     }
                 },
@@ -5869,6 +6008,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "LifecycleAuditEventDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "action": {
                         "type": "string"
@@ -5877,6 +6017,7 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "actor_user_id": {
+                        "format": "int32",
                         "type": "integer"
                     },
                     "confirmation_type": {
@@ -5898,6 +6039,7 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "occurred_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "old_path": {
@@ -5922,38 +6064,66 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "required": [
+                    "event_id",
+                    "occurred_at",
+                    "actor",
+                    "action",
+                    "target_type",
+                    "source",
+                    "confirmation_type",
+                    "result"
+                ],
                 "type": "object"
             },
             "LifecycleReceiptDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "kind": {
                         "enum": [
                             "rename_repository",
                             "detach_repository"
                         ],
-                        "example": "rename_repository",
+                        "examples": [
+                            "rename_repository"
+                        ],
                         "type": "string"
                     },
                     "operation_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "replayed": {
-                        "example": false,
+                        "examples": [
+                            false
+                        ],
                         "type": "boolean"
                     },
                     "request_id": {
-                        "example": "3f0c2d2e-8d6d-4e4e-9b3a-8d2c7b1d9f10",
+                        "examples": [
+                            "3f0c2d2e-8d6d-4e4e-9b3a-8d2c7b1d9f10"
+                        ],
                         "type": "string"
                     },
                     "status": {
                         "enum": [
                             "completed"
                         ],
-                        "example": "completed",
+                        "examples": [
+                            "completed"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "operation_id",
+                    "request_id",
+                    "kind",
+                    "status",
+                    "replayed"
+                ],
                 "type": "object"
             },
             "ListAlbumsResponseDTO": {
@@ -6050,15 +6220,18 @@ const docTemplate = `{
                 "type": "object"
             },
             "ListLifecycleAuditEventsResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "events": {
                         "items": {
                             "$ref": "#/components/schemas/LifecycleAuditEventDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "events"
+                ],
                 "type": "object"
             },
             "ListPeopleResponseDTO": {
@@ -6122,15 +6295,18 @@ const docTemplate = `{
                 "type": "object"
             },
             "ListRepositoryCandidatesResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "candidates": {
                         "items": {
                             "$ref": "#/components/schemas/RepositoryCandidateDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "candidates"
+                ],
                 "type": "object"
             },
             "ListShareLinksResponseDTO": {
@@ -8495,33 +8671,42 @@ const docTemplate = `{
                 "type": "object"
             },
             "NativeHostCapabilityDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "available": {
                         "type": "boolean"
                     }
                 },
+                "required": [
+                    "available"
+                ],
                 "type": "object"
             },
             "OpenRepositoryCandidateRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "acknowledged_risks": {
-                        "example": [
-                            "mount_fingerprint_changed"
+                        "examples": [
+                            [
+                                "mount_fingerprint_changed"
+                            ]
                         ],
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "assessment_token": {
-                        "description": "AssessmentToken and AcknowledgedRisks bind the administrator's risk\nacknowledgement to the open_repository assessment of this exact\nfolder; without them a risky folder answers storage/confirmation-required.",
-                        "example": "v1.0123456789abcdef",
+                        "examples": [
+                            "v1.0123456789abcdef"
+                        ],
                         "type": "string"
                     },
                     "directory_name": {
-                        "description": "DirectoryName is a portable direct-child folder segment below the\nconfigured default Storage Location, never an arbitrary host path.",
-                        "example": "family-archive",
+                        "examples": [
+                            "family-archive"
+                        ],
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
@@ -10066,10 +10251,13 @@ const docTemplate = `{
                 "type": "object"
             },
             "RemoveRepositoryRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "confirmation_name": {
-                        "description": "ConfirmationName must exactly match the current repository display name.",
-                        "example": "Family Photos",
+                        "examples": [
+                            "Family Photos"
+                        ],
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
@@ -10079,9 +10267,13 @@ const docTemplate = `{
                 "type": "object"
             },
             "RenameRepositoryRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "name": {
-                        "example": "Family Archive",
+                        "examples": [
+                            "Family Archive"
+                        ],
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
@@ -10091,6 +10283,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "RenameRepositoryResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "operation": {
                         "$ref": "#/components/schemas/LifecycleReceiptDTO"
@@ -10099,9 +10292,14 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/RepositoryDTO"
                     }
                 },
+                "required": [
+                    "repository",
+                    "operation"
+                ],
                 "type": "object"
             },
             "RepositoryActionBlockDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "action": {
                         "enum": [
@@ -10110,30 +10308,38 @@ const docTemplate = `{
                             "detach",
                             "reconnect"
                         ],
-                        "example": "rename",
+                        "examples": [
+                            "rename"
+                        ],
                         "type": "string"
                     },
                     "alternatives": {
-                        "example": [
-                            "default_configuration"
+                        "examples": [
+                            [
+                                "default_configuration"
+                            ]
                         ],
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "blockers": {
-                        "example": [
-                            "primary_protected"
+                        "examples": [
+                            [
+                                "primary_protected"
+                            ]
                         ],
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "action",
+                    "blockers"
+                ],
                 "type": "object"
             },
             "RepositoryBusyProblem": {
@@ -10185,19 +10391,23 @@ const docTemplate = `{
                 "type": "object"
             },
             "RepositoryCandidateDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "allowed_resolutions": {
-                        "example": [
-                            "update_location",
-                            "add_separate"
+                        "examples": [
+                            [
+                                "update_location",
+                                "add_separate"
+                            ]
                         ],
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "available_bytes": {
+                        "format": "int64",
+                        "minimum": 0,
                         "type": "integer"
                     },
                     "can_create": {
@@ -10210,11 +10420,15 @@ const docTemplate = `{
                         "type": "boolean"
                     },
                     "classification": {
-                        "example": "existing_repository",
+                        "examples": [
+                            "existing_repository"
+                        ],
                         "type": "string"
                     },
                     "directory_name": {
-                        "example": "family-archive",
+                        "examples": [
+                            "family-archive"
+                        ],
                         "type": "string"
                     },
                     "filesystem": {
@@ -10224,20 +10438,35 @@ const docTemplate = `{
                         "type": "boolean"
                     },
                     "name": {
-                        "example": "Family Archive",
+                        "examples": [
+                            "Family Archive"
+                        ],
                         "type": "string"
                     },
                     "repository_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "total_bytes": {
+                        "format": "int64",
+                        "minimum": 0,
                         "type": "integer"
                     },
                     "writable": {
                         "type": "boolean"
                     }
                 },
+                "required": [
+                    "directory_name",
+                    "classification",
+                    "writable",
+                    "mount_point",
+                    "can_create",
+                    "can_open",
+                    "capacity_known"
+                ],
                 "type": "object"
             },
             "RepositoryCandidateProblemResponse": {
@@ -10562,50 +10791,82 @@ const docTemplate = `{
                 ]
             },
             "RepositoryDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "activity": {
-                        "example": "idle",
+                        "examples": [
+                            "idle"
+                        ],
                         "type": "string"
                     },
                     "default_owner_id": {
+                        "format": "int32",
                         "type": "integer"
                     },
                     "id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "is_primary": {
-                        "example": false,
+                        "examples": [
+                            false
+                        ],
                         "type": "boolean"
                     },
                     "local_settings": {
                         "$ref": "#/components/schemas/RepositoryLocalSettings"
                     },
                     "name": {
-                        "example": "Family Photos",
+                        "examples": [
+                            "Family Photos"
+                        ],
                         "type": "string"
                     },
                     "path": {
-                        "example": "/data/storage/Family Photos",
+                        "examples": [
+                            "/data/storage/Family Photos"
+                        ],
                         "type": "string"
                     },
                     "reachability": {
-                        "example": "active",
+                        "examples": [
+                            "active"
+                        ],
                         "type": "string"
                     },
                     "role": {
-                        "example": "regular",
+                        "examples": [
+                            "regular"
+                        ],
                         "type": "string"
                     },
                     "storage_location_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "storage_strategy": {
-                        "example": "date",
+                        "examples": [
+                            "date"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "id",
+                    "name",
+                    "path",
+                    "role",
+                    "is_primary",
+                    "storage_location_id",
+                    "reachability",
+                    "activity",
+                    "storage_strategy",
+                    "local_settings"
+                ],
                 "type": "object"
             },
             "RepositoryDefaultsDTO": {
@@ -10638,32 +10899,39 @@ const docTemplate = `{
                 "type": "object"
             },
             "RepositoryLocalSettings": {
+                "additionalProperties": false,
                 "properties": {
                     "handle_duplicate_filenames": {
-                        "example": "uuid",
+                        "examples": [
+                            "uuid"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "handle_duplicate_filenames"
+                ],
                 "type": "object"
             },
             "RepositoryRecoveryDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "items": {
                         "items": {
                             "$ref": "#/components/schemas/RepositoryRecoveryItemDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "receipts": {
                         "items": {
                             "$ref": "#/components/schemas/RepositoryRecoveryReceiptDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "repository_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "trash": {
@@ -10673,16 +10941,22 @@ const docTemplate = `{
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "repository_id",
+                    "receipts",
+                    "items",
+                    "trash",
+                    "unreadable_receipts"
+                ],
                 "type": "object"
             },
             "RepositoryRecoveryItemDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "actions": {
-                        "description": "Actions are the explicit decisions available for this item.",
                         "items": {
                             "enum": [
                                 "export",
@@ -10690,11 +10964,12 @@ const docTemplate = `{
                             ],
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "asset_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "class": {
@@ -10708,15 +10983,18 @@ const docTemplate = `{
                             "derived",
                             "unknown"
                         ],
-                        "example": "staging",
+                        "examples": [
+                            "staging"
+                        ],
                         "type": "string"
                     },
                     "detail": {
-                        "example": "no present file in the Repository has the record's content",
+                        "examples": [
+                            "no present file in the Repository has the record's content"
+                        ],
                         "type": "string"
                     },
                     "disposition": {
-                        "description": "Disposition is what became of the item: preserved or moved bytes await\na decision; reassociated is a Studio record attached to its proven\nAsset; ambiguous and unreadable records stay for review or export;\ndeleted was removed explicitly.",
                         "enum": [
                             "preserved",
                             "moved",
@@ -10725,51 +11003,86 @@ const docTemplate = `{
                             "unreadable",
                             "deleted"
                         ],
-                        "example": "moved",
+                        "examples": [
+                            "moved"
+                        ],
                         "type": "string"
                     },
                     "id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "path": {
-                        "example": ".lumilio/work/uploads/550e8400-e29b-41d4-a716-446655440000/upload.part",
+                        "examples": [
+                            ".lumilio/work/uploads/550e8400-e29b-41d4-a716-446655440000/upload.part"
+                        ],
                         "type": "string"
                     },
                     "present": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "receipt_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "resolved_asset_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "resolved_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "size": {
-                        "example": 1048576,
+                        "examples": [
+                            1048576
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "id",
+                    "receipt_id",
+                    "class",
+                    "path",
+                    "size",
+                    "disposition",
+                    "present",
+                    "actions"
+                ],
                 "type": "object"
             },
             "RepositoryRecoveryReceiptDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "actor": {
-                        "example": "web:user:1",
+                        "examples": [
+                            "web:user:1"
+                        ],
                         "type": "string"
                     },
                     "asset_sidecar_files": {
-                        "example": 340,
+                        "examples": [
+                            340
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "derived_files": {
-                        "example": 12,
+                        "examples": [
+                            12
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "event": {
@@ -10779,95 +11092,174 @@ const docTemplate = `{
                             "adopt",
                             "startup"
                         ],
-                        "example": "open",
+                        "examples": [
+                            "open"
+                        ],
                         "type": "string"
                     },
                     "id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "items_truncated": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "log_files": {
-                        "example": 2,
+                        "examples": [
+                            2
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "recorded_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "source_repository_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "trash_bytes": {
-                        "example": 4096,
+                        "examples": [
+                            4096
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "trash_files": {
-                        "example": 2,
+                        "examples": [
+                            2
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "id",
+                    "event",
+                    "recorded_at",
+                    "trash_files",
+                    "trash_bytes",
+                    "asset_sidecar_files",
+                    "log_files",
+                    "derived_files"
+                ],
                 "type": "object"
             },
             "RepositoryRecoveryTrashDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "held_bytes": {
-                        "example": 6291456,
+                        "examples": [
+                            6291456
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "held_count": {
-                        "example": 3,
+                        "examples": [
+                            3
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "held_count",
+                    "held_bytes"
+                ],
                 "type": "object"
             },
             "RepositoryRemovalImpactDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "active_task_count": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "album_count": {
-                        "example": 12,
+                        "examples": [
+                            12
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "asset_count": {
-                        "example": 1240,
+                        "examples": [
+                            1240
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "catalog_media_bytes": {
-                        "example": 4294967296,
+                        "examples": [
+                            4294967296
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "cloud_import_count": {
-                        "example": 2,
+                        "examples": [
+                            2
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "files_preserved": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "private_state_bytes": {
-                        "example": 1048576,
+                        "examples": [
+                            1048576
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "private_state_found": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "repository_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "repository_name": {
-                        "example": "Family Photos",
+                        "examples": [
+                            "Family Photos"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "repository_id",
+                    "repository_name",
+                    "asset_count",
+                    "catalog_media_bytes",
+                    "album_count",
+                    "active_task_count",
+                    "cloud_import_count",
+                    "private_state_bytes",
+                    "private_state_found",
+                    "files_preserved"
+                ],
                 "type": "object"
             },
             "RepositoryScanFailedProblem": {
@@ -10967,17 +11359,21 @@ const docTemplate = `{
                 "type": "object"
             },
             "RepositoryScanQueuedDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "coalesced": {
-                        "example": false,
+                        "examples": [
+                            false
+                        ],
                         "type": "boolean"
                     },
                     "inserted": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "mode": {
-                        "description": "Mode is the scan trigger: manual, periodic, watcher, startup, or settle.",
                         "enum": [
                             "manual",
                             "periodic",
@@ -10985,62 +11381,100 @@ const docTemplate = `{
                             "startup",
                             "settle"
                         ],
-                        "example": "manual",
+                        "examples": [
+                            "manual"
+                        ],
                         "type": "string"
                     },
                     "operation_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "repository_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "status": {
-                        "example": "queued",
+                        "examples": [
+                            "queued"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "operation_id",
+                    "repository_id",
+                    "mode",
+                    "status",
+                    "inserted",
+                    "coalesced"
+                ],
                 "type": "object"
             },
             "RepositoryScanRunDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "bytes_hashed": {
-                        "example": 524288,
+                        "examples": [
+                            524288
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "cancellation_requested": {
-                        "example": false,
+                        "examples": [
+                            false
+                        ],
                         "type": "boolean"
                     },
                     "changed": {
-                        "example": 3,
+                        "examples": [
+                            3
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "created_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "deferred": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "errors": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "finished_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "hashed": {
-                        "example": 15,
+                        "examples": [
+                            15
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "missing": {
-                        "example": 1,
+                        "examples": [
+                            1
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "mode": {
-                        "description": "Mode is the scan trigger: manual, periodic, watcher, startup, or settle.",
                         "enum": [
                             "manual",
                             "periodic",
@@ -11048,46 +11482,68 @@ const docTemplate = `{
                             "startup",
                             "settle"
                         ],
-                        "example": "manual",
+                        "examples": [
+                            "manual"
+                        ],
                         "type": "string"
                     },
                     "moved": {
-                        "example": 2,
+                        "examples": [
+                            2
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "new_entries": {
-                        "example": 12,
+                        "examples": [
+                            12
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "operation_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "problem": {
                         "$ref": "#/components/schemas/ProblemReference"
                     },
                     "repository_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "requested_by": {
-                        "example": "edwin",
+                        "examples": [
+                            "edwin"
+                        ],
                         "type": "string"
                     },
                     "restored": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "scope_path": {
-                        "description": "ScopePath is the scanned subtree; empty means the whole repository.",
-                        "example": "",
+                        "examples": [
+                            ""
+                        ],
                         "type": "string"
                     },
                     "seen": {
-                        "example": 1200,
+                        "examples": [
+                            1200
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "started_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "status": {
@@ -11100,22 +11556,46 @@ const docTemplate = `{
                             "failed",
                             "cancelled"
                         ],
-                        "example": "completed",
+                        "examples": [
+                            "completed"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "operation_id",
+                    "repository_id",
+                    "mode",
+                    "scope_path",
+                    "status",
+                    "created_at",
+                    "seen",
+                    "new_entries",
+                    "changed",
+                    "hashed",
+                    "bytes_hashed",
+                    "missing",
+                    "restored",
+                    "moved",
+                    "deferred",
+                    "errors",
+                    "cancellation_requested"
+                ],
                 "type": "object"
             },
             "RepositoryScanRunListDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "scans": {
                         "items": {
                             "$ref": "#/components/schemas/RepositoryScanRunDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "scans"
+                ],
                 "type": "object"
             },
             "RepositoryUnavailableProblem": {
@@ -11248,16 +11728,18 @@ const docTemplate = `{
                 "type": "object"
             },
             "ResolveHostActionRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "acknowledged_risks": {
-                        "example": [
-                            "removable_storage"
+                        "examples": [
+                            [
+                                "removable_storage"
+                            ]
                         ],
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "resolution": {
                         "enum": [
@@ -11265,7 +11747,9 @@ const docTemplate = `{
                             "add_separate",
                             "confirm_risk"
                         ],
-                        "example": "add_separate",
+                        "examples": [
+                            "add_separate"
+                        ],
                         "type": "string"
                     }
                 },
@@ -11275,23 +11759,30 @@ const docTemplate = `{
                 "type": "object"
             },
             "ResolveRepositoryCandidateRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "acknowledged_risks": {
-                        "example": [
-                            "mount_fingerprint_changed"
+                        "examples": [
+                            [
+                                "mount_fingerprint_changed"
+                            ]
                         ],
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "assessment_token": {
-                        "example": "v1.0123456789abcdef",
+                        "examples": [
+                            "v1.0123456789abcdef"
+                        ],
                         "type": "string"
                     },
                     "directory_name": {
-                        "example": "family-archive",
+                        "examples": [
+                            "family-archive"
+                        ],
+                        "minLength": 1,
                         "type": "string"
                     },
                     "resolution": {
@@ -11299,7 +11790,9 @@ const docTemplate = `{
                             "update_location",
                             "add_separate"
                         ],
-                        "example": "update_location",
+                        "examples": [
+                            "update_location"
+                        ],
                         "type": "string"
                     }
                 },
@@ -11345,22 +11838,29 @@ const docTemplate = `{
                 "type": "object"
             },
             "RestoreOperationDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "backup_name": {
-                        "example": "20260711T020000.000000Z-library.sqlite3",
+                        "examples": [
+                            "20260711T020000.000000Z-library.sqlite3"
+                        ],
                         "type": "string"
                     },
                     "completed_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "id": {
-                        "example": "d62cbbf3-f564-458b-86ca-0f6d10fcd8d4",
+                        "examples": [
+                            "d62cbbf3-f564-458b-86ca-0f6d10fcd8d4"
+                        ],
                         "type": "string"
                     },
                     "problem": {
                         "$ref": "#/components/schemas/ProblemReference"
                     },
                     "requested_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "restore_point": {
@@ -11380,9 +11880,17 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "updated_at": {
+                        "format": "date-time",
                         "type": "string"
                     }
                 },
+                "required": [
+                    "id",
+                    "backup_name",
+                    "status",
+                    "requested_at",
+                    "updated_at"
+                ],
                 "type": "object"
             },
             "RetryResult": {
@@ -12110,33 +12618,36 @@ const docTemplate = `{
                 "type": "object"
             },
             "SetupPrimaryRepositoryRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "acknowledged_risks": {
-                        "example": [
-                            "removable_storage"
+                        "examples": [
+                            [
+                                "removable_storage"
+                            ]
                         ],
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "assessment_token": {
-                        "description": "AssessmentToken and AcknowledgedRisks mirror CreateRepositoryRequestDTO;\nthe token comes from the setup status assessment or a\nstorage/confirmation-required Problem.",
-                        "example": "v1.0123456789abcdef",
+                        "examples": [
+                            "v1.0123456789abcdef"
+                        ],
                         "type": "string"
                     },
                     "name": {
-                        "example": "Primary Repository",
+                        "examples": [
+                            "Primary Repository"
+                        ],
+                        "minLength": 1,
                         "type": "string"
                     },
                     "storage_strategy": {
-                        "enum": [
-                            "date",
-                            "flat",
-                            "cas"
+                        "examples": [
+                            "date"
                         ],
-                        "example": "date",
                         "type": "string"
                     }
                 },
@@ -12915,25 +13426,29 @@ const docTemplate = `{
                 "type": "object"
             },
             "StorageAssessmentRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "directory_name": {
-                        "description": "DirectoryName is the direct-child folder for create_repository and open_repository; ignored for setup_primary.",
-                        "example": "family-photos",
+                        "examples": [
+                            "family-photos"
+                        ],
                         "type": "string"
                     },
                     "intent": {
-                        "description": "Intent is the command the review is for: create_repository and\nsetup_primary review a create target, open_repository an existing\ndirect child of the Default Storage Location (the candidate journeys).",
                         "enum": [
                             "create_repository",
                             "setup_primary",
                             "open_repository"
                         ],
-                        "example": "create_repository",
+                        "examples": [
+                            "create_repository"
+                        ],
                         "type": "string"
                     },
                     "storage_location_id": {
-                        "description": "StorageLocationID identifies a registered Storage Location. Empty selects\nthe configured default; setup_primary and open_repository always use the default.",
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     }
                 },
@@ -13039,28 +13554,48 @@ const docTemplate = `{
                 "type": "object"
             },
             "StorageCapacityGroupDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "available_bytes": {
-                        "example": 500000000000,
+                        "examples": [
+                            500000000000
+                        ],
+                        "format": "int64",
+                        "minimum": 0,
                         "type": "integer"
                     },
                     "capacity_known": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "grouping_known": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "id": {
-                        "example": "0",
+                        "examples": [
+                            "0"
+                        ],
                         "type": "string"
                     },
                     "total_bytes": {
-                        "example": 1000000000000,
+                        "examples": [
+                            1000000000000
+                        ],
+                        "format": "int64",
+                        "minimum": 0,
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "id",
+                    "grouping_known",
+                    "capacity_known"
+                ],
                 "type": "object"
             },
             "StorageConfirmationRequiredProblem": {
@@ -13170,8 +13705,11 @@ const docTemplate = `{
                 "type": "object"
             },
             "StorageDiagnosticDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "available_bytes": {
+                        "format": "int64",
+                        "minimum": 0,
                         "type": "integer"
                     },
                     "canonical_path": {
@@ -13202,6 +13740,8 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "inode": {
+                        "format": "int64",
+                        "minimum": 0,
                         "type": "integer"
                     },
                     "kind": {
@@ -13209,10 +13749,13 @@ const docTemplate = `{
                             "default",
                             "external"
                         ],
-                        "example": "default",
+                        "examples": [
+                            "default"
+                        ],
                         "type": "string"
                     },
                     "last_coordination": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "lock_holder": {
@@ -13259,10 +13802,14 @@ const docTemplate = `{
                             "primary",
                             "regular"
                         ],
-                        "example": "primary",
+                        "examples": [
+                            "primary"
+                        ],
                         "type": "string"
                     },
                     "safety_margin_bytes": {
+                        "format": "int64",
+                        "minimum": 0,
                         "type": "integer"
                     },
                     "target_id": {
@@ -13272,30 +13819,54 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "total_bytes": {
+                        "format": "int64",
+                        "minimum": 0,
                         "type": "integer"
                     },
                     "writable": {
                         "type": "boolean"
                     },
                     "writable_budget_bytes": {
+                        "format": "int64",
+                        "minimum": 0,
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "target_type",
+                    "target_id",
+                    "name",
+                    "path",
+                    "canonical_path",
+                    "reachability",
+                    "writable",
+                    "capacity_known",
+                    "case_behavior_known",
+                    "case_sensitive",
+                    "mount_fingerprint_changed",
+                    "network_filesystem",
+                    "removable_likely"
+                ],
                 "type": "object"
             },
             "StorageDiagnosticsResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "generated_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "items": {
                         "items": {
                             "$ref": "#/components/schemas/StorageDiagnosticDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "generated_at",
+                    "items"
+                ],
                 "type": "object"
             },
             "StorageHostActionExpiredProblem": {
@@ -13491,20 +14062,28 @@ const docTemplate = `{
                 "type": "object"
             },
             "StorageLocationRemovalImpactDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "active_operation_count": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "blocking_reason": {
-                        "example": "registered_repositories",
+                        "examples": [
+                            "registered_repositories"
+                        ],
                         "type": "string"
                     },
                     "can_remove": {
                         "type": "boolean"
                     },
                     "files_preserved": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "kind": {
@@ -13512,30 +14091,50 @@ const docTemplate = `{
                             "default",
                             "external"
                         ],
-                        "example": "external",
+                        "examples": [
+                            "external"
+                        ],
                         "type": "string"
                     },
                     "repository_count": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "storage_location_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "storage_location_name": {
-                        "example": "External Archive",
+                        "examples": [
+                            "External Archive"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "storage_location_id",
+                    "storage_location_name",
+                    "kind",
+                    "repository_count",
+                    "active_operation_count",
+                    "can_remove",
+                    "files_preserved"
+                ],
                 "type": "object"
             },
             "StorageLocationViewDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "actions": {
-                        "description": "Actions are the Location commands the policy admits on the current\nfacts (reconnect needs a positively unavailable original; detach needs\nan empty external Location); UnavailableActions explain the withheld\nones with the shared blocker vocabulary. Menus render from these and\nnever invent a protected action.",
-                        "example": [
-                            "reconnect"
+                        "examples": [
+                            [
+                                "reconnect"
+                            ]
                         ],
                         "items": {
                             "enum": [
@@ -13544,22 +14143,27 @@ const docTemplate = `{
                             ],
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "blocking_reason": {
-                        "example": "registered_repositories",
+                        "examples": [
+                            "registered_repositories"
+                        ],
                         "type": "string"
                     },
                     "can_remove": {
                         "type": "boolean"
                     },
                     "files_preserved": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "kind": {
@@ -13567,25 +14171,41 @@ const docTemplate = `{
                             "default",
                             "external"
                         ],
-                        "example": "default",
+                        "examples": [
+                            "default"
+                        ],
                         "type": "string"
                     },
                     "name": {
-                        "example": "Default Storage",
+                        "examples": [
+                            "Default Storage"
+                        ],
                         "type": "string"
                     },
                     "repository_count": {
-                        "example": 2,
+                        "examples": [
+                            2
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "unavailable_actions": {
                         "items": {
                             "$ref": "#/components/schemas/RepositoryActionBlockDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "id",
+                    "name",
+                    "kind",
+                    "can_remove",
+                    "files_preserved",
+                    "repository_count",
+                    "actions",
+                    "unavailable_actions"
+                ],
                 "type": "object"
             },
             "StorageMaterializationRequiredProblem": {
@@ -13989,30 +14609,39 @@ const docTemplate = `{
                 "type": "object"
             },
             "StorageRepositoryVerificationSummaryDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "mode": {
-                        "example": "manual",
+                        "examples": [
+                            "manual"
+                        ],
                         "type": "string"
                     },
                     "operation_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "status": {
-                        "example": "completed",
+                        "examples": [
+                            "completed"
+                        ],
                         "type": "string"
                     }
                 },
                 "type": "object"
             },
             "StorageRepositoryViewDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "actions": {
-                        "description": "Actions are the row commands the role-aware policy admits on the\ncurrent facts; UnavailableActions explain the withheld ones. Menus\nrender from these and never invent a protected action.",
-                        "example": [
-                            "verify",
-                            "rename",
-                            "detach"
+                        "examples": [
+                            [
+                                "verify",
+                                "rename",
+                                "detach"
+                            ]
                         ],
                         "items": {
                             "enum": [
@@ -14023,46 +14652,63 @@ const docTemplate = `{
                             ],
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "activity": {
-                        "example": "idle",
+                        "examples": [
+                            "idle"
+                        ],
                         "type": "string"
                     },
                     "asset_count": {
-                        "example": 1240,
+                        "examples": [
+                            1240
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "capacity_group_id": {
-                        "example": "0",
+                        "examples": [
+                            "0"
+                        ],
                         "type": "string"
                     },
                     "filesystem": {
-                        "example": "ext4",
+                        "examples": [
+                            "ext4"
+                        ],
                         "type": "string"
                     },
                     "id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "missing_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "mount_path": {
-                        "description": "MountPath is the directory where the backing filesystem is mounted on\nthe host running the Server: \"/\", \"/Volumes/Backup\", \"/volume1\", or a\nWindows drive root such as \"C:\". It names the storage an operator\nrecognizes. It is raw host data and is never localized by the Server.\nEmpty when the mount could not be resolved.",
-                        "example": "/data/storage",
+                        "examples": [
+                            "/data/storage"
+                        ],
                         "type": "string"
                     },
                     "name": {
-                        "example": "Family Photos",
+                        "examples": [
+                            "Family Photos"
+                        ],
                         "type": "string"
                     },
                     "reachability": {
-                        "example": "active",
+                        "examples": [
+                            "active"
+                        ],
                         "type": "string"
                     },
                     "recovery_item_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "role": {
@@ -14070,29 +14716,34 @@ const docTemplate = `{
                             "primary",
                             "regular"
                         ],
-                        "example": "regular",
+                        "examples": [
+                            "regular"
+                        ],
                         "type": "string"
                     },
                     "storage_location_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "trash_bytes": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "trash_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "trash_held_count": {
-                        "description": "TrashHeldCount is how many trashed files are inherited and held out of\nautomatic expiry; RecoveryItemCount is how many preserved private files\nstill await a decision in the Repository's recovery inventory.",
+                        "format": "int64",
                         "type": "integer"
                     },
                     "unavailable_actions": {
                         "items": {
                             "$ref": "#/components/schemas/RepositoryActionBlockDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "verification": {
                         "$ref": "#/components/schemas/StorageRepositoryVerificationSummaryDTO"
@@ -14101,54 +14752,88 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/StorageRepositoryWritePolicyDTO"
                     }
                 },
+                "required": [
+                    "id",
+                    "name",
+                    "role",
+                    "reachability",
+                    "write_policy",
+                    "activity",
+                    "missing_count",
+                    "trash_count",
+                    "trash_bytes",
+                    "trash_held_count",
+                    "recovery_item_count",
+                    "actions",
+                    "unavailable_actions"
+                ],
                 "type": "object"
             },
             "StorageRepositoryWritePolicyDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "activity": {
-                        "example": "idle",
+                        "examples": [
+                            "idle"
+                        ],
                         "type": "string"
                     },
                     "pause_reason": {
-                        "example": "manual",
+                        "examples": [
+                            "manual"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "activity"
+                ],
                 "type": "object"
             },
             "StorageSupportBundleDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "audit_events": {
                         "items": {
                             "$ref": "#/components/schemas/LifecycleAuditEventDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "diagnostics": {
                         "items": {
                             "$ref": "#/components/schemas/StorageDiagnosticDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "generated_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "paths_redacted": {
                         "type": "boolean"
                     }
                 },
+                "required": [
+                    "generated_at",
+                    "paths_redacted",
+                    "diagnostics",
+                    "audit_events"
+                ],
                 "type": "object"
             },
             "StorageTargetDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "name": {
-                        "example": "Family Photos",
+                        "examples": [
+                            "Family Photos"
+                        ],
                         "type": "string"
                     },
                     "read": {
@@ -14159,25 +14844,37 @@ const docTemplate = `{
                             "primary",
                             "regular"
                         ],
-                        "example": "regular",
+                        "examples": [
+                            "regular"
+                        ],
                         "type": "string"
                     },
                     "upload": {
                         "$ref": "#/components/schemas/AdmissionDecisionDTO"
                     }
                 },
+                "required": [
+                    "id",
+                    "name",
+                    "role",
+                    "read",
+                    "upload"
+                ],
                 "type": "object"
             },
             "StorageTargetsResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "targets": {
                         "items": {
                             "$ref": "#/components/schemas/StorageTargetDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "targets"
+                ],
                 "type": "object"
             },
             "StorageUnsupportedFilesystemProblem": {
@@ -14229,32 +14926,37 @@ const docTemplate = `{
                 "type": "object"
             },
             "StorageViewResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "capacity_groups": {
                         "items": {
                             "$ref": "#/components/schemas/StorageCapacityGroupDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "observed_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "repositories": {
                         "items": {
                             "$ref": "#/components/schemas/StorageRepositoryViewDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "storage_locations": {
                         "items": {
                             "$ref": "#/components/schemas/StorageLocationViewDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "storage_locations",
+                    "repositories",
+                    "capacity_groups",
+                    "observed_at"
+                ],
                 "type": "object"
             },
             "StorageVolumeUnqualifiedProblem": {
@@ -30783,6 +31485,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Restore operation ID",
                             "type": "string"
                         }
                     }
@@ -30940,6 +31643,7 @@ const docTemplate = `{
                         "name": "name",
                         "required": true,
                         "schema": {
+                            "description": "Backup file name",
                             "type": "string"
                         }
                     }
@@ -31007,6 +31711,7 @@ const docTemplate = `{
                         "name": "name",
                         "required": true,
                         "schema": {
+                            "description": "Backup file name",
                             "type": "string"
                         }
                     }
@@ -31016,7 +31721,9 @@ const docTemplate = `{
                         "content": {
                             "application/octet-stream": {
                                 "schema": {
-                                    "type": "file"
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
                                 }
                             }
                         },
@@ -31074,6 +31781,7 @@ const docTemplate = `{
                         "name": "name",
                         "required": true,
                         "schema": {
+                            "description": "Backup file name",
                             "type": "string"
                         }
                     }
@@ -31346,24 +32054,25 @@ const docTemplate = `{
         "/api/v1/setup/primary-repository": {
             "post": {
                 "description": "Create the single primary repository when first-run setup has not completed. Returns 409 once setup is complete.",
+                "parameters": [
+                    {
+                        "description": "Stable request identifier",
+                        "in": "header",
+                        "name": "Idempotency-Key",
+                        "schema": {
+                            "description": "Stable request identifier",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/SetupPrimaryRepositoryRequestDTO",
-                                        "description": "Primary repository",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/SetupPrimaryRepositoryRequestDTO"
                             }
                         }
                     },
-                    "description": "Primary repository",
                     "required": true
                 },
                 "responses": {
@@ -31375,7 +32084,14 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "OK"
+                        "description": "OK",
+                        "headers": {
+                            "Idempotency-Key": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "409": {
                         "content": {
@@ -31402,24 +32118,25 @@ const docTemplate = `{
         "/api/v1/setup/primary-repository/adopt": {
             "post": {
                 "description": "Explicitly register the compatible, unregistered Repository found at the Default Storage Location's primary/ folder as this catalog's Primary Repository, keeping its identity and originals. The command binds to the setup primary target review: the expected Repository identity, the assessment token, and every reported risk acknowledged. Private state (Trash, Studio records, asset sidecars, unfinished uploads, interrupted writes, unknown files) is preserved by class under a recovery receipt; the initial scan restores each Asset's rating, liked flag, and user tags from its asset sidecar on proven content, while Albums, People, Events, and share links return only from a catalog backup. A missing layout is completed with empty directories only. Returns 409 once setup is complete, when the target is not adoptable, or with a typed storage refusal.",
+                "parameters": [
+                    {
+                        "description": "Stable request identifier",
+                        "in": "header",
+                        "name": "Idempotency-Key",
+                        "schema": {
+                            "description": "Stable request identifier",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/AdoptPrimaryRepositoryRequestDTO",
-                                        "description": "Adoption bound to the setup review",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/AdoptPrimaryRepositoryRequestDTO"
                             }
                         }
                     },
-                    "description": "Adoption bound to the setup review",
                     "required": true
                 },
                 "responses": {
@@ -31431,7 +32148,14 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "OK"
+                        "description": "OK",
+                        "headers": {
+                            "Idempotency-Key": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "400": {
                         "content": {
@@ -32373,20 +33097,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/StorageAssessmentRequestDTO",
-                                        "description": "Create target",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/StorageAssessmentRequestDTO"
                             }
                         }
                     },
-                    "description": "Create target",
                     "required": true
                 },
                 "responses": {
@@ -32467,18 +33181,46 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Maximum events (1-200)",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
+                            "default": 100,
+                            "description": "Maximum events (1-200)",
+                            "format": "int64",
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Pagination offset",
+                        "explode": false,
                         "in": "query",
                         "name": "offset",
                         "schema": {
+                            "default": 0,
+                            "description": "Pagination offset",
+                            "format": "int64",
                             "type": "integer"
+                        }
+                    },
+                    {
+                        "description": "Only events about this target type",
+                        "explode": false,
+                        "in": "query",
+                        "name": "target_type",
+                        "schema": {
+                            "description": "Only events about this target type",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Only events about this target",
+                        "explode": false,
+                        "in": "query",
+                        "name": "target_id",
+                        "schema": {
+                            "description": "Only events about this target",
+                            "type": "string"
                         }
                     }
                 ],
@@ -32540,6 +33282,7 @@ const docTemplate = `{
                         "in": "header",
                         "name": "Idempotency-Key",
                         "schema": {
+                            "description": "Stable request identifier",
                             "type": "string"
                         }
                     }
@@ -32548,20 +33291,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/OpenRepositoryCandidateRequestDTO",
-                                        "description": "Repository candidate",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/OpenRepositoryCandidateRequestDTO"
                             }
                         }
                     },
-                    "description": "Repository candidate",
                     "required": true
                 },
                 "responses": {
@@ -32573,7 +33306,14 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "OK"
+                        "description": "OK",
+                        "headers": {
+                            "Idempotency-Key": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "400": {
                         "content": {
@@ -32616,6 +33356,7 @@ const docTemplate = `{
                         "in": "header",
                         "name": "Idempotency-Key",
                         "schema": {
+                            "description": "Stable request identifier",
                             "type": "string"
                         }
                     }
@@ -32624,20 +33365,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/ResolveRepositoryCandidateRequestDTO",
-                                        "description": "Repository candidate decision",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/ResolveRepositoryCandidateRequestDTO"
                             }
                         }
                     },
-                    "description": "Repository candidate decision",
                     "required": true
                 },
                 "responses": {
@@ -32649,7 +33380,14 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "OK"
+                        "description": "OK",
+                        "headers": {
+                            "Idempotency-Key": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "400": {
                         "content": {
@@ -32718,6 +33456,16 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Storage Location UUID",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Stable request identifier",
+                        "in": "header",
+                        "name": "Idempotency-Key",
+                        "schema": {
+                            "description": "Stable request identifier",
                             "type": "string"
                         }
                     }
@@ -32731,7 +33479,14 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "OK"
+                        "description": "OK",
+                        "headers": {
+                            "Idempotency-Key": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "503": {
                         "content": {
@@ -32764,6 +33519,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Storage Location UUID",
                             "type": "string"
                         }
                     }
@@ -32851,6 +33607,7 @@ const docTemplate = `{
                         "in": "header",
                         "name": "Idempotency-Key",
                         "schema": {
+                            "description": "Stable request identifier",
                             "type": "string"
                         }
                     }
@@ -32859,20 +33616,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/CreateHostActionRequestDTO",
-                                        "description": "Native host action",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/CreateHostActionRequestDTO"
                             }
                         }
                     },
-                    "description": "Native host action",
                     "required": true
                 },
                 "responses": {
@@ -32884,7 +33631,14 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "OK"
+                        "description": "OK",
+                        "headers": {
+                            "Idempotency-Key": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "400": {
                         "content": {
@@ -32927,6 +33681,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Host action ID",
                             "type": "string"
                         }
                     }
@@ -32973,6 +33728,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Host action ID",
                             "type": "string"
                         }
                     }
@@ -33012,6 +33768,7 @@ const docTemplate = `{
         },
         "/api/v1/storage/native-tasks/{id}/resolve": {
             "post": {
+                "description": "Applies an explicit recovery decision after a native selection exposed an identity conflict.",
                 "parameters": [
                     {
                         "description": "Host action ID",
@@ -33019,6 +33776,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Host action ID",
                             "type": "string"
                         }
                     }
@@ -33027,20 +33785,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/ResolveHostActionRequestDTO",
-                                        "description": "Recovery decision",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/ResolveHostActionRequestDTO"
                             }
                         }
                     },
-                    "description": "Recovery decision",
                     "required": true
                 },
                 "responses": {
@@ -33089,24 +33837,25 @@ const docTemplate = `{
         "/api/v1/storage/repositories": {
             "post": {
                 "description": "Create a repository in an explicit direct-child storage folder below a registered Storage Location. Empty storage_location_id selects the configured default. Existing .lumiliorepo targets are returned as structured recovery facts and are never opened implicitly.",
+                "parameters": [
+                    {
+                        "description": "Stable request identifier",
+                        "in": "header",
+                        "name": "Idempotency-Key",
+                        "schema": {
+                            "description": "Stable request identifier",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/CreateRepositoryRequestDTO",
-                                        "description": "Repository name",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/CreateRepositoryRequestDTO"
                             }
                         }
                     },
-                    "description": "Repository name",
                     "required": true
                 },
                 "responses": {
@@ -33118,7 +33867,14 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Repository created successfully"
+                        "description": "Repository created successfully",
+                        "headers": {
+                            "Idempotency-Key": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "400": {
                         "content": {
@@ -33192,6 +33948,16 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Repository UUID",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Stable request identifier",
+                        "in": "header",
+                        "name": "Idempotency-Key",
+                        "schema": {
+                            "description": "Stable request identifier",
                             "type": "string"
                         }
                     }
@@ -33200,20 +33966,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/RemoveRepositoryRequestDTO",
-                                        "description": "Exact repository-name confirmation",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/RemoveRepositoryRequestDTO"
                             }
                         }
                     },
-                    "description": "Exact repository-name confirmation",
                     "required": true
                 },
                 "responses": {
@@ -33225,7 +33981,14 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "OK"
+                        "description": "OK",
+                        "headers": {
+                            "Idempotency-Key": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "400": {
                         "content": {
@@ -33278,6 +34041,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Repository UUID",
                             "type": "string"
                         }
                     }
@@ -33315,6 +34079,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Repository UUID",
                             "type": "string"
                         }
                     }
@@ -33402,6 +34167,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Repository UUID",
                             "type": "string"
                         }
                     },
@@ -33411,6 +34177,16 @@ const docTemplate = `{
                         "name": "item",
                         "required": true,
                         "schema": {
+                            "description": "Recovery item UUID",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Stable request identifier",
+                        "in": "header",
+                        "name": "Idempotency-Key",
+                        "schema": {
+                            "description": "Stable request identifier",
                             "type": "string"
                         }
                     }
@@ -33508,6 +34284,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Repository UUID",
                             "type": "string"
                         }
                     },
@@ -33517,6 +34294,7 @@ const docTemplate = `{
                         "name": "item",
                         "required": true,
                         "schema": {
+                            "description": "Recovery item UUID",
                             "type": "string"
                         }
                     }
@@ -33526,7 +34304,9 @@ const docTemplate = `{
                         "content": {
                             "application/octet-stream": {
                                 "schema": {
-                                    "type": "file"
+                                    "contentMediaType": "application/octet-stream",
+                                    "format": "binary",
+                                    "type": "string"
                                 }
                             }
                         },
@@ -33604,6 +34384,16 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Repository UUID",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "Stable request identifier",
+                        "in": "header",
+                        "name": "Idempotency-Key",
+                        "schema": {
+                            "description": "Stable request identifier",
                             "type": "string"
                         }
                     }
@@ -33612,20 +34402,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/RenameRepositoryRequestDTO",
-                                        "description": "New display name",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/RenameRepositoryRequestDTO"
                             }
                         }
                     },
-                    "description": "New display name",
                     "required": true
                 },
                 "responses": {
@@ -33637,7 +34417,14 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "OK"
+                        "description": "OK",
+                        "headers": {
+                            "Idempotency-Key": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "400": {
                         "content": {
@@ -33691,24 +34478,31 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Repository UUID",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Limit",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
                             "default": 20,
+                            "description": "Limit",
+                            "format": "int32",
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Offset",
+                        "explode": false,
                         "in": "query",
                         "name": "offset",
                         "schema": {
                             "default": 0,
+                            "description": "Offset",
+                            "format": "int32",
                             "type": "integer"
                         }
                     }
@@ -33744,19 +34538,11 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Repository UUID",
                             "type": "string"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -33820,6 +34606,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Repository UUID",
                             "type": "string"
                         }
                     }
@@ -33867,6 +34654,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Repository UUID",
                             "type": "string"
                         }
                     },
@@ -33876,6 +34664,7 @@ const docTemplate = `{
                         "name": "operation_id",
                         "required": true,
                         "schema": {
+                            "description": "Scan operation UUID",
                             "type": "string"
                         }
                     }
@@ -33923,6 +34712,7 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Repository UUID",
                             "type": "string"
                         }
                     },
@@ -33932,6 +34722,7 @@ const docTemplate = `{
                         "name": "operation_id",
                         "required": true,
                         "schema": {
+                            "description": "Scan operation UUID",
                             "type": "string"
                         }
                     }
@@ -33980,7 +34771,14 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "OK"
+                        "description": "OK",
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [
