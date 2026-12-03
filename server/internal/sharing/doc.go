@@ -15,4 +15,8 @@
 // [Service.AssetInShare] before serving an Asset.
 // [ResolvedSnapshotShareService] creates a share from Assets the caller
 // already resolved, such as an Event.
+//
+// Every operation answers a [ShareLink], the capability's own type; the
+// generated share_links row is mapped inside this package and never leaves
+// it.
 package sharing

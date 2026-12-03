@@ -78,33 +78,33 @@ type ShareLinkUpdateParams struct {
 // validates share tokens, and serves both owner-facing management operations
 // and public (token-authorized) share operations.
 type Service interface {
-	Create(ctx context.Context, params ShareLinkCreateParams) (repo.ShareLink, string, error)
-	List(ctx context.Context, ownerID int32) ([]repo.ShareLink, error)
-	Get(ctx context.Context, ownerID int32, shareID uuid.UUID) (repo.ShareLink, error)
-	UpdateSettings(ctx context.Context, ownerID int32, shareID uuid.UUID, params ShareLinkUpdateParams) (repo.ShareLink, error)
-	Revoke(ctx context.Context, ownerID int32, shareID uuid.UUID) (repo.ShareLink, error)
+	Create(ctx context.Context, params ShareLinkCreateParams) (ShareLink, string, error)
+	List(ctx context.Context, ownerID int32) ([]ShareLink, error)
+	Get(ctx context.Context, ownerID int32, shareID uuid.UUID) (ShareLink, error)
+	UpdateSettings(ctx context.Context, ownerID int32, shareID uuid.UUID, params ShareLinkUpdateParams) (ShareLink, error)
+	Revoke(ctx context.Context, ownerID int32, shareID uuid.UUID) (ShareLink, error)
 	Delete(ctx context.Context, ownerID int32, shareID uuid.UUID) error
 
 	// ResolvePublic authorizes a raw share token: active status and
 	// non-expired only. Every public handler must call this first.
-	ResolvePublic(ctx context.Context, rawToken string) (repo.ShareLink, error)
+	ResolvePublic(ctx context.Context, rawToken string) (ShareLink, error)
 	RecordView(ctx context.Context, shareID uuid.UUID) error
 	// PublicAssetSource wraps a resolved share's asset snapshot for reuse with
 	// assets.Service.QueryBrowseItems, the same source-scoping mechanism pins use.
-	PublicAssetSource(link repo.ShareLink) *assets.AssetSetSource
+	PublicAssetSource(link ShareLink) *assets.AssetSetSource
 	// AssetInShare is the membership check every public media handler must
 	// pass before serving a specific asset's thumbnail/video/audio/original.
-	AssetInShare(link repo.ShareLink, assetID uuid.UUID) bool
+	AssetInShare(link ShareLink, assetID uuid.UUID) bool
 }
 
 type ResolvedSnapshotShareService interface {
-	CreateResolvedSnapshot(ctx context.Context, params ShareLinkCreateParams, assetIDs []uuid.UUID, sourceRef string) (repo.ShareLink, string, error)
-	CreateResolvedSnapshotTx(ctx context.Context, tx *sql.Tx, params ShareLinkCreateParams, assetIDs []uuid.UUID, sourceRef string) (repo.ShareLink, string, error)
+	CreateResolvedSnapshot(ctx context.Context, params ShareLinkCreateParams, assetIDs []uuid.UUID, sourceRef string) (ShareLink, string, error)
+	CreateResolvedSnapshotTx(ctx context.Context, tx *sql.Tx, params ShareLinkCreateParams, assetIDs []uuid.UUID, sourceRef string) (ShareLink, string, error)
 }
 
-func (s *shareLinkService) CreateResolvedSnapshot(ctx context.Context, params ShareLinkCreateParams, assetIDs []uuid.UUID, sourceRef string) (repo.ShareLink, string, error) {
+func (s *shareLinkService) CreateResolvedSnapshot(ctx context.Context, params ShareLinkCreateParams, assetIDs []uuid.UUID, sourceRef string) (ShareLink, string, error) {
 	if len(assetIDs) > ShareLinkMaxAssets {
-		return repo.ShareLink{}, "", ErrShareLinkTooLarge
+		return ShareLink{}, "", ErrShareLinkTooLarge
 	}
 	params.SourceKind = "asset_snapshot"
 	params.SourceRef = &sourceRef
@@ -112,16 +112,16 @@ func (s *shareLinkService) CreateResolvedSnapshot(ctx context.Context, params Sh
 	return s.Create(ctx, params)
 }
 
-func (s *shareLinkService) CreateResolvedSnapshotTx(ctx context.Context, tx *sql.Tx, params ShareLinkCreateParams, assetIDs []uuid.UUID, sourceRef string) (repo.ShareLink, string, error) {
+func (s *shareLinkService) CreateResolvedSnapshotTx(ctx context.Context, tx *sql.Tx, params ShareLinkCreateParams, assetIDs []uuid.UUID, sourceRef string) (ShareLink, string, error) {
 	if len(assetIDs) > ShareLinkMaxAssets {
-		return repo.ShareLink{}, "", ErrShareLinkTooLarge
+		return ShareLink{}, "", ErrShareLinkTooLarge
 	}
 	if len(assetIDs) == 0 {
-		return repo.ShareLink{}, "", ErrShareLinkSourceEmpty
+		return ShareLink{}, "", ErrShareLinkSourceEmpty
 	}
 	rawToken, err := s.generateToken()
 	if err != nil {
-		return repo.ShareLink{}, "", err
+		return ShareLink{}, "", err
 	}
 	expiresAt := time.Now().Add(time.Duration(clampExpiryDays(params.ExpiresInDays)) * 24 * time.Hour)
 	link, err := repo.New(tx).CreateShareLink(ctx, repo.CreateShareLinkParams{
@@ -132,9 +132,9 @@ func (s *shareLinkService) CreateResolvedSnapshotTx(ctx context.Context, tx *sql
 		ExpiresAt: dbtypes.NewTimestamp(expiresAt), ShareID: uuid.New(),
 	})
 	if err != nil {
-		return repo.ShareLink{}, "", err
+		return ShareLink{}, "", err
 	}
-	return link, rawToken, nil
+	return toShareLink(link), rawToken, nil
 }
 
 type shareLinkService struct {
@@ -309,15 +309,15 @@ func clampExpiryDays(days int) int {
 	return days
 }
 
-func (s *shareLinkService) Create(ctx context.Context, params ShareLinkCreateParams) (repo.ShareLink, string, error) {
+func (s *shareLinkService) Create(ctx context.Context, params ShareLinkCreateParams) (ShareLink, string, error) {
 	assetIDs, err := s.resolveSourceAssetIDs(ctx, params.OwnerID, params.OwnerScope, params.SourceKind, params.SourceRef, params.ExplicitAssetIDs)
 	if err != nil {
-		return repo.ShareLink{}, "", err
+		return ShareLink{}, "", err
 	}
 
 	rawToken, err := s.generateToken()
 	if err != nil {
-		return repo.ShareLink{}, "", err
+		return ShareLink{}, "", err
 	}
 
 	expiresAt := time.Now().Add(time.Duration(clampExpiryDays(params.ExpiresInDays)) * 24 * time.Hour)
@@ -337,33 +337,37 @@ func (s *shareLinkService) Create(ctx context.Context, params ShareLinkCreatePar
 		ShareID:          uuid.New(),
 	})
 	if err != nil {
-		return repo.ShareLink{}, "", err
+		return ShareLink{}, "", err
 	}
-	return link, rawToken, nil
+	return toShareLink(link), rawToken, nil
 }
 
-func (s *shareLinkService) List(ctx context.Context, ownerID int32) ([]repo.ShareLink, error) {
-	return s.queries.ListShareLinksByOwner(ctx, ownerID)
+func (s *shareLinkService) List(ctx context.Context, ownerID int32) ([]ShareLink, error) {
+	rows, err := s.queries.ListShareLinksByOwner(ctx, ownerID)
+	if err != nil {
+		return nil, err
+	}
+	return toShareLinks(rows), nil
 }
 
-func (s *shareLinkService) Get(ctx context.Context, ownerID int32, shareID uuid.UUID) (repo.ShareLink, error) {
+func (s *shareLinkService) Get(ctx context.Context, ownerID int32, shareID uuid.UUID) (ShareLink, error) {
 	link, err := s.queries.GetShareLinkByID(ctx, repo.GetShareLinkByIDParams{
 		ShareID: shareID,
 		OwnerID: ownerID,
 	})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return repo.ShareLink{}, ErrShareLinkNotFound
+			return ShareLink{}, ErrShareLinkNotFound
 		}
-		return repo.ShareLink{}, err
+		return ShareLink{}, err
 	}
-	return link, nil
+	return toShareLink(link), nil
 }
 
-func (s *shareLinkService) UpdateSettings(ctx context.Context, ownerID int32, shareID uuid.UUID, params ShareLinkUpdateParams) (repo.ShareLink, error) {
+func (s *shareLinkService) UpdateSettings(ctx context.Context, ownerID int32, shareID uuid.UUID, params ShareLinkUpdateParams) (ShareLink, error) {
 	current, err := s.Get(ctx, ownerID, shareID)
 	if err != nil {
-		return repo.ShareLink{}, err
+		return ShareLink{}, err
 	}
 
 	title := current.Title
@@ -393,24 +397,25 @@ func (s *shareLinkService) UpdateSettings(ctx context.Context, ownerID int32, sh
 	})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return repo.ShareLink{}, ErrShareLinkNotFound
+			return ShareLink{}, ErrShareLinkNotFound
 		}
-		return repo.ShareLink{}, err
+		return ShareLink{}, err
 	}
 
+	link := toShareLink(updated)
 	if params.ExtendDays != nil {
-		return s.extend(ctx, ownerID, shareID, updated, *params.ExtendDays)
+		return s.extend(ctx, ownerID, shareID, link, *params.ExtendDays)
 	}
-	return updated, nil
+	return link, nil
 }
 
 // extend moves expires_at to max(now, current expiry) + days, so extending an
 // already-expired link starts counting from today rather than compounding
 // from a stale past expiry.
-func (s *shareLinkService) extend(ctx context.Context, ownerID int32, shareID uuid.UUID, current repo.ShareLink, days int) (repo.ShareLink, error) {
+func (s *shareLinkService) extend(ctx context.Context, ownerID int32, shareID uuid.UUID, current ShareLink, days int) (ShareLink, error) {
 	base := time.Now()
-	if current.ExpiresAt.Valid && current.ExpiresAt.Time.After(base) {
-		base = current.ExpiresAt.Time
+	if current.ExpiresAt.After(base) {
+		base = current.ExpiresAt
 	}
 	newExpiry := base.Add(time.Duration(clampExpiryDays(days)) * 24 * time.Hour)
 
@@ -421,25 +426,25 @@ func (s *shareLinkService) extend(ctx context.Context, ownerID int32, shareID uu
 	})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return repo.ShareLink{}, ErrShareLinkNotFound
+			return ShareLink{}, ErrShareLinkNotFound
 		}
-		return repo.ShareLink{}, err
+		return ShareLink{}, err
 	}
-	return updated, nil
+	return toShareLink(updated), nil
 }
 
-func (s *shareLinkService) Revoke(ctx context.Context, ownerID int32, shareID uuid.UUID) (repo.ShareLink, error) {
+func (s *shareLinkService) Revoke(ctx context.Context, ownerID int32, shareID uuid.UUID) (ShareLink, error) {
 	updated, err := s.queries.RevokeShareLink(ctx, repo.RevokeShareLinkParams{
 		ShareID: shareID,
 		OwnerID: ownerID,
 	})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return repo.ShareLink{}, ErrShareLinkNotFound
+			return ShareLink{}, ErrShareLinkNotFound
 		}
-		return repo.ShareLink{}, err
+		return ShareLink{}, err
 	}
-	return updated, nil
+	return toShareLink(updated), nil
 }
 
 func (s *shareLinkService) Delete(ctx context.Context, ownerID int32, shareID uuid.UUID) error {
@@ -461,31 +466,31 @@ func (s *shareLinkService) Delete(ctx context.Context, ownerID int32, shareID uu
 	return nil
 }
 
-func (s *shareLinkService) ResolvePublic(ctx context.Context, rawToken string) (repo.ShareLink, error) {
+func (s *shareLinkService) ResolvePublic(ctx context.Context, rawToken string) (ShareLink, error) {
 	link, err := s.queries.GetActiveShareLinkByTokenHash(ctx, s.hashToken(rawToken))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return repo.ShareLink{}, ErrShareLinkNotFound
+			return ShareLink{}, ErrShareLinkNotFound
 		}
-		return repo.ShareLink{}, err
+		return ShareLink{}, err
 	}
-	return link, nil
+	return toShareLink(link), nil
 }
 
 func (s *shareLinkService) RecordView(ctx context.Context, shareID uuid.UUID) error {
 	return s.queries.IncrementShareLinkView(ctx, shareID)
 }
 
-func (s *shareLinkService) PublicAssetSource(link repo.ShareLink) *assets.AssetSetSource {
+func (s *shareLinkService) PublicAssetSource(link ShareLink) *assets.AssetSetSource {
 	return &assets.AssetSetSource{
 		Kind:                  assets.AssetSetSourceShareLink,
-		AssetIDs:              append([]uuid.UUID(nil), link.AssetIds...),
+		AssetIDs:              append([]uuid.UUID(nil), link.AssetIDs...),
 		PreserveSnapshotOrder: true,
 	}
 }
 
-func (s *shareLinkService) AssetInShare(link repo.ShareLink, assetID uuid.UUID) bool {
-	for _, id := range link.AssetIds {
+func (s *shareLinkService) AssetInShare(link ShareLink, assetID uuid.UUID) bool {
+	for _, id := range link.AssetIDs {
 		if id == assetID {
 			return true
 		}

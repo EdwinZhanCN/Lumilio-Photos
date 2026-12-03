@@ -18,7 +18,6 @@ import (
 	"server/internal/api/problem"
 	"server/internal/assets"
 	"server/internal/auth"
-	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/sharing"
 	"server/internal/storage"
@@ -38,16 +37,16 @@ import (
 // not use panics through the embedded nil interface.
 type fakeShares struct {
 	sharing.Service
-	link   repo.ShareLink
+	link   sharing.ShareLink
 	views  int
-	get    func(ownerID int32, shareID uuid.UUID) (repo.ShareLink, error)
+	get    func(ownerID int32, shareID uuid.UUID) (sharing.ShareLink, error)
 	delete func(ownerID int32, shareID uuid.UUID) error
-	create func(params sharing.ShareLinkCreateParams) (repo.ShareLink, string, error)
+	create func(params sharing.ShareLinkCreateParams) (sharing.ShareLink, string, error)
 }
 
-func (f *fakeShares) ResolvePublic(_ context.Context, token string) (repo.ShareLink, error) {
+func (f *fakeShares) ResolvePublic(_ context.Context, token string) (sharing.ShareLink, error) {
 	if token != "good" {
-		return repo.ShareLink{}, sharing.ErrShareLinkNotFound
+		return sharing.ShareLink{}, sharing.ErrShareLinkNotFound
 	}
 	return f.link, nil
 }
@@ -57,8 +56,8 @@ func (f *fakeShares) RecordView(context.Context, uuid.UUID) error {
 	return nil
 }
 
-func (f *fakeShares) AssetInShare(link repo.ShareLink, assetID uuid.UUID) bool {
-	for _, id := range link.AssetIds {
+func (f *fakeShares) AssetInShare(link sharing.ShareLink, assetID uuid.UUID) bool {
+	for _, id := range link.AssetIDs {
 		if id == assetID {
 			return true
 		}
@@ -66,9 +65,9 @@ func (f *fakeShares) AssetInShare(link repo.ShareLink, assetID uuid.UUID) bool {
 	return false
 }
 
-func (f *fakeShares) PublicAssetSource(repo.ShareLink) *assets.AssetSetSource { return nil }
+func (f *fakeShares) PublicAssetSource(sharing.ShareLink) *assets.AssetSetSource { return nil }
 
-func (f *fakeShares) Get(_ context.Context, ownerID int32, shareID uuid.UUID) (repo.ShareLink, error) {
+func (f *fakeShares) Get(_ context.Context, ownerID int32, shareID uuid.UUID) (sharing.ShareLink, error) {
 	return f.get(ownerID, shareID)
 }
 
@@ -76,7 +75,7 @@ func (f *fakeShares) Delete(_ context.Context, ownerID int32, shareID uuid.UUID)
 	return f.delete(ownerID, shareID)
 }
 
-func (f *fakeShares) Create(_ context.Context, params sharing.ShareLinkCreateParams) (repo.ShareLink, string, error) {
+func (f *fakeShares) Create(_ context.Context, params sharing.ShareLinkCreateParams) (sharing.ShareLink, string, error) {
 	return f.create(params)
 }
 
@@ -186,10 +185,10 @@ func newFixture(t *testing.T) *fixture {
 	require.NoError(t, os.MkdirAll(filepath.Dir(onDisk), 0o755))
 	require.NoError(t, os.WriteFile(onDisk, f.thumb, 0o644))
 
-	f.shares = &fakeShares{link: repo.ShareLink{
-		ShareID: uuid.New(), Title: "Trip", AssetIds: dbtypes.UUIDs{f.audio.AssetID, f.photo.AssetID}, AssetCount: 2,
+	f.shares = &fakeShares{link: sharing.ShareLink{
+		ShareID: uuid.New(), Title: "Trip", AssetIDs: []uuid.UUID{f.audio.AssetID, f.photo.AssetID}, AssetCount: 2,
 		AllowDownload: true, IncludeOriginals: true,
-		ExpiresAt: dbtypes.Timestamp{Time: time.Date(2027, 1, 2, 3, 4, 5, 0, time.UTC), Valid: true},
+		ExpiresAt: time.Date(2027, 1, 2, 3, 4, 5, 0, time.UTC),
 	}}
 	f.assets = &fakeAssets{
 		assets:     map[uuid.UUID]repo.Asset{f.audio.AssetID: f.audio, f.photo.AssetID: f.photo, f.outside.AssetID: f.outside},
@@ -354,12 +353,12 @@ func TestPublicAssetListPagesTheShare(t *testing.T) {
 func TestOwnerOperationsNeedASignedInUserAndKnownLink(t *testing.T) {
 	f := newFixture(t)
 	shareID := uuid.New()
-	f.shares.get = func(ownerID int32, id uuid.UUID) (repo.ShareLink, error) {
+	f.shares.get = func(ownerID int32, id uuid.UUID) (sharing.ShareLink, error) {
 		require.Equal(t, int32(7), ownerID)
 		if id != shareID {
-			return repo.ShareLink{}, sharing.ErrShareLinkNotFound
+			return sharing.ShareLink{}, sharing.ErrShareLinkNotFound
 		}
-		return repo.ShareLink{ShareID: id, Title: "Mine", SourceKind: "album", Status: "active"}, nil
+		return sharing.ShareLink{ShareID: id, Title: "Mine", SourceKind: "album", Status: "active"}, nil
 	}
 	f.shares.delete = func(int32, uuid.UUID) error { return sharing.ErrShareLinkNotDeletable }
 	auth := "Authorization: Bearer x"
@@ -377,12 +376,12 @@ func TestOwnerOperationsNeedASignedInUserAndKnownLink(t *testing.T) {
 func TestCreatingAShareLinkValidatesTheRequest(t *testing.T) {
 	f := newFixture(t)
 	var params sharing.ShareLinkCreateParams
-	f.shares.create = func(p sharing.ShareLinkCreateParams) (repo.ShareLink, string, error) {
+	f.shares.create = func(p sharing.ShareLinkCreateParams) (sharing.ShareLink, string, error) {
 		params = p
 		if p.SourceKind == "album" && p.SourceRef == nil {
-			return repo.ShareLink{}, "", fmt.Errorf("%w: album needs a source_ref", sharing.ErrShareLinkInvalidSource)
+			return sharing.ShareLink{}, "", fmt.Errorf("%w: album needs a source_ref", sharing.ErrShareLinkInvalidSource)
 		}
-		return repo.ShareLink{ShareID: uuid.New(), Title: p.Title, SourceKind: p.SourceKind, Status: "active"}, "raw-token", nil
+		return sharing.ShareLink{ShareID: uuid.New(), Title: p.Title, SourceKind: p.SourceKind, Status: "active"}, "raw-token", nil
 	}
 	auth := "Authorization: Bearer x"
 	assetID := uuid.New()
