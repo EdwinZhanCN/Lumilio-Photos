@@ -108,7 +108,7 @@
       "go:repo.Queries": "b5241d595e0f537e",
       "go:repo.Queries.GetMediaItemRefsUnified": "76745874ebf9ece1",
       "go:server/internal/api/assetbrowse.registerSearch": "5112c77ac2933ca8",
-      "go:server/internal/assets.Service": "152ca401d445933e",
+      "go:server/internal/assets.Service": "f119a020655a6262",
       "go:server/internal/assets.Service.SearchBrowseItems": "191c2596bd033455",
       "go:server/internal/assets.assetService.browseItemsForMediaRefs": "5d1fdbc893335a72",
       "go:server/internal/assets.assetService.resolveSemanticQueryEmbedding": "71efd43c2a02ac26",
