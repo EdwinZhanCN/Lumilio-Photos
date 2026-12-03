@@ -17,11 +17,11 @@ flowchart TB
     n_species["Species"]
     n_auth["Authentication"]
     n_domain["Domain semantics"]
+    n_places["Places"]
     n_storage["Storage"]
     n_system["Instance settings and setup"]
     n_people["People"]
     n_duplicates["Duplicates"]
-    n_places["Places"]
     n_search["Search"]
     n_stacks["Stacks"]
     n_agent["Lumilio Agent"]
@@ -49,7 +49,7 @@ flowchart TB
     n_media -->|"1"| n_foundation
     n_music -->|"3"| n_catalog
     n_people -->|"2"| n_storage
-    n_places -->|"1"| n_system
+    n_places -->|"1"| n_work
     n_runtime -->|"16"| n_http
     n_search -->|"1"| n_lumen
     n_search -->|"1"| n_system
@@ -78,11 +78,11 @@ flowchart TB
 | Species | Computed species predictions of an Asset, their transaction-scoped writer for the commit coordinator, and the iNaturalist reference shown beside a species. | `group:species` |
 | Authentication | Sign-in and sessions: signed access, refresh, CSRF, and media tokens; optional TOTP MFA and passkeys behind purpose-bound security proofs; roles and permissions; and the user accounts an administrator manages, including the operator's break-glass reset. | `group:auth` |
 | Domain semantics | Derived product meaning that is independent of storage and transport: Event topology, the Asset lifecycle rules, and the LLM provider adapter. | `group:domain` |
+| Places | Geohash location clusters of photos with GPS and their reverse-geocoded labels, maintained as a catalog projection whose bounded rebuild and geocoding batches the commit coordinator applies. | `group:places` |
 | Storage | Storage Locations and Repositories on disk: repository lifecycle and layout, the scan index that mirrors each repository tree in repository_entries, the journaled repository trash, and immutable derived artifacts. | `group:storage` |
 | Instance settings and setup | The instance itself: runtime-mutable settings stored in the catalog (ML, LLM, geocoding, backups), the first-run bootstrap phase and setup status, and the administrator's catalog backups and restore staging. | `group:system` |
 | People | Detected faces of an Asset, their published crops, and the face clusters shown as People: incremental recognition planned before the commit coordinator's transaction, HDBSCAN rebuilds, the owner-checked person corrections, and the manual assignments a re-detection carries over. | `group:people` |
 | Duplicates | Duplicate detection over exact content and perceptual hashes, one pending group per connected component and owner, and the merge that keeps one Asset, unions the chosen metadata onto it, and moves the rest into repository trash. | `group:duplicates` |
-| Places | Geohash location clusters of photos with GPS and their reverse-geocoded labels, maintained as a catalog projection whose bounded rebuild and geocoding batches the commit coordinator applies. | `group:places` |
 | Search | Library search and the indexes it reads: retrievers over Vec1 semantic vectors, places, and the OCR sidecar fused by reciprocal rank, the zero-shot classification math, and indexing, which stores embeddings, OCR text, and classifier tags through transaction-scoped writers the commit coordinator calls and queues the bounded rebuilds that refill them. | `group:search` |
 | Stacks | Logical media items and presentation stacks: RAW/JPEG pairs, edited iterations, live photos, bursts, and manual stacks, detected per owner and normalized after every membership change. | `group:stacks` |
 | Lumilio Agent | The in-app assistant: the agent run loop, typed references and facets, pinned widgets, prompt injection of library context, and the tools the model may call over the catalog. | `group:agent` |
@@ -164,7 +164,6 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `people` → `storage`: 2 package import(s), declared
 - `places` → `catalog`: 3 package import(s), declared
 - `places` → `foundation`: 1 package import(s), declared
-- `places` → `system`: 1 package import(s), declared
 - `places` → `work`: 1 package import(s), declared
 - `runtime` → `agent`: 5 package import(s), declared
 - `runtime` → `assets`: 3 package import(s), declared

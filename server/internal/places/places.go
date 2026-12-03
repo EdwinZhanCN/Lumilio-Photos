@@ -13,7 +13,6 @@ import (
 
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
-	"server/internal/system"
 )
 
 // ListPlacesParams configures a paginated listing of named places grouped from
@@ -104,7 +103,7 @@ func (s *locationService) ListPlaces(ctx context.Context, params ListPlacesParam
 
 	geocodingEnabled := false
 	if settingsRow, err := s.queries.GetSettings(ctx); err == nil {
-		if geocoding, normErr := system.NormalizeStoredGeocoding(settingsRow); normErr == nil {
+		if geocoding, normErr := normalizeStoredGeocoding(settingsRow); normErr == nil {
 			geocodingEnabled = geocoding.IsEnabled()
 		}
 	}

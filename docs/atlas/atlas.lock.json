@@ -266,8 +266,7 @@
       "server/internal/storage/artifact": 1,
       "server/internal/storage/locations": 4,
       "server/internal/storage/recovery": 1,
-      "server/internal/storage/scan": 7,
-      "server/internal/system": 1
+      "server/internal/storage/scan": 7
     },
     "catalog-sql-sites": {
       "server/internal/agent/core": 9,
