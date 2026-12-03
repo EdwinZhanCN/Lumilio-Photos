@@ -311,27 +311,38 @@ func TestPinsAreOwnerScoped(t *testing.T) {
 }
 
 // A ref or pin page serves Assets in the asset wall's wire shape: the
-// Agent's Asset, converted to assets.Asset, maps to exactly the DTO the
-// wall builds from the same row.
+// Agent's Asset, converted to assets.Asset, renders exactly the bytes the
+// wall built from the same row before the stopgap row mapper went (B13i;
+// captured from the former assetquery.RowToAssetDTO).
 func TestToAssetDTOMatchesTheAssetWall(t *testing.T) {
 	owner := int32(3)
 	width, height, offset, rating := int64(4000), int64(3000), int64(540), int64(4)
 	duration, lat, lon := 1.5, 35.0, 135.7
 	uploaded := time.Date(2024, 5, 2, 8, 0, 0, 0, time.UTC)
 	taken := time.Date(2024, 5, 1, 9, 30, 0, 0, time.UTC)
-	status := dbtypes.JSON(`{"state":"complete"}`)
-	metadata := []byte(`{"camera_model":"Z8"}`)
 	full := repo.Asset{
-		AssetID: uuid.New(), OwnerID: &owner, ContentID: uuid.New(), Type: "PHOTO",
+		AssetID: uuid.MustParse("66666666-6666-6666-6666-666666666666"), OwnerID: &owner,
+		ContentID: uuid.MustParse("77777777-7777-7777-7777-777777777777"), Type: "PHOTO",
 		OriginalFilename: "IMG_1.NEF", MimeType: "image/x-nikon-nef", Width: &width, Height: &height,
 		Duration: &duration, UploadTime: dbtypes.NewTimestamp(uploaded), TakenTime: dbtypes.NewTimestamp(taken),
-		CaptureOffsetMinutes: &offset, LifecycleState: "active", SpecificMetadata: metadata,
-		Rating: &rating, Liked: true, Status: status, GpsLatitude: &lat, GpsLongitude: &lon,
+		CaptureOffsetMinutes: &offset, LifecycleState: "active", SpecificMetadata: []byte(`{"camera_model":"Z8"}`),
+		Rating: &rating, Liked: true, Status: dbtypes.JSON(`{"state":"complete"}`), GpsLatitude: &lat, GpsLongitude: &lon,
 	}
-	sparse := repo.Asset{AssetID: uuid.New(), ContentID: uuid.New(), Type: "VIDEO", LifecycleState: "missing"}
+	sparse := repo.Asset{
+		AssetID:   uuid.MustParse("88888888-8888-8888-8888-888888888888"),
+		ContentID: uuid.MustParse("99999999-9999-9999-9999-999999999999"), Type: "VIDEO", LifecycleState: "missing",
+	}
+	cases := map[string]struct {
+		row  repo.Asset
+		wire string
+	}{
+		"full":   {full, `{"asset_id":"66666666-6666-6666-6666-666666666666","owner_id":3,"content_id":"77777777-7777-7777-7777-777777777777","type":"PHOTO","original_filename":"IMG_1.NEF","mime_type":"image/x-nikon-nef","width":4000,"height":3000,"duration":1.5,"upload_time":"2024-05-02T08:00:00Z","taken_time":"2024-05-01T09:30:00Z","capture_offset_minutes":540,"gps_latitude":35,"gps_longitude":135.7,"rating":4,"liked":true,"lifecycle_state":"active","specific_metadata":{"camera_model":"Z8"},"status":{"state":"processing"}}`},
+		"sparse": {sparse, `{"asset_id":"88888888-8888-8888-8888-888888888888","owner_id":null,"content_id":"99999999-9999-9999-9999-999999999999","type":"VIDEO","original_filename":"","mime_type":"","width":null,"height":null,"duration":null,"upload_time":"0001-01-01T00:00:00Z","liked":false,"lifecycle_state":"missing","specific_metadata":null,"status":{"state":"processing"}}`},
+	}
 
-	for name, row := range map[string]repo.Asset{"full": full, "sparse": sparse} {
+	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
+			row := tc.row
 			asset := core.Asset{
 				AssetID: row.AssetID, OwnerID: row.OwnerID, ContentID: row.ContentID, Type: row.Type,
 				OriginalFilename: row.OriginalFilename, MimeType: row.MimeType, Width: row.Width,
@@ -347,12 +358,9 @@ func TestToAssetDTOMatchesTheAssetWall(t *testing.T) {
 				takenTime := row.TakenTime.Time
 				asset.TakenTime = &takenTime
 			}
-			want, err := json.Marshal(assetquery.RowToAssetDTO(row))
-			require.NoError(t, err)
 			got, err := json.Marshal(assetquery.ToAssetDTO(assets.Asset(asset)))
 			require.NoError(t, err)
-			require.JSONEq(t, string(want), string(got))
-			require.Equal(t, string(want), string(got))
+			require.Equal(t, tc.wire, string(got))
 		})
 	}
 }

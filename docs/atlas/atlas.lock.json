@@ -262,7 +262,6 @@
   "ceilings": {
     "capability-rows": {
       "server/internal/auth": 2,
-      "server/internal/duplicates": 4,
       "server/internal/storage": 65,
       "server/internal/storage/artifact": 1,
       "server/internal/storage/locations": 4,

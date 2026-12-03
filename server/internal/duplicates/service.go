@@ -82,7 +82,7 @@ type Service interface {
 	// MemberAssets loads the Assets the groups list, keyed by Asset ID. An
 	// Asset that can no longer be read (deleted after a merge or elsewhere)
 	// is left out, so its group renders without it.
-	MemberAssets(ctx context.Context, groups []DuplicateGroupDetail) map[uuid.UUID]repo.Asset
+	MemberAssets(ctx context.Context, groups []DuplicateGroupDetail) map[uuid.UUID]Asset
 
 	// MergeGroup is the Apple Photos-style merge: keeper retains visual + selected
 	// metadata is unioned onto keeper, and all other duplicates are soft deleted.
@@ -129,11 +129,13 @@ type ListDuplicateGroupsResult struct {
 	Total  int64
 }
 
-// DuplicateGroupDetail bundles a group with its assets and edges.
+// DuplicateGroupDetail bundles a group with its members and edges.
 type DuplicateGroupDetail struct {
-	Group  repo.DuplicateGroup
-	Assets []repo.DuplicateGroupAsset
-	Edges  []repo.DuplicateGroupEdge
+	Group  Group
+	Assets []Member
+	// Edges is nil in a [Service.ListGroups] page; [Service.GetGroup] loads
+	// them.
+	Edges []Edge
 }
 
 // MergeMetadataPolicy controls which fields flow from duplicates onto keeper.
@@ -735,15 +737,15 @@ func (s *duplicateService) ListGroups(ctx context.Context, params ListDuplicateG
 	if err != nil {
 		return ListDuplicateGroupsResult{}, err
 	}
-	assetsByGroup := make(map[uuid.UUID][]repo.DuplicateGroupAsset, len(groups))
+	assetsByGroup := make(map[uuid.UUID][]Member, len(groups))
 	for _, row := range assetRows {
 		id := pgToUUID(row.GroupID)
-		assetsByGroup[id] = append(assetsByGroup[id], row)
+		assetsByGroup[id] = append(assetsByGroup[id], toMember(row))
 	}
 
 	result := ListDuplicateGroupsResult{Total: total, Groups: make([]DuplicateGroupDetail, 0, len(groups))}
 	for _, g := range groups {
-		detail := DuplicateGroupDetail{Group: g}
+		detail := DuplicateGroupDetail{Group: toGroup(g)}
 		detail.Assets = assetsByGroup[pgToUUID(g.GroupID)]
 		// Edges are only fetched on demand for the detail page to keep the list
 		// payload small. Callers that need edges should use GetGroup.
@@ -772,11 +774,11 @@ func (s *duplicateService) GetGroup(ctx context.Context, groupID uuid.UUID, requ
 	if err != nil {
 		return DuplicateGroupDetail{}, err
 	}
-	return DuplicateGroupDetail{Group: group, Assets: assets, Edges: edges}, nil
+	return DuplicateGroupDetail{Group: toGroup(group), Assets: toMembers(assets), Edges: toEdges(edges)}, nil
 }
 
-func (s *duplicateService) MemberAssets(ctx context.Context, groups []DuplicateGroupDetail) map[uuid.UUID]repo.Asset {
-	assets := make(map[uuid.UUID]repo.Asset)
+func (s *duplicateService) MemberAssets(ctx context.Context, groups []DuplicateGroupDetail) map[uuid.UUID]Asset {
+	assets := make(map[uuid.UUID]Asset)
 	for _, group := range groups {
 		for _, member := range group.Assets {
 			if _, loaded := assets[member.AssetID]; loaded {
@@ -786,7 +788,7 @@ func (s *duplicateService) MemberAssets(ctx context.Context, groups []DuplicateG
 			if err != nil {
 				continue
 			}
-			assets[member.AssetID] = asset
+			assets[member.AssetID] = toAsset(asset)
 		}
 	}
 	return assets
