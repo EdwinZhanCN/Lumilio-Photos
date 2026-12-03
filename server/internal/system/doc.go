@@ -9,8 +9,8 @@
 // is encrypted with a key derived from the configured secret key file before
 // it is stored; the administrator's view only says whether one is
 // configured. A geocoding change resets the affected location clusters in the
-// same catalog transaction; places reads the stored geocoding settings
-// through [NormalizeStoredGeocoding].
+// same catalog transaction; places reads the stored geocoding settings from
+// the settings row inside its own transactions.
 //
 // [BootstrapService] (built by [NewBootstrapService] or
 // [NewBootstrapServiceWithReader]) is the single source of truth for the
