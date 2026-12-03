@@ -111,12 +111,8 @@ func registerPublic(api huma.API, deps Deps) {
 			AssetCount:       int(link.AssetCount),
 			AllowDownload:    link.AllowDownload,
 			IncludeOriginals: link.IncludeOriginals,
-		}
-		if link.ExpiresAt.Valid {
-			metadata.ExpiresAt = link.ExpiresAt.Time
-		}
-		if link.CreatedAt.Valid {
-			metadata.CreatedAt = link.CreatedAt.Time
+			ExpiresAt:        link.ExpiresAt,
+			CreatedAt:        link.CreatedAt,
 		}
 		return &PublicShareOutput{CacheControl: noStore, Body: metadata}, nil
 	})
@@ -355,7 +351,7 @@ func registerPublic(api huma.API, deps Deps) {
 		if input.Body != nil {
 			subset = input.Body.AssetIDs
 		}
-		targetIDs := []uuid.UUID(link.AssetIds)
+		targetIDs := link.AssetIDs
 		if len(subset) > 0 {
 			filtered := make([]uuid.UUID, 0, len(subset))
 			for _, raw := range subset {

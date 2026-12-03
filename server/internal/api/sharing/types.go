@@ -3,7 +3,7 @@ package sharing
 import (
 	"time"
 
-	"server/internal/catalog/repo"
+	"server/internal/sharing"
 )
 
 // CreateShareLinkRequestDTO represents the request to create a share link.
@@ -102,9 +102,9 @@ type ShareLinkDTO struct {
 	ViewCount        int64      `json:"view_count"`
 }
 
-// ToShareLinkDTO converts a repo.ShareLink row into its owner-facing DTO.
-func ToShareLinkDTO(l repo.ShareLink) ShareLinkDTO {
-	out := ShareLinkDTO{
+// ToShareLinkDTO converts a share link into its owner-facing DTO.
+func ToShareLinkDTO(l sharing.ShareLink) ShareLinkDTO {
+	return ShareLinkDTO{
 		ShareID:          l.ShareID.String(),
 		Title:            l.Title,
 		Description:      l.Description,
@@ -114,26 +114,13 @@ func ToShareLinkDTO(l repo.ShareLink) ShareLinkDTO {
 		AllowDownload:    l.AllowDownload,
 		IncludeOriginals: l.IncludeOriginals,
 		Status:           l.Status,
+		ExpiresAt:        l.ExpiresAt,
+		CreatedAt:        l.CreatedAt,
+		UpdatedAt:        l.UpdatedAt,
+		RevokedAt:        l.RevokedAt,
+		LastViewedAt:     l.LastViewedAt,
 		ViewCount:        l.ViewCount,
 	}
-	if l.ExpiresAt.Valid {
-		out.ExpiresAt = l.ExpiresAt.Time
-	}
-	if l.CreatedAt.Valid {
-		out.CreatedAt = l.CreatedAt.Time
-	}
-	if l.UpdatedAt.Valid {
-		out.UpdatedAt = l.UpdatedAt.Time
-	}
-	if l.RevokedAt.Valid {
-		t := l.RevokedAt.Time
-		out.RevokedAt = &t
-	}
-	if l.LastViewedAt.Valid {
-		t := l.LastViewedAt.Time
-		out.LastViewedAt = &t
-	}
-	return out
 }
 
 // CreateShareLinkResponseDTO is returned once at creation time; it is the
