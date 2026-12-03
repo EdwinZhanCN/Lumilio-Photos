@@ -54,17 +54,24 @@ const docTemplate = `{
                 "type": "object"
             },
             "AdminUpdateUserRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "avatar_asset_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "display_name": {
-                        "example": "Alex Chen",
+                        "examples": [
+                            "Alex Chen"
+                        ],
                         "type": "string"
                     },
                     "is_active": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "role": {
@@ -72,11 +79,15 @@ const docTemplate = `{
                             "admin",
                             "user"
                         ],
-                        "example": "admin",
+                        "examples": [
+                            "admin"
+                        ],
                         "type": "string"
                     },
                     "username": {
-                        "example": "alex",
+                        "examples": [
+                            "alex"
+                        ],
                         "type": "string"
                     }
                 },
@@ -2351,6 +2362,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "AuthResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "bootstrap_admin": {
                         "type": "boolean"
@@ -2359,14 +2371,14 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "expiresAt": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "mfa_methods": {
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "mfa_token": {
                         "type": "string"
@@ -2387,6 +2399,10 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/UserDTO"
                     }
                 },
+                "required": [
+                    "requires_mfa",
+                    "requires_password_change"
+                ],
                 "type": "object"
             },
             "AuthSessionExpiredProblem": {
@@ -2834,17 +2850,24 @@ const docTemplate = `{
                 "type": "object"
             },
             "BrowserCapabilitiesDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "current_origin": {
-                        "example": "http://192.168.1.20:6680",
+                        "examples": [
+                            "http://192.168.1.20:6680"
+                        ],
                         "type": "string"
                     },
                     "insecure_transport": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "passkey_available": {
-                        "example": false,
+                        "examples": [
+                            false
+                        ],
                         "type": "boolean"
                     },
                     "passkey_unavailable_reason": {
@@ -2857,14 +2880,23 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "required": [
+                    "current_origin",
+                    "passkey_available",
+                    "insecure_transport"
+                ],
                 "type": "object"
             },
             "CSRFTokenDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "csrfToken": {
                         "type": "string"
                     }
                 },
+                "required": [
+                    "csrfToken"
+                ],
                 "type": "object"
             },
             "CameraLensCombination": {
@@ -2913,8 +2945,10 @@ const docTemplate = `{
                 "type": "object"
             },
             "ChangePasswordRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "current_password": {
+                        "minLength": 1,
                         "type": "string"
                     },
                     "new_password": {
@@ -3248,17 +3282,20 @@ const docTemplate = `{
                 "type": "object"
             },
             "CompleteRequiredPasswordChangeRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "new_password": {
+                        "minLength": 1,
                         "type": "string"
                     },
                     "password_change_token": {
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
                 "required": [
-                    "new_password",
-                    "password_change_token"
+                    "password_change_token",
+                    "new_password"
                 ],
                 "type": "object"
             },
@@ -3756,8 +3793,10 @@ const docTemplate = `{
                 "type": "object"
             },
             "DisableTOTPRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "security_token": {
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
@@ -3975,17 +4014,20 @@ const docTemplate = `{
                 "type": "object"
             },
             "EnableTOTPRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "code": {
+                        "minLength": 1,
                         "type": "string"
                     },
                     "setup_token": {
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
                 "required": [
-                    "code",
-                    "setup_token"
+                    "setup_token",
+                    "code"
                 ],
                 "type": "object"
             },
@@ -5190,24 +5232,33 @@ const docTemplate = `{
                 "type": "object"
             },
             "ListUsersResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "limit": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "offset": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "total": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "users": {
                         "items": {
                             "$ref": "#/components/schemas/ManagedUserDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "users",
+                    "total",
+                    "limit",
+                    "offset"
+                ],
                 "type": "object"
             },
             "LocationBBoxDTO": {
@@ -5375,8 +5426,10 @@ const docTemplate = `{
                 "type": "object"
             },
             "LoginOptionsRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "username": {
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
@@ -5386,30 +5439,42 @@ const docTemplate = `{
                 "type": "object"
             },
             "LoginOptionsResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "passkey": {
-                        "example": false,
+                        "examples": [
+                            false
+                        ],
                         "type": "boolean"
                     },
                     "password": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
-                    }
-                },
-                "type": "object"
-            },
-            "LoginRequestDTO": {
-                "properties": {
-                    "password": {
-                        "type": "string"
-                    },
-                    "username": {
-                        "type": "string"
                     }
                 },
                 "required": [
                     "password",
-                    "username"
+                    "passkey"
+                ],
+                "type": "object"
+            },
+            "LoginRequestDTO": {
+                "additionalProperties": false,
+                "properties": {
+                    "password": {
+                        "minLength": 1,
+                        "type": "string"
+                    },
+                    "username": {
+                        "minLength": 1,
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "username",
+                    "password"
                 ],
                 "type": "object"
             },
@@ -5753,21 +5818,24 @@ const docTemplate = `{
                 "type": "object"
             },
             "MFAStatusDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "available_methods": {
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "passkey_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "recovery_codes_generated_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "recovery_codes_remaining": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "session": {
@@ -5777,6 +5845,11 @@ const docTemplate = `{
                         "type": "boolean"
                     }
                 },
+                "required": [
+                    "totp_enabled",
+                    "passkey_count",
+                    "recovery_codes_remaining"
+                ],
                 "type": "object"
             },
             "MLCapabilitiesDTO": {
@@ -5949,17 +6022,21 @@ const docTemplate = `{
                 "type": "object"
             },
             "ManagedUserDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "album_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "asset_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "avatar_asset_id": {
                         "type": "string"
                     },
                     "created_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "display_name": {
@@ -5969,28 +6046,42 @@ const docTemplate = `{
                         "type": "boolean"
                     },
                     "last_login": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "permissions": {
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "role": {
                         "type": "string"
                     },
                     "updated_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "user_id": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "username": {
                         "type": "string"
                     }
                 },
+                "required": [
+                    "asset_count",
+                    "album_count",
+                    "user_id",
+                    "username",
+                    "display_name",
+                    "created_at",
+                    "updated_at",
+                    "is_active",
+                    "role",
+                    "permissions"
+                ],
                 "type": "object"
             },
             "MediaComposition": {
@@ -6206,14 +6297,20 @@ const docTemplate = `{
                 "type": "object"
             },
             "MediaTokenDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "expires_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "token": {
                         "type": "string"
                     }
                 },
+                "required": [
+                    "token",
+                    "expires_at"
+                ],
                 "type": "object"
             },
             "MentionItem": {
@@ -7257,32 +7354,42 @@ const docTemplate = `{
                 "type": "object"
             },
             "PasskeyCredentialSummaryDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "created_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "label": {
                         "type": "string"
                     },
                     "last_used_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "passkey_id": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "transports": {
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "passkey_id",
+                    "label",
+                    "created_at"
+                ],
                 "type": "object"
             },
             "PasskeyDeleteRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "security_token": {
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
@@ -7292,6 +7399,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "PasskeyEnrollmentResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "credential": {
                         "$ref": "#/components/schemas/PasskeyCredentialSummaryDTO"
@@ -7300,15 +7408,21 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/AuthResponseDTO"
                     }
                 },
+                "required": [
+                    "credential"
+                ],
                 "type": "object"
             },
             "PasskeyEnrollmentVerifyRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "challenge_token": {
+                        "minLength": 1,
                         "type": "string"
                     },
                     "credential": {},
                     "security_token": {
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
@@ -7320,21 +7434,27 @@ const docTemplate = `{
                 "type": "object"
             },
             "PasskeyListResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "credentials": {
                         "items": {
                             "$ref": "#/components/schemas/PasskeyCredentialSummaryDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "total": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "credentials",
+                    "total"
+                ],
                 "type": "object"
             },
             "PasskeyMutationResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "session": {
                         "$ref": "#/components/schemas/AuthResponseDTO"
@@ -7343,9 +7463,13 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/MFAStatusDTO"
                     }
                 },
+                "required": [
+                    "status"
+                ],
                 "type": "object"
             },
             "PasskeyOptionsRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "username": {
                         "type": "string"
@@ -7354,17 +7478,24 @@ const docTemplate = `{
                 "type": "object"
             },
             "PasskeyOptionsResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "challenge_token": {
                         "type": "string"
                     },
                     "options": {}
                 },
+                "required": [
+                    "options",
+                    "challenge_token"
+                ],
                 "type": "object"
             },
             "PasskeyVerifyRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "challenge_token": {
+                        "minLength": 1,
                         "type": "string"
                     },
                     "credential": {}
@@ -8454,16 +8585,17 @@ const docTemplate = `{
                 "type": "object"
             },
             "RecoveryCodesResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "generated_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "recovery_codes": {
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "session": {
                         "$ref": "#/components/schemas/AuthResponseDTO"
@@ -8472,11 +8604,18 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/MFAStatusDTO"
                     }
                 },
+                "required": [
+                    "recovery_codes",
+                    "generated_at",
+                    "status"
+                ],
                 "type": "object"
             },
             "RegenerateRecoveryCodesRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "security_token": {
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
@@ -8486,6 +8625,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "RegistrationStartRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "password": {
                         "minLength": 6,
@@ -8498,8 +8638,8 @@ const docTemplate = `{
                     }
                 },
                 "required": [
-                    "password",
-                    "username"
+                    "username",
+                    "password"
                 ],
                 "type": "object"
             },
@@ -9647,6 +9787,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "ResetAccessResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "cleared_passkeys": {
                         "type": "boolean"
@@ -9658,6 +9799,11 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "required": [
+                    "temporary_password",
+                    "cleared_passkeys",
+                    "cleared_totp"
+                ],
                 "type": "object"
             },
             "ResolveHostActionRequestDTO": {
@@ -10094,11 +10240,13 @@ const docTemplate = `{
                 "type": "object"
             },
             "SecurityVerificationRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "code": {
                         "type": "string"
                     },
                     "current_password": {
+                        "minLength": 1,
                         "type": "string"
                     },
                     "method": {
@@ -10125,14 +10273,20 @@ const docTemplate = `{
                 "type": "object"
             },
             "SecurityVerificationResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "expires_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "security_token": {
                         "type": "string"
                     }
                 },
+                "required": [
+                    "security_token",
+                    "expires_at"
+                ],
                 "type": "object"
             },
             "ServiceUnavailableProblem": {
@@ -12966,12 +13120,18 @@ const docTemplate = `{
                 "type": "object"
             },
             "SuccessResponse": {
+                "additionalProperties": false,
                 "properties": {
                     "message": {
-                        "example": "Operation completed successfully",
+                        "examples": [
+                            "Operation completed successfully"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "message"
+                ],
                 "type": "object"
             },
             "Summary": {
@@ -13026,8 +13186,10 @@ const docTemplate = `{
                 "type": "object"
             },
             "TOTPSetupRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "security_token": {
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
@@ -13037,11 +13199,13 @@ const docTemplate = `{
                 "type": "object"
             },
             "TOTPSetupResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "account_name": {
                         "type": "string"
                     },
                     "expires_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "issuer": {
@@ -13057,6 +13221,14 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "required": [
+                    "setup_token",
+                    "secret",
+                    "issuer",
+                    "account_name",
+                    "otpauth_uri",
+                    "expires_at"
+                ],
                 "type": "object"
             },
             "TagDTO": {
@@ -13385,13 +13557,18 @@ const docTemplate = `{
                 "type": "object"
             },
             "UpdateOwnProfileRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "avatar_asset_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "display_name": {
-                        "example": "Alex Chen",
+                        "examples": [
+                            "Alex Chen"
+                        ],
                         "type": "string"
                     }
                 },
@@ -13742,11 +13919,13 @@ const docTemplate = `{
                 "type": "object"
             },
             "UserDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "avatar_asset_id": {
                         "type": "string"
                     },
                     "created_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "display_name": {
@@ -13756,28 +13935,40 @@ const docTemplate = `{
                         "type": "boolean"
                     },
                     "last_login": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "permissions": {
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "role": {
                         "type": "string"
                     },
                     "updated_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "user_id": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "username": {
                         "type": "string"
                     }
                 },
+                "required": [
+                    "user_id",
+                    "username",
+                    "display_name",
+                    "created_at",
+                    "updated_at",
+                    "is_active",
+                    "role",
+                    "permissions"
+                ],
                 "type": "object"
             },
             "ValidateLLMSettingsRequestDTO": {
@@ -13855,8 +14046,10 @@ const docTemplate = `{
                 "type": "object"
             },
             "VerifyMFARequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "code": {
+                        "minLength": 1,
                         "type": "string"
                     },
                     "method": {
@@ -13867,13 +14060,14 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "mfa_token": {
+                        "minLength": 1,
                         "type": "string"
                     }
                 },
                 "required": [
+                    "mfa_token",
                     "code",
-                    "method",
-                    "mfa_token"
+                    "method"
                 ],
                 "type": "object"
             },
@@ -20639,6 +20833,17 @@ const docTemplate = `{
         "/api/v1/auth/csrf": {
             "get": {
                 "description": "Return a CSRF token bound to the current HttpOnly refresh cookie",
+                "parameters": [
+                    {
+                        "description": "HttpOnly refresh credential of the current browser session",
+                        "in": "cookie",
+                        "name": "lumilio_refresh",
+                        "schema": {
+                            "description": "HttpOnly refresh credential of the current browser session",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "content": {
@@ -20670,24 +20875,25 @@ const docTemplate = `{
         "/api/v1/auth/login": {
             "post": {
                 "description": "Authenticate user with username and password. Returns an MFA challenge instead of session tokens when TOTP is enabled.",
+                "parameters": [
+                    {
+                        "description": "HttpOnly refresh credential of the current browser session",
+                        "in": "cookie",
+                        "name": "lumilio_refresh",
+                        "schema": {
+                            "description": "HttpOnly refresh credential of the current browser session",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/LoginRequestDTO",
-                                        "description": "Login credentials",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/LoginRequestDTO"
                             }
                         }
                     },
-                    "description": "Login credentials",
                     "required": true
                 },
                 "responses": {
@@ -20699,7 +20905,15 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Login successful"
+                        "description": "Login successful",
+                        "headers": {
+                            "Set-Cookie": {
+                                "schema": {
+                                    "description": "HttpOnly refresh cookie of the issued session",
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "400": {
                         "content": {
@@ -20755,20 +20969,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/LoginOptionsRequestDTO",
-                                        "description": "Username to probe",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/LoginOptionsRequestDTO"
                             }
                         }
                     },
-                    "description": "Username to probe",
                     "required": true
                 },
                 "responses": {
@@ -20822,6 +21026,26 @@ const docTemplate = `{
         "/api/v1/auth/logout": {
             "post": {
                 "description": "Revoke and clear the current HttpOnly refresh-cookie session",
+                "parameters": [
+                    {
+                        "description": "HttpOnly refresh credential of the current browser session",
+                        "in": "cookie",
+                        "name": "lumilio_refresh",
+                        "schema": {
+                            "description": "HttpOnly refresh credential of the current browser session",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "CSRF proof bound to the refresh cookie",
+                        "in": "header",
+                        "name": "X-CSRF-Token",
+                        "schema": {
+                            "description": "CSRF proof bound to the refresh cookie",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "content": {
@@ -20831,7 +21055,15 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Logout successful"
+                        "description": "Logout successful",
+                        "headers": {
+                            "Set-Cookie": {
+                                "schema": {
+                                    "description": "Expired refresh cookie",
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "403": {
                         "content": {
@@ -20863,15 +21095,6 @@ const docTemplate = `{
         "/api/v1/auth/me": {
             "get": {
                 "description": "Get information about the currently authenticated user",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -20918,15 +21141,6 @@ const docTemplate = `{
         "/api/v1/auth/media-token": {
             "get": {
                 "description": "Generate a short-lived media token for image/video/audio URL authorization in browser media elements.",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -20973,15 +21187,6 @@ const docTemplate = `{
         "/api/v1/auth/mfa": {
             "get": {
                 "description": "Get the authenticated user's MFA status, including TOTP enablement and remaining recovery codes.",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -21028,15 +21233,6 @@ const docTemplate = `{
         "/api/v1/auth/mfa/passkeys": {
             "get": {
                 "description": "List the authenticated user's enrolled passkeys.",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -21083,15 +21279,6 @@ const docTemplate = `{
         "/api/v1/auth/mfa/passkeys/options": {
             "post": {
                 "description": "Create WebAuthn registration options to add a new passkey to the authenticated account.",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -21138,24 +21325,25 @@ const docTemplate = `{
         "/api/v1/auth/mfa/passkeys/verify": {
             "post": {
                 "description": "Verify a passkey enrollment response and attach the new passkey to the authenticated account.",
+                "parameters": [
+                    {
+                        "description": "HttpOnly refresh credential of the current browser session",
+                        "in": "cookie",
+                        "name": "lumilio_refresh",
+                        "schema": {
+                            "description": "HttpOnly refresh credential of the current browser session",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/PasskeyEnrollmentVerifyRequestDTO",
-                                        "description": "Passkey enrollment verification payload",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/PasskeyEnrollmentVerifyRequestDTO"
                             }
                         }
                     },
-                    "description": "Passkey enrollment verification payload",
                     "required": true
                 },
                 "responses": {
@@ -21167,7 +21355,15 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Passkey enrolled successfully"
+                        "description": "Passkey enrolled successfully",
+                        "headers": {
+                            "Set-Cookie": {
+                                "schema": {
+                                    "description": "HttpOnly refresh cookie of the reissued session",
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "400": {
                         "content": {
@@ -21221,7 +21417,18 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "Passkey ID",
+                            "format": "int64",
                             "type": "integer"
+                        }
+                    },
+                    {
+                        "description": "HttpOnly refresh credential of the current browser session",
+                        "in": "cookie",
+                        "name": "lumilio_refresh",
+                        "schema": {
+                            "description": "HttpOnly refresh credential of the current browser session",
+                            "type": "string"
                         }
                     }
                 ],
@@ -21229,20 +21436,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/PasskeyDeleteRequestDTO",
-                                        "description": "Recent security verification token",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/PasskeyDeleteRequestDTO"
                             }
                         }
                     },
-                    "description": "Recent security verification token",
                     "required": true
                 },
                 "responses": {
@@ -21254,7 +21451,15 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Passkey deleted successfully"
+                        "description": "Passkey deleted successfully",
+                        "headers": {
+                            "Set-Cookie": {
+                                "schema": {
+                                    "description": "HttpOnly refresh cookie of the reissued session",
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "content": {
@@ -21301,24 +21506,25 @@ const docTemplate = `{
         "/api/v1/auth/mfa/recovery-codes/regenerate": {
             "post": {
                 "description": "Generate a fresh set of recovery codes for the authenticated user.",
+                "parameters": [
+                    {
+                        "description": "HttpOnly refresh credential of the current browser session",
+                        "in": "cookie",
+                        "name": "lumilio_refresh",
+                        "schema": {
+                            "description": "HttpOnly refresh credential of the current browser session",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/RegenerateRecoveryCodesRequestDTO",
-                                        "description": "Recovery code regeneration payload",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/RegenerateRecoveryCodesRequestDTO"
                             }
                         }
                     },
-                    "description": "Recovery code regeneration payload",
                     "required": true
                 },
                 "responses": {
@@ -21330,7 +21536,15 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Recovery codes regenerated successfully"
+                        "description": "Recovery codes regenerated successfully",
+                        "headers": {
+                            "Set-Cookie": {
+                                "schema": {
+                                    "description": "HttpOnly refresh cookie of the reissued session",
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "400": {
                         "content": {
@@ -21377,24 +21591,25 @@ const docTemplate = `{
         "/api/v1/auth/mfa/totp/disable": {
             "post": {
                 "description": "Disable TOTP MFA and invalidate recovery codes for the authenticated user.",
+                "parameters": [
+                    {
+                        "description": "HttpOnly refresh credential of the current browser session",
+                        "in": "cookie",
+                        "name": "lumilio_refresh",
+                        "schema": {
+                            "description": "HttpOnly refresh credential of the current browser session",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/DisableTOTPRequestDTO",
-                                        "description": "Disable TOTP payload",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/DisableTOTPRequestDTO"
                             }
                         }
                     },
-                    "description": "Disable TOTP payload",
                     "required": true
                 },
                 "responses": {
@@ -21406,7 +21621,15 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "TOTP disabled successfully"
+                        "description": "TOTP disabled successfully",
+                        "headers": {
+                            "Set-Cookie": {
+                                "schema": {
+                                    "description": "HttpOnly refresh cookie of the reissued session",
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "400": {
                         "content": {
@@ -21453,24 +21676,25 @@ const docTemplate = `{
         "/api/v1/auth/mfa/totp/enable": {
             "post": {
                 "description": "Verify a TOTP setup code and enable TOTP MFA for the authenticated user.",
+                "parameters": [
+                    {
+                        "description": "HttpOnly refresh credential of the current browser session",
+                        "in": "cookie",
+                        "name": "lumilio_refresh",
+                        "schema": {
+                            "description": "HttpOnly refresh credential of the current browser session",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/EnableTOTPRequestDTO",
-                                        "description": "TOTP enable payload",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/EnableTOTPRequestDTO"
                             }
                         }
                     },
-                    "description": "TOTP enable payload",
                     "required": true
                 },
                 "responses": {
@@ -21482,7 +21706,15 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "TOTP enabled successfully"
+                        "description": "TOTP enabled successfully",
+                        "headers": {
+                            "Set-Cookie": {
+                                "schema": {
+                                    "description": "HttpOnly refresh cookie of the reissued session",
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "400": {
                         "content": {
@@ -21533,20 +21765,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/TOTPSetupRequestDTO",
-                                        "description": "Security verification payload",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/TOTPSetupRequestDTO"
                             }
                         }
                     },
-                    "description": "Security verification payload",
                     "required": true
                 },
                 "responses": {
@@ -21595,24 +21817,25 @@ const docTemplate = `{
         "/api/v1/auth/mfa/verify": {
             "post": {
                 "description": "Verify a pending MFA login challenge with a TOTP code or recovery code.",
+                "parameters": [
+                    {
+                        "description": "HttpOnly refresh credential of the current browser session",
+                        "in": "cookie",
+                        "name": "lumilio_refresh",
+                        "schema": {
+                            "description": "HttpOnly refresh credential of the current browser session",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/VerifyMFARequestDTO",
-                                        "description": "MFA verification payload",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/VerifyMFARequestDTO"
                             }
                         }
                     },
-                    "description": "MFA verification payload",
                     "required": true
                 },
                 "responses": {
@@ -21624,7 +21847,15 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "MFA verification successful"
+                        "description": "MFA verification successful",
+                        "headers": {
+                            "Set-Cookie": {
+                                "schema": {
+                                    "description": "HttpOnly refresh cookie of the issued session",
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "400": {
                         "content": {
@@ -21680,20 +21911,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/PasskeyOptionsRequestDTO",
-                                        "description": "Username for passkey login",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/PasskeyOptionsRequestDTO"
                             }
                         }
                     },
-                    "description": "Username for passkey login",
                     "required": true
                 },
                 "responses": {
@@ -21757,24 +21978,25 @@ const docTemplate = `{
         "/api/v1/auth/passkeys/login/verify": {
             "post": {
                 "description": "Verify a passkey login assertion and issue session tokens.",
+                "parameters": [
+                    {
+                        "description": "HttpOnly refresh credential of the current browser session",
+                        "in": "cookie",
+                        "name": "lumilio_refresh",
+                        "schema": {
+                            "description": "HttpOnly refresh credential of the current browser session",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/PasskeyVerifyRequestDTO",
-                                        "description": "Passkey login verification payload",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/PasskeyVerifyRequestDTO"
                             }
                         }
                     },
-                    "description": "Passkey login verification payload",
                     "required": true
                 },
                 "responses": {
@@ -21786,7 +22008,15 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Passkey login verified successfully"
+                        "description": "Passkey login verified successfully",
+                        "headers": {
+                            "Set-Cookie": {
+                                "schema": {
+                                    "description": "HttpOnly refresh cookie of the issued session",
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "400": {
                         "content": {
@@ -21838,24 +22068,25 @@ const docTemplate = `{
         "/api/v1/auth/password-change/complete": {
             "post": {
                 "description": "Replace a temporary reset password using the short-lived token returned by login.",
+                "parameters": [
+                    {
+                        "description": "HttpOnly refresh credential of the current browser session",
+                        "in": "cookie",
+                        "name": "lumilio_refresh",
+                        "schema": {
+                            "description": "HttpOnly refresh credential of the current browser session",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/CompleteRequiredPasswordChangeRequestDTO",
-                                        "description": "Password change payload",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/CompleteRequiredPasswordChangeRequestDTO"
                             }
                         }
                     },
-                    "description": "Password change payload",
                     "required": true
                 },
                 "responses": {
@@ -21867,7 +22098,15 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Password changed and session issued"
+                        "description": "Password changed and session issued",
+                        "headers": {
+                            "Set-Cookie": {
+                                "schema": {
+                                    "description": "HttpOnly refresh cookie of the issued session",
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "400": {
                         "content": {
@@ -21909,6 +22148,26 @@ const docTemplate = `{
         "/api/v1/auth/refresh": {
             "post": {
                 "description": "Rotate the HttpOnly refresh cookie and issue a new access token. Requires X-CSRF-Token bound to the current cookie session.",
+                "parameters": [
+                    {
+                        "description": "HttpOnly refresh credential of the current browser session",
+                        "in": "cookie",
+                        "name": "lumilio_refresh",
+                        "schema": {
+                            "description": "HttpOnly refresh credential of the current browser session",
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "description": "CSRF proof bound to the refresh cookie",
+                        "in": "header",
+                        "name": "X-CSRF-Token",
+                        "schema": {
+                            "description": "CSRF proof bound to the refresh cookie",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "content": {
@@ -21918,7 +22177,15 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Token refreshed successfully"
+                        "description": "Token refreshed successfully",
+                        "headers": {
+                            "Set-Cookie": {
+                                "schema": {
+                                    "description": "HttpOnly refresh cookie of the issued session",
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "content": {
@@ -21970,24 +22237,25 @@ const docTemplate = `{
         "/api/v1/auth/register/start": {
             "post": {
                 "description": "Create a new account from a username and password and issue session tokens. MFA (TOTP/passkey) is optional and added afterwards.",
+                "parameters": [
+                    {
+                        "description": "HttpOnly refresh credential of the current browser session",
+                        "in": "cookie",
+                        "name": "lumilio_refresh",
+                        "schema": {
+                            "description": "HttpOnly refresh credential of the current browser session",
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/RegistrationStartRequestDTO",
-                                        "description": "Registration data",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/RegistrationStartRequestDTO"
                             }
                         }
                     },
-                    "description": "Registration data",
                     "required": true
                 },
                 "responses": {
@@ -21999,7 +22267,15 @@ const docTemplate = `{
                                 }
                             }
                         },
-                        "description": "Account created successfully"
+                        "description": "Account created successfully",
+                        "headers": {
+                            "Set-Cookie": {
+                                "schema": {
+                                    "description": "HttpOnly refresh cookie of the issued session",
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "400": {
                         "content": {
@@ -22045,20 +22321,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/SecurityVerificationRequestDTO",
-                                        "description": "Security verification payload",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/SecurityVerificationRequestDTO"
                             }
                         }
                     },
-                    "description": "Security verification payload",
                     "required": true
                 },
                 "responses": {
@@ -30779,32 +31045,29 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Maximum number of results",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
                             "default": 20,
+                            "description": "Maximum number of results",
+                            "format": "int64",
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Number of results to skip",
+                        "explode": false,
                         "in": "query",
                         "name": "offset",
                         "schema": {
                             "default": 0,
+                            "description": "Number of results to skip",
+                            "format": "int64",
                             "type": "integer"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -30865,20 +31128,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/ChangePasswordRequestDTO",
-                                        "description": "Password change payload",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/ChangePasswordRequestDTO"
                             }
                         }
                     },
-                    "description": "Password change payload",
                     "required": true
                 },
                 "responses": {
@@ -30941,20 +31194,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/UpdateOwnProfileRequestDTO",
-                                        "description": "Profile update payload",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/UpdateOwnProfileRequestDTO"
                             }
                         }
                     },
-                    "description": "Profile update payload",
                     "required": true
                 },
                 "responses": {
@@ -31020,6 +31263,8 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "User ID",
+                            "format": "int64",
                             "type": "integer"
                         }
                     }
@@ -31028,20 +31273,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/AdminUpdateUserRequestDTO",
-                                        "description": "User update payload",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/AdminUpdateUserRequestDTO"
                             }
                         }
                     },
-                    "description": "User update payload",
                     "required": true
                 },
                 "responses": {
@@ -31137,19 +31372,12 @@ const docTemplate = `{
                         "name": "id",
                         "required": true,
                         "schema": {
+                            "description": "User ID",
+                            "format": "int64",
                             "type": "integer"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {

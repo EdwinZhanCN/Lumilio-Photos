@@ -6,12 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 
 	"server/internal/api/problem"
 	"server/internal/storage"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/danielgtaylor/huma/v2/adapters/humagin"
 	"github.com/gin-gonic/gin"
 )
 
@@ -51,12 +51,13 @@ func Record(c *gin.Context, failure problem.Failure, instance string) {
 }
 
 // Error is a [problem.Failure] on its way out of a Huma operation: its
-// status, its Retry-After for repository/busy, its application/problem+json
-// media type, and its body with the occurrence instance minted when it was
-// raised.
+// status, its Retry-After for repository/busy and rate limits, any headers
+// the handler added ([FailWith]), its application/problem+json media type,
+// and its body with the occurrence instance minted when it was raised.
 type Error struct {
 	failure  problem.Failure
 	instance string
+	headers  http.Header
 }
 
 var (
@@ -78,9 +79,15 @@ func (e *Error) Unwrap() error { return e.failure.Cause() }
 func (e *Error) GetStatus() int { return e.failure.Status() }
 
 func (e *Error) GetHeaders() http.Header {
-	headers := http.Header{}
+	headers := e.headers.Clone()
+	if headers == nil {
+		headers = http.Header{}
+	}
 	if e.failure.Type() == problem.RepositoryBusy.Type {
 		headers.Set("Retry-After", RepositoryBusyRetryAfter)
+	}
+	if seconds := e.failure.RetryAfterSeconds(); seconds > 0 {
+		headers.Set("Retry-After", strconv.FormatInt(seconds, 10))
 	}
 	return headers
 }
@@ -94,6 +101,14 @@ func (e *Error) MarshalJSON() ([]byte, error) {
 // Fail answers a request with failure. A handler returns it as its error.
 func Fail(_ context.Context, failure problem.Failure) error {
 	return newError(failure)
+}
+
+// FailWith answers a request with failure and the response headers in
+// header, such as the Set-Cookie that ends a browser session.
+func FailWith(_ context.Context, failure problem.Failure, header http.Header) error {
+	failed := newError(failure)
+	failed.headers = header.Clone()
+	return failed
 }
 
 // answer turns an error a handler returned into the error Huma writes, and
@@ -120,7 +135,7 @@ func newHumaError(status int, message string, errs ...error) huma.StatusError {
 func newHumaErrorWithContext(ctx huma.Context, status int, message string, errs ...error) huma.StatusError {
 	failure := Normalize(problem.About(humaStatus(status), humaCause(message, errs)))
 	instance := problem.NewInstance()
-	if c := humagin.Unwrap(ctx); c != nil {
+	if c, ok := ginContext(ctx.Context()); ok {
 		Record(c, failure, instance)
 	}
 	return &Error{failure: failure, instance: instance}

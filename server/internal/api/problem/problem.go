@@ -626,6 +626,14 @@ func (f Failure) Type() string           { return f.descriptor.Type }
 func (f Failure) Cause() error           { return f.cause }
 func (f Failure) Descriptor() Descriptor { return f.descriptor }
 
+// RetryAfterSeconds is the Retry-After of a rate-limited failure, or zero.
+func (f Failure) RetryAfterSeconds() int64 {
+	if f.kind != rateLimitedBody {
+		return 0
+	}
+	return f.retryAfterSeconds
+}
+
 // Body materializes the public typed payload after the transport assigns an
 // opaque occurrence instance.
 func (f Failure) Body(instance string) any {

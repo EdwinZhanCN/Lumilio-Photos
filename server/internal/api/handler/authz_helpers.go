@@ -12,7 +12,7 @@ import (
 )
 
 func currentUserFromContext(c *gin.Context) (*auth.UserResponse, bool) {
-	value, exists := c.Get("current_user")
+	value, exists := c.Get(api.CurrentUserKey)
 	if !exists {
 		return nil, false
 	}
@@ -34,7 +34,7 @@ func currentUserIDFromContext(c *gin.Context) (*int32, error) {
 		return &converted, nil
 	}
 
-	value, exists := c.Get("user_id")
+	value, exists := c.Get(api.UserIDKey)
 	if !exists {
 		return nil, errors.New("user id not found in context")
 	}

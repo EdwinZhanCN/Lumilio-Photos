@@ -12,6 +12,7 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/dto"
+	"server/internal/api/httpx"
 	"server/internal/assets"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
@@ -241,7 +242,7 @@ func (h *ShareLinkHandler) RevokeShareLink(c *gin.Context) {
 // @Tags share-links
 // @Produce json
 // @Param id path string true "Share ID"
-// @Success 200 {object} api.SuccessResponse
+// @Success 200 {object} httpx.SuccessResponse
 // @Failure 400 {object} api.ProblemResponse "Share link must be expired or revoked first"
 // @Failure 401 {object} api.ProblemResponse "Unauthorized"
 // @Failure 404 {object} api.ProblemResponse "Share link not found"
@@ -268,7 +269,7 @@ func (h *ShareLinkHandler) DeleteShareLink(c *gin.Context) {
 		}
 		return
 	}
-	api.JSONOK(c, api.SuccessResponse{Message: "Share link deleted"})
+	api.JSONOK(c, httpx.SuccessResponse{Message: "Share link deleted"})
 }
 
 func writeShareLinkCreateError(c *gin.Context, err error) {

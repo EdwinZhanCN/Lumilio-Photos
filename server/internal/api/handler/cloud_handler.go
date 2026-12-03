@@ -11,6 +11,7 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/dto"
+	"server/internal/api/httpx"
 	"server/internal/api/problem"
 	"server/internal/auth"
 	"server/internal/catalog/dbtypes"
@@ -191,7 +192,7 @@ func (h *CloudHandler) VerifyCredentialAuthChallenge(c *gin.Context) {
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "Credential UUID"
-// @Success 200 {object} api.SuccessResponse "Credential disconnected"
+// @Success 200 {object} httpx.SuccessResponse "Credential disconnected"
 // @Failure 400 {object} api.ProblemResponse "Invalid request"
 // @Failure 401 {object} api.ProblemResponse "Unauthorized"
 // @Failure 403 {object} api.ProblemResponse "Credential belongs to another user"
@@ -214,7 +215,7 @@ func (h *CloudHandler) DisconnectCredential(c *gin.Context) {
 		return
 	}
 
-	api.JSONOK(c, api.SuccessResponse{Message: "credential disconnected"})
+	api.JSONOK(c, httpx.SuccessResponse{Message: "credential disconnected"})
 }
 
 // ReconnectCredential re-authenticates a disconnected or errored credential.
@@ -277,7 +278,7 @@ func (h *CloudHandler) ReconnectCredential(c *gin.Context) {
 // @Produce json
 // @Security BearerAuth
 // @Param id path string true "Credential UUID"
-// @Success 200 {object} api.SuccessResponse "Credential removed"
+// @Success 200 {object} httpx.SuccessResponse "Credential removed"
 // @Failure 400 {object} api.ProblemResponse "Invalid request"
 // @Failure 401 {object} api.ProblemResponse "Unauthorized"
 // @Failure 403 {object} api.ProblemResponse "Credential belongs to another user"
@@ -300,7 +301,7 @@ func (h *CloudHandler) RemoveCredential(c *gin.Context) {
 		return
 	}
 
-	api.JSONOK(c, api.SuccessResponse{Message: "credential removed"})
+	api.JSONOK(c, httpx.SuccessResponse{Message: "credential removed"})
 }
 
 // StartRepositoryImport starts a cloud import for a repository's binding.

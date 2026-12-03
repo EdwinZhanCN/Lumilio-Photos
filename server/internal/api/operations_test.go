@@ -19,6 +19,7 @@ func TestOperationsKeepTheirGuards(t *testing.T) {
 		OA = httpx.OptionalAuth
 		A  = httpx.Auth
 		AD = httpx.Admin
+		TO = httpx.TrustedOrigin
 	)
 	settings := []httpx.Guard{A, AD, I}
 	want := map[string][]httpx.Guard{
@@ -37,6 +38,35 @@ func TestOperationsKeepTheirGuards(t *testing.T) {
 		"GET /api/v1/locations/places":              {I, OA},
 		"POST /api/v1/locations/rebuild":            {I, OA, A, AD},
 		"GET /api/v1/species/reference":             {I, OA},
+
+		"GET /api/v1/auth/browser-capabilities":           nil,
+		"POST /api/v1/auth/register/start":                {TO},
+		"POST /api/v1/auth/login/options":                 nil,
+		"POST /api/v1/auth/login":                         {TO},
+		"POST /api/v1/auth/password-change/complete":      {TO},
+		"POST /api/v1/auth/passkeys/login/options":        nil,
+		"POST /api/v1/auth/passkeys/login/verify":         {TO},
+		"POST /api/v1/auth/mfa/verify":                    {TO},
+		"POST /api/v1/auth/security/verify":               {A, TO},
+		"GET /api/v1/auth/csrf":                           nil,
+		"POST /api/v1/auth/refresh":                       {TO},
+		"POST /api/v1/auth/logout":                        {TO},
+		"GET /api/v1/auth/me":                             {A},
+		"GET /api/v1/auth/media-token":                    {A},
+		"GET /api/v1/auth/mfa":                            {A},
+		"GET /api/v1/auth/mfa/passkeys":                   {A},
+		"POST /api/v1/auth/mfa/passkeys/options":          {A},
+		"POST /api/v1/auth/mfa/passkeys/verify":           {A},
+		"DELETE /api/v1/auth/mfa/passkeys/{id}":           {A},
+		"POST /api/v1/auth/mfa/totp/setup":                {A},
+		"POST /api/v1/auth/mfa/totp/enable":               {A},
+		"POST /api/v1/auth/mfa/totp/disable":              {A},
+		"POST /api/v1/auth/mfa/recovery-codes/regenerate": {A},
+		"PATCH /api/v1/users/me/profile":                  {A, I},
+		"PATCH /api/v1/users/me/password":                 {A, I},
+		"GET /api/v1/users":                               {A, I, AD},
+		"PATCH /api/v1/users/{id}":                        {A, I, AD},
+		"POST /api/v1/users/{id}/reset-access":            {A, I, AD},
 	}
 	spec := httpx.NewSpecAPI()
 	RegisterOperations(spec, Operations{})

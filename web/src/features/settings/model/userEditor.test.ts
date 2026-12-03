@@ -5,8 +5,8 @@ describe("createUserEditorState", () => {
   it("normalizes optional values and unknown roles for the local editor", () => {
     expect(
       createUserEditorState({
-        user_id: 7,
         username: "alex",
+        display_name: "",
         role: "owner",
         is_active: false,
       }),

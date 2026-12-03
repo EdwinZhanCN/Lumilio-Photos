@@ -1,4 +1,4 @@
-package dto
+package auth
 
 import (
 	"strings"
@@ -15,13 +15,13 @@ type AdminUpdateUserRequestDTO struct {
 	Username      *string `json:"username,omitempty" example:"alex"`
 	DisplayName   *string `json:"display_name,omitempty" example:"Alex Chen"`
 	AvatarAssetID *string `json:"avatar_asset_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
-	Role          *string `json:"role,omitempty" enums:"admin,user" enum:"admin,user" example:"admin"`
+	Role          *string `json:"role,omitempty" enum:"admin,user" example:"admin"`
 	IsActive      *bool   `json:"is_active,omitempty" example:"true"`
 }
 
 type ChangePasswordRequestDTO struct {
-	CurrentPassword string `json:"current_password" binding:"required"`
-	NewPassword     string `json:"new_password" binding:"required,min=6"`
+	CurrentPassword string `json:"current_password" minLength:"1"`
+	NewPassword     string `json:"new_password" minLength:"6"`
 }
 
 type ResetAccessResponseDTO struct {

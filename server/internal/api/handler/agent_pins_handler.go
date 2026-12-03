@@ -12,6 +12,7 @@ import (
 	"server/internal/api"
 	"server/internal/api/assettimeline"
 	"server/internal/api/dto"
+	"server/internal/api/httpx"
 	"server/internal/assets"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
@@ -388,7 +389,7 @@ func (h *AgentHandler) SearchPinAssets(c *gin.Context) {
 // @Accept json
 // @Produce json
 // @Param request body dto.UpdateAgentPinLayoutRequest true "Layout updates"
-// @Success 200 {object} api.SuccessResponse
+// @Success 200 {object} httpx.SuccessResponse
 // @Failure 400 {object} api.ProblemResponse "Invalid request"
 // @Failure 401 {object} api.ProblemResponse "Unauthorized"
 // @Router /api/v1/agent/pins/layout [patch]
@@ -413,7 +414,7 @@ func (h *AgentHandler) UpdatePinLayout(c *gin.Context) {
 			return
 		}
 	}
-	api.JSONOK(c, api.SuccessResponse{Message: "Pin layout updated"})
+	api.JSONOK(c, httpx.SuccessResponse{Message: "Pin layout updated"})
 }
 
 // UpdatePin patches a single board widget: rename it and/or switch which view
@@ -425,7 +426,7 @@ func (h *AgentHandler) UpdatePinLayout(c *gin.Context) {
 // @Produce json
 // @Param id path string true "Pin ID"
 // @Param request body dto.UpdateAgentPinRequest true "Pin update"
-// @Success 200 {object} api.SuccessResponse
+// @Success 200 {object} httpx.SuccessResponse
 // @Failure 400 {object} api.ProblemResponse "Invalid request"
 // @Failure 401 {object} api.ProblemResponse "Unauthorized"
 // @Failure 404 {object} api.ProblemResponse "Pin not found"
@@ -461,7 +462,7 @@ func (h *AgentHandler) UpdatePin(c *gin.Context) {
 			return
 		}
 	}
-	api.JSONOK(c, api.SuccessResponse{Message: "Pin updated"})
+	api.JSONOK(c, httpx.SuccessResponse{Message: "Pin updated"})
 }
 
 // DeletePin removes a board widget.
@@ -470,7 +471,7 @@ func (h *AgentHandler) UpdatePin(c *gin.Context) {
 // @Tags agent
 // @Produce json
 // @Param id path string true "Pin ID"
-// @Success 200 {object} api.SuccessResponse
+// @Success 200 {object} httpx.SuccessResponse
 // @Failure 401 {object} api.ProblemResponse "Unauthorized"
 // @Failure 404 {object} api.ProblemResponse "Pin not found"
 // @Router /api/v1/agent/pins/{id} [delete]
@@ -488,7 +489,7 @@ func (h *AgentHandler) DeletePin(c *gin.Context) {
 		api.WriteProblem(c, api.Internal(err))
 		return
 	}
-	api.JSONOK(c, api.SuccessResponse{Message: "Pin deleted"})
+	api.JSONOK(c, httpx.SuccessResponse{Message: "Pin deleted"})
 }
 
 func toAgentPinDTO(pin repo.AgentPin) dto.AgentPinDTO {

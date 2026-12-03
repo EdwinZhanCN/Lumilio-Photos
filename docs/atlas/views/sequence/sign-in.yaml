@@ -18,11 +18,11 @@ nodes:
     label: AuthProvider
     anchor: ts:AuthProvider
   - id: handler
-    label: AuthHandler
-    anchor: go:handler.AuthHandler
+    label: Auth operations (api/auth)
+    anchor: mod:server/internal/api/auth
   - id: limiter
     label: Rate limiter
-    anchor: go:ratelimit.Limiter
+    anchor: go:server/internal/api/auth.RateLimiter
   - id: service
     label: auth.Service
     anchor: go:server/internal/auth.Service
@@ -40,7 +40,6 @@ steps:
   - from: handler
     to: limiter
     label: per-network and per-username fixed windows
-    anchor: go:handler.AuthHandler.Login
   - from: handler
     to: service
     label: Login(username, password)
@@ -85,11 +84,11 @@ steps:
     to: flow
     label: access token + CSRF in JSON, refresh token as HttpOnly cookie
     reply: true
-    anchor: go:handler.AuthHandler.installBrowserSession
+    anchor: go:server/internal/api/auth.sessions.install
   - from: flow
     to: provider
     label: store verified user and access token
-  - note: Later requests send the access token as a Bearer header; AuthMiddleware authenticates each one. On expiry the client rotates the cookie under a cross-tab Web Lock.
+  - note: Later requests send the access token as a Bearer header; the Auth guard authenticates each one. On expiry the client rotates the cookie under a cross-tab Web Lock.
     over: provider,handler
   - from: provider
     to: handler

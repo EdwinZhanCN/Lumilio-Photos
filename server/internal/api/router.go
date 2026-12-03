@@ -97,30 +97,8 @@ type AssetControllerInterface interface {
 }
 
 // AuthControllerInterface defines the interface for authentication controllers
-type AuthControllerInterface interface {
-	StartRegistration(c *gin.Context)
-	GetBrowserCapabilities(c *gin.Context)
-	GetLoginOptions(c *gin.Context)
-	Login(c *gin.Context)
-	CompleteRequiredPasswordChange(c *gin.Context)
-	BeginPasskeyLogin(c *gin.Context)
-	VerifyPasskeyLogin(c *gin.Context)
-	GetCSRFToken(c *gin.Context)
-	RefreshToken(c *gin.Context)
-	Logout(c *gin.Context)
-	Me(c *gin.Context)
-	GetMediaToken(c *gin.Context)
-	VerifyMFA(c *gin.Context)
-	VerifySecurity(c *gin.Context)
-	GetMFAStatus(c *gin.Context)
-	ListPasskeys(c *gin.Context)
-	BeginPasskeyEnrollment(c *gin.Context)
-	VerifyPasskeyEnrollment(c *gin.Context)
-	DeletePasskey(c *gin.Context)
-	BeginTOTPSetup(c *gin.Context)
-	EnableTOTP(c *gin.Context)
-	DisableTOTP(c *gin.Context)
-	RegenerateRecoveryCodes(c *gin.Context)
+// AuthGuardsInterface supplies the authentication guards every route runs.
+type AuthGuardsInterface interface {
 	AuthMiddleware() gin.HandlerFunc
 	OptionalAuthMiddleware() gin.HandlerFunc
 	RequireAdmin() gin.HandlerFunc
@@ -207,14 +185,6 @@ type SettingsControllerInterface interface {
 
 type ClassifierControllerInterface interface {
 	PreviewClassifier(c *gin.Context)
-}
-
-type UserControllerInterface interface {
-	UpdateMyProfile(c *gin.Context)
-	ChangeMyPassword(c *gin.Context)
-	ListUsers(c *gin.Context)
-	UpdateUser(c *gin.Context)
-	ResetUserAccess(c *gin.Context)
 }
 
 type StorageControllerInterface interface {
@@ -357,7 +327,7 @@ type MusicControllerInterface interface {
 
 func NewRouter(
 	assetController AssetControllerInterface,
-	authController AuthControllerInterface,
+	authController AuthGuardsInterface,
 	albumController AlbumControllerInterface,
 	peopleController PeopleControllerInterface,
 	queueController QueueControllerInterface,
@@ -365,7 +335,6 @@ func NewRouter(
 	agentController AgentControllerInterface,
 	settingsController SettingsControllerInterface,
 	classifierController ClassifierControllerInterface,
-	userController UserControllerInterface,
 	storageController StorageControllerInterface,
 	repositoryScanController RepositoryScanControllerInterface,
 	hostActionController HostActionControllerInterface,
@@ -435,44 +404,6 @@ func NewRouter(
 		classifiers.Use(authController.AuthMiddleware(), authController.RequireAdmin(), appInitializedMiddleware)
 		{
 			classifiers.POST("/preview", classifierController.PreviewClassifier)
-		}
-
-		// Authentication routes
-		auth := v1.Group("/auth")
-		{
-			auth.GET("/browser-capabilities", authController.GetBrowserCapabilities)
-			auth.POST("/register/start", trustedSessionOrigin, authController.StartRegistration)
-			auth.POST("/login/options", authController.GetLoginOptions)
-			auth.POST("/login", trustedSessionOrigin, authController.Login)
-			auth.POST("/password-change/complete", trustedSessionOrigin, authController.CompleteRequiredPasswordChange)
-			auth.POST("/passkeys/login/options", authController.BeginPasskeyLogin)
-			auth.POST("/passkeys/login/verify", trustedSessionOrigin, authController.VerifyPasskeyLogin)
-			auth.POST("/mfa/verify", trustedSessionOrigin, authController.VerifyMFA)
-			auth.POST("/security/verify", authController.AuthMiddleware(), trustedSessionOrigin, authController.VerifySecurity)
-			auth.GET("/csrf", authController.GetCSRFToken)
-			auth.POST("/refresh", trustedSessionOrigin, authController.RefreshToken)
-			auth.POST("/logout", trustedSessionOrigin, authController.Logout)
-			auth.GET("/me", authController.AuthMiddleware(), authController.Me)
-			auth.GET("/media-token", authController.AuthMiddleware(), authController.GetMediaToken)
-			auth.GET("/mfa", authController.AuthMiddleware(), authController.GetMFAStatus)
-			auth.GET("/mfa/passkeys", authController.AuthMiddleware(), authController.ListPasskeys)
-			auth.POST("/mfa/passkeys/options", authController.AuthMiddleware(), authController.BeginPasskeyEnrollment)
-			auth.POST("/mfa/passkeys/verify", authController.AuthMiddleware(), authController.VerifyPasskeyEnrollment)
-			auth.DELETE("/mfa/passkeys/:id", authController.AuthMiddleware(), authController.DeletePasskey)
-			auth.POST("/mfa/totp/setup", authController.AuthMiddleware(), authController.BeginTOTPSetup)
-			auth.POST("/mfa/totp/enable", authController.AuthMiddleware(), authController.EnableTOTP)
-			auth.POST("/mfa/totp/disable", authController.AuthMiddleware(), authController.DisableTOTP)
-			auth.POST("/mfa/recovery-codes/regenerate", authController.AuthMiddleware(), authController.RegenerateRecoveryCodes)
-		}
-
-		users := v1.Group("/users")
-		users.Use(authController.AuthMiddleware(), appInitializedMiddleware)
-		{
-			users.PATCH("/me/profile", userController.UpdateMyProfile)
-			users.PATCH("/me/password", userController.ChangeMyPassword)
-			users.GET("", authController.RequireAdmin(), userController.ListUsers)
-			users.PATCH("/:id", authController.RequireAdmin(), userController.UpdateUser)
-			users.POST("/:id/reset-access", authController.RequireAdmin(), userController.ResetUserAccess)
 		}
 
 		storageRoutes := v1.Group("/storage")

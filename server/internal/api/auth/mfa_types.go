@@ -1,4 +1,4 @@
-package dto
+package auth
 
 import (
 	"time"
@@ -7,9 +7,9 @@ import (
 )
 
 type VerifyMFARequestDTO struct {
-	MFAToken string `json:"mfa_token" binding:"required"`
-	Code     string `json:"code" binding:"required"`
-	Method   string `json:"method" binding:"required,oneof=totp recovery_code"`
+	MFAToken string `json:"mfa_token" minLength:"1"`
+	Code     string `json:"code" minLength:"1"`
+	Method   string `json:"method" enum:"totp,recovery_code"`
 }
 
 type MFAStatusDTO struct {
@@ -22,10 +22,10 @@ type MFAStatusDTO struct {
 }
 
 type SecurityVerificationRequestDTO struct {
-	CurrentPassword string `json:"current_password" binding:"required"`
+	CurrentPassword string `json:"current_password" minLength:"1"`
 	Code            string `json:"code,omitempty"`
-	Method          string `json:"method,omitempty" binding:"omitempty,oneof=totp recovery_code"`
-	Purpose         string `json:"purpose" binding:"required,oneof=totp_setup totp_disable recovery_regenerate passkey_mutation"`
+	Method          string `json:"method,omitempty" enum:"totp,recovery_code"`
+	Purpose         string `json:"purpose" enum:"totp_setup,totp_disable,recovery_regenerate,passkey_mutation"`
 }
 
 type SecurityVerificationResponseDTO struct {
@@ -43,20 +43,20 @@ type TOTPSetupResponseDTO struct {
 }
 
 type TOTPSetupRequestDTO struct {
-	SecurityToken string `json:"security_token" binding:"required"`
+	SecurityToken string `json:"security_token" minLength:"1"`
 }
 
 type EnableTOTPRequestDTO struct {
-	SetupToken string `json:"setup_token" binding:"required"`
-	Code       string `json:"code" binding:"required"`
+	SetupToken string `json:"setup_token" minLength:"1"`
+	Code       string `json:"code" minLength:"1"`
 }
 
 type DisableTOTPRequestDTO struct {
-	SecurityToken string `json:"security_token" binding:"required"`
+	SecurityToken string `json:"security_token" minLength:"1"`
 }
 
 type RegenerateRecoveryCodesRequestDTO struct {
-	SecurityToken string `json:"security_token" binding:"required"`
+	SecurityToken string `json:"security_token" minLength:"1"`
 }
 
 type RecoveryCodesResponseDTO struct {

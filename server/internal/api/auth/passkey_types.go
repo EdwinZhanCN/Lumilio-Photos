@@ -1,4 +1,4 @@
-package dto
+package auth
 
 import (
 	"time"
@@ -7,8 +7,8 @@ import (
 )
 
 type RegistrationStartRequestDTO struct {
-	Username string `json:"username" binding:"required,min=3,max=50"`
-	Password string `json:"password" binding:"required,min=6"`
+	Username string `json:"username" minLength:"3" maxLength:"50"`
+	Password string `json:"password" minLength:"6"`
 }
 
 type PasskeyOptionsRequestDTO struct {
@@ -21,18 +21,18 @@ type PasskeyOptionsResponseDTO struct {
 }
 
 type PasskeyVerifyRequestDTO struct {
-	ChallengeToken string `json:"challenge_token" binding:"required"`
-	Credential     any    `json:"credential" binding:"required"`
+	ChallengeToken string `json:"challenge_token" minLength:"1"`
+	Credential     any    `json:"credential"`
 }
 
 type PasskeyEnrollmentVerifyRequestDTO struct {
-	ChallengeToken string `json:"challenge_token" binding:"required"`
-	Credential     any    `json:"credential" binding:"required"`
-	SecurityToken  string `json:"security_token" binding:"required"`
+	ChallengeToken string `json:"challenge_token" minLength:"1"`
+	Credential     any    `json:"credential"`
+	SecurityToken  string `json:"security_token" minLength:"1"`
 }
 
 type PasskeyDeleteRequestDTO struct {
-	SecurityToken string `json:"security_token" binding:"required"`
+	SecurityToken string `json:"security_token" minLength:"1"`
 }
 
 type PasskeyEnrollmentResponseDTO struct {

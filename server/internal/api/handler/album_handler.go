@@ -12,6 +12,7 @@ import (
 
 	"server/internal/api"
 	"server/internal/api/dto"
+	"server/internal/api/httpx"
 	"server/internal/assets"
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
@@ -211,7 +212,7 @@ func NewAlbumHandler(
 // @Security BearerAuth
 func (h *AlbumHandler) NewAlbum(c *gin.Context) {
 	// Get user ID from JWT claims (set by auth middleware)
-	userID, exists := c.Get("user_id")
+	userID, exists := c.Get(api.UserIDKey)
 	if !exists {
 		api.WriteProblem(c, api.Unauthorized(errors.New("user ID not found in token")))
 		return
@@ -322,7 +323,7 @@ func (h *AlbumHandler) GetAlbum(c *gin.Context) {
 // @Security BearerAuth
 func (h *AlbumHandler) ListAlbums(c *gin.Context) {
 	// Get user ID from JWT claims
-	userID, exists := c.Get("user_id")
+	userID, exists := c.Get(api.UserIDKey)
 	if !exists {
 		api.WriteProblem(c, api.Unauthorized(errors.New("user ID not found in token")))
 		return
@@ -492,7 +493,7 @@ func (h *AlbumHandler) UpdateAlbum(c *gin.Context) {
 // @Accept json
 // @Produce json
 // @Param id path int true "Album ID"
-// @Success 200 {object} api.SuccessResponse "Album deleted successfully"
+// @Success 200 {object} httpx.SuccessResponse "Album deleted successfully"
 // @Failure 400 {object} api.ProblemResponse "Invalid album ID"
 // @Failure 401 {object} api.ProblemResponse "Unauthorized"
 // @Failure 403 {object} api.ProblemResponse "Forbidden"
@@ -528,7 +529,7 @@ func (h *AlbumHandler) DeleteAlbum(c *gin.Context) {
 		return
 	}
 
-	api.JSONOK(c, api.SuccessResponse{Message: "Album deleted successfully"})
+	api.JSONOK(c, httpx.SuccessResponse{Message: "Album deleted successfully"})
 }
 
 // GetAlbumAssets retrieves all assets in an album
@@ -593,7 +594,7 @@ func (h *AlbumHandler) GetAlbumAssets(c *gin.Context) {
 // @Param id path int true "Album ID"
 // @Param assetId path string true "Asset ID (UUID format)"
 // @Param request body dto.AddAssetToAlbumRequestDTO false "Asset position in album"
-// @Success 200 {object} api.SuccessResponse "Asset added to album successfully"
+// @Success 200 {object} httpx.SuccessResponse "Asset added to album successfully"
 // @Failure 400 {object} api.ProblemResponse "Invalid album ID or asset ID"
 // @Failure 404 {object} api.ProblemResponse "Album not found"
 // @Failure 500 {object} api.ProblemResponse "Failed to add asset to album"
@@ -652,7 +653,7 @@ func (h *AlbumHandler) AddAssetToAlbum(c *gin.Context) {
 	}
 	enqueueBioClipForAddedAlbumAsset(c.Request.Context(), h.writer, h.settingsService, h.runtimeChecker, *album, asset)
 
-	api.JSONOK(c, api.SuccessResponse{Message: "Asset added to album successfully"})
+	api.JSONOK(c, httpx.SuccessResponse{Message: "Asset added to album successfully"})
 }
 
 // RebuildAlbumBioClip queues BioCLIP processing for missing species predictions in a bio album.
@@ -727,7 +728,7 @@ func (h *AlbumHandler) RebuildAlbumBioClip(c *gin.Context) {
 // @Produce json
 // @Param id path int true "Album ID"
 // @Param assetId path string true "Asset ID (UUID format)"
-// @Success 200 {object} api.SuccessResponse "Asset removed from album successfully"
+// @Success 200 {object} httpx.SuccessResponse "Asset removed from album successfully"
 // @Failure 400 {object} api.ProblemResponse "Invalid album ID or asset ID"
 // @Failure 500 {object} api.ProblemResponse "Failed to remove asset from album"
 // @Router /api/v1/albums/{id}/assets/{assetId} [delete]
@@ -770,7 +771,7 @@ func (h *AlbumHandler) RemoveAssetFromAlbum(c *gin.Context) {
 		return
 	}
 
-	api.JSONOK(c, api.SuccessResponse{Message: "Asset removed from album successfully"})
+	api.JSONOK(c, httpx.SuccessResponse{Message: "Asset removed from album successfully"})
 }
 
 // UpdateAssetPositionInAlbum updates the position of an asset within an album
@@ -782,7 +783,7 @@ func (h *AlbumHandler) RemoveAssetFromAlbum(c *gin.Context) {
 // @Param id path int true "Album ID"
 // @Param assetId path string true "Asset ID (UUID format)"
 // @Param request body dto.UpdateAssetPositionRequestDTO true "New position data"
-// @Success 200 {object} api.SuccessResponse "Asset position updated successfully"
+// @Success 200 {object} httpx.SuccessResponse "Asset position updated successfully"
 // @Failure 400 {object} api.ProblemResponse "Invalid album ID or asset ID"
 // @Failure 500 {object} api.ProblemResponse "Failed to update asset position"
 // @Router /api/v1/albums/{id}/assets/{assetId}/position [put]
@@ -825,7 +826,7 @@ func (h *AlbumHandler) UpdateAssetPositionInAlbum(c *gin.Context) {
 		return
 	}
 
-	api.JSONOK(c, api.SuccessResponse{Message: "Asset position updated successfully"})
+	api.JSONOK(c, httpx.SuccessResponse{Message: "Asset position updated successfully"})
 }
 
 // GetAssetAlbums retrieves all albums that contain a specific asset
