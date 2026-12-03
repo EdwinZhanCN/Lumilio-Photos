@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"server/internal/storage/assetsidecar"
 )
 
 // portableFacts are the user facts the portable asset sidecars carry in the
@@ -71,6 +73,20 @@ func TestFreshCatalogOpenRestoresRatingLikedAndUserTags(t *testing.T) {
 	}
 	if got := first.portableFacts(original.AssetID); got != set {
 		t.Fatalf("facts in the first catalog = %+v, want %+v", got, set)
+	}
+	// The drain publishes asynchronously from the catalog's outbox; stopping
+	// before it wrote the last change would discard that change with the
+	// first catalog, so the move waits for the sidecar to hold every fact.
+	var sidecars map[string]assetsidecar.Record
+	if !waitFor(30*time.Second, func() bool {
+		sidecars = repositorySidecars(t, repository.Path)
+		for _, record := range sidecars {
+			return record.Rating != nil && *record.Rating == int(set.Rating) && record.Liked == set.Liked &&
+				strings.Join(record.Tags, ",") == set.UserTags
+		}
+		return false
+	}) || len(sidecars) != 1 {
+		t.Fatalf("the first catalog's drain never wrote the facts to one sidecar: %+v", sidecars)
 	}
 	first.stop()
 
