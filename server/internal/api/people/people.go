@@ -286,7 +286,7 @@ func registerPeople(api huma.API, deps Deps) {
 		if _, err := deps.People.GetPerson(ctx, input.ID, uuid.NullUUID{}, ownerID); err != nil {
 			return nil, notFound(ctx, err)
 		}
-		if _, err := deps.People.RenamePerson(ctx, input.ID, name); err != nil {
+		if err := deps.People.RenamePerson(ctx, input.ID, name); err != nil {
 			return nil, err
 		}
 		person, err := deps.People.GetPerson(ctx, input.ID, uuid.NullUUID{}, ownerID)

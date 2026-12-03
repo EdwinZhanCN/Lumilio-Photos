@@ -13,7 +13,6 @@ import (
 	"server/internal/assets"
 	"server/internal/auth"
 	"server/internal/catalog/dbtypes"
-	"server/internal/catalog/repo"
 	"server/internal/media/assetmeta"
 	"server/internal/people"
 
@@ -29,7 +28,7 @@ type fakePeople struct {
 	people.Service
 	list    func(repositoryID uuid.NullUUID, ownerID *int32, includeHidden bool, limit, offset int) ([]people.Person, int64, error)
 	get     func(personID int32, repositoryID uuid.NullUUID, ownerID *int32) (*people.Person, error)
-	rename  func(personID int32, name string) (*repo.FaceCluster, error)
+	rename  func(personID int32, name string) error
 	rebuild func(repositoryID uuid.NullUUID, ownerID *int32) (people.FaceClusterRebuildResult, error)
 	move    func(faceID, targetID int32, ownerID *int32) error
 	faces   func(personID int32, limit, offset int) ([]people.PersonFace, int64, error)
@@ -43,7 +42,7 @@ func (f fakePeople) GetPerson(_ context.Context, personID int32, repositoryID uu
 	return f.get(personID, repositoryID, ownerID)
 }
 
-func (f fakePeople) RenamePerson(_ context.Context, personID int32, name string) (*repo.FaceCluster, error) {
+func (f fakePeople) RenamePerson(_ context.Context, personID int32, name string) error {
 	return f.rename(personID, name)
 }
 
@@ -161,10 +160,11 @@ func TestUpdatePersonTrimsTheName(t *testing.T) {
 			copied := *current
 			return &copied, nil
 		},
-		rename: func(personID int32, value string) (*repo.FaceCluster, error) {
+		rename: func(personID int32, value string) error {
+			require.Equal(t, int32(9), personID)
 			require.Equal(t, "Grace", value)
 			current.Name = name(value)
-			return &repo.FaceCluster{ClusterID: personID, ClusterName: &value}, nil
+			return nil
 		},
 	}})
 

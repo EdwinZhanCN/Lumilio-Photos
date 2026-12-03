@@ -79,10 +79,11 @@ func TestPublishFaceCropsWritesFacesArtifacts(t *testing.T) {
 		t.Fatal(err)
 	}
 	files := storage.NewRepositoryFSFactory(nil, nil)
+	open := func(ctx context.Context) (*storage.RepositoryFS, error) { return files.OpenContext(ctx, repository) }
 	contentID := uuid.New()
 	result := &homenative.Faces{Faces: []homenative.Face{{Box: homenative.Box{X: 5, Y: 5, Width: 20, Height: 20}}, {Box: homenative.Box{X: 40, Y: 10, Width: 30, Height: 40}}}}
 
-	crops, err := PublishFaceCrops(context.Background(), files, repository, contentID, result, source.Bytes())
+	crops, err := PublishFaceCrops(context.Background(), repository.RepoID, open, contentID, result, source.Bytes())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,8 +106,25 @@ func TestPublishFaceCropsWritesFacesArtifacts(t *testing.T) {
 			t.Fatalf("crop %d on disk: %v", index, err)
 		}
 	}
-	again, err := PublishFaceCrops(context.Background(), files, repository, contentID, result, source.Bytes())
+	again, err := PublishFaceCrops(context.Background(), repository.RepoID, open, contentID, result, source.Bytes())
 	if err != nil || !slices.Equal(again.Artifacts, crops.Artifacts) {
 		t.Fatalf("republished crops = %+v, %v", again, err)
+	}
+	if _, err := PublishFaceCrops(context.Background(), uuid.New(), open, contentID, result, source.Bytes()); err == nil {
+		t.Fatal("crops published in a repository other than the one named")
+	}
+}
+
+// A result without faces publishes nothing and opens no repository, so an
+// unreachable repository does not fail it.
+func TestPublishFaceCropsWithoutFacesOpensNoRepository(t *testing.T) {
+	repositoryID := uuid.New()
+	open := func(context.Context) (*storage.RepositoryFS, error) {
+		t.Fatal("opened the repository for a result without faces")
+		return nil, nil
+	}
+	crops, err := PublishFaceCrops(context.Background(), repositoryID, open, uuid.New(), &homenative.Faces{}, nil)
+	if err != nil || crops.RepositoryID != repositoryID || crops.Artifacts == nil || len(crops.Artifacts) != 0 {
+		t.Fatalf("crops = %+v, %v", crops, err)
 	}
 }

@@ -55,7 +55,7 @@
       "go:server/app.pipelineRuntime.transcode": "5acb44f010a25a09",
       "go:server/app.runAssetEnrichment": "32d56296789d9c70",
       "go:server/internal/lumen.Service": "0233558eb3eee7d9",
-      "go:server/internal/people.PublishFaceCrops": "d7782a05874d2d35",
+      "go:server/internal/people.PublishFaceCrops": "fc04ca4f02fe3b8a",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa"
     },
     "background-work": {
@@ -263,7 +263,6 @@
     "capability-rows": {
       "server/internal/auth": 2,
       "server/internal/duplicates": 4,
-      "server/internal/people": 9,
       "server/internal/species": 6,
       "server/internal/stacks": 1,
       "server/internal/storage": 65,

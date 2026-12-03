@@ -430,7 +430,10 @@ func (r *EnrichmentRunner) publishFaceCrops(ctx context.Context, args jobs.Enric
 	if err != nil {
 		return nil, fmt.Errorf("resolve face crop repository: %w", err)
 	}
-	return people.PublishFaceCrops(ctx, r.Files, repository, args.SourceFence, result, imageData)
+	open := func(ctx context.Context) (*storage.RepositoryFS, error) {
+		return r.Files.OpenContext(ctx, repository)
+	}
+	return people.PublishFaceCrops(ctx, repository.RepoID, open, args.SourceFence, result, imageData)
 }
 
 func (r *EnrichmentRunner) runZeroShot(ctx context.Context, args jobs.EnrichAssetArgs, embedding indexing.PrimaryEmbedding) ([]indexing.AIGeneratedTag, error) {
