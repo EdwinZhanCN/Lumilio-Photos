@@ -23,7 +23,7 @@ type AgentRefFacetsDTO struct {
 	Count                int                   `json:"count"`
 	DateRange            *AgentDateRangeDTO    `json:"date_range,omitempty"`
 	Histogram            []AgentFacetBucket    `json:"histogram,omitempty"`
-	HistogramGranularity string                `json:"histogram_granularity,omitempty" example:"day" enums:"hour,day,month,year"`
+	HistogramGranularity string                `json:"histogram_granularity,omitempty" example:"day" enums:"hour,day,month,year" enum:"hour,day,month,year"`
 	Types                map[string]int        `json:"types,omitempty"`
 	TopPlaces            []AgentNameCountDTO   `json:"top_places,omitempty"`
 	TopPeople            []AgentNameCountDTO   `json:"top_people,omitempty"`
@@ -85,14 +85,14 @@ type AgentPinDTO struct {
 	PinID                   string             `json:"pin_id" example:"7d4df41e-9aa2-4d44-9a3d-111111111111"`
 	Title                   string             `json:"title" example:"Kyoto 2025"`
 	Widget                  string             `json:"widget" example:"cover_card"`
-	Mode                    string             `json:"mode" example:"frozen" enums:"frozen,live"`
+	Mode                    string             `json:"mode" example:"frozen" enums:"frozen,live" enum:"frozen,live"`
 	Count                   int                `json:"count" example:"24"`
 	Summary                 string             `json:"summary,omitempty"`
 	Truncated               bool               `json:"truncated,omitempty"`
 	Layout                  AgentPinLayoutDTO  `json:"layout"`
 	Facets                  *AgentRefFacetsDTO `json:"facets,omitempty"`
 	CreatedAt               time.Time          `json:"created_at"`
-	HydrationSource         string             `json:"hydration_source,omitempty" enums:"live_replay,frozen_snapshot,frozen_fallback"`
+	HydrationSource         string             `json:"hydration_source,omitempty" enums:"live_replay,frozen_snapshot,frozen_fallback" enum:"live_replay,frozen_snapshot,frozen_fallback"`
 	FallbackReason          string             `json:"fallback_reason,omitempty"`
 	LastSuccessfulRefreshAt *time.Time         `json:"last_successful_refresh_at,omitempty"`
 }
@@ -103,7 +103,7 @@ type CreateAgentPinRequest struct {
 	ThreadID string             `json:"thread_id" binding:"required"`
 	Title    string             `json:"title,omitempty"`
 	Widget   string             `json:"widget,omitempty" example:"cover_card"`
-	Mode     string             `json:"mode,omitempty" enums:"frozen,live"`
+	Mode     string             `json:"mode,omitempty" enums:"frozen,live" enum:"frozen,live"`
 	Layout   *AgentPinLayoutDTO `json:"layout,omitempty"`
 }
 

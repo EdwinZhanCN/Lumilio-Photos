@@ -28,7 +28,7 @@ type LoginOptionsResponseDTO struct {
 type BrowserCapabilitiesDTO struct {
 	CurrentOrigin            string `json:"current_origin" example:"http://192.168.1.20:6680"`
 	PasskeyAvailable         bool   `json:"passkey_available" example:"false"`
-	PasskeyUnavailableReason string `json:"passkey_unavailable_reason,omitempty" enums:"disabled,secure_origin_required,domain_required,invalid_request_origin"`
+	PasskeyUnavailableReason string `json:"passkey_unavailable_reason,omitempty" enums:"disabled,secure_origin_required,domain_required,invalid_request_origin" enum:"disabled,secure_origin_required,domain_required,invalid_request_origin"`
 	InsecureTransport        bool   `json:"insecure_transport" example:"true"`
 }
 

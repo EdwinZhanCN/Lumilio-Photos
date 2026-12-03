@@ -15,7 +15,7 @@ type AdminUpdateUserRequestDTO struct {
 	Username      *string `json:"username,omitempty" example:"alex"`
 	DisplayName   *string `json:"display_name,omitempty" example:"Alex Chen"`
 	AvatarAssetID *string `json:"avatar_asset_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
-	Role          *string `json:"role,omitempty" enums:"admin,user" example:"admin"`
+	Role          *string `json:"role,omitempty" enums:"admin,user" enum:"admin,user" example:"admin"`
 	IsActive      *bool   `json:"is_active,omitempty" example:"true"`
 }
 

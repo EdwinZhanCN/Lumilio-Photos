@@ -17,11 +17,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Lumen runtime diagnostics retrieved successfully */
                 200: {
@@ -7908,11 +7904,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Capabilities retrieved successfully */
                 200: {
@@ -9657,7 +9649,7 @@ export interface paths {
         };
         /**
          * Health check
-         * @description Check if the server is healthy
+         * @description Report that the server is serving, with its product version.
          */
         get: {
             parameters: {
@@ -9666,11 +9658,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Server is healthy */
                 200: {
@@ -9679,6 +9667,84 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["HealthResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Liveness probe
+         * @description Report that the process is serving HTTP. The origin policy does not apply, so a probe may use any Host.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Server is live */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProbeResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/health/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Readiness probe
+         * @description Report that the server accepts requests. The origin policy does not apply, so a probe may use any Host.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Server is ready */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProbeResponse"];
                     };
                 };
             };
@@ -9718,11 +9784,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Location clusters retrieved successfully */
                 200: {
@@ -9788,11 +9850,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Named places retrieved successfully */
                 200: {
@@ -9851,10 +9909,9 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Rebuild request */
-            requestBody?: {
+            requestBody: {
                 content: {
-                    "application/json": Record<string, never> | components["schemas"]["RebuildLocationClustersRequestDTO"];
+                    "application/json": components["schemas"]["RebuildLocationClustersRequestDTO"];
                 };
             };
             responses: {
@@ -13206,11 +13263,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description System settings retrieved successfully */
                 200: {
@@ -13257,7 +13310,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description System settings patch */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["UpdateSystemSettingsDTO"];
@@ -13324,7 +13376,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description LLM settings draft */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["ValidateLLMSettingsRequestDTO"];
@@ -13961,31 +14012,18 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /**
-                     * @description Scientific name
-                     * @example "Rucervus duvaucelii"
-                     */
+                    /** @description Scientific name */
                     scientific_name?: string;
-                    /**
-                     * @description Common name fallback
-                     * @example "Barasingha"
-                     */
+                    /** @description Common name fallback */
                     common_name?: string;
-                    /**
-                     * @description iNaturalist locale for localized common names and wiki summaries
-                     * @example "zh"
-                     */
+                    /** @description iNaturalist locale for localized common names and wiki summaries */
                     locale?: string;
                 };
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Species reference retrieved successfully */
                 200: {
@@ -16414,6 +16452,537 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        BackupSettingsDTO: {
+            enabled: boolean;
+            /**
+             * Format: int32
+             * @example 24
+             */
+            interval_hours: number;
+            /**
+             * Format: int32
+             * @example 14
+             */
+            keep_last: number;
+        };
+        CapabilitiesResponseDTO: {
+            llm: components["schemas"]["LLMCapabilitiesDTO"];
+            ml: components["schemas"]["MLCapabilitiesDTO"];
+        };
+        GeocodingSettingsDTO: {
+            /** @example en */
+            language: string;
+            /** @example https://nominatim.openstreetmap.org/reverse */
+            nominatim_endpoint: string;
+            /**
+             * @example disabled
+             * @enum {string}
+             */
+            provider: "disabled" | "nominatim";
+            /** @example Lumilio-Photos/1.0 */
+            user_agent: string;
+        };
+        HealthResponse: {
+            /** @example ok */
+            status: string;
+            /** @example 26.1.0 */
+            version: string;
+        };
+        LLMCapabilitiesDTO: {
+            agent_enabled: boolean;
+            /**
+             * @example ready
+             * @enum {string}
+             */
+            availability: "disabled" | "not_configured" | "ready";
+            configured: boolean;
+            /** @example gpt-4.1-mini */
+            model_name?: string;
+            /** @example openai */
+            provider?: string;
+        };
+        LLMProviderDescriptorDTO: {
+            api_key_required: boolean;
+            base_url_required: boolean;
+            /** @example openai */
+            id: string;
+        };
+        LLMSettingsDTO: {
+            agent_enabled: boolean;
+            api_key_configured: boolean;
+            /** @example https://api.openai.com/v1 */
+            base_url?: string;
+            /** @example gpt-4.1-mini */
+            model_name: string;
+            /** @example openai */
+            provider: string;
+            supported_providers: components["schemas"]["LLMProviderDescriptorDTO"][];
+        };
+        LocationClusterDTO: {
+            /**
+             * Format: double
+             * @example 37.7749
+             */
+            centroid_latitude: number;
+            /**
+             * Format: double
+             * @example -122.4194
+             */
+            centroid_longitude: number;
+            /** @example San Francisco */
+            city?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            cluster_id: string;
+            /** @example United States */
+            country?: string;
+            /** @example resolved */
+            geocode_status: string;
+            /**
+             * Format: date-time
+             * @example 2026-02-10T12:00:00Z
+             */
+            geocoded_at?: string;
+            /** @example 9q8yyk8 */
+            geohash: string;
+            /** @example San Francisco, California, United States */
+            label?: string;
+            /**
+             * Format: int32
+             * @example 42
+             */
+            photo_count: number;
+            /**
+             * Format: int32
+             * @example 7
+             */
+            precision: number;
+            /** @example nominatim */
+            provider?: string;
+            /** @example California */
+            region?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id: string;
+        };
+        LocationClusterListResponseDTO: {
+            clusters: components["schemas"]["LocationClusterDTO"][];
+            /**
+             * Format: int64
+             * @example 100
+             */
+            limit: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset: number;
+            /**
+             * Format: int64
+             * @example 150
+             */
+            total?: number;
+        };
+        LumenBackendStatusDTO: {
+            /** Format: int64 */
+            consecutive_failures: number;
+            last_error_code?: string;
+            /** @enum {string} */
+            last_outcome?: "success" | "failed" | "timed_out" | "cancelled";
+            /** Format: date-time */
+            last_scan_completed_at?: string;
+            /** Format: date-time */
+            last_scan_started_at?: string;
+            /** Format: date-time */
+            last_scan_succeeded_at?: string;
+            /** Format: int64 */
+            matched_count: number;
+            /** Format: date-time */
+            next_scan_at?: string;
+            /** Format: int64 */
+            rejected_count: number;
+            source: string;
+            /** @enum {string} */
+            state: "disabled" | "starting" | "healthy" | "degraded";
+        };
+        LumenNodeRuntimeDTO: {
+            /** @enum {string} */
+            compatibility: "pending" | "compatible" | "incompatible";
+            endpoint: string;
+            error_code?: string;
+            id: string;
+            /** Format: date-time */
+            last_observed_at?: string;
+            sources: string[];
+            tasks: components["schemas"]["LumenNodeTaskDTO"][];
+            /** @enum {string} */
+            transport: "connecting" | "ready" | "unavailable";
+            version?: string;
+        };
+        LumenNodeTaskDTO: {
+            model: string;
+            /** @enum {string} */
+            task: "semantic_image_embed" | "semantic_text_embed" | "bioclip_classify" | "ocr" | "face_recognition";
+        };
+        LumenRuntimeCountsDTO: {
+            /** Format: int64 */
+            active: number;
+            /** Format: int64 */
+            connecting: number;
+            /** Format: int64 */
+            discovered: number;
+            /** Format: int64 */
+            incompatible: number;
+            /** Format: int64 */
+            pending: number;
+            /** Format: int64 */
+            unavailable: number;
+        };
+        LumenRuntimeDTO: {
+            backends: components["schemas"]["LumenBackendStatusDTO"][];
+            /** Format: date-time */
+            captured_at: string;
+            counts: components["schemas"]["LumenRuntimeCountsDTO"];
+            /** @enum {string} */
+            discovery_state: "disabled" | "starting" | "healthy" | "degraded";
+            nodes: components["schemas"]["LumenNodeRuntimeDTO"][];
+        };
+        MLCapabilitiesDTO: {
+            /**
+             * Format: int64
+             * @example 1
+             */
+            active_node_count: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            connecting_node_count: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            discovered_node_count: number;
+            /**
+             * @example healthy
+             * @enum {string}
+             */
+            discovery_state: "disabled" | "starting" | "healthy" | "degraded";
+            /**
+             * Format: int64
+             * @example 0
+             */
+            incompatible_node_count: number;
+            /**
+             * Format: int64
+             * @example 1
+             */
+            pending_node_count: number;
+            tasks: components["schemas"]["MLTaskSetDTO"];
+            /**
+             * Format: int64
+             * @example 0
+             */
+            unavailable_node_count: number;
+        };
+        MLSettingsDTO: {
+            bioclip_enabled: boolean;
+            face_enabled: boolean;
+            ocr_enabled: boolean;
+            semantic_enabled: boolean;
+            /**
+             * Format: int32
+             * @example 300
+             */
+            video_long_threshold_seconds: number;
+            /**
+             * Format: int32
+             * @example 8
+             */
+            video_max_frames: number;
+            /**
+             * Format: double
+             * @example 0.4
+             */
+            video_scene_threshold: number;
+            video_semantic_enabled: boolean;
+        };
+        MLTaskCapabilityDTO: {
+            available: boolean;
+            enabled: boolean;
+        };
+        MLTaskSetDTO: {
+            bioclip_classify: components["schemas"]["MLTaskCapabilityDTO"];
+            face_recognition: components["schemas"]["MLTaskCapabilityDTO"];
+            ocr: components["schemas"]["MLTaskCapabilityDTO"];
+            semantic_image_embed: components["schemas"]["MLTaskCapabilityDTO"];
+            semantic_text_embed: components["schemas"]["MLTaskCapabilityDTO"];
+        };
+        PlaceListResponseDTO: {
+            /** @example true */
+            geocoding_enabled: boolean;
+            /**
+             * Format: int64
+             * @example 100
+             */
+            limit: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            offset: number;
+            places: components["schemas"]["PlaceSummaryDTO"][];
+            /**
+             * Format: int64
+             * @example 12
+             */
+            total: number;
+        };
+        PlaceSummaryDTO: {
+            /**
+             * Format: int64
+             * @example 42
+             */
+            asset_count: number;
+            /**
+             * Format: double
+             * @example 35.0116
+             */
+            centroid_latitude: number;
+            /**
+             * Format: double
+             * @example 135.7681
+             */
+            centroid_longitude: number;
+            /** @example Japan */
+            country?: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            cover_asset_id?: string;
+            /**
+             * Format: date-time
+             * @example 2026-11-18T10:00:00Z
+             */
+            latest_taken_at?: string;
+            /** @example Kyoto */
+            name: string;
+            /** @example eyJuIjoia3lvdG8iLCJyIjoia3lvdG8iLCJjIjoiamFwYW4ifQ */
+            place_key: string;
+            /** @example Kyoto Prefecture */
+            region?: string;
+        };
+        ProbeResponse: {
+            /** @example ok */
+            status: string;
+        };
+        RebuildLocationClustersRequestDTO: {
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id?: string;
+        };
+        RebuildLocationClustersResponseDTO: {
+            /** @example Location cluster rebuild queued successfully */
+            message: string;
+            /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
+            receipt_id: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id?: string;
+            /** @example queued */
+            status: string;
+        };
+        RepositoryDefaultsDTO: {
+            /** @example rename */
+            duplicate_handling: string;
+            /** @example /data/storage */
+            storage_location: string;
+            /** @example date */
+            strategy: string;
+        };
+        RuntimeInfoDTO: {
+            /** Format: date-time */
+            acme_certificate_expires_at?: string;
+            /** @example photos.example.com */
+            acme_certificate_hostname?: string;
+            /** @example active */
+            acme_certificate_status: string;
+            /** Format: date-time */
+            acme_last_managed_at?: string;
+            /** @example production */
+            environment: string;
+            /** @example none */
+            hardware_accel: string;
+            /** @example info */
+            log_level: string;
+            /** @example true */
+            lumen_discovery_enabled: boolean;
+            /** @example true */
+            passkey_enabled: boolean;
+            /**
+             * Format: int64
+             * @example 300
+             */
+            repository_scan_interval_seconds: number;
+            /** @example 0.0.0.0:6680 */
+            server_listen: string;
+            /** @example /data/storage */
+            storage_location: string;
+            /** @example off */
+            tls_mode: string;
+        };
+        SetupDefaultStorageDTO: {
+            /** @example parse storage location marker: yaml: line 1 */
+            detail?: string;
+            /**
+             * @example valid
+             * @enum {string}
+             */
+            marker_state?: "valid" | "absent" | "permission_denied" | "unknown" | "corrupt" | "unsupported_version";
+            /** @example /data/storage */
+            path: string;
+            registered: boolean;
+            /**
+             * @example ready
+             * @enum {string}
+             */
+            state: "ready" | "offline" | "path_changed" | "marker_missing" | "marker_invalid" | "marker_unsupported" | "identity_mismatch" | "repository_marker" | "unregistered" | "unavailable";
+        };
+        SetupPrimaryExistingDTO: {
+            /** Format: date-time */
+            created_at?: string;
+            /** @example 1.0 */
+            marker_version?: string;
+            /** @example Primary Storage */
+            name?: string;
+            /**
+             * @example regular
+             * @enum {string}
+             */
+            registered_role?: "primary" | "regular";
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            repository_id: string;
+        };
+        SetupPrimaryReviewDTO: {
+            actions: ("create" | "adopt" | "fresh_elsewhere")[];
+            assessment: components["schemas"]["StorageAssessmentDTO"];
+            existing?: components["schemas"]["SetupPrimaryExistingDTO"];
+            /**
+             * @example [
+             *       ".lumilio"
+             *     ]
+             */
+            layout_missing?: string[];
+            recovery?: components["schemas"]["SetupPrimaryRecoveryDTO"];
+            /**
+             * @example adoptable
+             * @enum {string}
+             */
+            state: "creatable" | "adoptable" | "layout_repairable" | "registered" | "nonempty_unmarked" | "marker_invalid" | "marker_unsupported" | "unavailable";
+        };
+        SetupPrimaryTargetDTO: {
+            default_storage: components["schemas"]["SetupDefaultStorageDTO"];
+            native_host: boolean;
+            repository_defaults: components["schemas"]["RepositoryDefaultsDTO"];
+            setup_complete: boolean;
+            target?: components["schemas"]["SetupPrimaryReviewDTO"];
+        };
+        SetupStatusDTO: {
+            admin_initialized: boolean;
+            initialized: boolean;
+            next_registration_role: string;
+            primary_repository_initialized: boolean;
+            /** @example storage_recovery_required */
+            runtime_reason?: string;
+            /** @example active */
+            runtime_state: string;
+        };
+        SpeciesReferenceResponseDTO: {
+            /** @example Barasingha */
+            common_name?: string;
+            /** @example (c) Ramesh Shenai Jr., some rights reserved (CC BY), uploaded by Ramesh Shenai Jr. */
+            image_attribution?: string;
+            /** @example cc-by */
+            image_license?: string;
+            /** @example https://www.inaturalist.org/photos/231650420 */
+            image_source_url?: string;
+            /** @example https://inaturalist-open-data.s3.amazonaws.com/photos/231650420/large.jpeg */
+            image_url?: string;
+            /** @example inaturalist */
+            provider: string;
+            /** @example Rucervus duvaucelii */
+            query: string;
+            /** @example https://www.inaturalist.org/taxa/75046 */
+            reference_url?: string;
+            /** @example Rucervus duvaucelii */
+            scientific_name?: string;
+            /**
+             * Format: int64
+             * @example 75046
+             */
+            taxon_id: number;
+            /** @example The barasingha, also called swamp deer, is a deer species distributed in the Indian subcontinent. */
+            wikipedia_summary?: string;
+            /** @example https://en.wikipedia.org/wiki/Rucervus_duvaucelii */
+            wikipedia_url?: string;
+        };
+        SystemSettingsDTO: {
+            backup: components["schemas"]["BackupSettingsDTO"];
+            geocoding: components["schemas"]["GeocodingSettingsDTO"];
+            llm: components["schemas"]["LLMSettingsDTO"];
+            ml: components["schemas"]["MLSettingsDTO"];
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int32 */
+            updated_by?: number;
+        };
+        UpdateBackupSettingsDTO: {
+            enabled?: boolean;
+            /** Format: int32 */
+            interval_hours?: number;
+            /** Format: int32 */
+            keep_last?: number;
+        };
+        UpdateGeocodingSettingsDTO: {
+            language?: string;
+            nominatim_endpoint?: string;
+            /** @enum {string} */
+            provider?: "disabled" | "nominatim";
+            user_agent?: string;
+        };
+        UpdateLLMSettingsDTO: {
+            agent_enabled?: boolean;
+            api_key?: string;
+            base_url?: string;
+            model_name?: string;
+            provider?: string;
+        };
+        UpdateMLSettingsDTO: {
+            bioclip_enabled?: boolean;
+            face_enabled?: boolean;
+            ocr_enabled?: boolean;
+            semantic_enabled?: boolean;
+            /** Format: int32 */
+            video_long_threshold_seconds?: number;
+            /** Format: int32 */
+            video_max_frames?: number;
+            /** Format: double */
+            video_scene_threshold?: number;
+            video_semantic_enabled?: boolean;
+        };
+        UpdateSystemSettingsDTO: {
+            backup?: components["schemas"]["UpdateBackupSettingsDTO"];
+            geocoding?: components["schemas"]["UpdateGeocodingSettingsDTO"];
+            llm?: components["schemas"]["UpdateLLMSettingsDTO"];
+            ml?: components["schemas"]["UpdateMLSettingsDTO"];
+        };
+        ValidateLLMSettingsRequestDTO: {
+            api_key?: string;
+            /** @example https://api.openai.com/v1 */
+            base_url?: string;
+            /** @example gpt-4.1-mini */
+            model_name: string;
+            /** @example openai */
+            provider: string;
+            use_stored_api_key?: boolean;
+        };
+        ValidateLLMSettingsResponseDTO: {
+            valid: boolean;
+        };
         ProblemResponse: components["schemas"]["AboutBlankProblem"] | components["schemas"]["AgentOperationFailedProblem"] | components["schemas"]["AssetMissingProblem"] | components["schemas"]["AssetOfflineProblem"] | components["schemas"]["AssetTrashedProblem"] | components["schemas"]["AuthAuthenticationRequiredProblem"] | components["schemas"]["AuthInvalidCredentialsProblem"] | components["schemas"]["AuthMfaInvalidProblem"] | components["schemas"]["AuthPasskeyUnavailableProblem"] | components["schemas"]["AuthPermissionDeniedProblem"] | components["schemas"]["AuthRateLimitedProblem"] | components["schemas"]["AuthSessionExpiredProblem"] | components["schemas"]["AuthUntrustedOriginProblem"] | components["schemas"]["BackupRestoreFailedProblem"] | components["schemas"]["BootstrapAppNotInitializedProblem"] | components["schemas"]["CloudImportFailedProblem"] | components["schemas"]["LumenImageSemanticAnalysisUnavailableProblem"] | components["schemas"]["MediaImageEmbeddingMissingProblem"] | components["schemas"]["MediaInvalidRequestProblem"] | components["schemas"]["RepositoryBusyProblem"] | components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["RepositoryScanFailedProblem"] | components["schemas"]["RepositoryScanIncompleteProblem"] | components["schemas"]["RepositoryUnavailableProblem"] | components["schemas"]["ServiceUnavailableProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageHostActionExpiredProblem"] | components["schemas"]["StorageHostActionFailedProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageLayoutObstructedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageNameCollisionProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageRecoveryRequiredProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["UploadProcessingFailedProblem"];
         RepositoryCandidateProblemResponse: components["schemas"]["RepositoryConflictProblem"] | components["schemas"]["StorageConfirmationRequiredProblem"] | components["schemas"]["StorageAssessmentStaleProblem"] | components["schemas"]["StorageUnsupportedFilesystemProblem"] | components["schemas"]["StorageNotAMountedVolumeProblem"] | components["schemas"]["StorageObservationUnknownProblem"] | components["schemas"]["StoragePermissionDeniedProblem"] | components["schemas"]["StorageMaterializationRequiredProblem"] | components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["StorageNameCollisionProblem"];
         RepositoryCommandProblemResponse: components["schemas"]["StorageActionUnavailableProblem"] | components["schemas"]["StorageBusyProblem"] | components["schemas"]["StorageOwnershipUnavailableProblem"] | components["schemas"]["StorageIdentityMismatchProblem"] | components["schemas"]["StorageOriginalOnlineProblem"] | components["schemas"]["StorageVolumeUnqualifiedProblem"] | components["schemas"]["StorageNameCollisionProblem"];
@@ -17167,13 +17736,6 @@ export interface components {
         BackupListDTO: {
             backups?: components["schemas"]["BackupEntryDTO"][];
         };
-        BackupSettingsDTO: {
-            enabled?: boolean;
-            /** @example 24 */
-            interval_hours?: number;
-            /** @example 14 */
-            keep_last?: number;
-        };
         BatchUploadResponseDTO: {
             results?: components["schemas"]["BatchUploadResultDTO"][];
         };
@@ -17249,10 +17811,6 @@ export interface components {
         };
         CSRFTokenDTO: {
             csrfToken?: string;
-        };
-        CapabilitiesResponseDTO: {
-            llm?: components["schemas"]["LLMCapabilitiesDTO"];
-            ml?: components["schemas"]["MLCapabilitiesDTO"];
         };
         ChangePasswordRequestDTO: {
             current_password: string;
@@ -17817,19 +18375,6 @@ export interface components {
             /** @example 18 */
             video_count?: number;
         };
-        GeocodingSettingsDTO: {
-            /** @example en */
-            language?: string;
-            /** @example https://nominatim.openstreetmap.org/reverse */
-            nominatim_endpoint?: string;
-            /**
-             * @example disabled
-             * @enum {string}
-             */
-            provider?: "disabled" | "nominatim";
-            /** @example Lumilio-Photos/1.0 */
-            user_agent?: string;
-        };
         GetAlbumResponseDTO: {
             album_id?: number;
             album_name?: string;
@@ -17923,36 +18468,6 @@ export interface components {
             repository_id?: string;
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             storage_location_id?: string;
-        };
-        LLMCapabilitiesDTO: {
-            agent_enabled?: boolean;
-            /**
-             * @example ready
-             * @enum {string}
-             */
-            availability?: "disabled" | "not_configured" | "ready";
-            configured?: boolean;
-            /** @example gpt-4.1-mini */
-            model_name?: string;
-            /** @example openai */
-            provider?: string;
-        };
-        LLMProviderDescriptorDTO: {
-            api_key_required?: boolean;
-            base_url_required?: boolean;
-            /** @example openai */
-            id?: string;
-        };
-        LLMSettingsDTO: {
-            agent_enabled?: boolean;
-            api_key_configured?: boolean;
-            /** @example https://api.openai.com/v1 */
-            base_url?: string;
-            /** @example gpt-4.1-mini */
-            model_name?: string;
-            /** @example openai */
-            provider?: string;
-            supported_providers?: components["schemas"]["LLMProviderDescriptorDTO"][];
         };
         LifecycleAuditEventDTO: {
             action?: string;
@@ -18049,45 +18564,6 @@ export interface components {
             /** @example -122.5 */
             west?: number;
         };
-        LocationClusterDTO: {
-            /** @example 37.7749 */
-            centroid_latitude?: number;
-            /** @example -122.4194 */
-            centroid_longitude?: number;
-            /** @example San Francisco */
-            city?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            cluster_id?: string;
-            /** @example United States */
-            country?: string;
-            /** @example resolved */
-            geocode_status?: string;
-            /** @example 2026-02-10T12:00:00Z */
-            geocoded_at?: string;
-            /** @example 9q8yyk8 */
-            geohash?: string;
-            /** @example San Francisco, California, United States */
-            label?: string;
-            /** @example 42 */
-            photo_count?: number;
-            /** @example 7 */
-            precision?: number;
-            /** @example nominatim */
-            provider?: string;
-            /** @example California */
-            region?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
-        };
-        LocationClusterListResponseDTO: {
-            clusters?: components["schemas"]["LocationClusterDTO"][];
-            /** @example 100 */
-            limit?: number;
-            /** @example 0 */
-            offset?: number;
-            /** @example 150 */
-            total?: number;
-        };
         LoginOptionsRequestDTO: {
             username: string;
         };
@@ -18100,56 +18576,6 @@ export interface components {
         LoginRequestDTO: {
             password: string;
             username: string;
-        };
-        LumenBackendStatusDTO: {
-            consecutive_failures?: number;
-            last_error_code?: string;
-            /** @enum {string} */
-            last_outcome?: "success" | "failed" | "timed_out" | "cancelled";
-            last_scan_completed_at?: string;
-            last_scan_started_at?: string;
-            last_scan_succeeded_at?: string;
-            matched_count?: number;
-            next_scan_at?: string;
-            rejected_count?: number;
-            source?: string;
-            /** @enum {string} */
-            state?: "disabled" | "starting" | "healthy" | "degraded";
-        };
-        LumenNodeRuntimeDTO: {
-            /** @enum {string} */
-            compatibility?: "pending" | "compatible" | "incompatible";
-            endpoint?: string;
-            error_code?: string;
-            id?: string;
-            last_observed_at?: string;
-            sources?: string[];
-            tasks?: components["schemas"]["LumenNodeTaskDTO"][];
-            /** @enum {string} */
-            transport?: "connecting" | "ready" | "unavailable";
-            /** @description Version is the software the node reports about itself. */
-            version?: string;
-        };
-        LumenNodeTaskDTO: {
-            model?: string;
-            /** @enum {string} */
-            task?: "semantic_image_embed" | "semantic_text_embed" | "bioclip_classify" | "ocr" | "face_recognition";
-        };
-        LumenRuntimeCountsDTO: {
-            active?: number;
-            connecting?: number;
-            discovered?: number;
-            incompatible?: number;
-            pending?: number;
-            unavailable?: number;
-        };
-        LumenRuntimeDTO: {
-            backends?: components["schemas"]["LumenBackendStatusDTO"][];
-            captured_at?: string;
-            counts?: components["schemas"]["LumenRuntimeCountsDTO"];
-            /** @enum {string} */
-            discovery_state?: "disabled" | "starting" | "healthy" | "degraded";
-            nodes?: components["schemas"]["LumenNodeRuntimeDTO"][];
         };
         LumilioSidecarSourceDTO: {
             /** @example 1048576 */
@@ -18186,50 +18612,6 @@ export interface components {
             recovery_codes_remaining?: number;
             session?: components["schemas"]["AuthResponseDTO"];
             totp_enabled?: boolean;
-        };
-        MLCapabilitiesDTO: {
-            /** @example 1 */
-            active_node_count?: number;
-            /** @example 0 */
-            connecting_node_count?: number;
-            /** @example 2 */
-            discovered_node_count?: number;
-            /**
-             * @example healthy
-             * @enum {string}
-             */
-            discovery_state?: "disabled" | "starting" | "healthy" | "degraded";
-            /** @example 0 */
-            incompatible_node_count?: number;
-            /** @example 1 */
-            pending_node_count?: number;
-            tasks?: components["schemas"]["MLTaskSetDTO"];
-            /** @example 0 */
-            unavailable_node_count?: number;
-        };
-        MLSettingsDTO: {
-            bioclip_enabled?: boolean;
-            face_enabled?: boolean;
-            ocr_enabled?: boolean;
-            semantic_enabled?: boolean;
-            /** @example 300 */
-            video_long_threshold_seconds?: number;
-            /** @example 8 */
-            video_max_frames?: number;
-            /** @example 0.4 */
-            video_scene_threshold?: number;
-            video_semantic_enabled?: boolean;
-        };
-        MLTaskCapabilityDTO: {
-            available?: boolean;
-            enabled?: boolean;
-        };
-        MLTaskSetDTO: {
-            bioclip_classify?: components["schemas"]["MLTaskCapabilityDTO"];
-            face_recognition?: components["schemas"]["MLTaskCapabilityDTO"];
-            ocr?: components["schemas"]["MLTaskCapabilityDTO"];
-            semantic_image_embed?: components["schemas"]["MLTaskCapabilityDTO"];
-            semantic_text_embed?: components["schemas"]["MLTaskCapabilityDTO"];
         };
         ManagedUserDTO: {
             album_count?: number;
@@ -18716,37 +19098,6 @@ export interface components {
             representative_asset_id?: string;
             updated_at?: string;
         };
-        PlaceListResponseDTO: {
-            /** @example true */
-            geocoding_enabled?: boolean;
-            /** @example 100 */
-            limit?: number;
-            /** @example 0 */
-            offset?: number;
-            places?: components["schemas"]["PlaceSummaryDTO"][];
-            /** @example 12 */
-            total?: number;
-        };
-        PlaceSummaryDTO: {
-            /** @example 42 */
-            asset_count?: number;
-            /** @example 35.0116 */
-            centroid_latitude?: number;
-            /** @example 135.7681 */
-            centroid_longitude?: number;
-            /** @example Japan */
-            country?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            cover_asset_id?: string;
-            /** @example 2026-11-18T10:00:00Z */
-            latest_taken_at?: string;
-            /** @example Kyoto */
-            name?: string;
-            /** @example eyJuIjoia3lvdG8iLCJyIjoia3lvdG8iLCJjIjoiamFwYW4ifQ */
-            place_key?: string;
-            /** @example Kyoto Prefecture */
-            region?: string;
-        };
         ProgressSummaryDTO: {
             active_sessions?: number;
             completed_files?: number;
@@ -18854,20 +19205,6 @@ export interface components {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             repository_id?: string;
             requested_tasks?: string[];
-            /** @example queued */
-            status?: string;
-        };
-        RebuildLocationClustersRequestDTO: {
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
-        };
-        RebuildLocationClustersResponseDTO: {
-            /** @example Location cluster rebuild queued successfully */
-            message?: string;
-            /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
-            receipt_id?: string;
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
             /** @example queued */
             status?: string;
         };
@@ -18992,14 +19329,6 @@ export interface components {
             storage_location_id?: string;
             /** @example date */
             storage_strategy?: string;
-        };
-        RepositoryDefaultsDTO: {
-            /** @example rename */
-            duplicate_handling?: string;
-            /** @example /data/storage */
-            storage_location?: string;
-            /** @example date */
-            strategy?: string;
         };
         RepositoryLocalSettings: {
             /** @example uuid */
@@ -19243,32 +19572,6 @@ export interface components {
             status?: "staged" | "restart_requested" | "installing" | "verifying" | "completed" | "rolling_back" | "rolled_back" | "failed";
             updated_at?: string;
         };
-        RuntimeInfoDTO: {
-            acme_certificate_expires_at?: string;
-            /** @example photos.example.com */
-            acme_certificate_hostname?: string;
-            /** @example active */
-            acme_certificate_status?: string;
-            acme_last_managed_at?: string;
-            /** @example production */
-            environment?: string;
-            /** @example none */
-            hardware_accel?: string;
-            /** @example info */
-            log_level?: string;
-            /** @example true */
-            lumen_discovery_enabled?: boolean;
-            /** @example true */
-            passkey_enabled?: boolean;
-            /** @example 300 */
-            repository_scan_interval_seconds?: number;
-            /** @example 0.0.0.0:6680 */
-            server_listen?: string;
-            /** @example /data/storage */
-            storage_location?: string;
-            /** @example off */
-            tls_mode?: string;
-        };
         SearchAssetsRequestDTO: {
             debug?: boolean;
             /**
@@ -19373,59 +19676,52 @@ export interface components {
         SetPersonHiddenRequestDTO: {
             hidden?: boolean;
         };
-        SetupDefaultStorageDTO: {
-            /** @example parse storage location marker: yaml: line 1 */
-            detail?: string;
-            /**
-             * @example valid
-             * @enum {string}
-             */
-            marker_state?: "valid" | "absent" | "permission_denied" | "unknown" | "corrupt" | "unsupported_version";
-            /** @example /data/storage */
-            path?: string;
-            registered?: boolean;
-            /**
-             * @description State names the one condition that decides what setup can do here.
-             * @example ready
-             * @enum {string}
-             */
-            state?: "ready" | "offline" | "path_changed" | "marker_missing" | "marker_invalid" | "marker_unsupported" | "identity_mismatch" | "repository_marker" | "unregistered" | "unavailable";
-        };
-        SetupPrimaryExistingDTO: {
-            created_at?: string;
-            /** @example 1.0 */
-            marker_version?: string;
-            /** @example Primary Storage */
-            name?: string;
-            /**
-             * @description RegisteredRole is set when the identity is already registered in this
-             *     catalog; setup cannot adopt it then.
-             * @example regular
-             * @enum {string}
-             */
-            registered_role?: "primary" | "regular";
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            repository_id?: string;
-        };
         SetupPrimaryRecoveryDTO: {
-            /** @example 340 */
-            asset_sidecar_files?: number;
-            /** @example 12 */
-            derived_files?: number;
-            /** @example 2 */
-            log_files?: number;
-            /** @example 0 */
-            receipts?: number;
-            /** @example 2 */
-            staging_files?: number;
-            /** @example 1 */
-            studio_records?: number;
-            /** @example 4096 */
-            trash_bytes?: number;
-            /** @example 2 */
-            trash_files?: number;
-            /** @example 1 */
-            unknown_files?: number;
+            /**
+             * Format: int64
+             * @example 340
+             */
+            asset_sidecar_files: number;
+            /**
+             * Format: int64
+             * @example 12
+             */
+            derived_files: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            log_files: number;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            receipts: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            staging_files: number;
+            /**
+             * Format: int64
+             * @example 1
+             */
+            studio_records: number;
+            /**
+             * Format: int64
+             * @example 4096
+             */
+            trash_bytes: number;
+            /**
+             * Format: int64
+             * @example 2
+             */
+            trash_files: number;
+            /**
+             * Format: int64
+             * @example 1
+             */
+            unknown_files: number;
         };
         SetupPrimaryRepositoryRequestDTO: {
             /**
@@ -19449,59 +19745,6 @@ export interface components {
              */
             storage_strategy?: "date" | "flat" | "cas";
         };
-        SetupPrimaryReviewDTO: {
-            /**
-             * @description Actions are the legal transitions; fresh_elsewhere is always listed
-             *     before the Primary Repository exists.
-             */
-            actions?: ("create" | "adopt" | "fresh_elsewhere")[];
-            assessment?: components["schemas"]["StorageAssessmentDTO"];
-            existing?: components["schemas"]["SetupPrimaryExistingDTO"];
-            /**
-             * @description LayoutMissing lists the layout directories an adoption would add.
-             * @example [
-             *       ".lumilio"
-             *     ]
-             */
-            layout_missing?: string[];
-            recovery?: components["schemas"]["SetupPrimaryRecoveryDTO"];
-            /**
-             * @example adoptable
-             * @enum {string}
-             */
-            state?: "creatable" | "adoptable" | "layout_repairable" | "registered" | "nonempty_unmarked" | "marker_invalid" | "marker_unsupported" | "unavailable";
-        };
-        SetupPrimaryTargetDTO: {
-            default_storage?: components["schemas"]["SetupDefaultStorageDTO"];
-            /**
-             * @description NativeHost reports a Desktop host: a fresh Default Storage Location is
-             *     chosen in Desktop Settings and applied; without it the operator edits
-             *     storage.path in the manifest and restarts.
-             */
-            native_host?: boolean;
-            repository_defaults?: components["schemas"]["RepositoryDefaultsDTO"];
-            setup_complete?: boolean;
-            target?: components["schemas"]["SetupPrimaryReviewDTO"];
-        };
-        SetupStatusDTO: {
-            admin_initialized?: boolean;
-            initialized?: boolean;
-            /**
-             * @description NextRegistrationRole is the role the next /auth/register will assign
-             *     ("admin" while no admin exists yet, "user" afterwards). Folds the former
-             *     /auth/bootstrap-status semantics into the unified setup status.
-             */
-            next_registration_role?: string;
-            primary_repository_initialized?: boolean;
-            /** @example storage_recovery_required */
-            runtime_reason?: string;
-            /**
-             * @description RuntimeState is independent of bootstrap completion. An initialized
-             *     instance can be degraded while its default Storage Location is offline.
-             * @example active
-             */
-            runtime_state?: string;
-        };
         ShareLinkDTO: {
             allow_download?: boolean;
             asset_count?: number;
@@ -19521,32 +19764,6 @@ export interface components {
             title?: string;
             updated_at?: string;
             view_count?: number;
-        };
-        SpeciesReferenceResponseDTO: {
-            /** @example Barasingha */
-            common_name?: string;
-            /** @example (c) Ramesh Shenai Jr., some rights reserved (CC BY), uploaded by Ramesh Shenai Jr. */
-            image_attribution?: string;
-            /** @example cc-by */
-            image_license?: string;
-            /** @example https://www.inaturalist.org/photos/231650420 */
-            image_source_url?: string;
-            /** @example https://inaturalist-open-data.s3.amazonaws.com/photos/231650420/large.jpeg */
-            image_url?: string;
-            /** @example inaturalist */
-            provider?: string;
-            /** @example Rucervus duvaucelii */
-            query?: string;
-            /** @example https://www.inaturalist.org/taxa/75046 */
-            reference_url?: string;
-            /** @example Rucervus duvaucelii */
-            scientific_name?: string;
-            /** @example 75046 */
-            taxon_id?: number;
-            /** @example The barasingha, also called swamp deer, is a deer species distributed in the Indian subcontinent. */
-            wikipedia_summary?: string;
-            /** @example https://en.wikipedia.org/wiki/Rucervus_duvaucelii */
-            wikipedia_url?: string;
         };
         StackByAssetResponseDTO: {
             asset_id?: string;
@@ -19608,55 +19825,44 @@ export interface components {
             credential_id?: string;
         };
         StorageAssessmentDTO: {
-            /**
-             * @description CanCreate reports whether the target is reviewable for creation: an
-             *     absent or empty target with no Repository marker on supported storage.
-             */
-            can_create?: boolean;
+            can_create: boolean;
             /** @example family-photos */
-            directory_name?: string;
-            /**
-             * @description ExistingRepositoryID is the identity of a valid .lumiliorepo already at the target, if any.
-             * @example 550e8400-e29b-41d4-a716-446655440000
-             */
+            directory_name: string;
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
             existing_repository_id?: string;
             /**
              * @example create_repository
              * @enum {string}
              */
-            intent?: "create_repository" | "setup_primary" | "open_repository";
+            intent: "create_repository" | "setup_primary" | "open_repository";
             /**
-             * @description MarkerState is the typed reading of the target's Repository marker.
              * @example absent
              * @enum {string}
              */
-            marker_state?: "valid" | "absent" | "permission_denied" | "unknown" | "corrupt" | "unsupported_version";
+            marker_state: "valid" | "absent" | "permission_denied" | "unknown" | "corrupt" | "unsupported_version";
             /** @example storage/unsupported-filesystem */
             problem?: string;
             /**
-             * @description Risks are the acknowledgements the create command will require.
              * @example [
              *       "removable_storage",
              *       "non_default_location"
              *     ]
              */
-            risks?: string[];
+            risks: string[];
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            storage_location_id?: string;
+            storage_location_id: string;
             /**
              * @example external
              * @enum {string}
              */
-            storage_location_kind?: "default" | "external";
+            storage_location_kind: "default" | "external";
             /**
-             * @description Support is supported, unsupported, or unknown; Problem names the typed
-             *     refusal when Support is not supported or the target needs materialization.
              * @example supported
              * @enum {string}
              */
-            support?: "supported" | "unsupported" | "unknown";
+            support: "supported" | "unsupported" | "unknown";
             /** @example v1.0123456789abcdef */
-            token?: string;
+            token: string;
         };
         StorageAssessmentRequestDTO: {
             /**
@@ -20089,14 +20295,6 @@ export interface components {
             /** @example 0.002 */
             width?: number;
         };
-        SystemSettingsDTO: {
-            backup?: components["schemas"]["BackupSettingsDTO"];
-            geocoding?: components["schemas"]["GeocodingSettingsDTO"];
-            llm?: components["schemas"]["LLMSettingsDTO"];
-            ml?: components["schemas"]["MLSettingsDTO"];
-            updated_at?: string;
-            updated_by?: number;
-        };
         TOTPSetupRequestDTO: {
             security_token: string;
         };
@@ -20154,42 +20352,13 @@ export interface components {
         UpdateAssetRequestDTO: {
             specific_metadata?: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
         };
-        UpdateBackupSettingsDTO: {
-            enabled?: boolean;
-            interval_hours?: number;
-            keep_last?: number;
-        };
         UpdateDescriptionRequestDTO: {
             /** @example A beautiful sunset photo */
             description?: string;
         };
-        UpdateGeocodingSettingsDTO: {
-            language?: string;
-            nominatim_endpoint?: string;
-            /** @enum {string} */
-            provider?: "disabled" | "nominatim";
-            user_agent?: string;
-        };
-        UpdateLLMSettingsDTO: {
-            agent_enabled?: boolean;
-            api_key?: string;
-            base_url?: string;
-            model_name?: string;
-            provider?: string;
-        };
         UpdateLikeRequestDTO: {
             /** @example true */
             liked?: boolean;
-        };
-        UpdateMLSettingsDTO: {
-            bioclip_enabled?: boolean;
-            face_enabled?: boolean;
-            ocr_enabled?: boolean;
-            semantic_enabled?: boolean;
-            video_long_threshold_seconds?: number;
-            video_max_frames?: number;
-            video_scene_threshold?: number;
-            video_semantic_enabled?: boolean;
         };
         UpdateOwnProfileRequestDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
@@ -20217,12 +20386,6 @@ export interface components {
             extend_days?: number;
             include_originals?: boolean;
             title?: string;
-        };
-        UpdateSystemSettingsDTO: {
-            backup?: components["schemas"]["UpdateBackupSettingsDTO"];
-            geocoding?: components["schemas"]["UpdateGeocodingSettingsDTO"];
-            llm?: components["schemas"]["UpdateLLMSettingsDTO"];
-            ml?: components["schemas"]["UpdateMLSettingsDTO"];
         };
         UploadConfigResponseDTO: {
             chunk_size?: number;
@@ -20321,19 +20484,6 @@ export interface components {
             user_id?: number;
             username?: string;
         };
-        ValidateLLMSettingsRequestDTO: {
-            api_key?: string;
-            /** @example https://api.openai.com/v1 */
-            base_url?: string;
-            /** @example gpt-4.1-mini */
-            model_name: string;
-            /** @example openai */
-            provider: string;
-            use_stored_api_key?: boolean;
-        };
-        ValidateLLMSettingsResponseDTO: {
-            valid?: boolean;
-        };
         VerifyCloudAuthChallengeRequest: {
             inputs: {
                 [key: string]: string;
@@ -20423,10 +20573,6 @@ export interface components {
         FocalLengthDistributionResponse: {
             data?: components["schemas"]["FocalLengthBucket"][];
             total?: number;
-        };
-        HealthResponse: {
-            /** @example ok */
-            status?: string;
         };
         HeatmapResponse: {
             data?: components["schemas"]["HeatmapValue"][];

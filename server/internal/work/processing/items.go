@@ -36,7 +36,7 @@ type Item struct {
 	SubjectID  string    `json:"subject_id"`
 	AssetID    *string   `json:"asset_id,omitempty"`
 	Label      string    `json:"label"`
-	ReasonCode *string   `json:"reason_code,omitempty" enums:"unsupported_media,processing_retry_exhausted,processing_failed"`
+	ReasonCode *string   `json:"reason_code,omitempty" enums:"unsupported_media,processing_retry_exhausted,processing_failed" enum:"unsupported_media,processing_retry_exhausted,processing_failed"`
 	Attempts   *int64    `json:"attempts,omitempty"`
 	UpdatedAt  time.Time `json:"updated_at"`
 }

@@ -3,7 +3,9 @@
 //	go run ./tools/openapi normalize
 //	go run ./tools/openapi diff --base <git ref>
 //
-// normalize runs inside `task dto`: it names every schema after its Go type
+// normalize runs inside `task dto`: it merges the operations registered
+// through Huma (server/internal/api.RegisterOperations) into the document
+// swag wrote for the remaining gin handlers, names every schema after its Go type
 // without the package prefix (a package move is not an API change), failing
 // when two types would share a name, and applies the RFC 9457 constraints
 // swag cannot express (exact Problem unions per response, the busy 503).
@@ -21,6 +23,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/gin-gonic/gin"
 	"gopkg.in/yaml.v3"
 )
 
@@ -32,6 +35,7 @@ const (
 )
 
 func main() {
+	gin.SetMode(gin.ReleaseMode)
 	if len(os.Args) < 2 {
 		usage()
 	}
@@ -66,6 +70,10 @@ func normalize() {
 		panic(err)
 	}
 	root := document.Content[0]
+	humaOperations, err := mergeHumaOperations(root)
+	if err != nil {
+		panic(err)
+	}
 	components := mappingValue(root, "components")
 	schemas := mappingValue(components, "schemas")
 	rewriteProblemReferenceSchemas(root, schemas)
@@ -85,7 +93,7 @@ func normalize() {
 		panic(err)
 	}
 	writeJSONArtifacts(output)
-	fmt.Printf("Named %d schemas without a package prefix; normalized %d API error responses as RFC 9457 Problem Details.\n", len(renamed), normalized)
+	fmt.Printf("Merged %d Huma operations; named %d schemas without a package prefix; normalized %d API error responses as RFC 9457 Problem Details.\n", humaOperations, len(renamed), normalized)
 }
 
 func walkNodes(current *yaml.Node, visit func(*yaml.Node)) {

@@ -2596,19 +2596,31 @@ const docTemplate = `{
                 "type": "object"
             },
             "BackupSettingsDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "enabled": {
                         "type": "boolean"
                     },
                     "interval_hours": {
-                        "example": 24,
+                        "examples": [
+                            24
+                        ],
+                        "format": "int32",
                         "type": "integer"
                     },
                     "keep_last": {
-                        "example": 14,
+                        "examples": [
+                            14
+                        ],
+                        "format": "int32",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "enabled",
+                    "interval_hours",
+                    "keep_last"
+                ],
                 "type": "object"
             },
             "BatchUploadResponseDTO": {
@@ -2885,6 +2897,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "CapabilitiesResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "llm": {
                         "$ref": "#/components/schemas/LLMCapabilitiesDTO"
@@ -2893,6 +2906,10 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/MLCapabilitiesDTO"
                     }
                 },
+                "required": [
+                    "ml",
+                    "llm"
+                ],
                 "type": "object"
             },
             "ChangePasswordRequestDTO": {
@@ -4487,13 +4504,18 @@ const docTemplate = `{
                 "type": "object"
             },
             "GeocodingSettingsDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "language": {
-                        "example": "en",
+                        "examples": [
+                            "en"
+                        ],
                         "type": "string"
                     },
                     "nominatim_endpoint": {
-                        "example": "https://nominatim.openstreetmap.org/reverse",
+                        "examples": [
+                            "https://nominatim.openstreetmap.org/reverse"
+                        ],
                         "type": "string"
                     },
                     "provider": {
@@ -4501,14 +4523,24 @@ const docTemplate = `{
                             "disabled",
                             "nominatim"
                         ],
-                        "example": "disabled",
+                        "examples": [
+                            "disabled"
+                        ],
                         "type": "string"
                     },
                     "user_agent": {
-                        "example": "Lumilio-Photos/1.0",
+                        "examples": [
+                            "Lumilio-Photos/1.0"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "provider",
+                    "nominatim_endpoint",
+                    "language",
+                    "user_agent"
+                ],
                 "type": "object"
             },
             "GetAlbumResponseDTO": {
@@ -4558,12 +4590,25 @@ const docTemplate = `{
                 ]
             },
             "HealthResponse": {
+                "additionalProperties": false,
                 "properties": {
                     "status": {
-                        "example": "ok",
+                        "examples": [
+                            "ok"
+                        ],
+                        "type": "string"
+                    },
+                    "version": {
+                        "examples": [
+                            "26.1.0"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "status",
+                    "version"
+                ],
                 "type": "object"
             },
             "HeatmapResponse": {
@@ -4804,6 +4849,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "LLMCapabilitiesDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "agent_enabled": {
                         "type": "boolean"
@@ -4814,24 +4860,36 @@ const docTemplate = `{
                             "not_configured",
                             "ready"
                         ],
-                        "example": "ready",
+                        "examples": [
+                            "ready"
+                        ],
                         "type": "string"
                     },
                     "configured": {
                         "type": "boolean"
                     },
                     "model_name": {
-                        "example": "gpt-4.1-mini",
+                        "examples": [
+                            "gpt-4.1-mini"
+                        ],
                         "type": "string"
                     },
                     "provider": {
-                        "example": "openai",
+                        "examples": [
+                            "openai"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "availability",
+                    "agent_enabled",
+                    "configured"
+                ],
                 "type": "object"
             },
             "LLMProviderDescriptorDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "api_key_required": {
                         "type": "boolean"
@@ -4840,13 +4898,21 @@ const docTemplate = `{
                         "type": "boolean"
                     },
                     "id": {
-                        "example": "openai",
+                        "examples": [
+                            "openai"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "id",
+                    "api_key_required",
+                    "base_url_required"
+                ],
                 "type": "object"
             },
             "LLMSettingsDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "agent_enabled": {
                         "type": "boolean"
@@ -4855,25 +4921,37 @@ const docTemplate = `{
                         "type": "boolean"
                     },
                     "base_url": {
-                        "example": "https://api.openai.com/v1",
+                        "examples": [
+                            "https://api.openai.com/v1"
+                        ],
                         "type": "string"
                     },
                     "model_name": {
-                        "example": "gpt-4.1-mini",
+                        "examples": [
+                            "gpt-4.1-mini"
+                        ],
                         "type": "string"
                     },
                     "provider": {
-                        "example": "openai",
+                        "examples": [
+                            "openai"
+                        ],
                         "type": "string"
                     },
                     "supported_providers": {
                         "items": {
                             "$ref": "#/components/schemas/LLMProviderDescriptorDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "agent_enabled",
+                    "provider",
+                    "model_name",
+                    "api_key_configured",
+                    "supported_providers"
+                ],
                 "type": "object"
             },
             "LifecycleAuditEventDTO": {
@@ -5154,88 +5232,146 @@ const docTemplate = `{
                 "type": "object"
             },
             "LocationClusterDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "centroid_latitude": {
-                        "example": 37.7749,
+                        "examples": [
+                            37.7749
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "centroid_longitude": {
-                        "example": -122.4194,
+                        "examples": [
+                            -122.4194
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "city": {
-                        "example": "San Francisco",
+                        "examples": [
+                            "San Francisco"
+                        ],
                         "type": "string"
                     },
                     "cluster_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "country": {
-                        "example": "United States",
+                        "examples": [
+                            "United States"
+                        ],
                         "type": "string"
                     },
                     "geocode_status": {
-                        "example": "resolved",
+                        "examples": [
+                            "resolved"
+                        ],
                         "type": "string"
                     },
                     "geocoded_at": {
-                        "example": "2026-02-10T12:00:00Z",
+                        "examples": [
+                            "2026-02-10T12:00:00Z"
+                        ],
+                        "format": "date-time",
                         "type": "string"
                     },
                     "geohash": {
-                        "example": "9q8yyk8",
+                        "examples": [
+                            "9q8yyk8"
+                        ],
                         "type": "string"
                     },
                     "label": {
-                        "example": "San Francisco, California, United States",
+                        "examples": [
+                            "San Francisco, California, United States"
+                        ],
                         "type": "string"
                     },
                     "photo_count": {
-                        "example": 42,
+                        "examples": [
+                            42
+                        ],
+                        "format": "int32",
                         "type": "integer"
                     },
                     "precision": {
-                        "example": 7,
+                        "examples": [
+                            7
+                        ],
+                        "format": "int32",
                         "type": "integer"
                     },
                     "provider": {
-                        "example": "nominatim",
+                        "examples": [
+                            "nominatim"
+                        ],
                         "type": "string"
                     },
                     "region": {
-                        "example": "California",
+                        "examples": [
+                            "California"
+                        ],
                         "type": "string"
                     },
                     "repository_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "cluster_id",
+                    "repository_id",
+                    "geohash",
+                    "precision",
+                    "centroid_latitude",
+                    "centroid_longitude",
+                    "photo_count",
+                    "geocode_status"
+                ],
                 "type": "object"
             },
             "LocationClusterListResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "clusters": {
                         "items": {
                             "$ref": "#/components/schemas/LocationClusterDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "limit": {
-                        "example": 100,
+                        "examples": [
+                            100
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "offset": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "total": {
-                        "example": 150,
+                        "examples": [
+                            150
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "clusters",
+                    "limit",
+                    "offset"
+                ],
                 "type": "object"
             },
             "LoginOptionsRequestDTO": {
@@ -5278,8 +5414,10 @@ const docTemplate = `{
                 "type": "object"
             },
             "LumenBackendStatusDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "consecutive_failures": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "last_error_code": {
@@ -5295,21 +5433,27 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "last_scan_completed_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "last_scan_started_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "last_scan_succeeded_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "matched_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "next_scan_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "rejected_count": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "source": {
@@ -5325,6 +5469,13 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "required": [
+                    "source",
+                    "state",
+                    "consecutive_failures",
+                    "matched_count",
+                    "rejected_count"
+                ],
                 "type": "object"
             },
             "LumenImageSemanticAnalysisUnavailableProblem": {
@@ -5376,6 +5527,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "LumenNodeRuntimeDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "compatibility": {
                         "enum": [
@@ -5395,21 +5547,20 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "last_observed_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "sources": {
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "tasks": {
                         "items": {
                             "$ref": "#/components/schemas/LumenNodeTaskDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "transport": {
                         "enum": [
@@ -5420,13 +5571,21 @@ const docTemplate = `{
                         "type": "string"
                     },
                     "version": {
-                        "description": "Version is the software the node reports about itself.",
                         "type": "string"
                     }
                 },
+                "required": [
+                    "id",
+                    "endpoint",
+                    "sources",
+                    "transport",
+                    "compatibility",
+                    "tasks"
+                ],
                 "type": "object"
             },
             "LumenNodeTaskDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "model": {
                         "type": "string"
@@ -5442,41 +5601,61 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "required": [
+                    "task",
+                    "model"
+                ],
                 "type": "object"
             },
             "LumenRuntimeCountsDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "active": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "connecting": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "discovered": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "incompatible": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "pending": {
+                        "format": "int64",
                         "type": "integer"
                     },
                     "unavailable": {
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "discovered",
+                    "active",
+                    "connecting",
+                    "unavailable",
+                    "pending",
+                    "incompatible"
+                ],
                 "type": "object"
             },
             "LumenRuntimeDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "backends": {
                         "items": {
                             "$ref": "#/components/schemas/LumenBackendStatusDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "captured_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "counts": {
@@ -5495,10 +5674,16 @@ const docTemplate = `{
                         "items": {
                             "$ref": "#/components/schemas/LumenNodeRuntimeDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     }
                 },
+                "required": [
+                    "captured_at",
+                    "discovery_state",
+                    "counts",
+                    "backends",
+                    "nodes"
+                ],
                 "type": "object"
             },
             "LumilioSidecarSourceDTO": {
@@ -5595,17 +5780,27 @@ const docTemplate = `{
                 "type": "object"
             },
             "MLCapabilitiesDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "active_node_count": {
-                        "example": 1,
+                        "examples": [
+                            1
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "connecting_node_count": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "discovered_node_count": {
-                        "example": 2,
+                        "examples": [
+                            2
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "discovery_state": {
@@ -5615,28 +5810,50 @@ const docTemplate = `{
                             "healthy",
                             "degraded"
                         ],
-                        "example": "healthy",
+                        "examples": [
+                            "healthy"
+                        ],
                         "type": "string"
                     },
                     "incompatible_node_count": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "pending_node_count": {
-                        "example": 1,
+                        "examples": [
+                            1
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "tasks": {
                         "$ref": "#/components/schemas/MLTaskSetDTO"
                     },
                     "unavailable_node_count": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "discovery_state",
+                    "discovered_node_count",
+                    "active_node_count",
+                    "connecting_node_count",
+                    "unavailable_node_count",
+                    "pending_node_count",
+                    "incompatible_node_count",
+                    "tasks"
+                ],
                 "type": "object"
             },
             "MLSettingsDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "bioclip_enabled": {
                         "type": "boolean"
@@ -5651,24 +5868,44 @@ const docTemplate = `{
                         "type": "boolean"
                     },
                     "video_long_threshold_seconds": {
-                        "example": 300,
+                        "examples": [
+                            300
+                        ],
+                        "format": "int32",
                         "type": "integer"
                     },
                     "video_max_frames": {
-                        "example": 8,
+                        "examples": [
+                            8
+                        ],
+                        "format": "int32",
                         "type": "integer"
                     },
                     "video_scene_threshold": {
-                        "example": 0.4,
+                        "examples": [
+                            0.4
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "video_semantic_enabled": {
                         "type": "boolean"
                     }
                 },
+                "required": [
+                    "semantic_enabled",
+                    "bioclip_enabled",
+                    "ocr_enabled",
+                    "face_enabled",
+                    "video_semantic_enabled",
+                    "video_max_frames",
+                    "video_long_threshold_seconds",
+                    "video_scene_threshold"
+                ],
                 "type": "object"
             },
             "MLTaskCapabilityDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "available": {
                         "type": "boolean"
@@ -5677,9 +5914,14 @@ const docTemplate = `{
                         "type": "boolean"
                     }
                 },
+                "required": [
+                    "enabled",
+                    "available"
+                ],
                 "type": "object"
             },
             "MLTaskSetDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "bioclip_classify": {
                         "$ref": "#/components/schemas/MLTaskCapabilityDTO"
@@ -5697,6 +5939,13 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/MLTaskCapabilityDTO"
                     }
                 },
+                "required": [
+                    "semantic_image_embed",
+                    "semantic_text_embed",
+                    "bioclip_classify",
+                    "ocr",
+                    "face_recognition"
+                ],
                 "type": "object"
             },
             "ManagedUserDTO": {
@@ -7283,72 +7532,135 @@ const docTemplate = `{
                 "type": "object"
             },
             "PlaceListResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "geocoding_enabled": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "limit": {
-                        "example": 100,
+                        "examples": [
+                            100
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "offset": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "places": {
                         "items": {
                             "$ref": "#/components/schemas/PlaceSummaryDTO"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "total": {
-                        "example": 12,
+                        "examples": [
+                            12
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "places",
+                    "total",
+                    "limit",
+                    "offset",
+                    "geocoding_enabled"
+                ],
                 "type": "object"
             },
             "PlaceSummaryDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "asset_count": {
-                        "example": 42,
+                        "examples": [
+                            42
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "centroid_latitude": {
-                        "example": 35.0116,
+                        "examples": [
+                            35.0116
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "centroid_longitude": {
-                        "example": 135.7681,
+                        "examples": [
+                            135.7681
+                        ],
+                        "format": "double",
                         "type": "number"
                     },
                     "country": {
-                        "example": "Japan",
+                        "examples": [
+                            "Japan"
+                        ],
                         "type": "string"
                     },
                     "cover_asset_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "latest_taken_at": {
-                        "example": "2026-11-18T10:00:00Z",
+                        "examples": [
+                            "2026-11-18T10:00:00Z"
+                        ],
+                        "format": "date-time",
                         "type": "string"
                     },
                     "name": {
-                        "example": "Kyoto",
+                        "examples": [
+                            "Kyoto"
+                        ],
                         "type": "string"
                     },
                     "place_key": {
-                        "example": "eyJuIjoia3lvdG8iLCJyIjoia3lvdG8iLCJjIjoiamFwYW4ifQ",
+                        "examples": [
+                            "eyJuIjoia3lvdG8iLCJyIjoia3lvdG8iLCJjIjoiamFwYW4ifQ"
+                        ],
                         "type": "string"
                     },
                     "region": {
-                        "example": "Kyoto Prefecture",
+                        "examples": [
+                            "Kyoto Prefecture"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "place_key",
+                    "name",
+                    "asset_count",
+                    "centroid_latitude",
+                    "centroid_longitude"
+                ],
+                "type": "object"
+            },
+            "ProbeResponse": {
+                "additionalProperties": false,
+                "properties": {
+                    "status": {
+                        "examples": [
+                            "ok"
+                        ],
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "status"
+                ],
                 "type": "object"
             },
             "ProblemReference": {
@@ -8084,33 +8396,50 @@ const docTemplate = `{
                 "type": "object"
             },
             "RebuildLocationClustersRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "repository_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     }
                 },
                 "type": "object"
             },
             "RebuildLocationClustersResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "message": {
-                        "example": "Location cluster rebuild queued successfully",
+                        "examples": [
+                            "Location cluster rebuild queued successfully"
+                        ],
                         "type": "string"
                     },
                     "receipt_id": {
-                        "example": "21a0a629-7329-4623-9f0c-a53b99878edc",
+                        "examples": [
+                            "21a0a629-7329-4623-9f0c-a53b99878edc"
+                        ],
                         "type": "string"
                     },
                     "repository_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "status": {
-                        "example": "queued",
+                        "examples": [
+                            "queued"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "status",
+                    "message",
+                    "receipt_id"
+                ],
                 "type": "object"
             },
             "ReconnectCloudCredentialRequest": {
@@ -8718,20 +9047,32 @@ const docTemplate = `{
                 "type": "object"
             },
             "RepositoryDefaultsDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "duplicate_handling": {
-                        "example": "rename",
+                        "examples": [
+                            "rename"
+                        ],
                         "type": "string"
                     },
                     "storage_location": {
-                        "example": "/data/storage",
+                        "examples": [
+                            "/data/storage"
+                        ],
                         "type": "string"
                     },
                     "strategy": {
-                        "example": "date",
+                        "examples": [
+                            "date"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "storage_location",
+                    "strategy",
+                    "duplicate_handling"
+                ],
                 "type": "object"
             },
             "RepositoryLocalSettings": {
@@ -9472,58 +9813,96 @@ const docTemplate = `{
                 "type": "object"
             },
             "RuntimeInfoDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "acme_certificate_expires_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "acme_certificate_hostname": {
-                        "example": "photos.example.com",
+                        "examples": [
+                            "photos.example.com"
+                        ],
                         "type": "string"
                     },
                     "acme_certificate_status": {
-                        "example": "active",
+                        "examples": [
+                            "active"
+                        ],
                         "type": "string"
                     },
                     "acme_last_managed_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "environment": {
-                        "example": "production",
+                        "examples": [
+                            "production"
+                        ],
                         "type": "string"
                     },
                     "hardware_accel": {
-                        "example": "none",
+                        "examples": [
+                            "none"
+                        ],
                         "type": "string"
                     },
                     "log_level": {
-                        "example": "info",
+                        "examples": [
+                            "info"
+                        ],
                         "type": "string"
                     },
                     "lumen_discovery_enabled": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "passkey_enabled": {
-                        "example": true,
+                        "examples": [
+                            true
+                        ],
                         "type": "boolean"
                     },
                     "repository_scan_interval_seconds": {
-                        "example": 300,
+                        "examples": [
+                            300
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "server_listen": {
-                        "example": "0.0.0.0:6680",
+                        "examples": [
+                            "0.0.0.0:6680"
+                        ],
                         "type": "string"
                     },
                     "storage_location": {
-                        "example": "/data/storage",
+                        "examples": [
+                            "/data/storage"
+                        ],
                         "type": "string"
                     },
                     "tls_mode": {
-                        "example": "off",
+                        "examples": [
+                            "off"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "environment",
+                    "server_listen",
+                    "tls_mode",
+                    "passkey_enabled",
+                    "acme_certificate_status",
+                    "log_level",
+                    "storage_location",
+                    "hardware_accel",
+                    "repository_scan_interval_seconds",
+                    "lumen_discovery_enabled"
+                ],
                 "type": "object"
             },
             "SearchAssetsRequestDTO": {
@@ -9863,9 +10242,12 @@ const docTemplate = `{
                 "type": "object"
             },
             "SetupDefaultStorageDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "detail": {
-                        "example": "parse storage location marker: yaml: line 1",
+                        "examples": [
+                            "parse storage location marker: yaml: line 1"
+                        ],
                         "type": "string"
                     },
                     "marker_state": {
@@ -9877,18 +10259,21 @@ const docTemplate = `{
                             "corrupt",
                             "unsupported_version"
                         ],
-                        "example": "valid",
+                        "examples": [
+                            "valid"
+                        ],
                         "type": "string"
                     },
                     "path": {
-                        "example": "/data/storage",
+                        "examples": [
+                            "/data/storage"
+                        ],
                         "type": "string"
                     },
                     "registered": {
                         "type": "boolean"
                     },
                     "state": {
-                        "description": "State names the one condition that decides what setup can do here.",
                         "enum": [
                             "ready",
                             "offline",
@@ -9901,80 +10286,138 @@ const docTemplate = `{
                             "unregistered",
                             "unavailable"
                         ],
-                        "example": "ready",
+                        "examples": [
+                            "ready"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "path",
+                    "registered",
+                    "state"
+                ],
                 "type": "object"
             },
             "SetupPrimaryExistingDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "created_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "marker_version": {
-                        "example": "1.0",
+                        "examples": [
+                            "1.0"
+                        ],
                         "type": "string"
                     },
                     "name": {
-                        "example": "Primary Storage",
+                        "examples": [
+                            "Primary Storage"
+                        ],
                         "type": "string"
                     },
                     "registered_role": {
-                        "description": "RegisteredRole is set when the identity is already registered in this\ncatalog; setup cannot adopt it then.",
                         "enum": [
                             "primary",
                             "regular"
                         ],
-                        "example": "regular",
+                        "examples": [
+                            "regular"
+                        ],
                         "type": "string"
                     },
                     "repository_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "repository_id"
+                ],
                 "type": "object"
             },
             "SetupPrimaryRecoveryDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "asset_sidecar_files": {
-                        "example": 340,
+                        "examples": [
+                            340
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "derived_files": {
-                        "example": 12,
+                        "examples": [
+                            12
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "log_files": {
-                        "example": 2,
+                        "examples": [
+                            2
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "receipts": {
-                        "example": 0,
+                        "examples": [
+                            0
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "staging_files": {
-                        "example": 2,
+                        "examples": [
+                            2
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "studio_records": {
-                        "example": 1,
+                        "examples": [
+                            1
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "trash_bytes": {
-                        "example": 4096,
+                        "examples": [
+                            4096
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "trash_files": {
-                        "example": 2,
+                        "examples": [
+                            2
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "unknown_files": {
-                        "example": 1,
+                        "examples": [
+                            1
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "trash_files",
+                    "trash_bytes",
+                    "studio_records",
+                    "asset_sidecar_files",
+                    "staging_files",
+                    "unknown_files",
+                    "log_files",
+                    "derived_files",
+                    "receipts"
+                ],
                 "type": "object"
             },
             "SetupPrimaryRepositoryRequestDTO": {
@@ -10014,9 +10457,9 @@ const docTemplate = `{
                 "type": "object"
             },
             "SetupPrimaryReviewDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "actions": {
-                        "description": "Actions are the legal transitions; fresh_elsewhere is always listed\nbefore the Primary Repository exists.",
                         "items": {
                             "enum": [
                                 "create",
@@ -10025,8 +10468,7 @@ const docTemplate = `{
                             ],
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "assessment": {
                         "$ref": "#/components/schemas/StorageAssessmentDTO"
@@ -10035,15 +10477,15 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/SetupPrimaryExistingDTO"
                     },
                     "layout_missing": {
-                        "description": "LayoutMissing lists the layout directories an adoption would add.",
-                        "example": [
-                            ".lumilio"
+                        "examples": [
+                            [
+                                ".lumilio"
+                            ]
                         ],
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "recovery": {
                         "$ref": "#/components/schemas/SetupPrimaryRecoveryDTO"
@@ -10059,19 +10501,26 @@ const docTemplate = `{
                             "marker_unsupported",
                             "unavailable"
                         ],
-                        "example": "adoptable",
+                        "examples": [
+                            "adoptable"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "state",
+                    "actions",
+                    "assessment"
+                ],
                 "type": "object"
             },
             "SetupPrimaryTargetDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "default_storage": {
                         "$ref": "#/components/schemas/SetupDefaultStorageDTO"
                     },
                     "native_host": {
-                        "description": "NativeHost reports a Desktop host: a fresh Default Storage Location is\nchosen in Desktop Settings and applied; without it the operator edits\nstorage.path in the manifest and restarts.",
                         "type": "boolean"
                     },
                     "repository_defaults": {
@@ -10084,9 +10533,16 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/SetupPrimaryReviewDTO"
                     }
                 },
+                "required": [
+                    "setup_complete",
+                    "native_host",
+                    "repository_defaults",
+                    "default_storage"
+                ],
                 "type": "object"
             },
             "SetupStatusDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "admin_initialized": {
                         "type": "boolean"
@@ -10095,22 +10551,31 @@ const docTemplate = `{
                         "type": "boolean"
                     },
                     "next_registration_role": {
-                        "description": "NextRegistrationRole is the role the next /auth/register will assign\n(\"admin\" while no admin exists yet, \"user\" afterwards). Folds the former\n/auth/bootstrap-status semantics into the unified setup status.",
                         "type": "string"
                     },
                     "primary_repository_initialized": {
                         "type": "boolean"
                     },
                     "runtime_reason": {
-                        "example": "storage_recovery_required",
+                        "examples": [
+                            "storage_recovery_required"
+                        ],
                         "type": "string"
                     },
                     "runtime_state": {
-                        "description": "RuntimeState is independent of bootstrap completion. An initialized\ninstance can be degraded while its default Storage Location is offline.",
-                        "example": "active",
+                        "examples": [
+                            "active"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "initialized",
+                    "admin_initialized",
+                    "primary_repository_initialized",
+                    "runtime_state",
+                    "next_registration_role"
+                ],
                 "type": "object"
             },
             "ShareLinkDTO": {
@@ -10189,56 +10654,87 @@ const docTemplate = `{
                 "type": "object"
             },
             "SpeciesReferenceResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "common_name": {
-                        "example": "Barasingha",
+                        "examples": [
+                            "Barasingha"
+                        ],
                         "type": "string"
                     },
                     "image_attribution": {
-                        "example": "(c) Ramesh Shenai Jr., some rights reserved (CC BY), uploaded by Ramesh Shenai Jr.",
+                        "examples": [
+                            "(c) Ramesh Shenai Jr., some rights reserved (CC BY), uploaded by Ramesh Shenai Jr."
+                        ],
                         "type": "string"
                     },
                     "image_license": {
-                        "example": "cc-by",
+                        "examples": [
+                            "cc-by"
+                        ],
                         "type": "string"
                     },
                     "image_source_url": {
-                        "example": "https://www.inaturalist.org/photos/231650420",
+                        "examples": [
+                            "https://www.inaturalist.org/photos/231650420"
+                        ],
                         "type": "string"
                     },
                     "image_url": {
-                        "example": "https://inaturalist-open-data.s3.amazonaws.com/photos/231650420/large.jpeg",
+                        "examples": [
+                            "https://inaturalist-open-data.s3.amazonaws.com/photos/231650420/large.jpeg"
+                        ],
                         "type": "string"
                     },
                     "provider": {
-                        "example": "inaturalist",
+                        "examples": [
+                            "inaturalist"
+                        ],
                         "type": "string"
                     },
                     "query": {
-                        "example": "Rucervus duvaucelii",
+                        "examples": [
+                            "Rucervus duvaucelii"
+                        ],
                         "type": "string"
                     },
                     "reference_url": {
-                        "example": "https://www.inaturalist.org/taxa/75046",
+                        "examples": [
+                            "https://www.inaturalist.org/taxa/75046"
+                        ],
                         "type": "string"
                     },
                     "scientific_name": {
-                        "example": "Rucervus duvaucelii",
+                        "examples": [
+                            "Rucervus duvaucelii"
+                        ],
                         "type": "string"
                     },
                     "taxon_id": {
-                        "example": 75046,
+                        "examples": [
+                            75046
+                        ],
+                        "format": "int64",
                         "type": "integer"
                     },
                     "wikipedia_summary": {
-                        "example": "The barasingha, also called swamp deer, is a deer species distributed in the Indian subcontinent.",
+                        "examples": [
+                            "The barasingha, also called swamp deer, is a deer species distributed in the Indian subcontinent."
+                        ],
                         "type": "string"
                     },
                     "wikipedia_url": {
-                        "example": "https://en.wikipedia.org/wiki/Rucervus_duvaucelii",
+                        "examples": [
+                            "https://en.wikipedia.org/wiki/Rucervus_duvaucelii"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "provider",
+                    "query",
+                    "taxon_id"
+                ],
                 "type": "object"
             },
             "StackByAssetResponseDTO": {
@@ -10551,18 +11047,21 @@ const docTemplate = `{
                 "type": "object"
             },
             "StorageAssessmentDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "can_create": {
-                        "description": "CanCreate reports whether the target is reviewable for creation: an\nabsent or empty target with no Repository marker on supported storage.",
                         "type": "boolean"
                     },
                     "directory_name": {
-                        "example": "family-photos",
+                        "examples": [
+                            "family-photos"
+                        ],
                         "type": "string"
                     },
                     "existing_repository_id": {
-                        "description": "ExistingRepositoryID is the identity of a valid .lumiliorepo already at the target, if any.",
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "intent": {
@@ -10571,11 +11070,12 @@ const docTemplate = `{
                             "setup_primary",
                             "open_repository"
                         ],
-                        "example": "create_repository",
+                        "examples": [
+                            "create_repository"
+                        ],
                         "type": "string"
                     },
                     "marker_state": {
-                        "description": "MarkerState is the typed reading of the target's Repository marker.",
                         "enum": [
                             "valid",
                             "absent",
@@ -10584,27 +11084,33 @@ const docTemplate = `{
                             "corrupt",
                             "unsupported_version"
                         ],
-                        "example": "absent",
+                        "examples": [
+                            "absent"
+                        ],
                         "type": "string"
                     },
                     "problem": {
-                        "example": "storage/unsupported-filesystem",
+                        "examples": [
+                            "storage/unsupported-filesystem"
+                        ],
                         "type": "string"
                     },
                     "risks": {
-                        "description": "Risks are the acknowledgements the create command will require.",
-                        "example": [
-                            "removable_storage",
-                            "non_default_location"
+                        "examples": [
+                            [
+                                "removable_storage",
+                                "non_default_location"
+                            ]
                         ],
                         "items": {
                             "type": "string"
                         },
-                        "type": "array",
-                        "uniqueItems": false
+                        "type": "array"
                     },
                     "storage_location_id": {
-                        "example": "550e8400-e29b-41d4-a716-446655440000",
+                        "examples": [
+                            "550e8400-e29b-41d4-a716-446655440000"
+                        ],
                         "type": "string"
                     },
                     "storage_location_kind": {
@@ -10612,24 +11118,40 @@ const docTemplate = `{
                             "default",
                             "external"
                         ],
-                        "example": "external",
+                        "examples": [
+                            "external"
+                        ],
                         "type": "string"
                     },
                     "support": {
-                        "description": "Support is supported, unsupported, or unknown; Problem names the typed\nrefusal when Support is not supported or the target needs materialization.",
                         "enum": [
                             "supported",
                             "unsupported",
                             "unknown"
                         ],
-                        "example": "supported",
+                        "examples": [
+                            "supported"
+                        ],
                         "type": "string"
                     },
                     "token": {
-                        "example": "v1.0123456789abcdef",
+                        "examples": [
+                            "v1.0123456789abcdef"
+                        ],
                         "type": "string"
                     }
                 },
+                "required": [
+                    "token",
+                    "intent",
+                    "storage_location_id",
+                    "storage_location_kind",
+                    "directory_name",
+                    "support",
+                    "risks",
+                    "can_create",
+                    "marker_state"
+                ],
                 "type": "object"
             },
             "StorageAssessmentRequestDTO": {
@@ -12471,6 +12993,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "SystemSettingsDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "backup": {
                         "$ref": "#/components/schemas/BackupSettingsDTO"
@@ -12485,12 +13008,21 @@ const docTemplate = `{
                         "$ref": "#/components/schemas/MLSettingsDTO"
                     },
                     "updated_at": {
+                        "format": "date-time",
                         "type": "string"
                     },
                     "updated_by": {
+                        "format": "int32",
                         "type": "integer"
                     }
                 },
+                "required": [
+                    "llm",
+                    "ml",
+                    "backup",
+                    "geocoding",
+                    "updated_at"
+                ],
                 "type": "object"
             },
             "TOTPSetupRequestDTO": {
@@ -12732,16 +13264,19 @@ const docTemplate = `{
                 "type": "object"
             },
             "UpdateBackupSettingsDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "enabled": {
                         "type": "boolean"
                     },
                     "interval_hours": {
+                        "format": "int32",
                         "maximum": 720,
                         "minimum": 1,
                         "type": "integer"
                     },
                     "keep_last": {
+                        "format": "int32",
                         "maximum": 365,
                         "minimum": 1,
                         "type": "integer"
@@ -12759,6 +13294,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "UpdateGeocodingSettingsDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "language": {
                         "type": "string"
@@ -12780,6 +13316,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "UpdateLLMSettingsDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "agent_enabled": {
                         "type": "boolean"
@@ -12809,6 +13346,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "UpdateMLSettingsDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "bioclip_enabled": {
                         "type": "boolean"
@@ -12823,16 +13361,21 @@ const docTemplate = `{
                         "type": "boolean"
                     },
                     "video_long_threshold_seconds": {
+                        "format": "int32",
                         "maximum": 3600,
                         "minimum": 30,
                         "type": "integer"
                     },
                     "video_max_frames": {
+                        "format": "int32",
                         "maximum": 32,
                         "minimum": 1,
                         "type": "integer"
                     },
                     "video_scene_threshold": {
+                        "format": "double",
+                        "maximum": 0.95,
+                        "minimum": 0.05,
                         "type": "number"
                     },
                     "video_semantic_enabled": {
@@ -12915,6 +13458,7 @@ const docTemplate = `{
                 "type": "object"
             },
             "UpdateSystemSettingsDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "backup": {
                         "$ref": "#/components/schemas/UpdateBackupSettingsDTO"
@@ -13237,20 +13781,29 @@ const docTemplate = `{
                 "type": "object"
             },
             "ValidateLLMSettingsRequestDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "api_key": {
                         "type": "string"
                     },
                     "base_url": {
-                        "example": "https://api.openai.com/v1",
+                        "examples": [
+                            "https://api.openai.com/v1"
+                        ],
                         "type": "string"
                     },
                     "model_name": {
-                        "example": "gpt-4.1-mini",
+                        "examples": [
+                            "gpt-4.1-mini"
+                        ],
+                        "minLength": 1,
                         "type": "string"
                     },
                     "provider": {
-                        "example": "openai",
+                        "examples": [
+                            "openai"
+                        ],
+                        "minLength": 1,
                         "type": "string"
                     },
                     "use_stored_api_key": {
@@ -13258,17 +13811,21 @@ const docTemplate = `{
                     }
                 },
                 "required": [
-                    "model_name",
-                    "provider"
+                    "provider",
+                    "model_name"
                 ],
                 "type": "object"
             },
             "ValidateLLMSettingsResponseDTO": {
+                "additionalProperties": false,
                 "properties": {
                     "valid": {
                         "type": "boolean"
                     }
                 },
+                "required": [
+                    "valid"
+                ],
                 "type": "object"
             },
             "VerifyCloudAuthChallengeRequest": {
@@ -13384,15 +13941,6 @@ const docTemplate = `{
         "/api/v1/admin/lumen/runtime": {
             "get": {
                 "description": "Return bounded per-backend and per-node Lumen runtime diagnostics for administrators.",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -21559,15 +22107,6 @@ const docTemplate = `{
         "/api/v1/capabilities": {
             "get": {
                 "description": "Return a de-sensitized view of backend ML and LLM runtime capabilities without exposing secrets.",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -23349,16 +23888,7 @@ const docTemplate = `{
         },
         "/api/v1/health": {
             "get": {
-                "description": "Check if the server is healthy",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
+                "description": "Report that the server is serving, with its product version.",
                 "responses": {
                     "200": {
                         "content": {
@@ -23377,54 +23907,102 @@ const docTemplate = `{
                 ]
             }
         },
+        "/api/v1/health/live": {
+            "get": {
+                "description": "Report that the process is serving HTTP. The origin policy does not apply, so a probe may use any Host.",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProbeResponse"
+                                }
+                            }
+                        },
+                        "description": "Server is live"
+                    }
+                },
+                "summary": "Liveness probe",
+                "tags": [
+                    "Health"
+                ]
+            }
+        },
+        "/api/v1/health/ready": {
+            "get": {
+                "description": "Report that the server accepts requests. The origin policy does not apply, so a probe may use any Host.",
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProbeResponse"
+                                }
+                            }
+                        },
+                        "description": "Server is ready"
+                    }
+                },
+                "summary": "Readiness probe",
+                "tags": [
+                    "Health"
+                ]
+            }
+        },
         "/api/v1/locations/clusters": {
             "get": {
                 "description": "Return paginated persisted photo location clusters with cached labels when available.",
                 "parameters": [
                     {
                         "description": "Page size (1-1000)",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
                             "default": 100,
+                            "description": "Page size (1-1000)",
+                            "format": "int64",
+                            "maximum": 1000,
+                            "minimum": 1,
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Page offset",
+                        "explode": false,
                         "in": "query",
                         "name": "offset",
                         "schema": {
                             "default": 0,
+                            "description": "Page offset",
+                            "format": "int64",
+                            "maximum": 10000000,
+                            "minimum": 0,
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Optional repository UUID filter",
+                        "explode": false,
                         "in": "query",
                         "name": "repository_id",
                         "schema": {
+                            "description": "Optional repository UUID filter",
+                            "format": "uuid",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Optional geohash filter",
+                        "explode": false,
                         "in": "query",
                         "name": "geohash",
                         "schema": {
+                            "description": "Optional geohash filter",
                             "type": "string"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -23469,48 +24047,54 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Page size (1-500)",
+                        "explode": false,
                         "in": "query",
                         "name": "limit",
                         "schema": {
                             "default": 100,
+                            "description": "Page size (1-500)",
+                            "format": "int64",
+                            "maximum": 500,
+                            "minimum": 1,
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Page offset",
+                        "explode": false,
                         "in": "query",
                         "name": "offset",
                         "schema": {
                             "default": 0,
+                            "description": "Page offset",
+                            "format": "int64",
+                            "maximum": 10000000,
+                            "minimum": 0,
                             "type": "integer"
                         }
                     },
                     {
                         "description": "Optional repository UUID filter",
+                        "explode": false,
                         "in": "query",
                         "name": "repository_id",
                         "schema": {
+                            "description": "Optional repository UUID filter",
+                            "format": "uuid",
                             "type": "string"
                         }
                     },
                     {
                         "description": "Optional place name search query",
+                        "explode": false,
                         "in": "query",
                         "name": "q",
                         "schema": {
+                            "description": "Optional place name search query",
                             "type": "string"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -23556,20 +24140,11 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/RebuildLocationClustersRequestDTO",
-                                        "description": "Rebuild request",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/RebuildLocationClustersRequestDTO"
                             }
                         }
                     },
-                    "description": "Rebuild request"
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -23603,6 +24178,11 @@ const docTemplate = `{
                         "description": "Internal server error"
                     }
                 },
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
                 "summary": "Queue location cluster rebuild",
                 "tags": [
                     "locations"
@@ -27316,15 +27896,6 @@ const docTemplate = `{
         "/api/v1/settings/system": {
             "get": {
                 "description": "Return persisted system settings without exposing secret values.",
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {
@@ -27373,20 +27944,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/UpdateSystemSettingsDTO",
-                                        "description": "System settings patch",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/UpdateSystemSettingsDTO"
                             }
                         }
                     },
-                    "description": "System settings patch",
                     "required": true
                 },
                 "responses": {
@@ -27449,20 +28010,10 @@ const docTemplate = `{
                     "content": {
                         "application/json": {
                             "schema": {
-                                "oneOf": [
-                                    {
-                                        "type": "object"
-                                    },
-                                    {
-                                        "$ref": "#/components/schemas/ValidateLLMSettingsRequestDTO",
-                                        "description": "LLM settings draft",
-                                        "summary": "request"
-                                    }
-                                ]
+                                "$ref": "#/components/schemas/ValidateLLMSettingsRequestDTO"
                             }
                         }
                     },
-                    "description": "LLM settings draft",
                     "required": true
                 },
                 "responses": {
@@ -28117,41 +28668,44 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "description": "Scientific name",
-                        "example": "\"Rucervus duvaucelii\"",
+                        "explode": false,
                         "in": "query",
                         "name": "scientific_name",
                         "schema": {
+                            "description": "Scientific name",
+                            "examples": [
+                                "Rucervus duvaucelii"
+                            ],
                             "type": "string"
                         }
                     },
                     {
                         "description": "Common name fallback",
-                        "example": "\"Barasingha\"",
+                        "explode": false,
                         "in": "query",
                         "name": "common_name",
                         "schema": {
+                            "description": "Common name fallback",
+                            "examples": [
+                                "Barasingha"
+                            ],
                             "type": "string"
                         }
                     },
                     {
                         "description": "iNaturalist locale for localized common names and wiki summaries",
-                        "example": "\"zh\"",
+                        "explode": false,
                         "in": "query",
                         "name": "locale",
                         "schema": {
+                            "description": "iNaturalist locale for localized common names and wiki summaries",
+                            "examples": [
+                                "zh"
+                            ],
                             "type": "string"
                         }
                     }
                 ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "content": {

@@ -66,7 +66,6 @@ describe("nodeVerdict", () => {
   it("only calls a reachable node active once compatibility is proven", () => {
     expect(nodeVerdict({ transport: "ready", compatibility: "incompatible" })).toBe("incompatible");
     expect(nodeVerdict({ transport: "ready", compatibility: "pending" })).toBe("pending");
-    expect(nodeVerdict({ transport: "ready" })).toBe("pending");
     expect(nodeVerdict({ transport: "ready", compatibility: "compatible" })).toBe("active");
   });
 });

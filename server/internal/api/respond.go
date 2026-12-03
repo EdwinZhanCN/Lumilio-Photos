@@ -2,11 +2,10 @@ package api
 
 import (
 	"encoding/json"
-	"errors"
 	"net/http"
 
+	"server/internal/api/httpx"
 	"server/internal/api/problem"
-	"server/internal/storage"
 
 	"github.com/gin-gonic/gin"
 )
@@ -42,12 +41,6 @@ type RepositoryCandidateProblemResponse = problem.Details
 type RepositoryCreateProblemResponse = problem.Details
 type ProblemReference = problem.Reference
 
-const (
-	problemInstanceContextKey = "lumilio.problem.instance"
-	problemTypeContextKey     = "lumilio.problem.type"
-	problemCauseContextKey    = "lumilio.problem.cause"
-)
-
 // SuccessResponse represents a simple success response for endpoints that only return a message.
 type SuccessResponse struct {
 	Message string `json:"message" example:"Operation completed successfully"`
@@ -59,22 +52,19 @@ func JSONOK(c *gin.Context, data any) {
 }
 
 // RepositoryBusyRetryAfter is the Retry-After, in seconds, of the
-// repository/busy Problem: a maintenance barrier lasts one storage command.
-const RepositoryBusyRetryAfter = "5"
+// repository/busy Problem.
+const RepositoryBusyRetryAfter = httpx.RepositoryBusyRetryAfter
 
-// WriteProblem is the only HTTP Problem emitter. Public fields come from the
-// closed registry; the private cause is retained only for request logging.
+// WriteProblem is the only HTTP Problem emitter of the gin handlers; Huma
+// operations answer through [httpx.Fail] with the same rules. Public fields
+// come from the closed registry; the private cause is retained only for
+// request logging.
 //
-// A cause that wraps [storage.ErrRepositoryBusy] is answered with the
+// A cause that wraps [server/internal/storage.ErrRepositoryBusy] is answered with the
 // retryable repository/busy Problem and Retry-After, whatever the handler
-// mapped it to: a Repository under a maintenance barrier refuses the handle
-// at once, and that refusal is never missing, offline, or internal. The
-// storage commands' own storage/busy refusal is kept.
+// mapped it to ([httpx.Normalize]).
 func WriteProblem(c *gin.Context, failure problem.Failure) {
-	if cause := failure.Cause(); cause != nil && errors.Is(cause, storage.ErrRepositoryBusy) &&
-		failure.Type() != problem.StorageBusy.Type {
-		failure = problem.New(problem.RepositoryBusy, cause)
-	}
+	failure = httpx.Normalize(failure)
 	if failure.Type() == problem.RepositoryBusy.Type {
 		c.Header("Retry-After", RepositoryBusyRetryAfter)
 	}
@@ -84,11 +74,7 @@ func WriteProblem(c *gin.Context, failure problem.Failure) {
 		failure = problem.About(http.StatusInternalServerError, err)
 		body, _ = json.Marshal(failure.Body(instance))
 	}
-	c.Set(problemInstanceContextKey, instance)
-	c.Set(problemTypeContextKey, failure.Type())
-	if cause := failure.Cause(); cause != nil {
-		c.Set(problemCauseContextKey, cause)
-	}
+	httpx.Record(c, failure, instance)
 	c.Data(failure.Status(), ProblemMediaType, body)
 }
 

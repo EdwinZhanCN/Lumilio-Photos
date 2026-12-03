@@ -1,0 +1,2 @@
+fx/api/music imports fx/gin
+fx/capability imports fx/gin/adapter

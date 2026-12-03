@@ -62,7 +62,7 @@ type RebuildAssetIndexesResponseDTO struct {
 // index coverage alone cannot distinguish that from an earlier rebuild.
 type AssetIndexingRebuildStatusDTO struct {
 	ReceiptID     string `json:"receipt_id" example:"21a0a629-7329-4623-9f0c-a53b99878edc"`
-	State         string `json:"state" enums:"pending,completed,failed" example:"pending"`
+	State         string `json:"state" enums:"pending,completed,failed" enum:"pending,completed,failed" example:"pending"`
 	TerminalError string `json:"terminal_error,omitempty" example:"attempts_exhausted"`
 }
 
@@ -251,7 +251,7 @@ type AssetDTO struct {
 	// LifecycleState is derived from the Asset's files: active while any is
 	// present, missing while any is missing, trashed when all are in the
 	// repository trash.
-	LifecycleState     string                          `json:"lifecycle_state" enums:"active,missing,trashed"`
+	LifecycleState     string                          `json:"lifecycle_state" enums:"active,missing,trashed" enum:"active,missing,trashed"`
 	Metadata           dbtypes.SpecificMetadata        `json:"specific_metadata" swaggertype:"object" oneOf:"dbtypes.PhotoSpecificMetadata,dbtypes.VideoSpecificMetadata,dbtypes.AudioSpecificMetadata"`
 	Status             AssetStatusDTO                  `json:"status"`
 	SpeciesPredictions []dbtypes.SpeciesPredictionMeta `json:"species_predictions,omitempty"`
@@ -264,7 +264,7 @@ type AssetDTO struct {
 // stopped with a terminal error, completed when every stage is done. A tile
 // waits for the picture of a processing asset and marks a failed one.
 type AssetStatusDTO struct {
-	State string `json:"state" enums:"processing,completed,failed" example:"processing"`
+	State string `json:"state" enums:"processing,completed,failed" enum:"processing,completed,failed" example:"processing"`
 }
 
 const (
@@ -909,7 +909,7 @@ type QueryAssetsResponseDTO struct {
 	TotalVisible    *int            `json:"total_visible,omitempty" example:"120"`
 	TotalMediaItems *int            `json:"total_media_items,omitempty" example:"150"`
 	TotalFiles      *int            `json:"total_files,omitempty" example:"213"`
-	StackMode       string          `json:"stack_mode,omitempty" example:"collapsed" enums:"collapsed,expanded"`
+	StackMode       string          `json:"stack_mode,omitempty" example:"collapsed" enums:"collapsed,expanded" enum:"collapsed,expanded"`
 	Limit           int             `json:"limit" example:"20"`
 	Offset          int             `json:"offset" example:"0"`
 }
@@ -997,7 +997,7 @@ type AssetTypesResponseDTO struct {
 // FilenameFilterDTO represents filename filtering options
 type FilenameFilterDTO struct {
 	Value    string `json:"value" example:"IMG_"`
-	Operator string `json:"operator" example:"starts_with" enums:"contains,matches,starts_with,ends_with"`
+	Operator string `json:"operator" example:"starts_with" enums:"contains,matches,starts_with,ends_with" enum:"contains,matches,starts_with,ends_with"`
 }
 
 // UnmarshalJSON accepts the current operator field and the legacy mode field.
@@ -1098,14 +1098,14 @@ const (
 
 // MediaItemFilterDTO filters on logical media-item facts.
 type MediaItemFilterDTO struct {
-	Composition *MediaComposition `json:"composition,omitempty" example:"jpeg_raw" enums:"contains_raw,jpeg_raw,raw_unpaired,no_raw,live_photo"`
+	Composition *MediaComposition `json:"composition,omitempty" example:"jpeg_raw" enums:"contains_raw,jpeg_raw,raw_unpaired,no_raw,live_photo" enum:"contains_raw,jpeg_raw,raw_unpaired,no_raw,live_photo"`
 }
 
 // StackFilterDTO filters on presentation-stack membership. Non-empty Kinds
 // implies stacked; membership=unstacked with non-empty Kinds is rejected.
 type StackFilterDTO struct {
-	Membership *StackMembership `json:"membership,omitempty" example:"stacked" enums:"stacked,unstacked"`
-	Kinds      []string         `json:"kinds,omitempty" enums:"burst,manual"`
+	Membership *StackMembership `json:"membership,omitempty" example:"stacked" enums:"stacked,unstacked" enum:"stacked,unstacked"`
+	Kinds      []string         `json:"kinds,omitempty" enums:"burst,manual" enum:"burst,manual"`
 }
 
 // AssetFilterDTO represents comprehensive filtering options
@@ -1113,7 +1113,7 @@ type AssetFilterDTO struct {
 	RepositoryID *string             `json:"repository_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
 	EventID      *string             `json:"event_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
 	AlbumID      *int                `json:"album_id,omitempty" example:"123"`
-	Type         *string             `json:"type,omitempty" example:"PHOTO" enums:"PHOTO,VIDEO,AUDIO"`
+	Type         *string             `json:"type,omitempty" example:"PHOTO" enums:"PHOTO,VIDEO,AUDIO" enum:"PHOTO,VIDEO,AUDIO"`
 	Types        []string            `json:"types,omitempty" example:"PHOTO,VIDEO"` // Multiple asset types
 	OwnerID      *int32              `json:"owner_id,omitempty" example:"123"`
 	MediaItem    *MediaItemFilterDTO `json:"media_item,omitempty"`
@@ -1124,7 +1124,7 @@ type AssetFilterDTO struct {
 	Date         *DateRangeDTO       `json:"date,omitempty"`
 	// LifecycleState selects Assets in one lifecycle state; omitted means
 	// active. The Trash lists "trashed" and the Missing view "missing".
-	LifecycleState *string          `json:"lifecycle_state,omitempty" enums:"active,missing,trashed" example:"active"`
+	LifecycleState *string          `json:"lifecycle_state,omitempty" enums:"active,missing,trashed" enum:"active,missing,trashed" example:"active"`
 	CameraModel    *string          `json:"camera_model,omitempty" example:"Canon EOS R5"`
 	Lens           *string          `json:"lens,omitempty" example:"EF 50mm f/1.8"`
 	Location       *LocationBBoxDTO `json:"location,omitempty"`
@@ -1150,10 +1150,10 @@ type SearchAssetsRequestDTO struct {
 	Query            string         `json:"query,omitempty" example:"red bird on branch"`
 	SimilarToAssetID *string        `json:"similar_to_asset_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
 	Filter           AssetFilterDTO `json:"filter,omitempty"`
-	SortBy           string         `json:"sort_by,omitempty" example:"date_captured" enums:"recently_added,date_captured"`
+	SortBy           string         `json:"sort_by,omitempty" example:"date_captured" enums:"recently_added,date_captured" enum:"recently_added,date_captured"`
 	ViewerTimezone   string         `json:"viewer_timezone,omitempty" example:"America/New_York"`
 	Pagination       PaginationDTO  `json:"pagination"`
-	EnhancementMode  string         `json:"enhancement_mode,omitempty" example:"auto" enums:"auto,off,only"`
+	EnhancementMode  string         `json:"enhancement_mode,omitempty" example:"auto" enums:"auto,off,only" enum:"auto,off,only"`
 	TopResultsLimit  int            `json:"top_results_limit,omitempty" example:"200" minimum:"1" maximum:"200"`
 	// StackMode is no longer part of the search contract: search results are
 	// always flat by media item. The field only remains bindable so handlers
@@ -1220,7 +1220,7 @@ type BulkLikeUpdateDTO struct {
 	Liked bool `json:"liked" example:"true"`
 
 	// Action performed: "like" or "unlike"
-	Action string `json:"action" example:"like" enums:"like,unlike"`
+	Action string `json:"action" example:"like" enums:"like,unlike" enum:"like,unlike"`
 
 	// Reference ID for this result (can be used in subsequent tool calls)
 	RefID string `json:"ref_id,omitempty" example:"ref_1234567890"`
@@ -1241,12 +1241,12 @@ type PaginationDTO struct {
 // AssetQueryRequestDTO is the unified request for listing/searching/filtering assets
 // This replaces the separate ListAssets, FilterAssets, and SearchAssets endpoints
 type AssetQueryRequestDTO struct {
-	Query          string         `json:"query,omitempty" example:"sunset photo"`                             // Search keyword (optional)
-	SearchType     string         `json:"search_type,omitempty" example:"filename" enums:"filename,semantic"` // "filename" (default) | "semantic"
-	Filter         AssetFilterDTO `json:"filter,omitempty"`                                                   // Unified filter options
-	SortBy         string         `json:"sort_by,omitempty" example:"date_captured" enums:"recently_added,date_captured"`
+	Query          string         `json:"query,omitempty" example:"sunset photo"`                                                      // Search keyword (optional)
+	SearchType     string         `json:"search_type,omitempty" example:"filename" enums:"filename,semantic" enum:"filename,semantic"` // "filename" (default) | "semantic"
+	Filter         AssetFilterDTO `json:"filter,omitempty"`                                                                            // Unified filter options
+	SortBy         string         `json:"sort_by,omitempty" example:"date_captured" enums:"recently_added,date_captured" enum:"recently_added,date_captured"`
 	ViewerTimezone string         `json:"viewer_timezone,omitempty" example:"America/New_York"`
-	StackMode      string         `json:"stack_mode,omitempty" example:"collapsed" enums:"collapsed,expanded"`
+	StackMode      string         `json:"stack_mode,omitempty" example:"collapsed" enums:"collapsed,expanded" enum:"collapsed,expanded"`
 	Pagination     PaginationDTO  `json:"pagination"` // limit, offset
 }
 
@@ -1254,11 +1254,11 @@ type AssetQueryRequestDTO struct {
 // current browse filter, sort order, stack mode, and viewer timezone.
 type AssetTimelineRequestDTO struct {
 	Query          string         `json:"query,omitempty" example:"sunset photo"`
-	SearchType     string         `json:"search_type,omitempty" example:"filename" enums:"filename,semantic"`
+	SearchType     string         `json:"search_type,omitempty" example:"filename" enums:"filename,semantic" enum:"filename,semantic"`
 	Filter         AssetFilterDTO `json:"filter,omitempty"`
-	SortBy         string         `json:"sort_by,omitempty" example:"date_captured" enums:"recently_added,date_captured"`
+	SortBy         string         `json:"sort_by,omitempty" example:"date_captured" enums:"recently_added,date_captured" enum:"recently_added,date_captured"`
 	ViewerTimezone string         `json:"viewer_timezone,omitempty" example:"America/New_York"`
-	StackMode      string         `json:"stack_mode,omitempty" example:"collapsed" enums:"collapsed,expanded"`
+	StackMode      string         `json:"stack_mode,omitempty" example:"collapsed" enums:"collapsed,expanded" enum:"collapsed,expanded"`
 }
 
 // AssetTimelineBucketDTO summarizes one calendar month in the browse timeline.
@@ -1289,7 +1289,7 @@ type MediaCompositionDTO struct {
 // unstacked).
 type BrowseMediaItemDTO struct {
 	MediaItemID  string              `json:"media_item_id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	MediaKind    string              `json:"media_kind" example:"photo" enums:"photo,video,audio"`
+	MediaKind    string              `json:"media_kind" example:"photo" enums:"photo,video,audio" enum:"photo,video,audio"`
 	PrimaryAsset AssetDTO            `json:"primary_asset"`
 	Composition  MediaCompositionDTO `json:"composition"`
 	Stack        *StackPreviewDTO    `json:"stack,omitempty"`
@@ -1306,7 +1306,7 @@ type BrowseStackMemberDTO struct {
 // the current query.
 type BrowseStackDTO struct {
 	StackID        string                 `json:"stack_id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	StackKind      string                 `json:"stack_kind" example:"burst" enums:"burst,manual"`
+	StackKind      string                 `json:"stack_kind" example:"burst" enums:"burst,manual" enum:"burst,manual"`
 	Cover          BrowseMediaItemDTO     `json:"cover"`
 	Members        []BrowseStackMemberDTO `json:"members"`
 	MatchedMembers []BrowseStackMemberDTO `json:"matched_members,omitempty"`
@@ -1315,7 +1315,7 @@ type BrowseStackDTO struct {
 // BrowseItemDTO is one gallery row. Exactly one of MediaItem and Stack is
 // set, matching Type. ID is "media:<media_item_id>" or "stack:<stack_id>".
 type BrowseItemDTO struct {
-	Type      string              `json:"type" example:"media_item" enums:"media_item,stack"`
+	Type      string              `json:"type" example:"media_item" enums:"media_item,stack" enum:"media_item,stack"`
 	ID        string              `json:"id" example:"media:550e8400-e29b-41d4-a716-446655440000"`
 	MediaItem *BrowseMediaItemDTO `json:"media_item,omitempty"`
 	Stack     *BrowseStackDTO     `json:"stack,omitempty"`

@@ -11,8 +11,8 @@ import (
 
 	"server/config"
 	"server/internal/api/httporigin"
+	"server/internal/api/httpx"
 	"server/internal/api/problem"
-	"server/internal/foundation/version"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -157,16 +157,6 @@ type PeopleControllerInterface interface {
 	SetPersonHidden(c *gin.Context)
 }
 
-type LocationControllerInterface interface {
-	ListLocationClusters(c *gin.Context)
-	ListPlaces(c *gin.Context)
-	RebuildLocationClusters(c *gin.Context)
-}
-
-type SpeciesControllerInterface interface {
-	GetSpeciesReference(c *gin.Context)
-}
-
 // QueueControllerInterface defines the interface for queue monitoring controllers
 type QueueControllerInterface interface {
 	GetProcessing(c *gin.Context)            // GET /admin/processing - Stage cards and overview
@@ -205,17 +195,7 @@ type AgentControllerInterface interface {
 	DeletePin(c *gin.Context)       // DELETE /agent/pins/:id - Remove a board widget
 }
 
-// CapabilitiesControllerInterface defines the interface for public system capability controllers.
-type CapabilitiesControllerInterface interface {
-	GetCapabilities(c *gin.Context) // GET /capabilities - Get de-sensitized runtime capabilities
-	GetLumenRuntime(c *gin.Context) // GET /admin/lumen/runtime - Get administrator Lumen diagnostics
-}
-
 type SettingsControllerInterface interface {
-	GetSystemSettings(c *gin.Context)
-	UpdateSystemSettings(c *gin.Context)
-	ValidateLLMSettings(c *gin.Context)
-	GetRuntimeInfo(c *gin.Context)
 	ListBackups(c *gin.Context)
 	CreateBackup(c *gin.Context)
 	DownloadBackup(c *gin.Context)
@@ -323,12 +303,6 @@ type CloudControllerInterface interface {
 	TriggerSync(c *gin.Context)                   // POST   /cloud/sync (deprecated)
 }
 
-// SetupControllerInterface defines the zero-config first-run status endpoint.
-type SetupControllerInterface interface {
-	GetSetupStatus(c *gin.Context)        // GET  /setup/status (public, phase-only)
-	GetSetupPrimaryTarget(c *gin.Context) // GET  /setup/primary-target (administrator)
-}
-
 // ShareLinkControllerInterface defines the share link endpoints: owner-scoped
 // management (authenticated) plus public, token-authorized viewing.
 type ShareLinkControllerInterface interface {
@@ -384,15 +358,11 @@ type MusicControllerInterface interface {
 func NewRouter(
 	assetController AssetControllerInterface,
 	authController AuthControllerInterface,
-	setupController SetupControllerInterface,
 	albumController AlbumControllerInterface,
 	peopleController PeopleControllerInterface,
-	locationController LocationControllerInterface,
-	speciesController SpeciesControllerInterface,
 	queueController QueueControllerInterface,
 	statsController StatsControllerInterface,
 	agentController AgentControllerInterface,
-	capabilitiesController CapabilitiesControllerInterface,
 	settingsController SettingsControllerInterface,
 	classifierController ClassifierControllerInterface,
 	userController UserControllerInterface,
@@ -407,6 +377,7 @@ func NewRouter(
 	appInitializedMiddleware gin.HandlerFunc,
 	originPolicy *httporigin.Policy,
 	logger *zap.Logger,
+	operations Operations,
 	musicControllers ...MusicControllerInterface,
 ) *gin.Engine {
 	r := gin.New()
@@ -421,39 +392,29 @@ func NewRouter(
 	// Add CORS middleware
 	r.Use(corsMiddleware(originPolicy))
 
+	// Operations migrated to Huma are mounted with their guards; the gin
+	// routes below are the ones still waiting for their transport package.
+	RegisterOperations(httpx.NewAPI(r, httpx.Middleware{
+		httpx.Initialized:    appInitializedMiddleware,
+		httpx.OptionalAuth:   authController.OptionalAuthMiddleware(),
+		httpx.Auth:           authController.AuthMiddleware(),
+		httpx.Admin:          authController.RequireAdmin(),
+		httpx.TrustedOrigin:  trustedSessionOrigin,
+		httpx.AgentAvailable: agentAvailabilityMiddleware,
+	}), operations)
+
 	// API routes
 	api := r.Group("/api")
 
 	// V1 API routes
 	v1 := api.Group("/v1")
 	{
-		// Health check
-		v1.GET("/health", func(c *gin.Context) {
-			JSONOK(c, struct {
-				Status  string `json:"status"`
-				Version string `json:"version"`
-			}{Status: "ok", Version: version.Version})
-		})
-		v1.GET("/health/live", func(c *gin.Context) {
-			JSONOK(c, struct {
-				Status string `json:"status"`
-			}{Status: "ok"})
-		})
-		v1.GET("/health/ready", func(c *gin.Context) {
-			JSONOK(c, struct {
-				Status string `json:"status"`
-			}{Status: "ok"})
-		})
-		v1.GET("/capabilities", authController.OptionalAuthMiddleware(), capabilitiesController.GetCapabilities)
-
-		// Zero-config first-run setup. The status is public and phase-only:
-		// the system has no users/secrets yet. The target review and both
-		// primary commands are reachable to the authenticated administrator
-		// before readiness, which is exactly when they are needed.
+		// Zero-config first-run setup. Both primary commands are reachable to
+		// the authenticated administrator before readiness, which is exactly
+		// when they are needed (the status and target review are in
+		// api/system).
 		setup := v1.Group("/setup")
 		{
-			setup.GET("/status", setupController.GetSetupStatus)
-			setup.GET("/primary-target", authController.AuthMiddleware(), authController.RequireAdmin(), setupController.GetSetupPrimaryTarget)
 			setup.POST("/primary-repository", authController.AuthMiddleware(), repositoryScanController.CreatePrimaryRepository)
 			setup.POST("/primary-repository/adopt", authController.AuthMiddleware(), authController.RequireAdmin(), repositoryScanController.AdoptPrimaryRepository)
 		}
@@ -461,10 +422,6 @@ func NewRouter(
 		settings := v1.Group("/settings")
 		settings.Use(authController.AuthMiddleware(), authController.RequireAdmin(), appInitializedMiddleware)
 		{
-			settings.GET("/system", settingsController.GetSystemSettings)
-			settings.PATCH("/system", settingsController.UpdateSystemSettings)
-			settings.POST("/system/validate-llm", settingsController.ValidateLLMSettings)
-			settings.GET("/runtime-info", settingsController.GetRuntimeInfo)
 			settings.GET("/backups", settingsController.ListBackups)
 			settings.POST("/backups", settingsController.CreateBackup)
 			settings.GET("/backups/:name/download", settingsController.DownloadBackup)
@@ -564,20 +521,6 @@ func NewRouter(
 			repositories.POST("/:id/cloud/sources", cloudController.BindRepositoryCloudSource)
 			repositories.POST("/:id/cloud/import", cloudController.StartRepositoryImport)
 			repositories.POST("/:id/stacks/detect", assetController.AutoDetectStacks)
-		}
-
-		locations := v1.Group("/locations")
-		locations.Use(appInitializedMiddleware, authController.OptionalAuthMiddleware())
-		{
-			locations.GET("/clusters", locationController.ListLocationClusters)
-			locations.GET("/places", locationController.ListPlaces)
-			locations.POST("/rebuild", authController.AuthMiddleware(), authController.RequireAdmin(), locationController.RebuildLocationClusters)
-		}
-
-		species := v1.Group("/species")
-		species.Use(appInitializedMiddleware, authController.OptionalAuthMiddleware())
-		{
-			species.GET("/reference", speciesController.GetSpeciesReference)
 		}
 
 		// Asset routes (new unified API) - with optional authentication
@@ -794,10 +737,6 @@ func NewRouter(
 		admin := v1.Group("/admin")
 		admin.Use(authController.AuthMiddleware(), authController.RequireAdmin(), appInitializedMiddleware)
 		{
-			lumen := admin.Group("/lumen")
-			{
-				lumen.GET("/runtime", capabilitiesController.GetLumenRuntime)
-			}
 			admin.GET("/processing", queueController.GetProcessing)
 			admin.GET("/processing/diagnostics", queueController.GetProcessingDiagnostics)
 			admin.GET("/processing/stages/:stage/items", queueController.GetProcessingStageItems)
@@ -907,13 +846,13 @@ func requestErrorLogger(logger *zap.Logger) gin.HandlerFunc {
 		if len(c.Errors) > 0 {
 			fields = append(fields, zap.String("gin_errors", c.Errors.String()))
 		}
-		if instance, ok := c.Get(problemInstanceContextKey); ok {
+		if instance, ok := c.Get(httpx.ProblemInstanceKey); ok {
 			fields = append(fields, zap.String("problem_instance", instance.(string)))
 		}
-		if problemType, ok := c.Get(problemTypeContextKey); ok {
+		if problemType, ok := c.Get(httpx.ProblemTypeKey); ok {
 			fields = append(fields, zap.String("problem_type", problemType.(string)))
 		}
-		if cause, ok := c.Get(problemCauseContextKey); ok {
+		if cause, ok := c.Get(httpx.ProblemCauseKey); ok {
 			if problemCause, valid := cause.(error); valid {
 				fields = append(fields, zap.Error(problemCause))
 			}

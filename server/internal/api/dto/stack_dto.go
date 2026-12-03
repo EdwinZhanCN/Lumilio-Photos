@@ -9,7 +9,7 @@ import (
 // StackDTO represents a stack of related assets.
 type StackDTO struct {
 	StackID     string           `json:"stack_id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	StackKind   string           `json:"stack_kind,omitempty" example:"burst" enums:"burst,manual"`
+	StackKind   string           `json:"stack_kind,omitempty" example:"burst" enums:"burst,manual" enum:"burst,manual"`
 	MemberCount int64            `json:"member_count" example:"3"`
 	Members     []StackMemberDTO `json:"members"`
 }
@@ -29,13 +29,13 @@ type StackByAssetResponseDTO struct {
 
 type MediaItemComponentDTO struct {
 	AssetID  string `json:"asset_id"`
-	Relation string `json:"relation" enums:"raw_original,jpeg_original,edited_version,alternative,live_photo_still,live_photo_video"`
+	Relation string `json:"relation" enums:"raw_original,jpeg_original,edited_version,alternative,live_photo_still,live_photo_video" enum:"raw_original,jpeg_original,edited_version,alternative,live_photo_still,live_photo_video"`
 	Position int32  `json:"position"`
 }
 
 type MediaItemDTO struct {
 	MediaItemID    string                  `json:"media_item_id"`
-	MediaKind      string                  `json:"media_kind" enums:"photo,video,audio,live_photo"`
+	MediaKind      string                  `json:"media_kind" enums:"photo,video,audio,live_photo" enum:"photo,video,audio,live_photo"`
 	PrimaryAssetID string                  `json:"primary_asset_id"`
 	Components     []MediaItemComponentDTO `json:"components"`
 }
@@ -59,7 +59,7 @@ type CreateManualStackRequestDTO struct {
 // StackPreviewDTO is a lightweight stack info suitable for asset list responses.
 type StackPreviewDTO struct {
 	StackID    string `json:"stack_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
-	StackKind  string `json:"stack_kind,omitempty" example:"burst" enums:"burst,manual"`
+	StackKind  string `json:"stack_kind,omitempty" example:"burst" enums:"burst,manual" enum:"burst,manual"`
 	StackCover bool   `json:"stack_cover,omitempty" example:"true"` // Whether this asset is the cover of its stack
 	StackSize  *int   `json:"stack_size,omitempty" example:"3"`     // Number of members in the stack
 }

@@ -39,12 +39,12 @@ type ShareLinkDTO struct {
 	ShareID          string     `json:"share_id" example:"550e8400-e29b-41d4-a716-446655440000"`
 	Title            string     `json:"title"`
 	Description      *string    `json:"description,omitempty"`
-	SourceKind       string     `json:"source_kind" enums:"asset_snapshot,album,person,utility_query,pin"`
+	SourceKind       string     `json:"source_kind" enums:"asset_snapshot,album,person,utility_query,pin" enum:"asset_snapshot,album,person,utility_query,pin"`
 	SourceRef        *string    `json:"source_ref,omitempty"`
 	AssetCount       int        `json:"asset_count"`
 	AllowDownload    bool       `json:"allow_download"`
 	IncludeOriginals bool       `json:"include_originals"`
-	Status           string     `json:"status" enums:"active,revoked"`
+	Status           string     `json:"status" enums:"active,revoked" enum:"active,revoked"`
 	ExpiresAt        time.Time  `json:"expires_at"`
 	CreatedAt        time.Time  `json:"created_at"`
 	UpdatedAt        time.Time  `json:"updated_at"`
@@ -137,7 +137,7 @@ func ToPublicShareMetadataDTO(l repo.ShareLink) PublicShareMetadataDTO {
 // share viewers: no owner_id, storage_path, original_filename, hash, or EXIF.
 type PublicAssetDTO struct {
 	AssetID   string     `json:"asset_id"`
-	Type      string     `json:"type" enums:"PHOTO,VIDEO,AUDIO"`
+	Type      string     `json:"type" enums:"PHOTO,VIDEO,AUDIO" enum:"PHOTO,VIDEO,AUDIO"`
 	Width     *int32     `json:"width,omitempty"`
 	Height    *int32     `json:"height,omitempty"`
 	Duration  *float64   `json:"duration,omitempty"`

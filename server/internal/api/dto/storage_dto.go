@@ -14,7 +14,7 @@ type AdmissionDecisionDTO struct {
 type StorageTargetDTO struct {
 	ID     string               `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
 	Name   string               `json:"name" example:"Family Photos"`
-	Role   string               `json:"role" example:"regular" enums:"primary,regular"`
+	Role   string               `json:"role" example:"regular" enums:"primary,regular" enum:"primary,regular"`
 	Read   AdmissionDecisionDTO `json:"read"`
 	Upload AdmissionDecisionDTO `json:"upload"`
 }
@@ -30,7 +30,7 @@ type StorageTargetsResponseDTO struct {
 type StorageLocationViewDTO struct {
 	ID              string `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
 	Name            string `json:"name" example:"Default Storage"`
-	Kind            string `json:"kind" example:"default" enums:"default,external"`
+	Kind            string `json:"kind" example:"default" enums:"default,external" enum:"default,external"`
 	CanRemove       bool   `json:"can_remove"`
 	BlockingReason  string `json:"blocking_reason,omitempty" example:"registered_repositories"`
 	FilesPreserved  bool   `json:"files_preserved" example:"true"`
@@ -40,7 +40,7 @@ type StorageLocationViewDTO struct {
 	// an empty external Location); UnavailableActions explain the withheld
 	// ones with the shared blocker vocabulary. Menus render from these and
 	// never invent a protected action.
-	Actions            []string                   `json:"actions" example:"reconnect" enums:"reconnect,detach"`
+	Actions            []string                   `json:"actions" example:"reconnect" enums:"reconnect,detach" enum:"reconnect,detach"`
 	UnavailableActions []RepositoryActionBlockDTO `json:"unavailable_actions"`
 }
 
@@ -63,7 +63,7 @@ type StorageRepositoryVerificationSummaryDTO struct {
 type StorageRepositoryViewDTO struct {
 	ID                string  `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
 	Name              string  `json:"name" example:"Family Photos"`
-	Role              string  `json:"role" example:"regular" enums:"primary,regular"`
+	Role              string  `json:"role" example:"regular" enums:"primary,regular" enum:"primary,regular"`
 	StorageLocationID string  `json:"storage_location_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
 	CapacityGroupID   *string `json:"capacity_group_id,omitempty" example:"0"`
 	// MountPath is the directory where the backing filesystem is mounted on
@@ -89,7 +89,7 @@ type StorageRepositoryViewDTO struct {
 	// Actions are the row commands the role-aware policy admits on the
 	// current facts; UnavailableActions explain the withheld ones. Menus
 	// render from these and never invent a protected action.
-	Actions            []string                   `json:"actions" example:"verify,rename,detach" enums:"verify,rename,detach,reconnect"`
+	Actions            []string                   `json:"actions" example:"verify,rename,detach" enums:"verify,rename,detach,reconnect" enum:"verify,rename,detach,reconnect"`
 	UnavailableActions []RepositoryActionBlockDTO `json:"unavailable_actions"`
 }
 
@@ -114,7 +114,7 @@ type StorageViewResponseDTO struct {
 type StorageLocationRemovalImpactDTO struct {
 	StorageLocationID    string `json:"storage_location_id" example:"550e8400-e29b-41d4-a716-446655440000"`
 	StorageLocationName  string `json:"storage_location_name" example:"External Archive"`
-	Kind                 string `json:"kind" example:"external" enums:"default,external"`
+	Kind                 string `json:"kind" example:"external" enums:"default,external" enum:"default,external"`
 	RepositoryCount      int64  `json:"repository_count" example:"0"`
 	ActiveOperationCount int64  `json:"active_operation_count" example:"0"`
 	CanRemove            bool   `json:"can_remove"`
@@ -143,7 +143,7 @@ type SetupPrimaryRepositoryRequestDTO struct {
 // inventory items.
 type RepositoryRecoveryReceiptDTO struct {
 	ID                 string    `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	Event              string    `json:"event" example:"open" enums:"open,register_copy,adopt,startup"`
+	Event              string    `json:"event" example:"open" enums:"open,register_copy,adopt,startup" enum:"open,register_copy,adopt,startup"`
 	RecordedAt         time.Time `json:"recorded_at"`
 	Actor              string    `json:"actor,omitempty" example:"web:user:1"`
 	SourceRepositoryID string    `json:"source_repository_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
@@ -161,17 +161,17 @@ type RepositoryRecoveryReceiptDTO struct {
 type RepositoryRecoveryItemDTO struct {
 	ID        string `json:"id" example:"550e8400-e29b-41d4-a716-446655440000"`
 	ReceiptID string `json:"receipt_id" example:"550e8400-e29b-41d4-a716-446655440000"`
-	Class     string `json:"class" example:"staging" enums:"trash,studio,asset_sidecars,staging,temp,logs,derived,unknown"`
+	Class     string `json:"class" example:"staging" enums:"trash,studio,asset_sidecars,staging,temp,logs,derived,unknown" enum:"trash,studio,asset_sidecars,staging,temp,logs,derived,unknown"`
 	Path      string `json:"path" example:".lumilio/work/uploads/550e8400-e29b-41d4-a716-446655440000/upload.part"`
 	Size      int64  `json:"size" example:"1048576"`
 	// Disposition is what became of the item: preserved or moved bytes await
 	// a decision; reassociated is a Studio record attached to its proven
 	// Asset; ambiguous and unreadable records stay for review or export;
 	// deleted was removed explicitly.
-	Disposition string `json:"disposition" example:"moved" enums:"preserved,moved,reassociated,ambiguous,unreadable,deleted"`
+	Disposition string `json:"disposition" example:"moved" enums:"preserved,moved,reassociated,ambiguous,unreadable,deleted" enum:"preserved,moved,reassociated,ambiguous,unreadable,deleted"`
 	Present     bool   `json:"present" example:"true"`
 	// Actions are the explicit decisions available for this item.
-	Actions         []string   `json:"actions" enums:"export,delete"`
+	Actions         []string   `json:"actions" enums:"export,delete" enum:"export,delete"`
 	AssetID         string     `json:"asset_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
 	ResolvedAssetID string     `json:"resolved_asset_id,omitempty" example:"550e8400-e29b-41d4-a716-446655440000"`
 	ResolvedAt      *time.Time `json:"resolved_at,omitempty"`

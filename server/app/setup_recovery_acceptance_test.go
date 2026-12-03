@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 
 	"server/internal/api/dto"
+	systemapi "server/internal/api/system"
 	"server/internal/storage/testfixture"
 )
 
@@ -108,7 +109,7 @@ func TestLeftoverPrimaryIsAdoptedDuringSetup(t *testing.T) {
 			t.Fatalf("public setup status leaks %q: %s", secret, publicBody)
 		}
 	}
-	var public dto.SetupStatusDTO
+	var public systemapi.SetupStatusDTO
 	if err := json.Unmarshal(publicBody, &public); err != nil || !public.AdminInitialized || public.PrimaryRepositoryInitialized || public.Initialized {
 		t.Fatalf("public status = %+v err=%v", public, err)
 	}
@@ -121,7 +122,7 @@ func TestLeftoverPrimaryIsAdoptedDuringSetup(t *testing.T) {
 	server.token = token
 
 	// The administrator's review names the one legal transition.
-	var target dto.SetupPrimaryTargetDTO
+	var target systemapi.SetupPrimaryTargetDTO
 	server.mustJSON(http.MethodGet, "/api/v1/setup/primary-target", nil, &target)
 	if target.SetupComplete || target.NativeHost || target.DefaultStorage.State != "ready" || !target.DefaultStorage.Registered || target.Target == nil {
 		t.Fatalf("primary target = %+v", target)
@@ -206,7 +207,7 @@ func TestLeftoverPrimaryIsAdoptedDuringSetup(t *testing.T) {
 			t.Fatalf("adoption rewrote %s", name)
 		}
 	}
-	var completed dto.SetupPrimaryTargetDTO
+	var completed systemapi.SetupPrimaryTargetDTO
 	server.mustJSON(http.MethodGet, "/api/v1/setup/primary-target", nil, &completed)
 	if !completed.SetupComplete || completed.Target != nil {
 		t.Fatalf("primary target after adoption = %+v", completed)
@@ -268,7 +269,7 @@ func TestUnmarkedPrimaryIsNeverInitializedOverDuringSetup(t *testing.T) {
 		},
 	})
 	before := treeHashes(t, server.storageDir)
-	var target dto.SetupPrimaryTargetDTO
+	var target systemapi.SetupPrimaryTargetDTO
 	server.mustJSON(http.MethodGet, "/api/v1/setup/primary-target", nil, &target)
 	if target.Target == nil || target.Target.State != "nonempty_unmarked" || strings.Join(target.Target.Actions, ",") != "fresh_elsewhere" || target.Target.Existing != nil {
 		t.Fatalf("unmarked review = %+v", target.Target)
@@ -293,7 +294,7 @@ func TestUnmarkedPrimaryIsNeverInitializedOverDuringSetup(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(server.storageDir, "primary", ".lumiliorepo")); !os.IsNotExist(err) {
 		t.Fatal("a marker was written over unmarked files")
 	}
-	var status dto.SetupStatusDTO
+	var status systemapi.SetupStatusDTO
 	server.mustJSON(http.MethodGet, "/api/v1/setup/status", nil, &status)
 	if status.PrimaryRepositoryInitialized {
 		t.Fatal("setup completed over unmarked files")
@@ -316,7 +317,7 @@ func TestFreshDefaultElsewhereBeforeThePrimaryExists(t *testing.T) {
 
 	freshDir := filepath.Join(first.root, "storage-fresh")
 	second := startBlackboxServerWith(t, blackboxOptions{root: first.root, storageDir: freshDir, login: true, skipPrimary: true})
-	var target dto.SetupPrimaryTargetDTO
+	var target systemapi.SetupPrimaryTargetDTO
 	second.mustJSON(http.MethodGet, "/api/v1/setup/primary-target", nil, &target)
 	if target.SetupComplete || target.DefaultStorage.State != "ready" || target.DefaultStorage.Path != freshDir || target.Target == nil || target.Target.State != "creatable" {
 		t.Fatalf("fresh default review = %+v target=%+v", target.DefaultStorage, target.Target)
@@ -348,7 +349,7 @@ func TestFreshDefaultElsewhereBeforeThePrimaryExists(t *testing.T) {
 			t.Fatalf("fresh default changed %s in the previous tree", name)
 		}
 	}
-	var status dto.SetupStatusDTO
+	var status systemapi.SetupStatusDTO
 	second.mustJSON(http.MethodGet, "/api/v1/setup/status", nil, &status)
 	if !status.Initialized || status.RuntimeState != "active" {
 		t.Fatalf("status after fresh setup = %+v", status)
@@ -370,7 +371,7 @@ func TestFreshDefaultElsewhereBeforeThePrimaryExists(t *testing.T) {
 	if _, err := os.Stat(freshDir); !os.IsNotExist(err) {
 		t.Fatalf("startup recreated the offline default: %v", err)
 	}
-	var offline dto.SetupPrimaryTargetDTO
+	var offline systemapi.SetupPrimaryTargetDTO
 	third.mustJSON(http.MethodGet, "/api/v1/setup/primary-target", nil, &offline)
 	if !offline.SetupComplete || offline.DefaultStorage.State != "offline" || offline.Target != nil {
 		t.Fatalf("primary target with the default offline = %+v", offline)
