@@ -4,7 +4,7 @@
 
 _architecture · source: `derived: atlas.yaml group assets + imports`_
 
-Assets as the user sees them: reads, browse items grouped into media items and stacks, user metadata (rating, liked, description, tags), albums, Delete and Restore through the repository trash, folder and tag summaries, featured photos, and library search orchestration, plus the activation and extracted-metadata writers the commit coordinator calls.
+Assets as the user sees them: reads, browse items grouped into media items and stacks, user metadata (rating, liked, description, tags), albums (a bio album keeps its photos' species predictions), Delete and Restore through the repository trash, availability and delete impact, reprocess requests, library statistics, folder and tag summaries, featured photos, and library search orchestration, plus the activation and extracted-metadata writers the commit coordinator calls.
 
 ```mermaid
 flowchart LR
@@ -16,6 +16,8 @@ flowchart LR
     end
     subgraph n_g_Assets["Assets"]
         n_server_internal_assets["assets"]
+        n_server_internal_assets_albums["assets/albums"]
+        n_server_internal_assets_stats["assets/stats"]
     end
     subgraph n_g_Depends_on["Depends on"]
         n_out_catalog[/"Catalog"/]
@@ -25,6 +27,7 @@ flowchart LR
         n_out_media[/"Media utilities"/]
         n_out_music[/"Music"/]
         n_out_search[/"Search"/]
+        n_out_species[/"Species"/]
         n_out_storage[/"Storage"/]
         n_out_work[/"Work contracts"/]
     end
@@ -39,10 +42,11 @@ flowchart LR
     n_g_Assets -.-> n_out_media
     n_g_Assets -.-> n_out_music
     n_g_Assets -.-> n_out_search
+    n_g_Assets -.-> n_out_species
     n_g_Assets -.-> n_out_storage
     n_g_Assets -.-> n_out_work
     classDef external stroke-dasharray:4 3
-    class n_in_http,n_in_ingest,n_in_runtime,n_in_sharing,n_out_catalog,n_out_domain,n_out_foundation,n_out_lumen,n_out_media,n_out_music,n_out_search,n_out_storage,n_out_work external
+    class n_in_http,n_in_ingest,n_in_runtime,n_in_sharing,n_out_catalog,n_out_domain,n_out_foundation,n_out_lumen,n_out_media,n_out_music,n_out_search,n_out_species,n_out_storage,n_out_work external
 ```
 
 ## Elements
@@ -54,6 +58,8 @@ flowchart LR
 | Server runtime |  | `group:runtime` |
 | Sharing |  | `group:sharing` |
 | assets | Package assets owns Assets as the user sees them: reading and browsing them, their user metadata (rating, liked, description, tags, albums), Delete and Restore through the repository trash, folder and tag summaries, the featured-photo selection, and library search orchestration. | `mod:server/internal/assets` [`server/internal/assets/doc.go`](../../../../server/internal/assets/doc.go) |
+| assets/albums | Package albums owns albums: a user's ordered collections of Assets. | `mod:server/internal/assets/albums` [`server/internal/assets/albums/doc.go`](../../../../server/internal/assets/albums/doc.go) |
+| assets/stats | Package stats reads the library's photo statistics: focal lengths, camera and lens combinations, capture hours and months, daily activity, and the years with photos. | `mod:server/internal/assets/stats` [`server/internal/assets/stats/doc.go`](../../../../server/internal/assets/stats/doc.go) |
 | Catalog |  | `group:catalog` |
 | Domain semantics |  | `group:domain` |
 | Foundation |  | `group:foundation` |
@@ -61,5 +67,6 @@ flowchart LR
 | Media utilities |  | `group:media` |
 | Music |  | `group:music` |
 | Search |  | `group:search` |
+| Species |  | `group:species` |
 | Storage |  | `group:storage` |
 | Work contracts |  | `group:work` |

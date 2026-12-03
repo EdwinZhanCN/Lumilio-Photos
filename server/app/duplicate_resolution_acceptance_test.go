@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"server/internal/api/dto"
+	assetsapi "server/internal/api/assets"
 	duplicatesapi "server/internal/api/duplicates"
 )
 
@@ -108,8 +108,8 @@ func TestLifecycleDuplicateResolutionTrashesTheNonKeptFileAndRestoreReturnsIt(t 
 	}
 
 	// Restore returns the duplicate to its original path and to browse.
-	var restored dto.AssetLifecycleResultDTO
-	server.mustJSON(http.MethodPost, "/api/v1/assets/restore", dto.AssetSelectionDTO{AssetIDs: []string{duplicate[0].AssetID}}, &restored)
+	var restored assetsapi.AssetLifecycleResultDTO
+	server.mustJSON(http.MethodPost, "/api/v1/assets/restore", assetsapi.AssetSelectionDTO{AssetIDs: []string{duplicate[0].AssetID}}, &restored)
 	if restored.Files != 1 || len(restored.Renamed) != 0 {
 		t.Fatalf("restore = %+v, want one file at its original path", restored)
 	}

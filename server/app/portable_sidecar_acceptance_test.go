@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"server/internal/api/dto"
+	assetsapi "server/internal/api/assets"
 	"server/internal/storage/assetsidecar"
 	"server/internal/storage/layout"
 )
@@ -90,7 +90,7 @@ func TestUserFactsReachTheRepositorySidecar(t *testing.T) {
 	}
 
 	server.setRatingAndLike(assetID, 0, false)
-	var response dto.AssetTagsResponseDTO
+	var response assetsapi.AssetTagsResponseDTO
 	server.mustJSON(http.MethodGet, "/api/v1/assets/"+url.PathEscape(assetID)+"/tags", nil, &response)
 	for _, tag := range response.Tags {
 		if tag.TagName == "kept-by-the-user" {

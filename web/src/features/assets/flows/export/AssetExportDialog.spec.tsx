@@ -2,18 +2,18 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { http, HttpResponse, worker } from "@test/msw";
 import { renderWithProviders } from "@test/render";
 import { t } from "@test/i18n";
-import type { Asset } from "@/lib/assets/types";
 import { downloadOriginalPhoto } from "../../api/exportPhoto";
 import { AssetExportDialog } from "./AssetExportDialog";
+import { assetFixture } from "@test/assets";
 
-const photo: Asset = {
+const photo = assetFixture({
   asset_id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
   type: "PHOTO",
   original_filename: "travel.jpg",
   width: 3000,
   height: 2000,
   specific_metadata: {},
-};
+});
 const cleanup: Array<() => void> = [];
 afterEach(() => {
   cleanup.splice(0).forEach((fn) => fn());

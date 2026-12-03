@@ -11,7 +11,12 @@
 // semantic search is unavailable. [Service.QueryBrowseItems] honours an
 // [AssetSetSource], the snapshot scope that pins and share links reuse.
 // [BindAssetTrash] installs the repository trash once it exists.
-// [AlbumService] (built by [NewAlbumService]) manages albums.
+// [Service.GetAssetDetail] decodes an Asset's relation aggregates into an
+// [AssetDetail], and [Service.Availability] and [Service.DeleteImpact] read
+// lifecycle facts from the catalog without filesystem I/O.
+// [Reprocessor] requests pipeline stages for an Asset under a reprocess
+// receipt. Albums live in [server/internal/assets/albums] and the library
+// statistics in [server/internal/assets/stats].
 // [SelectFeaturedPhotos] picks the home page's featured photos.
 //
 // Asynchronous results reach the catalog only through the commit

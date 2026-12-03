@@ -9,6 +9,7 @@ Computed species predictions of an Asset, their transaction-scoped writer for th
 ```mermaid
 flowchart LR
     subgraph n_g_Used_by["Used by"]
+        n_in_assets[/"Assets"/]
         n_in_http[/"HTTP API"/]
         n_in_ingest[/"Ingest and execution"/]
         n_in_runtime[/"Server runtime"/]
@@ -20,19 +21,21 @@ flowchart LR
         n_out_catalog[/"Catalog"/]
         n_out_foundation[/"Foundation"/]
     end
+    n_in_assets -.-> n_g_Species
     n_in_http -.-> n_g_Species
     n_in_ingest -.-> n_g_Species
     n_in_runtime -.-> n_g_Species
     n_g_Species -.-> n_out_catalog
     n_g_Species -.-> n_out_foundation
     classDef external stroke-dasharray:4 3
-    class n_in_http,n_in_ingest,n_in_runtime,n_out_catalog,n_out_foundation external
+    class n_in_assets,n_in_http,n_in_ingest,n_in_runtime,n_out_catalog,n_out_foundation external
 ```
 
 ## Elements
 
 | Element | Description | Anchor |
 | --- | --- | --- |
+| Assets |  | `group:assets` |
 | HTTP API |  | `group:http` |
 | Ingest and execution |  | `group:ingest` |
 | Server runtime |  | `group:runtime` |

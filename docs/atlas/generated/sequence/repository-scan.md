@@ -75,7 +75,7 @@ sequenceDiagram
 | 11 | worker → scanner | _loop hash turns, when no walk is due_ — HashTurn (32 pending_hash entries) | `go:scan.Scanner.HashTurn` [`server/internal/storage/scan/hash.go`](../../../../server/internal/storage/scan/hash.go) |
 | 12 | scanner → disk | _loop hash turns, when no walk is due_ — hash, then read the entry's asset sidecar for that content, outside any transaction |  |
 | 13 | scanner → writer | _loop hash turns, when no walk is due_ — compare-and-swap on the entry revision, bind content to an Asset, restore a proven sidecar's facts | `go:scan.Scanner.commitHashTx` [`server/internal/storage/scan/hash.go`](../../../../server/internal/storage/scan/hash.go) |
-| 14 | writer → catalog | _loop hash turns, when no walk is due_ — activation requests the Asset's pipeline stages | `go:assets.ApplyAssetActivationTx` [`server/internal/assets/activation.go`](../../../../server/internal/assets/activation.go) |
+| 14 | writer → catalog | _loop hash turns, when no walk is due_ — activation requests the Asset's pipeline stages | `go:server/internal/assets.ApplyAssetActivationTx` [`server/internal/assets/activation.go`](../../../../server/internal/assets/activation.go) |
 
 ## Disk is the truth
 

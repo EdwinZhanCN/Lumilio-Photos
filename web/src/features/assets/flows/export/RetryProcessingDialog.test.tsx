@@ -2,11 +2,11 @@ import { describe, expect, it } from "vite-plus/test";
 import { http, HttpResponse, worker } from "@test/msw";
 import { renderWithProviders } from "@test/render";
 import { t } from "@test/i18n";
-import type { Asset } from "@/lib/assets/types";
 import { RetryProcessingDialog } from "./RetryProcessingDialog";
 import { useAssetReprocess } from "./useAssetReprocess";
+import { assetFixture } from "@test/assets";
 
-const photo: Asset = { asset_id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", type: "PHOTO" };
+const photo = assetFixture({ asset_id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", type: "PHOTO" });
 
 function Harness() {
   const controller = useAssetReprocess(photo);

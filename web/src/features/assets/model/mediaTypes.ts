@@ -87,7 +87,7 @@ export const getMediaType = (asset: Asset): "video" | "audio" | "photo" | "unkno
 /**
  * Formats duration in seconds to MM:SS format
  */
-export const formatDuration = (duration?: number): string => {
+export const formatDuration = (duration?: number | null): string => {
   if (!duration || duration <= 0) return "";
   const minutes = Math.floor(duration / 60);
   const seconds = Math.floor(duration % 60);

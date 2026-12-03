@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { Asset } from "@/lib/http-commons";
 import { getAudioFacts, isAudio, isPhoto, isRawPhoto, isVideo } from "./mediaTypes";
+import { assetFixture } from "@test/assets";
 
 describe("asset media types", () => {
   it("prefers asset.type over MIME prefixes", () => {
@@ -42,21 +43,25 @@ describe("asset media types", () => {
 describe("getAudioFacts", () => {
   it("prefers the track's tags to its file name", () => {
     expect(
-      getAudioFacts({
-        type: "AUDIO",
-        original_filename: "04-cloudburst.mp3",
-        specific_metadata: { title: "Cloudburst", artist: "Request", codec: "mp3" },
-      }),
+      getAudioFacts(
+        assetFixture({
+          type: "AUDIO",
+          original_filename: "04-cloudburst.mp3",
+          specific_metadata: { title: "Cloudburst", artist: "Request", codec: "mp3" },
+        }),
+      ),
     ).toEqual({ title: "Cloudburst", artist: "Request", format: "MP3" });
   });
 
   it("falls back to the file name and its extension", () => {
     expect(
-      getAudioFacts({
-        type: "AUDIO",
-        original_filename: "01-dark-chamber.flac",
-        specific_metadata: {},
-      }),
+      getAudioFacts(
+        assetFixture({
+          type: "AUDIO",
+          original_filename: "01-dark-chamber.flac",
+          specific_metadata: {},
+        }),
+      ),
     ).toEqual({ title: "01-dark-chamber", artist: undefined, format: "FLAC" });
   });
 });

@@ -483,6 +483,18 @@ What B10 settled for every B11 session (`api/system`, `api/places`, and
   the Web adopts the required fields for both at once.
   `duplicates.Service.MemberAssets` loads a group's member Assets, so the
   transport needs no `catalog/repo` query.
+- **What B11d added for later sessions.** humatest routes through
+  `humaflow`, which matches in registration order (gin does not), so a
+  package registers its static paths (`/assets/tags`,
+  `/assets/trash-holds`) before `/assets/{id}`. `api/assets` holds the
+  Asset access checks the remaining Asset operations repeat (`accessible`,
+  `ownerAccess`, `sameOwner`, `RepositoryScope`); `assets.Service`
+  answers `GetAssetDetail`, `Availability`, `DeleteImpact`,
+  `CheckRepository`, and `GetContent`, so the transport reads no
+  generated row type. Albums and statistics are the `assets/albums` and
+  `assets/stats` subpackages, keeping `assets` under its package-size
+  ceiling. The Web builds complete contract objects with `@test/assets`
+  (`assetFixture`, `albumFixture`) instead of casting partial ones.
 - **Atlas.** `huma-imports` and `gin-imports` confine the libraries; the
   `gin-imports` exception list (`api/handler`, `api/assettimeline`) only
   shrinks.

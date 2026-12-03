@@ -1,48 +1,37 @@
 package handler
 
 import (
-	"encoding/json"
 	"errors"
-	"log"
-	"strconv"
 	"time"
 
 	"server/internal/api"
-	"server/internal/api/dto"
 	"server/internal/assets"
 	"server/internal/auth"
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/repo"
 	"server/internal/foundation/memory"
 	"server/internal/ingest/upload"
-	"server/internal/lumen"
 	"server/internal/storage"
 	roelocations "server/internal/storage/locations"
-	"server/internal/system"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 )
 
 // AssetHandler handles HTTP requests for asset management
 type AssetHandler struct {
-	assetService       assets.Service
-	trashRetentionDays int
-	authService        *auth.Service
-	queries            *repo.Queries
-	readQueries        *repo.Queries
-	reader             *catalogtx.Reader
-	writer             *catalogtx.Writer
-	repoManager        storage.RepositoryManager
-	stagingManager     storage.StagingManager
-	files              *storage.RepositoryFSFactory
-	locationResolver   *roelocations.Resolver
-	settingsService    system.SettingsService
-	runtimeChecker     lumen.Service
-	memoryMonitor      *memory.MemoryMonitor
-	sessionManager     *upload.SessionManager
-	chunkMerger        *upload.ChunkMerger
-	uploadLimiter      chan struct{}
+	assetService     assets.Service
+	authService      *auth.Service
+	queries          *repo.Queries
+	reader           *catalogtx.Reader
+	writer           *catalogtx.Writer
+	repoManager      storage.RepositoryManager
+	stagingManager   storage.StagingManager
+	files            *storage.RepositoryFSFactory
+	locationResolver *roelocations.Resolver
+	memoryMonitor    *memory.MemoryMonitor
+	sessionManager   *upload.SessionManager
+	chunkMerger      *upload.ChunkMerger
+	uploadLimiter    chan struct{}
 }
 
 // NewAssetHandler creates a new AssetHandler instance
@@ -51,12 +40,9 @@ func NewAssetHandler(
 	authService *auth.Service,
 	queries *repo.Queries,
 	writer *catalogtx.Writer,
-	readQueries *repo.Queries,
 	reader *catalogtx.Reader,
 	repoManager storage.RepositoryManager,
 	stagingManager storage.StagingManager,
-	settingsService system.SettingsService,
-	runtimeChecker lumen.Service,
 	files *storage.RepositoryFSFactory,
 ) *AssetHandler {
 	memoryMonitor := memory.NewMemoryMonitor()
@@ -66,21 +52,18 @@ func NewAssetHandler(
 	uploadLimiter := make(chan struct{}, 32)
 
 	handler := &AssetHandler{
-		assetService:    assetService,
-		authService:     authService,
-		queries:         queries,
-		writer:          writer,
-		readQueries:     readQueries,
-		reader:          reader,
-		repoManager:     repoManager,
-		stagingManager:  stagingManager,
-		files:           files,
-		settingsService: settingsService,
-		runtimeChecker:  runtimeChecker,
-		memoryMonitor:   memoryMonitor,
-		sessionManager:  sessionManager,
-		chunkMerger:     chunkMerger,
-		uploadLimiter:   uploadLimiter,
+		assetService:   assetService,
+		authService:    authService,
+		queries:        queries,
+		writer:         writer,
+		reader:         reader,
+		repoManager:    repoManager,
+		stagingManager: stagingManager,
+		files:          files,
+		memoryMonitor:  memoryMonitor,
+		sessionManager: sessionManager,
+		chunkMerger:    chunkMerger,
+		uploadLimiter:  uploadLimiter,
 	}
 
 	return handler
@@ -105,258 +88,6 @@ func (h *AssetHandler) respondRepositoryError(c *gin.Context, err error) {
 	default:
 		api.WriteProblem(c, api.BadRequest(err))
 	}
-}
-
-// GetAsset retrieves a single asset by ID
-// @Summary Get asset by ID
-// @Description Retrieve detailed information about a specific asset. Optionally include thumbnails, tags, albums, BioCLIP Species Recognition predictions, OCR Text Recognition results, Person Recognition results, and captions.
-// @Tags assets
-// @Accept json
-// @Produce json
-// @Param id path string true "Asset ID (UUID format)" example("550e8400-e29b-41d4-a716-446655440000")
-// @Param include_thumbnails query bool false "Include thumbnails" default(true)
-// @Param include_tags query bool false "Include tags" default(true)
-// @Param include_albums query bool false "Include albums" default(true)
-// @Param include_species query bool false "Include species predictions" default(true)
-// @Param include_ocr query bool false "Include OCR Text Recognition results" default(false)
-// @Param include_faces query bool false "Include Person Recognition results" default(false)
-// @Success 200 {object} dto.AssetDetailDTO "Asset details with optional relationships"
-// @Failure 400 {object} api.ProblemResponse "Invalid asset ID"
-// @Failure 404 {object} api.ProblemResponse "Asset not found"
-// @Router /api/v1/assets/{id} [get]
-func (h *AssetHandler) GetAsset(c *gin.Context) {
-	idStr := c.Param("id")
-	id, err := uuid.Parse(idStr)
-	if err != nil {
-		api.WriteProblem(c, api.BadRequest(err))
-		return
-	}
-
-	if _, ok := h.getAuthorizedAssetForRead(c, id, "Authentication required to access this asset", "You don't have permission to access this asset"); !ok {
-		return
-	}
-
-	// Parse include options. Thumbnails/tags/albums/species default on; the
-	// heavier AI relations (OCR, faces) default off to avoid extra payload.
-	includes := dto.AssetDetailIncludes{
-		Thumbnails: c.DefaultQuery("include_thumbnails", "true") == "true",
-		Tags:       c.DefaultQuery("include_tags", "true") == "true",
-		Albums:     c.DefaultQuery("include_albums", "true") == "true",
-		Species:    c.DefaultQuery("include_species", "true") == "true",
-		OCR:        c.DefaultQuery("include_ocr", "false") == "true",
-		Faces:      c.DefaultQuery("include_faces", "false") == "true",
-	}
-
-	row, err := h.assetService.GetAssetRelations(c.Request.Context(), id)
-	if err != nil {
-		api.WriteProblem(c, api.NotFound(err))
-		return
-	}
-
-	api.JSONOK(c, dto.ToAssetDetailDTO(row, includes))
-}
-
-// GetAssetExif retrieves the raw EXIF JSON captured during metadata processing.
-// @Summary Get raw asset EXIF
-// @Description Retrieve the full exiftool JSON object stored for an asset during metadata processing.
-// @Tags assets
-// @Accept json
-// @Produce json
-// @Param id path string true "Asset ID (UUID format)" example("550e8400-e29b-41d4-a716-446655440000")
-// @Success 200 {object} dto.AssetExifResponseDTO "Raw EXIF JSON"
-// @Failure 400 {object} api.ProblemResponse "Invalid asset ID"
-// @Failure 404 {object} api.ProblemResponse "Asset or EXIF not found"
-// @Router /api/v1/assets/{id}/exif [get]
-func (h *AssetHandler) GetAssetExif(c *gin.Context) {
-	idStr := c.Param("id")
-	id, err := uuid.Parse(idStr)
-	if err != nil {
-		api.WriteProblem(c, api.BadRequest(err))
-		return
-	}
-
-	if _, ok := h.getAuthorizedAssetForRead(c, id, "Authentication required to access this asset", "You don't have permission to access this asset"); !ok {
-		return
-	}
-
-	exifRaw, err := h.assetService.GetAssetExifRaw(c.Request.Context(), id)
-	if err != nil {
-		api.WriteProblem(c, api.NotFound(err))
-		return
-	}
-	if len(exifRaw) == 0 {
-		api.WriteProblem(c, api.NotFound(errors.New("raw EXIF has not been extracted for this asset")))
-		return
-	}
-
-	var exifRawObject map[string]any
-	if err := json.Unmarshal(exifRaw, &exifRawObject); err != nil {
-		api.WriteProblem(c, api.Internal(err))
-		return
-	}
-
-	api.JSONOK(c, dto.AssetExifResponseDTO{
-		AssetID: id.String(),
-		ExifRaw: exifRawObject,
-	})
-}
-
-// UpdateAsset updates asset metadata
-// @Summary Update asset metadata
-// @Description Update the specific metadata of an asset (e.g., photo EXIF data, video metadata).
-// @Tags assets
-// @Produce json
-// @Param id path string true "Asset ID (UUID format)" example("550e8400-e29b-41d4-a716-446655440000")
-// @Param data body dto.UpdateAssetRequestDTO true "Asset metadata"
-// @Success 200 {object} dto.MessageResponseDTO "Asset updated successfully"
-// @Failure 400 {object} api.ProblemResponse "Invalid asset ID or request body"
-// @Failure 500 {object} api.ProblemResponse "Internal server error"
-// @Router /api/v1/assets/{id} [put]
-func (h *AssetHandler) UpdateAsset(c *gin.Context) {
-	idStr := c.Param("id")
-	id, err := uuid.Parse(idStr)
-	if err != nil {
-		api.WriteProblem(c, api.BadRequest(err))
-		return
-	}
-
-	if _, ok := h.getAuthorizedAsset(c, id, "Authentication required to update this asset", "You don't have permission to update this asset"); !ok {
-		return
-	}
-
-	var updateData dto.UpdateAssetRequestDTO
-	if err := c.ShouldBindJSON(&updateData); err != nil {
-		api.WriteProblem(c, api.BadRequest(err))
-		return
-	}
-
-	err = h.assetService.UpdateAssetMetadata(c.Request.Context(), id, updateData.Metadata)
-	if err != nil {
-		log.Printf("Failed to update asset metadata: %v", err)
-		api.WriteProblem(c, api.Internal(err))
-		return
-	}
-
-	api.JSONOK(c, dto.MessageResponseDTO{Message: "Asset updated successfully"})
-}
-
-// DeleteAsset deletes an asset
-// @Summary Delete asset
-// @Description Move every file of the asset into its Repository's trash (.lumilio/trash). The asset is hidden from browsing with its metadata kept and can be restored until the trash retention expires. Nothing moves when a Repository is offline or a file changed since the last scan.
-// @Tags assets
-// @Accept json
-// @Produce json
-// @Param id path string true "Asset ID (UUID format)" example("550e8400-e29b-41d4-a716-446655440000")
-// @Success 200 {object} dto.MessageResponseDTO "Asset deleted successfully"
-// @Failure 400 {object} api.ProblemResponse "Invalid asset ID format"
-// @Failure 409 {object} api.ProblemResponse "asset_offline, asset_missing, or repository/conflict; no files moved"
-// @Failure 500 {object} api.ProblemResponse "Internal server error"
-// @Router /api/v1/assets/{id} [delete]
-func (h *AssetHandler) DeleteAsset(c *gin.Context) {
-	idStr := c.Param("id")
-	id, err := uuid.Parse(idStr)
-	if err != nil {
-		api.WriteProblem(c, api.BadRequest(err))
-		return
-	}
-
-	if _, ok := h.getAuthorizedAssetAny(c, id, "Authentication required to delete this asset", "You don't have permission to delete this asset"); !ok {
-		return
-	}
-
-	if _, err := h.assetService.DeleteAssets(c.Request.Context(), trashRequestFrom(c, id)); err != nil {
-		writeTrashProblem(c, err)
-		return
-	}
-
-	api.JSONOK(c, dto.MessageResponseDTO{Message: "Asset deleted successfully"})
-}
-
-// RestoreAsset restores an asset from Trash
-// @Summary Restore asset
-// @Description Move the asset's trashed files back to their original paths and show it again with its metadata. A taken path is never overwritten; the file is restored under a free sibling name.
-// @Tags assets
-// @Accept json
-// @Produce json
-// @Param id path string true "Asset ID (UUID format)" example("550e8400-e29b-41d4-a716-446655440000")
-// @Success 200 {object} dto.AssetLifecycleResultDTO "Asset restored; renamed destination paths are reported"
-// @Failure 400 {object} api.ProblemResponse "Invalid asset ID format"
-// @Failure 409 {object} api.ProblemResponse "asset_offline, asset_missing, or repository/conflict; no files moved"
-// @Failure 500 {object} api.ProblemResponse "Internal server error"
-// @Router /api/v1/assets/{id}/restore [post]
-func (h *AssetHandler) RestoreAsset(c *gin.Context) {
-	idStr := c.Param("id")
-	id, err := uuid.Parse(idStr)
-	if err != nil {
-		api.WriteProblem(c, api.BadRequest(err))
-		return
-	}
-
-	if _, ok := h.getAuthorizedAssetAny(c, id, "Authentication required to restore this asset", "You don't have permission to restore this asset"); !ok {
-		return
-	}
-
-	result, err := h.assetService.RestoreAssets(c.Request.Context(), trashRequestFrom(c, id))
-	if err != nil {
-		writeTrashProblem(c, err)
-		return
-	}
-
-	api.JSONOK(c, restoreDTO(result))
-}
-
-// AddAssetToAlbum adds an asset to an album
-// @Summary Add asset to album
-// @Description Associate an asset with a specific album by asset ID and album ID.
-// @Tags assets
-// @Accept json
-// @Produce json
-// @Param id path string true "Asset ID (UUID format)" example("550e8400-e29b-41d4-a716-446655440000")
-// @Param albumId path int true "Album ID" example(123)
-// @Success 200 {object} dto.MessageResponseDTO "Asset added to album successfully"
-// @Failure 400 {object} api.ProblemResponse "Invalid asset ID or album ID"
-// @Failure 500 {object} api.ProblemResponse "Internal server error"
-// @Router /api/v1/assets/{id}/albums/{albumId} [post]
-func (h *AssetHandler) AddAssetToAlbum(c *gin.Context) {
-	assetID, err := uuid.Parse(c.Param("id"))
-	if err != nil {
-		api.WriteProblem(c, api.BadRequest(err))
-		return
-	}
-
-	albumID, err := strconv.Atoi(c.Param("albumId"))
-	if err != nil {
-		api.WriteProblem(c, api.BadRequest(err))
-		return
-	}
-
-	asset, ok := h.getAuthorizedAsset(c, assetID, "Authentication required to modify this asset", "You don't have permission to modify this asset")
-	if !ok {
-		return
-	}
-
-	album, err := h.queries.GetAlbumByID(c.Request.Context(), int32(albumID))
-	if err != nil {
-		api.WriteProblem(c, api.NotFound(err))
-		return
-	}
-	if !ensureOwnerAccess(c, &album.UserID, "Authentication required to modify this album", "You don't have permission to modify this album") {
-		return
-	}
-	if asset.OwnerID != nil && *asset.OwnerID != album.UserID && !currentUserIsAdmin(c) {
-		api.WriteProblem(c, api.Forbidden(errors.New("cross-user album access denied")))
-		return
-	}
-
-	err = h.assetService.AddAssetToAlbum(c.Request.Context(), assetID, albumID)
-	if err != nil {
-		log.Printf("Failed to add asset to album: %v", err)
-		api.WriteProblem(c, api.Internal(err))
-		return
-	}
-	enqueueBioClipForAddedAlbumAsset(c.Request.Context(), h.writer, h.settingsService, h.runtimeChecker, album, *asset)
-
-	api.JSONOK(c, dto.MessageResponseDTO{Message: "Asset added to album successfully"})
 }
 
 // stringPtr returns a pointer to a string

@@ -5,6 +5,7 @@ import { renderWithProviders } from "@test/render";
 import { t } from "@test/i18n";
 import type { Asset, MediaItemByAssetResponse } from "@/lib/assets/types";
 import MediaViewer from "./MediaViewer";
+import { assetFixture } from "@test/assets";
 
 // Vidstack is a heavy playback boundary. This component test only needs to
 // prove the viewer passes URL state to that boundary; real media playback stays
@@ -145,7 +146,7 @@ describe("MediaViewer availability boundary", () => {
           ),
         ),
       );
-      const asset = { asset_id: "a", type: "PHOTO", original_filename: "a.jpg" } satisfies Asset;
+      const asset = assetFixture({ asset_id: "a", type: "PHOTO", original_filename: "a.jpg" });
       const screen = await renderWithProviders(<MediaViewer asset={asset} selectedAssetId="a" />);
       await expect.element(screen.getByText(t(`apiErrors.asset.${state}`))).toBeVisible();
       await expect.element(screen.getByRole("img")).not.toBeInTheDocument();

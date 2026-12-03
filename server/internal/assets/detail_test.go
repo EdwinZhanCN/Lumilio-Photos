@@ -1,6 +1,6 @@
 //go:build sqlite_fts5
 
-package dto
+package assets
 
 import (
 	"context"
@@ -36,15 +36,15 @@ INSERT INTO ocr_text_items (
 
 	row, err := catalog.Queries.GetAssetWithRelations(ctx, assetID)
 	require.NoError(t, err)
-	detail := ToAssetDetailDTO(row, AssetDetailIncludes{OCR: true})
-	require.NotNil(t, detail.OcrResult)
-	require.Equal(t, time.UnixMicro(1).UTC(), *detail.OcrResult.CreatedAt)
-	require.Equal(t, time.UnixMicro(1).UTC(), *detail.OcrResult.UpdatedAt)
+	detail := assetDetailFromRow(row)
+	require.NotNil(t, detail.OCR)
+	require.Equal(t, time.UnixMicro(1).UTC(), *detail.OCR.CreatedAt)
+	require.Equal(t, time.UnixMicro(1).UTC(), *detail.OCR.UpdatedAt)
 	require.Equal(t, []string{
 		"first provider line",
 		"second provider line",
 		"third provider line",
-	}, ocrTextContents(detail.OcrResult.TextItems))
+	}, ocrTextContents(detail.OCR.TextItems))
 }
 
 func TestAssetDetailOCRDistinguishesMissingAndZeroItemResults(t *testing.T) {
@@ -53,8 +53,8 @@ func TestAssetDetailOCRDistinguishesMissingAndZeroItemResults(t *testing.T) {
 
 	row, err := catalog.Queries.GetAssetWithRelations(ctx, assetID)
 	require.NoError(t, err)
-	detail := ToAssetDetailDTO(row, AssetDetailIncludes{OCR: true})
-	require.Nil(t, detail.OcrResult)
+	detail := assetDetailFromRow(row)
+	require.Nil(t, detail.OCR)
 
 	_, err = catalog.SQL.ExecContext(ctx, `
 INSERT INTO ocr_results (
@@ -65,12 +65,12 @@ INSERT INTO ocr_results (
 
 	row, err = catalog.Queries.GetAssetWithRelations(ctx, assetID)
 	require.NoError(t, err)
-	detail = ToAssetDetailDTO(row, AssetDetailIncludes{OCR: true})
-	require.NotNil(t, detail.OcrResult)
-	require.Empty(t, detail.OcrResult.TextItems)
+	detail = assetDetailFromRow(row)
+	require.NotNil(t, detail.OCR)
+	require.Empty(t, detail.OCR.TextItems)
 }
 
-func ocrTextContents(items []AssetOCRTextItemDTO) []string {
+func ocrTextContents(items []AssetOCRTextItem) []string {
 	contents := make([]string, len(items))
 	for i, item := range items {
 		contents[i] = item.TextContent
@@ -112,4 +112,56 @@ INSERT INTO repositories (
 	})
 	require.NoError(t, err)
 	return catalog, assetID
+}
+
+func TestAssetDetailFacesDecodeCatalogTimestampsAndFlags(t *testing.T) {
+	catalog, assetID := openAssetDetailOCRTestCatalog(t)
+	ctx := context.Background()
+
+	_, err := catalog.SQL.ExecContext(ctx, `
+INSERT INTO face_results (
+    asset_id, model_id, total_faces, processing_time_ms, created_at, updated_at
+) VALUES (?, 'fixture-face', 2, 12, 1, 2);
+INSERT INTO face_items (
+    id, asset_id, face_id, bounding_box, confidence, is_primary, created_at
+) VALUES
+    (11, ?, 'face-a', '[1,2,3,4]', 0.62, 0, 1),
+    (12, ?, 'face-b', '[5,6,7,8]', 0.97, 1, 1);
+`, assetID, assetID, assetID)
+	require.NoError(t, err)
+
+	row, err := catalog.Queries.GetAssetWithRelations(ctx, assetID)
+	require.NoError(t, err)
+	detail := assetDetailFromRow(row)
+	require.NotNil(t, detail.Faces, "a populated relation must not be dropped by decoding")
+	require.Equal(t, "fixture-face", detail.Faces.ModelID)
+	require.Equal(t, time.UnixMicro(1).UTC(), *detail.Faces.CreatedAt)
+	require.Equal(t, time.UnixMicro(2).UTC(), *detail.Faces.UpdatedAt)
+	require.Len(t, detail.Faces.Faces, 2)
+	// Primary first, then by confidence, as the relation query orders them.
+	require.Equal(t, int64(12), detail.Faces.Faces[0].ID)
+	require.True(t, *detail.Faces.Faces[0].IsPrimary)
+	require.False(t, *detail.Faces.Faces[1].IsPrimary)
+	require.JSONEq(t, `[5,6,7,8]`, string(detail.Faces.Faces[0].BoundingBox))
+}
+
+func TestAssetDetailThumbnailsDecode(t *testing.T) {
+	catalog, assetID := openAssetDetailOCRTestCatalog(t)
+	ctx := context.Background()
+
+	_, err := catalog.SQL.ExecContext(ctx, `
+INSERT INTO thumbnails (asset_id, size, artifact_fence, artifact_version, artifact_name, mime_type, created_at)
+VALUES (?, 'medium', 'fence', 'v1', 'medium.webp', 'image/webp', 1),
+       (?, 'small', 'fence', 'v1', 'small.webp', 'image/webp', 1);
+`, assetID, assetID)
+	require.NoError(t, err)
+
+	row, err := catalog.Queries.GetAssetWithRelations(ctx, assetID)
+	require.NoError(t, err)
+	detail := assetDetailFromRow(row)
+	require.Len(t, detail.Thumbnails, 2, "a populated relation must not be dropped by decoding")
+	require.Equal(t, "small", detail.Thumbnails[0].Size)
+	require.Equal(t, "medium", detail.Thumbnails[1].Size)
+	require.Equal(t, "image/webp", detail.Thumbnails[0].MimeType)
+	require.NotZero(t, detail.Thumbnails[0].ThumbnailID)
 }

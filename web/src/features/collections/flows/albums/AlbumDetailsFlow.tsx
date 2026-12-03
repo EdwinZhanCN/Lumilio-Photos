@@ -127,7 +127,6 @@ const AlbumAssetsContent = () => {
     try {
       const response = await rebuildBioClipMutation.mutateAsync({
         params: { path: { id: albumIdNumber } },
-        body: {},
       });
       await queryClient.invalidateQueries({ queryKey: ["get", "/api/v1/assets/indexing/stats"] });
       showMessage(
@@ -189,7 +188,6 @@ const AlbumAssetsContent = () => {
               context.selectedAssetIds.map((assetId) =>
                 removeAssetFromAlbumMutation.mutateAsync({
                   params: { path: { id: albumIdNumber, assetId } },
-                  body: {},
                 }),
               ),
             );

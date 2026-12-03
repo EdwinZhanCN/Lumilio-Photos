@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 
+	assetsapi "server/internal/api/assets"
 	"server/internal/api/dto"
 	systemapi "server/internal/api/system"
 	"server/internal/storage/testfixture"
@@ -239,7 +240,7 @@ func TestLeftoverPrimaryIsAdoptedDuringSetup(t *testing.T) {
 	if got, want := server.portableFacts(original[0].AssetID), (portableFacts{Rating: 4, Liked: true, UserTags: "family,sunset"}); got != want {
 		t.Fatalf("facts of the adopted original = %+v, want the sidecar's %+v", got, want)
 	}
-	var sidecar dto.AssetSidecarResponseDTO
+	var sidecar assetsapi.AssetSidecarResponseDTO
 	server.mustJSON(http.MethodGet, "/api/v1/assets/"+original[0].AssetID+"/sidecar", nil, &sidecar)
 	if !sidecar.Exists || sidecar.Sidecar.Adjustments.Exposure != 0.5 {
 		t.Fatalf("reassociated sidecar = exists %t, exposure %v", sidecar.Exists, sidecar.Sidecar.Adjustments.Exposure)
@@ -248,7 +249,7 @@ func TestLeftoverPrimaryIsAdoptedDuringSetup(t *testing.T) {
 	if len(trashed) != 1 || trashed[0].OriginalFilename != "deleted.png" {
 		t.Fatalf("Trash lists %+v, want deleted.png", trashed)
 	}
-	var holds dto.AssetTrashHoldsDTO
+	var holds assetsapi.AssetTrashHoldsDTO
 	server.mustJSON(http.MethodGet, "/api/v1/assets/trash-holds?repository_id="+url.QueryEscape(repository.ID), nil, &holds)
 	if holds.Count != 1 {
 		t.Fatalf("trash holds = %+v", holds)

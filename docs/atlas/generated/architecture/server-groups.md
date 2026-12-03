@@ -32,7 +32,8 @@ flowchart TB
     n_runtime["Server runtime"]
     n_agent -->|"3"| n_search
     n_assets -->|"1"| n_music
-    n_assets -->|"3"| n_search
+    n_assets -->|"4"| n_search
+    n_assets -->|"1"| n_species
     n_auth -->|"2"| n_catalog
     n_catalog -->|"1"| n_media
     n_catalog -.->|"2"| n_storage
@@ -43,14 +44,13 @@ flowchart TB
     n_ingest -->|"1"| n_assets
     n_ingest -->|"2"| n_people
     n_ingest -->|"1"| n_places
-    n_ingest -->|"1"| n_species
     n_ingest -->|"1"| n_stacks
     n_lumen -->|"1"| n_media
     n_media -->|"3"| n_foundation
     n_music -->|"2"| n_catalog
     n_people -->|"2"| n_storage
     n_places -->|"1"| n_system
-    n_runtime -->|"10"| n_http
+    n_runtime -->|"11"| n_http
     n_search -->|"1"| n_lumen
     n_search -->|"1"| n_system
     n_sharing -->|"1"| n_agent
@@ -61,7 +61,7 @@ flowchart TB
     n_system -->|"1"| n_auth
     n_system -->|"1"| n_storage
     n_work -->|"4"| n_catalog
-    linkStyle 5 stroke:#d9480f,stroke-width:1.5px
+    linkStyle 6 stroke:#d9480f,stroke-width:1.5px
     classDef external stroke-dasharray:4 3
 ```
 
@@ -86,7 +86,7 @@ flowchart TB
 | Search | Library search and the indexes it reads: retrievers over Vec1 semantic vectors, places, and the OCR sidecar fused by reciprocal rank, the zero-shot classification math, and indexing, which stores embeddings, OCR text, and classifier tags through transaction-scoped writers the commit coordinator calls and queues the bounded rebuilds that refill them. | `group:search` |
 | Stacks | Logical media items and presentation stacks: RAW/JPEG pairs, edited iterations, live photos, bursts, and manual stacks, detected per owner and normalized after every membership change. | `group:stacks` |
 | Lumilio Agent | The in-app assistant: the agent run loop, typed references and facets, pinned widgets, prompt injection of library context, and the tools the model may call over the catalog. | `group:agent` |
-| Assets | Assets as the user sees them: reads, browse items grouped into media items and stacks, user metadata (rating, liked, description, tags), albums, Delete and Restore through the repository trash, folder and tag summaries, featured photos, and library search orchestration, plus the activation and extracted-metadata writers the commit coordinator calls. | `group:assets` |
+| Assets | Assets as the user sees them: reads, browse items grouped into media items and stacks, user metadata (rating, liked, description, tags), albums (a bio album keeps its photos' species predictions), Delete and Restore through the repository trash, availability and delete impact, reprocess requests, library statistics, folder and tag summaries, featured photos, and library search orchestration, plus the activation and extracted-metadata writers the commit coordinator calls. | `group:assets` |
 | Sharing | Share links: owner-scoped Asset snapshots resolved from an album, person, tag query, explicit selection, or pinned Agent widget, served publicly to whoever holds the hashed, expiring token. | `group:sharing` |
 | Ingest and execution | Everything that moves bytes and background results into the catalog: staged sourcing for upload and cloud import, the River workers and scheduler, media processors, and the commit coordinator that is the only writer of asynchronous results. | `group:ingest` |
 | HTTP API | The transport edge: router and auth boundaries, handlers, DTOs, RFC 9457 Problem responses, rate limiting, request-origin policy, and the plaintext/ACME listeners. | `group:http` |
@@ -101,15 +101,16 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `agent` → `foundation`: 6 package import(s), declared
 - `agent` → `media`: 1 package import(s), declared
 - `agent` → `search`: 3 package import(s), declared
-- `assets` → `catalog`: 3 package import(s), declared
+- `assets` → `catalog`: 6 package import(s), declared
 - `assets` → `domain`: 1 package import(s), declared
-- `assets` → `foundation`: 1 package import(s), declared
-- `assets` → `lumen`: 1 package import(s), declared
+- `assets` → `foundation`: 4 package import(s), declared
+- `assets` → `lumen`: 2 package import(s), declared
 - `assets` → `media`: 2 package import(s), declared
 - `assets` → `music`: 1 package import(s), declared
-- `assets` → `search`: 3 package import(s), declared
-- `assets` → `storage`: 1 package import(s), declared
-- `assets` → `work`: 2 package import(s), declared
+- `assets` → `search`: 4 package import(s), declared
+- `assets` → `species`: 1 package import(s), declared
+- `assets` → `storage`: 2 package import(s), declared
+- `assets` → `work`: 3 package import(s), declared
 - `auth` → `catalog`: 2 package import(s), declared
 - `auth` → `foundation`: 3 package import(s), declared
 - `catalog` → `foundation`: 6 package import(s), declared
@@ -123,25 +124,25 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `duplicates` → `media`: 1 package import(s), declared
 - `duplicates` → `storage`: 1 package import(s), declared
 - `http` → `agent`: 5 package import(s), declared
-- `http` → `assets`: 6 package import(s), declared
-- `http` → `auth`: 7 package import(s), declared
+- `http` → `assets`: 9 package import(s), declared
+- `http` → `auth`: 8 package import(s), declared
 - `http` → `catalog`: 3 package import(s), declared
 - `http` → `domain`: 2 package import(s), declared
 - `http` → `duplicates`: 2 package import(s), declared
-- `http` → `foundation`: 11 package import(s), declared
+- `http` → `foundation`: 12 package import(s), declared
 - `http` → `ingest`: 2 package import(s), declared
-- `http` → `lumen`: 2 package import(s), declared
+- `http` → `lumen`: 1 package import(s), declared
 - `http` → `media`: 4 package import(s), declared
 - `http` → `music`: 2 package import(s), declared
 - `http` → `people`: 1 package import(s), declared
 - `http` → `places`: 2 package import(s), declared
-- `http` → `search`: 3 package import(s), declared
+- `http` → `search`: 4 package import(s), declared
 - `http` → `sharing`: 2 package import(s), declared
-- `http` → `species`: 3 package import(s), declared
+- `http` → `species`: 2 package import(s), declared
 - `http` → `stacks`: 1 package import(s), declared
-- `http` → `storage`: 20 package import(s), declared
+- `http` → `storage`: 21 package import(s), declared
 - `http` → `system`: 3 package import(s), declared
-- `http` → `work`: 4 package import(s), declared
+- `http` → `work`: 3 package import(s), declared
 - `ingest` → `assets`: 1 package import(s), declared
 - `ingest` → `catalog`: 10 package import(s), declared
 - `ingest` → `domain`: 1 package import(s), declared
@@ -168,13 +169,13 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `places` → `system`: 1 package import(s), declared
 - `places` → `work`: 1 package import(s), declared
 - `runtime` → `agent`: 5 package import(s), declared
-- `runtime` → `assets`: 1 package import(s), declared
+- `runtime` → `assets`: 3 package import(s), declared
 - `runtime` → `auth`: 1 package import(s), declared
 - `runtime` → `catalog`: 4 package import(s), declared
 - `runtime` → `domain`: 1 package import(s), declared
 - `runtime` → `duplicates`: 1 package import(s), declared
 - `runtime` → `foundation`: 6 package import(s), declared
-- `runtime` → `http`: 10 package import(s), declared
+- `runtime` → `http`: 11 package import(s), declared
 - `runtime` → `ingest`: 5 package import(s), declared
 - `runtime` → `lumen`: 1 package import(s), declared
 - `runtime` → `media`: 1 package import(s), declared

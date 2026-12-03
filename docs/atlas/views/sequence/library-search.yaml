@@ -16,7 +16,7 @@ nodes:
     anchor: go:handler.AssetHandler.SearchAssets
   - id: assets
     label: assets.Service
-    anchor: go:assets.Service
+    anchor: go:server/internal/assets.Service
   - id: semantic
     label: Embedding retriever
     anchor: go:server/internal/search.EmbeddingRetriever
@@ -43,7 +43,7 @@ steps:
   - from: handler
     to: assets
     label: SearchBrowseItems
-    anchor: go:assets.Service.SearchBrowseItems
+    anchor: go:server/internal/assets.Service.SearchBrowseItems
   - block: par
     label: every channel is self-thresholded
     steps:
@@ -55,7 +55,7 @@ steps:
         to: lumen
         label: embed query text in the default index's embedding space
         anchor: go:server/internal/lumen.Service.SemanticTextEmbed
-        via: [go:assets.assetService.resolveSemanticQueryEmbedding]
+        via: [go:server/internal/assets.assetService.resolveSemanticQueryEmbedding]
       - from: semantic
         to: vec
         label: KNN in the active embedding space, cosine floor
@@ -85,7 +85,7 @@ steps:
   - from: assets
     to: catalog
     label: hydrate the ranked media items in the requested lifecycle state
-    anchor: go:assets.assetService.browseItemsForMediaRefs
+    anchor: go:server/internal/assets.assetService.browseItemsForMediaRefs
   - from: handler
     to: web
     label: best results (top-N by confidence) + full set under the chosen sort

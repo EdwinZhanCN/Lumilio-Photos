@@ -9,9 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/require"
+	assetsapi "server/internal/api/assets"
 	"server/internal/api/dto"
 	"server/internal/api/problem"
+
+	"github.com/stretchr/testify/require"
 )
 
 // Phase 5 proves the public commands against the real Server, catalog, and files.
@@ -26,7 +28,7 @@ func TestAssetLifecycleAPI(t *testing.T) {
 	selection := map[string]any{"asset_ids": []string{id}}
 	album := s.createAlbum("Lifecycle API album")
 	s.addToAlbum(album, id)
-	var impact dto.AssetDeleteImpactDTO
+	var impact assetsapi.AssetDeleteImpactDTO
 	s.mustJSON(http.MethodPost, "/api/v1/assets/delete-impact", selection, &impact)
 	require.Equal(t, 1, impact.Assets)
 	require.Equal(t, 1, impact.Files)
@@ -67,7 +69,7 @@ func TestAssetLifecycleAPI(t *testing.T) {
 	// An occupied destination is preserved and the API reports the new path.
 	const occupied = "an unrelated file"
 	require.NoError(t, os.WriteFile(original, []byte(occupied), 0o644))
-	var restored dto.AssetLifecycleResultDTO
+	var restored assetsapi.AssetLifecycleResultDTO
 	s.mustJSON(http.MethodPost, "/api/v1/assets/restore", selection, &restored)
 	require.Len(t, restored.Renamed, 1)
 	data, err := os.ReadFile(original)

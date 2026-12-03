@@ -42,7 +42,7 @@ sequenceDiagram
 | --- | --- |
 | Assets search (Web) | `ts:useAssetsSearch` [`web/src/features/assets/api/useAssetsSearch.ts`](../../../../web/src/features/assets/api/useAssetsSearch.ts) |
 | AssetHandler | `go:handler.AssetHandler.SearchAssets` [`server/internal/api/handler/asset_query_handler.go`](../../../../server/internal/api/handler/asset_query_handler.go) |
-| assets.Service | `go:assets.Service` [`server/internal/assets/service.go`](../../../../server/internal/assets/service.go) |
+| assets.Service | `go:server/internal/assets.Service` [`server/internal/assets/service.go`](../../../../server/internal/assets/service.go) |
 | Embedding retriever | `go:server/internal/search.EmbeddingRetriever` [`server/internal/search/retrievers.go`](../../../../server/internal/search/retrievers.go) |
 | Home Native node | `go:server/internal/lumen.Service` [`server/internal/lumen/service.go`](../../../../server/internal/lumen/service.go) |
 | Vec1 vector index | `sql:search_embeddings_vec` [`server/migrations/000001_storage_baseline.up.sql`](../../../../server/migrations/000001_storage_baseline.up.sql) |
@@ -55,7 +55,7 @@ sequenceDiagram
 | # | From → To | Message | Anchor |
 | --- | --- | --- | --- |
 | 1 | web → handler | POST /assets/search {query, filter} | `api:POST /api/v1/assets/search` [`server/docs/swagger.yaml`](../../../../server/docs/swagger.yaml) |
-| 2 | handler → assets | SearchBrowseItems | `go:assets.Service.SearchBrowseItems` [`server/internal/assets/service.go`](../../../../server/internal/assets/service.go) |
+| 2 | handler → assets | SearchBrowseItems | `go:server/internal/assets.Service.SearchBrowseItems` [`server/internal/assets/service.go`](../../../../server/internal/assets/service.go) |
 | 3 | assets → semantic | _par every channel is self-thresholded_ — RetrieveSet (calibrated cutoff) | `go:server/internal/search.EmbeddingRetriever.RetrieveSet` [`server/internal/search/setretrieve.go`](../../../../server/internal/search/setretrieve.go) |
 | 4 | semantic → lumen | _par every channel is self-thresholded_ — embed query text in the default index's embedding space | `go:server/internal/lumen.Service.SemanticTextEmbed` [`server/internal/lumen/service.go`](../../../../server/internal/lumen/service.go) |
 | 5 | semantic → vec | _par every channel is self-thresholded_ — KNN in the active embedding space, cosine floor |  |
@@ -63,7 +63,7 @@ sequenceDiagram
 | 7 | assets → place | _else place_ — FTS match on place names | `go:server/internal/search.NewPlaceRetriever` [`server/internal/search/retrievers.go`](../../../../server/internal/search/retrievers.go) |
 | 8 | assets → catalog | _else filename_ — filename match, one primary per media item | `go:repo.Queries.GetMediaItemRefsUnified` [`server/internal/catalog/repo/assets_01.sql.go`](../../../../server/internal/catalog/repo/assets_01.sql.go) |
 | 9 | assets → assets | weighted RRF (semantic 1.0, place 0.8, OCR 0.7, filename 0.6) | `go:server/internal/search.FuseSet` [`server/internal/search/setretrieve.go`](../../../../server/internal/search/setretrieve.go) |
-| 10 | assets → catalog | hydrate the ranked media items in the requested lifecycle state | `go:assets.assetService.browseItemsForMediaRefs` [`server/internal/assets/browse.go`](../../../../server/internal/assets/browse.go) |
+| 10 | assets → catalog | hydrate the ranked media items in the requested lifecycle state | `go:server/internal/assets.assetService.browseItemsForMediaRefs` [`server/internal/assets/browse.go`](../../../../server/internal/assets/browse.go) |
 | 11 | handler → web | best results (top-N by confidence) + full set under the chosen sort |  |
 
 ## No TopK anywhere

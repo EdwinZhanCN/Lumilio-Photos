@@ -1313,11 +1313,7 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Albums retrieved successfully */
                 200: {
@@ -1369,7 +1365,6 @@ export interface paths {
                 path?: never;
                 cookie?: never;
             };
-            /** @description Album creation data */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["CreateAlbumRequestDTO"];
@@ -1444,11 +1439,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Album retrieved successfully */
                 200: {
@@ -1493,7 +1484,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Album update data */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["UpdateAlbumRequestDTO"];
@@ -1571,11 +1561,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Album deleted successfully */
                 200: {
@@ -1662,11 +1648,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Assets retrieved successfully */
                 200: {
@@ -1739,10 +1721,9 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description Asset position in album */
             requestBody?: {
                 content: {
-                    "application/json": Record<string, never> | components["schemas"]["AddAssetToAlbumRequestDTO"];
+                    "application/json": components["schemas"]["AddAssetToAlbumRequestDTO"];
                 };
             };
             responses: {
@@ -1800,11 +1781,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Asset removed from album successfully */
                 200: {
@@ -1864,7 +1841,6 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description New position data */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["UpdateAssetPositionRequestDTO"];
@@ -1930,11 +1906,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description BioCLIP jobs queued successfully */
                 200: {
@@ -2045,6 +2017,391 @@ export interface paths {
                     };
                 };
                 /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/accept-retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept retention for held trashed Assets
+         * @description Lift the hold on the selected Assets' trashed files, or on every held file of one Repository in the caller's scope. The files then follow the configured retention counted from this acceptance; nothing is deleted now. Requires explicit confirmation.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Journal request ID of the action */
+                    "Idempotency-Key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssetPurgeRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetRetentionAcceptedDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/delete-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview asset deletion */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssetSelectionDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetDeleteImpactDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/delete-permanently": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * DeleteAssetsPermanently
+         * @description Permanently unlink selected trashed files and purge their entries. Requires explicit confirmation.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Journal request ID of the action */
+                    "Idempotency-Key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssetPurgeRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/empty-trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * EmptyAssetTrash
+         * @description Empty the authenticated owner scope or one administrator-selected Repository. Preserves copies outside the scope.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Journal request ID of the action */
+                    "Idempotency-Key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssetPurgeRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
                 500: {
                     headers: {
                         [name: string]: unknown;
@@ -2260,6 +2617,215 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assets/remove-missing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * RemoveMissingAssets
+         * @description Remove missing entries of a selection or one Repository. No files are touched; metadata is lost if no entry remains.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Journal request ID of the action */
+                    "Idempotency-Key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssetPurgeRequestDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * RestoreAssets
+         * @description Restore selected trashed files without overwriting. Reports each renamed destination.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Journal request ID of the action */
+                    "Idempotency-Key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssetSelectionDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assets/stacks": {
         parameters: {
             query?: never;
@@ -2321,6 +2887,237 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assets/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List/search tags
+         * @description List all tags or search by name for autocomplete suggestions
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Search query (substring match) */
+                    q?: string;
+                    /** @description Max results */
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tags retrieved successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TagListResponseDTO"];
+                    };
+                };
+                /** @description Internal server error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * TrashAssets
+         * @description Move all present files of the selection into their Repository trash. Preflight applies to the whole selection.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: {
+                    /** @description Journal request ID of the action */
+                    "Idempotency-Key"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AssetSelectionDTO"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/trash-holds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List held trashed Assets
+         * @description List the Assets whose trashed files are held out of automatic expiry because the Trash inherited them from a Repository opened, copied, or restored into this catalog. Scoped to the caller's own Assets unless the caller is an administrator.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Limit to one Repository */
+                    repository_id?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AssetTrashHoldsDTO"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["ProblemResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assets/{id}": {
         parameters: {
             query?: never;
@@ -2350,19 +3147,12 @@ export interface paths {
                 };
                 header?: never;
                 path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
+                    /** @description Asset ID (UUID format) */
                     id: string;
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Asset details with optional relationships */
                 200: {
@@ -2402,15 +3192,11 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
+                    /** @description Asset ID (UUID format) */
                     id: string;
                 };
                 cookie?: never;
             };
-            /** @description Asset metadata */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["UpdateAssetRequestDTO"];
@@ -2454,21 +3240,17 @@ export interface paths {
         delete: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Journal request ID of the action */
+                    "Idempotency-Key"?: string;
+                };
                 path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
+                    /** @description Asset ID (UUID format) */
                     id: string;
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Asset deleted successfully */
                 200: {
@@ -2543,11 +3325,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Albums retrieved successfully */
                 200: {
@@ -2604,24 +3382,14 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
+                    /** @description Asset ID (UUID format) */
                     id: string;
-                    /**
-                     * @description Album ID
-                     * @example 123
-                     */
+                    /** @description Album ID */
                     albumId: number;
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Asset added to album successfully */
                 200: {
@@ -2771,7 +3539,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    /** @description Asset ID */
+                    /** @description Asset ID (UUID format) */
                     id: string;
                 };
                 cookie?: never;
@@ -2850,12 +3618,11 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    /** @description Asset ID */
+                    /** @description Asset ID (UUID format) */
                     id: string;
                 };
                 cookie?: never;
             };
-            /** @description Description data */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["UpdateDescriptionRequestDTO"];
@@ -2923,19 +3690,12 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
+                    /** @description Asset ID (UUID format) */
                     id: string;
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Raw EXIF JSON */
                 200: {
@@ -3110,12 +3870,11 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    /** @description Asset ID */
+                    /** @description Asset ID (UUID format) */
                     id: string;
                 };
                 cookie?: never;
             };
-            /** @description Like data */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["UpdateLikeRequestDTO"];
@@ -3325,12 +4084,11 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    /** @description Asset ID */
+                    /** @description Asset ID (UUID format) */
                     id: string;
                 };
                 cookie?: never;
             };
-            /** @description Rating data */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["UpdateRatingRequestDTO"];
@@ -3399,12 +4157,11 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    /** @description Asset ID */
+                    /** @description Asset ID (UUID format) */
                     id: string;
                 };
                 cookie?: never;
             };
-            /** @description Rating and like data */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["UpdateRatingAndLikeRequestDTO"];
@@ -3474,12 +4231,11 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    /** @description Asset ID */
+                    /** @description Asset ID (UUID format) */
                     id: string;
                 };
                 cookie?: never;
             };
-            /** @description Reprocessing tasks (optional) */
             requestBody?: {
                 content: {
                     "application/json": components["schemas"]["ReprocessAssetRequestDTO"];
@@ -3555,21 +4311,17 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Journal request ID of the action */
+                    "Idempotency-Key"?: string;
+                };
                 path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
+                    /** @description Asset ID (UUID format) */
                     id: string;
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Asset restored; renamed destination paths are reported */
                 200: {
@@ -3640,19 +4392,12 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
+                    /** @description Asset ID (UUID format) */
                     id: string;
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
+            requestBody?: never;
             responses: {
                 /** @description Asset sidecar */
                 200: {
@@ -3710,15 +4455,11 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    /**
-                     * @description Asset ID (UUID format)
-                     * @example "550e8400-e29b-41d4-a716-446655440000"
-                     */
+                    /** @description Asset ID (UUID format) */
                     id: string;
                 };
                 cookie?: never;
             };
-            /** @description Sidecar payload */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["LumilioSidecarV1DTO"];
@@ -3872,7 +4613,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    /** @description Asset ID */
+                    /** @description Asset ID (UUID format) */
                     id: string;
                 };
                 cookie?: never;
@@ -3918,12 +4659,11 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    /** @description Asset ID */
+                    /** @description Asset ID (UUID format) */
                     id: string;
                 };
                 cookie?: never;
             };
-            /** @description Tag to add */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["AddAssetTagRequestDTO"];
@@ -3984,7 +4724,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    /** @description Asset ID */
+                    /** @description Asset ID (UUID format) */
                     id: string;
                     /** @description Tag ID */
                     tagId: number;
@@ -4205,95 +4945,6 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/accept-retention": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Accept retention for held trashed Assets
-         * @description Lift the hold on the selected Assets' trashed files, or on every held file of one Repository in the caller's scope. The files then follow the configured retention counted from this acceptance; nothing is deleted now. Requires explicit confirmation.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Selection or Repository, confirmed */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AssetPurgeRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AssetRetentionAcceptedDTO"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal Server Error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
         delete?: never;
         options?: never;
         head?: never;
@@ -4592,190 +5243,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/assets/delete-impact": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Preview asset deletion */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Selected Assets */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AssetSelectionDTO"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AssetDeleteImpactDTO"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal Server Error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/delete-permanently": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * DeleteAssetsPermanently
-         * @description Permanently unlink selected trashed files and purge their entries. Requires explicit confirmation.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Lifecycle request */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AssetPurgeRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal Server Error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/assets/download": {
         parameters: {
             query?: never;
@@ -4859,113 +5326,6 @@ export interface paths {
                 };
                 /** @description Internal server error */
                 500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/empty-trash": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * EmptyAssetTrash
-         * @description Empty the authenticated owner scope or one administrator-selected Repository. Preserves copies outside the scope.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Lifecycle request */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AssetPurgeRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal Server Error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
-                503: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -5573,211 +5933,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/assets/remove-missing": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * RemoveMissingAssets
-         * @description Remove missing entries of a selection or one Repository. No files are touched; metadata is lost if no entry remains.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Lifecycle request */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AssetPurgeRequestDTO"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal Server Error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/restore": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * RestoreAssets
-         * @description Restore selected trashed files without overwriting. Reports each renamed destination.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Lifecycle request */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AssetSelectionDTO"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal Server Error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/assets/search": {
         parameters: {
             query?: never;
@@ -6007,59 +6162,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/assets/tags": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List/search tags
-         * @description List all tags or search by name for autocomplete suggestions
-         */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Search query (substring match) */
-                    q?: string;
-                    /** @description Max results */
-                    limit?: number;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Tags retrieved successfully */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["TagListResponseDTO"];
-                    };
-                };
-                /** @description Internal server error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/assets/timeline": {
         parameters: {
             query?: never;
@@ -6116,182 +6218,6 @@ export interface paths {
                 };
             };
         };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/trash": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * TrashAssets
-         * @description Move all present files of the selection into their Repository trash. Preflight applies to the whole selection.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            /** @description Lifecycle request */
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["AssetSelectionDTO"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AssetLifecycleResultDTO"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal Server Error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Repository busy: a storage command holds the Repository; retry after Retry-After */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/assets/trash-holds": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List held trashed Assets
-         * @description List the Assets whose trashed files are held out of automatic expiry because the Trash inherited them from a Repository opened, copied, or restored into this catalog. Scoped to the caller's own Assets unless the caller is an administrator.
-         */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Limit to one Repository */
-                    repository_id?: string;
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["AssetTrashHoldsDTO"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-                /** @description Internal Server Error */
-                500: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["ProblemResponse"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -16449,6 +16375,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AddAssetTagRequestDTO: {
+            /** @example vacation */
+            tag_name: string;
+        };
+        AddAssetToAlbumRequestDTO: {
+            /** Format: int32 */
+            position?: number | null;
+        };
         AdminUpdateUserRequestDTO: {
             /** @example 550e8400-e29b-41d4-a716-446655440000 */
             avatar_asset_id?: string;
@@ -16463,6 +16397,181 @@ export interface components {
             role?: "admin" | "user";
             /** @example alex */
             username?: string;
+        };
+        AlbumAssetDTO: {
+            /** Format: date-time */
+            added_time?: string;
+            asset_id: string;
+            /** Format: int32 */
+            capture_offset_minutes?: number;
+            content_id: string;
+            /** Format: double */
+            duration: number | null;
+            /** Format: int64 */
+            file_size?: number;
+            /** Format: double */
+            gps_latitude?: number;
+            /** Format: double */
+            gps_longitude?: number;
+            hash?: string;
+            /** Format: int32 */
+            height: number | null;
+            /** @enum {string} */
+            lifecycle_state: "active" | "missing" | "trashed";
+            liked?: boolean;
+            mime_type: string;
+            original_filename: string;
+            /** Format: int32 */
+            owner_id: number | null;
+            /** Format: int32 */
+            position?: number;
+            /** Format: int32 */
+            rating?: number;
+            species_predictions?: components["schemas"]["SpeciesPredictionMeta"][];
+            specific_metadata: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
+            stack?: components["schemas"]["StackPreviewDTO"];
+            status: components["schemas"]["AssetStatusDTO"];
+            /** Format: date-time */
+            taken_time?: string;
+            type: string;
+            /** Format: date-time */
+            upload_time: string;
+            /** Format: int32 */
+            width: number | null;
+        };
+        AlbumAssetsResponseDTO: {
+            /** Format: int64 */
+            album_id: number;
+            assets: components["schemas"]["AlbumAssetDTO"][];
+            /** Format: int64 */
+            count: number;
+        };
+        AssetAlbumDTO: {
+            /** Format: date-time */
+            added_time?: string;
+            /** Format: int32 */
+            album_id: number;
+            album_name: string;
+            album_type: string;
+            /** Format: int64 */
+            asset_count: number;
+            cover_asset_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+            description: string | null;
+            display_cover_asset_id?: string;
+            /** Format: int32 */
+            position?: number;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int32 */
+            user_id: number;
+        };
+        AssetAlbumRefDTO: {
+            /** Format: date-time */
+            added_time?: string;
+            /** Format: int32 */
+            album_id: number;
+            album_name: string;
+            /** Format: int32 */
+            position?: number;
+        };
+        AssetAlbumsResponseDTO: {
+            albums: components["schemas"]["AssetAlbumDTO"][];
+            asset_id: string;
+            /** Format: int64 */
+            count: number;
+        };
+        AssetDeleteImpactDTO: {
+            /** Format: int64 */
+            assets: number;
+            /** Format: int64 */
+            bytes: number;
+            /** Format: int64 */
+            files: number;
+            repositories: components["schemas"]["AssetImpactRepositoryDTO"][];
+            /** Format: int64 */
+            retention_days: number;
+        };
+        AssetDetailDTO: {
+            albums?: components["schemas"]["AssetAlbumRefDTO"][];
+            asset_id: string;
+            /** Format: int32 */
+            capture_offset_minutes?: number;
+            content_id: string;
+            /** Format: double */
+            duration: number | null;
+            face_result?: components["schemas"]["AssetFaceResultDTO"];
+            /** Format: int64 */
+            file_size?: number;
+            /** Format: double */
+            gps_latitude?: number;
+            /** Format: double */
+            gps_longitude?: number;
+            hash?: string;
+            /** Format: int32 */
+            height: number | null;
+            /** @enum {string} */
+            lifecycle_state: "active" | "missing" | "trashed";
+            liked?: boolean;
+            mime_type: string;
+            ocr_result?: components["schemas"]["AssetOCRResultDTO"];
+            original_filename: string;
+            /** Format: int32 */
+            owner_id: number | null;
+            /** Format: int32 */
+            rating?: number;
+            species_predictions?: components["schemas"]["SpeciesPredictionMeta"][];
+            specific_metadata: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
+            stack?: components["schemas"]["StackPreviewDTO"];
+            status: components["schemas"]["AssetStatusDTO"];
+            tags?: components["schemas"]["AssetTagDTO"][];
+            /** Format: date-time */
+            taken_time?: string;
+            thumbnails?: components["schemas"]["AssetThumbnailDTO"][];
+            type: string;
+            /** Format: date-time */
+            upload_time: string;
+            /** Format: int32 */
+            width: number | null;
+        };
+        AssetExifResponseDTO: {
+            asset_id: string;
+            exif_raw: {
+                [key: string]: unknown;
+            };
+        };
+        AssetFaceItemDTO: {
+            age_group?: string;
+            bounding_box?: Record<string, never>;
+            /** Format: int32 */
+            cluster_id?: number;
+            cluster_name?: string;
+            /** Format: double */
+            confidence?: number;
+            ethnicity?: string;
+            expression?: string;
+            face_id?: string;
+            gender?: string;
+            /** Format: int64 */
+            id: number;
+            is_primary?: boolean;
+        };
+        AssetFaceResultDTO: {
+            /** Format: date-time */
+            created_at?: string;
+            faces: components["schemas"]["AssetFaceItemDTO"][];
+            model_id: string;
+            /** Format: int32 */
+            processing_time_ms?: number;
+            /** Format: int32 */
+            total_faces?: number;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        AssetImpactRepositoryDTO: {
+            id: string;
+            name: string;
         };
         AssetIndexingRebuildStatusDTO: {
             /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
@@ -16517,6 +16626,94 @@ export interface components {
              */
             total_count: number;
         };
+        AssetLifecycleResultDTO: {
+            /** Format: int64 */
+            assets: number;
+            /** Format: int64 */
+            bytes: number;
+            /** Format: int64 */
+            entries: number;
+            /** Format: int64 */
+            files: number;
+            renamed: components["schemas"]["AssetRestoredPathDTO"][];
+        };
+        AssetOCRResultDTO: {
+            /** Format: date-time */
+            created_at?: string;
+            model_id: string;
+            /** Format: int32 */
+            processing_time_ms?: number;
+            text_items: components["schemas"]["AssetOCRTextItemDTO"][];
+            /** Format: int32 */
+            total_count?: number;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        AssetOCRTextItemDTO: {
+            /** Format: double */
+            area_pixels?: number;
+            bounding_box?: Record<string, never>;
+            /** Format: double */
+            confidence?: number;
+            /** Format: int64 */
+            id: number;
+            text_content: string;
+            /** Format: int32 */
+            text_length?: number;
+        };
+        AssetPurgeRequestDTO: {
+            asset_ids?: string[];
+            /** @description Must be true */
+            confirm: boolean;
+            repository_id?: string;
+        };
+        AssetRestoredPathDTO: {
+            asset_id: string;
+            original_path: string;
+            restored_path: string;
+        };
+        AssetRetentionAcceptedDTO: {
+            /**
+             * Format: int64
+             * @example 3
+             */
+            entries: number;
+        };
+        AssetSelectionDTO: {
+            asset_ids: string[];
+        };
+        AssetSidecarResponseDTO: {
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            asset_id: string;
+            /** @example true */
+            exists: boolean;
+            sidecar: components["schemas"]["LumilioSidecarV1DTO"];
+        };
+        AssetTagDTO: {
+            /** Format: double */
+            confidence?: number;
+            source?: string;
+            /** Format: int32 */
+            tag_id: number;
+            tag_name: string;
+        };
+        AssetTagsResponseDTO: {
+            tags: components["schemas"]["AssetTagDTO"][];
+        };
+        AssetThumbnailDTO: {
+            mime_type: string;
+            size: string;
+            /** Format: int64 */
+            thumbnail_id: number;
+        };
+        AssetTrashHoldsDTO: {
+            asset_ids: string[];
+            /**
+             * Format: int64
+             * @example 3
+             */
+            count: number;
+        };
         AuthResponseDTO: {
             bootstrap_admin?: boolean;
             csrfToken?: string;
@@ -16534,6 +16731,9 @@ export interface components {
             repository_id: string;
             /** Format: int64 */
             stacks_created: number;
+        };
+        AvailableYearsResponse: {
+            years: number[];
         };
         BackupSettingsDTO: {
             enabled: boolean;
@@ -16560,6 +16760,17 @@ export interface components {
         };
         CSRFTokenDTO: {
             csrfToken: string;
+        };
+        CameraLensCombination: {
+            camera_model: string;
+            /** Format: int64 */
+            count: number;
+            lens_model: string;
+        };
+        CameraLensStatsResponse: {
+            data: components["schemas"]["CameraLensCombination"][];
+            /** Format: int64 */
+            total: number;
         };
         CapabilitiesResponseDTO: {
             llm: components["schemas"]["LLMCapabilitiesDTO"];
@@ -16591,6 +16802,13 @@ export interface components {
         CompleteRequiredPasswordChangeRequestDTO: {
             new_password: string;
             password_change_token: string;
+        };
+        CreateAlbumRequestDTO: {
+            album_name: string;
+            /** @description default or bio */
+            album_type?: string;
+            cover_asset_id?: string | null;
+            description?: string | null;
         };
         CreateManualStackRequestDTO: {
             /**
@@ -16800,6 +17018,17 @@ export interface components {
             noise_faces: number;
             repository_id?: string;
         };
+        FocalLengthBucket: {
+            /** Format: int64 */
+            count: number;
+            /** Format: double */
+            focal_length: number;
+        };
+        FocalLengthDistributionResponse: {
+            data: components["schemas"]["FocalLengthBucket"][];
+            /** Format: int64 */
+            total: number;
+        };
         GeocodingSettingsDTO: {
             /** @example en */
             language: string;
@@ -16813,11 +17042,36 @@ export interface components {
             /** @example Lumilio-Photos/1.0 */
             user_agent: string;
         };
+        GetAlbumResponseDTO: {
+            /** Format: int32 */
+            album_id: number;
+            album_name: string;
+            album_type: string;
+            /** Format: int64 */
+            asset_count: number;
+            cover_asset_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+            description: string | null;
+            display_cover_asset_id?: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** Format: int32 */
+            user_id: number;
+        };
         HealthResponse: {
             /** @example ok */
             status: string;
             /** @example 26.1.0 */
             version: string;
+        };
+        HeatmapResponse: {
+            data: components["schemas"]["HeatmapValue"][];
+        };
+        HeatmapValue: {
+            /** Format: int64 */
+            count: number;
+            date: string;
         };
         LLMCapabilitiesDTO: {
             agent_enabled: boolean;
@@ -16848,6 +17102,15 @@ export interface components {
             /** @example openai */
             provider: string;
             supported_providers: components["schemas"]["LLMProviderDescriptorDTO"][];
+        };
+        ListAlbumsResponseDTO: {
+            albums: components["schemas"]["GetAlbumResponseDTO"][];
+            /** Format: int64 */
+            limit: number;
+            /** Format: int64 */
+            offset: number;
+            /** Format: int64 */
+            total: number;
         };
         ListDuplicateGroupsResponseDTO: {
             groups: components["schemas"]["DuplicateGroupDTO"][];
@@ -17037,6 +17300,49 @@ export interface components {
             discovery_state: "disabled" | "starting" | "healthy" | "degraded";
             nodes: components["schemas"]["LumenNodeRuntimeDTO"][];
         };
+        LumilioSidecarSourceDTO: {
+            /**
+             * Format: int64
+             * @example 1048576
+             */
+            file_size: number;
+            /** @example abcd1234567890 */
+            hash?: string;
+            /**
+             * Format: int32
+             * @example 4000
+             */
+            height?: number;
+            /** @example image/jpeg */
+            mime_type: string;
+            /** @example IMG_0001.jpg */
+            original_filename: string;
+            /** @example inbox/2026/05/IMG_0001.jpg */
+            storage_path: string;
+            /**
+             * Format: int32
+             * @example 6000
+             */
+            width?: number;
+        };
+        LumilioSidecarV1DTO: {
+            adjustments: components["schemas"]["StudioEditAdjustmentsDTO"];
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            asset_id: string;
+            canvas?: components["schemas"]["StudioCanvasDTO"];
+            layers?: components["schemas"]["StudioLayerDTO"][];
+            source: components["schemas"]["LumilioSidecarSourceDTO"];
+            /**
+             * Format: date-time
+             * @example 2026-05-26T10:00:00Z
+             */
+            updated_at: string;
+            /**
+             * Format: int64
+             * @example 1
+             */
+            version: number;
+        };
         MFAStatusDTO: {
             available_methods?: string[];
             /** Format: int64 */
@@ -17209,6 +17515,10 @@ export interface components {
         };
         MergePeopleRequestDTO: {
             source_person_ids: number[];
+        };
+        MessageResponseDTO: {
+            /** @example Operation completed successfully */
+            message: string;
         };
         MoveFaceRequestDTO: {
             /**
@@ -17674,6 +17984,17 @@ export interface components {
             include_originals: boolean;
             title: string;
         };
+        RebuildAlbumBioClipResponseDTO: {
+            /** @example BioCLIP processing queued successfully */
+            message: string;
+            /**
+             * Format: int64
+             * @example 12
+             */
+            queued_assets: number;
+            /** @example queued */
+            status: string;
+        };
         RebuildAssetIndexesRequestDTO: {
             /**
              * Format: int64
@@ -17748,6 +18069,28 @@ export interface components {
             storage_location: string;
             /** @example date */
             strategy: string;
+        };
+        ReprocessAssetRequestDTO: {
+            /** @example false */
+            force_full_retry?: boolean;
+            /**
+             * @example [
+             *       "analyze",
+             *       "derivatives",
+             *       "enrich"
+             *     ]
+             */
+            tasks?: string[];
+        };
+        ReprocessAssetResponseDTO: {
+            /** @example 550e8400-e29b-41d4-a716-446655440000 */
+            asset_id: string;
+            /** @example Reprocessing request accepted */
+            message: string;
+            /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
+            receipt_id: string;
+            /** @example queued */
+            status: string;
         };
         ResetAccessResponseDTO: {
             cleared_passkeys: boolean;
@@ -17961,6 +18304,359 @@ export interface components {
             /** @example 550e8400-e29b-41d4-a716-446655440002 */
             primary_asset_id: string;
         };
+        StudioCanvasBackgroundDTO: {
+            /**
+             * Format: double
+             * @example 180
+             */
+            angle?: number;
+            /**
+             * Format: double
+             * @example 0.06
+             */
+            blur?: number;
+            /**
+             * Format: double
+             * @example -0.16
+             */
+            brightness?: number;
+            /** @example #ffffff */
+            color?: string;
+            /** @example #ffffff */
+            from?: string;
+            /** @example solid */
+            kind: string;
+            /**
+             * Format: double
+             * @example 1.12
+             */
+            overscan?: number;
+            /** @example #d4d4d4 */
+            to?: string;
+        };
+        StudioCanvasDTO: {
+            background: components["schemas"]["StudioCanvasBackgroundDTO"];
+            /**
+             * Format: double
+             * @example 0
+             */
+            innerRadius: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            outerRadius: number;
+            pad: components["schemas"]["StudioCanvasPadDTO"];
+            scrim?: components["schemas"]["StudioCanvasScrimDTO"];
+            /**
+             * Format: double
+             * @example 0
+             */
+            vignette: number;
+        };
+        StudioCanvasPadDTO: {
+            /**
+             * Format: double
+             * @example 0.18
+             */
+            bottom: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            left: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            right: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            top: number;
+        };
+        StudioCanvasScrimDTO: {
+            /** @example bottom */
+            edge: string;
+            /** @example rgba(0,0,0,0) */
+            from: string;
+            /**
+             * Format: double
+             * @example 0.32
+             */
+            height: number;
+            /** @example rgba(0,0,0,0.5) */
+            to: string;
+        };
+        StudioEditAdjustmentsDTO: {
+            /**
+             * Format: double
+             * @example 0
+             */
+            blacks: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            clarity: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            contrast: number;
+            crop?: components["schemas"]["StudioEditCropDTO"];
+            /**
+             * Format: double
+             * @example 0
+             */
+            exposure: number;
+            /** @example false */
+            flipHorizontal: boolean;
+            /** @example false */
+            flipVertical: boolean;
+            /**
+             * Format: double
+             * @example 0
+             */
+            highlights: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            noiseReduction: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            rotation: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            saturation: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            shadows: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            sharpness: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            temperature: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            tint: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            vibrance: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            whites: number;
+        };
+        StudioEditCropDTO: {
+            /**
+             * Format: double
+             * @example 800
+             */
+            height: number;
+            /**
+             * Format: double
+             * @example 1000
+             */
+            width: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            x: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            y: number;
+        };
+        StudioLayerDTO: {
+            /** @example center */
+            align?: string;
+            background?: components["schemas"]["StudioTextBackgroundDTO"];
+            /** @example fujifilm */
+            brand?: string;
+            /** @example #1a1a1a */
+            color?: string;
+            fill?: components["schemas"]["StudioLayerFillDTO"];
+            font?: components["schemas"]["StudioTextFontDTO"];
+            /** @example true */
+            fromTemplate: boolean;
+            /** @example text-lz4k2p-1 */
+            id: string;
+            /**
+             * Format: double
+             * @example 1
+             */
+            opacity: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            rotation: number;
+            shadow?: components["schemas"]["StudioLayerShadowDTO"];
+            /**
+             * Format: double
+             * @example 0.12
+             */
+            size?: number;
+            /** @example false */
+            strikethrough?: boolean;
+            stroke?: components["schemas"]["StudioTextStrokeDTO"];
+            /** @example X-T5 */
+            text?: string;
+            /** @example none */
+            textCase?: string;
+            /** @example text */
+            type: string;
+            /** @example false */
+            underline?: boolean;
+            /** @example wordmark */
+            variant?: string;
+            /**
+             * Format: double
+             * @example 0.5
+             */
+            x: number;
+            /**
+             * Format: double
+             * @example 0.9
+             */
+            y: number;
+        };
+        StudioLayerFillDTO: {
+            /**
+             * Format: double
+             * @example 90
+             */
+            angle?: number;
+            /** @example #ffffff */
+            color?: string;
+            /** @example #ffffff */
+            from?: string;
+            /**
+             * Format: double
+             * @example 1
+             */
+            fromOpacity?: number;
+            /** @example solid */
+            kind: string;
+            /**
+             * Format: double
+             * @example 1
+             */
+            opacity?: number;
+            /** @example #d2a05a */
+            to?: string;
+            /**
+             * Format: double
+             * @example 1
+             */
+            toOpacity?: number;
+        };
+        StudioLayerShadowDTO: {
+            /**
+             * Format: double
+             * @example 0.006
+             */
+            blur: number;
+            /** @example #000000 */
+            color: string;
+            /**
+             * Format: double
+             * @example 0
+             */
+            offsetX: number;
+            /**
+             * Format: double
+             * @example 0.003
+             */
+            offsetY: number;
+            /**
+             * Format: double
+             * @example 0.6
+             */
+            opacity: number;
+        };
+        StudioTextBackgroundDTO: {
+            fill: components["schemas"]["StudioLayerFillDTO"];
+            padding: components["schemas"]["StudioTextBackgroundPaddingDTO"];
+        };
+        StudioTextBackgroundPaddingDTO: {
+            /**
+             * Format: double
+             * @example 0.15
+             */
+            bottom: number;
+            /**
+             * Format: double
+             * @example 0.25
+             */
+            left: number;
+            /**
+             * Format: double
+             * @example 0.25
+             */
+            right: number;
+            /**
+             * Format: double
+             * @example 0.15
+             */
+            top: number;
+        };
+        StudioTextFontDTO: {
+            /** @example Plus Jakarta Sans */
+            family: string;
+            /** @example false */
+            italic: boolean;
+            /**
+             * Format: double
+             * @example 1.2
+             */
+            lineHeight: number;
+            /**
+             * Format: double
+             * @example 0.06
+             */
+            size: number;
+            /**
+             * Format: double
+             * @example 0
+             */
+            tracking: number;
+            /**
+             * Format: int64
+             * @example 400
+             */
+            weight: number;
+        };
+        StudioTextStrokeDTO: {
+            /** @example #000000 */
+            color: string;
+            /**
+             * Format: double
+             * @example 0.002
+             */
+            width: number;
+        };
         SystemSettingsDTO: {
             backup: components["schemas"]["BackupSettingsDTO"];
             geocoding: components["schemas"]["GeocodingSettingsDTO"];
@@ -17983,12 +18679,50 @@ export interface components {
             secret: string;
             setup_token: string;
         };
+        TagDTO: {
+            category?: string;
+            /** Format: int32 */
+            tag_id: number;
+            tag_name: string;
+        };
+        TagListResponseDTO: {
+            tags: components["schemas"]["TagDTO"][];
+        };
+        TimeBucket: {
+            /** Format: int64 */
+            count: number;
+            label: string;
+            /** Format: int64 */
+            value: number;
+        };
+        TimeDistributionResponse: {
+            data: components["schemas"]["TimeBucket"][];
+            type: string;
+        };
+        UpdateAlbumRequestDTO: {
+            album_name?: string | null;
+            /** @description default or bio */
+            album_type?: string;
+            cover_asset_id?: string | null;
+            description?: string | null;
+        };
+        UpdateAssetPositionRequestDTO: {
+            /** Format: int32 */
+            position: number;
+        };
+        UpdateAssetRequestDTO: {
+            specific_metadata?: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
+        };
         UpdateBackupSettingsDTO: {
             enabled?: boolean;
             /** Format: int32 */
             interval_hours?: number;
             /** Format: int32 */
             keep_last?: number;
+        };
+        UpdateDescriptionRequestDTO: {
+            /** @example A beautiful sunset photo */
+            description?: string;
         };
         UpdateGeocodingSettingsDTO: {
             language?: string;
@@ -18003,6 +18737,10 @@ export interface components {
             base_url?: string;
             model_name?: string;
             provider?: string;
+        };
+        UpdateLikeRequestDTO: {
+            /** @example true */
+            liked?: boolean;
         };
         UpdateMLSettingsDTO: {
             bioclip_enabled?: boolean;
@@ -18025,6 +18763,22 @@ export interface components {
         };
         UpdatePersonRequestDTO: {
             name: string;
+        };
+        UpdateRatingAndLikeRequestDTO: {
+            /** @example true */
+            liked?: boolean;
+            /**
+             * Format: int64
+             * @example 5
+             */
+            rating?: number;
+        };
+        UpdateRatingRequestDTO: {
+            /**
+             * Format: int64
+             * @example 5
+             */
+            rating?: number;
         };
         UpdateShareLinkRequestDTO: {
             allow_download?: boolean;
@@ -18204,13 +18958,6 @@ export interface components {
              */
             frame_rate?: number;
         };
-        AddAssetTagRequestDTO: {
-            /** @example vacation */
-            tag_name: string;
-        };
-        AddAssetToAlbumRequestDTO: {
-            position?: number;
-        };
         AdmissionDecisionDTO: {
             /** @example true */
             allowed?: boolean;
@@ -18366,76 +19113,13 @@ export interface components {
                 [key: string]: number;
             };
         };
-        AlbumAssetDTO: {
-            added_time?: string;
-            asset_id?: string;
-            capture_offset_minutes?: number;
-            content_id?: string;
-            duration?: number;
-            file_size?: number;
-            gps_latitude?: number;
-            gps_longitude?: number;
-            hash?: string;
-            height?: number;
-            /**
-             * @description LifecycleState is derived from the Asset's files: active while any is
-             *     present, missing while any is missing, trashed when all are in the
-             *     repository trash.
-             * @enum {string}
-             */
-            lifecycle_state?: "active" | "missing" | "trashed";
-            liked?: boolean;
-            mime_type?: string;
-            original_filename?: string;
-            owner_id?: number;
-            position?: number;
-            rating?: number;
-            species_predictions?: components["schemas"]["SpeciesPredictionMeta"][];
-            specific_metadata?: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
-            stack?: components["schemas"]["StackPreviewDTO"];
-            status?: components["schemas"]["AssetStatusDTO"];
-            taken_time?: string;
-            type?: string;
-            upload_time?: string;
-            width?: number;
-        };
-        AlbumAssetsResponseDTO: {
-            album_id?: number;
-            assets?: components["schemas"]["AlbumAssetDTO"][];
-            count?: number;
-        };
-        AssetAlbumDTO: {
-            added_time?: string;
-            album_id?: number;
-            album_name?: string;
-            album_type?: string;
-            asset_count?: number;
-            cover_asset_id?: string;
-            created_at?: string;
-            description?: string;
-            display_cover_asset_id?: string;
-            position?: number;
-            updated_at?: string;
-            user_id?: number;
-        };
-        AssetAlbumRefDTO: {
-            added_time?: string;
-            album_id?: number;
-            album_name?: string;
-            position?: number;
-        };
-        AssetAlbumsResponseDTO: {
-            albums?: components["schemas"]["AssetAlbumDTO"][];
-            asset_id?: string;
-            count?: number;
-        };
         AssetDTO: {
-            asset_id?: string;
+            asset_id: string;
             /** Format: int32 */
             capture_offset_minutes?: number;
-            content_id?: string;
+            content_id: string;
             /** Format: double */
-            duration?: number;
+            duration: number | null;
             /** Format: int64 */
             file_size?: number;
             /** Format: double */
@@ -18444,95 +19128,27 @@ export interface components {
             gps_longitude?: number;
             hash?: string;
             /** Format: int32 */
-            height?: number;
+            height: number | null;
             /** @enum {string} */
-            lifecycle_state?: "active" | "missing" | "trashed";
+            lifecycle_state: "active" | "missing" | "trashed";
             liked?: boolean;
-            mime_type?: string;
-            original_filename?: string;
+            mime_type: string;
+            original_filename: string;
             /** Format: int32 */
-            owner_id?: number;
+            owner_id: number | null;
             /** Format: int32 */
             rating?: number;
             species_predictions?: components["schemas"]["SpeciesPredictionMeta"][];
-            specific_metadata?: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
+            specific_metadata: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
             stack?: components["schemas"]["StackPreviewDTO"];
-            status?: components["schemas"]["AssetStatusDTO"];
+            status: components["schemas"]["AssetStatusDTO"];
             /** Format: date-time */
             taken_time?: string;
-            type?: string;
+            type: string;
             /** Format: date-time */
-            upload_time?: string;
+            upload_time: string;
             /** Format: int32 */
-            width?: number;
-        };
-        AssetDeleteImpactDTO: {
-            assets?: number;
-            bytes?: number;
-            files?: number;
-            repositories?: components["schemas"]["AssetImpactRepositoryDTO"][];
-            retention_days?: number;
-        };
-        AssetDetailDTO: {
-            albums?: components["schemas"]["AssetAlbumRefDTO"][];
-            asset_id?: string;
-            capture_offset_minutes?: number;
-            content_id?: string;
-            duration?: number;
-            face_result?: components["schemas"]["AssetFaceResultDTO"];
-            file_size?: number;
-            gps_latitude?: number;
-            gps_longitude?: number;
-            hash?: string;
-            height?: number;
-            /**
-             * @description LifecycleState is derived from the Asset's files: active while any is
-             *     present, missing while any is missing, trashed when all are in the
-             *     repository trash.
-             * @enum {string}
-             */
-            lifecycle_state?: "active" | "missing" | "trashed";
-            liked?: boolean;
-            mime_type?: string;
-            ocr_result?: components["schemas"]["AssetOCRResultDTO"];
-            original_filename?: string;
-            owner_id?: number;
-            rating?: number;
-            species_predictions?: components["schemas"]["SpeciesPredictionMeta"][];
-            specific_metadata?: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
-            stack?: components["schemas"]["StackPreviewDTO"];
-            status?: components["schemas"]["AssetStatusDTO"];
-            tags?: components["schemas"]["AssetTagDTO"][];
-            taken_time?: string;
-            thumbnails?: components["schemas"]["AssetThumbnailDTO"][];
-            type?: string;
-            upload_time?: string;
-            width?: number;
-        };
-        AssetExifResponseDTO: {
-            asset_id?: string;
-            exif_raw?: Record<string, never>;
-        };
-        AssetFaceItemDTO: {
-            age_group?: string;
-            bounding_box?: Record<string, never>;
-            cluster_id?: number;
-            cluster_name?: string;
-            confidence?: number;
-            ethnicity?: string;
-            expression?: string;
-            face_id?: string;
-            gender?: string;
-            id?: number;
-            is_primary?: boolean;
-        };
-        AssetFaceResultDTO: {
-            created_at?: string;
-            faces?: components["schemas"]["AssetFaceItemDTO"][];
-            model_id?: string;
-            processing_time_ms?: number;
-            total_faces?: number;
-            updated_at?: string;
+            width: number | null;
         };
         AssetFilterDTO: {
             /**
@@ -18599,17 +19215,6 @@ export interface components {
              */
             types?: string[];
         };
-        AssetImpactRepositoryDTO: {
-            id?: string;
-            name?: string;
-        };
-        AssetLifecycleResultDTO: {
-            assets?: number;
-            bytes?: number;
-            entries?: number;
-            files?: number;
-            renamed?: components["schemas"]["AssetRestoredPathDTO"][];
-        };
         AssetListResponseDTO: {
             assets?: components["schemas"]["AssetDTO"][];
             /** @example 20 */
@@ -18642,27 +19247,6 @@ export interface components {
             /** @example 1500 */
             total?: number;
         };
-        AssetOCRResultDTO: {
-            created_at?: string;
-            model_id?: string;
-            processing_time_ms?: number;
-            text_items?: components["schemas"]["AssetOCRTextItemDTO"][];
-            total_count?: number;
-            updated_at?: string;
-        };
-        AssetOCRTextItemDTO: {
-            area_pixels?: number;
-            bounding_box?: Record<string, never>;
-            confidence?: number;
-            id?: number;
-            text_content?: string;
-            text_length?: number;
-        };
-        AssetPurgeRequestDTO: {
-            asset_ids?: string[];
-            confirm: boolean;
-            repository_id?: string;
-        };
         AssetQueryRequestDTO: {
             filter?: components["schemas"]["AssetFilterDTO"];
             pagination?: components["schemas"]["PaginationDTO"];
@@ -18686,50 +19270,12 @@ export interface components {
             /** @example America/New_York */
             viewer_timezone?: string;
         };
-        AssetRestoredPathDTO: {
-            asset_id?: string;
-            original_path?: string;
-            restored_path?: string;
-        };
-        AssetRetentionAcceptedDTO: {
-            /** @example 3 */
-            entries?: number;
-        };
-        AssetSelectionDTO: {
-            asset_ids: string[];
-        };
-        AssetSidecarResponseDTO: {
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            asset_id?: string;
-            /** @example true */
-            exists?: boolean;
-            sidecar?: components["schemas"]["LumilioSidecarV1DTO"];
-        };
         AssetStatusDTO: {
             /**
              * @example processing
              * @enum {string}
              */
             state: "processing" | "completed" | "failed";
-        };
-        AssetTagDTO: {
-            confidence?: number;
-            /**
-             * @description Source identifies who created the tag link, e.g. "manual" for
-             *     user-added tags or "zeroshot" for AI-generated ones. Manual tags are
-             *     the only ones the UI lets the user remove.
-             */
-            source?: string;
-            tag_id?: number;
-            tag_name?: string;
-        };
-        AssetTagsResponseDTO: {
-            tags?: components["schemas"]["AssetTagDTO"][];
-        };
-        AssetThumbnailDTO: {
-            mime_type?: string;
-            size?: string;
-            thumbnail_id?: number;
         };
         AssetTimelineBucketDTO: {
             /** @example 142 */
@@ -18765,11 +19311,6 @@ export interface components {
             buckets?: components["schemas"]["AssetTimelineBucketDTO"][];
             /** @example 1240 */
             total_visible?: number;
-        };
-        AssetTrashHoldsDTO: {
-            asset_ids?: string[];
-            /** @example 3 */
-            count?: number;
         };
         AssetTypesResponseDTO: {
             types?: components["schemas"]["AssetType"][];
@@ -18955,13 +19496,6 @@ export interface components {
             title?: string;
             /** @example cover_card */
             widget?: string;
-        };
-        CreateAlbumRequestDTO: {
-            album_name: string;
-            /** @enum {string} */
-            album_type?: "default" | "bio";
-            cover_asset_id?: string;
-            description?: string;
         };
         CreateCloudCredentialRequest: {
             /** @example Personal cloud account */
@@ -19273,18 +19807,6 @@ export interface components {
             /** @example 18 */
             video_count?: number;
         };
-        GetAlbumResponseDTO: {
-            album_id?: number;
-            album_name?: string;
-            album_type?: string;
-            asset_count?: number;
-            cover_asset_id?: string;
-            created_at?: string;
-            description?: string;
-            display_cover_asset_id?: string;
-            updated_at?: string;
-            user_id?: number;
-        };
         HostActionConflictDTO: {
             /**
              * @example [
@@ -19404,12 +19926,6 @@ export interface components {
              */
             status?: "completed";
         };
-        ListAlbumsResponseDTO: {
-            albums?: components["schemas"]["GetAlbumResponseDTO"][];
-            limit?: number;
-            offset?: number;
-            total?: number;
-        };
         ListCloudCredentialsResponse: {
             credentials?: components["schemas"]["CloudCredentialDTO"][];
         };
@@ -19444,34 +19960,6 @@ export interface components {
              */
             west: number;
         };
-        LumilioSidecarSourceDTO: {
-            /** @example 1048576 */
-            file_size?: number;
-            /** @example abcd1234567890 */
-            hash?: string;
-            /** @example 4000 */
-            height?: number;
-            /** @example image/jpeg */
-            mime_type?: string;
-            /** @example IMG_0001.jpg */
-            original_filename?: string;
-            /** @example inbox/2026/05/IMG_0001.jpg */
-            storage_path?: string;
-            /** @example 6000 */
-            width?: number;
-        };
-        LumilioSidecarV1DTO: {
-            adjustments?: components["schemas"]["StudioEditAdjustmentsDTO"];
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            asset_id?: string;
-            canvas?: components["schemas"]["StudioCanvasDTO"];
-            layers?: components["schemas"]["StudioLayerDTO"][];
-            source?: components["schemas"]["LumilioSidecarSourceDTO"];
-            /** @example 2026-05-26T10:00:00Z */
-            updated_at?: string;
-            /** @example 1 */
-            version?: number;
-        };
         /**
          * @example jpeg_raw
          * @enum {string}
@@ -19498,10 +19986,6 @@ export interface components {
              * @enum {string}
              */
             composition?: "contains_raw" | "jpeg_raw" | "raw_unpaired" | "no_raw" | "live_photo";
-        };
-        MessageResponseDTO: {
-            /** @example Operation completed successfully */
-            message: string;
         };
         MusicCreditDTO: {
             /** Format: uuid */
@@ -19647,14 +20131,6 @@ export interface components {
              * @example 120
              */
             total_visible?: number;
-        };
-        RebuildAlbumBioClipResponseDTO: {
-            /** @example BioCLIP processing queued successfully */
-            message?: string;
-            /** @example 12 */
-            queued_assets?: number;
-            /** @example queued */
-            status?: string;
         };
         ReconnectCloudCredentialRequest: {
             inputs?: {
@@ -19936,28 +20412,6 @@ export interface components {
         };
         RepositoryScanRunListDTO: {
             scans?: components["schemas"]["RepositoryScanRunDTO"][];
-        };
-        ReprocessAssetRequestDTO: {
-            /** @example false */
-            force_full_retry?: boolean;
-            /**
-             * @example [
-             *       "analyze",
-             *       "derivatives",
-             *       "enrich"
-             *     ]
-             */
-            tasks?: string[];
-        };
-        ReprocessAssetResponseDTO: {
-            /** @example 550e8400-e29b-41d4-a716-446655440000 */
-            asset_id?: string;
-            /** @example Reprocessing request accepted */
-            message?: string;
-            /** @example 21a0a629-7329-4623-9f0c-a53b99878edc */
-            receipt_id?: string;
-            /** @example queued */
-            status?: string;
         };
         ResolveHostActionRequestDTO: {
             /**
@@ -20460,217 +20914,6 @@ export interface components {
             repositories?: components["schemas"]["StorageRepositoryViewDTO"][];
             storage_locations?: components["schemas"]["StorageLocationViewDTO"][];
         };
-        StudioCanvasBackgroundDTO: {
-            /** @example 180 */
-            angle?: number;
-            /** @example 0.06 */
-            blur?: number;
-            /** @example -0.16 */
-            brightness?: number;
-            /** @example #ffffff */
-            color?: string;
-            /** @example #ffffff */
-            from?: string;
-            /** @example solid */
-            kind?: string;
-            /** @example 1.12 */
-            overscan?: number;
-            /** @example #d4d4d4 */
-            to?: string;
-        };
-        StudioCanvasDTO: {
-            background?: components["schemas"]["StudioCanvasBackgroundDTO"];
-            /** @example 0 */
-            innerRadius?: number;
-            /** @example 0 */
-            outerRadius?: number;
-            pad?: components["schemas"]["StudioCanvasPadDTO"];
-            scrim?: components["schemas"]["StudioCanvasScrimDTO"];
-            /** @example 0 */
-            vignette?: number;
-        };
-        StudioCanvasPadDTO: {
-            /** @example 0.18 */
-            bottom?: number;
-            /** @example 0 */
-            left?: number;
-            /** @example 0 */
-            right?: number;
-            /** @example 0 */
-            top?: number;
-        };
-        StudioCanvasScrimDTO: {
-            /** @example bottom */
-            edge?: string;
-            /** @example rgba(0,0,0,0) */
-            from?: string;
-            /** @example 0.32 */
-            height?: number;
-            /** @example rgba(0,0,0,0.5) */
-            to?: string;
-        };
-        StudioEditAdjustmentsDTO: {
-            /** @example 0 */
-            blacks?: number;
-            /** @example 0 */
-            clarity?: number;
-            /** @example 0 */
-            contrast?: number;
-            crop?: components["schemas"]["StudioEditCropDTO"];
-            /** @example 0 */
-            exposure?: number;
-            /** @example false */
-            flipHorizontal?: boolean;
-            /** @example false */
-            flipVertical?: boolean;
-            /** @example 0 */
-            highlights?: number;
-            /** @example 0 */
-            noiseReduction?: number;
-            /** @example 0 */
-            rotation?: number;
-            /** @example 0 */
-            saturation?: number;
-            /** @example 0 */
-            shadows?: number;
-            /** @example 0 */
-            sharpness?: number;
-            /** @example 0 */
-            temperature?: number;
-            /** @example 0 */
-            tint?: number;
-            /** @example 0 */
-            vibrance?: number;
-            /** @example 0 */
-            whites?: number;
-        };
-        StudioEditCropDTO: {
-            /** @example 800 */
-            height?: number;
-            /** @example 1000 */
-            width?: number;
-            /** @example 0 */
-            x?: number;
-            /** @example 0 */
-            y?: number;
-        };
-        StudioLayerDTO: {
-            /** @example center */
-            align?: string;
-            background?: components["schemas"]["StudioTextBackgroundDTO"];
-            /**
-             * @description Logo layers.
-             * @example fujifilm
-             */
-            brand?: string;
-            /** @example #1a1a1a */
-            color?: string;
-            fill?: components["schemas"]["StudioLayerFillDTO"];
-            font?: components["schemas"]["StudioTextFontDTO"];
-            /** @example true */
-            fromTemplate?: boolean;
-            /** @example text-lz4k2p-1 */
-            id?: string;
-            /** @example 1 */
-            opacity?: number;
-            /** @example 0 */
-            rotation?: number;
-            shadow?: components["schemas"]["StudioLayerShadowDTO"];
-            /** @example 0.12 */
-            size?: number;
-            /** @example false */
-            strikethrough?: boolean;
-            stroke?: components["schemas"]["StudioTextStrokeDTO"];
-            /**
-             * @description Text layers.
-             * @example X-T5
-             */
-            text?: string;
-            /** @example none */
-            textCase?: string;
-            /** @example text */
-            type?: string;
-            /** @example false */
-            underline?: boolean;
-            /** @example wordmark */
-            variant?: string;
-            /** @example 0.5 */
-            x?: number;
-            /** @example 0.9 */
-            y?: number;
-        };
-        StudioLayerFillDTO: {
-            /** @example 90 */
-            angle?: number;
-            /** @example #ffffff */
-            color?: string;
-            /** @example #ffffff */
-            from?: string;
-            /** @example 1 */
-            fromOpacity?: number;
-            /** @example solid */
-            kind?: string;
-            /** @example 1 */
-            opacity?: number;
-            /** @example #d2a05a */
-            to?: string;
-            /** @example 1 */
-            toOpacity?: number;
-        };
-        StudioLayerShadowDTO: {
-            /** @example 0.006 */
-            blur?: number;
-            /** @example #000000 */
-            color?: string;
-            /** @example 0 */
-            offsetX?: number;
-            /** @example 0.003 */
-            offsetY?: number;
-            /** @example 0.6 */
-            opacity?: number;
-        };
-        StudioTextBackgroundDTO: {
-            fill?: components["schemas"]["StudioLayerFillDTO"];
-            padding?: components["schemas"]["StudioTextBackgroundPaddingDTO"];
-        };
-        StudioTextBackgroundPaddingDTO: {
-            /** @example 0.15 */
-            bottom?: number;
-            /** @example 0.25 */
-            left?: number;
-            /** @example 0.25 */
-            right?: number;
-            /** @example 0.15 */
-            top?: number;
-        };
-        StudioTextFontDTO: {
-            /** @example Plus Jakarta Sans */
-            family?: string;
-            /** @example false */
-            italic?: boolean;
-            /** @example 1.2 */
-            lineHeight?: number;
-            /** @example 0.06 */
-            size?: number;
-            /** @example 0 */
-            tracking?: number;
-            /** @example 400 */
-            weight?: number;
-        };
-        StudioTextStrokeDTO: {
-            /** @example #000000 */
-            color?: string;
-            /** @example 0.002 */
-            width?: number;
-        };
-        TagDTO: {
-            category?: string;
-            tag_id?: number;
-            tag_name?: string;
-        };
-        TagListResponseDTO: {
-            tags?: components["schemas"]["TagDTO"][];
-        };
         TagSummaryDTO: {
             /** @example 37 */
             asset_count?: number;
@@ -20695,37 +20938,6 @@ export interface components {
             title?: string;
             /** @example number_card */
             widget?: string;
-        };
-        UpdateAlbumRequestDTO: {
-            album_name?: string;
-            /** @enum {string} */
-            album_type?: "default" | "bio";
-            cover_asset_id?: string;
-            description?: string;
-        };
-        UpdateAssetPositionRequestDTO: {
-            position: number;
-        };
-        UpdateAssetRequestDTO: {
-            specific_metadata?: components["schemas"]["PhotoSpecificMetadata"] | components["schemas"]["VideoSpecificMetadata"] | components["schemas"]["AudioSpecificMetadata"];
-        };
-        UpdateDescriptionRequestDTO: {
-            /** @example A beautiful sunset photo */
-            description?: string;
-        };
-        UpdateLikeRequestDTO: {
-            /** @example true */
-            liked?: boolean;
-        };
-        UpdateRatingAndLikeRequestDTO: {
-            /** @example true */
-            liked?: boolean;
-            /** @example 5 */
-            rating?: number;
-        };
-        UpdateRatingRequestDTO: {
-            /** @example 5 */
-            rating?: number;
         };
         UploadConfigResponseDTO: {
             chunk_size?: number;
@@ -20866,18 +21078,6 @@ export interface components {
             };
             thread_id: string;
         };
-        AvailableYearsResponse: {
-            years?: number[];
-        };
-        CameraLensCombination: {
-            camera_model?: string;
-            count?: number;
-            lens_model?: string;
-        };
-        CameraLensStatsResponse: {
-            data?: components["schemas"]["CameraLensCombination"][];
-            total?: number;
-        };
         DeliveryStatsDTO: {
             available?: number;
             cancelled?: number;
@@ -20887,21 +21087,6 @@ export interface components {
             retryable?: number;
             running?: number;
             scheduled?: number;
-        };
-        FocalLengthBucket: {
-            count?: number;
-            focal_length?: number;
-        };
-        FocalLengthDistributionResponse: {
-            data?: components["schemas"]["FocalLengthBucket"][];
-            total?: number;
-        };
-        HeatmapResponse: {
-            data?: components["schemas"]["HeatmapValue"][];
-        };
-        HeatmapValue: {
-            count?: number;
-            date?: string;
         };
         QueueErrorSampleDTO: {
             attempt?: number;
@@ -20927,15 +21112,6 @@ export interface components {
             remaining_jobs?: number;
             running_jobs?: number;
             total_jobs?: number;
-        };
-        TimeBucket: {
-            count?: number;
-            label?: string;
-            value?: number;
-        };
-        TimeDistributionResponse: {
-            data?: components["schemas"]["TimeBucket"][];
-            type?: string;
         };
         ToolInfoResponse: {
             desc?: string;

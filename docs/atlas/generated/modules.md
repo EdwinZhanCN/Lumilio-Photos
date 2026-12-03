@@ -29,11 +29,12 @@ Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `agent`, `m
 | `server/internal/api` | Package api is the HTTP transport root. | [`server/internal/api/doc.go`](../../../server/internal/api/doc.go) |
 | `server/internal/api/assetfiles` | Package assetfiles opens an asset's files for the HTTP transport: the representation-pinned web media of video and audio ([OpenVariant], [VariantQuery]), the Content-Type of an audio original ([AudioContentType]), and originals streamed into a zip archive under unique names ([WriteZipEntry]). | [`server/internal/api/assetfiles/doc.go`](../../../server/internal/api/assetfiles/doc.go) |
 | `server/internal/api/assetquery` | Package assetquery builds asset-wall browse queries and their responses, for the gin handlers and the Huma operations alike: it imports neither. | [`server/internal/api/assetquery/doc.go`](../../../server/internal/api/assetquery/doc.go) |
+| `server/internal/api/assets` | Package assets is the HTTP transport of the Asset JSON operations, the albums, and the library statistics, registered on Huma through server/internal/api/httpx and calling server/internal/assets.Service, server/internal/assets/albums.Service, server/internal/assets/stats.Reader, and server/internal/assets.Reprocessor. | [`server/internal/api/assets/doc.go`](../../../server/internal/api/assets/doc.go) |
 | `server/internal/api/assettimeline` | Package assettimeline serves the monthly browse timeline. | [`server/internal/api/assettimeline/doc.go`](../../../server/internal/api/assettimeline/doc.go) |
 | `server/internal/api/auth` | Package auth is the HTTP transport of accounts: registration, password and passkey sign-in, MFA challenges, browser sessions, account security (TOTP, recovery codes, passkeys), and user administration, registered on Huma through server/internal/api/httpx and calling server/internal/auth.Service and server/internal/auth.UserService. | [`server/internal/api/auth/doc.go`](../../../server/internal/api/auth/doc.go) |
 | `server/internal/api/dto` | Package dto defines the HTTP request and response shapes. | [`server/internal/api/dto/doc.go`](../../../server/internal/api/dto/doc.go) |
 | `server/internal/api/duplicates` | Package duplicates is the HTTP transport of duplicate review (the Utilities Rail "Duplicates" page), registered on Huma through server/internal/api/httpx and calling server/internal/duplicates.Service. | [`server/internal/api/duplicates/doc.go`](../../../server/internal/api/duplicates/doc.go) |
-| `server/internal/api/handler` | Package handler implements the gin HTTP controllers that server/internal/api.NewRouter still mounts: one handler type per domain ([AssetHandler], [AlbumHandler], [StorageHandler], [AgentHandler], [CloudHandler], and others). | [`server/internal/api/handler/doc.go`](../../../server/internal/api/handler/doc.go) |
+| `server/internal/api/handler` | Package handler implements the gin HTTP controllers that server/internal/api.NewRouter still mounts: one handler type per domain ([AssetHandler], [StorageHandler], [AgentHandler], [CloudHandler], and others). | [`server/internal/api/handler/doc.go`](../../../server/internal/api/handler/doc.go) |
 | `server/internal/api/httporigin` | Package httporigin derives the request-facing browser origin, so operators never configure one canonical public URL. | [`server/internal/api/httporigin/doc.go`](../../../server/internal/api/httporigin/doc.go) |
 | `server/internal/api/httpx` | Package httpx is the shared Huma layer of the HTTP transport. | [`server/internal/api/httpx/doc.go`](../../../server/internal/api/httpx/doc.go) |
 | `server/internal/api/music` | Package music is the HTTP transport of the music library: tracks and their field-level overrides and lyrics, first-class albums and artists, durable playlists, and playback sessions that snapshot a source for stable queue paging. | [`server/internal/api/music/doc.go`](../../../server/internal/api/music/doc.go) |
@@ -91,13 +92,15 @@ Uses: `foundation`, `media`, `catalog`, `domain`, `search`
 
 ### Assets (`assets`)
 
-Assets as the user sees them: reads, browse items grouped into media items and stacks, user metadata (rating, liked, description, tags), albums, Delete and Restore through the repository trash, folder and tag summaries, featured photos, and library search orchestration, plus the activation and extracted-metadata writers the commit coordinator calls.
+Assets as the user sees them: reads, browse items grouped into media items and stacks, user metadata (rating, liked, description, tags), albums (a bio album keeps its photos' species predictions), Delete and Restore through the repository trash, availability and delete impact, reprocess requests, library statistics, folder and tag summaries, featured photos, and library search orchestration, plus the activation and extracted-metadata writers the commit coordinator calls.
 
-Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `music`, `lumen`, `search`
+Uses: `foundation`, `media`, `catalog`, `work`, `domain`, `storage`, `music`, `species`, `lumen`, `search`
 
 | Module | Purpose | Doc |
 | --- | --- | --- |
 | `server/internal/assets` | Package assets owns Assets as the user sees them: reading and browsing them, their user metadata (rating, liked, description, tags, albums), Delete and Restore through the repository trash, folder and tag summaries, the featured-photo selection, and library search orchestration. | [`server/internal/assets/doc.go`](../../../server/internal/assets/doc.go) |
+| `server/internal/assets/albums` | Package albums owns albums: a user's ordered collections of Assets. | [`server/internal/assets/albums/doc.go`](../../../server/internal/assets/albums/doc.go) |
+| `server/internal/assets/stats` | Package stats reads the library's photo statistics: focal lengths, camera and lens combinations, capture hours and months, daily activity, and the years with photos. | [`server/internal/assets/stats/doc.go`](../../../server/internal/assets/stats/doc.go) |
 
 ### Places (`places`)
 

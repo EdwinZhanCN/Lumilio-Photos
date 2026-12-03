@@ -20,6 +20,7 @@ import (
 	"server/internal/agent/ref"
 	"server/internal/agent/tools"
 	"server/internal/api"
+	assetsapi "server/internal/api/assets"
 	authapi "server/internal/api/auth"
 	"server/internal/api/handler"
 	"server/internal/api/httporigin"
@@ -30,6 +31,8 @@ import (
 	stacksapi "server/internal/api/stacks"
 	systemapi "server/internal/api/system"
 	"server/internal/assets"
+	"server/internal/assets/albums"
+	"server/internal/assets/stats"
 	"server/internal/auth"
 	"server/internal/catalog"
 	dbbackup "server/internal/catalog/backup"
@@ -561,7 +564,6 @@ func run(
 	if err != nil {
 		return fmt.Errorf("initialize auth rate limiter: %w", err)
 	}
-	albumService := assets.NewAlbumService(queries)
 	musicService := music.New(queries, database.ReaderQueries, database.Writer)
 	go func() {
 		if err := musicService.BackfillAll(ctx, 500); err != nil {
@@ -852,15 +854,12 @@ func run(
 	}
 
 	// Initialize controllers with new storage system
-	assetController := handler.NewAssetHandler(assetService, authService, queries, database.Writer, database.ReaderQueries, database.Reader, repoManager, stagingManager, settingsService, lumenService, repositoryFiles)
-	assetController.SetTrashRetentionDays(appConfig.RepositoryTrash.RetentionDays)
+	assetController := handler.NewAssetHandler(assetService, authService, queries, database.Writer, database.Reader, repoManager, stagingManager, repositoryFiles)
 	assetController.SetLocationResolver(assetLocationResolver)
 	assetController.StartCleanupTasks(ctx)
 	authGuards := api.NewAuthGuards(authService)
-	albumController := handler.NewAlbumHandler(&albumService, queries, database.Writer, settingsService, lumenService)
 	queueController := handler.NewQueueHandler(queueDatabase.Reader, database.Reader)
 	queueController.SetRetryWriter(database.Writer)
-	statsController := handler.NewStatsHandler(queries)
 	agentController := handler.NewAgentHandler(agentService, refStore, authorizedLibraries, agentPins, assetService)
 	settingsController := handler.NewSettingsHandler(backupService)
 	runtimeInfo := systemapi.NewRuntimeInfo(appConfig)
@@ -886,13 +885,11 @@ func run(
 	docs.SwaggerInfo.Host = ""
 	docs.SwaggerInfo.BasePath = "/api/v1"
 
-	// Set up router with new asset, album, auth, stats and agent endpoints
+	// Set up the router: the remaining gin handlers and the Huma operations
 	router := api.NewRouter(
 		assetController,
 		authGuards,
-		albumController,
 		queueController,
-		statsController,
 		agentController,
 		settingsController,
 		storageController,
@@ -942,6 +939,15 @@ func run(
 			Search: searchapi.Deps{
 				Indexing:   indexingService,
 				Classifier: classifierService,
+			},
+			Assets: assetsapi.Deps{
+				Assets:             assetService,
+				Albums:             albums.New(queries, database.Writer, settingsService, lumenService),
+				Stats:              stats.New(queries),
+				Reprocessor:        assets.NewReprocessor(database.Writer, assetLocationResolver, repoManager),
+				Locations:          assetLocationResolver,
+				Sidecars:           repoManager,
+				TrashRetentionDays: appConfig.RepositoryTrash.RetentionDays,
 			},
 		},
 	)

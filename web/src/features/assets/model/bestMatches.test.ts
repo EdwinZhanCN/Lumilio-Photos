@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { BrowseGroup, BrowseItem } from "../types";
 import { bestMatchRowCount, splitBestMatches } from "./bestMatches";
+import { assetFixture } from "@test/assets";
 
 const item = (id: string): BrowseItem => ({
   type: "media_item",
   id: `media:${id}`,
   mediaItemId: id,
-  asset: { asset_id: id },
+  asset: assetFixture({ asset_id: id }),
 });
 
 describe("bestMatchRowCount", () => {

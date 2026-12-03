@@ -4,6 +4,7 @@ import type { Asset } from "@/lib/assets/types";
 import { createBrowseGroupsFromAssets } from "../../../../model/browseItems";
 import { AssetBrowserScope } from "../../selection/AssetBrowserScope";
 import SquareGallery from "./SquareGallery";
+import { assetFixture } from "@test/assets";
 
 // Real browser layout, matchMedia, ResizeObserver and IntersectionObserver drive
 // the viewport windowing under test — the whole point of running in Chromium
@@ -18,10 +19,12 @@ vi.mock("../media/StackedThumbnail", () => ({
 
 describe("SquareGallery large-library window", () => {
   it("keeps mounted media bounded for a 10,000-item fixture", async () => {
-    const assets = Array.from({ length: 10_000 }, (_, index): Asset => ({
-      asset_id: `asset-${index}`,
-      original_filename: `asset-${index}.jpg`,
-    }));
+    const assets = Array.from({ length: 10_000 }, (_, index) =>
+      assetFixture({
+        asset_id: `asset-${index}`,
+        original_filename: `asset-${index}.jpg`,
+      }),
+    );
 
     await renderWithProviders(
       <AssetBrowserScope scopeId="square-gallery-test">
@@ -43,10 +46,12 @@ describe("SquareGallery large-library window", () => {
   });
 
   it("uses layout width when an ancestor is transformed", async () => {
-    const assets = Array.from({ length: 10 }, (_, index): Asset => ({
-      asset_id: `scaled-asset-${index}`,
-      original_filename: `scaled-asset-${index}.jpg`,
-    }));
+    const assets = Array.from({ length: 10 }, (_, index) =>
+      assetFixture({
+        asset_id: `scaled-asset-${index}`,
+        original_filename: `scaled-asset-${index}.jpg`,
+      }),
+    );
 
     await renderWithProviders(
       <div style={{ width: 640, transform: "scale(0.8)", transformOrigin: "top left" }}>

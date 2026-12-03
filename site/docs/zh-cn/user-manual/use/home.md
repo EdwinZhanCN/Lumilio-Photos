@@ -14,7 +14,7 @@ code-evidence:
 - web/src/features/home
 - server/internal/api/handler/asset_query_handler.go
 - server/internal/assets/featured.go
-- server/internal/api/handler/stats_handler.go
+- server/internal/api/assets/stats.go
 - server/internal/api/handler/location_handler.go
 - web/src/features/repositories/flows/browse-scope/useBrowseScope.ts
 - web/src/locales/zh/translation.json
