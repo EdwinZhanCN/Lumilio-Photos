@@ -152,7 +152,8 @@ func TestBreakGlassSQLiteIntegration(t *testing.T) {
 
 	result, selected, err := NewUserService(queries, database.Writer).BreakGlassReset(ctx, "")
 	require.NoError(t, err)
-	require.Equal(t, oldID, selected.UserID, "created_at ties must be broken by user_id")
+	require.Equal(t, int(oldID), selected.UserID, "created_at ties must be broken by user_id")
+	require.Equal(t, oldAdmin, selected.Username, "the operator log names the reset account")
 	require.NotEmpty(t, result.TemporaryPassword)
 
 	var passwordHash string

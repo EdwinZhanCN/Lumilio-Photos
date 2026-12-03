@@ -70,7 +70,7 @@ type UserService interface {
 	AdminUpdateUser(ctx context.Context, actorUserID, targetUserID int, input AdminUpdateUserInput) (UserResponse, error)
 	ChangePassword(ctx context.Context, userID int, input ChangePasswordInput) error
 	AdminResetAccess(ctx context.Context, actorUserID, targetUserID int) (ResetAccessResult, error)
-	BreakGlassReset(ctx context.Context, username string) (ResetAccessResult, repo.User, error)
+	BreakGlassReset(ctx context.Context, username string) (ResetAccessResult, UserResponse, error)
 }
 
 type userService struct {
@@ -93,7 +93,7 @@ func (s *userService) GetUserByID(ctx context.Context, userID int) (UserResponse
 		return UserResponse{}, fmt.Errorf("get user by id: %w", err)
 	}
 
-	return ConvertUserToResponse(user), nil
+	return toUserResponse(user), nil
 }
 
 func (s *userService) CountUsers(ctx context.Context) (int64, error) {
@@ -121,7 +121,7 @@ func (s *userService) ListUsers(ctx context.Context, limit, offset int) (UserLis
 	items := make([]ManagedUser, 0, len(rows))
 	for _, row := range rows {
 		items = append(items, ManagedUser{
-			UserResponse: ConvertUserToResponse(repo.User{
+			UserResponse: toUserResponse(repo.User{
 				UserID:                 row.UserID,
 				Username:               row.Username,
 				Password:               row.Password,
@@ -190,7 +190,7 @@ func (s *userService) UpdateOwnProfile(ctx context.Context, userID int, input Up
 		return UserResponse{}, fmt.Errorf("update user profile: %w", err)
 	}
 
-	return ConvertUserToResponse(updated), nil
+	return toUserResponse(updated), nil
 }
 
 func (s *userService) AdminUpdateUser(ctx context.Context, actorUserID, targetUserID int, input AdminUpdateUserInput) (UserResponse, error) {
@@ -282,7 +282,7 @@ func (s *userService) AdminUpdateUser(ctx context.Context, actorUserID, targetUs
 		return UserResponse{}, fmt.Errorf("admin update user: %w", err)
 	}
 
-	return ConvertUserToResponse(updated), nil
+	return toUserResponse(updated), nil
 }
 
 func (s *userService) normalizeAvatarAssetID(ctx context.Context, raw string) (*string, error) {
@@ -369,32 +369,33 @@ func (s *userService) AdminResetAccess(ctx context.Context, actorUserID, targetU
 
 // BreakGlassReset is an operator-triggered, unauthenticated recovery used when an
 // admin is locked out of every factor and no other admin can help. It issues a
-// temporary password and clears all MFA factors for the target. With no username
-// it targets the oldest active admin. Triggered from a boot flag (see main.go).
-func (s *userService) BreakGlassReset(ctx context.Context, username string) (ResetAccessResult, repo.User, error) {
+// temporary password and clears all MFA factors for the target, which it
+// answers as a [UserResponse] read before the reset. With no username it
+// targets the oldest active admin. Triggered from a boot flag (see main.go).
+func (s *userService) BreakGlassReset(ctx context.Context, username string) (ResetAccessResult, UserResponse, error) {
 	var target repo.User
 	if trimmed := strings.TrimSpace(username); trimmed != "" {
 		found, err := s.queries.GetUserByUsername(ctx, strings.ToLower(trimmed))
 		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
-				return ResetAccessResult{}, repo.User{}, ErrUserNotFound
+				return ResetAccessResult{}, UserResponse{}, ErrUserNotFound
 			}
-			return ResetAccessResult{}, repo.User{}, fmt.Errorf("get user: %w", err)
+			return ResetAccessResult{}, UserResponse{}, fmt.Errorf("get user: %w", err)
 		}
 		if !IsAdminRole(found.Role) || !found.IsActive {
-			return ResetAccessResult{}, repo.User{}, ErrBreakGlassTargetInvalid
+			return ResetAccessResult{}, UserResponse{}, ErrBreakGlassTargetInvalid
 		}
 		target = found
 	} else {
 		admin, err := s.oldestActiveAdmin(ctx)
 		if err != nil {
-			return ResetAccessResult{}, repo.User{}, err
+			return ResetAccessResult{}, UserResponse{}, err
 		}
 		target = admin
 	}
 
 	result, err := s.resetUserAccess(ctx, target)
-	return result, target, err
+	return result, toUserResponse(target), err
 }
 
 // resetUserAccess issues a temporary password and clears every MFA factor and
