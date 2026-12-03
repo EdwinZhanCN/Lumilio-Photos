@@ -1,7 +1,7 @@
 # Server structure: capability packages and Atlas as the only architecture gate
 
 Status: active, created 2026-10-19; B1 done 2026-11-14 (#275), B2 done 2026-11-14 (#276); Phase B resumed after
-the storage plans: B3 done 2026-11-29 (#298), B4 done 2026-11-30 (#300), B5 done 2026-11-30 (#301), B6 done 2026-11-30 (#302), B7 done 2026-11-30 (#303), B8 done 2026-11-30 (#305; `internal/service` deleted); section-B8 full run done 2026-12-01 (#309, on OrbStack); B9 done 2026-12-01 (#310; schema names without package prefix, `tools/openapi`); B10 done 2026-12-03 (#312; `api/httpx`, Huma pilot of 15 operations); B11a done 2026-12-03 (#314; `api/auth`, 28 operations); B11b done 2026-12-03 (#315; `api/music`, `api/sharing`, 40 operations, `httpx.Stream`, `api/assetfiles`); B11c done 2026-12-03 (#316; `api/people`, `api/stacks`, `api/duplicates`, `api/search`, 28 operations, `api/assetquery`); B11d done 2026-12-03 (#318; `api/assets` JSON, 42 operations, `assets/albums`, `assets/stats`); B11e done 2026-12-03 (#319; `api/assetbrowse`, `api/assetmedia`, `api/uploads`, 31 operations, `ingest/upload.Service`, `httpx.RequestBody`, `httpx.EventStream`); next B11f. Owner decisions
+the storage plans: B3 done 2026-11-29 (#298), B4 done 2026-11-30 (#300), B5 done 2026-11-30 (#301), B6 done 2026-11-30 (#302), B7 done 2026-11-30 (#303), B8 done 2026-11-30 (#305; `internal/service` deleted); section-B8 full run done 2026-12-01 (#309, on OrbStack); B9 done 2026-12-01 (#310; schema names without package prefix, `tools/openapi`); B10 done 2026-12-03 (#312; `api/httpx`, Huma pilot of 15 operations); B11a done 2026-12-03 (#314; `api/auth`, 28 operations); B11b done 2026-12-03 (#315; `api/music`, `api/sharing`, 40 operations, `httpx.Stream`, `api/assetfiles`); B11c done 2026-12-03 (#316; `api/people`, `api/stacks`, `api/duplicates`, `api/search`, 28 operations, `api/assetquery`); B11d done 2026-12-03 (#318; `api/assets` JSON, 42 operations, `assets/albums`, `assets/stats`); B11e done 2026-12-03 (#319; `api/assetbrowse`, `api/assetmedia`, `api/uploads`, 31 operations, `ingest/upload.Service`, `httpx.RequestBody`, `httpx.EventStream`); B11f done 2026-12-03 (#320; `api/storage`, backups in `api/system`, 38 operations, `httpx.JSONStream`, `recovery.Service.Counts`); next B11g. Owner decisions
 (2026-10-19): the cleanest structure wins over a move-only refactor, so code,
 Go type names, and OpenAPI schema names may change; Atlas replaces
 `server/tools/architecturecheck`; Huma replaces swag, so the HTTP contract is
@@ -512,6 +512,16 @@ What B10 settled for every B11 session (`api/system`, `api/places`, and
   are in `api/assetquery`. humatest's own request helpers read the whole
   body to log it, so a test of a streamed body serves the handler
   `humatest.New` returns directly.
+- **What B11f added for later sessions.** Huma binds no field of an
+  embedded struct whose type is unexported: every input struct spells its
+  own path and header fields. `httpx.JSONStream` with `Operation.StreamJSON`
+  writes and flushes a JSON response before a follow-up runs (the backup
+  restore restarts the runtime after its receipt is on the wire). A refusal
+  that must carry a header uses `httpx.FailWith`; the storage commands echo
+  `Idempotency-Key` that way. An `omitempty,oneof` field has no schema enum
+  (an empty value stays valid) and is checked in the handler. Boundary
+  tests that scanned `api/dto` for wire types must also scan the transport
+  package's `types.go` once the types move.
 - **Atlas.** `huma-imports` and `gin-imports` confine the libraries; the
   `gin-imports` exception list (`api/handler`) only shrinks.
 

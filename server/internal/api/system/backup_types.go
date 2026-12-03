@@ -1,4 +1,4 @@
-package dto
+package system
 
 import (
 	"time"
@@ -22,6 +22,7 @@ type BackupListDTO struct {
 	Backups []BackupEntryDTO `json:"backups"`
 }
 
+// ToBackupListDTO projects the snapshot list.
 func ToBackupListDTO(entries []system.BackupEntry) BackupListDTO {
 	out := BackupListDTO{Backups: make([]BackupEntryDTO, 0, len(entries))}
 	for _, e := range entries {
@@ -42,7 +43,7 @@ func ToBackupListDTO(entries []system.BackupEntry) BackupListDTO {
 type RestoreOperationDTO struct {
 	ID           string             `json:"id" example:"d62cbbf3-f564-458b-86ca-0f6d10fcd8d4"`
 	BackupName   string             `json:"backup_name" example:"20260711T020000.000000Z-library.sqlite3"`
-	Status       string             `json:"status" enums:"staged,restart_requested,installing,verifying,completed,rolling_back,rolled_back,failed" enum:"staged,restart_requested,installing,verifying,completed,rolling_back,rolled_back,failed"`
+	Status       string             `json:"status" enum:"staged,restart_requested,installing,verifying,completed,rolling_back,rolled_back,failed"`
 	Problem      *problem.Reference `json:"problem,omitempty"`
 	RestorePoint string             `json:"restore_point,omitempty"`
 	RequestedAt  time.Time          `json:"requested_at"`
@@ -50,6 +51,8 @@ type RestoreOperationDTO struct {
 	CompletedAt  *time.Time         `json:"completed_at,omitempty"`
 }
 
+// ToRestoreOperationDTO projects a restore receipt; a failed or rolled-back
+// restore names its Problem.
 func ToRestoreOperationDTO(operation system.RestoreOperation) RestoreOperationDTO {
 	var operationProblem *problem.Reference
 	if operation.Status == "failed" || operation.Status == "rolled_back" {

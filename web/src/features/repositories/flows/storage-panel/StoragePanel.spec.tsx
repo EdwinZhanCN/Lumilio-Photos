@@ -2,6 +2,12 @@ import { expect, test } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { http, HttpResponse, worker } from "@test/msw";
 import { renderWithProviders } from "@test/render";
+import {
+  lifecycleAuditEventFixture,
+  storageDiagnosticFixture,
+  storageLocationFixture,
+  storageRepositoryFixture,
+} from "@test/storage";
 import { t } from "@test/i18n";
 import { formatRelativeTime } from "@/components/ledger";
 import { formatBytes } from "@/lib/utils/formatters";
@@ -43,7 +49,7 @@ const storageViewFixture = {
     },
   ],
   storage_locations: [
-    {
+    storageLocationFixture({
       id: "loc-primary",
       name: "Default Storage",
       kind: "default",
@@ -62,8 +68,8 @@ const storageViewFixture = {
           alternatives: ["default_configuration"],
         },
       ],
-    },
-    {
+    }),
+    storageLocationFixture({
       id: "loc-archive",
       name: "Archive Disk",
       kind: "external",
@@ -74,8 +80,8 @@ const storageViewFixture = {
         { action: "reconnect", blockers: ["original_available"], alternatives: [] },
         { action: "detach", blockers: ["registered_repositories"], alternatives: [] },
       ],
-    },
-    {
+    }),
+    storageLocationFixture({
       id: "loc-scratch",
       name: "Scratch Volume",
       kind: "external",
@@ -85,10 +91,10 @@ const storageViewFixture = {
       unavailable_actions: [
         { action: "reconnect", blockers: ["original_available"], alternatives: [] },
       ],
-    },
+    }),
   ],
   repositories: [
-    {
+    storageRepositoryFixture({
       id: "repo-primary",
       name: "Primary Repository",
       role: "primary",
@@ -118,8 +124,8 @@ const storageViewFixture = {
           alternatives: ["default_configuration"],
         },
       ],
-    },
-    {
+    }),
+    storageRepositoryFixture({
       id: "repo-family",
       name: "Family Archive",
       role: "regular",
@@ -138,8 +144,8 @@ const storageViewFixture = {
       verification: { status: "completed" },
       actions: ["verify", "rename", "detach"],
       unavailable_actions: [{ action: "reconnect", blockers: ["original_available"] }],
-    },
-    {
+    }),
+    storageRepositoryFixture({
       id: "repo-2019",
       name: "Archive 2019",
       role: "regular",
@@ -153,8 +159,8 @@ const storageViewFixture = {
       verification: { status: "offline" },
       actions: ["verify", "rename", "detach"],
       unavailable_actions: [{ action: "reconnect", blockers: ["original_available"] }],
-    },
-    {
+    }),
+    storageRepositoryFixture({
       id: "repo-offline",
       name: "Client Projects",
       role: "regular",
@@ -169,8 +175,8 @@ const storageViewFixture = {
         { action: "verify", blockers: ["repository_offline"] },
         { action: "rename", blockers: ["repository_offline"] },
       ],
-    },
-    {
+    }),
+    storageRepositoryFixture({
       id: "repo-detached",
       name: "Detached Archive",
       role: "regular",
@@ -184,7 +190,7 @@ const storageViewFixture = {
         { action: "verify", blockers: ["identity_problem"] },
         { action: "rename", blockers: ["identity_problem"] },
       ],
-    },
+    }),
   ],
 } satisfies StorageViewResponse;
 
@@ -196,7 +202,7 @@ type DiagnosticItem = NonNullable<
 
 /** What the Server measured at each Storage Location's folder. */
 const diagnosticsFixture: DiagnosticItem[] = [
-  {
+  storageDiagnosticFixture({
     target_type: "storage_location",
     target_id: "loc-primary",
     path: "/data/storage",
@@ -205,8 +211,8 @@ const diagnosticsFixture: DiagnosticItem[] = [
     total_bytes: 2000 * GIB,
     available_bytes: 700 * GIB,
     device: "dev-1",
-  },
-  {
+  }),
+  storageDiagnosticFixture({
     target_type: "storage_location",
     target_id: "loc-archive",
     path: "/Volumes/Archive",
@@ -215,8 +221,8 @@ const diagnosticsFixture: DiagnosticItem[] = [
     total_bytes: 4000 * GIB,
     available_bytes: 1150 * GIB,
     device: "dev-2",
-  },
-  {
+  }),
+  storageDiagnosticFixture({
     target_type: "storage_location",
     target_id: "loc-scratch",
     path: "/Volumes/Scratch",
@@ -225,13 +231,13 @@ const diagnosticsFixture: DiagnosticItem[] = [
     total_bytes: 500 * GIB,
     available_bytes: 400 * GIB,
     device: "dev-3",
-  },
+  }),
 ];
 
 const auditFixture: NonNullable<
   components["schemas"]["ListLifecycleAuditEventsResponseDTO"]["events"]
 > = [
-  {
+  lifecycleAuditEventFixture({
     event_id: "audit-1",
     occurred_at: "2026-09-19T00:00:00Z",
     action: "create_repository",
@@ -239,8 +245,8 @@ const auditFixture: NonNullable<
     target_id: "repo-family",
     actor: "web:user:1",
     result: "succeeded",
-  },
-  {
+  }),
+  lifecycleAuditEventFixture({
     event_id: "audit-2",
     occurred_at: "2026-09-18T00:00:00Z",
     action: "rename_repository",
@@ -248,14 +254,14 @@ const auditFixture: NonNullable<
     target_id: "repo-gone",
     actor: "web:user:1",
     result: "failed",
-  },
-  {
+  }),
+  lifecycleAuditEventFixture({
     event_id: "audit-3",
     occurred_at: "2026-09-17T00:00:00Z",
     action: "something_new",
     actor: "server",
     result: "succeeded",
-  },
+  }),
 ];
 
 /** A view with nothing wrong: every Repository available, every Location measured. */
@@ -1262,6 +1268,7 @@ function recoveryFixture(deleted: string[]): RecoveryResponse {
         actor: "web:user:1",
         trash_files: 2,
         trash_bytes: 4096,
+        asset_sidecar_files: 0,
         log_files: 2,
         derived_files: 0,
       },

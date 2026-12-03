@@ -129,7 +129,7 @@ async function ensureAdmin(): Promise<{ token: string }> {
  * When a primary already exists (e.g. a developer's existing Primary Repository),
  * the demo lands in a separate regular Repository discovered via `GET /storage/targets`.
  */
-async function ensureRepository(token: string): Promise<Repository> {
+async function ensureRepository(token: string): Promise<Pick<Repository, "id" | "name">> {
   const status = await api<{ primary_repository_initialized: boolean }>("/api/v1/setup/status");
 
   if (!status.primary_repository_initialized) {

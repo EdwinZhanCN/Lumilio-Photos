@@ -88,3 +88,42 @@ func TestStreamOperationsDocumentTheirBodyAndExtraResponses(t *testing.T) {
 		t.Fatalf("307 = %+v", redirect)
 	}
 }
+
+type acceptedBody struct {
+	ID string `json:"id"`
+}
+
+// A JSON stream reaches the client, flushed, before its follow-up runs, and
+// documents its body as the value's schema.
+func TestJSONStreamFlushesTheAnswerBeforeItActs(t *testing.T) {
+	register := func(api huma.API, after func()) {
+		Register(api, Operation{
+			Method: http.MethodPost, Path: "/restores", Status: http.StatusAccepted, Success: "Accepted",
+			StreamJSON: acceptedBody{},
+		}, func(context.Context, *struct{}) (*huma.StreamResponse, error) {
+			return JSONStream(http.StatusAccepted, acceptedBody{ID: "op-1"}, after), nil
+		})
+	}
+	gin.SetMode(gin.TestMode)
+	engine := gin.New()
+	recorder := httptest.NewRecorder()
+	var seen string
+	register(NewAPI(engine, Middleware{}), func() {
+		if !recorder.Flushed {
+			t.Error("the answer was not flushed before the follow-up ran")
+		}
+		seen = recorder.Body.String()
+	})
+	engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/restores", nil))
+	if recorder.Code != http.StatusAccepted || recorder.Header().Get("Content-Type") != "application/json" || seen != `{"id":"op-1"}` {
+		t.Fatalf("restore = %d %v, follow-up saw %q", recorder.Code, recorder.Header(), seen)
+	}
+
+	spec := NewSpecAPI()
+	register(spec, func() {})
+	accepted := spec.OpenAPI().Paths["/restores"].Post.Responses["202"]
+	if accepted == nil || accepted.Description != "Accepted" || accepted.Content["application/json"] == nil ||
+		accepted.Content["application/json"].Schema.Ref != "#/components/schemas/AcceptedBody" {
+		t.Fatalf("202 = %+v", accepted)
+	}
+}

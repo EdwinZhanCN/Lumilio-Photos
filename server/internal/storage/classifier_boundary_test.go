@@ -12,8 +12,8 @@ import (
 
 // storageRiskLiterals is the closed risk vocabulary. Only the classifier
 // defines it (storage_assessment.go, plus the continuity risk the native and
-// candidate reviews add in host_action.go); the DTO package may cite a code
-// in a swag `example:` tag. Anywhere else, a literal is a second classifier.
+// candidate reviews add in host_action.go); the transport types may cite a
+// code in an `example:` tag. Anywhere else, a literal is a second classifier.
 var storageRiskLiterals = []string{
 	`"removable_storage"`, `"network_filesystem"`, `"cloud_sync_directory"`,
 	`"non_default_location"`, `"mount_fingerprint_changed"`, `"unavailable_cloud_placeholder"`,
@@ -24,6 +24,12 @@ var classifierFiles = map[string]bool{
 	"server/internal/storage/host_action.go":        true,
 }
 
+// transportTypeFiles hold the storage wire types, whose example tags may
+// cite a risk code.
+func transportTypeFile(relative string) bool {
+	return strings.HasPrefix(relative, "server/internal/api/dto/") || relative == "server/internal/api/storage/types.go"
+}
+
 func storageClassifierViolation(relative, line string) bool {
 	// Tests, this tool, and the generated OpenAPI document may spell a code.
 	if strings.HasSuffix(relative, "_test.go") || strings.HasPrefix(relative, "server/tools/") ||
@@ -31,7 +37,7 @@ func storageClassifierViolation(relative, line string) bool {
 		return false
 	}
 	code := stripLineComment(line)
-	if classifierFiles[relative] || strings.HasPrefix(relative, "server/internal/api/dto/") {
+	if classifierFiles[relative] || transportTypeFile(relative) {
 		return false
 	}
 	for _, literal := range storageRiskLiterals {
@@ -44,7 +50,7 @@ func storageClassifierViolation(relative, line string) bool {
 
 // Risk codes are the classifier's: storage_assessment.go defines them (plus
 // the continuity risk the native and candidate reviews add in host_action.go),
-// and the DTO package may cite one in a swag example. A literal anywhere else
+// and the transport types may cite one in an example tag. A literal anywhere else
 // in the Server is a second classifier; risks come from ClassifyStorage
 // through AssessStorageTarget.
 func TestStorageRiskCodesAreSpelledOnlyByTheClassifier(t *testing.T) {
@@ -55,7 +61,8 @@ func TestStorageRiskCodesAreSpelledOnlyByTheClassifier(t *testing.T) {
 	classifier := []row{
 		{"server/internal/storage/storage_assessment.go", `	RiskRemovable  StorageRisk = "removable_storage"`, false},
 		{"server/internal/storage/host_action.go", `const RiskMountChanged StorageRisk = "mount_fingerprint_changed"`, false},
-		{"server/internal/api/dto/storage_dto.go", "	AcknowledgedRisks []string `json:\"acknowledged_risks,omitempty\" example:\"removable_storage\"`", false},
+		{"server/internal/api/storage/types.go", "	AcknowledgedRisks []string `json:\"acknowledged_risks,omitempty\" example:\"removable_storage\"`", false},
+		{"server/internal/api/storage/repositories.go", `	risks := []string{"removable_storage"}`, true},
 		{"server/internal/storage/repository_candidates.go", `	warnings = append(warnings, "removable_storage")`, true},
 		{"server/internal/storage/storage_path_info.go", `	info.RiskWarnings = append(info.RiskWarnings, "network_filesystem")`, true},
 		{"server/internal/storage/storage_path_info.go", `	// network_filesystem used to be derived here; see "removable_storage"`, false},

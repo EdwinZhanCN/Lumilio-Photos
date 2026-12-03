@@ -11,7 +11,7 @@ sequenceDiagram
     autonumber
     actor n_admin as Administrator (Web)
     participant n_watcher as Filesystem watcher
-    participant n_api as RepositoryScanHandler
+    participant n_api as Storage verification operations
     participant n_scanner as Scanner
     participant n_catalog as repository_scans / repository_entries
     participant n_scheduler as Catalog scheduler
@@ -50,7 +50,7 @@ sequenceDiagram
 | --- | --- |
 | Administrator (Web) | `ts:features/repositories#useRepositoryScan` [`web/src/features/repositories/api/useRepositoryScan.ts`](../../../../web/src/features/repositories/api/useRepositoryScan.ts) |
 | Filesystem watcher | `go:scan.Watcher` [`server/internal/storage/scan/watcher.go`](../../../../server/internal/storage/scan/watcher.go) |
-| RepositoryScanHandler | `go:handler.RepositoryScanHandler` [`server/internal/api/handler/repository_scan_handler.go`](../../../../server/internal/api/handler/repository_scan_handler.go) |
+| Storage verification operations | `go:server/internal/api/storage.registerVerifications` [`server/internal/api/storage/verifications.go`](../../../../server/internal/api/storage/verifications.go) |
 | Scanner | `go:scan.Scanner` [`server/internal/storage/scan/scanner.go`](../../../../server/internal/storage/scan/scanner.go) |
 | repository_scans / repository_entries | `sql:repository_entries` [`server/migrations/000001_storage_baseline.up.sql`](../../../../server/migrations/000001_storage_baseline.up.sql) |
 | Catalog scheduler | `go:queue.Scheduler` [`server/internal/ingest/queue/scheduler.go`](../../../../server/internal/ingest/queue/scheduler.go) |

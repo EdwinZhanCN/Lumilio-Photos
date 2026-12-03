@@ -13,6 +13,7 @@ import (
 	sharingapi "server/internal/api/sharing"
 	speciesapi "server/internal/api/species"
 	stacksapi "server/internal/api/stacks"
+	storageapi "server/internal/api/storage"
 	systemapi "server/internal/api/system"
 	"server/internal/api/uploads"
 	"server/internal/duplicates"
@@ -40,6 +41,7 @@ type Operations struct {
 	Browse     assetbrowse.Deps
 	Media      assetmedia.Deps
 	Assets     assetsapi.Deps
+	Storage    storageapi.Deps
 }
 
 // RegisterOperations adds every Huma operation to api. With a zero
@@ -61,4 +63,5 @@ func RegisterOperations(api huma.API, operations Operations) {
 	assetbrowse.Register(api, operations.Browse)
 	assetmedia.Register(api, operations.Media)
 	assetsapi.Register(api, operations.Assets)
+	storageapi.Register(api, operations.Storage)
 }

@@ -50,7 +50,7 @@ flowchart TB
     n_music -->|"2"| n_catalog
     n_people -->|"2"| n_storage
     n_places -->|"1"| n_system
-    n_runtime -->|"14"| n_http
+    n_runtime -->|"15"| n_http
     n_search -->|"1"| n_lumen
     n_search -->|"1"| n_system
     n_sharing -->|"1"| n_agent
@@ -125,11 +125,11 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `duplicates` → `storage`: 1 package import(s), declared
 - `http` → `agent`: 5 package import(s), declared
 - `http` → `assets`: 10 package import(s), declared
-- `http` → `auth`: 10 package import(s), declared
-- `http` → `catalog`: 5 package import(s), declared
+- `http` → `auth`: 11 package import(s), declared
+- `http` → `catalog`: 6 package import(s), declared
 - `http` → `domain`: 2 package import(s), declared
 - `http` → `duplicates`: 2 package import(s), declared
-- `http` → `foundation`: 12 package import(s), declared
+- `http` → `foundation`: 13 package import(s), declared
 - `http` → `ingest`: 2 package import(s), declared
 - `http` → `lumen`: 1 package import(s), declared
 - `http` → `media`: 3 package import(s), declared
@@ -141,7 +141,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `http` → `species`: 2 package import(s), declared
 - `http` → `stacks`: 1 package import(s), declared
 - `http` → `storage`: 24 package import(s), declared
-- `http` → `system`: 3 package import(s), declared
+- `http` → `system`: 2 package import(s), declared
 - `http` → `work`: 3 package import(s), declared
 - `ingest` → `assets`: 1 package import(s), declared
 - `ingest` → `catalog`: 10 package import(s), declared
@@ -175,7 +175,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `runtime` → `domain`: 1 package import(s), declared
 - `runtime` → `duplicates`: 1 package import(s), declared
 - `runtime` → `foundation`: 6 package import(s), declared
-- `runtime` → `http`: 14 package import(s), declared
+- `runtime` → `http`: 15 package import(s), declared
 - `runtime` → `ingest`: 6 package import(s), declared
 - `runtime` → `lumen`: 1 package import(s), declared
 - `runtime` → `media`: 1 package import(s), declared

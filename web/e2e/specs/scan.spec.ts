@@ -28,14 +28,15 @@ test("@smoke administrator scans a real repository file and sees it", async ({
       token: workspace.token,
     });
   const waitForTerminalScan = async (operationID: string) => {
-    let run: ScanRun = {};
+    let run: ScanRun | undefined;
     await expect(async () => {
       run = await api<ScanRun>(
         `/api/v1/storage/repositories/${workspace.repositoryId}/verifications/${operationID}`,
         { token: workspace.token },
       );
-      expect(ACTIVE_VERIFICATION_STATUSES.has(run.status ?? "")).toBe(false);
+      expect(ACTIVE_VERIFICATION_STATUSES.has(run.status)).toBe(false);
     }).toPass({ timeout: 90_000 });
+    if (!run) throw new Error(`verification ${operationID} was never read`);
     return run;
   };
 

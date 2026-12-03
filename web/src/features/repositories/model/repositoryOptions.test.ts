@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { storageTargetFixture } from "@test/storage";
 import type { RepositoryOption } from "../types";
 import {
   getRepositoryEffectiveState,
@@ -57,26 +58,9 @@ describe("normalizeRepositoryOptions", () => {
     ]);
   });
 
-  it("fails closed when upload admission is missing", () => {
-    expect(
-      normalizeRepositoryOptions({
-        targets: [{ id: "no-admission", name: "Mystery" }],
-      }),
-    ).toEqual([
-      {
-        entityType: "repository",
-        id: "no-admission",
-        rawName: "Mystery",
-        role: "regular",
-        read: { allowed: false, reasons: [] },
-        upload: { allowed: false, reasons: [] },
-      },
-    ]);
-  });
-
   it("returns an empty list when the response has no targets", () => {
     expect(normalizeRepositoryOptions()).toEqual([]);
-    expect(normalizeRepositoryOptions({})).toEqual([]);
+    expect(normalizeRepositoryOptions({ targets: [] })).toEqual([]);
   });
 
   it("derives effective state from closed upload admission reasons", () => {
@@ -104,10 +88,10 @@ describe("normalizeRepositoryOptions", () => {
   it("rejects upload when admission is denied", () => {
     const [repository] = normalizeRepositoryOptions({
       targets: [
-        {
+        storageTargetFixture({
           id: "paused",
           upload: { allowed: false, reasons: ["paused", "low_space"] },
-        },
+        }),
       ],
     });
     expect(repository && isRepositoryUnavailable(repository)).toBe(true);

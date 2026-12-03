@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { storageDiagnosticFixture, storageLocationFixture } from "@test/storage";
 import {
   getStorageEntityDisplayName,
   normalizeStorageViewLocations,
@@ -46,17 +47,23 @@ describe("storage entity presentation", () => {
 
   it("normalizes every storage API shape into the same discriminated model", () => {
     const storageLocations = normalizeStorageViewLocations({
-      storage_locations: [{ id: "root-1", kind: "default", name: "legacy default name" }],
+      observed_at: "2026-09-19T00:00:00Z",
+      capacity_groups: [],
+      repositories: [],
+      storage_locations: [
+        storageLocationFixture({ id: "root-1", kind: "default", name: "legacy default name" }),
+      ],
     });
     const diagnostics = normalizeStorageDiagnosticsResponse({
+      generated_at: "2026-09-19T00:00:00Z",
       items: [
-        {
+        storageDiagnosticFixture({
           target_type: "repository",
           target_id: "repo-1",
           role: "primary",
           name: "legacy primary name",
           path: "/storage/primary",
-        },
+        }),
       ],
     });
 

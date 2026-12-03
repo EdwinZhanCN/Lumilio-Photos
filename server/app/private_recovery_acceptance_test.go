@@ -10,7 +10,7 @@ import (
 	"time"
 
 	assetsapi "server/internal/api/assets"
-	"server/internal/api/dto"
+	storageapi "server/internal/api/storage"
 	"server/internal/storage/layout"
 	"server/internal/storage/testfixture"
 )
@@ -56,7 +56,7 @@ func TestPrivateStateOfAnOpenedRepositoryIsRecoverable(t *testing.T) {
 
 	// The initial scan proves the original's content, then private recovery
 	// decides the Studio record; the Trash is adopted and held along the way.
-	var inventory dto.RepositoryRecoveryDTO
+	var inventory storageapi.RepositoryRecoveryDTO
 	var original []blackboxAsset
 	if !waitFor(2*time.Minute, func() bool {
 		server.mustJSON(http.MethodGet, recoveryPath, nil, &inventory)
@@ -73,7 +73,7 @@ func TestPrivateStateOfAnOpenedRepositoryIsRecoverable(t *testing.T) {
 	if len(inventory.Receipts) != 1 || inventory.Receipts[0].Event != "open" || inventory.Receipts[0].TrashFiles != 2 {
 		t.Fatalf("receipts = %+v", inventory.Receipts)
 	}
-	items := map[string]dto.RepositoryRecoveryItemDTO{}
+	items := map[string]storageapi.RepositoryRecoveryItemDTO{}
 	for _, item := range inventory.Items {
 		items[item.Path] = item
 	}
@@ -139,7 +139,7 @@ func TestPrivateStateOfAnOpenedRepositoryIsRecoverable(t *testing.T) {
 	if status != http.StatusOK || string(exported) != string(stagingBytes) {
 		t.Fatalf("export = %d %q", status, exported)
 	}
-	var deleted dto.RepositoryRecoveryItemDTO
+	var deleted storageapi.RepositoryRecoveryItemDTO
 	server.mustJSON(http.MethodDelete, recoveryPath+"/items/"+staging.ID, nil, &deleted)
 	if deleted.Disposition != "deleted" || deleted.Present {
 		t.Fatalf("deleted item = %+v", deleted)

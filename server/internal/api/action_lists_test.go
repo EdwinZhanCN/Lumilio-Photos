@@ -1,4 +1,4 @@
-package handler
+package api
 
 import (
 	"fmt"
@@ -41,7 +41,8 @@ func handlerActionListViolation(relative, line string) bool {
 
 // The storage package owns every action and resolution vocabulary (policy
 // verdicts, Rejection.Actions, HostActionResolutions, the provisioning
-// errors' Actions); a handler projects it and never builds a list itself.
+// errors' Actions); the HTTP layer projects it and never builds a list
+// itself.
 func TestHandlerActionListRule(t *testing.T) {
 	type row struct {
 		relative, line string
@@ -49,9 +50,9 @@ func TestHandlerActionListRule(t *testing.T) {
 	}
 	handlers := []row{
 		{"server/internal/api/handler/asset_trash.go", `			actions = []string{"reconnect"}`, true},
-		{"server/internal/api/handler/repository_scan_handler.go", `		api.WriteProblem(c, problem.NewRepositoryConflict(err, "x", id, []string{"open"}))`, true},
-		{"server/internal/api/handler/host_action_handler.go", `			resolutions = append(resolutions, "update_location")`, true},
-		{"server/internal/api/handler/host_action_handler.go", `			AllowedResolutions: storage.HostActionResolutions(conflict.Actions),`, false},
+		{"server/internal/api/storage/candidates.go", `		api.WriteProblem(c, problem.NewRepositoryConflict(err, "x", id, []string{"open"}))`, true},
+		{"server/internal/api/storage/hostactions.go", `			resolutions = append(resolutions, "update_location")`, true},
+		{"server/internal/api/storage/hostactions.go", `			AllowedResolutions: storage.HostActionResolutions(conflict.Actions),`, false},
 		{"server/internal/api/handler/asset_trash.go", `		api.WriteProblem(c, problem.NewRepositoryConflict(err, rejection.Reason, repositoryID, rejection.Actions()))`, false},
 		{"server/internal/api/handler/asset_query_handler.go", `	names := []string{"south", "north", "west", "east"}`, false},
 		{"server/internal/api/handler/x_test.go", `	actions := []string{"reconnect"}`, false},
@@ -63,17 +64,17 @@ func TestHandlerActionListRule(t *testing.T) {
 	}
 }
 
-// The rule above, over every handler.
+// The rule above, over every handler and transport package.
 func TestHandlersBuildNoActionLists(t *testing.T) {
 	var violations []string
-	sourceLines(t, ".", "server/internal/api/handler", func(location, line string) {
+	sourceLines(t, ".", "server/internal/api", func(location, line string) {
 		relative := location[:strings.LastIndex(location, ":")]
 		if handlerActionListViolation(relative, line) {
 			violations = append(violations, location+": "+strings.TrimSpace(line))
 		}
 	})
 	if len(violations) > 0 {
-		t.Fatalf("a handler builds an action or resolution list:\n%s", strings.Join(violations, "\n"))
+		t.Fatalf("the HTTP layer builds an action or resolution list:\n%s", strings.Join(violations, "\n"))
 	}
 }
 

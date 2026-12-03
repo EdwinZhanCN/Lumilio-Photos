@@ -8,6 +8,12 @@ import { useRemoveStorageLocation } from "../../api/useRemoveStorageLocation";
 import { getStorageEntityDisplayName } from "../../model/storageEntities";
 import type { StorageLocationOption } from "../../types";
 
+/** The facts of a Storage Location the removal dialog names and acts on. */
+export type RemovableStorageLocation = Pick<
+  StorageLocationOption,
+  "id" | "entityType" | "kind" | "rawName" | "path" | "repository_count" | "can_remove"
+>;
+
 /**
  * Removing a Storage Location is an irreversible change to its registration,
  * so it names the Location and what stays on disk, and its danger button is
@@ -18,7 +24,7 @@ export default function RemoveStorageLocationModal({
   isOpen,
   onClose,
 }: {
-  root: StorageLocationOption | null;
+  root: RemovableStorageLocation | null;
   isOpen: boolean;
   onClose: () => void;
 }) {

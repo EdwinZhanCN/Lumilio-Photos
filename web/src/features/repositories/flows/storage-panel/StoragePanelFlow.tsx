@@ -49,13 +49,15 @@ import { useRepositoryVerificationCancel } from "../../api/useRepositoryVerifica
 import { useStorageDiagnostics, useStorageSupportBundle } from "../../api/useStorageDiagnostics";
 import { useStorageView } from "../../api/useStorageView";
 import { getStorageEntityDisplayName } from "../../model/storageEntities";
-import type { RepositoryRef, StorageLocationOption } from "../../types";
+import type { RepositoryRef } from "../../types";
 import ActivityLog from "./ActivityLog";
 import AddRepositoryModal from "./AddRepositoryModal";
 import NativeHostActionModal from "./NativeHostActionModal";
 import RecoveryInventoryModal from "./RecoveryInventoryModal";
 import RemoveRepositoryModal from "./RemoveRepositoryModal";
-import RemoveStorageLocationModal from "./RemoveStorageLocationModal";
+import RemoveStorageLocationModal, {
+  type RemovableStorageLocation,
+} from "./RemoveStorageLocationModal";
 import RenameRepositoryModal from "./RenameRepositoryModal";
 import RepositoryCandidateModal from "./RepositoryCandidateModal";
 import { RepositoryDetailsDialog } from "./RepositoryInspector";
@@ -141,7 +143,7 @@ export default function StoragePanelFlow({
   const [createStorageLocationId, setCreateStorageLocationId] = useState<string | undefined>();
   const [isCandidateOpen, setIsCandidateOpen] = useState(false);
   const [candidateFocus, setCandidateFocus] = useState<string | undefined>();
-  const [removeLocation, setRemoveLocation] = useState<StorageLocationOption | null>(null);
+  const [removeLocation, setRemoveLocation] = useState<RemovableStorageLocation | null>(null);
   const [renameRepository, setRenameRepository] = useState<RepositoryRef | null>(null);
   const [removeRepository, setRemoveRepository] = useState<RepositoryRef | null>(null);
   const [cloudRepository, setCloudRepository] = useState<RepositoryRef | null>(null);

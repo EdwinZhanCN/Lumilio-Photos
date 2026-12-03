@@ -34,6 +34,7 @@ flowchart LR
         n_server_internal_api_sharing["api/sharing"]
         n_server_internal_api_species["api/species"]
         n_server_internal_api_stacks["api/stacks"]
+        n_server_internal_api_storage["api/storage"]
         n_server_internal_api_system["api/system"]
         n_server_internal_api_uploads["api/uploads"]
     end
@@ -100,8 +101,8 @@ flowchart LR
     n_server_internal_api_sharing --> n_server_internal_api_httpx
     n_server_internal_api_species --> n_server_internal_api_httpx
     n_server_internal_api_stacks --> n_server_internal_api_httpx
-    n_server_internal_api_system --> n_server_internal_api_dto
-    n_server_internal_api_system --> n_server_internal_api_httpx
+    n_server_internal_api_storage --> n_server_internal_api_httpx
+    n_server_internal_api_system --> n_server_internal_api_storage
     n_server_internal_api_uploads --> n_server_internal_api_httpx
     n_g_HTTP_API -.-> n_out_agent
     n_g_HTTP_API -.-> n_out_assets
@@ -141,7 +142,7 @@ flowchart LR
 | api/auth | Package auth is the HTTP transport of accounts: registration, password and passkey sign-in, MFA challenges, browser sessions, account security (TOTP, recovery codes, passkeys), and user administration, registered on Huma through server/internal/api/httpx and calling server/internal/auth.Service and server/internal/auth.UserService. | `mod:server/internal/api/auth` [`server/internal/api/auth/doc.go`](../../../../server/internal/api/auth/doc.go) |
 | api/dto | Package dto defines the HTTP request and response shapes. | `mod:server/internal/api/dto` [`server/internal/api/dto/doc.go`](../../../../server/internal/api/dto/doc.go) |
 | api/duplicates | Package duplicates is the HTTP transport of duplicate review (the Utilities Rail "Duplicates" page), registered on Huma through server/internal/api/httpx and calling server/internal/duplicates.Service. | `mod:server/internal/api/duplicates` [`server/internal/api/duplicates/doc.go`](../../../../server/internal/api/duplicates/doc.go) |
-| api/handler | Package handler implements the gin HTTP controllers that server/internal/api.NewRouter still mounts: one handler type per domain ([StorageHandler], [AgentHandler], [CloudHandler], and others). | `mod:server/internal/api/handler` [`server/internal/api/handler/doc.go`](../../../../server/internal/api/handler/doc.go) |
+| api/handler | Package handler implements the gin HTTP controllers that server/internal/api.NewRouter still mounts: one handler type per domain ([AgentHandler], [CloudHandler], [EventHandler], and [QueueHandler]). | `mod:server/internal/api/handler` [`server/internal/api/handler/doc.go`](../../../../server/internal/api/handler/doc.go) |
 | api/httporigin | Package httporigin derives the request-facing browser origin, so operators never configure one canonical public URL. | `mod:server/internal/api/httporigin` [`server/internal/api/httporigin/doc.go`](../../../../server/internal/api/httporigin/doc.go) |
 | api/httpx | Package httpx is the shared Huma layer of the HTTP transport. | `mod:server/internal/api/httpx` [`server/internal/api/httpx/doc.go`](../../../../server/internal/api/httpx/doc.go) |
 | api/music | Package music is the HTTP transport of the music library: tracks and their field-level overrides and lyrics, first-class albums and artists, durable playlists, and playback sessions that snapshot a source for stable queue paging. | `mod:server/internal/api/music` [`server/internal/api/music/doc.go`](../../../../server/internal/api/music/doc.go) |
@@ -154,7 +155,8 @@ flowchart LR
 | api/sharing | Package sharing is the HTTP transport of share links, registered on Huma through server/internal/api/httpx and calling server/internal/sharing.Service. | `mod:server/internal/api/sharing` [`server/internal/api/sharing/doc.go`](../../../../server/internal/api/sharing/doc.go) |
 | api/species | Package species is the HTTP transport of server/internal/species: the species reference lookup ([Register]). | `mod:server/internal/api/species` [`server/internal/api/species/doc.go`](../../../../server/internal/api/species/doc.go) |
 | api/stacks | Package stacks is the HTTP transport of logical media items and presentation stacks, registered on Huma through server/internal/api/httpx and calling server/internal/stacks.Service. | `mod:server/internal/api/stacks` [`server/internal/api/stacks/doc.go`](../../../../server/internal/api/stacks/doc.go) |
-| api/system | Package system is the HTTP transport of server/internal/system and server/internal/lumen: health probes, first-run setup status and the Primary Repository target review, system settings and the runtime-info snapshot, and the public capabilities and administrator Lumen diagnostics ([Register]). | `mod:server/internal/api/system` [`server/internal/api/system/doc.go`](../../../../server/internal/api/system/doc.go) |
+| api/storage | Package storage is the HTTP transport of server/internal/storage, registered on Huma through server/internal/api/httpx ([Register]): the upload targets and the administrator storage view, Repository create, rename, and detach with their create-target review, the first-run setup commands that create or adopt the Primary Repository, verifications, the private-recovery inventory, Storage Location detach, Repository candidates, native host tasks, and the storage diagnostics, audit log, and support bundle. | `mod:server/internal/api/storage` [`server/internal/api/storage/doc.go`](../../../../server/internal/api/storage/doc.go) |
+| api/system | Package system is the HTTP transport of server/internal/system and server/internal/lumen: health probes, first-run setup status and the Primary Repository target review, system settings and the runtime-info snapshot, the SQLite backups and their restores, and the public capabilities and administrator Lumen diagnostics ([Register]). | `mod:server/internal/api/system` [`server/internal/api/system/doc.go`](../../../../server/internal/api/system/doc.go) |
 | api/uploads | Package uploads is the HTTP transport of uploads, registered on Huma through server/internal/api/httpx and calling server/internal/ingest/upload.Service: the single-file and batch uploads, chunked upload sessions, the content precheck, the upload configuration and progress, and the ingest status of accepted uploads, read once or streamed as server-sent events. | `mod:server/internal/api/uploads` [`server/internal/api/uploads/doc.go`](../../../../server/internal/api/uploads/doc.go) |
 | Lumilio Agent |  | `group:agent` |
 | Assets |  | `group:assets` |

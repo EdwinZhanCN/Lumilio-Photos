@@ -36,7 +36,6 @@ export function useRepositoryScan() {
               id: repositoryId,
             },
           },
-          body: {},
         });
         await invalidateRepositoryAwareQueries(queryClient);
         return result;
@@ -95,7 +94,6 @@ export function useRepositoryScan() {
                   id: repositoryId,
                 },
               },
-              body: {},
             });
           }),
         );

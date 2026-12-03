@@ -75,7 +75,7 @@
       "go:queue.assetMacroWorker.work": "ee151db46e97780a",
       "go:queue.continuationExecutor.JobSetStateIfRunningMany": "e4c9974c9dcaf914",
       "go:server/app.pipelineRuntime.analyze": "4d9d8ddb6b0ee596",
-      "go:server/app.run": "75b3392044b55c5c",
+      "go:server/app.run": "3d444df444ed347d",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa"
     },
     "bootstrap": {
@@ -124,7 +124,6 @@
     },
     "repository-scan": {
       "go:commit.ScanWriter": "75ec693bf7c35538",
-      "go:handler.RepositoryScanHandler": "66d39b6666843e94",
       "go:jobs.ScanRepositoryBatchArgs": "6f570109e078bbe8",
       "go:queue.ScanRepositoryBatchWorker": "637988bf09ed3738",
       "go:queue.Scheduler": "e7fba68eb1abd728",
@@ -141,9 +140,10 @@
       "go:scan.walkTurn.processDirectory": "596d3da2f1e6dbd6",
       "go:server/app.pipelineRuntime.scanRepository": "1a4357a7c336e765",
       "go:server/app.runRepositoryScanBatch": "c762dc4f3a5365d7",
+      "go:server/internal/api/storage.registerVerifications": "6290433206cdb604",
       "go:server/internal/assets.ApplyAssetActivationTx": "10d3c590d9a5d898",
       "go:server/internal/storage.RepositoryFS": "33ecd8a928f607fa",
-      "ts:features/repositories#useRepositoryScan": "e49995664278ffd7"
+      "ts:features/repositories#useRepositoryScan": "7ebf4a730b1c989d"
     },
     "sign-in": {
       "go:server/internal/api/auth.RateLimiter": "2d45ba9fc8e8c9f1",
@@ -156,7 +156,7 @@
       "ts:useLoginFlow": "237aa3a36d631275"
     },
     "system-context": {
-      "go:api.NewRouter": "bd23b8875a5cc740",
+      "go:api.NewRouter": "b1893a97f12c3419",
       "go:api.RegisterSPA": "acbd734046d4f776",
       "go:bleveocr.Index": "86f49a74107230c4",
       "go:bleveocr.Writer": "f69667b775cd3fdb",
@@ -280,7 +280,6 @@
       "server/internal/work/processing": 13
     },
     "package-size": {
-      "server/internal/api/handler": 5780,
       "server/internal/storage": 14228
     }
   }

@@ -8,12 +8,10 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 
 	"server/internal/api"
 	"server/internal/api/problem"
 	"server/internal/storage"
-	"server/internal/storage/recovery"
 )
 
 func busyTestContext() (*gin.Context, *httptest.ResponseRecorder) {
@@ -38,35 +36,12 @@ func requireBusyProblem(t *testing.T, name string, recorder *httptest.ResponseRe
 	}
 }
 
-// The handlers' error mappers funnel a busy refusal through api.WriteProblem,
-// which answers it with the retryable busy Problem: never as an offline,
-// missing, conflicting, or internal failure.
+// The upload admission mapper funnels a busy refusal through
+// api.WriteProblem, which answers it with the retryable busy Problem.
 func TestRepositoryBusyIsAnsweredWithTheBusyProblem(t *testing.T) {
-	busy := fmt.Errorf("open repository: %w", storage.ErrRepositoryBusy)
-
 	ctx, recorder := busyTestContext()
-	writeRecoveryFailure(ctx, fmt.Errorf("%w: %w", recovery.ErrRepositoryOffline, busy))
-	requireBusyProblem(t, "recovery action", recorder)
-
-	// Without busy the answers stay what they were.
-	ctx, recorder = busyTestContext()
-	writeRecoveryFailure(ctx, recovery.ErrRepositoryOffline)
-	if recorder.Code != http.StatusServiceUnavailable || recorder.Header().Get("Retry-After") != "" {
-		t.Fatalf("unavailable recovery = %d Retry-After %q", recorder.Code, recorder.Header().Get("Retry-After"))
-	}
-	ctx, recorder = busyTestContext()
 	if !writeUploadAdmissionError(ctx, fmt.Errorf("%w: photos", storage.ErrRepositoryBusy)) {
 		t.Fatal("upload admission did not answer a busy Repository")
 	}
 	requireBusyProblem(t, "upload admission", recorder)
-}
-
-// The recovery handlers answer a busy service with the busy Problem.
-func TestRepositoryRecoveryHandlerAnswersBusy(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	handler := NewStorageHandler(nil, nil, nil)
-	handler.SetRecovery(&recoveryServiceStub{err: fmt.Errorf("%w: %w", recovery.ErrRepositoryOffline, storage.ErrRepositoryBusy)})
-	ctx, recorder := recoveryTestContext(http.MethodGet, "/api/v1/storage/repositories/x/recovery", gin.Params{{Key: "id", Value: uuid.NewString()}})
-	handler.GetRepositoryRecovery(ctx)
-	requireBusyProblem(t, "recovery inventory", recorder)
 }

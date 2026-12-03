@@ -31,6 +31,7 @@ import (
 	"server/internal/api/servertransport"
 	sharingapi "server/internal/api/sharing"
 	stacksapi "server/internal/api/stacks"
+	storageapi "server/internal/api/storage"
 	systemapi "server/internal/api/system"
 	uploadsapi "server/internal/api/uploads"
 	"server/internal/assets"
@@ -864,7 +865,6 @@ func run(
 	queueController := handler.NewQueueHandler(queueDatabase.Reader, database.Reader)
 	queueController.SetRetryWriter(database.Writer)
 	agentController := handler.NewAgentHandler(agentService, refStore, authorizedLibraries, agentPins, assetService)
-	settingsController := handler.NewSettingsHandler(backupService)
 	runtimeInfo := systemapi.NewRuntimeInfo(appConfig)
 	// Initialize Cloud Sync service and handler
 	cloudSyncService := cloud.NewCloudSyncService(queries, sourceMaterializer, stagingManager, repoManager, appConfig.Auth.SecretKeyFile, appConfig.StorageConfig.CloudDir(), appLogger.Named("cloud_sync"))
@@ -874,11 +874,6 @@ func run(
 		appLogger.Warn("failed to recover interrupted cloud import runs", zap.Error(err))
 	}
 	cloudController := handler.NewCloudHandler(cloudSyncService)
-	repositoryScanController := handler.NewRepositoryScanHandler(repositoryScanner, repoManager)
-	repositoryScanController.SetBootstrapService(bootstrapService)
-	storageController := handler.NewStorageHandler(repoManager, database.ReaderQueries, repositoryScanner)
-	storageController.SetRecovery(privateRecovery)
-	hostActionController := handler.NewHostActionHandler(repoManager, controls.RepositoryManagerReady != nil)
 	eventController := handler.NewEventHandler(eventService, database.Writer, database.Reader, shareLinkService)
 
 	// Initialize Swagger docs
@@ -893,10 +888,6 @@ func run(
 		authGuards,
 		queueController,
 		agentController,
-		settingsController,
-		storageController,
-		repositoryScanController,
-		hostActionController,
 		eventController,
 		cloudController,
 		handler.RequireLLMAgentEnabled(settingsService),
@@ -918,6 +909,15 @@ func run(
 				Lumen:       lumenService,
 				NativeHost:  controls.RepositoryManagerReady != nil,
 				RuntimeInfo: runtimeInfo,
+				Backups:     backupService,
+			},
+			Storage: storageapi.Deps{
+				Repositories: repoManager,
+				Counts:       privateRecovery,
+				Scans:        repositoryScanner,
+				Recovery:     privateRecovery,
+				Bootstrap:    bootstrapService,
+				NativeHost:   controls.RepositoryManagerReady != nil,
 			},
 			Places:  locationService,
 			Species: speciesReferenceService,
