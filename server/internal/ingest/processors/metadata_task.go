@@ -132,12 +132,8 @@ func hasValidLocationGPS(latitude, longitude *float64) bool {
 		lng >= -180 && lng <= 180
 }
 
-// loadAssetAndRepo chooses an active Location's repository for repository-
-// private derived work. Asset itself has no repository ownership.
-func (ap *AssetProcessor) loadAssetAndRepo(ctx context.Context, assetID uuid.UUID) (*repo.Asset, storage.Repository, error) {
-	return ap.loadAssetAndRepoForContent(ctx, assetID, uuid.Nil)
-}
-
+// loadAssetAndRepoForContent chooses an active Location's repository for
+// repository-private derived work. Asset itself has no repository ownership.
 func (ap *AssetProcessor) loadAssetAndRepoForContent(
 	ctx context.Context,
 	assetID uuid.UUID,

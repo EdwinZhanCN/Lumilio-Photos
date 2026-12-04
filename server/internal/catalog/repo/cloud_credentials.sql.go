@@ -46,18 +46,6 @@ func (q *Queries) BeginCloudImportCancellation(ctx context.Context, runID uuid.U
 	return i, err
 }
 
-const countRepositoryCloudBindingsByCredential = `-- name: CountRepositoryCloudBindingsByCredential :one
-SELECT COUNT(*) FROM repository_cloud_bindings
-WHERE credential_id = ?1 AND enabled = true
-`
-
-func (q *Queries) CountRepositoryCloudBindingsByCredential(ctx context.Context, credentialID uuid.UUID) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countRepositoryCloudBindingsByCredential, credentialID)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
 const createCloudCredential = `-- name: CreateCloudCredential :one
 INSERT INTO cloud_credentials (
     credential_id,
@@ -182,16 +170,6 @@ func (q *Queries) CreateCloudImportRun(ctx context.Context, arg CreateCloudImpor
 		&i.UpdatedAt,
 	)
 	return i, err
-}
-
-const deleteCloudCredential = `-- name: DeleteCloudCredential :exec
-DELETE FROM cloud_credentials
-WHERE credential_id = ?1
-`
-
-func (q *Queries) DeleteCloudCredential(ctx context.Context, credentialID uuid.UUID) error {
-	_, err := q.db.ExecContext(ctx, deleteCloudCredential, credentialID)
-	return err
 }
 
 const disableRepositoryCloudBindingsByCredential = `-- name: DisableRepositoryCloudBindingsByCredential :exec
@@ -431,33 +409,6 @@ func (q *Queries) GetCloudImportRun(ctx context.Context, runID uuid.UUID) (Cloud
 	return i, err
 }
 
-const getRepositoryCloudBinding = `-- name: GetRepositoryCloudBinding :one
-SELECT repository_id, credential_id, owner_id, provider, remote_scope, enabled, last_import_run_id, created_at, updated_at FROM repository_cloud_bindings
-WHERE repository_id = ?1 AND provider = ?2
-`
-
-type GetRepositoryCloudBindingParams struct {
-	RepositoryID uuid.UUID `db:"repository_id" json:"repository_id"`
-	Provider     string    `db:"provider" json:"provider"`
-}
-
-func (q *Queries) GetRepositoryCloudBinding(ctx context.Context, arg GetRepositoryCloudBindingParams) (RepositoryCloudBinding, error) {
-	row := q.db.QueryRowContext(ctx, getRepositoryCloudBinding, arg.RepositoryID, arg.Provider)
-	var i RepositoryCloudBinding
-	err := row.Scan(
-		&i.RepositoryID,
-		&i.CredentialID,
-		&i.OwnerID,
-		&i.Provider,
-		&i.RemoteScope,
-		&i.Enabled,
-		&i.LastImportRunID,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
 const getRepositoryCloudBindingByCredential = `-- name: GetRepositoryCloudBindingByCredential :one
 SELECT repository_id, credential_id, owner_id, provider, remote_scope, enabled, last_import_run_id, created_at, updated_at FROM repository_cloud_bindings
 WHERE repository_id = ?1 AND credential_id = ?2
@@ -609,60 +560,6 @@ func (q *Queries) ListCloudCredentialsForOwner(ctx context.Context, ownerID int3
 			&i.UpdatedAt,
 			&i.PublicConfig,
 			&i.SecretCiphertext,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listCloudImportRunsForRepository = `-- name: ListCloudImportRunsForRepository :many
-SELECT run_id, repository_id, credential_id, owner_id, provider, status, resume_of_run_id, total_seen, downloaded_count, imported_count, skipped_count, failed_count, error, started_at, finished_at, created_at, updated_at FROM cloud_import_runs
-WHERE repository_id = ?1
-ORDER BY created_at DESC
-LIMIT ?2 OFFSET ?3
-`
-
-type ListCloudImportRunsForRepositoryParams struct {
-	RepositoryID uuid.UUID `db:"repository_id" json:"repository_id"`
-	Limit        int64     `db:"limit" json:"limit"`
-	Offset       int64     `db:"offset" json:"offset"`
-}
-
-func (q *Queries) ListCloudImportRunsForRepository(ctx context.Context, arg ListCloudImportRunsForRepositoryParams) ([]CloudImportRun, error) {
-	rows, err := q.db.QueryContext(ctx, listCloudImportRunsForRepository, arg.RepositoryID, arg.Limit, arg.Offset)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []CloudImportRun
-	for rows.Next() {
-		var i CloudImportRun
-		if err := rows.Scan(
-			&i.RunID,
-			&i.RepositoryID,
-			&i.CredentialID,
-			&i.OwnerID,
-			&i.Provider,
-			&i.Status,
-			&i.ResumeOfRunID,
-			&i.TotalSeen,
-			&i.DownloadedCount,
-			&i.ImportedCount,
-			&i.SkippedCount,
-			&i.FailedCount,
-			&i.Error,
-			&i.StartedAt,
-			&i.FinishedAt,
-			&i.CreatedAt,
-			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}

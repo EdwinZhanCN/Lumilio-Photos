@@ -728,43 +728,6 @@ func (q *Queries) ListPendingLocationClusters(ctx context.Context, arg ListPendi
 	return items, nil
 }
 
-const listPendingLocationProjectionScopes = `-- name: ListPendingLocationProjectionScopes :many
-SELECT repository_id, owner_id
-FROM location_projection_state
-WHERE source_revision > published_revision
-  AND terminal_error IS NULL
-ORDER BY updated_at, repository_id, owner_id
-LIMIT ?1
-`
-
-type ListPendingLocationProjectionScopesRow struct {
-	RepositoryID uuid.UUID `db:"repository_id" json:"repository_id"`
-	OwnerID      int32     `db:"owner_id" json:"owner_id"`
-}
-
-func (q *Queries) ListPendingLocationProjectionScopes(ctx context.Context, limit int64) ([]ListPendingLocationProjectionScopesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listPendingLocationProjectionScopes, limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListPendingLocationProjectionScopesRow
-	for rows.Next() {
-		var i ListPendingLocationProjectionScopesRow
-		if err := rows.Scan(&i.RepositoryID, &i.OwnerID); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listStoredLocationClusterAssetsForScope = `-- name: ListStoredLocationClusterAssetsForScope :many
 SELECT cluster.cluster_id, membership.asset_id
 FROM location_clusters cluster
@@ -862,22 +825,6 @@ func (q *Queries) ListStoredLocationClustersForScope(ctx context.Context, arg Li
 		return nil, err
 	}
 	return items, nil
-}
-
-const locationProjectionWorkPending = `-- name: LocationProjectionWorkPending :one
-SELECT EXISTS (
-  SELECT 1
-  FROM location_projection_state
-  WHERE source_revision > published_revision
-    AND terminal_error IS NULL
-) AS pending
-`
-
-func (q *Queries) LocationProjectionWorkPending(ctx context.Context) (int64, error) {
-	row := q.db.QueryRowContext(ctx, locationProjectionWorkPending)
-	var pending int64
-	err := row.Scan(&pending)
-	return pending, err
 }
 
 const markLocationProjectionScopeDirty = `-- name: MarkLocationProjectionScopeDirty :execrows

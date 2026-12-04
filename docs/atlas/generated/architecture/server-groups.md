@@ -186,7 +186,7 @@ The diagram hides an edge when a longer path between the same groups already imp
 - `runtime` → `storage`: 14 package import(s), declared
 - `runtime` → `system`: 1 package import(s), declared
 - `runtime` → `work`: 5 package import(s), declared
-- `search` → `catalog`: 10 package import(s), declared
+- `search` → `catalog`: 9 package import(s), declared
 - `search` → `foundation`: 2 package import(s), declared
 - `search` → `lumen`: 1 package import(s), declared
 - `search` → `storage`: 1 package import(s), declared

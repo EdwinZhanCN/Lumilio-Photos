@@ -72,24 +72,6 @@ func (q *Queries) AddMusicTrackArtist(ctx context.Context, arg AddMusicTrackArti
 	return err
 }
 
-const assignMusicTrackAlbum = `-- name: AssignMusicTrackAlbum :exec
-UPDATE music_tracks
-SET album_id = ?1, revision = revision + 1,
-    updated_at = CAST(unixepoch('subsec') * 1000000 AS INTEGER)
-WHERE track_id = ?2 AND owner_id = ?3
-`
-
-type AssignMusicTrackAlbumParams struct {
-	AlbumID uuid.NullUUID `db:"album_id" json:"album_id"`
-	TrackID uuid.UUID     `db:"track_id" json:"track_id"`
-	OwnerID int32         `db:"owner_id" json:"owner_id"`
-}
-
-func (q *Queries) AssignMusicTrackAlbum(ctx context.Context, arg AssignMusicTrackAlbumParams) error {
-	_, err := q.db.ExecContext(ctx, assignMusicTrackAlbum, arg.AlbumID, arg.TrackID, arg.OwnerID)
-	return err
-}
-
 const bumpMusicPlaylistRevision = `-- name: BumpMusicPlaylistRevision :exec
 UPDATE music_playlists
 SET revision = revision + 1, updated_at = CAST(unixepoch('subsec') * 1000000 AS INTEGER)

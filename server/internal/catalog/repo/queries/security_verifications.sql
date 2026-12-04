@@ -38,8 +38,3 @@ WHERE verification_id = ?1
   AND purpose = ?4
   AND consumed_at IS NULL
   AND expires_at > CAST(unixepoch('subsec') * 1000000 AS INTEGER);
-
--- name: DeleteExpiredAuthSecurityVerifications :exec
-DELETE FROM auth_security_verifications
-WHERE expires_at <= CAST(unixepoch('subsec') * 1000000 AS INTEGER)
-   OR consumed_at IS NOT NULL;

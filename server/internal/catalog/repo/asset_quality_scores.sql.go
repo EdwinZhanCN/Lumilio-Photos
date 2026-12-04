@@ -11,25 +11,6 @@ import (
 	"github.com/google/uuid"
 )
 
-const getAssetQualityScore = `-- name: GetAssetQualityScore :one
-SELECT asset_id, score, model_version, created_at, updated_at
-FROM asset_quality_scores
-WHERE asset_id = ?1
-`
-
-func (q *Queries) GetAssetQualityScore(ctx context.Context, assetID uuid.UUID) (AssetQualityScore, error) {
-	row := q.db.QueryRowContext(ctx, getAssetQualityScore, assetID)
-	var i AssetQualityScore
-	err := row.Scan(
-		&i.AssetID,
-		&i.Score,
-		&i.ModelVersion,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
 const upsertAssetQualityScore = `-- name: UpsertAssetQualityScore :one
 
 INSERT INTO asset_quality_scores (asset_id, score, model_version, created_at, updated_at)

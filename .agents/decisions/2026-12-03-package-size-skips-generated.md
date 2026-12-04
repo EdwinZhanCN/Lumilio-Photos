@@ -11,8 +11,8 @@ Status: implemented 2026-12-03 (owner). It changes the `lines` measure of the
 a recorded ceiling of 30,677, and because ceilings only fall, every new sqlc
 query failed `task atlas:check` (the Places and timeline queries of
 2026-12-02 did). The finding's remedy, "split the package or move code out",
-is not open: splitting the sqlc package is a non-goal of
-[the server-structure plan](../../docs/exec-plans/active/server-structure.md),
+is not open: splitting the sqlc package was a non-goal of the
+server-structure plan ([catalog database boundary](2026-12-03-catalog-database-boundary.md)),
 and table ownership is held by the Atlas `tables` rule instead. The rule
 exists so a package stays small enough to read and review whole; nobody reads
 or reviews generated code, whose review happens in `queries/*.sql`.
@@ -35,4 +35,5 @@ Hand-written code added to the sqlc package is still counted.
 - Raising the ceiling on each new query. Ceilings only fall by design; a
   ceiling raised by hand stops meaning anything.
 - Splitting the sqlc output into several packages. Rejected already by the
-  server-structure plan: one generated package, ownership checked per table.
+  [catalog database boundary](2026-12-03-catalog-database-boundary.md): one
+  generated package, ownership checked per table.

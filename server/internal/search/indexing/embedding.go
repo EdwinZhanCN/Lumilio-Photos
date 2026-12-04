@@ -6,12 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
 	"server/internal/catalog/catalogtx"
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
-	"server/internal/catalog/vectorindex"
 	"server/internal/search"
 
 	"github.com/google/uuid"
@@ -26,13 +24,7 @@ var ErrSemanticSearchUnavailable = errors.New("semantic search unavailable")
 
 // EmbeddingService interface defines the contract for embedding operations.
 type EmbeddingService interface {
-	SaveEmbedding(ctx context.Context, assetID uuid.UUID, embeddingType EmbeddingType, model string, vector []float32, isPrimary bool) error
-	SaveVideoFrameEmbeddings(ctx context.Context, assetID uuid.UUID, model string, frames []VideoFrameEmbedding) error
-	SaveAestheticScore(ctx context.Context, assetID uuid.UUID, score float32, modelVersion string) error
-	GetAssetEmbeddingInfo(ctx context.Context, assetID uuid.UUID) (map[EmbeddingType]EmbeddingInfo, error)
-	DeleteEmbedding(ctx context.Context, assetID uuid.UUID, embeddingType EmbeddingType, model string) error
 	ResolveDefaultSearchSpace(ctx context.Context, embeddingType EmbeddingType, model string, dimensions int) (search.EmbeddingSpace, error)
-	GetPrimaryEmbeddingVector(ctx context.Context, assetID uuid.UUID, embeddingType EmbeddingType) (PrimaryEmbedding, error)
 	GetSearchQueryEmbedding(ctx context.Context, assetID uuid.UUID) (PrimaryEmbedding, error)
 }
 
@@ -164,7 +156,6 @@ type PrimaryEmbedding struct {
 type embeddingService struct {
 	queries *repo.Queries
 	writer  *catalogtx.Writer
-	reader  *catalogtx.Reader
 }
 
 type EmbeddingType string
@@ -175,135 +166,11 @@ const (
 	EmbeddingTypePHash    EmbeddingType = "phash"
 )
 
-type EmbeddingInfo struct {
-	Model      string `json:"model"`
-	Dimensions int    `json:"dimensions"`
-	Type       string `json:"type"`
-	IsPrimary  bool   `json:"is_primary"`
-	CreatedAt  string `json:"created_at"`
-}
-
-// NewEmbeddingService saves embeddings through the writer and reads the
-// semantic index state through the query-only reader.
-func NewEmbeddingService(queries *repo.Queries, writer *catalogtx.Writer, reader *catalogtx.Reader) EmbeddingService {
-	return &embeddingService{queries: queries, writer: writer, reader: reader}
-}
-
-// SaveEmbedding saves any type of embedding with specified primary status.
-func (e *embeddingService) SaveEmbedding(ctx context.Context, assetID uuid.UUID, embeddingType EmbeddingType, model string, vector []float32, isPrimary bool) error {
-	if len(vector) == 0 {
-		return fmt.Errorf("embedding vector is empty")
-	}
-
-	tx, err := e.writer.BeginTx(ctx, catalogtx.OperationEmbeddingSave, nil)
-	if err != nil {
-		return fmt.Errorf("begin embedding transaction: %w", err)
-	}
-	defer tx.Rollback()
-
-	queries := e.queries.WithTx(tx.Raw())
-	if err := ApplyEmbeddingTx(ctx, queries, assetID, embeddingType, model, vector, isPrimary); err != nil {
-		return err
-	}
-
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit embedding transaction: %w", err)
-	}
-
-	return nil
-}
-
-// SaveVideoFrameEmbeddings replaces all semantic rows for a video asset with
-// N frame rows (frame_ts_ms set). There is no NULL-primary row for videos.
-func (e *embeddingService) SaveVideoFrameEmbeddings(ctx context.Context, assetID uuid.UUID, model string, frames []VideoFrameEmbedding) error {
-	if len(frames) == 0 {
-		return fmt.Errorf("video frame embeddings are empty")
-	}
-	if strings.TrimSpace(model) == "" {
-		return fmt.Errorf("embedding model is empty")
-	}
-
-	canonical := make([]VideoFrameEmbedding, 0, len(frames))
-	for _, frame := range frames {
-		if len(frame.Vector) == 0 {
-			return fmt.Errorf("frame embedding vector is empty at ts=%d", frame.FrameTsMs)
-		}
-		if frame.FrameTsMs < 0 {
-			return fmt.Errorf("frame timestamp must be non-negative: %d", frame.FrameTsMs)
-		}
-		canonical = append(canonical, VideoFrameEmbedding{
-			FrameTsMs: frame.FrameTsMs,
-			Vector:    CanonicalizeSemanticVector(frame.Vector),
-		})
-	}
-
-	tx, err := e.writer.BeginTx(ctx, catalogtx.OperationVideoFrameEmbeddingSave, nil)
-	if err != nil {
-		return fmt.Errorf("begin video frame embedding transaction: %w", err)
-	}
-	defer tx.Rollback()
-
-	queries := e.queries.WithTx(tx.Raw())
-
-	space, err := e.upsertEmbeddingSpace(ctx, queries, EmbeddingTypeSemantic, model, len(canonical[0].Vector))
-	if err != nil {
-		return err
-	}
-	space, err = e.ensureDefaultSpace(ctx, queries, EmbeddingTypeSemantic, space)
-	if err != nil {
-		return err
-	}
-
-	if err := queries.DeleteSearchEmbeddingsByAsset(ctx, assetID); err != nil {
-		return fmt.Errorf("clear search embeddings: %w", err)
-	}
-
-	seenTS := make(map[int32]struct{}, len(canonical))
-	for _, frame := range canonical {
-		if _, dup := seenTS[frame.FrameTsMs]; dup {
-			return fmt.Errorf("duplicate frame timestamp: %d", frame.FrameTsMs)
-		}
-		seenTS[frame.FrameTsMs] = struct{}{}
-
-		ts := int64(frame.FrameTsMs)
-		if err := queries.InsertSearchEmbedding(ctx, repo.InsertSearchEmbeddingParams{
-			AssetID:   assetID,
-			SpaceID:   space.ID,
-			FrameTsMs: &ts,
-			Vector:    dbtypes.NewVector(frame.Vector),
-			ModelID:   model,
-		}); err != nil {
-			return fmt.Errorf("insert frame embedding at ts=%d: %w", frame.FrameTsMs, err)
-		}
-	}
-
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit video frame embedding transaction: %w", err)
-	}
-	return e.maintainSemanticIndex(ctx)
-}
-
-func (e *embeddingService) maintainSemanticIndex(ctx context.Context) error {
-	if err := vectorindex.Maintain(ctx, e.writer, e.reader); err != nil {
-		return fmt.Errorf("maintain semantic Vec1 index: %w", err)
-	}
-	return nil
-}
-
-// SaveAestheticScore upserts a per-asset aesthetic quality score.
-func (e *embeddingService) SaveAestheticScore(ctx context.Context, assetID uuid.UUID, score float32, modelVersion string) error {
-	tx, err := e.writer.BeginTx(ctx, catalogtx.OperationEmbeddingSave, nil)
-	if err != nil {
-		return fmt.Errorf("begin aesthetic score transaction: %w", err)
-	}
-	defer tx.Rollback()
-	if err := ApplyAestheticScoreTx(ctx, e.queries.WithTx(tx.Raw()), assetID, score, modelVersion); err != nil {
-		return err
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit aesthetic score transaction: %w", err)
-	}
-	return nil
+// NewEmbeddingService resolves the default search space through the writer,
+// which may promote the first space of a type to the default, and reads query
+// embeddings through the query set.
+func NewEmbeddingService(queries *repo.Queries, writer *catalogtx.Writer) EmbeddingService {
+	return &embeddingService{queries: queries, writer: writer}
 }
 
 func (e *embeddingService) ResolveDefaultSearchSpace(ctx context.Context, embeddingType EmbeddingType, model string, dimensions int) (search.EmbeddingSpace, error) {
@@ -353,53 +220,6 @@ func toEmbeddingSpace(row repo.EmbeddingSpace) search.EmbeddingSpace {
 	return search.EmbeddingSpace{ID: row.ID, ModelID: row.ModelID, Dimensions: row.Dimensions}
 }
 
-// GetPrimaryEmbedding retrieves primary embedding for a type.
-func (e *embeddingService) GetPrimaryEmbedding(ctx context.Context, assetID uuid.UUID, embeddingType EmbeddingType) (repo.Embedding, error) {
-	params := repo.GetPrimaryEmbeddingParams{
-		AssetID:       assetID,
-		EmbeddingType: string(embeddingType),
-	}
-	row, err := e.queries.GetPrimaryEmbedding(ctx, params)
-	if err != nil {
-		return repo.Embedding{}, err
-	}
-	return mapPrimaryEmbeddingRow(row), nil
-}
-
-// GetPrimaryEmbeddingVector returns the asset's primary embedding for a type as
-// a decoded []float32 (plus model/dimensions). Reuses the existing
-// GetPrimaryEmbedding query; the worker never re-runs the ML model.
-func (e *embeddingService) GetPrimaryEmbeddingVector(ctx context.Context, assetID uuid.UUID, embeddingType EmbeddingType) (PrimaryEmbedding, error) {
-	if embeddingType == EmbeddingTypeSemantic {
-		row, err := e.queries.GetPrimarySearchEmbedding(ctx, assetID)
-		if err != nil {
-			return PrimaryEmbedding{}, err
-		}
-		if row.Vector == nil {
-			return PrimaryEmbedding{}, fmt.Errorf("primary %s embedding has no vector", embeddingType)
-		}
-		vec := row.Vector.Slice()
-		return PrimaryEmbedding{
-			Vector:     vec,
-			Model:      row.ModelID,
-			Dimensions: len(vec),
-		}, nil
-	}
-
-	row, err := e.GetPrimaryEmbedding(ctx, assetID, embeddingType)
-	if err != nil {
-		return PrimaryEmbedding{}, err
-	}
-	if row.Vector == nil {
-		return PrimaryEmbedding{}, fmt.Errorf("primary %s embedding has no vector", embeddingType)
-	}
-	return PrimaryEmbedding{
-		Vector:     row.Vector.Slice(),
-		Model:      row.EmbeddingModel,
-		Dimensions: int(row.EmbeddingDimensions),
-	}, nil
-}
-
 // GetSearchQueryEmbedding returns the catalog vector used as a visual-similarity
 // query: the photo primary row (frame_ts_ms IS NULL), or the earliest video
 // frame when no primary row exists.
@@ -419,47 +239,6 @@ func (e *embeddingService) GetSearchQueryEmbedding(ctx context.Context, assetID 
 	}, nil
 }
 
-// GetAllEmbeddingsForAsset retrieves all embeddings for an asset.
-func (e *embeddingService) GetAllEmbeddingsForAsset(ctx context.Context, assetID uuid.UUID) ([]repo.GetAllEmbeddingsForAssetRow, error) {
-	return e.queries.GetAllEmbeddingsForAsset(ctx, assetID)
-}
-
-// GetAssetEmbeddingInfo returns embedding information for an asset.
-func (e *embeddingService) GetAssetEmbeddingInfo(ctx context.Context, assetID uuid.UUID) (map[EmbeddingType]EmbeddingInfo, error) {
-	embeddings, err := e.GetAllEmbeddingsForAsset(ctx, assetID)
-	if err != nil {
-		return nil, err
-	}
-
-	result := make(map[EmbeddingType]EmbeddingInfo)
-
-	for _, emb := range embeddings {
-		info := EmbeddingInfo{
-			Model:      emb.EmbeddingModel,
-			Dimensions: int(emb.EmbeddingDimensions),
-			Type:       emb.EmbeddingType,
-			IsPrimary:  emb.IsPrimary,
-			CreatedAt:  emb.CreatedAt.Time.Format("2006-01-02T15:04:05Z"),
-		}
-
-		if existing, exists := result[EmbeddingType(emb.EmbeddingType)]; !exists || emb.IsPrimary || emb.CreatedAt.Time.After(parseTime(existing.CreatedAt)) {
-			result[EmbeddingType(emb.EmbeddingType)] = info
-		}
-	}
-
-	return result, nil
-}
-
-// DeleteEmbedding removes specific embedding.
-func (e *embeddingService) DeleteEmbedding(ctx context.Context, assetID uuid.UUID, embeddingType EmbeddingType, model string) error {
-	params := repo.DeleteEmbeddingParams{
-		AssetID:        assetID,
-		EmbeddingType:  string(embeddingType),
-		EmbeddingModel: model,
-	}
-	return e.queries.DeleteEmbedding(ctx, params)
-}
-
 func (e *embeddingService) upsertEmbeddingSpace(ctx context.Context, queries *repo.Queries, embeddingType EmbeddingType, model string, dimensions int) (repo.EmbeddingSpace, error) {
 	space, err := queries.UpsertEmbeddingSpace(ctx, repo.UpsertEmbeddingSpaceParams{
 		EmbeddingType:  string(embeddingType),
@@ -475,26 +254,4 @@ func (e *embeddingService) upsertEmbeddingSpace(ctx context.Context, queries *re
 
 func (e *embeddingService) ensureDefaultSpace(ctx context.Context, queries *repo.Queries, embeddingType EmbeddingType, space repo.EmbeddingSpace) (repo.EmbeddingSpace, error) {
 	return promoteOrUseDefaultSpace(ctx, queries, embeddingType, space)
-}
-
-func mapPrimaryEmbeddingRow(row repo.GetPrimaryEmbeddingRow) repo.Embedding {
-	return repo.Embedding{
-		ID:                  row.ID,
-		AssetID:             row.AssetID,
-		EmbeddingType:       row.EmbeddingType,
-		EmbeddingModel:      row.EmbeddingModel,
-		EmbeddingDimensions: row.EmbeddingDimensions,
-		Vector:              row.Vector,
-		IsPrimary:           row.IsPrimary,
-		CreatedAt:           row.CreatedAt,
-		UpdatedAt:           row.UpdatedAt,
-		SpaceID:             row.SpaceID,
-	}
-}
-
-func parseTime(timeStr string) time.Time {
-	if t, err := time.Parse("2006-01-02T15:04:05Z", timeStr); err == nil {
-		return t
-	}
-	return time.Time{}
 }

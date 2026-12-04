@@ -423,51 +423,6 @@ func (q *Queries) GetAlbumByIDScoped(ctx context.Context, arg GetAlbumByIDScoped
 	return i, err
 }
 
-const getAlbumsByUser = `-- name: GetAlbumsByUser :many
-SELECT album_id, user_id, album_name, created_at, updated_at, description, cover_asset_id, album_type FROM albums
-WHERE user_id = ?1
-ORDER BY created_at DESC
-LIMIT ?2 OFFSET ?3
-`
-
-type GetAlbumsByUserParams struct {
-	UserID int32 `db:"user_id" json:"user_id"`
-	Limit  int64 `db:"limit" json:"limit"`
-	Offset int64 `db:"offset" json:"offset"`
-}
-
-func (q *Queries) GetAlbumsByUser(ctx context.Context, arg GetAlbumsByUserParams) ([]Album, error) {
-	rows, err := q.db.QueryContext(ctx, getAlbumsByUser, arg.UserID, arg.Limit, arg.Offset)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Album
-	for rows.Next() {
-		var i Album
-		if err := rows.Scan(
-			&i.AlbumID,
-			&i.UserID,
-			&i.AlbumName,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.Description,
-			&i.CoverAssetID,
-			&i.AlbumType,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const getAlbumsByUserScoped = `-- name: GetAlbumsByUserScoped :many
 WITH page_albums AS (
   SELECT

@@ -240,57 +240,6 @@ func (q *Queries) ListPendingRepositoryStagingPaths(ctx context.Context, reposit
 	return items, nil
 }
 
-const listRecoverableRepositoryStagingCommits = `-- name: ListRecoverableRepositoryStagingCommits :many
-SELECT commit_id, repository_id, owner_id, source_kind, staging_path, target_path, original_filename, mime_type, full_hash, file_size, quick_fingerprint, quick_fingerprint_version, status, entry_id, asset_id, failure_code, failure_detail, created_at, updated_at, completed_at FROM repository_staging_commits
-WHERE status IN ('prepared', 'committing', 'committed')
-ORDER BY updated_at, commit_id
-LIMIT ?1
-`
-
-func (q *Queries) ListRecoverableRepositoryStagingCommits(ctx context.Context, limit int64) ([]RepositoryStagingCommit, error) {
-	rows, err := q.db.QueryContext(ctx, listRecoverableRepositoryStagingCommits, limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []RepositoryStagingCommit
-	for rows.Next() {
-		var i RepositoryStagingCommit
-		if err := rows.Scan(
-			&i.CommitID,
-			&i.RepositoryID,
-			&i.OwnerID,
-			&i.SourceKind,
-			&i.StagingPath,
-			&i.TargetPath,
-			&i.OriginalFilename,
-			&i.MimeType,
-			&i.FullHash,
-			&i.FileSize,
-			&i.QuickFingerprint,
-			&i.QuickFingerprintVersion,
-			&i.Status,
-			&i.EntryID,
-			&i.AssetID,
-			&i.FailureCode,
-			&i.FailureDetail,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.CompletedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const markRepositoryStagingCommitOnDisk = `-- name: MarkRepositoryStagingCommitOnDisk :one
 UPDATE repository_staging_commits
 SET status = 'committed', target_path = ?2, updated_at = ?3

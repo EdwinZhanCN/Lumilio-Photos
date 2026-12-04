@@ -93,35 +93,6 @@ func (q *Queries) CancelPendingAgentEffects(ctx context.Context, arg CancelPendi
 	return err
 }
 
-const clearAwaitingAgentRun = `-- name: ClearAwaitingAgentRun :exec
-UPDATE agent_runs
-SET status = 'completed',
-    activation_state = 'terminal',
-    finished_at = COALESCE(finished_at, ?1),
-    updated_at = ?1
-WHERE run_id = ?2
-  AND user_id = ?3
-  AND thread_id = ?4
-  AND status = 'awaiting_confirmation'
-`
-
-type ClearAwaitingAgentRunParams struct {
-	UpdatedAt dbtypes.Timestamp `db:"updated_at" json:"updated_at"`
-	RunID     uuid.UUID         `db:"run_id" json:"run_id"`
-	UserID    int32             `db:"user_id" json:"user_id"`
-	ThreadID  string            `db:"thread_id" json:"thread_id"`
-}
-
-func (q *Queries) ClearAwaitingAgentRun(ctx context.Context, arg ClearAwaitingAgentRunParams) error {
-	_, err := q.db.ExecContext(ctx, clearAwaitingAgentRun,
-		arg.UpdatedAt,
-		arg.RunID,
-		arg.UserID,
-		arg.ThreadID,
-	)
-	return err
-}
-
 const createAgentRun = `-- name: CreateAgentRun :one
 INSERT INTO agent_runs (
     run_id, user_id, thread_id, status, started_at, created_at, updated_at
@@ -328,23 +299,6 @@ func (q *Queries) DeleteExpiredAgentRefs(ctx context.Context, now dbtypes.Timest
 	return err
 }
 
-const deleteTerminalPendingAgentEffects = `-- name: DeleteTerminalPendingAgentEffects :exec
-DELETE FROM agent_pending_effects
-WHERE user_id = ?1
-  AND thread_id = ?2
-  AND status <> 'committed'
-`
-
-type DeleteTerminalPendingAgentEffectsParams struct {
-	UserID   int32  `db:"user_id" json:"user_id"`
-	ThreadID string `db:"thread_id" json:"thread_id"`
-}
-
-func (q *Queries) DeleteTerminalPendingAgentEffects(ctx context.Context, arg DeleteTerminalPendingAgentEffectsParams) error {
-	_, err := q.db.ExecContext(ctx, deleteTerminalPendingAgentEffects, arg.UserID, arg.ThreadID)
-	return err
-}
-
 const finishAgentRun = `-- name: FinishAgentRun :exec
 UPDATE agent_runs
 SET status = ?1,
@@ -418,41 +372,6 @@ func (q *Queries) FinishAgentThread(ctx context.Context, arg FinishAgentThreadPa
 		arg.ThreadID,
 	)
 	return err
-}
-
-const getActiveAgentRun = `-- name: GetActiveAgentRun :one
-SELECT r.run_id, r.user_id, r.thread_id, r.status, r.cancel_requested_at, r.started_at, r.finished_at, r.created_at, r.updated_at, r.activation_state
-FROM agent_runs r
-JOIN agent_threads t
-  ON t.user_id = r.user_id
- AND t.thread_id = r.thread_id
- AND t.active_run_id = r.run_id
-WHERE r.user_id = ?1
-  AND r.thread_id = ?2
-  AND r.status IN ('running', 'cancel_requested', 'awaiting_confirmation')
-`
-
-type GetActiveAgentRunParams struct {
-	UserID   int32  `db:"user_id" json:"user_id"`
-	ThreadID string `db:"thread_id" json:"thread_id"`
-}
-
-func (q *Queries) GetActiveAgentRun(ctx context.Context, arg GetActiveAgentRunParams) (AgentRun, error) {
-	row := q.db.QueryRowContext(ctx, getActiveAgentRun, arg.UserID, arg.ThreadID)
-	var i AgentRun
-	err := row.Scan(
-		&i.RunID,
-		&i.UserID,
-		&i.ThreadID,
-		&i.Status,
-		&i.CancelRequestedAt,
-		&i.StartedAt,
-		&i.FinishedAt,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.ActivationState,
-	)
-	return i, err
 }
 
 const getAgentRef = `-- name: GetAgentRef :one
@@ -732,32 +651,6 @@ func (q *Queries) RequestAgentRunCancel(ctx context.Context, arg RequestAgentRun
 		&i.ActivationState,
 	)
 	return i, err
-}
-
-const setAgentThreadActiveRun = `-- name: SetAgentThreadActiveRun :exec
-UPDATE agent_threads
-SET active_run_id = ?1,
-    status = 'active',
-    updated_at = ?2
-WHERE user_id = ?3
-  AND thread_id = ?4
-`
-
-type SetAgentThreadActiveRunParams struct {
-	RunID     uuid.NullUUID     `db:"run_id" json:"run_id"`
-	UpdatedAt dbtypes.Timestamp `db:"updated_at" json:"updated_at"`
-	UserID    int32             `db:"user_id" json:"user_id"`
-	ThreadID  string            `db:"thread_id" json:"thread_id"`
-}
-
-func (q *Queries) SetAgentThreadActiveRun(ctx context.Context, arg SetAgentThreadActiveRunParams) error {
-	_, err := q.db.ExecContext(ctx, setAgentThreadActiveRun,
-		arg.RunID,
-		arg.UpdatedAt,
-		arg.UserID,
-		arg.ThreadID,
-	)
-	return err
 }
 
 const trimAgentThreadRefs = `-- name: TrimAgentThreadRefs :many

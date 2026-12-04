@@ -187,23 +187,9 @@ SET
     updated_at = ?2
 WHERE activity = ?1;
 
--- name: UpdateRepositoryLastSync :one
-UPDATE repositories
-SET
-    last_sync = ?2,
-    updated_at = ?3
-WHERE repo_id = ?1
-RETURNING *;
-
 -- name: DeleteRepository :exec
 DELETE FROM repositories
 WHERE repo_id = ?1;
-
--- name: RepositoryExists :one
-SELECT EXISTS(
-    SELECT 1 FROM repositories
-    WHERE path = ?1
-);
 
 -- name: SetUnownedRepositoryHostOwner :exec
 UPDATE repositories

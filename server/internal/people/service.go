@@ -36,9 +36,6 @@ const (
 type Service interface {
 	PlanFaceRecognition(ctx context.Context, assetID uuid.UUID, faces *homenative.Faces) (*FaceRecognitionPlan, error)
 	ApplyFaceResultsTx(ctx context.Context, tx *sql.Tx, assetID uuid.UUID, faces *homenative.Faces, crops *FaceCrops, plan *FaceRecognitionPlan, processingTimeMs int) error
-	DeleteFaceResults(ctx context.Context, assetID uuid.UUID) error
-	GetFaceStats(ctx context.Context) ([]FaceStats, error)
-	ConvertToJSONMetadata(ctx context.Context, assetID uuid.UUID) (*FaceResultMeta, error)
 	ListPeople(ctx context.Context, repositoryID uuid.NullUUID, ownerID *int32, includeHidden bool, limit, offset int) ([]Person, int64, error)
 	GetPerson(ctx context.Context, clusterID int32, repositoryID uuid.NullUUID, ownerID *int32) (*Person, error)
 	RenamePerson(ctx context.Context, clusterID int32, name string) error
@@ -409,10 +406,6 @@ func faceBoundingBox(box homenative.Box) (*FaceBoundingBox, error) {
 	return &FaceBoundingBox{X1: box.X, Y1: box.Y, X2: box.X + box.Width, Y2: box.Y + box.Height}, nil
 }
 
-func (s *faceService) resolveAssetRepository(ctx context.Context, assetID uuid.UUID) (repo.Repository, *repo.Asset, error) {
-	return s.resolveAssetRepositoryWithQueries(ctx, s.queries, assetID)
-}
-
 func (s *faceService) resolveAssetRepositoryWithQueries(ctx context.Context, queries *repo.Queries, assetID uuid.UUID) (repo.Repository, *repo.Asset, error) {
 	asset, err := queries.GetAssetByID(ctx, assetID)
 	if err != nil {
@@ -432,10 +425,6 @@ func (s *faceService) resolveAssetRepositoryWithQueries(ctx context.Context, que
 	}
 
 	return repository, &asset, nil
-}
-
-func (s *faceService) cleanupExistingFaceState(ctx context.Context, assetID uuid.UUID) ([]int32, error) {
-	return s.cleanupExistingFaceStateWithQueries(ctx, s.queries, assetID)
 }
 
 // cleanupExistingFaceStateWithQueries removes an asset's face facts. Their
@@ -481,10 +470,6 @@ func (s *faceService) collectAffectedClusterIDsWithQueries(ctx context.Context, 
 	}
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 	return ids, nil
-}
-
-func (s *faceService) cleanupAffectedClusters(ctx context.Context, clusterIDs []int32) error {
-	return s.cleanupAffectedClustersWithQueries(ctx, s.queries, clusterIDs)
 }
 
 func (s *faceService) cleanupAffectedClustersWithQueries(ctx context.Context, queries *repo.Queries, clusterIDs []int32) error {
@@ -630,90 +615,6 @@ func clampFaceCropBounds(bbox *FaceBoundingBox, imageWidth, imageHeight int) (le
 	width = right - left
 	height = bottom - top
 	return left, top, width, height
-}
-
-// DeleteFaceResults deletes face results for specified asset and its cluster
-// memberships. The crops are artifacts: the artifact cleaner reclaims them
-// once no face item references them.
-func (s *faceService) DeleteFaceResults(ctx context.Context, assetID uuid.UUID) error {
-	if _, _, err := s.resolveAssetRepository(ctx, assetID); err != nil {
-		return err
-	}
-	affectedClusters, err := s.cleanupExistingFaceState(ctx, assetID)
-	if err != nil {
-		return err
-	}
-
-	return s.cleanupAffectedClusters(ctx, affectedClusters)
-}
-
-// GetFaceStats gets face detection statistics.
-func (s *faceService) GetFaceStats(ctx context.Context) ([]FaceStats, error) {
-	stats, err := s.queries.GetFaceStatsByModel(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get face stats: %w", err)
-	}
-
-	result := make([]FaceStats, len(stats))
-	for i, stat := range stats {
-		toSafeInt := func(v interface{}) int {
-			if v == nil {
-				return 0
-			}
-			switch val := v.(type) {
-			case int64:
-				return int(val)
-			case float64:
-				return int(val)
-			case int32:
-				return int(val)
-			default:
-				return 0
-			}
-		}
-
-		result[i] = FaceStats{
-			ModelID:           stat.ModelID,
-			TotalAssets:       int(stat.TotalAssets),
-			TotalFaces:        int(derefFloat64(stat.TotalFaces)),
-			AvgFacesPerAsset:  derefFloat64(stat.AvgFacesPerAsset),
-			MinProcessingTime: toSafeInt(stat.MinProcessingTime),
-			MaxProcessingTime: toSafeInt(stat.MaxProcessingTime),
-			AvgProcessingTime: derefFloat64(stat.AvgProcessingTime),
-		}
-	}
-
-	return result, nil
-}
-
-// ConvertToJSONMetadata converts face results to JSON metadata format.
-func (s *faceService) ConvertToJSONMetadata(ctx context.Context, assetID uuid.UUID) (*FaceResultMeta, error) {
-	result, err := s.queries.GetFaceResultByAsset(ctx, assetID)
-	if err != nil {
-		return nil, err
-	}
-
-	items, err := s.queries.GetFaceItemsByAssetWithLimit(ctx, repo.GetFaceItemsByAssetWithLimitParams{
-		AssetID: assetID,
-		Limit:   1,
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	var processingTime int
-	if result.ProcessingTimeMs != nil {
-		processingTime = int(*result.ProcessingTimeMs)
-	}
-
-	return &FaceResultMeta{
-		HasFaces:       true,
-		TotalFaces:     int(result.TotalFaces),
-		HasPrimaryFace: len(items) > 0,
-		ProcessingTime: processingTime,
-		GeneratedAt:    result.CreatedAt.Time,
-		ModelID:        result.ModelID,
-	}, nil
 }
 
 func (s *faceService) ListPeople(ctx context.Context, repositoryID uuid.NullUUID, ownerID *int32, includeHidden bool, limit, offset int) ([]Person, int64, error) {
@@ -1105,13 +1006,6 @@ func uuidToOptionalStringValue(value uuid.UUID) *string {
 
 func int64Ptr(value int64) *int64 {
 	return &value
-}
-
-func derefFloat64(value *float64) float64 {
-	if value == nil {
-		return 0
-	}
-	return *value
 }
 
 // int32PtrEqual treats two nil pointers as equal (NULL IS NOT DISTINCT FROM NULL).

@@ -22,12 +22,6 @@ RETURNING *;
 -- name: GetAlbumByID :one
 SELECT * FROM albums WHERE album_id = ?1;
 
--- name: GetAlbumsByUser :many
-SELECT * FROM albums
-WHERE user_id = ?1
-ORDER BY created_at DESC
-LIMIT ?2 OFFSET ?3;
-
 -- name: CountAlbumsByUserScoped :one
 SELECT COUNT(*)
 FROM albums al

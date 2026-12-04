@@ -42,14 +42,6 @@ WHERE role = 'admin'
 ORDER BY created_at ASC, user_id ASC
 LIMIT 1;
 
--- name: UpdateUser :one
-UPDATE users
-SET username = ?2,
-    updated_at = CAST(unixepoch('subsec') * 1000000 AS INTEGER),
-    last_login = ?3
-WHERE user_id = ?1
-RETURNING *;
-
 -- name: UpdateUserLastLogin :exec
 UPDATE users
 SET last_login = ?2,
@@ -102,9 +94,6 @@ WHERE user_id = ?1
   AND auth_version = ?2
   AND password_change_required = true
 RETURNING *;
-
--- name: DeleteUser :exec
-DELETE FROM users WHERE user_id = ?1;
 
 -- name: ListUsers :many
 SELECT * FROM users

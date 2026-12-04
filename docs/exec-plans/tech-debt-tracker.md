@@ -4,7 +4,7 @@ Keep this list short. Each item must describe current behavior, name a concrete
 owner path, and explain the user or release impact. Completed history belongs in
 the relevant exec plan, not in this file.
 
-Last aligned with the codebase: 2026-11-30.
+Last aligned with the codebase: 2026-12-03.
 
 ## Product paths
 
@@ -146,6 +146,50 @@ requests, and the Settings window has view tests
   from the accessibility tree and the window's text input was driven through
   it; a real click on the tray icon and composing Chinese with an input
   method were not.
+
+## Found during the server structure work (2026-12-03)
+
+Decisions: [capability layers](../../.agents/decisions/2026-12-03-server-capability-layers.md),
+[catalog database boundary](../../.agents/decisions/2026-12-03-catalog-database-boundary.md),
+[HTTP contract](../../.agents/decisions/2026-12-03-http-contract-from-go-types.md).
+
+- **Three copies of the Asset type.** Owner:
+  `server/internal/agent/core/library_types.go` and
+  `server/internal/duplicates/types.go`. `core.Asset` and `duplicates.Asset`
+  have exactly the fields of `server/internal/assets/asset.go` `Asset`,
+  because neither group may import `assets`; `api/agent` and
+  `api/duplicates` convert them with `assets.Asset(x)` to reuse one DTO
+  mapper. A field added to `assets.Asset` and not to the copies fails to
+  compile there, so nothing drifts silently, but every Asset field change
+  is three edits. A leaf Asset type (as `media/assetmeta` holds the Asset
+  vocabulary) would make it one.
+- **The `capability-rows` rule cannot see rows behind an unexported named
+  type.** Owner: `server/tools/atlas/rule_exported.go`.
+  `storage.ReadRepository`, `ReadPrimaryRepository`, `ReadRepositories`
+  (`server/internal/storage/records.go`), `scan.NewWatcher`, and
+  `locations.NewResolver` take unexported one-method reader interfaces
+  whose methods answer generated rows. That keeps the one row mapper in
+  `storage` and lets callers pass `*repo.Queries` or a fake, but the rule
+  does not look inside a named type, so a capability could hand a row
+  across its exported API the same way without the count rising.
+- **The API reference page loads Swagger UI from a CDN.** Owner:
+  `server/internal/api/httpx/api.go` (`Config`, `huma.DocsRendererSwaggerUI`).
+  `/api/docs` pulls its script and styles from unpkg, so on an offline or
+  air-gapped Server, or behind a strict CSP, the page is blank; the spec at
+  `/api/openapi.json` is unaffected. Serving the renderer from the embedded
+  Web bundle would remove the network dependency.
+- **The storage root is 2.6 times the package-size default.** Owner:
+  `server/internal/storage` (ceiling 12,973 production lines against 5,000).
+  B12 moved the host filesystem facts out; what remains is the operation
+  journal and `DefaultRepositoryManager`, which call back into each other,
+  so a further split is a design change to journal recovery, not a move.
+- **Transport SQL moved into `event` and `work/processing` raised their
+  call-site ceilings.** Owner: `server/internal/event` (73 hand-written SQL
+  call sites, 60 at B2) and `server/internal/work/processing` (18, 13 at B2).
+  Database boundary rule 2 moved the SQL the HTTP handlers and
+  `server/app` ran into the packages owning those tables (B11g, B11h); the
+  total fell (231 → 226) but those two ceilings rose with the move. Each
+  moved statement that is a constant could become a sqlc query.
 
 ## Found during the Lumi migration (2026-11-28)
 

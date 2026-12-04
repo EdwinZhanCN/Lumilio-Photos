@@ -484,20 +484,6 @@ func (q *Queries) PauseRepositoryForLowSpace(ctx context.Context, arg PauseRepos
 	return i, err
 }
 
-const repositoryExists = `-- name: RepositoryExists :one
-SELECT EXISTS(
-    SELECT 1 FROM repositories
-    WHERE path = ?1
-)
-`
-
-func (q *Queries) RepositoryExists(ctx context.Context, path string) (int64, error) {
-	row := q.db.QueryRowContext(ctx, repositoryExists, path)
-	var column_1 int64
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
 const resetRepositoriesByActivity = `-- name: ResetRepositoriesByActivity :execrows
 UPDATE repositories
 SET
@@ -642,44 +628,6 @@ type UpdateRepositoryActivityParams struct {
 
 func (q *Queries) UpdateRepositoryActivity(ctx context.Context, arg UpdateRepositoryActivityParams) (Repository, error) {
 	row := q.db.QueryRowContext(ctx, updateRepositoryActivity, arg.RepoID, arg.Activity, arg.UpdatedAt)
-	var i Repository
-	err := row.Scan(
-		&i.RepoID,
-		&i.Name,
-		&i.Path,
-		&i.Config,
-		&i.Reachability,
-		&i.Activity,
-		&i.PauseReason,
-		&i.LastSync,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.DefaultOwnerID,
-		&i.Role,
-		&i.StorageLocationID,
-		&i.PathCase,
-		&i.PathNormalization,
-	)
-	return i, err
-}
-
-const updateRepositoryLastSync = `-- name: UpdateRepositoryLastSync :one
-UPDATE repositories
-SET
-    last_sync = ?2,
-    updated_at = ?3
-WHERE repo_id = ?1
-RETURNING repo_id, name, path, config, reachability, activity, pause_reason, last_sync, created_at, updated_at, default_owner_id, role, storage_location_id, path_case, path_normalization
-`
-
-type UpdateRepositoryLastSyncParams struct {
-	RepoID    uuid.UUID         `db:"repo_id" json:"repo_id"`
-	LastSync  dbtypes.Timestamp `db:"last_sync" json:"last_sync"`
-	UpdatedAt dbtypes.Timestamp `db:"updated_at" json:"updated_at"`
-}
-
-func (q *Queries) UpdateRepositoryLastSync(ctx context.Context, arg UpdateRepositoryLastSyncParams) (Repository, error) {
-	row := q.db.QueryRowContext(ctx, updateRepositoryLastSync, arg.RepoID, arg.LastSync, arg.UpdatedAt)
 	var i Repository
 	err := row.Scan(
 		&i.RepoID,

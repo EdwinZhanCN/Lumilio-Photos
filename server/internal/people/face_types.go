@@ -5,17 +5,6 @@ import (
 	"time"
 )
 
-// FaceResultMeta is a standalone face-processing summary; it is not stored in
-// PhotoSpecificMetadata.
-type FaceResultMeta struct {
-	HasFaces       bool      `json:"has_faces"`          // 是否检测到人脸
-	TotalFaces     int       `json:"total_faces"`        // 检测到的人脸总数
-	HasPrimaryFace bool      `json:"has_primary_face"`   // 是否有主要人脸
-	ProcessingTime int       `json:"processing_time_ms"` // 处理耗时
-	GeneratedAt    time.Time `json:"generated_at"`       // 生成时间
-	ModelID        string    `json:"model_id"`           // 模型标识
-}
-
 // FaceBoundingBox is a face rectangle by its top-left and bottom-right corners.
 type FaceBoundingBox struct {
 	X1 float32 `json:"x1"` // 左上角 X 坐标
@@ -114,15 +103,4 @@ type FaceItemMeta struct {
 	BlurScore      float32          `json:"blur_score,omitempty"`    // 预留字段
 	PoseAngles     *PoseAngles      `json:"pose_angles,omitempty"`   // 预留字段
 	CreatedAt      time.Time        `json:"created_at"`
-}
-
-// FaceStats 表示人脸检测处理的统计信息
-type FaceStats struct {
-	ModelID           string  `json:"model_id"`
-	TotalAssets       int     `json:"total_assets"`
-	TotalFaces        int     `json:"total_faces"`
-	AvgFacesPerAsset  float64 `json:"avg_faces_per_asset"`
-	MinProcessingTime int     `json:"min_processing_time_ms"`
-	MaxProcessingTime int     `json:"max_processing_time_ms"`
-	AvgProcessingTime float64 `json:"avg_processing_time_ms"`
 }

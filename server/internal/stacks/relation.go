@@ -30,11 +30,15 @@ const (
 //	video/audio → original
 //
 // This is the single place where component relations are derived from file
-// facts. Materializer (ingest), the metadata reconciler, and the stack service
-// must all go through this function instead of re-deriving RAW/JPEG rules from
-// extensions on their own. Later pipeline stages may reclassify a component
-// (edited_version, live_photo_*, alternative) but never back to a less precise
-// value.
+// facts. Activation (assets) and the scan's record of a trashed Asset attach
+// a new component as plain original before any file facts are known; the
+// metadata processors in ingest/processors then derive the precise relation
+// here, and the commit coordinator stores it with the extracted metadata.
+// Stack detection reconciles stored relations against this function and its
+// structural merge classifies through it. No other code may re-derive the
+// RAW/JPEG rules from extensions. Later pipeline stages may reclassify a
+// component (edited_version, live_photo_*, alternative) but never back to a
+// less precise value.
 func InitialRelation(validation *file.ValidationResult, filename string) Relation {
 	isRAW := file.IsRAWFile(filename)
 	mimeType := ""

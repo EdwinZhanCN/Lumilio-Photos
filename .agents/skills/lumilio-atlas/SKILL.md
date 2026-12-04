@@ -23,8 +23,8 @@ anchor grammar, and view schema: [docs/atlas/README.md](../../../docs/atlas/READ
 3. If the change will add an import into a group that is not in your group's
    `uses` in `docs/atlas/atlas.yaml`, stop and decide: either the dependency is
    right (it becomes an `atlas.yaml` change the reviewer sees) or the code
-   belongs elsewhere. Never add an `exceptions:` entry to silence the check
-   without a reason a reviewer would accept.
+   belongs elsewhere. There are no per-package exceptions; the only import
+   that may cross undeclared is a leaf a `leaf_imports` rule accepts.
 
 ## Adding a Go package
 
@@ -126,7 +126,7 @@ cd server && go test ./tools/atlas/
 code, and generated files are current", with no notice left. Commit
 `docs/atlas/**` (views, lock, generated) with the code change.
 
-## Moving code (Phase B sessions)
+## Moving code between packages
 
 - Before a split: `task atlas:split-report -- <package dir> --clusters
   <file>` lists the edges, crossing unexported symbols, and cycles of the
