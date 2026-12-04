@@ -263,8 +263,9 @@ sidecar plans) run in the order recorded in
 ### Phase 5 — Low-risk cleanups (only if Phases 0–4 are done)
 - [ ] Pure-move splits verified line-for-line: `app/app.go`,
   `StudioEditor.tsx`, `AccountTab.tsx`. (`music_service.go` and
-  `asset_service.go` moved to [server-structure.md](server-structure.md),
-  sessions B3 and B8, on 2026-10-19.)
+  `asset_service.go` moved to the server-structure plan, sessions B3 and
+  B8, on 2026-10-19, and were split by capability; see the
+  [capability layers decision](../../../.agents/decisions/2026-12-03-server-capability-layers.md).)
 - [ ] Agent: per-tool progress and duration in tool chips; copy-answer action.
 
 ### Phase 6 — Release candidate

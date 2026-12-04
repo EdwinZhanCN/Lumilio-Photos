@@ -13,8 +13,3 @@ DO UPDATE SET
     model_version = EXCLUDED.model_version,
     updated_at = CAST(unixepoch('subsec') * 1000000 AS INTEGER)
 RETURNING *;
-
--- name: GetAssetQualityScore :one
-SELECT asset_id, score, model_version, created_at, updated_at
-FROM asset_quality_scores
-WHERE asset_id = ?1;

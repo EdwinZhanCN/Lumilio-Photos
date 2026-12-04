@@ -4,6 +4,9 @@ Status: implemented, 2026-10-01 (branch `feat/atlas`). `task atlas:check` runs
 in `task test` and in `task verify:generated` (CI `generated` job).
 Hash drift stopped failing CI on 2026-11-14; drawn arrows are checked against
 the code instead ([superseding decision](2026-11-14-atlas-views-verify-arrows.md)).
+The `//atlas:group` directive was removed the same day: a package joins its
+group through a `match` path in `atlas.yaml`
+([superseding decision](2026-12-03-atlas-only-architecture-gate.md)).
 
 ## Problem
 

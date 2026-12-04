@@ -1,15 +1,3 @@
--- name: CreateAsset :one
-INSERT INTO assets (
-    asset_id, owner_id, content_id, type, original_filename, mime_type,
-    width, height, duration, taken_time, specific_metadata, rating, liked, status,
-    upload_time, updated_at
-) VALUES (
-    ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14,
-    CAST(unixepoch('subsec') * 1000000 AS INTEGER),
-    CAST(unixepoch('subsec') * 1000000 AS INTEGER)
-)
-RETURNING *;
-
 -- name: CreateMediaItemForAsset :exec
 INSERT INTO media_items (
     media_item_id,
@@ -104,24 +92,6 @@ WHERE asset_id = ?1;
 SELECT * FROM assets
 WHERE asset_id IN (sqlc.slice('asset_ids'));
 
--- name: GetAssetsByOwner :many
-SELECT * FROM assets
-WHERE owner_id = ?1 AND lifecycle_state = 'active'
-ORDER BY upload_time DESC
-LIMIT ?2 OFFSET ?3;
-
--- name: GetAssetsByType :many
-SELECT * FROM assets
-WHERE type = ?1 AND lifecycle_state = 'active'
-ORDER BY upload_time DESC
-LIMIT ?2 OFFSET ?3;
-
--- name: UpdateAsset :one
-UPDATE assets
-SET original_filename = ?2, specific_metadata = ?3
-WHERE asset_id = ?1
-RETURNING *;
-
 -- name: UpdateAssetMetadata :exec
 UPDATE assets
 SET specific_metadata = ?2
@@ -149,14 +119,6 @@ SET specific_metadata = sqlc.arg('specific_metadata'),
     rating = COALESCE(sqlc.narg('rating'), rating)
 WHERE asset_id = sqlc.arg('asset_id');
 
--- name: SearchAssets :many
-SELECT * FROM assets
-WHERE lifecycle_state = 'active'
-AND (?1 IS NULL OR original_filename LIKE '%' || ?1 || '%')
-AND (?2 IS NULL OR type = ?2)
-ORDER BY upload_time DESC
-LIMIT ?3 OFFSET ?4;
-
 -- name: CountActiveAssetsByRepository :one
 -- Counts every non-deleted Asset with an active occurrence in the Repository,
 -- whatever its processing state, matching the removal-impact count.
@@ -168,30 +130,6 @@ WHERE lifecycle_state = 'active'
     WHERE occurrence.asset_id = assets.asset_id
       AND occurrence.repository_id = sqlc.arg(repository_id)
   );
-
--- name: GetAssetsByContentHash :many
-SELECT * FROM assets
-WHERE content_id IN (
-    SELECT content_objects.content_id
-    FROM content_objects
-    WHERE content_objects.full_hash = ?1
-  )
-  AND lifecycle_state = 'active';
-
--- name: GetAssetByContentHashAndRepository :one
-SELECT * FROM assets
-WHERE content_id IN (
-    SELECT content_objects.content_id
-    FROM content_objects
-    WHERE content_objects.full_hash = ?1
-  )
-  AND lifecycle_state = 'active'
-  AND EXISTS (
-    SELECT 1 FROM active_asset_occurrences occurrence
-    WHERE occurrence.asset_id = assets.asset_id
-      AND occurrence.repository_id = ?2
-  )
-LIMIT 1;
 
 -- name: CreateThumbnail :one
 INSERT INTO thumbnails (asset_id, size, artifact_fence, artifact_version, artifact_name, mime_type, repository_id, created_at)
@@ -299,47 +237,6 @@ WHERE lifecycle_state = 'active'
 ORDER BY upload_time DESC
 LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
 
--- name: GetAssetsByOwnerSorted :many
-WITH sort_params AS (SELECT CAST(sqlc.arg('sort_order') AS TEXT) AS sort_order)
-SELECT a.* FROM assets a
-CROSS JOIN sort_params
-WHERE a.owner_id = sqlc.arg('owner_id') AND a.lifecycle_state = 'active'
-ORDER BY
-  CASE WHEN sort_params.sort_order = 'asc' THEN COALESCE(a.taken_time, a.upload_time) END ASC,
-  CASE WHEN sort_params.sort_order = 'desc' THEN COALESCE(a.taken_time, a.upload_time) END DESC
-LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
-
--- name: GetAssetsByTypesSorted :many
-WITH filter_params AS (
-  SELECT
-    CAST(sqlc.narg('types') AS TEXT) AS types_json,
-    CAST(sqlc.arg('sort_order') AS TEXT) AS sort_order
-)
-SELECT a.* FROM assets a
-CROSS JOIN filter_params
-WHERE a.type IN (SELECT value FROM json_each(filter_params.types_json))
-  AND a.lifecycle_state = 'active'
-ORDER BY
-  CASE WHEN filter_params.sort_order = 'asc' THEN COALESCE(a.taken_time, a.upload_time) END ASC,
-  CASE WHEN filter_params.sort_order = 'desc' THEN COALESCE(a.taken_time, a.upload_time) END DESC
-LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
-
--- name: GetAssetsByOwnerAndTypesSorted :many
-WITH filter_params AS (
-  SELECT
-    CAST(sqlc.narg('types') AS TEXT) AS types_json,
-    CAST(sqlc.arg('sort_order') AS TEXT) AS sort_order
-)
-SELECT a.* FROM assets a
-CROSS JOIN filter_params
-WHERE a.owner_id = sqlc.arg('owner_id')
-  AND a.type IN (SELECT value FROM json_each(filter_params.types_json))
-  AND a.lifecycle_state = 'active'
-ORDER BY
-  CASE WHEN filter_params.sort_order = 'asc' THEN COALESCE(a.taken_time, a.upload_time) END ASC,
-  CASE WHEN filter_params.sort_order = 'desc' THEN COALESCE(a.taken_time, a.upload_time) END DESC
-LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
-
 -- name: UpdateAssetDuration :exec
 UPDATE assets
 SET duration = ?2
@@ -350,55 +247,8 @@ UPDATE assets
 SET width = ?2, height = ?3
 WHERE asset_id = ?1;
 
--- name: BulkUpdateAssetRating :exec
-UPDATE assets
-SET rating = sqlc.arg('rating')
-WHERE CAST(sqlc.narg('asset_ids') AS TEXT) LIKE '%"' || asset_id || '"%'
-  AND lifecycle_state = 'active';
-
 -- name: BulkUpdateAssetLiked :exec
 UPDATE assets
 SET liked = sqlc.arg('liked')
 WHERE CAST(sqlc.narg('asset_ids') AS TEXT) LIKE '%"' || asset_id || '"%'
   AND lifecycle_state = 'active';
-
--- name: BulkToggleAssetLiked :exec
-UPDATE assets
-SET liked = NOT liked
-WHERE asset_id IN (sqlc.slice('asset_ids'))
-  AND lifecycle_state = 'active';
-
--- Repository Asset Statistics (kept for repository management)
-
--- name: GetRepositoryAssetStats :one
-WITH scoped AS (
-  SELECT DISTINCT
-    asset.asset_id,
-    asset.type,
-    asset.liked,
-    asset.rating,
-    asset.upload_time,
-    occurrence.file_size
-  FROM assets asset
-  JOIN active_asset_occurrences occurrence ON occurrence.asset_id = asset.asset_id
-  WHERE asset.lifecycle_state = 'active'
-    AND occurrence.repository_id = sqlc.arg('repository_id')
-    AND (sqlc.narg('owner_id') IS NULL OR asset.owner_id = sqlc.narg('owner_id'))
-)
-SELECT
-  COUNT(*) as total_assets,
-  COUNT(CASE WHEN type = 'PHOTO' THEN 1 END) as photo_count,
-  COUNT(CASE WHEN type = 'VIDEO' THEN 1 END) as video_count,
-  COUNT(CASE WHEN type = 'AUDIO' THEN 1 END) as audio_count,
-  COUNT(CASE WHEN liked = true THEN 1 END) as liked_count,
-  COUNT(CASE WHEN rating IS NOT NULL THEN 1 END) as rated_count,
-  AVG(rating) as avg_rating,
-  SUM(file_size) as total_size,
-  MIN(upload_time) as oldest_upload,
-  MAX(upload_time) as newest_upload
-FROM scoped;
-
--- ============================================================================
--- UNIFIED QUERY API
--- These queries consolidate List, Filter, and Search operations with shared WHERE logic
--- ============================================================================

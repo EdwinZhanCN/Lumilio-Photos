@@ -29,7 +29,7 @@ import (
 func TestSemanticTextQueryIsPinnedToTheDefaultIndexSpace(t *testing.T) {
 	catalog := openVisualSearchCatalog(t)
 	lumen := &semanticTestLumenStub{available: true, modelID: "fixture", vector: unitVector768(0)}
-	svc, err := New(catalog.Queries, catalog.Writer, catalog.Queries, catalog.Reader, lumen, indexing.NewEmbeddingService(catalog.Queries, catalog.Writer, catalog.Reader), nil)
+	svc, err := New(catalog.Queries, catalog.Writer, catalog.Queries, catalog.Reader, lumen, indexing.NewEmbeddingService(catalog.Queries, catalog.Writer), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +45,7 @@ func TestSearchVisualSimilar_RanksExcludesAndSkipsLumen(t *testing.T) {
 	ctx := context.Background()
 	catalog := openVisualSearchCatalog(t)
 	lumen := &semanticTestLumenStub{available: true, modelID: "fixture", vector: unitVector768(0)}
-	svc, err := New(catalog.Queries, catalog.Writer, catalog.Queries, catalog.Reader, lumen, indexing.NewEmbeddingService(catalog.Queries, catalog.Writer, catalog.Reader), nil)
+	svc, err := New(catalog.Queries, catalog.Writer, catalog.Queries, catalog.Reader, lumen, indexing.NewEmbeddingService(catalog.Queries, catalog.Writer), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +122,7 @@ func TestSearchByImage_ThumbnailsBeforeLumen(t *testing.T) {
 		modelID:             "fixture",
 		vector:              unitVector768(0),
 	}
-	svc, err := New(catalog.Queries, catalog.Writer, catalog.Queries, catalog.Reader, lumen, indexing.NewEmbeddingService(catalog.Queries, catalog.Writer, catalog.Reader), nil)
+	svc, err := New(catalog.Queries, catalog.Writer, catalog.Queries, catalog.Reader, lumen, indexing.NewEmbeddingService(catalog.Queries, catalog.Writer), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -198,7 +198,7 @@ func (s rankedIDsSearch) Search(context.Context, aggregatesearch.Request) (aggre
 func TestQueryAssetsAggregateLoadsRankedIDsInOrder(t *testing.T) {
 	ctx := context.Background()
 	catalog := openVisualSearchCatalog(t)
-	svc, err := New(catalog.Queries, catalog.Writer, catalog.Queries, catalog.Reader, &semanticTestLumenStub{}, indexing.NewEmbeddingService(catalog.Queries, catalog.Writer, catalog.Reader), nil)
+	svc, err := New(catalog.Queries, catalog.Writer, catalog.Queries, catalog.Reader, &semanticTestLumenStub{}, indexing.NewEmbeddingService(catalog.Queries, catalog.Writer), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

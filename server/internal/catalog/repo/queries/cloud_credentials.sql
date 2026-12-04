@@ -52,10 +52,6 @@ SET status = ?2,
 WHERE credential_id = ?1
 RETURNING *;
 
--- name: DeleteCloudCredential :exec
-DELETE FROM cloud_credentials
-WHERE credential_id = ?1;
-
 -- name: RetireCloudCredential :one
 UPDATE cloud_credentials
 SET status = 'removed',
@@ -71,10 +67,6 @@ RETURNING *;
 UPDATE repository_cloud_bindings
 SET enabled = false, updated_at = CAST(unixepoch('subsec') * 1000000 AS INTEGER)
 WHERE credential_id = ?1;
-
--- name: CountRepositoryCloudBindingsByCredential :one
-SELECT COUNT(*) FROM repository_cloud_bindings
-WHERE credential_id = ?1 AND enabled = true;
 
 -- name: UpsertRepositoryCloudBinding :one
 INSERT INTO repository_cloud_bindings (
@@ -99,10 +91,6 @@ DO UPDATE SET
     enabled = true,
     updated_at = CAST(unixepoch('subsec') * 1000000 AS INTEGER)
 RETURNING *;
-
--- name: GetRepositoryCloudBinding :one
-SELECT * FROM repository_cloud_bindings
-WHERE repository_id = ?1 AND provider = ?2;
 
 -- name: GetRepositoryCloudBindingByCredential :one
 SELECT * FROM repository_cloud_bindings
@@ -149,12 +137,6 @@ INSERT INTO cloud_import_runs (
 -- name: GetCloudImportRun :one
 SELECT * FROM cloud_import_runs
 WHERE run_id = ?1;
-
--- name: ListCloudImportRunsForRepository :many
-SELECT * FROM cloud_import_runs
-WHERE repository_id = ?1
-ORDER BY created_at DESC
-LIMIT ?2 OFFSET ?3;
 
 -- name: MarkCloudImportRunStarted :one
 UPDATE cloud_import_runs

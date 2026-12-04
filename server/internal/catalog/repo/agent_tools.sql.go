@@ -384,47 +384,6 @@ func (q *Queries) AgentRankAssetIDsByTime(ctx context.Context, arg AgentRankAsse
 	return items, nil
 }
 
-const agentRankAssetIDsByUploadTime = `-- name: AgentRankAssetIDsByUploadTime :many
-WITH filter_params AS (
-  SELECT CAST(?2 AS TEXT) AS asset_ids_json
-)
-SELECT asset_id
-FROM assets
-WHERE asset_id IN (SELECT value FROM json_each((SELECT asset_ids_json FROM filter_params)))
-  AND owner_id = ?1
-  AND lifecycle_state = 'active'
-ORDER BY upload_time ASC, asset_id ASC
-`
-
-type AgentRankAssetIDsByUploadTimeParams struct {
-	UserID   *int32  `db:"user_id" json:"user_id"`
-	AssetIds *string `db:"asset_ids" json:"asset_ids"`
-}
-
-// Owner-scoped "recently added" order for Agent refs.
-func (q *Queries) AgentRankAssetIDsByUploadTime(ctx context.Context, arg AgentRankAssetIDsByUploadTimeParams) ([]uuid.UUID, error) {
-	rows, err := q.db.QueryContext(ctx, agentRankAssetIDsByUploadTime, arg.UserID, arg.AssetIds)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []uuid.UUID
-	for rows.Next() {
-		var asset_id uuid.UUID
-		if err := rows.Scan(&asset_id); err != nil {
-			return nil, err
-		}
-		items = append(items, asset_id)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const agentReadOCRDocuments = `-- name: AgentReadOCRDocuments :many
 WITH filter_params AS (
   SELECT CAST(?2 AS TEXT) AS asset_ids_json

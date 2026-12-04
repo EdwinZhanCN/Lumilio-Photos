@@ -121,8 +121,9 @@ groups:
       pinned widgets, prompt injection of library context, and the tools the
       model may call over the catalog.
 
-  # Business capabilities (server-structure plan): one group per capability
-  # package, with a declared, acyclic graph between them.
+  # Business capabilities (.agents/decisions/2026-12-03-server-capability-layers.md):
+  # one group per capability package, with a declared, acyclic graph between
+  # them.
   - id: music
     title: Music
     side: server
@@ -445,8 +446,8 @@ rules:
     group_uses: true
 
   # ------------------------------------------------------ catalog writer
-  # Database boundary (server-structure plan, rules 1 and 4): SQLite is an
-  # implementation detail of the catalog.
+  # Database boundary (.agents/decisions/2026-12-03-catalog-database-boundary.md,
+  # rules 1 and 4): SQLite is an implementation detail of the catalog.
   - id: catalog-engine-drivers
     why: SQLite is the catalog's implementation detail; only catalog packages import an engine driver, and the catalog builds the River driver
     forbid_imports:
@@ -492,7 +493,7 @@ rules:
         - (server/internal/catalog/catalogtx.Statements).*
       forbid: [server/internal/api/**, server/app]
 
-  # Database boundary rule 2, its import clause (B13m): with every capability
+  # Database boundary rule 2, its import clause: with every capability
   # speaking its own types, transport and the composition root import no
   # generated package at all. Wiring passes a catalog handle on through the
   # catalog's own fields (catalog.DB.Queries) without naming its type.
@@ -517,7 +518,8 @@ rules:
   # types; generated rows stay inside it, mapped in unexported functions.
   # The query handles (Queries, Querier, DBTX) stay nameable: the commit
   # coordinator hands a capability's Tx writers the transaction's query set.
-  # Every package's ceiling falls to zero in its B13 session.
+  # Every package is at zero; the recorded ceilings are empty, and since a
+  # budgets rule is baselined only once, none can be recorded again.
   - id: capability-rows
     why: a capability's exported API never names a generated row, so a query change is not an API change
     budgets:
@@ -800,12 +802,12 @@ rules:
       from: [desktop/**]
       imports: [gopkg.in/yaml.v2, gopkg.in/yaml.v3, github.com/goccy/go-yaml]
 
-  # ------------------------------------------------------ size
   # ------------------------------------------------------ HTTP transport
-  # Huma (server-structure plan, B10): operations are registered only by the
-  # transport; the HTTP engine (gin and Huma's gin adapter) is known only to
-  # the api root package, api/httpx, and server/app, so moving to Huma's
-  # standard-library adapter changes those three places.
+  # Huma (.agents/decisions/2026-12-03-http-contract-from-go-types.md):
+  # operations are registered only by the transport; the HTTP engine (gin and
+  # Huma's gin adapter) is known only to the api root package, api/httpx, and
+  # server/app, so moving to Huma's standard-library adapter changes those
+  # three places.
   - id: huma-imports
     why: only the transport registers HTTP operations; capabilities stay unaware of HTTP
     forbid_imports:
@@ -822,6 +824,41 @@ rules:
       except: [server/internal/api, server/internal/api/httpx, server/app]
       imports: [github.com/gin-gonic/gin, github.com/gin-gonic/gin/**, github.com/danielgtaylor/huma/v2/adapters/**]
 
+  # A capability never serves HTTP: no handler, response writer, mux, or
+  # server. It may call out over HTTP (a geocoder, a species reference), so
+  # the rule names the serving types, not the net/http import. Importing
+  # ingest or api is already a group-dependencies finding: no capability
+  # group declares either.
+  - id: capabilities-serve-no-http
+    why: transport stays in api; a capability may call out over HTTP but never serves it
+    forbid_types:
+      in:
+        - server/internal/agent/**
+        - server/internal/assets/**
+        - server/internal/auth/**
+        - server/internal/duplicates/**
+        - server/internal/event/**
+        - server/internal/lifecycle/**
+        - server/internal/llm/**
+        - server/internal/lumen/**
+        - server/internal/music/**
+        - server/internal/people/**
+        - server/internal/places/**
+        - server/internal/search/**
+        - server/internal/sharing/**
+        - server/internal/species/**
+        - server/internal/stacks/**
+        - server/internal/storage/**
+        - server/internal/system/**
+      types:
+        - net/http.ResponseWriter
+        - net/http.Handler
+        - net/http.HandlerFunc
+        - "*net/http.ServeMux"
+        - "*net/http.Server"
+      expressions: true
+
+  # ------------------------------------------------------ size
   - id: package-size
     why: a package stays small enough to read and review whole; packages over the default only shrink
     budgets: { default: 5000 }
@@ -874,6 +911,23 @@ invariants:
         - go:server/app.TestLifecycleExternalDeletionIsHiddenEverywhereAndReversible
         - go:server/app.TestTrashListsADeletedPhotoAndRestoreReturnsIt
         - go:server/app.TestLifecycleRegressionRepositoryRemovalPurgesMissingOnlyAssets
+    - title: Packages follow the layers.
+      enforced_by:
+        - rule:group-dependencies
+        - rule:capability-rows
+        - rule:capabilities-serve-no-http
+        - rule:huma-imports
+        - rule:gin-imports
+        - rule:package-size
+    - title: SQLite stays inside the catalog.
+      enforced_by:
+        - rule:catalog-engine-drivers
+        - rule:catalog-sql-handles
+        - rule:catalog-sql-sites
+        - rule:catalog-repo-leaves
+        - rule:transport-sql
+        - rule:transport-rows
+        - rule:capability-rows
     - title: Owner scope is explicit.
       enforced_by:
         - go:server/internal/api/assetquery.TestScopeToOwner_AdminEventQueryUsesCurrentOwner

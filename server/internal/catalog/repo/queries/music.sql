@@ -291,12 +291,6 @@ WHERE mt.album_id = sqlc.arg('album_id') AND mt.owner_id = sqlc.arg('owner_id')
 ORDER BY mt.disc_number IS NULL, mt.disc_number, mt.track_number IS NULL,
          mt.track_number, mt.track_id;
 
--- name: AssignMusicTrackAlbum :exec
-UPDATE music_tracks
-SET album_id = sqlc.narg('album_id'), revision = revision + 1,
-    updated_at = CAST(unixepoch('subsec') * 1000000 AS INTEGER)
-WHERE track_id = sqlc.arg('track_id') AND owner_id = sqlc.arg('owner_id');
-
 -- name: ListMusicAlbumArtists :many
 SELECT ar.artist_id, ar.owner_id, ar.display_name, ar.normalized_name,
        ar.external_id, aa.position, aa.role

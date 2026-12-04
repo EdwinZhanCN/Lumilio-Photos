@@ -114,8 +114,6 @@ const (
 	OperationFaceClusterResetScope
 	OperationFaceClusterPublishPending
 	OperationFaceClusterRefresh
-	OperationEmbeddingSave
-	OperationVideoFrameEmbeddingSave
 	OperationEmbeddingSearchSpaceResolve
 	OperationVectorRepairDerived
 	OperationVectorRebuildFlat
@@ -503,16 +501,6 @@ var operationCatalog = [operationCount]OperationDescriptor{
 	OperationFaceClusterRefresh: {
 		Operation: OperationFaceClusterRefresh,
 		Name:      "face_cluster.refresh",
-		Role:      RoleWriter,
-	},
-	OperationEmbeddingSave: {
-		Operation: OperationEmbeddingSave,
-		Name:      "embedding.save",
-		Role:      RoleWriter,
-	},
-	OperationVideoFrameEmbeddingSave: {
-		Operation: OperationVideoFrameEmbeddingSave,
-		Name:      "embedding.video_frames.save",
 		Role:      RoleWriter,
 	},
 	OperationEmbeddingSearchSpaceResolve: {

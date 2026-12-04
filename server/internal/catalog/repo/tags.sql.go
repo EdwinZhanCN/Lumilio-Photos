@@ -33,15 +33,6 @@ func (q *Queries) CreateTag(ctx context.Context, arg CreateTagParams) (Tag, erro
 	return i, err
 }
 
-const deleteTag = `-- name: DeleteTag :exec
-DELETE FROM tags WHERE tag_id = ?1
-`
-
-func (q *Queries) DeleteTag(ctx context.Context, tagID int32) error {
-	_, err := q.db.ExecContext(ctx, deleteTag, tagID)
-	return err
-}
-
 const getTagByName = `-- name: GetTagByName :one
 SELECT tag_id, tag_name, category, is_ai_generated FROM tags WHERE tag_name = ?1
 `
@@ -157,45 +148,6 @@ func (q *Queries) GetTagSummaries(ctx context.Context, arg GetTagSummariesParams
 	return items, nil
 }
 
-const listTags = `-- name: ListTags :many
-SELECT tag_id, tag_name, category, is_ai_generated FROM tags
-ORDER BY tag_name ASC
-LIMIT ?1 OFFSET ?2
-`
-
-type ListTagsParams struct {
-	Limit  int64 `db:"limit" json:"limit"`
-	Offset int64 `db:"offset" json:"offset"`
-}
-
-func (q *Queries) ListTags(ctx context.Context, arg ListTagsParams) ([]Tag, error) {
-	rows, err := q.db.QueryContext(ctx, listTags, arg.Limit, arg.Offset)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []Tag
-	for rows.Next() {
-		var i Tag
-		if err := rows.Scan(
-			&i.TagID,
-			&i.TagName,
-			&i.Category,
-			&i.IsAiGenerated,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const searchTagsByName = `-- name: SearchTagsByName :many
 SELECT tag_id, tag_name, category, is_ai_generated FROM tags
 WHERE ?2 IS NULL
@@ -235,35 +187,4 @@ func (q *Queries) SearchTagsByName(ctx context.Context, arg SearchTagsByNamePara
 		return nil, err
 	}
 	return items, nil
-}
-
-const updateTag = `-- name: UpdateTag :one
-UPDATE tags
-SET tag_name = ?2, category = ?3, is_ai_generated = ?4
-WHERE tag_id = ?1
-RETURNING tag_id, tag_name, category, is_ai_generated
-`
-
-type UpdateTagParams struct {
-	TagID         int32   `db:"tag_id" json:"tag_id"`
-	TagName       string  `db:"tag_name" json:"tag_name"`
-	Category      *string `db:"category" json:"category"`
-	IsAiGenerated bool    `db:"is_ai_generated" json:"is_ai_generated"`
-}
-
-func (q *Queries) UpdateTag(ctx context.Context, arg UpdateTagParams) (Tag, error) {
-	row := q.db.QueryRowContext(ctx, updateTag,
-		arg.TagID,
-		arg.TagName,
-		arg.Category,
-		arg.IsAiGenerated,
-	)
-	var i Tag
-	err := row.Scan(
-		&i.TagID,
-		&i.TagName,
-		&i.Category,
-		&i.IsAiGenerated,
-	)
-	return i, err
 }

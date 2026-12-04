@@ -60,28 +60,9 @@ VALUES (
 )
 RETURNING *;
 
--- name: SetAgentThreadActiveRun :exec
-UPDATE agent_threads
-SET active_run_id = sqlc.arg('run_id'),
-    status = 'active',
-    updated_at = sqlc.arg('updated_at')
-WHERE user_id = sqlc.arg('user_id')
-  AND thread_id = sqlc.arg('thread_id');
-
 -- name: GetAgentRun :one
 SELECT * FROM agent_runs
 WHERE run_id = ?1 AND user_id = ?2 AND thread_id = ?3;
-
--- name: GetActiveAgentRun :one
-SELECT r.*
-FROM agent_runs r
-JOIN agent_threads t
-  ON t.user_id = r.user_id
- AND t.thread_id = r.thread_id
- AND t.active_run_id = r.run_id
-WHERE r.user_id = ?1
-  AND r.thread_id = ?2
-  AND r.status IN ('running', 'cancel_requested', 'awaiting_confirmation');
 
 -- name: RequestAgentRunCancel :one
 UPDATE agent_runs
@@ -128,17 +109,6 @@ SET status = CASE
 WHERE user_id = sqlc.arg('user_id')
   AND thread_id = sqlc.arg('thread_id')
   AND active_run_id = sqlc.arg('run_id');
-
--- name: ClearAwaitingAgentRun :exec
-UPDATE agent_runs
-SET status = 'completed',
-    activation_state = 'terminal',
-    finished_at = COALESCE(finished_at, sqlc.arg('updated_at')),
-    updated_at = sqlc.arg('updated_at')
-WHERE run_id = sqlc.arg('run_id')
-  AND user_id = sqlc.arg('user_id')
-  AND thread_id = sqlc.arg('thread_id')
-  AND status = 'awaiting_confirmation';
 
 -- name: UpsertAgentRef :exec
 INSERT INTO agent_refs (
@@ -285,9 +255,3 @@ SELECT EXISTS (
 UPDATE agent_pending_effects
 SET status = 'cancelled', updated_at = sqlc.arg('updated_at')
 WHERE user_id = ?1 AND thread_id = ?2 AND status = 'pending';
-
--- name: DeleteTerminalPendingAgentEffects :exec
-DELETE FROM agent_pending_effects
-WHERE user_id = ?1
-  AND thread_id = ?2
-  AND status <> 'committed';

@@ -97,6 +97,21 @@ invariant with no enforcement.
   User Delete moves files into repository Trash; configured retention authorizes
   expiry. Atlas:
   [Asset lifecycle](atlas/generated/lifecycle/asset-lifecycle.md).
+- **Packages follow the layers.** The Server is `foundation`, `media`,
+  `catalog`, `work`, the business capabilities, `ingest`, `api`, and
+  `server/app`, lowest first; a layer imports only layers below it, and the
+  edges between capabilities are a declared, acyclic graph in
+  [atlas.yaml](atlas/atlas.yaml). A capability's exported API is its own
+  types; it never serves HTTP, and only the transport registers operations
+  or knows the HTTP engine. Decision:
+  [capability layers](../.agents/decisions/2026-12-03-server-capability-layers.md).
+- **SQLite stays inside the catalog.** Only `catalog` imports an engine
+  driver or holds `*sql.DB`; everything above it reads and writes through
+  `catalogtx.Reader` and `catalogtx.Writer`. Generated rows stay inside the
+  capability that maps them: transport and `server/app` run no SQL and
+  import no generated type, and hand-written SQL call sites only fall.
+  Decision:
+  [catalog database boundary](../.agents/decisions/2026-12-03-catalog-database-boundary.md).
 - **Owner scope is explicit.** `owner_id` is the only hard partition;
   repositories are unowned shared storage. Owner-scoped topology (Events)
   always carries its resolved owner into downstream queries.
@@ -169,9 +184,13 @@ so nothing waits for a claim.
 
 ## Contracts
 
-- OpenAPI is the HTTP contract source of truth. Regeneration:
+- OpenAPI is the HTTP contract source of truth. Huma generates it from the
+  Go request and response types of each transport operation; the Server
+  serves it at `/api/openapi.json` and the checked-in copy is
+  `server/docs/swagger.yaml`. Regeneration:
   [lumilio-api-contract-change](../.agents/skills/lumilio-api-contract-change/SKILL.md).
-  Do not hand-edit generated OpenAPI artifacts.
+  Do not hand-edit generated OpenAPI artifacts. Decision:
+  [HTTP contract from Go types](../.agents/decisions/2026-12-03-http-contract-from-go-types.md).
 - `storage.path` is registered at startup as the non-removable default Storage
   Location, identified by `.lumilioroot`; startup does not create repositories.
   Authenticated setup creates the primary through

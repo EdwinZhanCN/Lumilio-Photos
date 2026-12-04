@@ -26,10 +26,6 @@ type AIGeneratedTag struct {
 	Category   string
 }
 
-type AIGeneratedTagService interface {
-	ReplaceAssetAIGeneratedTags(ctx context.Context, assetID uuid.UUID, tags []AIGeneratedTag, sources []string) error
-}
-
 // ApplyAIGeneratedTagsTx replaces generated tags inside a caller-owned catalog
 // transaction. User tags remain untouched because only the supplied generated
 // sources are removed.
@@ -53,18 +49,6 @@ func ApplyAIGeneratedTagsTx(ctx context.Context, queries *repo.Queries, assetID 
 		}
 	}
 	return nil
-}
-
-type aiGeneratedTagService struct {
-	queries *repo.Queries
-}
-
-func NewAIGeneratedTagService(queries *repo.Queries) AIGeneratedTagService {
-	return &aiGeneratedTagService{queries: queries}
-}
-
-func (s *aiGeneratedTagService) ReplaceAssetAIGeneratedTags(ctx context.Context, assetID uuid.UUID, tags []AIGeneratedTag, sources []string) error {
-	return ApplyAIGeneratedTagsTx(ctx, s.queries, assetID, tags, sources)
 }
 
 func getOrCreateTagByNameTx(ctx context.Context, queries *repo.Queries, name, category string) (*repo.Tag, error) {

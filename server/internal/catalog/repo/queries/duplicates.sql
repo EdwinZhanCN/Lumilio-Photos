@@ -60,42 +60,6 @@ DELETE FROM duplicate_groups
 WHERE repository_id = sqlc.arg('repository_id')
   AND status = 'pending';
 
--- name: CreateDuplicateGroup :one
-INSERT INTO duplicate_groups (
-    repository_id, owner_id, method, status, asset_count, total_size,
-    recommended_keeper_asset_id, detection_version, detected_at, created_at, updated_at,
-    group_id
-) VALUES (
-    sqlc.arg('repository_id'),
-    sqlc.narg('owner_id'),
-    sqlc.arg('method'),
-    'pending',
-    sqlc.arg('asset_count'),
-    sqlc.arg('total_size'),
-    sqlc.arg('recommended_keeper_asset_id'),
-    sqlc.arg('detection_version'),
-    CAST(unixepoch('subsec') * 1000000 AS INTEGER),
-    CAST(unixepoch('subsec') * 1000000 AS INTEGER),
-    CAST(unixepoch('subsec') * 1000000 AS INTEGER),
-    sqlc.arg('group_id')
-)
-RETURNING group_id;
-
--- name: InsertDuplicateGroupAsset :exec
-INSERT INTO duplicate_group_assets (group_id, asset_id, role, file_size)
-VALUES (?1, ?2, ?3, ?4)
-ON CONFLICT (group_id, asset_id) DO UPDATE
-SET role = EXCLUDED.role,
-    file_size = EXCLUDED.file_size;
-
--- name: InsertDuplicateGroupEdge :exec
--- Stores pair-level evidence. Callers must order endpoints so asset_id_a < asset_id_b.
-INSERT INTO duplicate_group_edges (group_id, asset_id_a, asset_id_b, method, distance, confidence)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-ON CONFLICT (group_id, asset_id_a, asset_id_b, method) DO UPDATE
-SET distance = EXCLUDED.distance,
-    confidence = EXCLUDED.confidence;
-
 -- name: GetDuplicateGroupByID :one
 SELECT
     g.group_id,

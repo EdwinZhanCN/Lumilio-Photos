@@ -12,18 +12,6 @@ import (
 	"server/internal/catalog/dbtypes"
 )
 
-const countAssetsWithSearchEmbedding = `-- name: CountAssetsWithSearchEmbedding :one
-SELECT COUNT(DISTINCT asset_id) AS count
-FROM search_embeddings
-`
-
-func (q *Queries) CountAssetsWithSearchEmbedding(ctx context.Context) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countAssetsWithSearchEmbedding)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
 const deleteAllSearchEmbeddings = `-- name: DeleteAllSearchEmbeddings :exec
 DELETE FROM search_embeddings
 `
@@ -41,31 +29,6 @@ WHERE asset_id = ?1
 func (q *Queries) DeleteSearchEmbeddingsByAsset(ctx context.Context, assetID uuid.UUID) error {
 	_, err := q.db.ExecContext(ctx, deleteSearchEmbeddingsByAsset, assetID)
 	return err
-}
-
-const getPrimarySearchEmbedding = `-- name: GetPrimarySearchEmbedding :one
-SELECT asset_id, space_id, vector, model_id
-FROM search_embeddings
-WHERE asset_id = ?1 AND frame_ts_ms IS NULL
-`
-
-type GetPrimarySearchEmbeddingRow struct {
-	AssetID uuid.UUID      `db:"asset_id" json:"asset_id"`
-	SpaceID int64          `db:"space_id" json:"space_id"`
-	Vector  dbtypes.Vector `db:"vector" json:"vector"`
-	ModelID string         `db:"model_id" json:"model_id"`
-}
-
-func (q *Queries) GetPrimarySearchEmbedding(ctx context.Context, assetID uuid.UUID) (GetPrimarySearchEmbeddingRow, error) {
-	row := q.db.QueryRowContext(ctx, getPrimarySearchEmbedding, assetID)
-	var i GetPrimarySearchEmbeddingRow
-	err := row.Scan(
-		&i.AssetID,
-		&i.SpaceID,
-		&i.Vector,
-		&i.ModelID,
-	)
-	return i, err
 }
 
 const getSearchQueryEmbedding = `-- name: GetSearchQueryEmbedding :one

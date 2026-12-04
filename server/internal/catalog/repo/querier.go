@@ -63,8 +63,6 @@ type Querier interface {
 	AgentPeekAssets(ctx context.Context, arg AgentPeekAssetsParams) ([]AgentPeekAssetsRow, error)
 	// Owner-scoped rank(by=time) for Agent refs.
 	AgentRankAssetIDsByTime(ctx context.Context, arg AgentRankAssetIDsByTimeParams) ([]uuid.UUID, error)
-	// Owner-scoped "recently added" order for Agent refs.
-	AgentRankAssetIDsByUploadTime(ctx context.Context, arg AgentRankAssetIDsByUploadTimeParams) ([]uuid.UUID, error)
 	// read_ocr observer: authoritative OCR result and ordered text rows for a
 	// bounded ref. Go restores ref order and formats per-document statuses.
 	AgentReadOCRDocuments(ctx context.Context, arg AgentReadOCRDocumentsParams) ([]AgentReadOCRDocumentsRow, error)
@@ -74,7 +72,6 @@ type Querier interface {
 	// has no description (or the field is empty).
 	ApplyMergedKeeperPreferences(ctx context.Context, arg ApplyMergedKeeperPreferencesParams) error
 	AssignFaceClusterMemberExclusive(ctx context.Context, arg AssignFaceClusterMemberExclusiveParams) (FaceClusterMember, error)
-	AssignMusicTrackAlbum(ctx context.Context, arg AssignMusicTrackAlbumParams) error
 	AttachAssetToMediaItem(ctx context.Context, arg AttachAssetToMediaItemParams) error
 	BeginCloudImportCancellation(ctx context.Context, runID uuid.UUID) (CloudImportRun, error)
 	BeginRepositoryActivity(ctx context.Context, arg BeginRepositoryActivityParams) (Repository, error)
@@ -83,23 +80,16 @@ type Querier interface {
 	// The hash commit. The stat tuple is the one the content was hashed under,
 	// which InspectMedia proved stable; revision proves the row did not move on.
 	BindRepositoryEntryCAS(ctx context.Context, arg BindRepositoryEntryCASParams) (int64, error)
-	BulkToggleAssetLiked(ctx context.Context, assetIds []uuid.UUID) error
 	BulkUpdateAssetLiked(ctx context.Context, arg BulkUpdateAssetLikedParams) error
-	BulkUpdateAssetRating(ctx context.Context, arg BulkUpdateAssetRatingParams) error
 	BumpMusicPlaylistRevision(ctx context.Context, arg BumpMusicPlaylistRevisionParams) error
 	BumpOCRIndexRevision(ctx context.Context, assetID uuid.UUID) (int64, error)
 	CancelPendingAgentEffects(ctx context.Context, arg CancelPendingAgentEffectsParams) error
-	ClaimEventDirtyRanges(ctx context.Context, arg ClaimEventDirtyRangesParams) (int64, error)
 	ClaimRepositoryStagingCommit(ctx context.Context, arg ClaimRepositoryStagingCommitParams) (RepositoryStagingCommit, error)
-	ClearAwaitingAgentRun(ctx context.Context, arg ClearAwaitingAgentRunParams) error
 	ClearDefaultSearchSpaceByType(ctx context.Context, embeddingType string) error
-	ClearEventCovers(ctx context.Context, arg ClearEventCoversParams) error
 	ClearOCRIndexOutbox(ctx context.Context) error
-	ClearStaleEventDirtyClaims(ctx context.Context, claimedAt *int64) (int64, error)
 	// A new request joins the queued scan: its scope widens to cover both, and
 	// the earlier of the two start times wins (NULL means now).
 	CoalesceQueuedRepositoryScan(ctx context.Context, arg CoalesceQueuedRepositoryScanParams) (RepositoryScan, error)
-	CompareAndAdvanceEventRevision(ctx context.Context, arg CompareAndAdvanceEventRevisionParams) (int64, error)
 	// Forgets a removal the drain finished or found owned by another entry. A
 	// removal queued again for the path since the drain read it stays.
 	CompleteAssetSidecarRemoval(ctx context.Context, arg CompleteAssetSidecarRemovalParams) error
@@ -118,7 +108,6 @@ type Querier interface {
 	CountActiveAssetsByRepository(ctx context.Context, repositoryID uuid.UUID) (int64, error)
 	CountActiveUsersByRole(ctx context.Context, role string) (int64, error)
 	CountAlbumsByUserScoped(ctx context.Context, arg CountAlbumsByUserScopedParams) (int64, error)
-	CountAssetsWithSearchEmbedding(ctx context.Context) (int64, error)
 	CountBioAlbumPhotoAssets(ctx context.Context, repositoryID interface{}) (int64, error)
 	CountBioAlbumPhotoAssetsWithSpeciesPredictions(ctx context.Context, repositoryID interface{}) (int64, error)
 	// Count of visible collapsed browse rows (total_visible in collapsed mode):
@@ -126,7 +115,6 @@ type Querier interface {
 	// matching media item. Predicates mirror GetCollapsedBrowseItemsUnified.
 	CountCollapsedBrowseItemsUnified(ctx context.Context, arg CountCollapsedBrowseItemsUnifiedParams) (int64, error)
 	CountDuplicateGroups(ctx context.Context, arg CountDuplicateGroupsParams) (int64, error)
-	CountEmbeddingsByType(ctx context.Context, embeddingType string) (int64, error)
 	CountLocationClusters(ctx context.Context, arg CountLocationClustersParams) (int64, error)
 	// Count of component files belonging to the media items matched by
 	// CountMediaItemsUnified (total_files). Components share the browse
@@ -149,7 +137,6 @@ type Querier interface {
 	// Count query matching GetPhotoMapPoints.
 	CountPhotoMapPoints(ctx context.Context, arg CountPhotoMapPointsParams) (int64, error)
 	CountPrimaryRepositories(ctx context.Context) (int64, error)
-	CountRepositoryCloudBindingsByCredential(ctx context.Context, credentialID uuid.UUID) (int64, error)
 	CountRepositoryEntriesWithTrashID(ctx context.Context, trashID uuid.NullUUID) (int64, error)
 	CountRepositoryLifecycle(ctx context.Context, repositoryID uuid.UUID) (CountRepositoryLifecycleRow, error)
 	CountStackedMediaItems(ctx context.Context, mediaItemIds []uuid.UUID) (int64, error)
@@ -159,12 +146,10 @@ type Querier interface {
 	CreateAgentPin(ctx context.Context, arg CreateAgentPinParams) (AgentPin, error)
 	CreateAgentRun(ctx context.Context, arg CreateAgentRunParams) (AgentRun, error)
 	CreateAlbum(ctx context.Context, arg CreateAlbumParams) (Album, error)
-	CreateAsset(ctx context.Context, arg CreateAssetParams) (Asset, error)
 	CreateAssetStack(ctx context.Context, arg CreateAssetStackParams) (AssetStack, error)
 	CreateAuthSecurityVerification(ctx context.Context, arg CreateAuthSecurityVerificationParams) (AuthSecurityVerification, error)
 	CreateCloudCredential(ctx context.Context, arg CreateCloudCredentialParams) (CloudCredential, error)
 	CreateCloudImportRun(ctx context.Context, arg CreateCloudImportRunParams) (CloudImportRun, error)
-	CreateDuplicateGroup(ctx context.Context, arg CreateDuplicateGroupParams) (uuid.UUID, error)
 	// owner_id is the cluster's structural owner (rule: a cluster never spans
 	// owners). NULL means the cluster groups ownerless assets and is admin-only.
 	CreateFaceCluster(ctx context.Context, arg CreateFaceClusterParams) (FaceCluster, error)
@@ -205,22 +190,15 @@ type Querier interface {
 	DeleteAgentPin(ctx context.Context, arg DeleteAgentPinParams) error
 	DeleteAgentThreadRefs(ctx context.Context, arg DeleteAgentThreadRefsParams) error
 	DeleteAlbum(ctx context.Context, albumID int32) error
-	DeleteAllEmbeddingsForAsset(ctx context.Context, assetID uuid.UUID) error
 	DeleteAllSearchEmbeddings(ctx context.Context) error
 	// A rebuild resets only derived memberships. A user's correction stays in
 	// place, so a correction committed while the rebuild runs is never lost.
 	DeleteAutomaticFaceClusterMembersForScope(ctx context.Context, arg DeleteAutomaticFaceClusterMembersForScopeParams) error
 	DeleteCheckpoint(ctx context.Context, id string) error
-	DeleteClaimedEventDirtyRanges(ctx context.Context, arg DeleteClaimedEventDirtyRangesParams) (int64, error)
-	DeleteCloudCredential(ctx context.Context, credentialID uuid.UUID) error
 	DeleteCloudSyncCursorForSource(ctx context.Context, arg DeleteCloudSyncCursorForSourceParams) error
-	DeleteEmbedding(ctx context.Context, arg DeleteEmbeddingParams) error
 	DeleteEmptyFaceClusters(ctx context.Context) error
 	DeleteEmptyUnconfirmedFaceClusters(ctx context.Context) error
-	DeleteEventConstraint(ctx context.Context, arg DeleteEventConstraintParams) error
-	DeleteEventMemberships(ctx context.Context, arg DeleteEventMembershipsParams) error
 	DeleteExpiredAgentRefs(ctx context.Context, now dbtypes.Timestamp) error
-	DeleteExpiredAuthSecurityVerifications(ctx context.Context) error
 	DeleteExternalStorageLocation(ctx context.Context, storageLocationID uuid.UUID) (int64, error)
 	DeleteFaceCluster(ctx context.Context, clusterID int32) error
 	DeleteFaceClusterMember(ctx context.Context, arg DeleteFaceClusterMemberParams) error
@@ -260,13 +238,10 @@ type Querier interface {
 	DeleteSpeciesPredictionsOutsideBioAlbums(ctx context.Context, assetID uuid.UUID) error
 	// Presentation stacks ------------------------------------------------------
 	DeleteStack(ctx context.Context, stackID uuid.UUID) error
-	DeleteTag(ctx context.Context, tagID int32) error
-	DeleteTerminalPendingAgentEffects(ctx context.Context, arg DeleteTerminalPendingAgentEffectsParams) error
 	// A scan indexed the restored file before the restore commit; its live entry
 	// stands for the file.
 	DeleteTrashedRepositoryEntry(ctx context.Context, entryID uuid.UUID) (int64, error)
 	DeleteUnusedDefaultStorageLocation(ctx context.Context, storageLocationID uuid.UUID) (int64, error)
-	DeleteUser(ctx context.Context, userID int32) error
 	DeleteUserRecoveryCodes(ctx context.Context, userID int32) error
 	DeleteUserTOTPCredential(ctx context.Context, userID int32) error
 	DeleteUserWebAuthnCredential(ctx context.Context, arg DeleteUserWebAuthnCredentialParams) (int64, error)
@@ -274,7 +249,6 @@ type Querier interface {
 	DisableRepositoryCloudBindingsByCredential(ctx context.Context, credentialID uuid.UUID) error
 	DisableUnresolvedLocationClusters(ctx context.Context) error
 	EndRepositoryMaintenance(ctx context.Context, arg EndRepositoryMaintenanceParams) (Repository, error)
-	EventCandidateTimeBounds(ctx context.Context, ownerID *int32) (EventCandidateTimeBoundsRow, error)
 	ExpireMusicPlaybackSession(ctx context.Context, arg ExpireMusicPlaybackSessionParams) error
 	ExtendShareLinkExpiry(ctx context.Context, arg ExtendShareLinkExpiryParams) (ShareLink, error)
 	FailLifecycleOperation(ctx context.Context, arg FailLifecycleOperationParams) (LifecycleOperation, error)
@@ -295,7 +269,6 @@ type Querier interface {
 	FinishCloudImportRun(ctx context.Context, arg FinishCloudImportRunParams) (CloudImportRun, error)
 	FinishRepositoryActivity(ctx context.Context, arg FinishRepositoryActivityParams) (int64, error)
 	FinishRepositoryScan(ctx context.Context, arg FinishRepositoryScanParams) (int64, error)
-	GetActiveAgentRun(ctx context.Context, arg GetActiveAgentRunParams) (AgentRun, error)
 	GetActiveRepositoryCloudBinding(ctx context.Context, repositoryID uuid.UUID) (RepositoryCloudBinding, error)
 	GetActiveRepositoryCloudBindingByCredential(ctx context.Context, arg GetActiveRepositoryCloudBindingByCredentialParams) (RepositoryCloudBinding, error)
 	GetActiveShareLinkByTokenHash(ctx context.Context, tokenHash []byte) (ShareLink, error)
@@ -308,12 +281,8 @@ type Querier interface {
 	GetAlbumAssetsScoped(ctx context.Context, arg GetAlbumAssetsScopedParams) ([]GetAlbumAssetsScopedRow, error)
 	GetAlbumByID(ctx context.Context, albumID int32) (Album, error)
 	GetAlbumByIDScoped(ctx context.Context, arg GetAlbumByIDScopedParams) (GetAlbumByIDScopedRow, error)
-	GetAlbumsByUser(ctx context.Context, arg GetAlbumsByUserParams) ([]Album, error)
 	GetAlbumsByUserScoped(ctx context.Context, arg GetAlbumsByUserScopedParams) ([]GetAlbumsByUserScopedRow, error)
-	GetAllEmbeddingsForAsset(ctx context.Context, assetID uuid.UUID) ([]GetAllEmbeddingsForAssetRow, error)
-	GetAllFaceClusters(ctx context.Context) ([]FaceCluster, error)
 	GetAssetAlbums(ctx context.Context, assetID uuid.UUID) ([]GetAssetAlbumsRow, error)
-	GetAssetByContentHashAndRepository(ctx context.Context, arg GetAssetByContentHashAndRepositoryParams) (Asset, error)
 	GetAssetByID(ctx context.Context, assetID uuid.UUID) (Asset, error)
 	GetAssetByIDAny(ctx context.Context, assetID uuid.UUID) (Asset, error)
 	GetAssetExifRaw(ctx context.Context, assetID uuid.UUID) (dbtypes.JSON, error)
@@ -322,7 +291,6 @@ type Querier interface {
 	// search_people producer: assets containing at least one of the given people
 	// (union semantics; the agent intersects refs for "both people" requests).
 	GetAssetIDsByPersonIDs(ctx context.Context, arg GetAssetIDsByPersonIDsParams) ([]uuid.UUID, error)
-	GetAssetQualityScore(ctx context.Context, assetID uuid.UUID) (AssetQualityScore, error)
 	// Which file entries other than the given one ('' for none) hold a path, by
 	// its comparison keys. occupied: a live or trashed entry is there, so a
 	// missing entry leaves the path alone. held: the sidecar there is another
@@ -338,16 +306,10 @@ type Querier interface {
 	GetAssetSidecarRestoreGate(ctx context.Context, assetID uuid.UUID) (GetAssetSidecarRestoreGateRow, error)
 	GetAssetWithRelations(ctx context.Context, assetID uuid.UUID) (GetAssetWithRelationsRow, error)
 	GetAssetWithTags(ctx context.Context, assetID uuid.UUID) (GetAssetWithTagsRow, error)
-	GetAssetsByContentHash(ctx context.Context, fullHash string) ([]Asset, error)
 	GetAssetsByIDs(ctx context.Context, assetIds []uuid.UUID) ([]Asset, error)
 	GetAssetsByIDsAny(ctx context.Context, assetIds []uuid.UUID) ([]Asset, error)
 	GetAssetsByIDsForOwner(ctx context.Context, arg GetAssetsByIDsForOwnerParams) ([]Asset, error)
-	GetAssetsByOwner(ctx context.Context, arg GetAssetsByOwnerParams) ([]Asset, error)
-	GetAssetsByOwnerAndTypesSorted(ctx context.Context, arg GetAssetsByOwnerAndTypesSortedParams) ([]Asset, error)
-	GetAssetsByOwnerSorted(ctx context.Context, arg GetAssetsByOwnerSortedParams) ([]Asset, error)
 	GetAssetsByRating(ctx context.Context, arg GetAssetsByRatingParams) ([]Asset, error)
-	GetAssetsByType(ctx context.Context, arg GetAssetsByTypeParams) ([]Asset, error)
-	GetAssetsByTypesSorted(ctx context.Context, arg GetAssetsByTypesSortedParams) ([]Asset, error)
 	GetAuthSecurityVerification(ctx context.Context, arg GetAuthSecurityVerificationParams) (AuthSecurityVerification, error)
 	GetAuthorizedAssetIDs(ctx context.Context, arg GetAuthorizedAssetIDsParams) ([]uuid.UUID, error)
 	GetAvailableYears(ctx context.Context, repositoryID interface{}) ([]int64, error)
@@ -364,7 +326,6 @@ type Querier interface {
 	// the stack's designated cover media item when visible, otherwise the
 	// lowest-position visible member.
 	GetCollapsedBrowseItemsUnified(ctx context.Context, arg GetCollapsedBrowseItemsUnifiedParams) ([]GetCollapsedBrowseItemsUnifiedRow, error)
-	GetConfirmedFaceClusters(ctx context.Context) ([]FaceCluster, error)
 	// Content identity and the Assets bound to it. Exact byte identity is
 	// content_objects; one owner and one content have one Asset.
 	GetContentObjectByID(ctx context.Context, contentID uuid.UUID) (ContentObject, error)
@@ -384,34 +345,18 @@ type Querier interface {
 	// queued scan's not_before, an asset stage's retry_after, and a deferred
 	// asset sidecar's or a sidecar removal's retry_after; 0 when none.
 	GetEarliestDeferredWorkDue(ctx context.Context, now dbtypes.Timestamp) (GetEarliestDeferredWorkDueRow, error)
-	GetEmbedding(ctx context.Context, arg GetEmbeddingParams) (GetEmbeddingRow, error)
-	GetEmbeddingByType(ctx context.Context, arg GetEmbeddingByTypeParams) (GetEmbeddingByTypeRow, error)
-	GetEmbeddingModels(ctx context.Context, embeddingType string) ([]GetEmbeddingModelsRow, error)
-	GetEmbeddingSpaceByAttributes(ctx context.Context, arg GetEmbeddingSpaceByAttributesParams) (EmbeddingSpace, error)
-	GetEventAssetIDsForAgent(ctx context.Context, arg GetEventAssetIDsForAgentParams) ([]interface{}, error)
-	GetEventForOwner(ctx context.Context, arg GetEventForOwnerParams) (Event, error)
-	GetEventOwnerState(ctx context.Context, ownerID int32) (EventOwnerState, error)
-	GetEventRedirectForOwner(ctx context.Context, arg GetEventRedirectForOwnerParams) (string, error)
 	GetFaceClusterAssignmentsForScope(ctx context.Context, arg GetFaceClusterAssignmentsForScopeParams) ([]GetFaceClusterAssignmentsForScopeRow, error)
 	GetFaceClusterByFaceID(ctx context.Context, faceID int32) (FaceCluster, error)
 	GetFaceClusterByID(ctx context.Context, clusterID int32) (FaceCluster, error)
-	GetFaceClusterByRepresentative(ctx context.Context, representativeFaceID *int64) (FaceCluster, error)
 	GetFaceClusterMembers(ctx context.Context, clusterID int32) ([]GetFaceClusterMembersRow, error)
 	GetFaceClusterMembershipsByFaceIDs(ctx context.Context, faceIds []int32) ([]GetFaceClusterMembershipsByFaceIDsRow, error)
 	GetFaceClusteringCandidates(ctx context.Context, arg GetFaceClusteringCandidatesParams) ([]GetFaceClusteringCandidatesRow, error)
-	GetFaceDemographics(ctx context.Context, confidence float64) ([]GetFaceDemographicsRow, error)
-	GetFaceEmbeddingsForClustering(ctx context.Context, arg GetFaceEmbeddingsForClusteringParams) ([]GetFaceEmbeddingsForClusteringRow, error)
 	GetFaceForCorrectionScoped(ctx context.Context, arg GetFaceForCorrectionScopedParams) (GetFaceForCorrectionScopedRow, error)
 	GetFaceItemByID(ctx context.Context, id int32) (FaceItem, error)
 	// The largest face id. Face ids are never reused, so every face a plan did
 	// not see has a larger id.
 	GetFaceItemHighWater(ctx context.Context) (int64, error)
 	GetFaceItemsByAsset(ctx context.Context, assetID uuid.UUID) ([]FaceItem, error)
-	GetFaceItemsByAssetWithLimit(ctx context.Context, arg GetFaceItemsByAssetWithLimitParams) ([]FaceItem, error)
-	GetFaceResultByAsset(ctx context.Context, assetID uuid.UUID) (FaceResult, error)
-	GetFaceStatsByAsset(ctx context.Context, assetID uuid.UUID) (GetFaceStatsByAssetRow, error)
-	GetFaceStatsByModel(ctx context.Context) ([]GetFaceStatsByModelRow, error)
-	GetFacesByExpression(ctx context.Context, arg GetFacesByExpressionParams) ([]FaceItem, error)
 	GetFocalLengthDistribution(ctx context.Context, repositoryID interface{}) ([]GetFocalLengthDistributionRow, error)
 	// Folder collection views are projections of present repository entries.
 	// Repository-relative paths belong to entries and are never stored on Asset.
@@ -481,19 +426,13 @@ type Querier interface {
 	// Lightweight photo locations for map clustering/rendering.
 	GetPhotoMapPoints(ctx context.Context, arg GetPhotoMapPointsParams) ([]GetPhotoMapPointsRow, error)
 	GetPreferredActiveAssetOccurrence(ctx context.Context, assetID uuid.UUID) (ActiveAssetOccurrence, error)
-	GetPrimaryEmbedding(ctx context.Context, arg GetPrimaryEmbeddingParams) (GetPrimaryEmbeddingRow, error)
-	GetPrimaryFaces(ctx context.Context, arg GetPrimaryFacesParams) ([]FaceItem, error)
 	GetPrimaryRepository(ctx context.Context) (Repository, error)
 	GetPrimaryRepositoryRecord(ctx context.Context) (Repository, error)
-	GetPrimarySearchEmbedding(ctx context.Context, assetID uuid.UUID) (GetPrimarySearchEmbeddingRow, error)
 	GetQueuedRepositoryScan(ctx context.Context, repositoryID uuid.UUID) (RepositoryScan, error)
 	GetRefreshTokenByToken(ctx context.Context, token string) (RefreshToken, error)
 	GetRefreshTokenRecordByToken(ctx context.Context, token string) (RefreshToken, error)
 	GetRepository(ctx context.Context, repoID uuid.UUID) (Repository, error)
-	// Repository Asset Statistics (kept for repository management)
-	GetRepositoryAssetStats(ctx context.Context, arg GetRepositoryAssetStatsParams) (GetRepositoryAssetStatsRow, error)
 	GetRepositoryByPath(ctx context.Context, path string) (Repository, error)
-	GetRepositoryCloudBinding(ctx context.Context, arg GetRepositoryCloudBindingParams) (RepositoryCloudBinding, error)
 	GetRepositoryCloudBindingByCredential(ctx context.Context, arg GetRepositoryCloudBindingByCredentialParams) (RepositoryCloudBinding, error)
 	GetRepositoryDefaults(ctx context.Context) (RepositoryDefault, error)
 	GetRepositoryEntry(ctx context.Context, entryID uuid.UUID) (RepositoryEntry, error)
@@ -506,10 +445,7 @@ type Querier interface {
 	GetSearchQueryEmbedding(ctx context.Context, assetID uuid.UUID) (GetSearchQueryEmbeddingRow, error)
 	GetSettings(ctx context.Context) (Setting, error)
 	GetShareLinkByID(ctx context.Context, arg GetShareLinkByIDParams) (ShareLink, error)
-	GetSimilarFaces(ctx context.Context, arg GetSimilarFacesParams) ([]GetSimilarFacesRow, error)
 	GetSpeciesPredictionsByAsset(ctx context.Context, assetID uuid.UUID) ([]SpeciesPrediction, error)
-	GetSpeciesPredictionsByLabel(ctx context.Context, arg GetSpeciesPredictionsByLabelParams) ([]SpeciesPrediction, error)
-	GetSpeciesStats(ctx context.Context) (GetSpeciesStatsRow, error)
 	GetStackByAssetID(ctx context.Context, assetID uuid.UUID) (GetStackByAssetIDRow, error)
 	GetStackKindsByIDs(ctx context.Context, stackIds []uuid.UUID) ([]GetStackKindsByIDsRow, error)
 	GetStackMembers(ctx context.Context, arg GetStackMembersParams) ([]GetStackMembersRow, error)
@@ -540,10 +476,6 @@ type Querier interface {
 	GetThumbnailByAssetAndSize(ctx context.Context, arg GetThumbnailByAssetAndSizeParams) (Thumbnail, error)
 	GetTimeDistributionHourly(ctx context.Context, repositoryID interface{}) ([]GetTimeDistributionHourlyRow, error)
 	GetTimeDistributionMonthly(ctx context.Context, repositoryID interface{}) ([]GetTimeDistributionMonthlyRow, error)
-	GetTopFacesByQuality(ctx context.Context, arg GetTopFacesByQualityParams) ([]FaceItem, error)
-	GetTopSpeciesForAsset(ctx context.Context, arg GetTopSpeciesForAssetParams) ([]SpeciesPrediction, error)
-	GetTopSpeciesLabels(ctx context.Context, limit int64) ([]GetTopSpeciesLabelsRow, error)
-	GetUnclusteredFaces(ctx context.Context, arg GetUnclusteredFacesParams) ([]FaceItem, error)
 	GetUnclusteredFacesInScope(ctx context.Context, arg GetUnclusteredFacesInScopeParams) ([]FaceItem, error)
 	GetUserByID(ctx context.Context, userID int32) (User, error)
 	GetUserByUsername(ctx context.Context, username string) (User, error)
@@ -559,14 +491,6 @@ type Querier interface {
 	IncrementShareLinkView(ctx context.Context, shareID uuid.UUID) error
 	IncrementUserAuthVersion(ctx context.Context, userID int32) (User, error)
 	InsertContentObject(ctx context.Context, arg InsertContentObjectParams) (ContentObject, error)
-	InsertDuplicateGroupAsset(ctx context.Context, arg InsertDuplicateGroupAssetParams) error
-	// Stores pair-level evidence. Callers must order endpoints so asset_id_a < asset_id_b.
-	InsertDuplicateGroupEdge(ctx context.Context, arg InsertDuplicateGroupEdgeParams) error
-	InsertEvent(ctx context.Context, arg InsertEventParams) error
-	InsertEventConstraint(ctx context.Context, arg InsertEventConstraintParams) error
-	InsertEventDirtyRange(ctx context.Context, arg InsertEventDirtyRangeParams) error
-	InsertEventMembership(ctx context.Context, arg InsertEventMembershipParams) error
-	InsertEventRedirect(ctx context.Context, arg InsertEventRedirectParams) error
 	InsertLifecycleAuditEvent(ctx context.Context, arg InsertLifecycleAuditEventParams) (LifecycleAuditEvent, error)
 	InsertLocationClusterAsset(ctx context.Context, arg InsertLocationClusterAssetParams) (int64, error)
 	InsertOwnerContentAsset(ctx context.Context, arg InsertOwnerContentAssetParams) (Asset, error)
@@ -581,7 +505,6 @@ type Querier interface {
 	IsAssetInBioAlbum(ctx context.Context, assetID uuid.UUID) (int64, error)
 	ListAgentPins(ctx context.Context, userID int32) ([]AgentPin, error)
 	ListAgentRefs(ctx context.Context, arg ListAgentRefsParams) ([]AgentRef, error)
-	ListAssetEmbeddings(ctx context.Context, assetIds []uuid.UUID) ([]ListAssetEmbeddingsRow, error)
 	ListAssetFullHashPrecheckMatches(ctx context.Context, arg ListAssetFullHashPrecheckMatchesParams) ([]ListAssetFullHashPrecheckMatchesRow, error)
 	ListAssetIDsByPlaceKey(ctx context.Context, arg ListAssetIDsByPlaceKeyParams) ([]uuid.UUID, error)
 	ListAssetQuickFingerprintPrecheckMatches(ctx context.Context, arg ListAssetQuickFingerprintPrecheckMatchesParams) ([]ListAssetQuickFingerprintPrecheckMatchesRow, error)
@@ -591,10 +514,8 @@ type Querier interface {
 	// left alone until its content is proven.
 	ListAssetSidecarEntries(ctx context.Context, assetID uuid.NullUUID) ([]ListAssetSidecarEntriesRow, error)
 	ListBioAlbumAssetsMissingSpeciesPredictions(ctx context.Context, albumID int32) ([]Asset, error)
-	ListClaimedEventDirtyRanges(ctx context.Context, arg ListClaimedEventDirtyRangesParams) ([]EventDirtyRange, error)
 	ListCloudCredentials(ctx context.Context) ([]CloudCredential, error)
 	ListCloudCredentialsForOwner(ctx context.Context, ownerID int32) ([]CloudCredential, error)
-	ListCloudImportRunsForRepository(ctx context.Context, arg ListCloudImportRunsForRepositoryParams) ([]CloudImportRun, error)
 	ListDesiredLocationClusterMembersForScope(ctx context.Context, arg ListDesiredLocationClusterMembersForScopeParams) ([]ListDesiredLocationClusterMembersForScopeRow, error)
 	// Portable asset sidecars: the outbox the asset_sidecar_* triggers fill, and
 	// the per-entry record of the drain that publishes it
@@ -615,11 +536,6 @@ type Querier interface {
 	// their own ID and never see NULL-owner or foreign groups.
 	// Pending groups are returned newest-first; resolved groups by resolution time.
 	ListDuplicateGroups(ctx context.Context, arg ListDuplicateGroupsParams) ([]DuplicateGroup, error)
-	ListEventCandidates(ctx context.Context, ownerID *int32) ([]ListEventCandidatesRow, error)
-	ListEventConstraints(ctx context.Context, ownerID int32) ([]EventConstraint, error)
-	ListEventMembership(ctx context.Context, arg ListEventMembershipParams) ([]EventMediaItem, error)
-	ListEventMembershipPage(ctx context.Context, arg ListEventMembershipPageParams) ([]EventMediaItem, error)
-	ListEventsPage(ctx context.Context, arg ListEventsPageParams) ([]Event, error)
 	// Trashed files of one repository past their retention, oldest first. A
 	// held file (inherited Trash) is never expired automatically.
 	ListExpiredTrashedRepositoryEntries(ctx context.Context, arg ListExpiredTrashedRepositoryEntriesParams) ([]RepositoryEntry, error)
@@ -667,14 +583,12 @@ type Querier interface {
 	ListMusicTracks(ctx context.Context, arg ListMusicTracksParams) ([]ListMusicTracksRow, error)
 	ListNamedPlaces(ctx context.Context, arg ListNamedPlacesParams) ([]ListNamedPlacesRow, error)
 	ListOCRIndexOutboxBatch(ctx context.Context, limit int64) ([]ListOCRIndexOutboxBatchRow, error)
-	ListOwnersWithEventDirtyRanges(ctx context.Context, claimedAt *int64) ([]int32, error)
 	// Loads pHash embeddings for every non-deleted photo in a repository so the
 	// service layer can build a similarity graph in-memory. owner_id is included
 	// because duplicate edges never cross owners.
 	ListPHashEmbeddingsForRepository(ctx context.Context, repositoryID uuid.UUID) ([]ListPHashEmbeddingsForRepositoryRow, error)
 	ListPendingHashRepositoryEntries(ctx context.Context, arg ListPendingHashRepositoryEntriesParams) ([]RepositoryEntry, error)
 	ListPendingLocationClusters(ctx context.Context, arg ListPendingLocationClustersParams) ([]LocationCluster, error)
-	ListPendingLocationProjectionScopes(ctx context.Context, limit int64) ([]ListPendingLocationProjectionScopesRow, error)
 	ListPendingRepositoryStagingPaths(ctx context.Context, repositoryID uuid.UUID) ([]string, error)
 	ListPeopleScoped(ctx context.Context, arg ListPeopleScopedParams) ([]ListPeopleScopedRow, error)
 	ListPersonFacesScoped(ctx context.Context, arg ListPersonFacesScopedParams) ([]ListPersonFacesScopedRow, error)
@@ -687,7 +601,6 @@ type Querier interface {
 	ListPresentRepositoryEntriesByContent(ctx context.Context, arg ListPresentRepositoryEntriesByContentParams) ([]RepositoryEntry, error)
 	// The occurrences media I/O may open, in a stable preference order.
 	ListPresentRepositoryEntriesForAsset(ctx context.Context, assetID uuid.NullUUID) ([]RepositoryEntry, error)
-	ListRecoverableRepositoryStagingCommits(ctx context.Context, limit int64) ([]RepositoryStagingCommit, error)
 	ListRepositories(ctx context.Context) ([]Repository, error)
 	ListRepositoryCloudBindings(ctx context.Context, repositoryID uuid.UUID) ([]RepositoryCloudBinding, error)
 	// Every file entry of the selected Assets, for Delete's preflight.
@@ -709,7 +622,6 @@ type Querier interface {
 	ListStorageLocations(ctx context.Context) ([]StorageLocation, error)
 	ListStoredLocationClusterAssetsForScope(ctx context.Context, arg ListStoredLocationClusterAssetsForScopeParams) ([]ListStoredLocationClusterAssetsForScopeRow, error)
 	ListStoredLocationClustersForScope(ctx context.Context, arg ListStoredLocationClustersForScopeParams) ([]LocationCluster, error)
-	ListTags(ctx context.Context, arg ListTagsParams) ([]Tag, error)
 	ListTrashedRepositoryEntriesForAssets(ctx context.Context, assetIds []uuid.NullUUID) ([]RepositoryEntry, error)
 	ListUncatalogedAudioAssets(ctx context.Context, arg ListUncatalogedAudioAssetsParams) ([]Asset, error)
 	ListUserWebAuthnCredentialSummaries(ctx context.Context, userID int32) ([]ListUserWebAuthnCredentialSummariesRow, error)
@@ -718,7 +630,6 @@ type Querier interface {
 	ListUsersWithStats(ctx context.Context, arg ListUsersWithStatsParams) ([]ListUsersWithStatsRow, error)
 	ListVideoAssetsForIndexingBatch(ctx context.Context, arg ListVideoAssetsForIndexingBatchParams) ([]Asset, error)
 	ListVideoAssetsMissingSemanticFrames(ctx context.Context, arg ListVideoAssetsMissingSemanticFramesParams) ([]Asset, error)
-	LocationProjectionWorkPending(ctx context.Context) (int64, error)
 	LockAuthorizedAssetIDs(ctx context.Context, arg LockAuthorizedAssetIDsParams) ([]uuid.UUID, error)
 	LookupAgentMusicPlaylists(ctx context.Context, arg LookupAgentMusicPlaylistsParams) ([]LookupAgentMusicPlaylistsRow, error)
 	// Ends a restore: the triggers queued the Asset with updated_at = now, so
@@ -729,7 +640,6 @@ type Querier interface {
 	MarkCloudSyncFile(ctx context.Context, arg MarkCloudSyncFileParams) error
 	MarkDuplicateGroupDismissed(ctx context.Context, groupID uuid.UUID) error
 	MarkDuplicateGroupMerged(ctx context.Context, arg MarkDuplicateGroupMergedParams) error
-	MarkEventRedirected(ctx context.Context, arg MarkEventRedirectedParams) error
 	MarkLocationProjectionScopeDirty(ctx context.Context, arg MarkLocationProjectionScopeDirtyParams) (int64, error)
 	MarkRepositoryEntryMissingCAS(ctx context.Context, arg MarkRepositoryEntryMissingCASParams) (int64, error)
 	MarkRepositoryStagingCommitOnDisk(ctx context.Context, arg MarkRepositoryStagingCommitOnDiskParams) (RepositoryStagingCommit, error)
@@ -788,11 +698,9 @@ type Querier interface {
 	RemoveStackMembershipsByMediaItemIDs(ctx context.Context, mediaItemIds []uuid.UUID) error
 	RemoveTagFromAsset(ctx context.Context, arg RemoveTagFromAssetParams) error
 	RenameFaceCluster(ctx context.Context, arg RenameFaceClusterParams) (FaceCluster, error)
-	RenewEventDirtyClaim(ctx context.Context, arg RenewEventDirtyClaimParams) (int64, error)
 	// In-place carry-over branch 1: the Asset keeps its ID and user metadata and
 	// takes the new content. UNIQUE(owner_id, content_id) is checked here.
 	RepointAssetContent(ctx context.Context, arg RepointAssetContentParams) (int64, error)
-	RepositoryExists(ctx context.Context, path string) (int64, error)
 	RequestAgentRunCancel(ctx context.Context, arg RequestAgentRunCancelParams) (AgentRun, error)
 	RequestRepositoryScanCancellation(ctx context.Context, arg RequestRepositoryScanCancellationParams) (RepositoryScan, error)
 	// Queues an Asset whose catalog facts win over an entry's sidecar, so the
@@ -811,24 +719,15 @@ type Querier interface {
 	RevokeRefreshToken(ctx context.Context, tokenID int64) error
 	RevokeShareLink(ctx context.Context, arg RevokeShareLinkParams) (ShareLink, error)
 	RevokeUserRefreshTokens(ctx context.Context, userID int32) error
-	RewriteRedirectTargets(ctx context.Context, arg RewriteRedirectTargetsParams) error
 	SearchAgentMusic(ctx context.Context, arg SearchAgentMusicParams) ([]SearchAgentMusicRow, error)
-	SearchAssets(ctx context.Context, arg SearchAssetsParams) ([]Asset, error)
-	SearchAssetsByFaceCluster(ctx context.Context, arg SearchAssetsByFaceClusterParams) ([]Asset, error)
-	SearchAssetsByFaceID(ctx context.Context, arg SearchAssetsByFaceIDParams) ([]Asset, error)
-	SearchAssetsBySpecies(ctx context.Context, arg SearchAssetsBySpeciesParams) ([]Asset, error)
 	SearchTagsByName(ctx context.Context, arg SearchTagsByNameParams) ([]Tag, error)
 	// Canonical browsing component of a logical media item: jpeg_original first,
 	// then live_photo_still, edited_version, raw_original, and finally the
 	// component with the smallest position. Soft-deleted components never serve.
 	SelectMediaItemPrimaryAsset(ctx context.Context, mediaItemID uuid.UUID) (uuid.UUID, error)
-	SetAgentThreadActiveRun(ctx context.Context, arg SetAgentThreadActiveRunParams) error
 	SetBootstrapPhase(ctx context.Context, bootstrapPhase string) (SystemState, error)
-	SetEventRebuildPaused(ctx context.Context, arg SetEventRebuildPausedParams) (int64, error)
 	SetFaceClusterHidden(ctx context.Context, arg SetFaceClusterHiddenParams) (FaceCluster, error)
 	SetMusicAlbumArtistSource(ctx context.Context, arg SetMusicAlbumArtistSourceParams) error
-	SetPrimaryEmbedding(ctx context.Context, arg SetPrimaryEmbeddingParams) error
-	SetPrimaryEmbeddingForAsset(ctx context.Context, arg SetPrimaryEmbeddingForAssetParams) error
 	// Used when hashing finds the entry unsupported, or its stat tuple has moved
 	// on: the row keeps its binding and takes the new tuple.
 	SetRepositoryEntryStateCAS(ctx context.Context, arg SetRepositoryEntryStateCASParams) (int64, error)
@@ -845,7 +744,6 @@ type Querier interface {
 	UpdateAgentPinTitle(ctx context.Context, arg UpdateAgentPinTitleParams) error
 	UpdateAgentPinWidget(ctx context.Context, arg UpdateAgentPinWidgetParams) error
 	UpdateAlbum(ctx context.Context, arg UpdateAlbumParams) (Album, error)
-	UpdateAsset(ctx context.Context, arg UpdateAssetParams) (Asset, error)
 	// A user edit marks the description, so re-extracted metadata never
 	// overwrites it while an extracted caption keeps following the file.
 	UpdateAssetDescription(ctx context.Context, arg UpdateAssetDescriptionParams) error
@@ -861,12 +759,7 @@ type Querier interface {
 	UpdateCloudCredentialStatus(ctx context.Context, arg UpdateCloudCredentialStatusParams) (CloudCredential, error)
 	// Resets all asset roles in a group, then flags the chosen keeper.
 	UpdateDuplicateGroupKeeperRole(ctx context.Context, arg UpdateDuplicateGroupKeeperRoleParams) error
-	UpdateEventBoundsAndGeneratedCover(ctx context.Context, arg UpdateEventBoundsAndGeneratedCoverParams) error
-	UpdateEventOverrides(ctx context.Context, arg UpdateEventOverridesParams) error
-	UpdateFaceCluster(ctx context.Context, arg UpdateFaceClusterParams) (FaceCluster, error)
 	UpdateFaceClusterRepresentative(ctx context.Context, arg UpdateFaceClusterRepresentativeParams) (FaceCluster, error)
-	UpdateFaceItemEmbedding(ctx context.Context, arg UpdateFaceItemEmbeddingParams) (FaceItem, error)
-	UpdateFaceResultStats(ctx context.Context, assetID uuid.UUID) error
 	UpdateLifecycleOperationPhase(ctx context.Context, arg UpdateLifecycleOperationPhaseParams) (LifecycleOperation, error)
 	UpdateLocationClusterGeocodeIfRevision(ctx context.Context, arg UpdateLocationClusterGeocodeIfRevisionParams) (int64, error)
 	UpdateLocationClusterRetryIfRevision(ctx context.Context, arg UpdateLocationClusterRetryIfRevisionParams) (int64, error)
@@ -890,7 +783,6 @@ type Querier interface {
 	// again. The binding is kept so the hash commit can apply the in-place
 	// carry-over rule.
 	UpdateRepositoryEntryObservedCAS(ctx context.Context, arg UpdateRepositoryEntryObservedCASParams) (int64, error)
-	UpdateRepositoryLastSync(ctx context.Context, arg UpdateRepositoryLastSyncParams) (Repository, error)
 	UpdateRepositoryPath(ctx context.Context, arg UpdateRepositoryPathParams) (Repository, error)
 	// A reconnect onto a volume with another name rule: the path moves and the
 	// rule changes in one statement, so no row ever pairs a path with the rule of
@@ -903,8 +795,6 @@ type Querier interface {
 	UpdateStackMemberPosition(ctx context.Context, arg UpdateStackMemberPositionParams) error
 	UpdateStorageLocationFromDisk(ctx context.Context, arg UpdateStorageLocationFromDiskParams) (StorageLocation, error)
 	UpdateStorageLocationMountFingerprint(ctx context.Context, arg UpdateStorageLocationMountFingerprintParams) (StorageLocation, error)
-	UpdateTag(ctx context.Context, arg UpdateTagParams) (Tag, error)
-	UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error)
 	UpdateUserLastLogin(ctx context.Context, arg UpdateUserLastLoginParams) error
 	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error
 	UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (User, error)
@@ -919,7 +809,6 @@ type Querier interface {
 	UpsertEmbedding(ctx context.Context, arg UpsertEmbeddingParams) error
 	// Embedding spaces
 	UpsertEmbeddingSpace(ctx context.Context, arg UpsertEmbeddingSpaceParams) (EmbeddingSpace, error)
-	UpsertEventOwnerState(ctx context.Context, arg UpsertEventOwnerStateParams) error
 	UpsertMusicTrack(ctx context.Context, arg UpsertMusicTrackParams) (MusicTrack, error)
 	UpsertMusicTrackLyrics(ctx context.Context, arg UpsertMusicTrackLyricsParams) error
 	UpsertMusicTrackOverride(ctx context.Context, arg UpsertMusicTrackOverrideParams) error

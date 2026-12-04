@@ -218,15 +218,6 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 	return i, err
 }
 
-const deleteUser = `-- name: DeleteUser :exec
-DELETE FROM users WHERE user_id = ?1
-`
-
-func (q *Queries) DeleteUser(ctx context.Context, userID int32) error {
-	_, err := q.db.ExecContext(ctx, deleteUser, userID)
-	return err
-}
-
 const getOldestActiveAdmin = `-- name: GetOldestActiveAdmin :one
 SELECT user_id, username, password, created_at, updated_at, is_active, last_login, display_name, avatar_asset_id, role, webauthn_user_handle, auth_version, password_change_required
 FROM users
@@ -565,42 +556,6 @@ WHERE user_id = ?1
 func (q *Queries) RevokeUserRefreshTokens(ctx context.Context, userID int32) error {
 	_, err := q.db.ExecContext(ctx, revokeUserRefreshTokens, userID)
 	return err
-}
-
-const updateUser = `-- name: UpdateUser :one
-UPDATE users
-SET username = ?2,
-    updated_at = CAST(unixepoch('subsec') * 1000000 AS INTEGER),
-    last_login = ?3
-WHERE user_id = ?1
-RETURNING user_id, username, password, created_at, updated_at, is_active, last_login, display_name, avatar_asset_id, role, webauthn_user_handle, auth_version, password_change_required
-`
-
-type UpdateUserParams struct {
-	UserID    int32             `db:"user_id" json:"user_id"`
-	Username  string            `db:"username" json:"username"`
-	LastLogin dbtypes.Timestamp `db:"last_login" json:"last_login"`
-}
-
-func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error) {
-	row := q.db.QueryRowContext(ctx, updateUser, arg.UserID, arg.Username, arg.LastLogin)
-	var i User
-	err := row.Scan(
-		&i.UserID,
-		&i.Username,
-		&i.Password,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.IsActive,
-		&i.LastLogin,
-		&i.DisplayName,
-		&i.AvatarAssetID,
-		&i.Role,
-		&i.WebauthnUserHandle,
-		&i.AuthVersion,
-		&i.PasswordChangeRequired,
-	)
-	return i, err
 }
 
 const updateUserLastLogin = `-- name: UpdateUserLastLogin :exec

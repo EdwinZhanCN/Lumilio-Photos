@@ -1521,10 +1521,8 @@ func initMLServices(
 		zap.Bool("enabled", appConfig.Lumen.Enabled()),
 	)
 
-	embeddingService := indexing.NewEmbeddingService(database.Queries, database.Writer, database.Reader)
-	aiTagService := indexing.NewAIGeneratedTagService(database.Queries)
+	embeddingService := indexing.NewEmbeddingService(database.Queries, database.Writer)
 	classifierService := indexing.NewClassifierService(database.Reader, database.Writer, lumenService, embeddingService, appLogger.Named("classifier"))
-	_ = aiTagService
 
 	// Build classifier prototypes in the background once the semantic text-embed
 	// task is reachable, so startup never blocks on ML node availability. With

@@ -96,17 +96,6 @@ func (q *Queries) CreateAuthSecurityVerification(ctx context.Context, arg Create
 	return i, err
 }
 
-const deleteExpiredAuthSecurityVerifications = `-- name: DeleteExpiredAuthSecurityVerifications :exec
-DELETE FROM auth_security_verifications
-WHERE expires_at <= CAST(unixepoch('subsec') * 1000000 AS INTEGER)
-   OR consumed_at IS NOT NULL
-`
-
-func (q *Queries) DeleteExpiredAuthSecurityVerifications(ctx context.Context) error {
-	_, err := q.db.ExecContext(ctx, deleteExpiredAuthSecurityVerifications)
-	return err
-}
-
 const getAuthSecurityVerification = `-- name: GetAuthSecurityVerification :one
 SELECT verification_id, token_hash, user_id, auth_version, purpose, created_at, expires_at, consumed_at
 FROM auth_security_verifications

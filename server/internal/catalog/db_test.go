@@ -939,17 +939,6 @@ func TestGeneratedSQLiteQueriesExecuteJSONFiltersAndNullMetadata(t *testing.T) {
 	if err != nil || !liked.Liked {
 		t.Fatalf("liked asset = %+v, %v; want liked", liked, err)
 	}
-	sorted, err := database.Queries.GetAssetsByOwnerAndTypesSorted(
-		ctx,
-		repo.GetAssetsByOwnerAndTypesSortedParams{
-			OwnerID: &user.UserID,
-			Types:   dbtypes.StringsJSONParam([]string{"PHOTO", "VIDEO"}),
-			Limit:   10,
-		},
-	)
-	if err != nil || len(sorted) != 1 || sorted[0].AssetID != assetID {
-		t.Fatalf("owner/type sorted assets = %v, %v; want [%s], nil", sorted, err, assetID)
-	}
 	if _, err := database.Queries.AgentFacetTopLenses(ctx, repo.AgentFacetTopLensesParams{
 		AssetIds: assetIDsJSON,
 		TopN:     5,

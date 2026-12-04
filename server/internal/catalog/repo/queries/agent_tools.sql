@@ -188,18 +188,6 @@ FROM assets
 WHERE asset_id IN (sqlc.slice('asset_ids'))
 ORDER BY upload_time ASC, asset_id ASC;
 
--- name: AgentRankAssetIDsByUploadTime :many
--- Owner-scoped "recently added" order for Agent refs.
-WITH filter_params AS (
-  SELECT CAST(sqlc.narg('asset_ids') AS TEXT) AS asset_ids_json
-)
-SELECT asset_id
-FROM assets
-WHERE asset_id IN (SELECT value FROM json_each((SELECT asset_ids_json FROM filter_params)))
-  AND owner_id = sqlc.arg('user_id')
-  AND lifecycle_state = 'active'
-ORDER BY upload_time ASC, asset_id ASC;
-
 -- name: AgentAssetAestheticScores :many
 -- Per-asset SigLIP aesthetic scores for a ref snapshot. Unscored assets are
 -- omitted; callers that filter by quality percentile drop them.

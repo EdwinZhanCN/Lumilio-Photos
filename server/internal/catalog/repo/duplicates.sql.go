@@ -79,55 +79,6 @@ func (q *Queries) CountDuplicateGroups(ctx context.Context, arg CountDuplicateGr
 	return count, err
 }
 
-const createDuplicateGroup = `-- name: CreateDuplicateGroup :one
-INSERT INTO duplicate_groups (
-    repository_id, owner_id, method, status, asset_count, total_size,
-    recommended_keeper_asset_id, detection_version, detected_at, created_at, updated_at,
-    group_id
-) VALUES (
-    ?1,
-    ?2,
-    ?3,
-    'pending',
-    ?4,
-    ?5,
-    ?6,
-    ?7,
-    CAST(unixepoch('subsec') * 1000000 AS INTEGER),
-    CAST(unixepoch('subsec') * 1000000 AS INTEGER),
-    CAST(unixepoch('subsec') * 1000000 AS INTEGER),
-    ?8
-)
-RETURNING group_id
-`
-
-type CreateDuplicateGroupParams struct {
-	RepositoryID             uuid.UUID     `db:"repository_id" json:"repository_id"`
-	OwnerID                  *int32        `db:"owner_id" json:"owner_id"`
-	Method                   string        `db:"method" json:"method"`
-	AssetCount               int64         `db:"asset_count" json:"asset_count"`
-	TotalSize                int64         `db:"total_size" json:"total_size"`
-	RecommendedKeeperAssetID uuid.NullUUID `db:"recommended_keeper_asset_id" json:"recommended_keeper_asset_id"`
-	DetectionVersion         string        `db:"detection_version" json:"detection_version"`
-	GroupID                  uuid.UUID     `db:"group_id" json:"group_id"`
-}
-
-func (q *Queries) CreateDuplicateGroup(ctx context.Context, arg CreateDuplicateGroupParams) (uuid.UUID, error) {
-	row := q.db.QueryRowContext(ctx, createDuplicateGroup,
-		arg.RepositoryID,
-		arg.OwnerID,
-		arg.Method,
-		arg.AssetCount,
-		arg.TotalSize,
-		arg.RecommendedKeeperAssetID,
-		arg.DetectionVersion,
-		arg.GroupID,
-	)
-	var group_id uuid.UUID
-	err := row.Scan(&group_id)
-	return group_id, err
-}
-
 const deletePendingDuplicateGroupsByRepository = `-- name: DeletePendingDuplicateGroupsByRepository :exec
 
 DELETE FROM duplicate_groups
@@ -486,61 +437,6 @@ func (q *Queries) GetStackMembershipForRepository(ctx context.Context, repositor
 		return nil, err
 	}
 	return items, nil
-}
-
-const insertDuplicateGroupAsset = `-- name: InsertDuplicateGroupAsset :exec
-INSERT INTO duplicate_group_assets (group_id, asset_id, role, file_size)
-VALUES (?1, ?2, ?3, ?4)
-ON CONFLICT (group_id, asset_id) DO UPDATE
-SET role = EXCLUDED.role,
-    file_size = EXCLUDED.file_size
-`
-
-type InsertDuplicateGroupAssetParams struct {
-	GroupID  uuid.UUID `db:"group_id" json:"group_id"`
-	AssetID  uuid.UUID `db:"asset_id" json:"asset_id"`
-	Role     string    `db:"role" json:"role"`
-	FileSize int64     `db:"file_size" json:"file_size"`
-}
-
-func (q *Queries) InsertDuplicateGroupAsset(ctx context.Context, arg InsertDuplicateGroupAssetParams) error {
-	_, err := q.db.ExecContext(ctx, insertDuplicateGroupAsset,
-		arg.GroupID,
-		arg.AssetID,
-		arg.Role,
-		arg.FileSize,
-	)
-	return err
-}
-
-const insertDuplicateGroupEdge = `-- name: InsertDuplicateGroupEdge :exec
-INSERT INTO duplicate_group_edges (group_id, asset_id_a, asset_id_b, method, distance, confidence)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-ON CONFLICT (group_id, asset_id_a, asset_id_b, method) DO UPDATE
-SET distance = EXCLUDED.distance,
-    confidence = EXCLUDED.confidence
-`
-
-type InsertDuplicateGroupEdgeParams struct {
-	GroupID    uuid.UUID `db:"group_id" json:"group_id"`
-	AssetIDA   uuid.UUID `db:"asset_id_a" json:"asset_id_a"`
-	AssetIDB   uuid.UUID `db:"asset_id_b" json:"asset_id_b"`
-	Method     string    `db:"method" json:"method"`
-	Distance   float64   `db:"distance" json:"distance"`
-	Confidence float64   `db:"confidence" json:"confidence"`
-}
-
-// Stores pair-level evidence. Callers must order endpoints so asset_id_a < asset_id_b.
-func (q *Queries) InsertDuplicateGroupEdge(ctx context.Context, arg InsertDuplicateGroupEdgeParams) error {
-	_, err := q.db.ExecContext(ctx, insertDuplicateGroupEdge,
-		arg.GroupID,
-		arg.AssetIDA,
-		arg.AssetIDB,
-		arg.Method,
-		arg.Distance,
-		arg.Confidence,
-	)
-	return err
 }
 
 const listDuplicateGroups = `-- name: ListDuplicateGroups :many

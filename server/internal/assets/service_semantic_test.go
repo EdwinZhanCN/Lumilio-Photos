@@ -77,32 +77,8 @@ type semanticTestEmbeddingStub struct {
 	resolveFn func(ctx context.Context, embeddingType indexing.EmbeddingType, model string, dimensions int) (aggregatesearch.EmbeddingSpace, error)
 }
 
-func (s *semanticTestEmbeddingStub) SaveEmbedding(context.Context, uuid.UUID, indexing.EmbeddingType, string, []float32, bool) error {
-	panic("not implemented")
-}
-
-func (s *semanticTestEmbeddingStub) SaveVideoFrameEmbeddings(context.Context, uuid.UUID, string, []indexing.VideoFrameEmbedding) error {
-	return nil
-}
-
-func (s *semanticTestEmbeddingStub) SaveAestheticScore(context.Context, uuid.UUID, float32, string) error {
-	panic("not implemented")
-}
-
-func (s *semanticTestEmbeddingStub) GetAssetEmbeddingInfo(context.Context, uuid.UUID) (map[indexing.EmbeddingType]indexing.EmbeddingInfo, error) {
-	panic("not implemented")
-}
-
-func (s *semanticTestEmbeddingStub) DeleteEmbedding(context.Context, uuid.UUID, indexing.EmbeddingType, string) error {
-	panic("not implemented")
-}
-
 func (s *semanticTestEmbeddingStub) ResolveDefaultSearchSpace(ctx context.Context, embeddingType indexing.EmbeddingType, model string, dimensions int) (aggregatesearch.EmbeddingSpace, error) {
 	return s.resolveFn(ctx, embeddingType, model, dimensions)
-}
-
-func (s *semanticTestEmbeddingStub) GetPrimaryEmbeddingVector(context.Context, uuid.UUID, indexing.EmbeddingType) (indexing.PrimaryEmbedding, error) {
-	return indexing.PrimaryEmbedding{}, nil
 }
 
 func (s *semanticTestEmbeddingStub) GetSearchQueryEmbedding(context.Context, uuid.UUID) (indexing.PrimaryEmbedding, error) {

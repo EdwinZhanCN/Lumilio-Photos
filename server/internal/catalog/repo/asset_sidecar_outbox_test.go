@@ -73,6 +73,12 @@ func (f *sidecarFixture) exec(query string, args ...any) {
 	}
 }
 
+// run executes a write the test drives as plain SQL, returning its error.
+func (f *sidecarFixture) run(query string, args ...any) error {
+	_, err := f.database.SQL.Exec(query, args...)
+	return err
+}
+
 func (f *sidecarFixture) tag(name string) int32 {
 	f.t.Helper()
 	tag, err := f.queries.CreateTag(context.Background(), repo.CreateTagParams{TagName: name})
@@ -145,15 +151,9 @@ func TestAssetSidecarTriggersQueueEveryFactsWritePath(t *testing.T) {
 		{name: "MutateAssetRatingAndLike", write: func(f *sidecarFixture) error {
 			return f.queries.MutateAssetRatingAndLike(ctx, repo.UpdateAssetRatingAndLikeParams{AssetID: f.keeper, Rating: rating(5), Liked: true})
 		}},
-		{name: "BulkUpdateAssetRating", write: func(f *sidecarFixture) error {
-			return f.queries.BulkUpdateAssetRating(ctx, repo.BulkUpdateAssetRatingParams{AssetIds: ids(f.keeper, f.other), Rating: rating(3)})
-		}, queued: both},
 		{name: "BulkUpdateAssetLiked (bulk and Agent effect)", write: func(f *sidecarFixture) error {
 			return f.queries.BulkUpdateAssetLiked(ctx, repo.BulkUpdateAssetLikedParams{AssetIds: ids(f.keeper, f.other), Liked: true})
 		}, queued: both},
-		{name: "BulkToggleAssetLiked", write: func(f *sidecarFixture) error {
-			return f.queries.BulkToggleAssetLiked(ctx, []uuid.UUID{f.keeper})
-		}},
 		{name: "CopyAssetUserMetadata (scan carry-over)", before: func(f *sidecarFixture) {
 			f.exec(`UPDATE assets SET rating = 4, liked = 1 WHERE asset_id = ?`, f.other)
 		}, write: func(f *sidecarFixture) error {
@@ -204,18 +204,19 @@ func TestAssetSidecarTriggersQueueEveryFactsWritePath(t *testing.T) {
 		{name: "ApplyMergedKeeperPreferences (duplicate merge)", write: func(f *sidecarFixture) error {
 			return f.queries.ApplyMergedKeeperPreferences(ctx, repo.ApplyMergedKeeperPreferencesParams{KeeperAssetID: f.keeper, MergedRating: int64(4), MergedLiked: true})
 		}},
-		{name: "UpdateTag (rename a user tag)", before: func(f *sidecarFixture) {
+		// No product path renames or deletes a tag today; the tags triggers
+		// still queue every Asset that holds it by hand.
+		{name: "rename a user tag", before: func(f *sidecarFixture) {
 			f.assign(f.keeper, f.family, "user")
 			f.assign(f.other, f.family, "user")
 		}, write: func(f *sidecarFixture) error {
-			_, err := f.queries.UpdateTag(ctx, repo.UpdateTagParams{TagID: f.family, TagName: "relatives"})
-			return err
+			return f.run(`UPDATE tags SET tag_name = 'relatives' WHERE tag_id = ?`, f.family)
 		}, queued: both},
-		{name: "DeleteTag (delete a user tag)", before: func(f *sidecarFixture) {
+		{name: "delete a user tag", before: func(f *sidecarFixture) {
 			f.assign(f.keeper, f.family, "user")
 			f.assign(f.other, f.family, "user")
 		}, write: func(f *sidecarFixture) error {
-			return f.queries.DeleteTag(ctx, f.family)
+			return f.run(`DELETE FROM tags WHERE tag_id = ?`, f.family)
 		}, queued: both},
 	}
 	for _, tc := range cases {
@@ -280,8 +281,7 @@ func TestAssetSidecarTriggersIgnoreWritesThatKeepTheFacts(t *testing.T) {
 			return f.queries.AddTagToAsset(ctx, repo.AddTagToAssetParams{AssetID: f.keeper, TagID: f.family, Confidence: 0.5, Source: "user"})
 		}},
 		{"derived-only tag renamed", func() error {
-			_, err := f.queries.UpdateTag(ctx, repo.UpdateTagParams{TagID: f.derived, TagName: "canine"})
-			return err
+			return f.run(`UPDATE tags SET tag_name = 'canine' WHERE tag_id = ?`, f.derived)
 		}},
 		{"unrelated column updated", func() error {
 			return f.queries.UpdateAssetDimensions(ctx, repo.UpdateAssetDimensionsParams{AssetID: f.keeper, Width: new(int64), Height: new(int64)})

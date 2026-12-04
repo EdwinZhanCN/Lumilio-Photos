@@ -11,22 +11,6 @@ WHERE sqlc.narg('repository_id') IS NULL
    OR repository_id = sqlc.narg('repository_id')
 ORDER BY repository_id, owner_id;
 
--- name: ListPendingLocationProjectionScopes :many
-SELECT repository_id, owner_id
-FROM location_projection_state
-WHERE source_revision > published_revision
-  AND terminal_error IS NULL
-ORDER BY updated_at, repository_id, owner_id
-LIMIT sqlc.arg('limit');
-
--- name: LocationProjectionWorkPending :one
-SELECT EXISTS (
-  SELECT 1
-  FROM location_projection_state
-  WHERE source_revision > published_revision
-    AND terminal_error IS NULL
-) AS pending;
-
 -- name: MarkLocationProjectionScopeDirty :execrows
 UPDATE location_projection_state
 SET source_revision = source_revision + 1,

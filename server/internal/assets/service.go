@@ -1516,7 +1516,7 @@ func (s *assetService) resolveSemanticQueryEmbedding(ctx context.Context, query 
 		return nil, fmt.Errorf("%w: semantic_text_embed returned empty embedding", indexing.ErrSemanticSearchUnavailable)
 	}
 	// Canonicalize the query vector identically to stored image vectors (see
-	// SaveEmbedding) so query and index live in the same MRL-truncated,
+	// indexing.ApplyEmbeddingTx) so query and index live in the same MRL-truncated,
 	// unit-length space.
 	embeddingResult.Vector = indexing.CanonicalizeSemanticVector(embeddingResult.Vector)
 	return embeddingResult, nil

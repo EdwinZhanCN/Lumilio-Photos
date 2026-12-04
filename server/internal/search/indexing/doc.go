@@ -9,8 +9,11 @@
 // [IsTaskRuntimeAvailable] reports whether a healthy Lumen node can run a
 // task.
 //
-// [EmbeddingService] stores and reads embeddings and resolves the default
-// search space as a [server/internal/search.EmbeddingSpace]. Every semantic vector, stored or queried, passes through
+// [EmbeddingService] resolves the default search space as a
+// [server/internal/search.EmbeddingSpace] and reads an Asset's stored vector
+// as a visual-similarity query; it writes nothing else, since every stored
+// embedding arrives through the commit coordinator. Every semantic vector,
+// stored or queried, passes through
 // [CanonicalizeSemanticVector] into the one [CanonicalEmbeddingDim]
 // unit-length space. [ClassifierService] scores stored image embeddings
 // against cached prompt prototypes, built with the classify math in
