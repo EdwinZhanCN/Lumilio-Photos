@@ -10,6 +10,7 @@ import (
 	"server/internal/catalog/dbtypes"
 	"server/internal/catalog/repo"
 	"server/internal/foundation/testutil"
+	"server/internal/storage"
 
 	"github.com/google/uuid"
 )
@@ -28,7 +29,7 @@ type operationStatusFixture struct {
 	t          *testing.T
 	ctx        context.Context
 	catalog    *catalog.DB
-	repository repo.Repository
+	repository storage.Repository
 	ownerID    int32
 	service    *Service
 }
