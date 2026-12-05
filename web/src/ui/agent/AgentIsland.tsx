@@ -955,14 +955,14 @@ export function AgentIsland({
 
   if (inline) {
     return (
-      <div ref={rootRef} style={rootStyle} className={cx("w-full", className)}>
+      <div ref={rootRef} style={rootStyle} className={className ?? "w-full"}>
         {shell}
       </div>
     );
   }
 
   return (
-    <div ref={rootRef} style={rootStyle} className={cx("relative h-9 w-full", className)}>
+    <div ref={rootRef} style={rootStyle} className={cx("relative h-9", className ?? "w-full")}>
       <div className="absolute inset-x-0 top-0 z-dropdown">{shell}</div>
     </div>
   );
