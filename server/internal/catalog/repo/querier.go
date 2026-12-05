@@ -412,7 +412,13 @@ type Querier interface {
 	GetOCRDocumentsForRebuild(ctx context.Context, arg GetOCRDocumentsForRebuildParams) ([]GetOCRDocumentsForRebuildRow, error)
 	GetOldestActiveAdmin(ctx context.Context) (User, error)
 	// The ingest receipt of one upload, found only when its staging commit
-	// belongs to owner_id.
+	// belongs to owner_id. listed is 0 while the upload's Asset is active but a
+	// media item holding it is not yet on the browse wall: its primary asset's
+	// first analyze has neither applied, stopped with a terminal error, nor
+	// failed once. This is the listable fact of the media_item_browse_facts
+	// view, read for one Asset (the view itself would be aggregated over the
+	// whole catalog). An Asset that is gone, not active, or in no media item
+	// has nothing to wait for and reads as listed.
 	GetOwnedIngestReceipt(ctx context.Context, arg GetOwnedIngestReceiptParams) (GetOwnedIngestReceiptRow, error)
 	GetOwnerContentAsset(ctx context.Context, arg GetOwnerContentAssetParams) (Asset, error)
 	// Ref-scoped variant of ListPHashEmbeddingsForRepository: pHash embeddings for

@@ -46,6 +46,13 @@ under Today, and each tile turned into a warning mark a few seconds later.
   stage, so they enter River first and run first within their QoS class. A
   large upload or a first scan fills the wall at the pace of metadata reads,
   and thumbnails follow. Re-analyzes keep their place in time.
+- **An upload completes once listed.** The status of an upload
+  (`GET /api/v1/assets/batch/operations` and its stream) reads a completed
+  ingest receipt as `pending` until the media item holding the Asset is
+  listable, so a client that waits for `completed` and then lists the
+  library finds the file. The receipt itself still completes at ingest: it
+  is the ingest work record the scheduler and the processing summary read.
+  ([postmortem 0007](../postmortems/0007-upload-completed-before-listed.md))
 - **A typed status.** `dto.AssetDTO.status` is `dto.AssetStatusDTO`
   (`{state: processing | completed | failed}`); an unreadable stored value
   reads as processing.

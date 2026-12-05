@@ -378,8 +378,13 @@ func precheckJSONHashes(values []string) string {
 	return *encoded
 }
 
-// OperationStatus is the catalog state of one accepted upload's ingest
-// receipt.
+// OperationStatus is the state of one accepted upload as its client sees
+// it: the catalog state of its ingest receipt, except that a completed
+// receipt reads as pending until the uploaded Asset is on the browse wall.
+// The receipt completes once ingest has made the Asset, but the wall lists
+// a media item only after its primary asset's first metadata read (decision
+// 2026-12-01-assets-arrive-once-read), a separate analyze job; a client told
+// "completed" must find its file when it lists the library.
 type OperationStatus struct {
 	ReceiptID string
 	Filename  string
@@ -403,10 +408,14 @@ func (s *Service) OperationStatuses(ctx context.Context, ids []uuid.UUID, ownerI
 		if err != nil {
 			return nil, err
 		}
+		status := row.State
+		if status == "completed" && row.Listed == 0 {
+			status = "pending"
+		}
 		statuses = append(statuses, OperationStatus{
 			ReceiptID: row.ReceiptID,
 			Filename:  row.OriginalFilename,
-			Status:    row.State,
+			Status:    status,
 			Failed:    row.TerminalError != nil,
 		})
 	}
